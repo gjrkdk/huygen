@@ -1,0 +1,45 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Huygen API",
+    "version": "1"
+  },
+  "components": {
+    "schemas": {
+      "Status": {
+        "type": "object",
+        "properties": {
+          "databaseAnsweredAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T21:30:00.000Z"
+          }
+        },
+        "required": [
+          "databaseAnsweredAt"
+        ]
+      }
+    },
+    "parameters": {}
+  },
+  "paths": {
+    "/v1/status": {
+      "get": {
+        "summary": "Show that the API and its database are up",
+        "responses": {
+          "200": {
+            "description": "The API reached the database",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Status"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {}
+}

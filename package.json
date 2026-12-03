@@ -1,0 +1,25 @@
+{
+  "name": "huygen",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @huygen/db with-database -- pnpm --filter @huygen/web dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "eslint .",
+    "test": "turbo run test",
+    "e2e": "turbo run e2e",
+    "openapi": "pnpm --filter @huygen/api openapi",
+    "check": "pnpm lint && turbo run typecheck test build e2e"
+  },
+  "devDependencies": {
+    "@huygen/eslint-config": "workspace:*",
+    "eslint": "^10.0.0",
+    "turbo": "^2.11.13",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,10 @@
+node_modules/
+.turbo/
+.next/
+next-env.d.ts
+.data/
+playwright-report/
+test-results/
+*.tsbuildinfo
+.env
+.env.*
