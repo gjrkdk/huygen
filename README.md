@@ -22,7 +22,21 @@ pnpm dev
 DATABASE_URL=postgres://user:password@localhost:5432/huygen pnpm dev
 ```
 
-The REST API is served under `/v1`, for example <http://localhost:3000/v1/status>.
+Sign up at <http://localhost:3000/sign-up>; every other page, and every `/v1` endpoint apart from `/v1/sign-up` and `/v1/sign-in`, needs a session.
+
+The REST API is served under `/v1`, for example <http://localhost:3000/v1/session>.
+
+### Environment
+
+| Variable             | What it is for                                                                                       |
+| -------------------- | ---------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`       | A Postgres of your own instead of the local one                                                      |
+| `BETTER_AUTH_SECRET` | Signs session cookies; required in production, a development default is used otherwise               |
+| `BETTER_AUTH_URL`    | The public URL of the app, for example `https://huygen.example.com`                                  |
+
+### Workspace isolation
+
+The migrations create a role `huygen_app` that does not own the tables, and the app runs every query as that role, so row-level security applies to it (ADR 0004). The user in `DATABASE_URL` runs the migrations, so it needs to be allowed to create that role, or the role has to exist already and be granted to it. A new table that holds workspace data gets its policy in its migration with `select isolate_by_workspace('table_name');`; a test fails for a table with a `workspace_id` column that lacks it.
 
 ## Test and check
 

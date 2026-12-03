@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./test/temporary-database.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -11,7 +12,7 @@
   },
   "dependencies": {
     "@huygen/db": "workspace:*",
-    "drizzle-orm": "^0.45.4"
+    "better-auth": "^1.7.29"
   },
   "devDependencies": {
     "@types/node": "^22.19.0",

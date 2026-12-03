@@ -1,13 +1,39 @@
+import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema";
 
+export * from "./schema";
+export { and, asc, desc, eq, sql } from "drizzle-orm";
+
+export const applicationRole = "huygen_app";
+
 export function createDatabase(url: string) {
-  return drizzle(postgres(url, { onnotice: () => {} }), { schema });
+  return drizzle(postgres(url, { onnotice: () => {}, connection: { role: applicationRole } }), { schema });
 }
 
 export type Database = ReturnType<typeof createDatabase>;
 
+export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+
 export async function closeDatabase(database: Database) {
   await database.$client.end();
+}
+
+export async function enterWorkspace(transaction: Transaction, workspaceId: string) {
+  await transaction.execute(sql`select set_config('huygen.workspace_id', ${workspaceId}, true)`);
+}
+
+export function inWorkspace<T>(database: Database, workspaceId: string, work: (transaction: Transaction) => Promise<T>) {
+  return database.transaction(async (transaction) => {
+    await enterWorkspace(transaction, workspaceId);
+    return work(transaction);
+  });
+}
+
+export function asMemberUser<T>(database: Database, userId: string, work: (transaction: Transaction) => Promise<T>) {
+  return database.transaction(async (transaction) => {
+    await transaction.execute(sql`select set_config('huygen.user_id', ${userId}, true)`);
+    return work(transaction);
+  });
 }

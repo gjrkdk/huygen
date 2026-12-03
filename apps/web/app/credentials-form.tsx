@@ -1,0 +1,95 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { browserClient } from "@/lib/browser-api";
+
+const forms = {
+  "sign-up": {
+    title: "Create your workspace",
+    action: "Sign up",
+    passwordAutoComplete: "new-password",
+    other: { question: "Already have an account?", href: "/sign-in", label: "Sign in" },
+  },
+  "sign-in": {
+    title: "Sign in to Huygen",
+    action: "Sign in",
+    passwordAutoComplete: "current-password",
+    other: { question: "New to Huygen?", href: "/sign-up", label: "Sign up" },
+  },
+} as const;
+
+const invalidInput = "Enter a valid email address and a password of at least eight characters.";
+
+export function CredentialsForm({ kind }: { kind: keyof typeof forms }) {
+  const form = forms[kind];
+  const router = useRouter();
+  const [error, setError] = useState<string>();
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const json = { email: String(data.get("email")), password: String(data.get("password")) };
+    setSubmitting(true);
+    setError(undefined);
+    const response = await browserClient().v1[kind].$post({ json });
+    if (response.ok) {
+      router.replace("/");
+      router.refresh();
+      return;
+    }
+    const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+    setError(typeof body.error === "string" ? body.error : invalidInput);
+    setSubmitting(false);
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
+      <h1 className="text-2xl font-semibold tracking-tight">{form.title}</h1>
+      <form onSubmit={submit} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Email address
+          <input
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Password
+          <input
+            name="password"
+            type="password"
+            required
+            minLength={8}
+            maxLength={128}
+            autoComplete={form.passwordAutoComplete}
+            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal"
+          />
+        </label>
+        {error && (
+          <p role="alert" className="text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-60"
+        >
+          {form.action}
+        </button>
+      </form>
+      <p className="text-sm text-stone-600">
+        {form.other.question}{" "}
+        <Link href={form.other.href} className="font-medium text-stone-900 underline">
+          {form.other.label}
+        </Link>
+      </p>
+    </main>
+  );
+}
