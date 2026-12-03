@@ -1,0 +1,69 @@
+== pnpm lint (repo root) ==
+· Lockfile is up to date, resolution step is skipped
+
+Done in 64ms using pnpm v12.25.1
+$ eslint .
+exit 0
+
+== package tests (eslint-config, domain, api; db has no test script; web e2e not run, see PR) ==
+=== tooling/eslint-config
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+=== packages/domain
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+=== packages/api
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+
+== typecheck db, domain, api: tsc exit 0 ==
+
+== lint rules, negative cases via eslint --stdin ==
+--- lint negatives (stdin)
+
+apps/web/app/bad.ts
+  1:1   error  '@huygen/db' import is restricted from being used by a pattern. This import crosses the dependency direction web → api → domain → db (ADR 0003)  no-restricted-imports
+  1:46  error  No comments in code: let names and structure explain it. Only compiler and linter directives are allowed                                         huygen/no-comments
+
+✖ 2 problems (2 errors, 0 warnings)
+
+
+packages/api/src/bad.ts
+  1:1  error  'next/server' import is restricted from being used by a pattern. This import crosses the dependency direction web → api → domain → db (ADR 0003)  no-restricted-imports
+
+✖ 1 problem (1 error, 0 warnings)
+
+
+packages/domain/src/bad.ts
+  1:1  error  '@huygen/api' import is restricted from being used by a pattern. This import crosses the dependency direction web → api → domain → db (ADR 0003)  no-restricted-imports
+
+✖ 1 problem (1 error, 0 warnings)
+
+ok-exit=0
+
+== openapi: pnpm openapi regenerated, git status unchanged (document is up to date) ==
+
+== DATABASE_URL override (nested with-database reuses outer) ==
+$ tsx scripts/with-database.ts --temporary -- sh -c 'echo OUTER=$DATABASE_URL | sed "s/:[^:@]*@/:***@/"; pnpm -s with-database -- sh -c "echo INNER=\$DATABASE_URL | sed \"s/:[^:@]*@/:***@/\""'
+OUTER=postgres://huygen:***@localhost:37193/postgres
+$ tsx scripts/with-database.ts -- sh -c 'echo INNER=$DATABASE_URL | sed "s/:[^:@]*@/:***@/"'
+INNER=postgres://huygen:***@localhost:37193/postgres
+
+== pnpm dev log ==
+$ pnpm --filter @huygen/db with-database -- pnpm --filter @huygen/web dev
+$ tsx scripts/with-database.ts -- pnpm --filter @huygen/web dev
+$ next dev
+▲ Next.js 16.5.0 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://172.31.25.193:3000
+✓ Ready in 648ms
+✓ Running next.config.ts took 55ms
+- Experiments (use with caution):
+  ⨯ agentUpgrade
+ GET /v1/status 200 in 1375ms (next.js: 1244ms, application-code: 131ms)
+○ Compiling / ...
+ GET / 200 in 885ms (next.js: 338ms, application-code: 547ms)
+ GET /v1/status 200 in 70ms (next.js: 23ms, application-code: 47ms)
+ GET / 200 in 292ms (next.js: 6ms, application-code: 286ms)
+ GET / 200 in 110ms (next.js: 7ms, application-code: 103ms)
+ GET /v1/openapi.json 404 in 29ms (next.js: 11ms, application-code: 17ms)
