@@ -1,0 +1,9 @@
+visitor / redirects to: http://localhost:3000/sign-in
+visitor /v1: {"GET /v1/session":401,"GET /v1/workspace":401,"GET /v1/status":401,"POST /v1/sign-out":401}
+A session: {"user":{"id":"LUYEf6iZZHSlVGXLoK8kKva2ioatjMlm","email":"verifier-a@example.com"},"workspaceId":"7dd2637f-3db8-4005-921f-e7de3e36c316","role":"owner"}
+A workspace: {"id":"7dd2637f-3db8-4005-921f-e7de3e36c316","createdAt":"2026-12-03T23:11:15.969Z"}
+after sign-out / redirects to: http://localhost:3000/sign-in
+after sign-out /v1/session: 401
+B sign-up status: 201
+B workspace: {"id":"98ed9a25-3e3f-498d-9c04-04d8704d4827","createdAt":"2026-12-03T23:11:23.502Z"}
+A tries B's workspace: {"query":{"status":200,"body":"{\"id\":\"7dd2637f-3db8-4005-921f-e7de3e36c316\",\"createdAt\":\"2026-12-03T23:11:15.969Z\"}","leaksB":false},"header":{"status":200,"body":"{\"id\":\"7dd2637f-3db8-4005-921f-e7de3e36c316\",\"createdAt\":\"2026-12-03T23:11:15.969Z\"}","leaksB":false},"path":{"status":404,"body":"404 Not Found","leaksB":false},"path-workspace":{"status":404,"body":"404 Not Found","leaksB":false}}

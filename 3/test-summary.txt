@@ -1,0 +1,50 @@
+pnpm lint + typecheck (db, domain, api, web) + tests (domain, api) — all exit 0
+ ✓ src/identity/identity.test.ts > signUp > creates a user and a workspace with that user as its owner 232ms
+ ✓ src/identity/identity.test.ts > signUp > refuses an email address that already has an account 136ms
+ ✓ src/identity/identity.test.ts > signIn > opens a session in the workspace made at sign-up 253ms
+ ✓ src/identity/identity.test.ts > signIn > refuses a wrong password 250ms
+ ✓ src/identity/identity.test.ts > signOut > ends the session 134ms
+ ✓ src/identity/identity.test.ts > authenticate > refuses a visitor without a session 1ms
+ ✓ src/identity/identity.test.ts > authenticate > refuses a forged session cookie 3ms
+ ✓ src/identity/identity.test.ts > authenticate > lets an owner do what requires an owner 140ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > returns only the current workspace's rows to a query without a workspace filter 6ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > returns nothing when no workspace is set 2ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > refuses to write a row into another workspace 6ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > cannot change or delete another workspace's rows 5ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > connects as a role that neither owns the tables nor bypasses row-level security 3ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > forces row-level security on every table that holds workspace data 2ms
+ ✓ src/identity/get-workspace.test.ts > getWorkspace > returns the acting user's workspace 216ms
+ ✓ src/system/get-status.test.ts > getStatus > reports when the database answered 32ms
+ ✓ src/system/get-status.test.ts > getStatus > fails when the database cannot be reached 7ms
+ ✓ src/identity/roles.test.ts > roleAllows > a owner doing what requires a owner: true 2ms
+ ✓ src/identity/roles.test.ts > roleAllows > a owner doing what requires a admin: true 0ms
+ ✓ src/identity/roles.test.ts > roleAllows > a owner doing what requires a member: true 0ms
+ ✓ src/identity/roles.test.ts > roleAllows > a admin doing what requires a owner: false 0ms
+ ✓ src/identity/roles.test.ts > roleAllows > a admin doing what requires a member: true 0ms
+ ✓ src/identity/roles.test.ts > roleAllows > a member doing what requires a admin: false 0ms
+ ✓ src/identity/roles.test.ts > roleAllows > a member doing what requires a member: true 0ms
+ Test Files  5 passed (5)
+      Tests  24 passed (24)
+ ✓ test/identity.test.ts > sign-up > creates a user and a workspace owned by that user, and signs them in 226ms
+ ✓ test/identity.test.ts > sign-up > refuses an email address that already has an account 135ms
+ ✓ test/identity.test.ts > sign-up > refuses a password shorter than eight characters 3ms
+ ✓ test/identity.test.ts > sign-in and sign-out > signs in with the password chosen at sign-up 263ms
+ ✓ test/identity.test.ts > sign-in and sign-out > refuses a wrong password 248ms
+ ✓ test/identity.test.ts > sign-in and sign-out > ends the session on sign-out 143ms
+ ✓ test/identity.test.ts > a visitor without a session > is refused at GET /v1/session 3ms
+ ✓ test/identity.test.ts > a visitor without a session > is refused at GET /v1/workspace 1ms
+ ✓ test/identity.test.ts > a visitor without a session > is refused at GET /v1/status 2ms
+ ✓ test/identity.test.ts > a visitor without a session > is refused at POST /v1/sign-out 1ms
+ ✓ test/identity.test.ts > a visitor without a session > is refused at GET /v1/anything-else 1ms
+ ✓ test/identity.test.ts > one signed-in user and another workspace > cannot reach the other workspace through the API 309ms
+ ✓ test/openapi.test.ts > has a committed OpenAPI document that matches the code; run `pnpm openapi` to update it 31ms
+ Test Files  2 passed (2)
+      Tests  13 passed (13)
+
+--- Playwright (pnpm --filter @huygen/web e2e) ---
+✓ Running next.config.ts took 76ms
+✓ Compiled successfully in 8.4s
+✓ Generating static pages using 1 worker (5/5) in 288ms
+  ✓  1 [chromium] › e2e/sign-in.spec.ts:11:1 › a visitor signs up, signs out and signs in again (2.4s)
+  ✓  2 [chromium] › e2e/sign-in.spec.ts:37:1 › an unknown account is refused with a message (642ms)
+  2 passed (7.1s)

@@ -1,0 +1,25 @@
+{
+  "idsDiffer": true,
+  "attempts": {
+    "query": {
+      "status": 200,
+      "body": "{\"id\":\"7dd2637f-3db8-4005-921f-e7de3e36c316\",\"createdAt\":\"2026-12-03T23:11:15.969Z\"}",
+      "leaksB": false
+    },
+    "header": {
+      "status": 200,
+      "body": "{\"id\":\"7dd2637f-3db8-4005-921f-e7de3e36c316\",\"createdAt\":\"2026-12-03T23:11:15.969Z\"}",
+      "leaksB": false
+    },
+    "path": {
+      "status": 404,
+      "body": "404 Not Found",
+      "leaksB": false
+    },
+    "path-workspace": {
+      "status": 404,
+      "body": "404 Not Found",
+      "leaksB": false
+    }
+  }
+}
