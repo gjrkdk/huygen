@@ -1,0 +1,11 @@
+# 2. An audit log instead of event sourcing
+
+Date: 2026-12-03
+
+## Decision
+
+State lives in ordinary tables. Every change to a time entry or an invoice is also written to an append-only audit log. The system is not event sourced.
+
+## Why
+
+The requirement is to answer "why is this on the invoice?" and to show who changed what. An audit log answers both. Event sourcing would answer them too, at the cost of projections, replay and a much higher barrier for contributors.
