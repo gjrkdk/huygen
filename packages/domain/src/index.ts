@@ -1,4 +1,4 @@
-export { createDatabase, type Database, type Role } from "@huygen/db";
+export { createDatabase, roles, type Database, type Role } from "@huygen/db";
 export type { IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";
 export {

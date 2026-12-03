@@ -1,20 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { createIdentity, EmailTaken, InvalidCredentials, Unauthenticated } from "./identity";
 
 const database = createDatabase(inject("databaseUrl"));
-const identity = createIdentity(database, { secret: "a-test-secret-that-is-long-enough-for-better-auth" });
+const identity = createIdentity(database, testIdentityOptions);
 afterAll(() => closeDatabase(database));
 
 const password = "correct horse battery";
 
 function uniqueEmail() {
   return `${randomUUID()}@example.com`;
-}
-
-function sessionHeaders(sessionCookies: string[]) {
-  return new Headers({ cookie: sessionCookies.map((cookie) => cookie.split(";")[0]).join("; ") });
 }
 
 describe("signUp", () => {

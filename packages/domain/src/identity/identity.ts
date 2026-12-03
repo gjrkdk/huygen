@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { asc, asMemberUser, enterWorkspace, eq, members, workspaces, type Database, type Role } from "@huygen/db";
-import { createBetterAuth, hasStatus, type IdentityOptions } from "./better-auth";
+import { createBetterAuth, isBetterAuthError, type IdentityOptions } from "./better-auth";
 import { roleAllows } from "./roles";
 
 export interface Actor {
@@ -67,7 +67,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         const { headers, response } = await createBetterAuth(transaction, options)
           .api.signUpEmail({ body: { email, password, name: "" }, returnHeaders: true })
           .catch((error: unknown) => {
-            throw hasStatus(error, "UNPROCESSABLE_ENTITY") ? new EmailTaken() : error;
+            throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? new EmailTaken() : error;
           });
         const workspaceId = randomUUID();
         await enterWorkspace(transaction, workspaceId);
@@ -84,7 +84,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       const { headers, response } = await auth.api
         .signInEmail({ body: { email, password }, returnHeaders: true })
         .catch((error: unknown) => {
-          throw hasStatus(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
+          throw isBetterAuthError(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
         });
       const membership = await membershipOf(response.user.id);
       if (!membership) throw new Unauthenticated();

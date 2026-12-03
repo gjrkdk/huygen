@@ -1,5 +1,5 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import type { Actor, Identity } from "@huygen/domain";
+import { roles, type Actor, type Identity } from "@huygen/domain";
 import type { Context } from "hono";
 import type { ApiEnv } from "../env";
 import { Problem, unauthenticated } from "../schemas";
@@ -15,7 +15,7 @@ const Session = z
   .object({
     user: z.object({ id: z.string(), email: z.email() }),
     workspaceId: z.uuid(),
-    role: z.enum(["owner", "admin", "member"]),
+    role: z.enum(roles),
   })
   .openapi("Session");
 

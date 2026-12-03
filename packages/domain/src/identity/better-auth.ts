@@ -21,6 +21,6 @@ export function createBetterAuth(executor: Database | Transaction, { secret, bas
   });
 }
 
-export function hasStatus(error: unknown, status: string) {
+export function isBetterAuthError(error: unknown, status: string) {
   return error instanceof APIError && error.status === status;
 }

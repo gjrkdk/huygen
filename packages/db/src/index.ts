@@ -4,7 +4,7 @@ import postgres from "postgres";
 import * as schema from "./schema";
 
 export * from "./schema";
-export { and, asc, desc, eq, sql } from "drizzle-orm";
+export { asc, eq, sql } from "drizzle-orm";
 
 export const applicationRole = "huygen_app";
 

@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase, inWorkspace, members, sql, workspaces } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { testIdentityOptions } from "../../test/identity";
 import { createIdentity, type Actor } from "./identity";
 
 const database = createDatabase(inject("databaseUrl"));
-const identity = createIdentity(database, { secret: "a-test-secret-that-is-long-enough-for-better-auth" });
+const identity = createIdentity(database, testIdentityOptions);
 afterAll(() => closeDatabase(database));
 
 let ours: Actor;
