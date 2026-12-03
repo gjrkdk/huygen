@@ -12,6 +12,17 @@ Read @docs/context.md for product context and scope. It is in Dutch and will be 
 - Amounts are integers in cents with a currency code, never floats.
 - Every table belongs to a workspace.
 
+## Architecture
+
+Decisions are in `docs/adr/`; read them before changing structure.
+
+- `web → api → domain → db`. The web app is a client of the API in `packages/api`; it never imports `packages/db` or `packages/domain`. No server actions.
+- One use-case function per action in `packages/domain`, grouped by context: `identity`, `tracking`, `billing`. The API and later the MCP server only call these.
+- A context never writes another context's tables; it calls that context's functions.
+- A change and its audit-log record are written in the same transaction.
+- Workspace data is isolated by `workspace_id` in every query and by row-level security.
+- Tests exercise use cases against a real temporary Postgres; nothing mocks the database.
+
 ## Agent skills
 
 ### Issue tracker

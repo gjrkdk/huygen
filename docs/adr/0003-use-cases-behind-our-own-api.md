@@ -1,0 +1,30 @@
+# 3. Use cases behind our own API, in a modular monolith
+
+Date: 2026-12-03
+
+## Decision
+
+Huygen is a modular monolith with three contexts, each given the depth it deserves:
+
+- **Billing** (rates, invoices) is the core. It is written as a functional core with a thin shell: an invoice's status is its own type (a draft is not a final invoice), the rules are pure functions, and one function loads and one function saves a whole invoice.
+- **Tracking** (time entries) is supporting. Its actions validate and write; no rich model.
+- **Identity** (workspaces, members, roles) is generic and bought: Better Auth, reached through one function of our own that also does our own role check.
+
+Every action is one use-case function in `packages/domain`. The REST API in `packages/api` is a Hono app that calls those functions and imports nothing from Next.js. The web app mounts it under one route handler and is itself a client of that API. There are no server actions. The MCP server, when it comes, is another thin layer over the same use cases.
+
+Contexts reach each other through their functions, not their tables: Billing asks Tracking to claim time entries for an invoice line. That claim and the invoice line are written in one database transaction; there are no domain events and no eventual consistency inside the application. Work that must happen after a commit (sending mail, webhooks) will be queued in the same transaction, on pg-boss behind our own interface.
+
+The dependency direction is `web → api → domain → db` and is enforced by a lint rule, not by this document.
+
+## Why
+
+Two studies are in `docs/research/`: how twelve comparable open-source products are built, and an adversarial review of our first proposal.
+
+- Ten of the twelve keep business logic in a layer outside the web layer; formal DDD is rare, one function per action per domain folder is what works.
+- Products that put logic in Next.js-specific paths moved it out later (Documenso, Midday, Formbricks). One had the invoice logic three times, for UI, REST and MCP.
+- The UI as a client of the product's own API is the most common shape, and for an agent-first product it guarantees that whatever the UI can do, an agent can do.
+- A classic rich aggregate without a heavy ORM tends to decay into an anemic model with services; a functional core does not.
+
+## Consequences
+
+Decided now, built when their spec comes: invoice numbers from a counter row taken when an invoice is finalised, never from a sequence; immutability of final invoices enforced in the database; `/v1` in the API path and idempotency keys; migrations behind an advisory lock.
