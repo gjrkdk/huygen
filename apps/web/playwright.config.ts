@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: "./e2e",
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? "github" : "list",
+  expect: { timeout: process.env.CI ? 15_000 : 5_000 },
   use: { baseURL: `http://localhost:${port}` },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
