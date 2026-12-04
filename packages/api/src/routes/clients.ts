@@ -1,7 +1,7 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
 import { addClient, listClients, type Database } from "@huygen/domain";
 import type { ApiEnv } from "../env";
-import { Problem, unauthenticated } from "../schemas";
+import { Problem, json, unauthenticated } from "../schemas";
 
 const NewClient = z
   .object({
@@ -14,8 +14,6 @@ const NewClient = z
   .openapi("NewClient");
 
 const Client = NewClient.extend({ id: z.uuid() }).openapi("Client");
-
-const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } });
 
 const list = createRoute({
   method: "get",

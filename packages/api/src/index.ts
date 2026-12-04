@@ -4,6 +4,7 @@ import type { ApiEnv } from "./env";
 import { errorResponse } from "./errors";
 import { clientRoutes } from "./routes/clients";
 import { identityRoutes } from "./routes/identity";
+import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
 import { workspaceRoutes } from "./routes/workspace";
 import { sessionGuard } from "./session-guard";
@@ -23,6 +24,7 @@ export function createApi({ databaseUrl, authSecret, baseUrl }: ApiOptions) {
   return api
     .route("/", identityRoutes(identity))
     .route("/", clientRoutes(database))
+    .route("/", projectRoutes(database))
     .route("/", workspaceRoutes(database))
     .route("/", statusRoutes(database));
 }

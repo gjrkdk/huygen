@@ -16,3 +16,8 @@ export { getStatus } from "./system/get-status";
 export { addClient, type NewClient } from "./tracking/add-client";
 export { InvalidClient } from "./tracking/invalid-client";
 export { listClients } from "./tracking/list-clients";
+export { addProject, type NewProject } from "./tracking/add-project";
+export { changeProjectRate } from "./tracking/change-project-rate";
+export { InvalidProject, ProjectNotFound } from "./tracking/invalid-project";
+export { listProjects } from "./tracking/list-projects";
+export { currencies, type Money, type Project } from "./tracking/project";

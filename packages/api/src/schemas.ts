@@ -7,3 +7,5 @@ export const Problem = z
 export const unauthenticated = {
   401: { description: "There is no valid session", content: { "application/json": { schema: Problem } } },
 } as const;
+
+export const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } });
