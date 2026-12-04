@@ -1,0 +1,13 @@
+# pnpm --filter @huygen/domain --filter @huygen/api typecheck+test (branch agent/5, commit 6c0635c)
+ RUN  v5.1.2 /home/factory/work/huygen/5/packages/domain
+ Test Files  6 passed (6)
+      Tests  35 passed (35)
+ RUN  v5.1.2 /home/factory/work/huygen/5/packages/api
+ Test Files  3 passed (3)
+      Tests  17 passed (17)
+
+# Playwright run
+[ 'Acme', 'Borealis' ]
+{"get":200,"count":2,"badStatus":422,"badBody":{"error":"A client needs a name."}}
+other ws API clients: {"clients":[]}
+no session status 401
