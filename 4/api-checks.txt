@@ -1,0 +1,28 @@
+# API checks
+GET settings:
+{"companyName":"Acme Consulting B.V.","street":"Keizersgracht 1","postalCode":"1015 CJ","city":"Amsterdam","country":"NL","vatNumber":"NL123456789B01","defaultVatRate":"10.25"}
+PUT 33.33:
+{"error":"Some fields are not filled in correctly.","fields":{"country":"Choose a country by its two-letter ISO code, such as NL."}}
+PUT numeric float 21.1 (type check):
+{"error":"Some fields are not filled in correctly.","fields":{"country":"Choose a country by its two-letter ISO code, such as NL.","defaultVatRate":"Enter the VAT rate as a percentage, such as 21 or 9.5."}} [400]
+PUT 3 decimals:
+{"error":"Some fields are not filled in correctly.","fields":{"country":"Choose a country by its two-letter ISO code, such as NL."}} [400]
+PUT empty/XX/-1:
+{"error":"Some fields are not filled in correctly.","fields":{"companyName":"Enter the company name.","country":"Choose a country by its two-letter ISO code, such as NL.","defaultVatRate":"Enter a VAT rate from 0 to 100, with at most two decimals."}} [400]
+no session:
+{"error":"Sign in to continue."} [401]
+openapi paths:
+424:    "/v1/workspace/settings": {
+ 1 file changed, 536 insertions(+)
+86:    vatNumber: text("vat_number"),
+87:    defaultVatRateBasisPoints: integer("default_vat_rate_basis_points").notNull().default(2100),
+93:      "workspaces_default_vat_rate_check",
+94:      sql`${table.defaultVatRateBasisPoints} between 0 and 10000`,
+PUT 33.33 full:
+{"companyName":"Acme","street":null,"postalCode":null,"city":null,"country":"NL","vatNumber":null,"defaultVatRate":"33.33"} [200]
+PUT 21.123 full:
+{"error":"Some fields are not filled in correctly.","fields":{"defaultVatRate":"Enter a VAT rate from 0 to 100, with at most two decimals."}} [400]
+GET:
+{"companyName":"Acme","street":null,"postalCode":null,"city":null,"country":"NL","vatNumber":null,"defaultVatRate":"33.33"}
+isolation: second user
+{"companyName":null,"street":null,"postalCode":null,"city":null,"country":null,"vatNumber":null,"defaultVatRate":"21"}

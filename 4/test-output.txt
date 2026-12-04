@@ -1,0 +1,35 @@
+$ tsc
+$ tsc
+$ tsc
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+Scope: 2 of 6 workspace projects
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/4/packages/domain
+
+
+ Test Files  6 passed (6)
+      Tests  39 passed (39)
+   Start at  10:58:30
+   Duration  14.21s (import 52%, tests 45%, transform 2%)
+
+    Isolate  6 workers spawned · ~188ms startup each (spawn + environment, per file)
+             at least ~940ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/4/packages/api
+
+
+ Test Files  3 passed (3)
+      Tests  26 passed (26)
+   Start at  10:58:45
+   Duration  10.65s (tests 50%, import 48%, transform 1%)
+
+     Import  34 modules were evaluated 54 times · 3.99s total, 48% of tracked time
+             ~1.48s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+$ eslint .
