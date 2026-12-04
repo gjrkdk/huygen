@@ -1,18 +1,25 @@
 import "server-only";
 import { createApi, type Api } from "@huygen/api";
 import { createClient } from "@huygen/api/client";
+import { headers } from "next/headers";
 
 const inProcessBaseUrl = "http://in-process";
 
 let api: Api | undefined;
 
 export function getApi() {
-  api ??= createApi({ databaseUrl: requiredDatabaseUrl() });
+  api ??= createApi({
+    databaseUrl: requiredDatabaseUrl(),
+    authSecret: process.env.BETTER_AUTH_SECRET,
+    baseUrl: process.env.BETTER_AUTH_URL,
+  });
   return api;
 }
 
-export function serverClient() {
+export async function serverClient() {
+  const cookie = (await headers()).get("cookie");
   return createClient(inProcessBaseUrl, {
+    headers: cookie ? { cookie } : {},
     fetch: async (input: RequestInfo | URL, init?: RequestInit) => getApi().fetch(new Request(input, init)),
   });
 }
