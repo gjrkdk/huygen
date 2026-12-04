@@ -1,0 +1,97 @@
+import { describe, expect, it } from "vitest";
+import { get, send, signUp } from "./api";
+
+const acme = {
+  companyName: "Acme Consulting B.V.",
+  street: "Keizersgracht 1",
+  postalCode: "1015 CJ",
+  city: "Amsterdam",
+  country: "NL",
+  vatNumber: "NL123456789B01",
+  defaultVatRate: "21",
+};
+
+function put(body: unknown, cookie: string) {
+  return send("PUT", "/v1/workspace/settings", body, cookie);
+}
+
+describe("workspace settings", () => {
+  it("shows a new workspace without company details and with a default VAT rate of 21%", async () => {
+    const { cookie } = await signUp();
+
+    const response = await get("/v1/workspace/settings", { cookie });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      companyName: null,
+      street: null,
+      postalCode: null,
+      city: null,
+      country: null,
+      vatNumber: null,
+      defaultVatRate: "21",
+    });
+  });
+
+  it("saves the company details and the default VAT rate", async () => {
+    const { cookie } = await signUp();
+
+    const response = await put({ ...acme, defaultVatRate: "9.5" }, cookie);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ...acme, defaultVatRate: "9.5" });
+    expect(await (await get("/v1/workspace/settings", { cookie })).json()).toEqual({ ...acme, defaultVatRate: "9.5" });
+  });
+
+  it("accepts a workspace without street, postal code, city or VAT number", async () => {
+    const { cookie } = await signUp();
+
+    const response = await put({ companyName: "Ada", country: "BE", defaultVatRate: "0" }, cookie);
+
+    expect(await response.json()).toEqual({
+      companyName: "Ada",
+      street: null,
+      postalCode: null,
+      city: null,
+      country: "BE",
+      vatNumber: null,
+      defaultVatRate: "0",
+    });
+  });
+
+  it.each([
+    ["an empty company name", { companyName: "  " }, "companyName"],
+    ["an unknown country code", { country: "XX" }, "country"],
+    ["a lowercase country code", { country: "nl" }, "country"],
+    ["a VAT rate below 0", { defaultVatRate: "-1" }, "defaultVatRate"],
+    ["a VAT rate above 100", { defaultVatRate: "100.01" }, "defaultVatRate"],
+    ["a VAT rate with three decimals", { defaultVatRate: "21.125" }, "defaultVatRate"],
+    ["a VAT rate as a number", { defaultVatRate: 21 }, "defaultVatRate"],
+  ])("refuses %s with a message for that field", async (_, change, field) => {
+    const { cookie } = await signUp();
+
+    const response = await put({ ...acme, ...change }, cookie);
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error: string; fields: Record<string, string> };
+    expect(Object.keys(body.fields)).toEqual([field]);
+    expect(body.fields[field]).toEqual(expect.any(String));
+    expect((await (await get("/v1/workspace/settings", { cookie })).json()) as object).toMatchObject({ companyName: null });
+  });
+
+  it("does not reach another workspace's settings", async () => {
+    const ours = await signUp();
+    const theirs = await signUp();
+    await put({ ...acme, companyName: "Theirs Ltd" }, theirs.cookie);
+
+    await put({ ...acme, workspaceId: theirs.session.workspaceId }, ours.cookie);
+
+    expect(await (await get("/v1/workspace/settings", { cookie: theirs.cookie })).json()).toMatchObject({ companyName: "Theirs Ltd" });
+    expect(await (await get("/v1/workspace/settings", { cookie: ours.cookie })).json()).toMatchObject({ companyName: acme.companyName });
+  });
+
+  it("refuses a visitor without a session", async () => {
+    expect((await get("/v1/workspace/settings")).status).toBe(401);
+    expect((await send("PUT", "/v1/workspace/settings", acme)).status).toBe(401);
+  });
+});

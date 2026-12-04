@@ -1,6 +1,6 @@
-import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import { getStatus, type Database } from "@huygen/domain";
-import type { ApiEnv } from "../env";
+import { createRouter } from "../router";
 import { unauthenticated } from "../schemas";
 
 const Status = z
@@ -23,7 +23,7 @@ const route = createRoute({
 });
 
 export function statusRoutes(database: Database) {
-  return new OpenAPIHono<ApiEnv>().openapi(route, async (c) => {
+  return createRouter().openapi(route, async (c) => {
     const status = await getStatus(database);
     return c.json({ databaseAnsweredAt: status.databaseAnsweredAt.toISOString() }, 200);
   });

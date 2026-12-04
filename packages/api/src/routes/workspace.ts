@@ -1,7 +1,8 @@
-import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import { getWorkspace, type Database } from "@huygen/domain";
-import type { ApiEnv } from "../env";
-import { unauthenticated } from "../schemas";
+import { createRoute, z } from "@hono/zod-openapi";
+import { getWorkspace, getWorkspaceSettings, isVatRate, updateWorkspaceSettings, type Database } from "@huygen/domain";
+import { countryCodes } from "../countries";
+import { createRouter } from "../router";
+import { forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
 const Workspace = z
   .object({
@@ -10,19 +11,80 @@ const Workspace = z
   })
   .openapi("Workspace");
 
-const route = createRoute({
+const optionalDetail = z.string().max(200, "Keep this under 200 characters.").nullish();
+
+const vatRate = z
+  .string({ error: "Enter the VAT rate as a percentage, such as 21 or 9.5." })
+  .refine(isVatRate, "Enter a VAT rate from 0 to 100, with at most two decimals.")
+  .openapi({ description: "A percentage as a decimal string, with at most two decimals", example: "21" });
+
+const WorkspaceSettingsInput = z
+  .object({
+    companyName: z
+      .string({ error: "Enter the company name." })
+      .trim()
+      .min(1, "Enter the company name.")
+      .max(200, "Keep the company name under 200 characters.")
+      .openapi({ example: "Acme Consulting B.V." }),
+    street: optionalDetail.openapi({ example: "Keizersgracht 1" }),
+    postalCode: optionalDetail.openapi({ example: "1015 CJ" }),
+    city: optionalDetail.openapi({ example: "Amsterdam" }),
+    country: z
+      .enum(countryCodes, { error: "Choose a country by its two-letter ISO code, such as NL." })
+      .openapi({ description: "ISO 3166-1 alpha-2 code", example: "NL" }),
+    vatNumber: optionalDetail.openapi({ example: "NL123456789B01" }),
+    defaultVatRate: vatRate,
+  })
+  .openapi("WorkspaceSettingsInput");
+
+const WorkspaceSettings = z
+  .object({
+    companyName: z.string().nullable().openapi({ example: "Acme Consulting B.V." }),
+    street: z.string().nullable().openapi({ example: "Keizersgracht 1" }),
+    postalCode: z.string().nullable().openapi({ example: "1015 CJ" }),
+    city: z.string().nullable().openapi({ example: "Amsterdam" }),
+    country: z.string().nullable().openapi({ description: "ISO 3166-1 alpha-2 code", example: "NL" }),
+    vatNumber: z.string().nullable().openapi({ example: "NL123456789B01" }),
+    defaultVatRate: z.string().openapi({ description: "A percentage as a decimal string", example: "21" }),
+  })
+  .openapi("WorkspaceSettings");
+
+const showWorkspace = createRoute({
   method: "get",
   path: "/v1/workspace",
   summary: "Show the workspace of the current session",
+  responses: { 200: { description: "The workspace", content: json(Workspace) }, ...unauthenticated },
+});
+
+const showSettings = createRoute({
+  method: "get",
+  path: "/v1/workspace/settings",
+  summary: "Show the company details and default VAT rate of the workspace",
+  responses: { 200: { description: "The workspace settings", content: json(WorkspaceSettings) }, ...unauthenticated },
+});
+
+const saveSettings = createRoute({
+  method: "put",
+  path: "/v1/workspace/settings",
+  summary: "Save the company details and default VAT rate of the workspace",
+  description: "Requires the owner or admin role.",
+  request: { body: { content: json(WorkspaceSettingsInput), required: true } },
   responses: {
-    200: { description: "The workspace", content: { "application/json": { schema: Workspace } } },
+    200: { description: "The saved workspace settings", content: json(WorkspaceSettings) },
+    ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
 export function workspaceRoutes(database: Database) {
-  return new OpenAPIHono<ApiEnv>().openapi(route, async (c) => {
-    const workspace = await getWorkspace(database, c.get("actor"));
-    return c.json({ id: workspace.id, createdAt: workspace.createdAt.toISOString() }, 200);
-  });
+  return createRouter()
+    .openapi(showWorkspace, async (c) => {
+      const workspace = await getWorkspace(database, c.get("actor"));
+      return c.json({ id: workspace.id, createdAt: workspace.createdAt.toISOString() }, 200);
+    })
+    .openapi(showSettings, async (c) => c.json(await getWorkspaceSettings(database, c.get("actor")), 200))
+    .openapi(saveSettings, async (c) =>
+      c.json(await updateWorkspaceSettings(database, c.get("actor"), c.req.valid("json")), 200),
+    );
 }

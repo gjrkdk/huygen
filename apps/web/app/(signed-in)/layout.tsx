@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { serverClient } from "@/lib/api";
@@ -11,8 +12,13 @@ export default async function SignedInLayout({ children }: { children: ReactNode
   return (
     <div className="min-h-screen">
       <header className="flex items-center justify-between border-b border-stone-200 px-6 py-3 text-sm">
-        <span className="font-semibold tracking-tight">Huygen</span>
+        <Link href="/" className="font-semibold tracking-tight">
+          Huygen
+        </Link>
         <div className="flex items-center gap-4">
+          <Link href="/settings" className="text-stone-600 hover:text-stone-900">
+            Settings
+          </Link>
           <span className="text-stone-600">Signed in as {user.email}</span>
           <SignOutButton />
         </div>
