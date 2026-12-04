@@ -13,3 +13,6 @@ export {
   type SignedIn,
 } from "./identity/identity";
 export { getStatus } from "./system/get-status";
+export { addClient, type NewClient } from "./tracking/add-client";
+export { InvalidClient } from "./tracking/invalid-client";
+export { listClients } from "./tracking/list-clients";

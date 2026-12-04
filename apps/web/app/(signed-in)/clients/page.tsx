@@ -1,0 +1,27 @@
+import { redirect } from "next/navigation";
+import { serverClient } from "@/lib/api";
+import { AddClientForm } from "./add-client-form";
+
+export default async function ClientsPage() {
+  const response = await (await serverClient()).v1.clients.$get();
+  if (!response.ok) redirect("/sign-in");
+  const { clients } = await response.json();
+
+  return (
+    <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
+      <h1 className="text-2xl font-semibold tracking-tight">Clients</h1>
+      {clients.length === 0 ? (
+        <p className="text-sm text-stone-500">No clients yet.</p>
+      ) : (
+        <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
+          {clients.map((client) => (
+            <li key={client.id} className="px-4 py-3 text-sm font-medium">
+              {client.name}
+            </li>
+          ))}
+        </ul>
+      )}
+      <AddClientForm />
+    </main>
+  );
+}
