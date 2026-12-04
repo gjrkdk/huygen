@@ -76,6 +76,58 @@
           "password"
         ]
       },
+      "Client": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/NewClient"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "id"
+            ]
+          }
+        ]
+      },
+      "NewClient": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Acme"
+          },
+          "street": {
+            "type": "string",
+            "example": "Keizersgracht 1"
+          },
+          "postalCode": {
+            "type": "string",
+            "example": "1015 CJ"
+          },
+          "city": {
+            "type": "string",
+            "example": "Amsterdam"
+          },
+          "country": {
+            "type": "string",
+            "description": "Two-letter ISO 3166-1 code",
+            "example": "NL"
+          }
+        },
+        "required": [
+          "name",
+          "street",
+          "postalCode",
+          "city",
+          "country"
+        ]
+      },
       "Workspace": {
         "type": "object",
         "properties": {
@@ -221,6 +273,89 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/clients": {
+      "get": {
+        "summary": "List the clients of the workspace, by name",
+        "responses": {
+          "200": {
+            "description": "The clients",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "clients": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Client"
+                      }
+                    }
+                  },
+                  "required": [
+                    "clients"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a client to the workspace",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewClient"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The client was added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Client"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The client is incomplete or has an invalid country",
             "content": {
               "application/json": {
                 "schema": {

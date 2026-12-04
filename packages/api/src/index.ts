@@ -2,6 +2,7 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import { createDatabase, createIdentity } from "@huygen/domain";
 import type { ApiEnv } from "./env";
 import { errorResponse } from "./errors";
+import { clientRoutes } from "./routes/clients";
 import { identityRoutes } from "./routes/identity";
 import { statusRoutes } from "./routes/status";
 import { workspaceRoutes } from "./routes/workspace";
@@ -21,6 +22,7 @@ export function createApi({ databaseUrl, authSecret, baseUrl }: ApiOptions) {
   api.use("/v1/*", sessionGuard(identity));
   return api
     .route("/", identityRoutes(identity))
+    .route("/", clientRoutes(database))
     .route("/", workspaceRoutes(database))
     .route("/", statusRoutes(database));
 }
