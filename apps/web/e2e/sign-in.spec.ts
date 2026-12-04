@@ -15,6 +15,7 @@ test("a visitor signs up, signs out and signs in again", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/);
 
   await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
   await fillCredentials(page, email);
   await page.getByRole("button", { name: "Sign up" }).click();
 
