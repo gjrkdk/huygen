@@ -1,6 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getWorkspace, getWorkspaceSettings, isVatRate, updateWorkspaceSettings, type Database } from "@huygen/domain";
-import { countryCodes } from "../countries";
+import { getWorkspace, getWorkspaceSettings, updateWorkspaceSettings, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
 import { forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
@@ -13,27 +12,25 @@ const Workspace = z
 
 const optionalDetail = z.string().max(200, "Keep this under 200 characters.").nullish();
 
-const vatRate = z
-  .string({ error: "Enter the VAT rate as a percentage, such as 21 or 9.5." })
-  .refine(isVatRate, "Enter a VAT rate from 0 to 100, with at most two decimals.")
-  .openapi({ description: "A percentage as a decimal string, with at most two decimals", example: "21" });
-
 const WorkspaceSettingsInput = z
   .object({
     companyName: z
       .string({ error: "Enter the company name." })
-      .trim()
-      .min(1, "Enter the company name.")
       .max(200, "Keep the company name under 200 characters.")
-      .openapi({ example: "Acme Consulting B.V." }),
+      .openapi({ description: "Must not be blank", example: "Acme Consulting B.V." }),
     street: optionalDetail.openapi({ example: "Keizersgracht 1" }),
     postalCode: optionalDetail.openapi({ example: "1015 CJ" }),
     city: optionalDetail.openapi({ example: "Amsterdam" }),
     country: z
-      .enum(countryCodes, { error: "Choose a country by its two-letter ISO code, such as NL." })
-      .openapi({ description: "ISO 3166-1 alpha-2 code", example: "NL" }),
+      .string({ error: "Choose a country by its two-letter ISO code, such as NL." })
+      .openapi({ description: "ISO 3166-1 alpha-2 code, in any case", example: "NL" }),
     vatNumber: optionalDetail.openapi({ example: "NL123456789B01" }),
-    defaultVatRate: vatRate,
+    defaultVatRate: z
+      .string({ error: "Enter the VAT rate as a percentage, such as 21 or 9.5." })
+      .openapi({
+        description: "A percentage from 0 to 100 as a decimal string, with at most two decimals",
+        example: "21",
+      }),
   })
   .openapi("WorkspaceSettingsInput");
 

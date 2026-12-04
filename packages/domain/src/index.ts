@@ -1,5 +1,4 @@
 export { createDatabase, roles, type Database, type Role } from "@huygen/db";
-export { isVatRate } from "./billing/vat-rate";
 export type { IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";
 export {
@@ -19,4 +18,5 @@ export {
   type WorkspaceSettings,
   type WorkspaceSettingsInput,
 } from "./identity/workspace-settings";
+export { InvalidInput } from "./invalid-input";
 export { getStatus } from "./system/get-status";

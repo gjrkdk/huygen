@@ -59,14 +59,20 @@ describe("workspace settings", () => {
     });
   });
 
+  it("takes a country code in lowercase", async () => {
+    const { cookie } = await signUp();
+
+    expect(await (await put({ ...acme, country: "nl" }, cookie)).json()).toMatchObject({ country: "NL" });
+  });
+
   it.each([
     ["an empty company name", { companyName: "  " }, "companyName"],
     ["an unknown country code", { country: "XX" }, "country"],
-    ["a lowercase country code", { country: "nl" }, "country"],
     ["a VAT rate below 0", { defaultVatRate: "-1" }, "defaultVatRate"],
     ["a VAT rate above 100", { defaultVatRate: "100.01" }, "defaultVatRate"],
     ["a VAT rate with three decimals", { defaultVatRate: "21.125" }, "defaultVatRate"],
     ["a VAT rate as a number", { defaultVatRate: 21 }, "defaultVatRate"],
+    ["a missing company name", { companyName: undefined }, "companyName"],
   ])("refuses %s with a message for that field", async (_, change, field) => {
     const { cookie } = await signUp();
 

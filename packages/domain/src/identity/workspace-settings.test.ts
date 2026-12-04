@@ -1,9 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase } from "@huygen/db";
+import { closeDatabase, createDatabase, eq, inWorkspace, workspaces } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { InvalidInput } from "../invalid-input";
 import { Forbidden, createIdentity, type Actor } from "./identity";
-import { getWorkspaceSettings, updateWorkspaceSettings, type WorkspaceSettingsInput } from "./workspace-settings";
+import {
+  getWorkspaceSettings,
+  updateWorkspaceSettings,
+  type WorkspaceSettingsInput,
+} from "./workspace-settings";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -71,6 +76,29 @@ describe("updateWorkspaceSettings", () => {
     expect(saved).toMatchObject({ street: null, vatNumber: null });
   });
 
+  it("takes a country code in any case and keeps it in capitals", async () => {
+    const actor = await signUp();
+
+    expect((await updateWorkspaceSettings(database, actor, { ...acme, country: " nl " })).country).toBe("NL");
+  });
+
+  it.each([
+    ["an empty company name", { companyName: "  " }, "companyName"],
+    ["an unknown country code", { country: "XX" }, "country"],
+    ["a VAT rate below 0", { defaultVatRate: "-1" }, "defaultVatRate"],
+    ["a VAT rate above 100", { defaultVatRate: "100.01" }, "defaultVatRate"],
+    ["a VAT rate with three decimals", { defaultVatRate: "21.125" }, "defaultVatRate"],
+  ])("refuses %s with a message for that field and saves nothing", async (_, change, field) => {
+    const actor = await signUp();
+
+    const saving = updateWorkspaceSettings(database, actor, { ...acme, ...change });
+
+    await expect(saving).rejects.toThrow(InvalidInput);
+    await expect(saving).rejects.toMatchObject({ fields: { [field]: expect.any(String) } });
+    expect(Object.keys(((await saving.catch((error: unknown) => error)) as InvalidInput).fields)).toEqual([field]);
+    expect((await getWorkspaceSettings(database, actor)).companyName).toBeNull();
+  });
+
   it("refuses a member, who may not change the workspace", async () => {
     const owner = await signUp();
     const member: Actor = { ...owner, role: "member" };
@@ -88,5 +116,17 @@ describe("updateWorkspaceSettings", () => {
 
     expect((await getWorkspaceSettings(database, ours)).companyName).toBe(acme.companyName);
     expect((await getWorkspaceSettings(database, theirs)).companyName).toBe("Theirs Ltd");
+  });
+
+  it("cannot read another workspace's settings even when a query asks for them", async () => {
+    const ours = await signUp();
+    const theirs = await signUp();
+    await updateWorkspaceSettings(database, theirs, acme);
+
+    const seen = await inWorkspace(database, ours.workspaceId, (transaction) =>
+      transaction.select({ companyName: workspaces.companyName }).from(workspaces).where(eq(workspaces.id, theirs.workspaceId)),
+    );
+
+    expect(seen).toEqual([]);
   });
 });

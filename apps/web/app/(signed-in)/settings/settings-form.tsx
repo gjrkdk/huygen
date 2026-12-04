@@ -33,7 +33,7 @@ function inputFrom(data: FormData) {
     street: value("street"),
     postalCode: value("postalCode"),
     city: value("city"),
-    country: value("country").toUpperCase(),
+    country: value("country"),
     vatNumber: value("vatNumber"),
     defaultVatRate: value("defaultVatRate").replace(",", "."),
   };
