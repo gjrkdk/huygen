@@ -32,15 +32,20 @@ export function AddClientForm() {
     };
     setSubmitting(true);
     setError(undefined);
-    const response = await browserClient().v1.clients.$post({ json });
-    if (response.ok) {
-      form.reset();
-      router.refresh();
-    } else {
-      const body = (await response.json().catch(() => ({}))) as { error?: unknown };
-      setError(typeof body.error === "string" ? body.error : unexpectedFailure);
+    try {
+      const response = await browserClient().v1.clients.$post({ json });
+      if (response.ok) {
+        form.reset();
+        router.refresh();
+      } else {
+        const body = (await response.json().catch(() => ({}))) as { error?: unknown };
+        setError(typeof body.error === "string" ? body.error : unexpectedFailure);
+      }
+    } catch {
+      setError(unexpectedFailure);
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   }
 
   return (
