@@ -18,6 +18,7 @@ export { InvalidClient } from "./tracking/invalid-client";
 export { listClients } from "./tracking/list-clients";
 export { addProject, type NewProject } from "./tracking/add-project";
 export { changeProjectRate } from "./tracking/change-project-rate";
-export { InvalidProject, ProjectNotFound } from "./tracking/invalid-project";
+export { InvalidProject } from "./tracking/invalid-project";
 export { listProjects } from "./tracking/list-projects";
+export { ProjectNotFound } from "./tracking/project-not-found";
 export { currencies, type Money, type Project } from "./tracking/project";

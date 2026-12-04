@@ -1,6 +1,6 @@
 import { and, eq, inWorkspace, projects, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { ProjectNotFound } from "./invalid-project";
+import { ProjectNotFound } from "./project-not-found";
 import { isUuid, selectProjects, validatedHourlyRate, type Money } from "./project";
 
 export async function changeProjectRate(database: Database, actor: Actor, projectId: string, rate: Money) {

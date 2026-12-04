@@ -6,8 +6,9 @@ import { createIdentity, type Actor } from "../identity/identity";
 import { addClient } from "./add-client";
 import { addProject } from "./add-project";
 import { changeProjectRate } from "./change-project-rate";
-import { InvalidProject, ProjectNotFound } from "./invalid-project";
+import { InvalidProject } from "./invalid-project";
 import { listProjects } from "./list-projects";
+import { ProjectNotFound } from "./project-not-found";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -37,11 +38,7 @@ function website() {
 
 describe("addProject", () => {
   it("adds a project to a client with an hourly rate in cents", async () => {
-    const project = await addProject(database, ours, {
-      clientId: acme.id,
-      name: "Website",
-      hourlyRate: { amount: 9550, currency: "EUR" },
-    });
+    const project = await addProject(database, ours, website());
 
     expect(project).toEqual({
       id: expect.any(String),
