@@ -347,6 +347,10 @@
                 "description": "The project's hourly rate when the entry was added"
               }
             ]
+          },
+          "onInvoice": {
+            "type": "boolean",
+            "description": "Whether the entry is on an invoice; then it can no longer be changed or deleted"
           }
         },
         "required": [
@@ -355,7 +359,8 @@
           "durationMinutes",
           "note",
           "project",
-          "hourlyRate"
+          "hourlyRate",
+          "onInvoice"
         ]
       },
       "NewTimeEntry": {
@@ -401,6 +406,322 @@
         "required": [
           "date",
           "duration"
+        ]
+      },
+      "InvoiceSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft"
+            ],
+            "description": "A draft is not final and has no invoice number"
+          },
+          "number": {
+            "type": "null",
+            "description": "The invoice number; a draft has none"
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Acme"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-01"
+              },
+              "to": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-30"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ]
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "number",
+          "client",
+          "period",
+          "total"
+        ]
+      },
+      "Invoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft"
+            ],
+            "description": "A draft is not final and has no invoice number"
+          },
+          "number": {
+            "type": "null",
+            "description": "The invoice number; a draft has none"
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Acme"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-01"
+              },
+              "to": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-30"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLine"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/Totals"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "number",
+          "client",
+          "period",
+          "lines",
+          "totals"
+        ]
+      },
+      "InvoiceLine": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Website"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "minutes": {
+            "type": "number",
+            "description": "The total minutes of the line's entries",
+            "example": 150
+          },
+          "rate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "The hourly rate the entries were recorded at"
+              }
+            ]
+          },
+          "amount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "Minutes × rate ÷ 60, rounded half up to the cent"
+              }
+            ]
+          },
+          "vatRate": {
+            "type": "string",
+            "description": "A percentage with at most two decimals",
+            "example": "21"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoicedTimeEntry"
+            }
+          }
+        },
+        "required": [
+          "project",
+          "minutes",
+          "rate",
+          "amount",
+          "vatRate",
+          "entries"
+        ]
+      },
+      "InvoicedTimeEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-11-01"
+          },
+          "durationMinutes": {
+            "type": "number",
+            "example": 90
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Kick-off meeting"
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "durationMinutes",
+          "note"
+        ]
+      },
+      "Totals": {
+        "type": "object",
+        "properties": {
+          "subtotal": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "vat": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rate": {
+                  "type": "string",
+                  "description": "A percentage with at most two decimals",
+                  "example": "21"
+                },
+                "base": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Money"
+                    },
+                    {
+                      "description": "The sum of the lines with this VAT rate"
+                    }
+                  ]
+                },
+                "amount": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Money"
+                    },
+                    {
+                      "description": "The VAT over the base, rounded half up to the cent"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "rate",
+                "base",
+                "amount"
+              ]
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "subtotal",
+          "vat",
+          "total"
+        ]
+      },
+      "NewDraftInvoice": {
+        "type": "object",
+        "properties": {
+          "clientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "description": "The first day of the period, inclusive",
+            "example": "2026-11-01"
+          },
+          "to": {
+            "type": "string",
+            "description": "The last day of the period, inclusive",
+            "example": "2026-11-30"
+          }
+        },
+        "required": [
+          "clientId",
+          "from",
+          "to"
         ]
       },
       "Workspace": {
@@ -966,7 +1287,7 @@
     },
     "/v1/time-entries/{id}": {
       "put": {
-        "summary": "Change the date, duration and note of a time entry; its project and copied rate stay",
+        "summary": "Change the date, duration and note of a time entry that is not on an invoice; its project and copied rate stay",
         "parameters": [
           {
             "schema": {
@@ -1019,13 +1340,23 @@
               }
             }
           },
+          "409": {
+            "description": "The time entry is on an invoice and can no longer be changed or deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
         }
       },
       "delete": {
-        "summary": "Delete a time entry",
+        "summary": "Delete a time entry that is not on an invoice",
         "parameters": [
           {
             "schema": {
@@ -1053,6 +1384,150 @@
           },
           "404": {
             "description": "The user has no such time entry in this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The time entry is on an invoice and can no longer be changed or deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invoices": {
+      "get": {
+        "summary": "List the invoices of the workspace, newest first, with client, period and total",
+        "responses": {
+          "200": {
+            "description": "The invoices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invoices": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/InvoiceSummary"
+                      }
+                    }
+                  },
+                  "required": [
+                    "invoices"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a draft invoice for a client from every time entry of its projects in the period that is not on an invoice yet; it is not sent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDraftInvoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft invoice; its time entries can no longer be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The client has no uninvoiced time in the period; no draft was created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}": {
+      "get": {
+        "summary": "Show an invoice with its lines, the time entries of each line, and the totals",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
             "content": {
               "application/json": {
                 "schema": {

@@ -11,6 +11,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -175,6 +176,70 @@ export const projects = pgTable(
   ],
 );
 
+export const invoiceStatuses = ["draft"] as const;
+
+export const invoices = pgTable(
+  "invoices",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    clientId: uuid("client_id").notNull(),
+    clientName: text("client_name").notNull(),
+    status: text("status", { enum: invoiceStatuses }).notNull(),
+    periodStart: date("period_start", { mode: "string" }).notNull(),
+    periodEnd: date("period_end", { mode: "string" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    foreignKey({
+      columns: [table.workspaceId, table.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }),
+    index("invoices_workspace_id_client_id_index").on(table.workspaceId, table.clientId),
+    check("invoices_status_check", sql`${table.status} in ('draft')`),
+    check("invoices_period_check", sql`${table.periodEnd} >= ${table.periodStart}`),
+  ],
+);
+
+export const invoiceLines = pgTable(
+  "invoice_lines",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    invoiceId: uuid("invoice_id").notNull(),
+    position: integer("position").notNull(),
+    projectId: uuid("project_id").notNull(),
+    projectName: text("project_name").notNull(),
+    minutes: integer("minutes").notNull(),
+    rateAmount: integer("rate_amount").notNull(),
+    rateCurrency: text("rate_currency").notNull(),
+    amount: integer("amount").notNull(),
+    vatRateBasisPoints: integer("vat_rate_basis_points").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    foreignKey({
+      columns: [table.workspaceId, table.invoiceId],
+      foreignColumns: [invoices.workspaceId, invoices.id],
+    }),
+    foreignKey({
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }),
+    unique("invoice_lines_invoice_position_unique").on(table.workspaceId, table.invoiceId, table.position),
+    check("invoice_lines_minutes_check", sql`${table.minutes} > 0`),
+    check("invoice_lines_rate_amount_check", sql`${table.rateAmount} >= 0`),
+    check("invoice_lines_rate_currency_check", sql`${table.rateCurrency} ~ '^[A-Z]{3}$'`),
+    check("invoice_lines_amount_check", sql`${table.amount} >= 0`),
+    check("invoice_lines_vat_rate_check", sql`${table.vatRateBasisPoints} between 0 and 10000`),
+  ],
+);
+
 export const timeEntries = pgTable(
   "time_entries",
   {
@@ -191,6 +256,7 @@ export const timeEntries = pgTable(
     endsAt: timestamp("ends_at", { withTimezone: true }),
     hourlyRateAmount: integer("hourly_rate_amount").notNull(),
     hourlyRateCurrency: text("hourly_rate_currency").notNull(),
+    invoiceLineId: uuid("invoice_line_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -204,6 +270,11 @@ export const timeEntries = pgTable(
       columns: [table.workspaceId, table.projectId],
       foreignColumns: [projects.workspaceId, projects.id],
     }),
+    foreignKey({
+      columns: [table.workspaceId, table.invoiceLineId],
+      foreignColumns: [invoiceLines.workspaceId, invoiceLines.id],
+    }),
+    index("time_entries_workspace_id_invoice_line_id_index").on(table.workspaceId, table.invoiceLineId),
     index("time_entries_workspace_id_user_id_date_index").on(table.workspaceId, table.userId, table.date),
     index("time_entries_workspace_id_project_id_index").on(table.workspaceId, table.projectId),
     check("time_entries_duration_minutes_check", sql`${table.durationMinutes} between 1 and 1440`),
@@ -213,7 +284,12 @@ export const timeEntries = pgTable(
   ],
 );
 
-export const auditActions = ["time_entry.added", "time_entry.changed", "time_entry.deleted"] as const;
+export const auditActions = [
+  "time_entry.added",
+  "time_entry.changed",
+  "time_entry.deleted",
+  "invoice.draft_created",
+] as const;
 
 export type AuditAction = (typeof auditActions)[number];
 
@@ -236,7 +312,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created')`,
     ),
   ],
 );

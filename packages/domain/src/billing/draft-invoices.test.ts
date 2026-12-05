@@ -1,0 +1,297 @@
+import { randomUUID } from "node:crypto";
+import { closeDatabase, createDatabase, eq, inWorkspace, invoiceLines } from "@huygen/db";
+import { afterAll, describe, expect, inject, it } from "vitest";
+import { testIdentityOptions } from "../../test/identity";
+import { createIdentity, type Actor } from "../identity/identity";
+import { updateWorkspaceSettings } from "../identity/workspace-settings";
+import { addClient } from "../tracking/add-client";
+import { addProject } from "../tracking/add-project";
+import { addTimeEntry } from "../tracking/add-time-entry";
+import { changeProjectRate } from "../tracking/change-project-rate";
+import { claimTimeEntries } from "../tracking/invoiceable-time";
+import { TimeEntryOnInvoice } from "../tracking/time-entry-on-invoice";
+import { invalidFieldsOf } from "../../test/invalid-input";
+import { listAuditRecords } from "../audit/list-audit-records";
+import { createDraftInvoice } from "./create-draft-invoice";
+import { getInvoice } from "./get-invoice";
+import { listInvoices } from "./list-invoices";
+import { InvoiceNotFound, NothingToInvoice } from "./invoice-errors";
+
+const database = createDatabase(inject("databaseUrl"));
+const identity = createIdentity(database, testIdentityOptions);
+afterAll(() => closeDatabase(database));
+
+const address = { street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
+const euros = (amount: number) => ({ amount, currency: "EUR" as const });
+
+function signUp() {
+  return identity
+    .signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })
+    .then(({ actor }) => actor);
+}
+
+async function clientWithProject(actor: Actor, clientName = "Acme", projectName = "Website", amount = 9550) {
+  const client = await addClient(database, actor, { name: clientName, ...address });
+  const project = await addProject(database, actor, {
+    clientId: client.id,
+    name: projectName,
+    hourlyRate: { amount, currency: "EUR" },
+  });
+  return { client, project };
+}
+
+function log(actor: Actor, projectId: string, date: string, duration: string, note?: string) {
+  return addTimeEntry(database, actor, { projectId, date, duration, note });
+}
+
+describe("createDraftInvoice", () => {
+  it("puts every uninvoiced entry of the client's projects in the period on one line per project and rate", async () => {
+    const actor = await signUp();
+    await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21" });
+    const { client, project: website } = await clientWithProject(actor);
+    const app = await addProject(database, actor, { clientId: client.id, name: "App", hourlyRate: euros(8000) });
+    const { project: otherClients } = await clientWithProject(actor, "Globex", "Intranet");
+    const first = await log(actor, website.id, "2026-11-01", "1:00", "Kick-off");
+    const second = await log(actor, website.id, "2026-11-15", "0:20");
+    await changeProjectRate(database, actor, website.id, { amount: 12000, currency: "EUR" });
+    const afterRateChange = await log(actor, website.id, "2026-11-30", "2:00", "Launch");
+    const onApp = await log(actor, app.id, "2026-11-10", "1:30");
+    await log(actor, website.id, "2026-10-31", "1:00");
+    await log(actor, website.id, "2026-12-01", "1:00");
+    await log(actor, otherClients.id, "2026-11-10", "3:00");
+
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+
+    expect(draft).toEqual({
+      id: expect.any(String),
+      status: "draft",
+      number: null,
+      client: { id: client.id, name: "Acme" },
+      period: { from: "2026-11-01", to: "2026-11-30" },
+      lines: [
+        {
+          project: { id: app.id, name: "App" },
+          minutes: 90,
+          rate: euros(8000),
+          amount: euros(12000),
+          vatRate: 2100,
+          entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null }],
+        },
+        {
+          project: { id: website.id, name: "Website" },
+          minutes: 80,
+          rate: euros(9550),
+          amount: euros(12733),
+          vatRate: 2100,
+          entries: [
+            { id: first.id, date: "2026-11-01", durationMinutes: 60, note: "Kick-off" },
+            { id: second.id, date: "2026-11-15", durationMinutes: 20, note: null },
+          ],
+        },
+        {
+          project: { id: website.id, name: "Website" },
+          minutes: 120,
+          rate: euros(12000),
+          amount: euros(24000),
+          vatRate: 2100,
+          entries: [{ id: afterRateChange.id, date: "2026-11-30", durationMinutes: 120, note: "Launch" }],
+        },
+      ],
+      totals: {
+        subtotal: euros(48733),
+        vat: [{ rate: 2100, base: euros(48733), amount: euros(10234) }],
+        total: euros(58967),
+      },
+    });
+  });
+});
+
+describe("an entry on a draft", () => {
+  it("is not put on a later draft, which takes only the entries that are not on an invoice yet", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const claimed = await log(actor, project.id, "2026-11-02", "1:00");
+    const november = { clientId: client.id, from: "2026-11-01", to: "2026-11-30" };
+    await createDraftInvoice(database, actor, november);
+    const later = await log(actor, project.id, "2026-11-03", "2:00");
+
+    const draft = await createDraftInvoice(database, actor, november);
+
+    expect(draft.lines.flatMap((line) => line.entries.map((entry) => entry.id))).toEqual([later.id]);
+    expect(draft.lines.flatMap((line) => line.entries.map((entry) => entry.id))).not.toContain(claimed.id);
+  });
+
+  it("leaves nothing to invoice, so no second draft is made for the same time", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    await log(actor, project.id, "2026-11-02", "1:00");
+    const november = { clientId: client.id, from: "2026-11-01", to: "2026-11-30" };
+    await createDraftInvoice(database, actor, november);
+
+    await expect(createDraftInvoice(database, actor, november)).rejects.toThrow(
+      new Error("There is no uninvoiced time for this client in this period."),
+    );
+  });
+
+  it("is claimed by only one of two drafts made at the same time", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const entry = await log(actor, project.id, "2026-11-02", "1:00");
+    const november = { clientId: client.id, from: "2026-11-01", to: "2026-11-30" };
+
+    const outcomes = await Promise.allSettled([
+      createDraftInvoice(database, actor, november),
+      createDraftInvoice(database, actor, november),
+    ]);
+
+    const made = outcomes.filter((outcome) => outcome.status === "fulfilled");
+    const refused = outcomes.filter((outcome) => outcome.status === "rejected");
+    expect(made).toHaveLength(1);
+    expect(made[0]!.value.lines[0]!.entries.map((onLine) => onLine.id)).toEqual([entry.id]);
+    expect(refused.map((outcome) => outcome.reason)).toEqual([expect.any(NothingToInvoice)]);
+  });
+
+  it("cannot be claimed for another invoice line", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const entry = await log(actor, project.id, "2026-11-02", "1:00");
+    await log(actor, project.id, "2026-12-02", "1:00");
+    await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+    const december = await createDraftInvoice(database, actor, {
+      clientId: client.id,
+      from: "2026-12-01",
+      to: "2026-12-31",
+    });
+
+    const claimingAgain = inWorkspace(database, actor.workspaceId, async (transaction) => {
+      const [decemberLine] = await transaction
+        .select({ id: invoiceLines.id })
+        .from(invoiceLines)
+        .where(eq(invoiceLines.invoiceId, december.id));
+      await claimTimeEntries(transaction, actor.workspaceId, decemberLine!.id, [entry.id]);
+    });
+
+    await expect(claimingAgain).rejects.toThrow(TimeEntryOnInvoice);
+  });
+});
+
+describe("creating a draft", () => {
+  it("is written to the audit log with the lines, their entries and the totals", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const entry = await log(actor, project.id, "2026-11-02", "1:30");
+
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+
+    expect(await listAuditRecords(database, actor, draft.id)).toEqual([
+      {
+        action: "invoice.draft_created",
+        actorUserId: actor.userId,
+        occurredAt: expect.any(Date),
+        subjectId: draft.id,
+        before: null,
+        after: {
+          clientId: client.id,
+          period: { from: "2026-11-01", to: "2026-11-30" },
+          lines: [
+            {
+              projectId: project.id,
+              minutes: 90,
+              rate: euros(9550),
+              amount: euros(14325),
+              vatRate: 2100,
+              timeEntryIds: [entry.id],
+            },
+          ],
+          totals: {
+            subtotal: euros(14325),
+            vat: [{ rate: 2100, base: euros(14325), amount: euros(3008) }],
+            total: euros(17333),
+          },
+        },
+      },
+    ]);
+  });
+
+  it("refuses a missing client, unreadable dates and a period that ends before it starts", async () => {
+    const actor = await signUp();
+
+    expect(await invalidFieldsOf(createDraftInvoice(database, actor, { clientId: "", from: "1 Nov", to: "" }))).toEqual({
+      clientId: "Choose a client.",
+      from: "Enter the first day of the period, such as 2026-11-01.",
+      to: "Enter the last day of the period, such as 2026-11-30.",
+    });
+    expect(
+      await invalidFieldsOf(
+        createDraftInvoice(database, actor, { clientId: randomUUID(), from: "2026-11-30", to: "2026-11-01" }),
+      ),
+    ).toEqual({ to: "The last day of the period cannot be before the first." });
+    expect(
+      await invalidFieldsOf(
+        createDraftInvoice(database, actor, { clientId: randomUUID(), from: "2026-11-01", to: "2026-11-30" }),
+      ),
+    ).toEqual({ clientId: "Choose a client." });
+  });
+});
+
+describe("listInvoices", () => {
+  it("shows the drafts, newest first, with client, period and total", async () => {
+    const actor = await signUp();
+    const { client: acme, project: website } = await clientWithProject(actor);
+    const { client: globex, project: intranet } = await clientWithProject(actor, "Globex", "Intranet", 10000);
+    await log(actor, website.id, "2026-11-02", "1:00");
+    await log(actor, intranet.id, "2026-10-12", "3:00");
+    const first = await createDraftInvoice(database, actor, { clientId: acme.id, from: "2026-11-01", to: "2026-11-30" });
+    const second = await createDraftInvoice(database, actor, { clientId: globex.id, from: "2026-10-01", to: "2026-10-31" });
+
+    expect(await listInvoices(database, actor)).toEqual([
+      {
+        id: second.id,
+        status: "draft",
+        number: null,
+        client: { id: globex.id, name: "Globex" },
+        period: { from: "2026-10-01", to: "2026-10-31" },
+        total: euros(36300),
+      },
+      {
+        id: first.id,
+        status: "draft",
+        number: null,
+        client: { id: acme.id, name: "Acme" },
+        period: { from: "2026-11-01", to: "2026-11-30" },
+        total: euros(11556),
+      },
+    ]);
+  });
+});
+
+describe("getInvoice", () => {
+  it("shows a draft with its lines and the entries under each line", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    await log(actor, project.id, "2026-11-02", "1:00");
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+
+    expect(await getInvoice(database, actor, draft.id)).toEqual(draft);
+  });
+
+  it.each(["", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])("does not find the invoice %j", async (id) => {
+    await expect(getInvoice(database, await signUp(), id)).rejects.toThrow(new InvoiceNotFound());
+  });
+});
+
+describe("the invoices of another workspace", () => {
+  it("are neither listed nor shown, and their clients and time cannot be invoiced", async () => {
+    const theirs = await signUp();
+    const { client, project } = await clientWithProject(theirs);
+    await log(theirs, project.id, "2026-11-02", "1:00");
+    const november = { clientId: client.id, from: "2026-11-01", to: "2026-11-30" };
+    const ours = await signUp();
+
+    expect(await invalidFieldsOf(createDraftInvoice(database, ours, november))).toEqual({ clientId: "Choose a client." });
+    const draft = await createDraftInvoice(database, theirs, november);
+    expect(await listInvoices(database, ours)).toEqual([]);
+    await expect(getInvoice(database, ours, draft.id)).rejects.toThrow(new InvoiceNotFound());
+    expect(await listInvoices(database, theirs)).toHaveLength(1);
+  });
+});

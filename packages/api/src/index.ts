@@ -2,6 +2,7 @@ import { createDatabase, createIdentity } from "@huygen/domain";
 import { errorResponse } from "./errors";
 import { clientRoutes } from "./routes/clients";
 import { identityRoutes } from "./routes/identity";
+import { invoiceRoutes } from "./routes/invoices";
 import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
 import { timeEntryRoutes } from "./routes/time-entries";
@@ -28,6 +29,7 @@ export function createApi({ databaseUrl, authSecret, baseUrl }: ApiOptions) {
     .route("/", clientRoutes(database))
     .route("/", projectRoutes(database))
     .route("/", timeEntryRoutes(database))
+    .route("/", invoiceRoutes(database))
     .route("/", workspaceRoutes(database))
     .route("/", statusRoutes(database));
 }
