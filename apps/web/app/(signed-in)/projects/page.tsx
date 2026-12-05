@@ -1,0 +1,38 @@
+import { redirect } from "next/navigation";
+import { serverClient } from "@/lib/api";
+import { formatMoney } from "@/lib/money";
+import { AddProjectForm } from "./add-project-form";
+import { ChangeRateForm } from "./change-rate-form";
+
+export default async function ProjectsPage() {
+  const api = await serverClient();
+  const [projectsResponse, clientsResponse] = await Promise.all([api.v1.projects.$get(), api.v1.clients.$get()]);
+  if (!projectsResponse.ok || !clientsResponse.ok) redirect("/sign-in");
+  const { projects } = await projectsResponse.json();
+  const { clients } = await clientsResponse.json();
+
+  return (
+    <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
+      <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+      {projects.length === 0 ? (
+        <p className="text-sm text-stone-500">No projects yet.</p>
+      ) : (
+        <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
+          {projects.map((project) => (
+            <li key={project.id} className="flex flex-col gap-2 px-4 py-3 text-sm">
+              <div className="flex items-baseline justify-between gap-4">
+                <span>
+                  <span className="font-medium">{project.name}</span>
+                  <span className="text-stone-500"> · {project.client.name}</span>
+                </span>
+                <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>
+              </div>
+              <ChangeRateForm key={project.hourlyRate.amount} project={project} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <AddProjectForm clients={clients.map(({ id, name }) => ({ id, name }))} />
+    </main>
+  );
+}

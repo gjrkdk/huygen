@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { problemMessage } from "@/lib/problem";
 
 const fields = [
   { name: "name", label: "Name", autoComplete: "organization" },
@@ -38,8 +39,7 @@ export function AddClientForm() {
         form.reset();
         router.refresh();
       } else {
-        const body = (await response.json().catch(() => ({}))) as { error?: unknown };
-        setError(typeof body.error === "string" ? body.error : unexpectedFailure);
+        setError(await problemMessage(response, unexpectedFailure));
       }
     } catch {
       setError(unexpectedFailure);

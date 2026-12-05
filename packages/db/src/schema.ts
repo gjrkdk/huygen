@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -133,5 +133,31 @@ export const clients = pgTable(
     primaryKey({ columns: [table.workspaceId, table.id] }),
     check("clients_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),
     check("clients_name_check", sql`btrim(${table.name}) <> ''`),
+  ],
+);
+
+export const projects = pgTable(
+  "projects",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    clientId: uuid("client_id").notNull(),
+    name: text("name").notNull(),
+    hourlyRateAmount: integer("hourly_rate_amount").notNull(),
+    hourlyRateCurrency: text("hourly_rate_currency").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    foreignKey({
+      columns: [table.workspaceId, table.clientId],
+      foreignColumns: [clients.workspaceId, clients.id],
+    }),
+    index("projects_workspace_id_client_id_index").on(table.workspaceId, table.clientId),
+    check("projects_name_check", sql`btrim(${table.name}) <> ''`),
+    check("projects_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
+    check("projects_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
   ],
 );
