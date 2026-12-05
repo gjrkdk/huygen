@@ -1,0 +1,79 @@
+import { randomUUID } from "node:crypto";
+import { closeDatabase, createDatabase } from "@huygen/db";
+import { afterAll, describe, expect, inject, it } from "vitest";
+import { testIdentityOptions } from "../../test/identity";
+import { createIdentity } from "../identity/identity";
+import { updateWorkspaceSettings } from "../identity/workspace-settings";
+import { addClient } from "../tracking/add-client";
+import { addProject } from "../tracking/add-project";
+import { addTimeEntry } from "../tracking/add-time-entry";
+import { createDraftInvoice } from "./create-draft-invoice";
+import { getInvoiceDocument } from "./get-invoice-document";
+import { InvoiceNotFound } from "./invoice-errors";
+
+const database = createDatabase(inject("databaseUrl"));
+const identity = createIdentity(database, testIdentityOptions);
+afterAll(() => closeDatabase(database));
+
+function signUp() {
+  return identity
+    .signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })
+    .then(({ actor }) => actor);
+}
+
+async function workspaceWithDraft() {
+  const actor = await signUp();
+  await updateWorkspaceSettings(database, actor, {
+    companyName: "Studio Huygens",
+    street: "Prinsengracht 2",
+    postalCode: "1016 GA",
+    city: "Amsterdam",
+    country: "NL",
+    vatNumber: "NL123456789B01",
+    defaultVatRate: "21",
+  });
+  const client = await addClient(database, actor, {
+    name: "Acme",
+    street: "Rue Neuve 1",
+    postalCode: "1000",
+    city: "Brussels",
+    country: "BE",
+  });
+  const project = await addProject(database, actor, {
+    clientId: client.id,
+    name: "Website",
+    hourlyRate: { amount: 9550, currency: "EUR" },
+  });
+  await addTimeEntry(database, actor, { projectId: project.id, date: "2026-11-03", duration: "1:30", note: "Kick-off" });
+  const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+  return { actor, draft };
+}
+
+describe("getInvoiceDocument", () => {
+  it("gives the invoice with the seller's details from the workspace settings and the client's details", async () => {
+    const { actor, draft } = await workspaceWithDraft();
+
+    const document = await getInvoiceDocument(database, actor, draft.id);
+
+    expect(document).toEqual({
+      invoice: draft,
+      seller: {
+        companyName: "Studio Huygens",
+        street: "Prinsengracht 2",
+        postalCode: "1016 GA",
+        city: "Amsterdam",
+        country: "NL",
+        vatNumber: "NL123456789B01",
+      },
+      client: { name: "Acme", street: "Rue Neuve 1", postalCode: "1000", city: "Brussels", country: "BE" },
+    });
+  });
+
+  it("does not give the invoice of another workspace", async () => {
+    const { draft } = await workspaceWithDraft();
+    const stranger = await signUp();
+
+    await expect(getInvoiceDocument(database, stranger, draft.id)).rejects.toThrow(InvoiceNotFound);
+    await expect(getInvoiceDocument(database, stranger, "not-a-uuid")).rejects.toThrow(InvoiceNotFound);
+  });
+});

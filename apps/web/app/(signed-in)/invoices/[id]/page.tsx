@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { serverClient } from "@/lib/api";
-import { formatMinutes } from "@/lib/duration";
-import { formatMoney } from "@/lib/money";
-import { formatPeriod } from "@/lib/period";
+import { formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -23,6 +21,13 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           {formatPeriod(invoice.period)} · No invoice number yet; a draft gets one when it is finalised.
         </p>
       </div>
+      <a
+        href={`/v1/invoices/${invoice.id}/pdf`}
+        download
+        className="self-start rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700"
+      >
+        Download PDF
+      </a>
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-300 text-stone-600">
           <tr>

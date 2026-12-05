@@ -1,0 +1,139 @@
+import { Document, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import { vatRateFromBasisPoints, type InvoiceDocument } from "@huygen/domain";
+import { formatCountry, formatDate, formatMinutes, formatMoney, formatPeriod } from "../format";
+
+const styles = StyleSheet.create({
+  page: { padding: 48, fontFamily: "Helvetica", fontSize: 10, color: "#1c1917", lineHeight: 1.4 },
+  header: { flexDirection: "row", justifyContent: "space-between", marginBottom: 32 },
+  draft: { fontFamily: "Helvetica-Bold", fontSize: 28, color: "#b91c1c" },
+  strong: { fontFamily: "Helvetica-Bold" },
+  muted: { color: "#57534e" },
+  parties: { flexDirection: "row", justifyContent: "space-between", marginBottom: 24 },
+  facts: { width: 200 },
+  fact: { flexDirection: "row", justifyContent: "space-between" },
+  row: { flexDirection: "row", paddingVertical: 4, borderBottomWidth: 0.5, borderBottomColor: "#d6d3d1" },
+  headRow: { flexDirection: "row", paddingVertical: 4, borderBottomWidth: 1, borderBottomColor: "#57534e" },
+  description: { flex: 1 },
+  number: { width: 70, textAlign: "right" },
+  totals: { marginLeft: "auto", width: 240, marginTop: 12 },
+  total: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 2 },
+  grandTotal: { borderTopWidth: 1, borderTopColor: "#57534e", marginTop: 4, paddingTop: 4 },
+  heading: { fontFamily: "Helvetica-Bold", fontSize: 14, marginBottom: 12 },
+  specification: { marginBottom: 16 },
+  date: { width: 80 },
+});
+
+function Address({ lines }: { lines: (string | null)[] }) {
+  return (
+    <View>
+      {lines
+        .filter((line) => line)
+        .map((line, index) => (
+          <Text key={index} style={index === 0 ? styles.strong : {}}>
+            {line}
+          </Text>
+        ))}
+    </View>
+  );
+}
+
+function joined(...parts: (string | null)[]) {
+  return parts.filter((part) => part).join(" ") || null;
+}
+
+function InvoicePdf({ document: { invoice, seller, client }, date }: { document: InvoiceDocument; date: Date }) {
+  return (
+    <Document title={`Draft invoice for ${client.name}`} language="en">
+      <Page size="A4" style={styles.page}>
+        <View style={styles.header}>
+          <Address
+            lines={[
+              seller.companyName,
+              seller.street,
+              joined(seller.postalCode, seller.city),
+              seller.country && formatCountry(seller.country),
+              seller.vatNumber && `VAT ${seller.vatNumber}`,
+            ]}
+          />
+          <Text style={styles.draft}>DRAFT</Text>
+        </View>
+        <View style={styles.parties}>
+          <View>
+            <Text style={styles.muted}>Bill to</Text>
+            <Address
+              lines={[client.name, client.street, joined(client.postalCode, client.city), formatCountry(client.country)]}
+            />
+          </View>
+          <View style={styles.facts}>
+            <View style={styles.fact}>
+              <Text style={styles.muted}>Date</Text>
+              <Text>{formatDate(date)}</Text>
+            </View>
+            <View style={styles.fact}>
+              <Text style={styles.muted}>Period</Text>
+              <Text>{formatPeriod(invoice.period)}</Text>
+            </View>
+          </View>
+        </View>
+        <View style={styles.headRow}>
+          <Text style={[styles.description, styles.strong]}>Project</Text>
+          <Text style={[styles.number, styles.strong]}>Hours</Text>
+          <Text style={[styles.number, styles.strong]}>Rate</Text>
+          <Text style={[styles.number, styles.strong]}>VAT</Text>
+          <Text style={[styles.number, styles.strong]}>Amount</Text>
+        </View>
+        {invoice.lines.map((line, index) => (
+          <View key={index} style={styles.row} wrap={false}>
+            <Text style={styles.description}>{line.project.name}</Text>
+            <Text style={styles.number}>{formatMinutes(line.minutes)}</Text>
+            <Text style={styles.number}>{formatMoney(line.rate)}</Text>
+            <Text style={styles.number}>{vatRateFromBasisPoints(line.vatRate)}%</Text>
+            <Text style={styles.number}>{formatMoney(line.amount)}</Text>
+          </View>
+        ))}
+        <View style={styles.totals} wrap={false}>
+          <View style={styles.total}>
+            <Text style={styles.muted}>Subtotal</Text>
+            <Text>{formatMoney(invoice.totals.subtotal)}</Text>
+          </View>
+          {invoice.totals.vat.map((vat) => (
+            <View key={vat.rate} style={styles.total}>
+              <Text style={styles.muted}>
+                VAT {vatRateFromBasisPoints(vat.rate)}% over {formatMoney(vat.base)}
+              </Text>
+              <Text>{formatMoney(vat.amount)}</Text>
+            </View>
+          ))}
+          <View style={[styles.total, styles.grandTotal]}>
+            <Text style={styles.strong}>Total</Text>
+            <Text style={styles.strong}>{formatMoney(invoice.totals.total)}</Text>
+          </View>
+        </View>
+      </Page>
+      <Page size="A4" style={styles.page}>
+        <Text style={styles.heading}>Time specification</Text>
+        {invoice.lines.map((line, index) => (
+          <View key={index} style={styles.specification}>
+            <View style={styles.headRow} wrap={false}>
+              <Text style={[styles.description, styles.strong]}>
+                {line.project.name} at {formatMoney(line.rate)} per hour
+              </Text>
+              <Text style={[styles.number, styles.strong]}>{formatMinutes(line.minutes)}</Text>
+            </View>
+            {line.entries.map((entry) => (
+              <View key={entry.id} style={styles.row} wrap={false}>
+                <Text style={styles.date}>{formatDate(entry.date)}</Text>
+                <Text style={styles.description}>{entry.note ?? ""}</Text>
+                <Text style={styles.number}>{formatMinutes(entry.durationMinutes)}</Text>
+              </View>
+            ))}
+          </View>
+        ))}
+      </Page>
+    </Document>
+  );
+}
+
+export async function renderInvoicePdf(document: InvoiceDocument, date: Date) {
+  return new Uint8Array(await renderToBuffer(<InvoicePdf document={document} date={date} />));
+}

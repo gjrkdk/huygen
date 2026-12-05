@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { serverClient } from "@/lib/api";
-import { formatMoney } from "@/lib/money";
+import { formatMoney } from "@huygen/api/format";
 import { AddProjectForm } from "./add-project-form";
 import { ChangeRateForm } from "./change-rate-form";
 

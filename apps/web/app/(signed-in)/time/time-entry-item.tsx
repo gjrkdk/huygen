@@ -3,8 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { formatMinutes } from "@/lib/duration";
-import { formatMoney } from "@/lib/money";
+import { formatMinutes, formatMoney } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
 
 interface Entry {
