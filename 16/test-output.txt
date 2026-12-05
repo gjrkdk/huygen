@@ -1,0 +1,37 @@
+## domain: pnpm --filter @huygen/domain typecheck && test
+$ tsc
+ Test Files  11 passed (11)
+      Tests  127 passed (127)
+
+## api: pnpm --filter @huygen/api typecheck && test
+$ tsc
+ Test Files  6 passed (6)
+      Tests  51 passed (51)
+
+## openapi: pnpm --filter @huygen/api openapi -> git status clean (document is up to date)
+## web: pnpm --filter @huygen/web typecheck + build: succeeded
+## gh pr checks 19: check = skipping (draft PR, CI has not run; not red)
+
+## browser + API verification (verify.cjs, Playwright headless Chromium)
+PASS client form: each message next to its field, all at once, wording kept
+PASS client form: no message duplicated above the form  -> alerts on page: 5 (expected 5, one per field)
+PASS client form: valid input clears messages and adds client
+PASS project form: missing name and client shown next to fields  -> name="A project needs a name." client="A project needs a client."
+PASS rate form: negative rate message next to the rate field  -> An hourly rate cannot be negative.
+PASS time entry form (folded error): message next to duration  -> A duration must be more than zero.
+PASS settings form: messages next to company name and country  -> Enter the company name. | Choose a country by its two-letter ISO code, such as NL.
+PASS API POST /v1/clients empty body  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"name":"Invalid input: expected string, received undefined","street":"Invalid input: expected string, received undefined","postalCode":"Invalid input: expected string, received undefined","city":"Invalid input: expected string, received undefined","country":"Invalid input: expected string, received undefined"}}
+PASS API POST /v1/clients blank name (use case)  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"name":"A client needs a name."}}
+PASS API POST /v1/projects empty body  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"clientId":"Invalid input: expected string, received undefined","name":"Invalid input: expected string, received undefined","hourlyRate":"Invalid input: expected object, received undefined"}}
+PASS API PATCH /v1/projects/{id} negative rate  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"An hourly rate cannot be negative."}}
+PASS API PATCH /v1/projects/{id} bad body  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"Invalid input: expected object, received string"}}
+PASS API POST /v1/time-entries empty body  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"date":"Invalid input: expected string, received undefined","duration":"Invalid input: expected string, received undefined","projectId":"Invalid input: expected string, received undefined"}}
+PASS API POST /v1/time-entries zero duration  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"duration":"A duration must be more than zero."}}
+PASS API PUT /v1/workspace/settings empty body  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"companyName":"Enter the company name.","country":"Choose a country by its two-letter ISO code, such as NL.","defaultVatRate":"Enter the VAT rate as a percentage, such as 21 or 9.5."}}
+PASS API POST /v1/sign-up taken email  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"email":"An account with this email address already exists."}}
+PASS API POST /v1/sign-up bad body  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"email":"Invalid email address","password":"Invalid input: expected string, received undefined"}}
+PASS API POST /v1/sign-in bad body  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"email":"Invalid input: expected string, received undefined","password":"Invalid input: expected string, received undefined"}}
+PASS API sign-in wrong password stays 401  -> 401 {"error":"The email address or password is wrong."}
+PASS API GET /v1/clients unauthenticated stays 401  -> 401 {"error":"Sign in to continue."}
+PASS API PATCH unknown project stays 404  -> 404 {"error":"There is no such project."}
+PASS API DELETE unknown time entry stays 404  -> 404 {"error":"There is no such time entry."}
