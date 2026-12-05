@@ -1,14 +1,7 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
-import { addProject, changeProjectRate, currencies, listProjects, type Database } from "@huygen/domain";
+import { addProject, changeProjectRate, listProjects, type Database } from "@huygen/domain";
 import type { ApiEnv } from "../env";
-import { Problem, json, unauthenticated } from "../schemas";
-
-const Money = z
-  .object({
-    amount: z.number().openapi({ description: "In cents, a whole number of at least 0", example: 9550 }),
-    currency: z.enum(currencies).openapi({ description: "ISO 4217 code", example: "EUR" }),
-  })
-  .openapi("Money");
+import { Money, Problem, json, unauthenticated } from "../schemas";
 
 const NewProject = z
   .object({

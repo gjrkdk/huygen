@@ -1,5 +1,18 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, foreignKey, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  date,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
 const updatedAt = () =>
@@ -159,5 +172,71 @@ export const projects = pgTable(
     check("projects_name_check", sql`btrim(${table.name}) <> ''`),
     check("projects_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
     check("projects_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+
+export const timeEntries = pgTable(
+  "time_entries",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    userId: text("user_id").notNull(),
+    projectId: uuid("project_id").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    durationMinutes: integer("duration_minutes").notNull(),
+    note: text("note"),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    hourlyRateAmount: integer("hourly_rate_amount").notNull(),
+    hourlyRateCurrency: text("hourly_rate_currency").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    foreignKey({
+      columns: [table.workspaceId, table.userId],
+      foreignColumns: [members.workspaceId, members.userId],
+    }),
+    foreignKey({
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }),
+    index("time_entries_workspace_id_user_id_date_index").on(table.workspaceId, table.userId, table.date),
+    index("time_entries_workspace_id_project_id_index").on(table.workspaceId, table.projectId),
+    check("time_entries_duration_minutes_check", sql`${table.durationMinutes} between 1 and 1440`),
+    check("time_entries_ends_after_start_check", sql`${table.endsAt} > ${table.startsAt}`),
+    check("time_entries_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
+    check("time_entries_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+
+export const auditActions = ["time_entry.added", "time_entry.changed", "time_entry.deleted"] as const;
+
+export type AuditAction = (typeof auditActions)[number];
+
+export const auditRecords = pgTable(
+  "audit_records",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    actorUserId: text("actor_user_id").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+    action: text("action", { enum: auditActions }).notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    before: jsonb("before"),
+    after: jsonb("after"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
+    check(
+      "audit_records_action_check",
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted')`,
+    ),
   ],
 );

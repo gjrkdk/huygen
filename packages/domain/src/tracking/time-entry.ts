@@ -1,0 +1,92 @@
+import { and, asc, clients, desc, eq, projects, timeEntries, type Transaction } from "@huygen/db";
+import type { Actor } from "../identity/identity";
+import { minutesFromDuration } from "./duration";
+import { InvalidTimeEntry } from "./invalid-time-entry";
+import type { Money, Project } from "./project";
+
+export interface TimeEntryDetails {
+  date: string;
+  duration: string;
+  note?: string | null | undefined;
+}
+
+export interface TimeEntry {
+  id: string;
+  date: string;
+  durationMinutes: number;
+  note: string | null;
+  project: Pick<Project, "id" | "name" | "client">;
+  hourlyRate: Money;
+}
+
+const isoDate = /^\d{4}-\d{2}-\d{2}$/;
+
+function isCalendarDate(text: string) {
+  if (!isoDate.test(text)) return false;
+  const time = Date.parse(`${text}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text);
+}
+
+export function entryOf(actor: Actor, entryId: string) {
+  return and(
+    eq(timeEntries.workspaceId, actor.workspaceId),
+    eq(timeEntries.userId, actor.userId),
+    eq(timeEntries.id, entryId),
+  );
+}
+
+export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
+  return {
+    userId: row.userId,
+    projectId: row.projectId,
+    date: row.date,
+    durationMinutes: row.durationMinutes,
+    note: row.note,
+    startsAt: row.startsAt,
+    endsAt: row.endsAt,
+    hourlyRate: { amount: row.hourlyRateAmount, currency: row.hourlyRateCurrency },
+  };
+}
+
+export function validatedDetails({ date, duration, note }: TimeEntryDetails) {
+  const durationMinutes = minutesFromDuration(duration);
+  if (!isCalendarDate(date)) throw new InvalidTimeEntry("A time entry needs a date, such as 2026-12-04.");
+  return { date, durationMinutes, note: note?.trim() || null };
+}
+
+export async function selectTimeEntries(
+  transaction: Transaction,
+  workspaceId: string,
+  userId: string,
+  entryId?: string,
+): Promise<TimeEntry[]> {
+  const rows = await transaction
+    .select({
+      id: timeEntries.id,
+      date: timeEntries.date,
+      durationMinutes: timeEntries.durationMinutes,
+      note: timeEntries.note,
+      projectId: projects.id,
+      projectName: projects.name,
+      clientId: clients.id,
+      clientName: clients.name,
+      amount: timeEntries.hourlyRateAmount,
+      currency: timeEntries.hourlyRateCurrency,
+    })
+    .from(timeEntries)
+    .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
+    .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
+    .where(
+      and(
+        eq(timeEntries.workspaceId, workspaceId),
+        eq(timeEntries.userId, userId),
+        entryId === undefined ? undefined : eq(timeEntries.id, entryId),
+      ),
+    )
+    .orderBy(desc(timeEntries.date), asc(timeEntries.createdAt));
+  return rows.map(({ projectId, projectName, clientId, clientName, amount, currency, ...entry }) => ({
+    ...entry,
+    project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
+    hourlyRate: { amount, currency: currency as Money["currency"] },
+  }));
+}

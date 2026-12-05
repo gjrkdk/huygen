@@ -1,0 +1,116 @@
+import { randomUUID } from "node:crypto";
+import { closeDatabase, createDatabase } from "@huygen/db";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { testIdentityOptions } from "../../test/identity";
+import { listAuditRecords } from "../audit/list-audit-records";
+import { createIdentity, type Actor } from "../identity/identity";
+import { addClient } from "./add-client";
+import { addProject } from "./add-project";
+import { addTimeEntry } from "./add-time-entry";
+import { changeProjectRate } from "./change-project-rate";
+import { changeTimeEntry } from "./change-time-entry";
+import { deleteTimeEntry } from "./delete-time-entry";
+import type { Project } from "./project";
+
+const database = createDatabase(inject("databaseUrl"));
+const identity = createIdentity(database, testIdentityOptions);
+afterAll(() => closeDatabase(database));
+
+function signUp() {
+  return identity
+    .signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })
+    .then(({ actor }) => actor);
+}
+
+let ours: Actor;
+let website: Project;
+
+beforeAll(async () => {
+  ours = await signUp();
+  const client = await addClient(database, ours, {
+    name: "Acme",
+    street: "Keizersgracht 1",
+    postalCode: "1015 CJ",
+    city: "Amsterdam",
+    country: "NL",
+  });
+  website = await addProject(database, ours, {
+    clientId: client.id,
+    name: "Website",
+    hourlyRate: { amount: 9550, currency: "EUR" },
+  });
+});
+
+function valuesOf(date: string, durationMinutes: number, note: string | null, amount = 9550) {
+  return {
+    userId: ours.userId,
+    projectId: website.id,
+    date,
+    durationMinutes,
+    note,
+    startsAt: null,
+    endsAt: null,
+    hourlyRate: { amount, currency: "EUR" },
+  };
+}
+
+describe("the audit log of a time entry", () => {
+  it("records who added, changed and deleted an entry, when, and the values before and after", async () => {
+    const startedAt = Date.now();
+    const entry = await addTimeEntry(database, ours, {
+      projectId: website.id,
+      date: "2026-12-03",
+      duration: "1:30",
+      note: "Kick-off",
+    });
+    await changeProjectRate(database, ours, website.id, { amount: 12000, currency: "EUR" });
+    await changeTimeEntry(database, ours, entry.id, { date: "2026-12-04", duration: "2" });
+    await deleteTimeEntry(database, ours, entry.id);
+
+    const records = await listAuditRecords(database, ours, entry.id);
+
+    expect(records).toEqual([
+      {
+        action: "time_entry.added",
+        actorUserId: ours.userId,
+        occurredAt: expect.any(Date),
+        subjectId: entry.id,
+        before: null,
+        after: valuesOf("2026-12-03", 90, "Kick-off"),
+      },
+      {
+        action: "time_entry.changed",
+        actorUserId: ours.userId,
+        occurredAt: expect.any(Date),
+        subjectId: entry.id,
+        before: valuesOf("2026-12-03", 90, "Kick-off"),
+        after: valuesOf("2026-12-04", 120, null),
+      },
+      {
+        action: "time_entry.deleted",
+        actorUserId: ours.userId,
+        occurredAt: expect.any(Date),
+        subjectId: entry.id,
+        before: valuesOf("2026-12-04", 120, null),
+        after: null,
+      },
+    ]);
+    for (const record of records) expect(record.occurredAt.getTime()).toBeGreaterThanOrEqual(startedAt - 1000);
+  });
+
+  it("records nothing when a change is refused", async () => {
+    const entry = await addTimeEntry(database, ours, { projectId: website.id, date: "2026-12-04", duration: "1" });
+
+    await expect(changeTimeEntry(database, ours, entry.id, { date: "2026-12-04", duration: "0" })).rejects.toThrow();
+
+    expect((await listAuditRecords(database, ours, entry.id)).map((record) => record.action)).toEqual([
+      "time_entry.added",
+    ]);
+  });
+
+  it("does not show the records of another workspace", async () => {
+    const entry = await addTimeEntry(database, ours, { projectId: website.id, date: "2026-12-04", duration: "1" });
+
+    expect(await listAuditRecords(database, await signUp(), entry.id)).toEqual([]);
+  });
+});
