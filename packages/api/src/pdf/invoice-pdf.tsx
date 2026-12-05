@@ -50,6 +50,10 @@ function Address({ address, extra = [] }: { address: PostalAddress; extra?: (str
   );
 }
 
+function keyOf(line: InvoiceDocument["invoice"]["lines"][number]) {
+  return `${line.project.id}/${line.rate.currency}/${line.rate.amount}`;
+}
+
 function InvoicePdf({ document: { invoice, seller, client }, date }: { document: InvoiceDocument; date: Date }) {
   return (
     <Document title={`Draft invoice for ${client.name}`} language="en">
@@ -84,8 +88,8 @@ function InvoicePdf({ document: { invoice, seller, client }, date }: { document:
           <Text style={[styles.number, styles.strong]}>VAT</Text>
           <Text style={[styles.number, styles.strong]}>Amount</Text>
         </View>
-        {invoice.lines.map((line, index) => (
-          <View key={index} style={styles.row} wrap={false}>
+        {invoice.lines.map((line) => (
+          <View key={keyOf(line)} style={styles.row} wrap={false}>
             <Text style={styles.description}>{line.project.name}</Text>
             <Text style={styles.number}>{formatMinutes(line.minutes)}</Text>
             <Text style={styles.number}>{formatMoney(line.rate)}</Text>
@@ -114,8 +118,8 @@ function InvoicePdf({ document: { invoice, seller, client }, date }: { document:
       </Page>
       <Page size="A4" style={styles.page}>
         <Text style={styles.heading}>Time specification</Text>
-        {invoice.lines.map((line, index) => (
-          <View key={index} style={styles.specification}>
+        {invoice.lines.map((line) => (
+          <View key={keyOf(line)} style={styles.specification}>
             <View style={styles.headRow} wrap={false}>
               <Text style={[styles.description, styles.strong]}>
                 {line.project.name} at {formatMoney(line.rate)} per hour

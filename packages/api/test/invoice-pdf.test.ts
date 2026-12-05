@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { extractText, getDocumentProxy } from "unpdf";
 import { describe, expect, it } from "vitest";
+import { formatDate } from "../src/format";
 import { api, get, send, signUp } from "./api";
 
 const november = { from: "2026-11-01", to: "2026-11-30" };
@@ -58,7 +59,9 @@ describe("/v1/invoices/{id}/pdf", () => {
   it("renders the draft as a PDF with seller, client, lines, totals and a time specification", async () => {
     const { cookie, draft } = await workspaceWithDraft();
 
+    const dayBefore = formatDate(new Date());
     const response = await get(`/v1/invoices/${draft.id}/pdf`, { cookie });
+    const dayAfter = formatDate(new Date());
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/pdf");
@@ -66,17 +69,17 @@ describe("/v1/invoices/{id}/pdf", () => {
       'attachment; filename="draft-invoice-2026-11-01-2026-11-30.pdf"',
     );
     const text = await textOf(response);
-    const today = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date());
     for (const expected of [
       "DRAFT",
       "Studio Huygens",
       "Prinsengracht 2",
       "1016 GA Amsterdam",
+      "Netherlands",
       "NL123456789B01",
       "Acme",
       "Rue Neuve 1",
       "1000 Brussels",
-      today,
+      "Belgium",
       "1 Nov 2026 – 30 Nov 2026",
       "Website",
       "2:30",
@@ -96,6 +99,7 @@ describe("/v1/invoices/{id}/pdf", () => {
     ]) {
       expect(text).toContain(expected);
     }
+    expect([dayBefore, dayAfter].some((day) => text.includes(`Date ${day}`))).toBe(true);
     expect(text).not.toMatch(/invoice number/i);
     expect(text.indexOf("Time specification")).toBeGreaterThan(text.indexOf("€288.89"));
   });

@@ -1,17 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { addTimeEntry } from "./steps";
 import { extractText, getDocumentProxy } from "unpdf";
-
-async function addTimeEntry(page: Page, date: string, duration: string, note: string) {
-  const addForm = page.getByRole("form", { name: "Add a time entry" });
-  await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
-  await addForm.getByLabel("Date").fill(date);
-  await addForm.getByLabel("Duration").fill(duration);
-  await addForm.getByLabel("Note").fill(note);
-  await addForm.getByRole("button", { name: "Add entry" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: note })).toBeVisible();
-}
 
 test("a user signs up, records time, makes a draft invoice and downloads it as a PDF", async ({ page }) => {
   await page.goto("/sign-up");
