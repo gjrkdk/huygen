@@ -1,0 +1,17 @@
+ Test Files  11 passed (11)
+      Tests  124 passed (124)
+   Start at  09:17:15
+   Duration  26.50s (import 56%, tests 42%, transform 1%)
+
+    Isolate  11 workers spawned · ~187ms startup each (spawn + environment, per file)
+             at least ~1.87s faster with isolate: false — reuses workers across files instead of one per file
+
+      Tests  45 passed (45)
+   Start at  09:17:42
+   Duration  19.67s (import 50%, tests 49%, transform 1%)
+
+     Import  58 modules were evaluated 99 times · 8.19s total, 50% of tracked time
+             ~3.39s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/47500838697/job/145614264313	
