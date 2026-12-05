@@ -191,7 +191,12 @@ describe("changeTimeEntry", () => {
     });
     await changeProjectRate(database, actor, project.id, { amount: 12000, currency: "EUR" });
 
-    const changed = await changeTimeEntry(database, actor, entry.id, { date: "2026-12-04", duration: "2:15", note: "" });
+    const changed = await changeTimeEntry(database, actor, entry.id, {
+      projectId: project.id,
+      date: "2026-12-04",
+      duration: "2:15",
+      note: "",
+    });
 
     expect(changed).toEqual({ ...entry, date: "2026-12-04", durationMinutes: 135, note: null });
     expect(await listTimeEntries(database, actor)).toEqual([
@@ -199,12 +204,63 @@ describe("changeTimeEntry", () => {
     ]);
   });
 
+  it("moves an entry to another project, which gives it that project's rate", async () => {
+    const actor = await signUp();
+    const wrong = await projectOf(actor, 9550);
+    const right = await projectOf(actor, 12000);
+    const entry = await addTimeEntry(database, actor, { projectId: wrong.id, date: "2026-12-04", duration: "1" });
+
+    const moved = await changeTimeEntry(database, actor, entry.id, {
+      projectId: right.id,
+      date: "2026-12-04",
+      duration: "1",
+    });
+
+    expect(moved).toEqual({
+      ...entry,
+      project: { id: right.id, name: right.name, client: right.client },
+      hourlyRate: { amount: 12000, currency: "EUR" },
+    });
+  });
+
+  it("leaves a moved entry alone when either project's rate changes afterwards", async () => {
+    const actor = await signUp();
+    const wrong = await projectOf(actor, 9550);
+    const right = await projectOf(actor, 12000);
+    const entry = await addTimeEntry(database, actor, { projectId: wrong.id, date: "2026-12-04", duration: "1" });
+    const moved = await changeTimeEntry(database, actor, entry.id, {
+      projectId: right.id,
+      date: "2026-12-04",
+      duration: "1",
+    });
+
+    await changeProjectRate(database, actor, wrong.id, { amount: 5000, currency: "EUR" });
+    await changeProjectRate(database, actor, right.id, { amount: 15000, currency: "EUR" });
+
+    expect(await listTimeEntries(database, actor)).toEqual([{ date: "2026-12-04", totalMinutes: 60, entries: [moved] }]);
+  });
+
+  it("refuses to move an entry to a project of another workspace, as if that project does not exist", async () => {
+    const theirs = await projectOf(await signUp());
+    const entry = await addTimeEntry(database, ours, { projectId: website.id, date: "2026-12-04", duration: "1" });
+
+    expect(
+      await invalidFieldsOf(
+        changeTimeEntry(database, ours, entry.id, { projectId: theirs.id, date: "2026-12-04", duration: "1" }),
+      ),
+    ).toEqual({ projectId: "A time entry needs a project." });
+    const listed = (await listTimeEntries(database, ours)).flatMap((day) => day.entries);
+    expect(listed).toContainEqual(entry);
+  });
+
   it("refuses an invalid duration and leaves the entry as it was", async () => {
     const entry = await addTimeEntry(database, ours, { projectId: website.id, date: "2026-12-04", duration: "1" });
 
-    expect(await invalidFieldsOf(changeTimeEntry(database, ours, entry.id, { date: "2026-12-04", duration: "0" }))).toEqual({
-      duration: "A duration must be more than zero.",
-    });
+    expect(
+      await invalidFieldsOf(
+        changeTimeEntry(database, ours, entry.id, { projectId: website.id, date: "2026-12-04", duration: "0" }),
+      ),
+    ).toEqual({ duration: "A duration must be more than zero." });
     const listed = (await listTimeEntries(database, ours)).flatMap((day) => day.entries);
     expect(listed).toContainEqual(entry);
   });
@@ -217,16 +273,16 @@ describe("changeTimeEntry", () => {
       duration: "1",
     });
 
-    await expect(changeTimeEntry(database, ours, entry.id, { date: "2026-12-04", duration: "8" })).rejects.toThrow(
-      TimeEntryNotFound,
-    );
+    await expect(
+      changeTimeEntry(database, ours, entry.id, { projectId: website.id, date: "2026-12-04", duration: "8" }),
+    ).rejects.toThrow(TimeEntryNotFound);
     expect((await listTimeEntries(database, theirs))[0]?.entries).toEqual([entry]);
   });
 
   it.each(["", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])("does not find the entry %j", async (id) => {
-    await expect(changeTimeEntry(database, ours, id, { date: "2026-12-04", duration: "1" })).rejects.toThrow(
-      new TimeEntryNotFound(),
-    );
+    await expect(
+      changeTimeEntry(database, ours, id, { projectId: website.id, date: "2026-12-04", duration: "1" }),
+    ).rejects.toThrow(new TimeEntryNotFound());
   });
 });
 

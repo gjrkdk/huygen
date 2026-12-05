@@ -1,14 +1,17 @@
 import { and, asc, clients, desc, eq, projects, timeEntries, type Transaction } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { rejectInvalid } from "../invalid-input";
+import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration } from "./duration";
-import type { Money, Project } from "./project";
+import { isUuid, type Money, type Project } from "./project";
 
 export interface TimeEntryDetails {
+  projectId: string;
   date: string;
   duration: string;
   note?: string | null | undefined;
 }
+
+const noProject = "A time entry needs a project.";
 
 export interface TimeEntry {
   id: string;
@@ -48,17 +51,27 @@ export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
   };
 }
 
-export function validatedDetails(
-  { date, duration, note }: TimeEntryDetails,
-  otherProblems: Partial<Record<string, string | undefined>> = {},
-) {
+export function validatedDetails({ projectId, date, duration, note }: TimeEntryDetails) {
   const durationRead = readDuration(duration);
-  rejectInvalid({
-    ...otherProblems,
+  rejectInvalid<keyof TimeEntryDetails>({
+    projectId: isUuid(projectId) ? undefined : noProject,
     date: isCalendarDate(date) ? undefined : "A time entry needs a date, such as 2026-12-04.",
     duration: durationRead.problem,
   });
-  return { date, durationMinutes: durationRead.minutes!, note: note?.trim() || null };
+  return { projectId, date, durationMinutes: durationRead.minutes!, note: note?.trim() || null };
+}
+
+export async function projectToBookOn(transaction: Transaction, workspaceId: string, projectId: string) {
+  const [project] = await transaction
+    .select({
+      projectId: projects.id,
+      hourlyRateAmount: projects.hourlyRateAmount,
+      hourlyRateCurrency: projects.hourlyRateCurrency,
+    })
+    .from(projects)
+    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)));
+  if (!project) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
+  return project;
 }
 
 export async function selectTimeEntries(

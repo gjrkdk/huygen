@@ -4,12 +4,12 @@ import { api, expectInvalidInput, get, send, signUp } from "./api";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
-async function projectFor(cookie: string) {
+async function projectFor(cookie: string, name = "Website", amount = 9550) {
   const client = (await (await send("POST", "/v1/clients", acme, cookie)).json()) as { id: string };
   const project = await send(
     "POST",
     "/v1/projects",
-    { clientId: client.id, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } },
+    { clientId: client.id, name, hourlyRate: { amount, currency: "EUR" } },
     cookie,
   );
   return (await project.json()) as { id: string; name: string; client: { id: string; name: string } };
@@ -41,7 +41,7 @@ describe("/v1/time-entries", () => {
     const changed = await send(
       "PUT",
       `/v1/time-entries/${entry.id}`,
-      { date: "2026-12-03", duration: "2:15", note: null },
+      { projectId: project.id, date: "2026-12-03", duration: "2:15", note: null },
       cookie,
     );
 
@@ -79,6 +79,46 @@ describe("/v1/time-entries", () => {
     await expectInvalidInput(response, fields);
   });
 
+  it("moves an entry to another project, which gives it that project's rate", async () => {
+    const { cookie } = await signUp();
+    const wrong = await projectFor(cookie, "Website", 9550);
+    const right = await projectFor(cookie, "Intranet", 12000);
+    const entry = (await (
+      await send("POST", "/v1/time-entries", { projectId: wrong.id, date: "2026-12-04", duration: "1" }, cookie)
+    ).json()) as { id: string };
+
+    const moved = await send(
+      "PUT",
+      `/v1/time-entries/${entry.id}`,
+      { projectId: right.id, date: "2026-12-04", duration: "1" },
+      cookie,
+    );
+
+    expect(moved.status).toBe(200);
+    expect(await moved.json()).toMatchObject({
+      project: { id: right.id, name: "Intranet", client: right.client },
+      hourlyRate: { amount: 12000, currency: "EUR" },
+    });
+  });
+
+  it("refuses to move an entry to a project of another workspace, as if that project does not exist", async () => {
+    const theirs = await projectFor((await signUp()).cookie);
+    const { cookie } = await signUp();
+    const project = await projectFor(cookie);
+    const entry = (await (
+      await send("POST", "/v1/time-entries", { projectId: project.id, date: "2026-12-04", duration: "1" }, cookie)
+    ).json()) as { id: string };
+
+    const response = await send(
+      "PUT",
+      `/v1/time-entries/${entry.id}`,
+      { projectId: theirs.id, date: "2026-12-04", duration: "1" },
+      cookie,
+    );
+
+    await expectInvalidInput(response, { projectId: "A time entry needs a project." });
+  });
+
   it("refuses a change with an invalid duration, with a message for that field", async () => {
     const { cookie } = await signUp();
     const project = await projectFor(cookie);
@@ -86,7 +126,12 @@ describe("/v1/time-entries", () => {
       await send("POST", "/v1/time-entries", { projectId: project.id, date: "2026-12-04", duration: "1" }, cookie)
     ).json()) as { id: string };
 
-    const response = await send("PUT", `/v1/time-entries/${entry.id}`, { date: "2026-12-04", duration: "0" }, cookie);
+    const response = await send(
+      "PUT",
+      `/v1/time-entries/${entry.id}`,
+      { projectId: project.id, date: "2026-12-04", duration: "0" },
+      cookie,
+    );
 
     await expectInvalidInput(response, { duration: "A duration must be more than zero." });
   });
@@ -100,7 +145,12 @@ describe("/v1/time-entries", () => {
     const ours = await signUp();
 
     const listed = await get("/v1/time-entries", { cookie: ours.cookie });
-    const changed = await send("PUT", `/v1/time-entries/${entry.id}`, { date: "2026-12-04", duration: "8" }, ours.cookie);
+    const changed = await send(
+      "PUT",
+      `/v1/time-entries/${entry.id}`,
+      { projectId: project.id, date: "2026-12-04", duration: "8" },
+      ours.cookie,
+    );
     const deleted = await send("DELETE", `/v1/time-entries/${entry.id}`, undefined, ours.cookie);
 
     expect(await listed.json()).toEqual({ days: [] });
@@ -115,7 +165,11 @@ describe("/v1/time-entries", () => {
   it("refuses a visitor without a session", async () => {
     expect((await api.request("/v1/time-entries")).status).toBe(401);
     expect((await send("POST", "/v1/time-entries", {})).status).toBe(401);
-    expect((await send("PUT", `/v1/time-entries/${randomUUID()}`, { date: "2026-12-04", duration: "1" })).status).toBe(401);
+    expect((await send("PUT", `/v1/time-entries/${randomUUID()}`, {
+        projectId: randomUUID(),
+        date: "2026-12-04",
+        duration: "1",
+      })).status).toBe(401);
     expect((await send("DELETE", `/v1/time-entries/${randomUUID()}`, undefined)).status).toBe(401);
   });
 });

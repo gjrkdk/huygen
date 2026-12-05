@@ -7,6 +7,7 @@ const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", 
 
 const TimeEntryDetails = z
   .object({
+    projectId: z.string().openapi({ format: "uuid" }),
     date,
     duration: z.string().openapi({
       description: "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
@@ -15,10 +16,6 @@ const TimeEntryDetails = z
     note: z.string().nullish().openapi({ example: "Kick-off meeting" }),
   })
   .openapi("TimeEntryDetails");
-
-const NewTimeEntry = TimeEntryDetails.extend({ projectId: z.string().openapi({ format: "uuid" }) }).openapi(
-  "NewTimeEntry",
-);
 
 const TimeEntry = z
   .object({
@@ -31,7 +28,9 @@ const TimeEntry = z
       name: z.string().openapi({ example: "Website" }),
       client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
     }),
-    hourlyRate: Money.openapi({ description: "The project's hourly rate when the entry was added" }),
+    hourlyRate: Money.openapi({
+      description: "The project's hourly rate when the entry was added or moved to that project",
+    }),
   })
   .openapi("TimeEntry");
 
@@ -63,7 +62,7 @@ const add = createRoute({
   method: "post",
   path: "/v1/time-entries",
   summary: "Add a time entry on a project; it keeps a copy of the project's current hourly rate",
-  request: { body: { content: json(NewTimeEntry), required: true } },
+  request: { body: { content: json(TimeEntryDetails), required: true } },
   responses: {
     201: { description: "The time entry was added", content: json(TimeEntry) },
     ...invalidInput,
@@ -74,7 +73,8 @@ const add = createRoute({
 const change = createRoute({
   method: "put",
   path: "/v1/time-entries/{id}",
-  summary: "Change the date, duration and note of a time entry; its project and copied rate stay",
+  summary:
+    "Change the project, date, duration and note of a time entry; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
   request: { params: entryId, body: { content: json(TimeEntryDetails), required: true } },
   responses: {
     200: { description: "The changed time entry", content: json(TimeEntry) },

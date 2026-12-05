@@ -12,16 +12,16 @@ interface Entry {
   date: string;
   durationMinutes: number;
   note: string | null;
-  project: { name: string; client: { name: string } };
+  project: { id: string; name: string; client: { name: string } };
   hourlyRate: { amount: number; currency: string };
 }
 
-const fieldNames = ["date", "duration", "note"] as const;
+const fieldNames = ["projectId", "date", "duration", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium hover:bg-stone-100 disabled:opacity-60";
 
-export function TimeEntryItem({ entry }: { entry: Entry }) {
+export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { id: string; label: string }[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const problem = useFormProblem(fieldNames);
@@ -48,7 +48,12 @@ export function TimeEntryItem({ entry }: { entry: Entry }) {
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const json = { date: String(data.get("date")), duration: String(data.get("duration")), note: String(data.get("note")) };
+    const json = {
+      projectId: String(data.get("projectId")),
+      date: String(data.get("date")),
+      duration: String(data.get("duration")),
+      note: String(data.get("note")),
+    };
     return send(
       () => browserClient().v1["time-entries"][":id"].$put({ param: { id: entry.id }, json }),
       "The time entry could not be changed. Try again.",
@@ -78,6 +83,24 @@ export function TimeEntryItem({ entry }: { entry: Entry }) {
       {problem.formError}
       {editing ? (
         <form onSubmit={save} className="flex flex-wrap items-end gap-2">
+          <div className="flex basis-full flex-col gap-1">
+            <label className="flex flex-col gap-1 text-stone-600">
+              Project
+              <select
+                name="projectId"
+                defaultValue={entry.project.id}
+                {...problem.describedBy("projectId")}
+                className={inputClass}
+              >
+                {projects.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {problem.fieldError("projectId")}
+          </div>
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1 text-stone-600">
               Date
