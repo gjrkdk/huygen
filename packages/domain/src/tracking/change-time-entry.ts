@@ -5,7 +5,7 @@ import { isUuid } from "./project";
 import {
   auditValuesOf,
   entryOf,
-  projectToBookOn,
+  projectAndRate,
   selectTimeEntries,
   validatedDetails,
   type TimeEntryDetails,
@@ -19,13 +19,13 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const [before] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
     if (!before) throw new TimeEntryNotFound();
-    const project =
+    const rateOfNewProject =
       details.projectId === before.projectId
         ? {}
-        : await projectToBookOn(transaction, actor.workspaceId, details.projectId);
+        : await projectAndRate(transaction, actor.workspaceId, details.projectId);
     const [after] = await transaction
       .update(timeEntries)
-      .set({ ...details, ...project })
+      .set({ ...details, ...rateOfNewProject })
       .where(entryOf(actor, entryId))
       .returning();
     await recordAudit(transaction, actor, {

@@ -3,7 +3,7 @@ import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import {
   auditValuesOf,
-  projectToBookOn,
+  projectAndRate,
   selectTimeEntries,
   validatedDetails,
   type TimeEntryDetails,
@@ -13,10 +13,10 @@ export async function addTimeEntry(database: Database, actor: Actor, input: Time
   const details = validatedDetails(input);
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const project = await projectToBookOn(transaction, actor.workspaceId, details.projectId);
+    const projectWithRate = await projectAndRate(transaction, actor.workspaceId, details.projectId);
     const [added] = await transaction
       .insert(timeEntries)
-      .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...project })
+      .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...projectWithRate })
       .returning();
     await recordAudit(transaction, actor, {
       action: "time_entry.added",

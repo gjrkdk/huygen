@@ -61,7 +61,7 @@ export function validatedDetails({ projectId, date, duration, note }: TimeEntryD
   return { projectId, date, durationMinutes: durationRead.minutes!, note: note?.trim() || null };
 }
 
-export async function projectToBookOn(transaction: Transaction, workspaceId: string, projectId: string) {
+export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string) {
   const [project] = await transaction
     .select({
       projectId: projects.id,
