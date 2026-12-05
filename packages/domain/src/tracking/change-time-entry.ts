@@ -19,13 +19,13 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const [before] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
     if (!before) throw new TimeEntryNotFound();
-    const rateOfNewProject =
+    const newProjectAndRate =
       details.projectId === before.projectId
         ? {}
         : await projectAndRate(transaction, actor.workspaceId, details.projectId);
     const [after] = await transaction
       .update(timeEntries)
-      .set({ ...details, ...rateOfNewProject })
+      .set({ ...details, ...newProjectAndRate })
       .where(entryOf(actor, entryId))
       .returning();
     await recordAudit(transaction, actor, {

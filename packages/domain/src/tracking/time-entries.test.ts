@@ -180,7 +180,7 @@ describe("the hourly rate of a time entry", () => {
 });
 
 describe("changeTimeEntry", () => {
-  it("changes the date, duration and note of an entry and keeps its copied rate", async () => {
+  it("changes the date, duration and note of an entry without moving it, which keeps its copied rate", async () => {
     const actor = await signUp();
     const project = await projectOf(actor, 9550);
     const entry = await addTimeEntry(database, actor, {
