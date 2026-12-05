@@ -3,14 +3,16 @@ import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { InvalidInput } from "../invalid-input";
 import { isUuid } from "./project";
-import { auditValuesOf, noProject, selectTimeEntries, validatedDetails, type TimeEntryDetails } from "./time-entry";
+import { auditValuesOf, selectTimeEntries, validatedDetails, type TimeEntryDetails } from "./time-entry";
 
 export interface NewTimeEntry extends TimeEntryDetails {
   projectId: string;
 }
 
+const noProject = "A time entry needs a project.";
+
 export async function addTimeEntry(database: Database, actor: Actor, input: NewTimeEntry) {
-  const details = validatedDetails(input, isUuid(input.projectId) ? undefined : noProject);
+  const details = validatedDetails(input, { projectId: isUuid(input.projectId) ? undefined : noProject });
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const [project] = await transaction

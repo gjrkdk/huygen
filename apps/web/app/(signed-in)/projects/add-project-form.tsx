@@ -23,7 +23,7 @@ export function AddProjectForm({ clients }: { clients: { id: string; name: strin
     const data = new FormData(form);
     const amount = centsFromEuros(String(data.get("hourlyRate")));
     if (amount === undefined) {
-      problem.failOn("hourlyRate", invalidEuros);
+      problem.failField("hourlyRate", invalidEuros);
       return;
     }
     const json = {

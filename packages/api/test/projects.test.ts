@@ -73,7 +73,7 @@ describe("/v1/projects", () => {
     [{ name: "" }, { name: "A project needs a name." }],
     [{ clientId: "" }, { clientId: "A project needs a client." }],
     [{ hourlyRate: rate(-1) }, { hourlyRate: "An hourly rate cannot be negative." }],
-    [{ hourlyRate: { amount: "95.50", currency: "EUR" } }, { "hourlyRate.amount": expect.any(String) }],
+    [{ hourlyRate: { amount: "95.50", currency: "EUR" } }, { hourlyRate: expect.any(String) }],
   ])("refuses the project %j with a message for that field", async (change, fields) => {
     const cookie = await signUp();
     const client = await addClient(cookie);

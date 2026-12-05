@@ -19,7 +19,7 @@ export function ChangeRateForm({ project }: { project: { id: string; name: strin
     event.preventDefault();
     const amount = centsFromEuros(String(new FormData(event.currentTarget).get("hourlyRate")));
     if (amount === undefined) {
-      problem.failOn("hourlyRate", invalidEuros);
+      problem.failField("hourlyRate", invalidEuros);
       return;
     }
     setSubmitting(true);

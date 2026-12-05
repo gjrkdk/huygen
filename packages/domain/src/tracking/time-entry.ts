@@ -48,12 +48,13 @@ export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
   };
 }
 
-export const noProject = "A time entry needs a project.";
-
-export function validatedDetails({ date, duration, note }: TimeEntryDetails, projectProblem?: string) {
+export function validatedDetails(
+  { date, duration, note }: TimeEntryDetails,
+  otherProblems: Partial<Record<string, string | undefined>> = {},
+) {
   const durationRead = readDuration(duration);
   rejectInvalid({
-    projectId: projectProblem,
+    ...otherProblems,
     date: isCalendarDate(date) ? undefined : "A time entry needs a date, such as 2026-12-04.",
     duration: durationRead.problem,
   });

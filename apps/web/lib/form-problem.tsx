@@ -17,13 +17,13 @@ async function problemFrom<Field extends string>(
   const body = (await response.json().catch(() => ({}))) as { error?: unknown; fields?: unknown };
   const reported = typeof body.fields === "object" && body.fields !== null ? Object.entries(body.fields) : [];
   const fields: Partial<Record<Field, string>> = {};
-  const elsewhere: string[] = [];
+  const unshownMessages: string[] = [];
   for (const [name, message] of reported) {
     if (typeof message !== "string") continue;
     if (fieldNames.includes(name as Field)) fields[name as Field] = message;
-    else elsewhere.push(message);
+    else unshownMessages.push(message);
   }
-  if (elsewhere.length > 0) return { message: elsewhere.join(" "), fields };
+  if (unshownMessages.length > 0) return { message: unshownMessages.join(" "), fields };
   if (Object.keys(fields).length > 0) return { fields };
   return { message: typeof body.error === "string" ? body.error : fallback, fields };
 }
@@ -36,7 +36,7 @@ export function useFormProblem<Field extends string>(fieldNames: readonly Field[
   return {
     clear: () => setProblem(noProblem),
     fail: (message: string) => setProblem({ message, fields: {} }),
-    failOn: (field: Field, message: string) => setProblem({ fields: { [field]: message } as Partial<Record<Field, string>> }),
+    failField: (field: Field, message: string) => setProblem({ fields: { [field]: message } as Partial<Record<Field, string>> }),
     report: async (response: Response, fallback: string) => setProblem(await problemFrom(response, fallback, fieldNames)),
     describedBy: (field: Field) =>
       problem.fields[field] ? { "aria-invalid": true, "aria-describedby": errorId(field) } : {},
