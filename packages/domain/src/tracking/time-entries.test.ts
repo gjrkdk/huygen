@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { invalidFieldsOf } from "../../test/invalid-input";
 import { createIdentity, type Actor } from "../identity/identity";
 import { addClient } from "./add-client";
 import { addProject } from "./add-project";
@@ -9,7 +10,6 @@ import { changeProjectRate } from "./change-project-rate";
 import { changeTimeEntry } from "./change-time-entry";
 import { deleteTimeEntry } from "./delete-time-entry";
 import { addTimeEntry } from "./add-time-entry";
-import { InvalidTimeEntry } from "./invalid-time-entry";
 import { listTimeEntries } from "./list-time-entries";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import type { Project } from "./project";
@@ -71,23 +71,31 @@ describe("addTimeEntry", () => {
   });
 
   it.each(["", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])("refuses the project %j", async (projectId) => {
-    await expect(addTimeEntry(database, ours, { projectId, date: "2026-12-04", duration: "1" })).rejects.toThrow(
-      new InvalidTimeEntry("A time entry needs a project."),
-    );
+    expect(await invalidFieldsOf(addTimeEntry(database, ours, { projectId, date: "2026-12-04", duration: "1" }))).toEqual({
+      projectId: "A time entry needs a project.",
+    });
   });
 
   it("refuses a project of another workspace", async () => {
     const theirs = await projectOf(await signUp());
 
-    await expect(
-      addTimeEntry(database, ours, { projectId: theirs.id, date: "2026-12-04", duration: "1" }),
-    ).rejects.toThrow(new InvalidTimeEntry("A time entry needs a project."));
+    expect(
+      await invalidFieldsOf(addTimeEntry(database, ours, { projectId: theirs.id, date: "2026-12-04", duration: "1" })),
+    ).toEqual({ projectId: "A time entry needs a project." });
   });
 
   it.each(["", "04-12-2026", "2026-12-4", "2026-02-30", "2026-13-01", "today"])("refuses the date %j", async (date) => {
-    await expect(addTimeEntry(database, ours, { projectId: website.id, date, duration: "1" })).rejects.toThrow(
-      new InvalidTimeEntry("A time entry needs a date, such as 2026-12-04."),
-    );
+    expect(await invalidFieldsOf(addTimeEntry(database, ours, { projectId: website.id, date, duration: "1" }))).toEqual({
+      date: "A time entry needs a date, such as 2026-12-04.",
+    });
+  });
+
+  it("refuses every invalid field at once, each with its own message", async () => {
+    expect(await invalidFieldsOf(addTimeEntry(database, ours, { projectId: "", date: "", duration: "0" }))).toEqual({
+      projectId: "A time entry needs a project.",
+      date: "A time entry needs a date, such as 2026-12-04.",
+      duration: "A duration must be more than zero.",
+    });
   });
 });
 
@@ -110,15 +118,15 @@ describe("the duration of a time entry", () => {
   });
 
   it.each(["0", "0:00", "0.0", "0.001", "-1", "-1:30", "-0.5"])("refuses the duration %j as not more than zero", async (duration) => {
-    await expect(adding(duration)).rejects.toThrow(new InvalidTimeEntry("A duration must be more than zero."));
+    expect(await invalidFieldsOf(adding(duration))).toEqual({ duration: "A duration must be more than zero." });
   });
 
   it.each(["", "abc", "1:75", "1:5", "1h30", "1.5.0", "1:30:00"])("refuses the unreadable duration %j", async (duration) => {
-    await expect(adding(duration)).rejects.toThrow(new InvalidTimeEntry("Enter a duration such as 1:30 or 1.5."));
+    expect(await invalidFieldsOf(adding(duration))).toEqual({ duration: "Enter a duration such as 1:30 or 1.5." });
   });
 
   it.each(["24:01", "25", "100"])("refuses the duration %j as longer than a day", async (duration) => {
-    await expect(adding(duration)).rejects.toThrow(new InvalidTimeEntry("A duration cannot be longer than 24 hours."));
+    expect(await invalidFieldsOf(adding(duration))).toEqual({ duration: "A duration cannot be longer than 24 hours." });
   });
 });
 
@@ -194,9 +202,9 @@ describe("changeTimeEntry", () => {
   it("refuses an invalid duration and leaves the entry as it was", async () => {
     const entry = await addTimeEntry(database, ours, { projectId: website.id, date: "2026-12-04", duration: "1" });
 
-    await expect(changeTimeEntry(database, ours, entry.id, { date: "2026-12-04", duration: "0" })).rejects.toThrow(
-      new InvalidTimeEntry("A duration must be more than zero."),
-    );
+    expect(await invalidFieldsOf(changeTimeEntry(database, ours, entry.id, { date: "2026-12-04", duration: "0" }))).toEqual({
+      duration: "A duration must be more than zero.",
+    });
     const listed = (await listTimeEntries(database, ours)).flatMap((day) => day.entries);
     expect(listed).toContainEqual(entry);
   });

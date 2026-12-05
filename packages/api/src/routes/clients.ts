@@ -1,7 +1,7 @@
-import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import { addClient, listClients, type Database } from "@huygen/domain";
-import type { ApiEnv } from "../env";
-import { Problem, json, unauthenticated } from "../schemas";
+import { createRouter } from "../router";
+import { invalidInput, json, unauthenticated } from "../schemas";
 
 const NewClient = z
   .object({
@@ -32,7 +32,7 @@ const add = createRoute({
   request: { body: { content: json(NewClient), required: true } },
   responses: {
     201: { description: "The client was added", content: json(Client) },
-    422: { description: "The client is incomplete or has an invalid country", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -42,7 +42,7 @@ function representation({ id, name, street, postalCode, city, country }: z.infer
 }
 
 export function clientRoutes(database: Database) {
-  return new OpenAPIHono<ApiEnv>()
+  return createRouter()
     .openapi(list, async (c) => {
       const clients = await listClients(database, c.get("actor"));
       return c.json({ clients: clients.map(representation) }, 200);

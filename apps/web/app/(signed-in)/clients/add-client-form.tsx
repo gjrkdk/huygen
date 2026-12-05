@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { problemMessage } from "@/lib/problem";
+import { useFormProblem } from "@/lib/form-problem";
 
 const fields = [
   { name: "name", label: "Name", autoComplete: "organization" },
@@ -13,11 +13,13 @@ const fields = [
   { name: "country", label: "Country (ISO code)", autoComplete: "country" },
 ] as const;
 
+const fieldNames = fields.map(({ name }) => name);
+
 const unexpectedFailure = "The client could not be added. Try again.";
 
 export function AddClientForm() {
   const router = useRouter();
-  const [error, setError] = useState<string>();
+  const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -32,17 +34,17 @@ export function AddClientForm() {
       country: String(data.get("country")).trim().toUpperCase(),
     };
     setSubmitting(true);
-    setError(undefined);
+    problem.clear();
     try {
       const response = await browserClient().v1.clients.$post({ json });
       if (response.ok) {
         form.reset();
         router.refresh();
       } else {
-        setError(await problemMessage(response, unexpectedFailure));
+        await problem.report(response, unexpectedFailure);
       }
     } catch {
-      setError(unexpectedFailure);
+      problem.fail(unexpectedFailure);
     } finally {
       setSubmitting(false);
     }
@@ -51,21 +53,21 @@ export function AddClientForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold tracking-tight">Add a client</h2>
+      {problem.formError}
       {fields.map(({ name, label, autoComplete }) => (
-        <label key={name} className="flex flex-col gap-1 text-sm font-medium">
-          {label}
-          <input
-            name={name}
-            autoComplete={autoComplete}
-            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal"
-          />
-        </label>
+        <div key={name} className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1 font-medium">
+            {label}
+            <input
+              name={name}
+              autoComplete={autoComplete}
+              {...problem.describedBy(name)}
+              className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
+            />
+          </label>
+          {problem.fieldError(name)}
+        </div>
       ))}
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
       <button
         type="submit"
         disabled={submitting}

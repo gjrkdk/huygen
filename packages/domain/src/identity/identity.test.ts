@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
-import { createIdentity, EmailTaken, InvalidCredentials, Unauthenticated } from "./identity";
+import { invalidFieldsOf } from "../../test/invalid-input";
+import { createIdentity, InvalidCredentials, Unauthenticated } from "./identity";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -33,7 +34,9 @@ describe("signUp", () => {
     const email = uniqueEmail();
     await identity.signUp({ email, password });
 
-    await expect(identity.signUp({ email, password: "another password" })).rejects.toThrow(EmailTaken);
+    expect(await invalidFieldsOf(identity.signUp({ email, password: "another password" }))).toEqual({
+      email: "An account with this email address already exists.",
+    });
   });
 });
 

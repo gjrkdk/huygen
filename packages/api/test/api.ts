@@ -47,3 +47,8 @@ export async function signUp(email = uniqueEmail()) {
   expect(response.status).toBe(201);
   return { email, cookie: cookieFrom(response), session: (await response.json()) as Session };
 }
+
+export async function expectInvalidInput(response: Response, fields: Record<string, unknown>) {
+  expect(response.status).toBe(422);
+  expect(await response.json()).toEqual({ error: "Some fields are not filled in correctly.", fields });
+}

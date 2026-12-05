@@ -1,5 +1,4 @@
 import { and, asc, clients, eq, projects, type Transaction } from "@huygen/db";
-import { InvalidProject } from "./invalid-project";
 
 export const currencies = ["EUR"] as const;
 
@@ -21,11 +20,11 @@ export function isUuid(value: string) {
   return uuid.test(value);
 }
 
-export function validatedHourlyRate(rate: Money): Money {
-  if (!Number.isSafeInteger(rate.amount)) throw new InvalidProject("An hourly rate is a whole number of cents.");
-  if (rate.amount < 0) throw new InvalidProject("An hourly rate cannot be negative.");
-  if (!currencies.includes(rate.currency)) throw new InvalidProject("An hourly rate is in euros (EUR).");
-  return { amount: rate.amount, currency: rate.currency };
+export function hourlyRateProblem(rate: Money) {
+  if (!Number.isSafeInteger(rate.amount)) return "An hourly rate is a whole number of cents.";
+  if (rate.amount < 0) return "An hourly rate cannot be negative.";
+  if (!currencies.includes(rate.currency)) return "An hourly rate is in euros (EUR).";
+  return undefined;
 }
 
 export async function selectProjects(

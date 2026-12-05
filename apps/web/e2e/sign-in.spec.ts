@@ -43,3 +43,20 @@ test("an unknown account is refused with a message", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "The email address or password is wrong." })).toBeVisible();
   await expect(page).toHaveURL(/\/sign-in$/);
 });
+
+test("an email address that already has an account is refused next to that field", async ({ page }) => {
+  const email = `${randomUUID()}@example.com`;
+  await page.goto("/sign-up");
+  await fillCredentials(page, email);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.context().clearCookies();
+
+  await page.goto("/sign-up");
+  await fillCredentials(page, email);
+  await page.getByRole("button", { name: "Sign up" }).click();
+
+  await expect(page.getByLabel("Email address")).toHaveAccessibleDescription(
+    "An account with this email address already exists.",
+  );
+});

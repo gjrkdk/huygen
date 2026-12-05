@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { invalidFieldsOf } from "../../test/invalid-input";
 import { createIdentity, type Actor } from "../identity/identity";
 import { addClient } from "./add-client";
 import { addProject } from "./add-project";
 import { changeProjectRate } from "./change-project-rate";
-import { InvalidProject } from "./invalid-project";
 import { listProjects } from "./list-projects";
 import { ProjectNotFound } from "./project-not-found";
 
@@ -50,35 +50,45 @@ describe("addProject", () => {
   });
 
   it.each(["", "   "])("refuses a project with the name %j", async (name) => {
-    await expect(addProject(database, ours, { ...website(), name })).rejects.toThrow(
-      new InvalidProject("A project needs a name."),
-    );
+    expect(await invalidFieldsOf(addProject(database, ours, { ...website(), name }))).toEqual({
+      name: "A project needs a name.",
+    });
   });
 
   it("refuses a project without a client", async () => {
-    await expect(addProject(database, ours, { ...website(), clientId: "" })).rejects.toThrow(
-      new InvalidProject("A project needs a client."),
-    );
+    expect(await invalidFieldsOf(addProject(database, ours, { ...website(), clientId: "" }))).toEqual({
+      clientId: "A project needs a client.",
+    });
   });
 
   it("refuses a project for a client of another workspace", async () => {
     const theirClient = await addClient(database, theirs, { name: "Theirs", ...address });
 
-    await expect(addProject(database, ours, { ...website(), clientId: theirClient.id })).rejects.toThrow(
-      new InvalidProject("A project needs a client."),
-    );
+    expect(await invalidFieldsOf(addProject(database, ours, { ...website(), clientId: theirClient.id }))).toEqual({
+      clientId: "A project needs a client.",
+    });
   });
 
   it("refuses a negative hourly rate", async () => {
-    await expect(
-      addProject(database, ours, { ...website(), hourlyRate: { amount: -1, currency: "EUR" } }),
-    ).rejects.toThrow(new InvalidProject("An hourly rate cannot be negative."));
+    expect(
+      await invalidFieldsOf(addProject(database, ours, { ...website(), hourlyRate: { amount: -1, currency: "EUR" } })),
+    ).toEqual({ hourlyRate: "An hourly rate cannot be negative." });
   });
 
   it("refuses an hourly rate that is not a whole number of cents", async () => {
-    await expect(
-      addProject(database, ours, { ...website(), hourlyRate: { amount: 95.5, currency: "EUR" } }),
-    ).rejects.toThrow(new InvalidProject("An hourly rate is a whole number of cents."));
+    expect(
+      await invalidFieldsOf(addProject(database, ours, { ...website(), hourlyRate: { amount: 95.5, currency: "EUR" } })),
+    ).toEqual({ hourlyRate: "An hourly rate is a whole number of cents." });
+  });
+
+  it("refuses every invalid field at once, each with its own message", async () => {
+    expect(
+      await invalidFieldsOf(addProject(database, ours, { clientId: "", name: "", hourlyRate: { amount: -1, currency: "EUR" } })),
+    ).toEqual({
+      clientId: "A project needs a client.",
+      name: "A project needs a name.",
+      hourlyRate: "An hourly rate cannot be negative.",
+    });
   });
 
   it("accepts an hourly rate of zero", async () => {
@@ -133,9 +143,9 @@ describe("changeProjectRate", () => {
   it("refuses a negative hourly rate", async () => {
     const project = await addProject(database, ours, website());
 
-    await expect(changeProjectRate(database, ours, project.id, { amount: -100, currency: "EUR" })).rejects.toThrow(
-      new InvalidProject("An hourly rate cannot be negative."),
-    );
+    expect(await invalidFieldsOf(changeProjectRate(database, ours, project.id, { amount: -100, currency: "EUR" }))).toEqual({
+      hourlyRate: "An hourly rate cannot be negative.",
+    });
     expect(await listProjects(database, ours)).toContainEqual(project);
   });
 

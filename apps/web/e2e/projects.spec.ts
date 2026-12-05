@@ -24,7 +24,7 @@ test("a user adds a project for a client and changes its rate", async ({ page })
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("Hourly rate (EUR)").fill("95.50");
   await page.getByRole("button", { name: "Add project" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "A project needs a name." })).toBeVisible();
+  await expect(page.getByLabel("Name", { exact: true })).toHaveAccessibleDescription("A project needs a name.");
 
   await page.getByLabel("Name", { exact: true }).fill("Website");
   await page.getByRole("button", { name: "Add project" }).click();
@@ -34,7 +34,9 @@ test("a user adds a project for a client and changes its rate", async ({ page })
 
   await page.getByLabel("New hourly rate for Website (EUR)").fill("-10");
   await page.getByRole("button", { name: "Change rate" }).click();
-  await expect(website.getByRole("alert")).toHaveText("An hourly rate cannot be negative.");
+  await expect(page.getByLabel("New hourly rate for Website (EUR)")).toHaveAccessibleDescription(
+    "An hourly rate cannot be negative.",
+  );
 
   await page.getByLabel("New hourly rate for Website (EUR)").fill("110");
   await page.getByRole("button", { name: "Change rate" }).click();

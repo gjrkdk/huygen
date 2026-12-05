@@ -3,25 +3,27 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { useFormProblem } from "@/lib/form-problem";
 import { centsFromEuros, eurosFromCents, invalidEuros } from "@/lib/money";
-import { problemMessage } from "@/lib/problem";
 
 const unexpectedFailure = "The hourly rate could not be changed. Try again.";
 
+const fieldNames = ["hourlyRate"] as const;
+
 export function ChangeRateForm({ project }: { project: { id: string; name: string; hourlyRate: { amount: number } } }) {
   const router = useRouter();
-  const [error, setError] = useState<string>();
+  const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const amount = centsFromEuros(String(new FormData(event.currentTarget).get("hourlyRate")));
     if (amount === undefined) {
-      setError(invalidEuros);
+      problem.failField("hourlyRate", invalidEuros);
       return;
     }
     setSubmitting(true);
-    setError(undefined);
+    problem.clear();
     try {
       const response = await browserClient().v1.projects[":id"].$patch({
         param: { id: project.id },
@@ -30,10 +32,10 @@ export function ChangeRateForm({ project }: { project: { id: string; name: strin
       if (response.ok) {
         router.refresh();
       } else {
-        setError(await problemMessage(response, unexpectedFailure));
+        await problem.report(response, unexpectedFailure);
       }
     } catch {
-      setError(unexpectedFailure);
+      problem.fail(unexpectedFailure);
     } finally {
       setSubmitting(false);
     }
@@ -41,6 +43,7 @@ export function ChangeRateForm({ project }: { project: { id: string; name: strin
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-1">
+      {problem.formError}
       <div className="flex items-center gap-2">
         <label className="flex items-center gap-2 text-stone-600">
           New hourly rate for {project.name} (EUR)
@@ -48,7 +51,8 @@ export function ChangeRateForm({ project }: { project: { id: string; name: strin
             name="hourlyRate"
             inputMode="decimal"
             defaultValue={eurosFromCents(project.hourlyRate.amount)}
-            className="w-24 rounded-md border border-stone-300 bg-white px-2 py-1"
+            {...problem.describedBy("hourlyRate")}
+            className="w-24 rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700"
           />
         </label>
         <button
@@ -59,11 +63,7 @@ export function ChangeRateForm({ project }: { project: { id: string; name: strin
           Change rate
         </button>
       </div>
-      {error && (
-        <p role="alert" className="text-red-700">
-          {error}
-        </p>
-      )}
+      {problem.fieldError("hourlyRate")}
     </form>
   );
 }

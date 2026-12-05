@@ -27,7 +27,6 @@ const signUp = createRoute({
   responses: {
     201: { description: "Signed up and signed in; the session cookie is set", content: json(Session) },
     ...invalidInput,
-    422: { description: "The email address already has an account", content: json(Problem) },
   },
 });
 

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { api, get, send, signUp } from "./api";
+import { api, expectInvalidInput, get, send, signUp } from "./api";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
@@ -59,12 +59,13 @@ describe("/v1/time-entries", () => {
   });
 
   it.each([
-    [{ duration: "0" }, "A duration must be more than zero."],
-    [{ duration: "-1:00" }, "A duration must be more than zero."],
-    [{ duration: "soon" }, "Enter a duration such as 1:30 or 1.5."],
-    [{ date: "2026-02-30" }, "A time entry needs a date, such as 2026-12-04."],
-    [{ projectId: "" }, "A time entry needs a project."],
-  ])("refuses the entry %j with a message", async (change, message) => {
+    [{ duration: "0" }, { duration: "A duration must be more than zero." }],
+    [{ duration: "-1:00" }, { duration: "A duration must be more than zero." }],
+    [{ duration: "soon" }, { duration: "Enter a duration such as 1:30 or 1.5." }],
+    [{ date: "2026-02-30" }, { date: "A time entry needs a date, such as 2026-12-04." }],
+    [{ projectId: "" }, { projectId: "A time entry needs a project." }],
+    [{ duration: 1.5 }, { duration: expect.any(String) }],
+  ])("refuses the entry %j with a message for that field", async (change, fields) => {
     const { cookie } = await signUp();
     const project = await projectFor(cookie);
 
@@ -75,8 +76,19 @@ describe("/v1/time-entries", () => {
       cookie,
     );
 
-    expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ error: message });
+    await expectInvalidInput(response, fields);
+  });
+
+  it("refuses a change with an invalid duration, with a message for that field", async () => {
+    const { cookie } = await signUp();
+    const project = await projectFor(cookie);
+    const entry = (await (
+      await send("POST", "/v1/time-entries", { projectId: project.id, date: "2026-12-04", duration: "1" }, cookie)
+    ).json()) as { id: string };
+
+    const response = await send("PUT", `/v1/time-entries/${entry.id}`, { date: "2026-12-04", duration: "0" }, cookie);
+
+    await expectInvalidInput(response, { duration: "A duration must be more than zero." });
   });
 
   it("neither shows, changes nor deletes the entries of another workspace", async () => {
