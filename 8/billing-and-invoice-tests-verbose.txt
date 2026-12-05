@@ -1,0 +1,44 @@
+ ✓ src/billing/draft-invoices.test.ts > createDraftInvoice > puts every uninvoiced entry of the client's projects in the period on one line per project and rate 391ms
+ ✓ src/billing/draft-invoices.test.ts > an entry on a draft > is claimed by only one of two drafts made at the same time 173ms
+ ✓ src/billing/draft-invoices.test.ts > an entry on a draft > cannot be claimed for another invoice line 194ms
+ ✓ src/billing/draft-invoices.test.ts > creating a draft > is written to the audit log with the lines, their entries and the totals 150ms
+ ✓ src/tracking/time-entries.test.ts > the hourly rate of a time entry > is copied from the project and survives a later change of the project's rate 181ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > changes the date, duration and note of an entry and keeps its copied rate 158ms
+ ✓ src/tracking/projects.test.ts > addProject > adds a project to a client with an hourly rate in cents 17ms
+ ✓ src/tracking/projects.test.ts > addProject > refuses a negative hourly rate 1ms
+ ✓ src/tracking/projects.test.ts > addProject > refuses an hourly rate that is not a whole number of cents 1ms
+ ✓ src/tracking/projects.test.ts > addProject > accepts an hourly rate of zero 21ms
+ ✓ src/tracking/projects.test.ts > changeProjectRate > changes the hourly rate of a project 15ms
+ ✓ src/tracking/projects.test.ts > changeProjectRate > refuses a negative hourly rate 10ms
+ ✓ src/tracking/projects.test.ts > changeProjectRate > does not change a project of another workspace 21ms
+ ✓ src/tracking/projects.test.ts > changeProjectRate > does not find the project "" 0ms
+ ✓ src/tracking/projects.test.ts > changeProjectRate > does not find the project "not-a-uuid" 0ms
+ ✓ src/tracking/projects.test.ts > changeProjectRate > does not find the project "00000000-0000-0000-0000-000000000000" 3ms
+ ✓ src/tracking/time-entry-audit.test.ts > the audit log of a time entry > records who added, changed and deleted an entry, when, and the values before and after 236ms
+ ✓ src/tracking/time-entry-audit.test.ts > the audit log of a time entry > records nothing when a change is refused 52ms
+ ✓ src/tracking/time-entry-audit.test.ts > the audit log of a time entry > does not show the records of another workspace 373ms
+ ✓ src/billing/invoice.test.ts > linesOf > makes one line per project and copied rate, so a rate change inside the period starts a new line 22ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 60 minutes at 9550 cents an hour as 9550 cents, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 90 minutes at 9550 cents an hour as 14325 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 20 minutes at 9550 cents an hour as 3183 cents, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 10 minutes at 9550 cents an hour as 1592 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 1 minutes at 3030 cents an hour as 51 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 1 minutes at 3000 cents an hour as 50 cents, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 7 minutes at 100 cents an hour as 12 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 30 minutes at 1 cents an hour as 1 cents, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 20 minutes at 1 cents an hour as 0 cents, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > totalsOf > calculates VAT per VAT rate over the sum of the lines with that rate, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > totalsOf > charges no VAT at a rate of zero 0ms
+ Test Files  6 passed (6)
+      Tests  112 passed (112)
+ ✓ test/invoices.test.ts > /v1/invoices > creates a draft from the uninvoiced time of a client in a period, shows it and lists it 604ms
+ ✓ test/invoices.test.ts > /v1/invoices > refuses to change or delete an entry that is on a draft, with a clear message 462ms
+ ✓ test/invoices.test.ts > /v1/invoices > creates no draft when the client has no uninvoiced time in the period 270ms
+ ✓ test/invoices.test.ts > /v1/invoices > refuses an invalid period with a message for that field 225ms
+ ✓ test/invoices.test.ts > /v1/invoices > neither shows nor lists the invoices of another workspace, nor invoices its clients 500ms
+ ✓ test/invoices.test.ts > /v1/invoices > refuses a visitor without a session 3ms
+ ✓ test/openapi.test.ts > has a committed OpenAPI document that matches the code; run `pnpm openapi` to update it 122ms
+ ✓ test/openapi.test.ts > describes invalid input once and refers to it from every operation that takes a request body 20ms
+ Test Files  7 passed (7)
+      Tests  57 passed (57)
+   Duration  29.82s (import 51%, tests 48%, transform 1%)

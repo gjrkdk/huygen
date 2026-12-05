@@ -1,3 +1,14 @@
+== typecheck domain
 $ tsc
+exit 0
+== typecheck api
 $ tsc
+exit 0
+== typecheck db
 $ tsc
+exit 0
+== typecheck web
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+exit 0

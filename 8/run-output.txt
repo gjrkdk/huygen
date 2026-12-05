@@ -1,0 +1,117 @@
+AC7 alerts: ["There is no uninvoiced time for this client in this period.",""] url: http://localhost:3001/invoices
+AC7 invoices api: {"invoices":[]}
+DRAFT PAGE:
+← Invoices
+Draft invoice for Acme
+
+1 Nov 2026 – 30 Nov 2026 · No invoice number yet; a draft gets one when it is finalised.
+
+Project	Hours	Rate	VAT	Amount
+Support	0:07	€50.00	21%	€5.83
+2026-11-10 · Small fix	0:07	
+
+Website	1:20	€100.00	21%	€133.33
+2026-11-01 · Before-change work	1:20	
+
+Website	0:45	€95.50	21%	€71.63
+2026-11-30 · After-change work	0:45	
+
+Subtotal
+€210.79
+VAT 21% over €210.79
+€44.27
+Total
+€255.06
+DRAFT API: 200 {"id":"55bc206d-0414-41bd-9501-698aaa7a928c","status":"draft","number":null,"client":{"id":"b0a3e038-4483-469e-ae95-c0df125c5797","name":"Acme"},"period":{"from":"2026-11-01","to":"2026-11-30"},"lines":[{"project":{"id":"6f74dfca-1144-4ba2-b8df-75a17c58d1ab","name":"Support"},"minutes":7,"rate":{"amount":5000,"currency":"EUR"},"amount":{"amount":583,"currency":"EUR"},"vatRate":"21","entries":[{"id":"fde65974-ddc3-42f8-a2c2-7ef00ffa81cb","date":"2026-11-10","durationMinutes":7,"note":"Small fix"}]},{"project":{"id":"715c69bb-4ca6-47a3-bcc4-e56ecfe31a1a","name":"Website"},"minutes":80,"rate":{"amount":10000,"currency":"EUR"},"amount":{"amount":13333,"currency":"EUR"},"vatRate":"21","entries":[{"id":"4b7a0756-b11e-4031-b484-ab3a39a6a847","date":"2026-11-01","durationMinutes":80,"note":"Before-change work"}]},{"project":{"id":"715c69bb-4ca6-47a3-bcc4-e56ecfe31a1a","name":"Website"},"minutes":45,"rate":{"amount":9550,"currency":"EUR"},"amount":{"amount":7163,"currency":"EUR"},"vatRate":"21","entries":[{"id":"37b6df4d-a31f-4c99-b522-43e20a0e7253","date":"2026-11-30","durationMinutes":45,"note":"After-change work"}]}],"totals":{"subtotal":{"amount":21079,"currency":"EUR"},"vat":[{"rate":"21","base":{"amount":21079,"currency":"EUR"},"amount":{"amount":4427,"currency":"EUR"}}],"total":{"amount":25506,"currency":"EUR"}}}
+LIST:
+Invoices
+Create a draft invoice
+
+Every time entry of the client in the period that is not on an invoice yet goes on the draft. Those entries can no longer be changed.
+
+Client
+Choose a client
+Acme
+Beta
+From
+To
+Create draft
+Acme · 1 Nov 2026 – 30 Nov 2026Draft
+€255.06
+TIME PAGE:
+Time
+Add a time entry
+Project
+Other · Beta
+Support · Acme
+Website · Acme
+Date
+Duration
+Note
+Add entry
+Tuesday 1 December 2026
+Total 2:00
+Website · Acme
+Outside after
+€100.00 per hour
+2:00
+Edit
+Delete
+Monday 30 November 2026
+Total 0:45
+Website · Acme
+After-change work
+€95.50 per hour
+0:45
+
+On an invoice; it can no longer be changed or deleted.
+
+Tuesday 10 November 2026
+Total 0:07
+Support · Acme
+Small fix
+€50.00 per hour
+0:07
+
+On an invoice; it can no longer be changed or deleted.
+
+Thursday 5 November 2026
+Total 3:00
+Other · Beta
+Other client
+€80.00 per hour
+3:00
+Edit
+Delete
+Sunday 1 November 2026
+Total 1:20
+Website · Acme
+Before-change work
+€100.00 per hour
+1:20
+
+On an invoice; it can no longer be changed or deleted.
+
+Saturday 31 October 2026
+Total 2:00
+Website · Acme
+Outside before
+€100.00 per hour
+2:00
+Edit
+Delete
+buttons on claimed entry: 0
+buttons on free entry: ["Edit","Delete"]
+AC6 Before-change work: PUT 409 {"error":"This time entry is on an invoice and can no longer be changed or deleted."} | DELETE 409 {"error":"This time entry is on an invoice and can no longer be changed or deleted."}
+AC6 Small fix: PUT 409 {"error":"This time entry is on an invoice and can no longer be changed or deleted."} | DELETE 409 {"error":"This time entry is on an invoice and can no longer be changed or deleted."}
+AC6 After-change work: PUT 409 {"error":"This time entry is on an invoice and can no longer be changed or deleted."} | DELETE 409 {"error":"This time entry is on an invoice and can no longer be changed or deleted."}
+AC6 unclaimed Outside before: PUT 200
+AC6 unclaimed Outside after: PUT 200
+AC6 unclaimed Other client: PUT 200
+AC7 second draft same period: 409 {"error":"There is no uninvoiced time for this client in this period."}
+reversed range: 422 {"error":"Some fields are not filled in correctly.","fields":{"to":"The last day of the period cannot be before the first."}}
+openapi at /openapi.json: 404
+openapi at /v1/openapi.json: 404 false false
+ISOLATION other workspace GET draft: 404 {"error":"There is no such invoice."}
+ISOLATION other workspace list: 200 {"invoices":[]}
+ISOLATION other workspace POST with foreign client: 422 {"error":"Some fields are not filled in correctly.","fields":{"clientId":"Choose a client."}}
