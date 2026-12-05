@@ -1,0 +1,30 @@
+$ tsc
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/9/packages/domain
+
+
+ Test Files  13 passed (13)
+      Tests  160 passed (160)
+   Start at  11:15:21
+   Duration  50.27s (tests 50%, import 49%, transform 1%)
+
+    Isolate  13 workers spawned · ~276ms startup each (spawn + environment, per file)
+             at least ~3.31s faster with isolate: false — reuses workers across files instead of one per file
+
+$ tsc
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/9/packages/api
+
+
+ Test Files  7 passed (7)
+      Tests  58 passed (58)
+   Start at  11:16:25
+   Duration  23.97s (tests 52%, import 47%, transform 1%)
+
+     Import  68 modules were evaluated 118 times · 9.83s total, 47% of tracked time
+             ~4.17s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+$ tsc
