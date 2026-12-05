@@ -243,6 +243,154 @@
           "hourlyRate"
         ]
       },
+      "Day": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-04"
+          },
+          "totalMinutes": {
+            "type": "number",
+            "example": 450
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeEntry"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "totalMinutes",
+          "entries"
+        ]
+      },
+      "TimeEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "date": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-04"
+          },
+          "durationMinutes": {
+            "type": "number",
+            "example": 90
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Kick-off meeting"
+          },
+          "project": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Website"
+              },
+              "client": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Acme"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "client"
+            ]
+          },
+          "hourlyRate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "The project's hourly rate when the entry was added"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "date",
+          "durationMinutes",
+          "note",
+          "project",
+          "hourlyRate"
+        ]
+      },
+      "NewTimeEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TimeEntryDetails"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "projectId"
+            ]
+          }
+        ]
+      },
+      "TimeEntryDetails": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-04"
+          },
+          "duration": {
+            "type": "string",
+            "description": "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
+            "example": "1:30"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Kick-off meeting"
+          }
+        },
+        "required": [
+          "date",
+          "duration"
+        ]
+      },
       "Workspace": {
         "type": "object",
         "properties": {
@@ -762,6 +910,196 @@
           },
           "422": {
             "description": "The hourly rate is invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/time-entries": {
+      "get": {
+        "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day",
+        "responses": {
+          "200": {
+            "description": "The days with entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Day"
+                      }
+                    }
+                  },
+                  "required": [
+                    "days"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a time entry on a project; it keeps a copy of the project's current hourly rate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTimeEntry"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The time entry was added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The project, date or duration is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/time-entries/{id}": {
+      "put": {
+        "summary": "Change the date, duration and note of a time entry; its project and copied rate stay",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimeEntryDetails"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The changed time entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such time entry in this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The date or duration is missing or invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a time entry",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The time entry was deleted"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such time entry in this workspace",
             "content": {
               "application/json": {
                 "schema": {

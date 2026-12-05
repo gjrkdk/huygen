@@ -4,6 +4,7 @@ import { clientRoutes } from "./routes/clients";
 import { identityRoutes } from "./routes/identity";
 import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
+import { timeEntryRoutes } from "./routes/time-entries";
 import { workspaceRoutes } from "./routes/workspace";
 import { createRouter } from "./router";
 import { sessionGuard } from "./session-guard";
@@ -24,6 +25,7 @@ export function createApi({ databaseUrl, authSecret, baseUrl }: ApiOptions) {
     .route("/", identityRoutes(identity))
     .route("/", clientRoutes(database))
     .route("/", projectRoutes(database))
+    .route("/", timeEntryRoutes(database))
     .route("/", workspaceRoutes(database))
     .route("/", statusRoutes(database));
 }

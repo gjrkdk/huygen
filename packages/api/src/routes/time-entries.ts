@@ -1,0 +1,114 @@
+import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import { addTimeEntry, changeTimeEntry, deleteTimeEntry, listTimeEntries, type Database } from "@huygen/domain";
+import type { ApiEnv } from "../env";
+import { Money, Problem, json, unauthenticated } from "../schemas";
+
+const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
+
+const TimeEntryDetails = z
+  .object({
+    date,
+    duration: z.string().openapi({
+      description: "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
+      example: "1:30",
+    }),
+    note: z.string().nullish().openapi({ example: "Kick-off meeting" }),
+  })
+  .openapi("TimeEntryDetails");
+
+const NewTimeEntry = TimeEntryDetails.extend({ projectId: z.string().openapi({ format: "uuid" }) }).openapi(
+  "NewTimeEntry",
+);
+
+const TimeEntry = z
+  .object({
+    id: z.uuid(),
+    date,
+    durationMinutes: z.number().openapi({ example: 90 }),
+    note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
+    project: z.object({
+      id: z.uuid(),
+      name: z.string().openapi({ example: "Website" }),
+      client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
+    }),
+    hourlyRate: Money.openapi({ description: "The project's hourly rate when the entry was added" }),
+  })
+  .openapi("TimeEntry");
+
+const Day = z
+  .object({
+    date,
+    totalMinutes: z.number().openapi({ example: 450 }),
+    entries: z.array(TimeEntry),
+  })
+  .openapi("Day");
+
+const entryId = z.object({ id: z.string().openapi({ format: "uuid" }) });
+
+const notFound = {
+  404: { description: "The user has no such time entry in this workspace", content: json(Problem) },
+} as const;
+
+const list = createRoute({
+  method: "get",
+  path: "/v1/time-entries",
+  summary: "List the time entries of the user, grouped by day, newest day first, with the total per day",
+  responses: {
+    200: { description: "The days with entries", content: json(z.object({ days: z.array(Day) })) },
+    ...unauthenticated,
+  },
+});
+
+const add = createRoute({
+  method: "post",
+  path: "/v1/time-entries",
+  summary: "Add a time entry on a project; it keeps a copy of the project's current hourly rate",
+  request: { body: { content: json(NewTimeEntry), required: true } },
+  responses: {
+    201: { description: "The time entry was added", content: json(TimeEntry) },
+    422: { description: "The project, date or duration is missing or invalid", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
+const change = createRoute({
+  method: "put",
+  path: "/v1/time-entries/{id}",
+  summary: "Change the date, duration and note of a time entry; its project and copied rate stay",
+  request: { params: entryId, body: { content: json(TimeEntryDetails), required: true } },
+  responses: {
+    200: { description: "The changed time entry", content: json(TimeEntry) },
+    ...notFound,
+    422: { description: "The date or duration is missing or invalid", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
+const remove = createRoute({
+  method: "delete",
+  path: "/v1/time-entries/{id}",
+  summary: "Delete a time entry",
+  request: { params: entryId },
+  responses: {
+    204: { description: "The time entry was deleted" },
+    ...notFound,
+    ...unauthenticated,
+  },
+});
+
+export function timeEntryRoutes(database: Database) {
+  return new OpenAPIHono<ApiEnv>()
+    .openapi(list, async (c) => {
+      return c.json({ days: await listTimeEntries(database, c.get("actor")) }, 200);
+    })
+    .openapi(add, async (c) => {
+      return c.json(await addTimeEntry(database, c.get("actor"), c.req.valid("json")), 201);
+    })
+    .openapi(change, async (c) => {
+      return c.json(await changeTimeEntry(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json")), 200);
+    })
+    .openapi(remove, async (c) => {
+      await deleteTimeEntry(database, c.get("actor"), c.req.valid("param").id);
+      return c.body(null, 204);
+    });
+}

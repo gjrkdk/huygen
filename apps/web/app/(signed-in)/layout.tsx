@@ -16,6 +16,9 @@ export default async function SignedInLayout({ children }: { children: ReactNode
           <Link href="/" className="font-semibold tracking-tight">
             Huygen
           </Link>
+          <Link href="/time" className="text-stone-600 hover:text-stone-900">
+            Time
+          </Link>
           <Link href="/clients" className="text-stone-600 hover:text-stone-900">
             Clients
           </Link>

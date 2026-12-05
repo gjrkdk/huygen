@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { currencies } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -26,3 +27,10 @@ export const forbidden = {
 } as const;
 
 export const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } });
+
+export const Money = z
+  .object({
+    amount: z.number().openapi({ description: "In cents, a whole number of at least 0", example: 9550 }),
+    currency: z.enum(currencies).openapi({ description: "ISO 4217 code", example: "EUR" }),
+  })
+  .openapi("Money");

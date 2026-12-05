@@ -5,7 +5,9 @@ import {
   InvalidCredentials,
   InvalidInput,
   InvalidProject,
+  InvalidTimeEntry,
   ProjectNotFound,
+  TimeEntryNotFound,
   Unauthenticated,
 } from "@huygen/domain";
 import type { ErrorHandler } from "hono";
@@ -18,8 +20,10 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [Forbidden, 403],
   [EmailTaken, 422],
   [ProjectNotFound, 404],
+  [TimeEntryNotFound, 404],
   [InvalidClient, 422],
   [InvalidProject, 422],
+  [InvalidTimeEntry, 422],
 ]);
 
 export const errorResponse: ErrorHandler = (error, c) => {
