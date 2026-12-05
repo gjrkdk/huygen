@@ -12,9 +12,14 @@ export default async function SignedInLayout({ children }: { children: ReactNode
   return (
     <div className="min-h-screen">
       <header className="flex items-center justify-between border-b border-stone-200 px-6 py-3 text-sm">
-        <Link href="/" className="font-semibold tracking-tight">
-          Huygen
-        </Link>
+        <nav className="flex items-center gap-6">
+          <Link href="/" className="font-semibold tracking-tight">
+            Huygen
+          </Link>
+          <Link href="/clients" className="text-stone-600 hover:text-stone-900">
+            Clients
+          </Link>
+        </nav>
         <div className="flex items-center gap-4">
           <Link href="/settings" className="text-stone-600 hover:text-stone-900">
             Settings

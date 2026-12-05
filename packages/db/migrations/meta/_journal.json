@@ -19,8 +19,15 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1796380822736,
-      "tag": "0002_workspace_settings",
+      "when": 1796380759430,
+      "tag": "0002_clients",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796459064984,
+      "tag": "0003_workspace_settings",
       "breakpoints": true
     }
   ]

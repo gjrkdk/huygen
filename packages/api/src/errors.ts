@@ -1,4 +1,4 @@
-import { EmailTaken, Forbidden, InvalidCredentials, InvalidInput, Unauthenticated } from "@huygen/domain";
+import { EmailTaken, Forbidden, InvalidClient, InvalidCredentials, InvalidInput, Unauthenticated } from "@huygen/domain";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -8,6 +8,7 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [InvalidCredentials, 401],
   [Forbidden, 403],
   [EmailTaken, 422],
+  [InvalidClient, 422],
 ]);
 
 export const errorResponse: ErrorHandler = (error, c) => {

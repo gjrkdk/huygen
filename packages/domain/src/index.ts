@@ -20,3 +20,6 @@ export {
 } from "./identity/workspace-settings";
 export { InvalidInput } from "./invalid-input";
 export { getStatus } from "./system/get-status";
+export { addClient, type NewClient } from "./tracking/add-client";
+export { InvalidClient } from "./tracking/invalid-client";
+export { listClients } from "./tracking/list-clients";

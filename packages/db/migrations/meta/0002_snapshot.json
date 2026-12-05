@@ -1,5 +1,5 @@
 {
-  "id": "7697721f-788c-4c95-b17f-651108610cee",
+  "id": "84f31df0-c67a-46b6-9a0c-d8b45dc6afe4",
   "prevId": "33c5c3a5-9acf-4aed-8b73-0e6d0625e2f2",
   "version": "7",
   "dialect": "postgresql",
@@ -125,6 +125,100 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.clients": {
+      "name": "clients",
+      "schema": "",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "street": {
+          "name": "street",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "postal_code": {
+          "name": "postal_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "city": {
+          "name": "city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "country": {
+          "name": "country",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "clients_workspace_id_workspaces_id_fk": {
+          "name": "clients_workspace_id_workspaces_id_fk",
+          "tableFrom": "clients",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "clients_workspace_id_id_pk": {
+          "name": "clients_workspace_id_id_pk",
+          "columns": [
+            "workspace_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "clients_country_check": {
+          "name": "clients_country_check",
+          "value": "\"clients\".\"country\" ~ '^[A-Z]{2}$'"
+        },
+        "clients_name_check": {
+          "name": "clients_name_check",
+          "value": "btrim(\"clients\".\"name\") <> ''"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.members": {
@@ -466,49 +560,6 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
-        "company_name": {
-          "name": "company_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "street": {
-          "name": "street",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "postal_code": {
-          "name": "postal_code",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "city": {
-          "name": "city",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "country": {
-          "name": "country",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "vat_number": {
-          "name": "vat_number",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "default_vat_rate_basis_points": {
-          "name": "default_vat_rate_basis_points",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 2100
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -522,16 +573,7 @@
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "workspaces_country_check": {
-          "name": "workspaces_country_check",
-          "value": "\"workspaces\".\"country\" ~ '^[A-Z]{2}$'"
-        },
-        "workspaces_default_vat_rate_check": {
-          "name": "workspaces_default_vat_rate_check",
-          "value": "\"workspaces\".\"default_vat_rate_basis_points\" between 0 and 10000"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     }
   },

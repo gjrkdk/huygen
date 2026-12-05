@@ -114,3 +114,24 @@ export const members = pgTable(
     check("members_role_check", sql`${table.role} in ('owner', 'admin', 'member')`),
   ],
 );
+
+export const clients = pgTable(
+  "clients",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    name: text("name").notNull(),
+    street: text("street").notNull(),
+    postalCode: text("postal_code").notNull(),
+    city: text("city").notNull(),
+    country: text("country").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    check("clients_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),
+    check("clients_name_check", sql`btrim(${table.name}) <> ''`),
+  ],
+);
