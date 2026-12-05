@@ -1,0 +1,95 @@
+
+ RUN  v5.1.2 /home/factory/work/huygen/8/packages/domain
+
+ ✓ src/billing/draft-invoices.test.ts > createDraftInvoice > puts every uninvoiced entry of the client's projects in the period on one line per project and rate 358ms
+ ✓ src/billing/draft-invoices.test.ts > an entry on a draft > is not put on a later draft, which takes only the entries that are not on an invoice yet 185ms
+ ✓ src/billing/draft-invoices.test.ts > an entry on a draft > leaves nothing to invoice, so no second draft is made for the same time 162ms
+ ✓ src/billing/draft-invoices.test.ts > an entry on a draft > is claimed by only one of two drafts made at the same time 172ms
+ ✓ src/billing/draft-invoices.test.ts > an entry on a draft > cannot be claimed for another invoice line 187ms
+ ✓ src/billing/draft-invoices.test.ts > creating a draft > is written to the audit log with the lines, their entries and the totals 155ms
+ ✓ src/billing/draft-invoices.test.ts > creating a draft > refuses a missing client, unreadable dates and a period that ends before it starts 124ms
+ ✓ src/billing/draft-invoices.test.ts > listInvoices > shows the drafts, newest first, with client, period and total 184ms
+ ✓ src/billing/draft-invoices.test.ts > getInvoice > shows a draft with its lines and the entries under each line 180ms
+ ✓ src/billing/draft-invoices.test.ts > getInvoice > does not find the invoice "" 136ms
+ ✓ src/billing/draft-invoices.test.ts > getInvoice > does not find the invoice "not-a-uuid" 127ms
+ ✓ src/billing/draft-invoices.test.ts > getInvoice > does not find the invoice "00000000-0000-0000-0000-000000000000" 132ms
+ ✓ src/billing/draft-invoices.test.ts > the invoices of another workspace > are neither listed nor shown, and their clients and time cannot be invoiced 290ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > adds an entry on a project with a date, a duration and a note 171ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > stores the note undefined as no note 10ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > stores the note "" as no note 9ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > stores the note "   " as no note 7ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the project "" 1ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the project "not-a-uuid" 1ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the project "00000000-0000-0000-0000-000000000000" 3ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses a project of another workspace 147ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "" 1ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "04-12-2026" 1ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "2026-12-4" 0ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "2026-02-30" 0ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "2026-13-01" 0ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "today" 0ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses every invalid field at once, each with its own message 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "1:30" as 90 minutes 8ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "1.5" as 90 minutes 10ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "1,5" as 90 minutes 10ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads " 0:45 " as 45 minutes 8ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "2" as 120 minutes 8ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "0.25" as 15 minutes 7ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "0.33" as 20 minutes 10ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "24:00" as 1440 minutes 16ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "0" as not more than zero 1ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "0:00" as not more than zero 1ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "0.0" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "0.001" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "-1" as not more than zero 2ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "-1:30" as not more than zero 1ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "-0.5" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "abc" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1:75" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1:5" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1h30" 1ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1.5.0" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1:30:00" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "24:01" as longer than a day 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "25" as longer than a day 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "100" as longer than a day 0ms
+ ✓ src/tracking/time-entries.test.ts > listTimeEntries > groups the entries by day, newest day first, with the total per day 170ms
+ ✓ src/tracking/time-entries.test.ts > listTimeEntries > does not show the entries of another workspace 289ms
+ ✓ src/tracking/time-entries.test.ts > the hourly rate of a time entry > is copied from the project and survives a later change of the project's rate 161ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > changes the date, duration and note of an entry and keeps its copied rate 165ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > refuses an invalid duration and leaves the entry as it was 10ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > does not change an entry of another workspace 143ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > does not find the entry "" 1ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > does not find the entry "not-a-uuid" 0ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > does not find the entry "00000000-0000-0000-0000-000000000000" 2ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > removes the entry from its day 168ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > does not delete an entry of another workspace 153ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > does not find the entry "" 0ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > does not find the entry "not-a-uuid" 0ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > does not find the entry "00000000-0000-0000-0000-000000000000" 3ms
+ ✓ src/tracking/time-entries.test.ts > a time entry on an invoice > can be neither changed nor deleted, and is listed as on an invoice 164ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > returns only the current workspace's rows to a query without a workspace filter 7ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > returns nothing when no workspace is set 3ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > refuses to write a row into another workspace 7ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > cannot change or delete another workspace's rows 7ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > connects as a role that neither owns the tables nor bypasses row-level security 7ms
+ ✓ src/identity/workspace-isolation.test.ts > the database keeps workspaces apart > forces row-level security on every table that holds workspace data 3ms
+ ✓ src/billing/invoice.test.ts > linesOf > makes one line per project and copied rate, so a rate change inside the period starts a new line 14ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 60 minutes at 9550 cents an hour as 9550 cents, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 90 minutes at 9550 cents an hour as 14325 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 20 minutes at 9550 cents an hour as 3183 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 10 minutes at 9550 cents an hour as 1592 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 1 minutes at 3030 cents an hour as 51 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 1 minutes at 3000 cents an hour as 50 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 7 minutes at 100 cents an hour as 12 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 30 minutes at 1 cents an hour as 1 cents, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > linesOf > charges 20 minutes at 1 cents an hour as 0 cents, rounded half up 0ms
+ ✓ src/billing/invoice.test.ts > totalsOf > calculates VAT per VAT rate over the sum of the lines with that rate, rounded half up 1ms
+ ✓ src/billing/invoice.test.ts > totalsOf > charges no VAT at a rate of zero 0ms
+
+ Test Files  4 passed (4)
+      Tests  86 passed (86)
+   Start at  10:36:13
+   Duration  10.94s (tests 58%, import 40%, transform 2%)
+
