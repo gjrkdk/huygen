@@ -1,4 +1,5 @@
 import { and, asc, clients, desc, eq, projects, timeEntries, type Transaction } from "@huygen/db";
+import type { Actor } from "../identity/identity";
 import { minutesFromDuration } from "./duration";
 import { InvalidTimeEntry } from "./invalid-time-entry";
 import type { Money, Project } from "./project";
@@ -24,6 +25,14 @@ function isCalendarDate(text: string) {
   if (!isoDate.test(text)) return false;
   const time = Date.parse(`${text}T00:00:00Z`);
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text);
+}
+
+export function entryOf(actor: Actor, entryId: string) {
+  return and(
+    eq(timeEntries.workspaceId, actor.workspaceId),
+    eq(timeEntries.userId, actor.userId),
+    eq(timeEntries.id, entryId),
+  );
 }
 
 export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
