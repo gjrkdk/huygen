@@ -3,6 +3,8 @@ import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { readDuration } from "./duration";
+import { TimeEntryNotFound } from "./time-entry-not-found";
+import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 import type { Money, Project } from "./project";
 
 export interface TimeEntryDetails {
@@ -27,6 +29,13 @@ export function entryOf(actor: Actor, entryId: string) {
     eq(timeEntries.userId, actor.userId),
     eq(timeEntries.id, entryId),
   );
+}
+
+export async function lockedEditableEntry(transaction: Transaction, actor: Actor, entryId: string) {
+  const [entry] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
+  if (!entry) throw new TimeEntryNotFound();
+  if (entry.invoiceLineId) throw new TimeEntryOnInvoice();
+  return entry;
 }
 
 export function auditValuesOf(row: typeof timeEntries.$inferSelect) {

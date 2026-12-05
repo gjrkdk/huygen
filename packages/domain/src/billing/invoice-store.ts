@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, invoiceLines, invoices, type Transaction } from "@huygen/db";
+import { and, asc, desc, eq, invoiceLines, invoices, type Transaction } from "@huygen/db";
 import { claimTimeEntries, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
 import { totalsOf, type DraftInvoice, type InvoiceLine } from "./invoice";
@@ -64,7 +64,21 @@ export async function loadInvoice(transaction: Transaction, workspaceId: string,
   return { id: invoice.id, ...invoiceOf(invoice), lines, totals: totalsOf(lines) } satisfies Invoice;
 }
 
-export function invoiceOf(row: typeof invoices.$inferSelect) {
+export async function loadInvoiceSummaries(transaction: Transaction, workspaceId: string) {
+  const rows = await transaction
+    .select()
+    .from(invoices)
+    .where(eq(invoices.workspaceId, workspaceId))
+    .orderBy(desc(invoices.createdAt));
+  const lines = await transaction.select().from(invoiceLines).where(eq(invoiceLines.workspaceId, workspaceId));
+  return rows.map((row) => ({
+    id: row.id,
+    ...invoiceOf(row),
+    total: totalsOf(lines.filter((line) => line.invoiceId === row.id).map(lineOf)).total,
+  }));
+}
+
+function invoiceOf(row: typeof invoices.$inferSelect) {
   return {
     status: row.status,
     number: null,
@@ -73,7 +87,7 @@ export function invoiceOf(row: typeof invoices.$inferSelect) {
   } as const;
 }
 
-export function lineOf(row: typeof invoiceLines.$inferSelect): Omit<InvoiceLine, "entries"> {
+function lineOf(row: typeof invoiceLines.$inferSelect): Omit<InvoiceLine, "entries"> {
   const currency = row.rateCurrency as Money["currency"];
   return {
     project: { id: row.projectId, name: row.projectName },
