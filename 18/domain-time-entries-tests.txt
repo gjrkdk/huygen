@@ -1,0 +1,58 @@
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > adds an entry on a project with a date, a duration and a note 198ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > stores the note undefined as no note 11ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > stores the note "" as no note 10ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > stores the note "   " as no note 9ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the project "" 1ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the project "not-a-uuid" 1ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the project "00000000-0000-0000-0000-000000000000" 3ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses a project of another workspace 175ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "" 1ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "04-12-2026" 1ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "2026-12-4" 0ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "2026-02-30" 0ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "2026-13-01" 0ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses the date "today" 0ms
+ ✓ src/tracking/time-entries.test.ts > addTimeEntry > refuses every invalid field at once, each with its own message 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "1:30" as 90 minutes 16ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "1.5" as 90 minutes 8ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "1,5" as 90 minutes 16ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads " 0:45 " as 45 minutes 8ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "2" as 120 minutes 8ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "0.25" as 15 minutes 10ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "0.33" as 20 minutes 13ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > reads "24:00" as 1440 minutes 10ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "0" as not more than zero 1ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "0:00" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "0.0" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "0.001" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "-1" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "-1:30" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "-0.5" as not more than zero 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "abc" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1:75" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1:5" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1h30" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1.5.0" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the unreadable duration "1:30:00" 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "24:01" as longer than a day 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "25" as longer than a day 0ms
+ ✓ src/tracking/time-entries.test.ts > the duration of a time entry > refuses the duration "100" as longer than a day 0ms
+ ✓ src/tracking/time-entries.test.ts > listTimeEntries > groups the entries by day, newest day first, with the total per day 215ms
+ ✓ src/tracking/time-entries.test.ts > listTimeEntries > does not show the entries of another workspace 282ms
+ ✓ src/tracking/time-entries.test.ts > the hourly rate of a time entry > is copied from the project and survives a later change of the project's rate 164ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > changes the date, duration and note of an entry without moving it, which keeps its copied rate 152ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > moves an entry to another project, which gives it that project's rate 159ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > leaves a moved entry alone when either project's rate changes afterwards 170ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > refuses to move an entry to a project of another workspace, as if that project does not exist 161ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > refuses an invalid duration and leaves the entry as it was 16ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > does not change an entry of another workspace 151ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > does not find the entry "" 1ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > does not find the entry "not-a-uuid" 0ms
+ ✓ src/tracking/time-entries.test.ts > changeTimeEntry > does not find the entry "00000000-0000-0000-0000-000000000000" 3ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > removes the entry from its day 200ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > does not delete an entry of another workspace 143ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > does not find the entry "" 1ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > does not find the entry "not-a-uuid" 0ms
+ ✓ src/tracking/time-entries.test.ts > deleteTimeEntry > does not find the entry "00000000-0000-0000-0000-000000000000" 3ms
+      Tests  57 passed (57)
