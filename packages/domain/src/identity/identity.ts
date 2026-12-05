@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asc, asMemberUser, enterWorkspace, eq, members, workspaces, type Database, type Role } from "@huygen/db";
 import { createBetterAuth, isBetterAuthError, type IdentityOptions } from "./better-auth";
+import { InvalidInput } from "../invalid-input";
 import { roleAllows } from "./roles";
 
 export interface Actor {
@@ -32,16 +33,14 @@ export class Forbidden extends Error {
   }
 }
 
-export class EmailTaken extends Error {
-  constructor() {
-    super("An account with this email address already exists.");
-  }
-}
-
 export class InvalidCredentials extends Error {
   constructor() {
     super("The email address or password is wrong.");
   }
+}
+
+function emailTaken() {
+  return new InvalidInput<keyof Credentials>({ email: "An account with this email address already exists." });
 }
 
 export type Identity = ReturnType<typeof createIdentity>;
@@ -67,7 +66,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         const { headers, response } = await createBetterAuth(transaction, options)
           .api.signUpEmail({ body: { email, password, name: "" }, returnHeaders: true })
           .catch((error: unknown) => {
-            throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? new EmailTaken() : error;
+            throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
           });
         const workspaceId = randomUUID();
         await enterWorkspace(transaction, workspaceId);

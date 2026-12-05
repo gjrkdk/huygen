@@ -1,7 +1,7 @@
 import { and, asc, clients, desc, eq, projects, timeEntries, type Transaction } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { minutesFromDuration } from "./duration";
-import { InvalidTimeEntry } from "./invalid-time-entry";
+import { rejectInvalid } from "../invalid-input";
+import { readDuration } from "./duration";
 import type { Money, Project } from "./project";
 
 export interface TimeEntryDetails {
@@ -48,10 +48,16 @@ export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
   };
 }
 
-export function validatedDetails({ date, duration, note }: TimeEntryDetails) {
-  const durationMinutes = minutesFromDuration(duration);
-  if (!isCalendarDate(date)) throw new InvalidTimeEntry("A time entry needs a date, such as 2026-12-04.");
-  return { date, durationMinutes, note: note?.trim() || null };
+export const noProject = "A time entry needs a project.";
+
+export function validatedDetails({ date, duration, note }: TimeEntryDetails, projectProblem?: string) {
+  const durationRead = readDuration(duration);
+  rejectInvalid({
+    projectId: projectProblem,
+    date: isCalendarDate(date) ? undefined : "A time entry needs a date, such as 2026-12-04.",
+    duration: durationRead.problem,
+  });
+  return { date, durationMinutes: durationRead.minutes!, note: note?.trim() || null };
 }
 
 export async function selectTimeEntries(

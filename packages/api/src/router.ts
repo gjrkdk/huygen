@@ -1,5 +1,6 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import type { ApiEnv } from "./env";
+import { invalidInputStatus } from "./errors";
 
 export function createRouter() {
   return new OpenAPIHono<ApiEnv>({
@@ -10,7 +11,7 @@ export function createRouter() {
         const field = issue.path.join(".") || "body";
         fields[field] ??= issue.message;
       }
-      return c.json({ error: "Some fields are not filled in correctly.", fields }, 400);
+      return c.json({ error: "Some fields are not filled in correctly.", fields }, invalidInputStatus);
     },
   });
 }

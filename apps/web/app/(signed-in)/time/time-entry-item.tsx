@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { formatMinutes } from "@/lib/duration";
 import { formatMoney } from "@/lib/money";
-import { problemMessage } from "@/lib/problem";
+import { useFormProblem } from "@/lib/form-problem";
 
 interface Entry {
   id: string;
@@ -16,28 +16,30 @@ interface Entry {
   hourlyRate: { amount: number; currency: string };
 }
 
-const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1";
+const fieldNames = ["date", "duration", "note"] as const;
+
+const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium hover:bg-stone-100 disabled:opacity-60";
 
 export function TimeEntryItem({ entry }: { entry: Entry }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<string>();
+  const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
 
   async function send(request: () => Promise<Response>, unexpectedFailure: string) {
     setSubmitting(true);
-    setError(undefined);
+    problem.clear();
     try {
       const response = await request();
       if (response.ok) {
         setEditing(false);
         router.refresh();
       } else {
-        setError(await problemMessage(response, unexpectedFailure));
+        await problem.report(response, unexpectedFailure);
       }
     } catch {
-      setError(unexpectedFailure);
+      problem.fail(unexpectedFailure);
     } finally {
       setSubmitting(false);
     }
@@ -73,24 +75,52 @@ export function TimeEntryItem({ entry }: { entry: Entry }) {
           <span className="font-medium tabular-nums">{formatMinutes(entry.durationMinutes)}</span>
         </span>
       </div>
+      {problem.formError}
       {editing ? (
         <form onSubmit={save} className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-stone-600">
-            Date
-            <input name="date" type="date" defaultValue={entry.date} className={inputClass} />
-          </label>
-          <label className="flex flex-col gap-1 text-stone-600">
-            Duration
-            <input name="duration" defaultValue={formatMinutes(entry.durationMinutes)} className={`${inputClass} w-20`} />
-          </label>
-          <label className="flex flex-1 flex-col gap-1 text-stone-600">
-            Note
-            <input name="note" defaultValue={entry.note ?? ""} className={inputClass} />
-          </label>
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-stone-600">
+              Date
+              <input
+                name="date"
+                type="date"
+                defaultValue={entry.date}
+                {...problem.describedBy("date")}
+                className={inputClass}
+              />
+            </label>
+            {problem.fieldError("date")}
+          </div>
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-stone-600">
+              Duration
+              <input
+                name="duration"
+                defaultValue={formatMinutes(entry.durationMinutes)}
+                {...problem.describedBy("duration")}
+                className={`${inputClass} w-20`}
+              />
+            </label>
+            {problem.fieldError("duration")}
+          </div>
+          <div className="flex flex-1 flex-col gap-1">
+            <label className="flex flex-col gap-1 text-stone-600">
+              Note
+              <input name="note" defaultValue={entry.note ?? ""} {...problem.describedBy("note")} className={inputClass} />
+            </label>
+            {problem.fieldError("note")}
+          </div>
           <button type="submit" disabled={submitting} className={buttonClass}>
             Save
           </button>
-          <button type="button" onClick={() => setEditing(false)} className={buttonClass}>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(false);
+              problem.clear();
+            }}
+            className={buttonClass}
+          >
             Cancel
           </button>
         </form>
@@ -103,11 +133,6 @@ export function TimeEntryItem({ entry }: { entry: Entry }) {
             Delete
           </button>
         </div>
-      )}
-      {error && (
-        <p role="alert" className="text-red-700">
-          {error}
-        </p>
       )}
     </li>
   );

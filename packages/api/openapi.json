@@ -5,7 +5,41 @@
     "version": "1"
   },
   "components": {
+    "responses": {
+      "InvalidInput": {
+        "description": "The input is invalid; a message per field that is not filled in correctly",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/InvalidInput"
+            }
+          }
+        }
+      }
+    },
     "schemas": {
+      "InvalidInput": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Some fields are not filled in correctly."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "companyName": "Enter the company name."
+            }
+          }
+        },
+        "required": [
+          "error",
+          "fields"
+        ]
+      },
       "Session": {
         "type": "object",
         "properties": {
@@ -44,40 +78,6 @@
           "role"
         ]
       },
-      "InvalidInput": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string",
-            "example": "Some fields are not filled in correctly."
-          },
-          "fields": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            },
-            "example": {
-              "companyName": "Enter the company name."
-            }
-          }
-        },
-        "required": [
-          "error",
-          "fields"
-        ]
-      },
-      "Problem": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string",
-            "example": "Sign in to continue."
-          }
-        },
-        "required": [
-          "error"
-        ]
-      },
       "Credentials": {
         "type": "object",
         "properties": {
@@ -96,6 +96,18 @@
         "required": [
           "email",
           "password"
+        ]
+      },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Sign in to continue."
+          }
+        },
+        "required": [
+          "error"
         ]
       },
       "Client": {
@@ -570,25 +582,8 @@
               }
             }
           },
-          "400": {
-            "description": "The input is invalid; a message per field",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidInput"
-                }
-              }
-            }
-          },
           "422": {
-            "description": "The email address already has an account",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -617,16 +612,6 @@
               }
             }
           },
-          "400": {
-            "description": "The input is invalid; a message per field",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidInput"
-                }
-              }
-            }
-          },
           "401": {
             "description": "The email address or password is wrong",
             "content": {
@@ -636,6 +621,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -758,14 +746,7 @@
             }
           },
           "422": {
-            "description": "The client is incomplete or has an invalid country",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -841,14 +822,7 @@
             }
           },
           "422": {
-            "description": "The project has no name or client, or an invalid hourly rate",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -909,14 +883,7 @@
             }
           },
           "422": {
-            "description": "The hourly rate is invalid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -992,14 +959,7 @@
             }
           },
           "422": {
-            "description": "The project, date or duration is missing or invalid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -1060,14 +1020,7 @@
             }
           },
           "422": {
-            "description": "The date or duration is missing or invalid",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       },
@@ -1188,16 +1141,6 @@
               }
             }
           },
-          "400": {
-            "description": "The input is invalid; a message per field",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InvalidInput"
-                }
-              }
-            }
-          },
           "401": {
             "description": "There is no valid session",
             "content": {
@@ -1217,6 +1160,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

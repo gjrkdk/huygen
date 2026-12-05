@@ -1,11 +1,7 @@
 import {
-  EmailTaken,
   Forbidden,
-  InvalidClient,
   InvalidCredentials,
   InvalidInput,
-  InvalidProject,
-  InvalidTimeEntry,
   ProjectNotFound,
   TimeEntryNotFound,
   Unauthenticated,
@@ -18,17 +14,15 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [Unauthenticated, 401],
   [InvalidCredentials, 401],
   [Forbidden, 403],
-  [EmailTaken, 422],
   [ProjectNotFound, 404],
   [TimeEntryNotFound, 404],
-  [InvalidClient, 422],
-  [InvalidProject, 422],
-  [InvalidTimeEntry, 422],
 ]);
+
+export const invalidInputStatus = 422;
 
 export const errorResponse: ErrorHandler = (error, c) => {
   if (error instanceof HTTPException) return error.getResponse();
-  if (error instanceof InvalidInput) return c.json({ error: error.message, fields: error.fields }, 400);
+  if (error instanceof InvalidInput) return c.json({ error: error.message, fields: error.fields }, invalidInputStatus);
   const status = statusOf.get(error.constructor as new () => Error);
   if (!status) throw error;
   return c.json({ error: error.message }, status);

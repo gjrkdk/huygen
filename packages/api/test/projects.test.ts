@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import { createApi, type Api } from "../src/index";
+import { expectInvalidInput } from "./api";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
@@ -69,10 +70,11 @@ describe("/v1/projects", () => {
   });
 
   it.each([
-    [{ name: "" }, "A project needs a name."],
-    [{ clientId: "" }, "A project needs a client."],
-    [{ hourlyRate: rate(-1) }, "An hourly rate cannot be negative."],
-  ])("refuses the project %j with a message", async (change, message) => {
+    [{ name: "" }, { name: "A project needs a name." }],
+    [{ clientId: "" }, { clientId: "A project needs a client." }],
+    [{ hourlyRate: rate(-1) }, { hourlyRate: "An hourly rate cannot be negative." }],
+    [{ hourlyRate: { amount: "95.50", currency: "EUR" } }, { "hourlyRate.amount": expect.any(String) }],
+  ])("refuses the project %j with a message for that field", async (change, fields) => {
     const cookie = await signUp();
     const client = await addClient(cookie);
 
@@ -83,11 +85,10 @@ describe("/v1/projects", () => {
       ...change,
     });
 
-    expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ error: message });
+    await expectInvalidInput(response, fields);
   });
 
-  it("refuses a negative rate change with a message", async () => {
+  it("refuses a negative rate change with a message for that field", async () => {
     const cookie = await signUp();
     const client = await addClient(cookie);
     const project = (await (
@@ -96,8 +97,7 @@ describe("/v1/projects", () => {
 
     const response = await send(cookie, "PATCH", `/v1/projects/${project.id}`, { hourlyRate: rate(-1) });
 
-    expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ error: "An hourly rate cannot be negative." });
+    await expectInvalidInput(response, { hourlyRate: "An hourly rate cannot be negative." });
   });
 
   it("neither shows nor changes the projects of another workspace", async () => {

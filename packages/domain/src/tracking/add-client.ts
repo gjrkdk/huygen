@@ -1,6 +1,6 @@
 import { clients, inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { InvalidClient } from "./invalid-client";
+import { rejectInvalid } from "../invalid-input";
 
 export interface NewClient {
   name: string;
@@ -9,13 +9,6 @@ export interface NewClient {
   city: string;
   country: string;
 }
-
-const requiredText = [
-  ["name", "a name"],
-  ["street", "a street"],
-  ["postalCode", "a postal code"],
-  ["city", "a city"],
-] as const;
 
 const isoCountry = /^[A-Z]{2}$/;
 
@@ -27,12 +20,13 @@ function validated(input: NewClient): NewClient {
     city: input.city.trim(),
     country: input.country,
   };
-  for (const [field, description] of requiredText) {
-    if (!client[field]) throw new InvalidClient(`A client needs ${description}.`);
-  }
-  if (!isoCountry.test(client.country)) {
-    throw new InvalidClient("A client needs a country as a two-letter ISO code, such as NL.");
-  }
+  rejectInvalid<keyof NewClient>({
+    name: client.name ? undefined : "A client needs a name.",
+    street: client.street ? undefined : "A client needs a street.",
+    postalCode: client.postalCode ? undefined : "A client needs a postal code.",
+    city: client.city ? undefined : "A client needs a city.",
+    country: isoCountry.test(client.country) ? undefined : "A client needs a country as a two-letter ISO code, such as NL.",
+  });
   return client;
 }
 

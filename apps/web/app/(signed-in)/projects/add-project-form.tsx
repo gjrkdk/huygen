@@ -3,16 +3,18 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { useFormProblem } from "@/lib/form-problem";
 import { centsFromEuros, invalidEuros } from "@/lib/money";
-import { problemMessage } from "@/lib/problem";
 
 const unexpectedFailure = "The project could not be added. Try again.";
 
-const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal";
+const fieldNames = ["clientId", "name", "hourlyRate"] as const;
+
+const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
 export function AddProjectForm({ clients }: { clients: { id: string; name: string }[] }) {
   const router = useRouter();
-  const [error, setError] = useState<string>();
+  const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -21,7 +23,7 @@ export function AddProjectForm({ clients }: { clients: { id: string; name: strin
     const data = new FormData(form);
     const amount = centsFromEuros(String(data.get("hourlyRate")));
     if (amount === undefined) {
-      setError(invalidEuros);
+      problem.failOn("hourlyRate", invalidEuros);
       return;
     }
     const json = {
@@ -30,17 +32,17 @@ export function AddProjectForm({ clients }: { clients: { id: string; name: strin
       hourlyRate: { amount, currency: "EUR" as const },
     };
     setSubmitting(true);
-    setError(undefined);
+    problem.clear();
     try {
       const response = await browserClient().v1.projects.$post({ json });
       if (response.ok) {
         form.reset();
         router.refresh();
       } else {
-        setError(await problemMessage(response, unexpectedFailure));
+        await problem.report(response, unexpectedFailure);
       }
     } catch {
-      setError(unexpectedFailure);
+      problem.fail(unexpectedFailure);
     } finally {
       setSubmitting(false);
     }
@@ -49,30 +51,41 @@ export function AddProjectForm({ clients }: { clients: { id: string; name: strin
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold tracking-tight">Add a project</h2>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Client
-        <select name="clientId" defaultValue="" className={inputClass}>
-          <option value="">Choose a client</option>
-          {clients.map((client) => (
-            <option key={client.id} value={client.id}>
-              {client.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Name
-        <input name="name" className={inputClass} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Hourly rate (EUR)
-        <input name="hourlyRate" inputMode="decimal" placeholder="95.50" className={inputClass} />
-      </label>
-      {error && (
-        <p role="alert" className="text-sm text-red-700">
-          {error}
-        </p>
-      )}
+      {problem.formError}
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 font-medium">
+          Client
+          <select name="clientId" defaultValue="" {...problem.describedBy("clientId")} className={inputClass}>
+            <option value="">Choose a client</option>
+            {clients.map((client) => (
+              <option key={client.id} value={client.id}>
+                {client.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {problem.fieldError("clientId")}
+      </div>
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 font-medium">
+          Name
+          <input name="name" {...problem.describedBy("name")} className={inputClass} />
+        </label>
+        {problem.fieldError("name")}
+      </div>
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 font-medium">
+          Hourly rate (EUR)
+          <input
+            name="hourlyRate"
+            inputMode="decimal"
+            placeholder="95.50"
+            {...problem.describedBy("hourlyRate")}
+            className={inputClass}
+          />
+        </label>
+        {problem.fieldError("hourlyRate")}
+      </div>
       <button
         type="submit"
         disabled={submitting}

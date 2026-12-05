@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, inject, it } from "vitest";
 import { createApi, type Api } from "../src/index";
+import { expectInvalidInput } from "./api";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
@@ -44,11 +45,16 @@ describe("/v1/clients", () => {
     expect(await listed.json()).toEqual({ clients: [client] });
   });
 
-  it("refuses a client without a name, with a message", async () => {
+  it("refuses a client without a name, with a message for that field", async () => {
     const response = await addClient(await signUp(), { ...acme, name: "" });
 
-    expect(response.status).toBe(422);
-    expect(await response.json()).toEqual({ error: "A client needs a name." });
+    await expectInvalidInput(response, { name: "A client needs a name." });
+  });
+
+  it("refuses a request without a country, with a message for that field", async () => {
+    const response = await addClient(await signUp(), { ...acme, country: undefined });
+
+    await expectInvalidInput(response, { country: expect.any(String) });
   });
 
   it("does not show the clients of another workspace", async () => {

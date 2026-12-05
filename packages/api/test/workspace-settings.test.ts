@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { get, send, signUp } from "./api";
+import { expectInvalidInput, get, send, signUp } from "./api";
 
 const acme = {
   companyName: "Acme Consulting B.V.",
@@ -78,10 +78,7 @@ describe("workspace settings", () => {
 
     const response = await put({ ...acme, ...change }, cookie);
 
-    expect(response.status).toBe(400);
-    const body = (await response.json()) as { error: string; fields: Record<string, string> };
-    expect(Object.keys(body.fields)).toEqual([field]);
-    expect(body.fields[field]).toEqual(expect.any(String));
+    await expectInvalidInput(response, { [field]: expect.any(String) });
     expect((await (await get("/v1/workspace/settings", { cookie })).json()) as object).toMatchObject({ companyName: null });
   });
 

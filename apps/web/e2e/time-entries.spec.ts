@@ -33,7 +33,7 @@ test("a user adds time entries, sees them per day, edits one and deletes one", a
   await addForm.getByLabel("Date").fill("2026-12-03");
   await addForm.getByLabel("Duration").fill("0");
   await addForm.getByRole("button", { name: "Add entry" }).click();
-  await expect(addForm.getByRole("alert")).toHaveText("A duration must be more than zero.");
+  await expect(addForm.getByLabel("Duration")).toHaveAccessibleDescription("A duration must be more than zero.");
 
   await addForm.getByLabel("Duration").fill("1:30");
   await addForm.getByLabel("Note").fill("Kick-off");

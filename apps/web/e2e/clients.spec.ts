@@ -12,7 +12,8 @@ test("a user adds a client and sees it in the list", async ({ page }) => {
   await expect(page.getByText("No clients yet.")).toBeVisible();
 
   await page.getByRole("button", { name: "Add client" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "A client needs a name." })).toBeVisible();
+  await expect(page.getByLabel("Name")).toHaveAccessibleDescription("A client needs a name.");
+  await expect(page.getByLabel("City")).toHaveAccessibleDescription("A client needs a city.");
 
   await page.getByLabel("Name").fill("Acme");
   await page.getByLabel("Street").fill("Keizersgracht 1");

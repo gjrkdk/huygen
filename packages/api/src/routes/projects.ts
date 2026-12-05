@@ -1,7 +1,7 @@
-import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import { addProject, changeProjectRate, listProjects, type Database } from "@huygen/domain";
-import type { ApiEnv } from "../env";
-import { Money, Problem, json, unauthenticated } from "../schemas";
+import { createRouter } from "../router";
+import { Money, Problem, invalidInput, json, unauthenticated } from "../schemas";
 
 const NewProject = z
   .object({
@@ -39,7 +39,7 @@ const add = createRoute({
   request: { body: { content: json(NewProject), required: true } },
   responses: {
     201: { description: "The project was added", content: json(Project) },
-    422: { description: "The project has no name or client, or an invalid hourly rate", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -55,13 +55,13 @@ const change = createRoute({
   responses: {
     200: { description: "The project with its new hourly rate", content: json(Project) },
     404: { description: "The workspace has no such project", content: json(Problem) },
-    422: { description: "The hourly rate is invalid", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
 
 export function projectRoutes(database: Database) {
-  return new OpenAPIHono<ApiEnv>()
+  return createRouter()
     .openapi(list, async (c) => {
       return c.json({ projects: await listProjects(database, c.get("actor")) }, 200);
     })

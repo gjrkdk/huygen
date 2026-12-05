@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { useFormProblem } from "@/lib/form-problem";
 
 const forms = {
   "sign-up": {
@@ -22,10 +23,14 @@ const forms = {
 
 const invalidInput = "Enter a valid email address and a password of at least eight characters.";
 
+const fieldNames = ["email", "password"] as const;
+
+const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
+
 export function CredentialsForm({ kind }: { kind: keyof typeof forms }) {
   const form = forms[kind];
   const router = useRouter();
-  const [error, setError] = useState<string>();
+  const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -33,15 +38,14 @@ export function CredentialsForm({ kind }: { kind: keyof typeof forms }) {
     const data = new FormData(event.currentTarget);
     const json = { email: String(data.get("email")), password: String(data.get("password")) };
     setSubmitting(true);
-    setError(undefined);
+    problem.clear();
     const response = await browserClient().v1[kind].$post({ json });
     if (response.ok) {
       router.replace("/");
       router.refresh();
       return;
     }
-    const body = (await response.json().catch(() => ({}))) as { error?: unknown };
-    setError(typeof body.error === "string" ? body.error : invalidInput);
+    await problem.report(response, invalidInput);
     setSubmitting(false);
   }
 
@@ -49,33 +53,37 @@ export function CredentialsForm({ kind }: { kind: keyof typeof forms }) {
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
       <h1 className="text-2xl font-semibold tracking-tight">{form.title}</h1>
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Email address
-          <input
-            name="email"
-            type="email"
-            required
-            autoComplete="email"
-            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Password
-          <input
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            maxLength={128}
-            autoComplete={form.passwordAutoComplete}
-            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
+        {problem.formError}
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Email address
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              {...problem.describedBy("email")}
+              className={inputClass}
+            />
+          </label>
+          {problem.fieldError("email")}
+        </div>
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Password
+            <input
+              name="password"
+              type="password"
+              required
+              minLength={8}
+              maxLength={128}
+              autoComplete={form.passwordAutoComplete}
+              {...problem.describedBy("password")}
+              className={inputClass}
+            />
+          </label>
+          {problem.fieldError("password")}
+        </div>
         <button
           type="submit"
           disabled={submitting}

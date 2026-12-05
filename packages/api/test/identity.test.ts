@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { api, cookieFrom, get, password, post, signUp, uniqueEmail } from "./api";
+import { api, cookieFrom, expectInvalidInput, get, password, post, signUp, uniqueEmail } from "./api";
 
 interface Workspace {
   id: string;
@@ -26,11 +26,13 @@ describe("sign-up", () => {
 
     const response = await post("/v1/sign-up", { email, password });
 
-    expect(response.status).toBe(422);
+    await expectInvalidInput(response, { email: "An account with this email address already exists." });
   });
 
-  it("refuses a password shorter than eight characters", async () => {
-    expect((await post("/v1/sign-up", { email: uniqueEmail(), password: "short" })).status).toBe(400);
+  it("refuses a password shorter than eight characters, with a message for that field", async () => {
+    const response = await post("/v1/sign-up", { email: uniqueEmail(), password: "short" });
+
+    await expectInvalidInput(response, { password: expect.any(String) });
   });
 });
 
@@ -48,6 +50,12 @@ describe("sign-in and sign-out", () => {
     const { email } = await signUp();
 
     expect((await post("/v1/sign-in", { email, password: "wrong password" })).status).toBe(401);
+  });
+
+  it("refuses sign-in without an email address, with a message for that field", async () => {
+    const response = await post("/v1/sign-in", { password });
+
+    await expectInvalidInput(response, { email: expect.any(String) });
   });
 
   it("ends the session on sign-out", async () => {

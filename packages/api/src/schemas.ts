@@ -1,4 +1,4 @@
-import { z } from "@hono/zod-openapi";
+import { z, type OpenAPIHono } from "@hono/zod-openapi";
 import { currencies } from "@huygen/domain";
 
 export const Problem = z
@@ -18,8 +18,16 @@ export const InvalidInput = z
   })
   .openapi("InvalidInput");
 
+export function registerInvalidInput(registry: OpenAPIHono["openAPIRegistry"]) {
+  registry.register("InvalidInput", InvalidInput);
+  registry.registerComponent("responses", "InvalidInput", {
+    description: "The input is invalid; a message per field that is not filled in correctly",
+    content: { "application/json": { schema: { $ref: "#/components/schemas/InvalidInput" } } },
+  });
+}
+
 export const invalidInput = {
-  400: { description: "The input is invalid; a message per field", content: { "application/json": { schema: InvalidInput } } },
+  422: { $ref: "#/components/responses/InvalidInput" },
 } as const;
 
 export const forbidden = {

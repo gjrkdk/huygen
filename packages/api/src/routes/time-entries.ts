@@ -1,7 +1,7 @@
-import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import { addTimeEntry, changeTimeEntry, deleteTimeEntry, listTimeEntries, type Database } from "@huygen/domain";
-import type { ApiEnv } from "../env";
-import { Money, Problem, json, unauthenticated } from "../schemas";
+import { createRouter } from "../router";
+import { Money, Problem, invalidInput, json, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
 
@@ -66,7 +66,7 @@ const add = createRoute({
   request: { body: { content: json(NewTimeEntry), required: true } },
   responses: {
     201: { description: "The time entry was added", content: json(TimeEntry) },
-    422: { description: "The project, date or duration is missing or invalid", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -79,7 +79,7 @@ const change = createRoute({
   responses: {
     200: { description: "The changed time entry", content: json(TimeEntry) },
     ...notFound,
-    422: { description: "The date or duration is missing or invalid", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -97,7 +97,7 @@ const remove = createRoute({
 });
 
 export function timeEntryRoutes(database: Database) {
-  return new OpenAPIHono<ApiEnv>()
+  return createRouter()
     .openapi(list, async (c) => {
       return c.json({ days: await listTimeEntries(database, c.get("actor")) }, 200);
     })
