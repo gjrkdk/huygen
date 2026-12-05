@@ -1,0 +1,85 @@
+import { randomUUID } from "node:crypto";
+import { and, asc, eq, invoiceLines, invoices, type Transaction } from "@huygen/db";
+import { claimTimeEntries, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
+import type { Money } from "../tracking/project";
+import { totalsOf, type DraftInvoice, type InvoiceLine } from "./invoice";
+
+export type Invoice = DraftInvoice & { id: string };
+
+export async function saveInvoice(transaction: Transaction, workspaceId: string, invoice: DraftInvoice) {
+  const invoiceId = randomUUID();
+  await transaction.insert(invoices).values({
+    workspaceId,
+    id: invoiceId,
+    clientId: invoice.client.id,
+    clientName: invoice.client.name,
+    status: invoice.status,
+    periodStart: invoice.period.from,
+    periodEnd: invoice.period.to,
+  });
+  const lines = invoice.lines.map((line) => ({ id: randomUUID(), line }));
+  await transaction.insert(invoiceLines).values(
+    lines.map(({ id, line }, position) => ({
+      workspaceId,
+      id,
+      invoiceId,
+      position,
+      projectId: line.project.id,
+      projectName: line.project.name,
+      minutes: line.minutes,
+      rateAmount: line.rate.amount,
+      rateCurrency: line.rate.currency,
+      amount: line.amount.amount,
+      vatRateBasisPoints: line.vatRate,
+    })),
+  );
+  for (const { id, line } of lines) {
+    await claimTimeEntries(
+      transaction,
+      workspaceId,
+      id,
+      line.entries.map((entry) => entry.id),
+    );
+  }
+  return invoiceId;
+}
+
+export async function loadInvoice(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  const [invoice] = await transaction
+    .select()
+    .from(invoices)
+    .where(and(eq(invoices.workspaceId, workspaceId), eq(invoices.id, invoiceId)));
+  if (!invoice) return undefined;
+  const rows = await transaction
+    .select()
+    .from(invoiceLines)
+    .where(and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.invoiceId, invoiceId)))
+    .orderBy(asc(invoiceLines.position));
+  const entries = await timeEntriesOnInvoiceLines(
+    transaction,
+    workspaceId,
+    rows.map((row) => row.id),
+  );
+  const lines = rows.map((row) => ({ ...lineOf(row), entries: entries.get(row.id) ?? [] }));
+  return { id: invoice.id, ...invoiceOf(invoice), lines, totals: totalsOf(lines) } satisfies Invoice;
+}
+
+export function invoiceOf(row: typeof invoices.$inferSelect) {
+  return {
+    status: row.status,
+    number: null,
+    client: { id: row.clientId, name: row.clientName },
+    period: { from: row.periodStart, to: row.periodEnd },
+  } as const;
+}
+
+export function lineOf(row: typeof invoiceLines.$inferSelect): Omit<InvoiceLine, "entries"> {
+  const currency = row.rateCurrency as Money["currency"];
+  return {
+    project: { id: row.projectId, name: row.projectName },
+    minutes: row.minutes,
+    rate: { amount: row.rateAmount, currency },
+    amount: { amount: row.amount, currency },
+    vatRate: row.vatRateBasisPoints,
+  };
+}

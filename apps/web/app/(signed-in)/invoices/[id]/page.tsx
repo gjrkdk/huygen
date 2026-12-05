@@ -1,0 +1,79 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { serverClient } from "@/lib/api";
+import { formatMinutes } from "@/lib/duration";
+import { formatMoney } from "@/lib/money";
+import { formatPeriod } from "@/lib/period";
+
+export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id } });
+  if (response.status === 404) notFound();
+  if (!response.ok) redirect("/sign-in");
+  const invoice = await response.json();
+
+  return (
+    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
+      <div className="flex flex-col gap-1">
+        <Link href="/invoices" className="text-sm text-stone-600 hover:text-stone-900">
+          ← Invoices
+        </Link>
+        <h1 className="text-2xl font-semibold tracking-tight">Draft invoice for {invoice.client.name}</h1>
+        <p className="text-sm text-stone-600">
+          {formatPeriod(invoice.period)} · No invoice number yet; a draft gets one when it is finalised.
+        </p>
+      </div>
+      <table className="w-full text-left text-sm">
+        <thead className="border-b border-stone-300 text-stone-600">
+          <tr>
+            <th className="py-2 font-medium">Project</th>
+            <th className="py-2 text-right font-medium">Hours</th>
+            <th className="py-2 text-right font-medium">Rate</th>
+            <th className="py-2 text-right font-medium">VAT</th>
+            <th className="py-2 text-right font-medium">Amount</th>
+          </tr>
+        </thead>
+        {invoice.lines.map((line, index) => (
+          <tbody key={index} aria-label={`${line.project.name} at ${formatMoney(line.rate)}`} className="border-b border-stone-200">
+            <tr>
+              <td className="pt-3 font-medium">{line.project.name}</td>
+              <td className="pt-3 text-right tabular-nums">{formatMinutes(line.minutes)}</td>
+              <td className="pt-3 text-right tabular-nums">{formatMoney(line.rate)}</td>
+              <td className="pt-3 text-right tabular-nums">{line.vatRate}%</td>
+              <td className="pt-3 text-right font-medium tabular-nums">{formatMoney(line.amount)}</td>
+            </tr>
+            {line.entries.map((entry) => (
+              <tr key={entry.id} className="text-stone-500">
+                <td className="py-1 pl-4">
+                  {entry.date}
+                  {entry.note && ` · ${entry.note}`}
+                </td>
+                <td className="py-1 text-right tabular-nums">{formatMinutes(entry.durationMinutes)}</td>
+                <td colSpan={3} />
+              </tr>
+            ))}
+            <tr>
+              <td colSpan={5} className="pb-3" />
+            </tr>
+          </tbody>
+        ))}
+      </table>
+      <dl className="ml-auto grid w-72 grid-cols-2 gap-y-1 text-sm">
+        <dt className="text-stone-600">Subtotal</dt>
+        <dd className="text-right tabular-nums">{formatMoney(invoice.totals.subtotal)}</dd>
+        {invoice.totals.vat.map((vat) => (
+          <div key={vat.rate} className="contents">
+            <dt className="text-stone-600">
+              VAT {vat.rate}% over {formatMoney(vat.base)}
+            </dt>
+            <dd className="text-right tabular-nums">{formatMoney(vat.amount)}</dd>
+          </div>
+        ))}
+        <dt className="border-t border-stone-300 pt-1 font-semibold">Total</dt>
+        <dd className="border-t border-stone-300 pt-1 text-right font-semibold tabular-nums">
+          {formatMoney(invoice.totals.total)}
+        </dd>
+      </dl>
+    </main>
+  );
+}

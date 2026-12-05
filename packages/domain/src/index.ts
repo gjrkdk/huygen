@@ -1,4 +1,11 @@
 export { createDatabase, roles, type Database, type Role } from "@huygen/db";
+export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft-invoice";
+export { getInvoice } from "./billing/get-invoice";
+export type { DraftInvoice, InvoiceLine, Totals } from "./billing/invoice";
+export { InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";
+export type { Invoice } from "./billing/invoice-store";
+export { listInvoices } from "./billing/list-invoices";
+export { vatRateFromBasisPoints } from "./billing/vat-rate";
 export type { IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";
 export {
@@ -31,4 +38,5 @@ export { changeTimeEntry } from "./tracking/change-time-entry";
 export { deleteTimeEntry } from "./tracking/delete-time-entry";
 export { listTimeEntries, type Day } from "./tracking/list-time-entries";
 export { TimeEntryNotFound } from "./tracking/time-entry-not-found";
+export { TimeEntryOnInvoice } from "./tracking/time-entry-on-invoice";
 export type { TimeEntry, TimeEntryDetails } from "./tracking/time-entry";

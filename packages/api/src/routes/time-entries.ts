@@ -32,6 +32,7 @@ const TimeEntry = z
       client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
     }),
     hourlyRate: Money.openapi({ description: "The project's hourly rate when the entry was added" }),
+    onInvoice: z.boolean().openapi({ description: "Whether the entry is on an invoice; then it can no longer be changed or deleted" }),
   })
   .openapi("TimeEntry");
 
@@ -47,6 +48,10 @@ const entryId = z.object({ id: z.string().openapi({ format: "uuid" }) });
 
 const notFound = {
   404: { description: "The user has no such time entry in this workspace", content: json(Problem) },
+} as const;
+
+const onInvoice = {
+  409: { description: "The time entry is on an invoice and can no longer be changed or deleted", content: json(Problem) },
 } as const;
 
 const list = createRoute({
@@ -74,11 +79,13 @@ const add = createRoute({
 const change = createRoute({
   method: "put",
   path: "/v1/time-entries/{id}",
-  summary: "Change the date, duration and note of a time entry; its project and copied rate stay",
+  summary:
+    "Change the date, duration and note of a time entry that is not on an invoice; its project and copied rate stay",
   request: { params: entryId, body: { content: json(TimeEntryDetails), required: true } },
   responses: {
     200: { description: "The changed time entry", content: json(TimeEntry) },
     ...notFound,
+    ...onInvoice,
     ...invalidInput,
     ...unauthenticated,
   },
@@ -87,11 +94,12 @@ const change = createRoute({
 const remove = createRoute({
   method: "delete",
   path: "/v1/time-entries/{id}",
-  summary: "Delete a time entry",
+  summary: "Delete a time entry that is not on an invoice",
   request: { params: entryId },
   responses: {
     204: { description: "The time entry was deleted" },
     ...notFound,
+    ...onInvoice,
     ...unauthenticated,
   },
 });

@@ -4,6 +4,7 @@ import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
 import { auditValuesOf, entryOf, selectTimeEntries, validatedDetails, type TimeEntryDetails } from "./time-entry";
 import { TimeEntryNotFound } from "./time-entry-not-found";
+import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export async function changeTimeEntry(database: Database, actor: Actor, entryId: string, input: TimeEntryDetails) {
   const details = validatedDetails(input);
@@ -12,6 +13,7 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const [before] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
     if (!before) throw new TimeEntryNotFound();
+    if (before.invoiceLineId) throw new TimeEntryOnInvoice();
     const [after] = await transaction.update(timeEntries).set(details).where(entryOf(actor, entryId)).returning();
     await recordAudit(transaction, actor, {
       action: "time_entry.changed",
