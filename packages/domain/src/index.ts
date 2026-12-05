@@ -12,6 +12,13 @@ export {
   type Identity,
   type SignedIn,
 } from "./identity/identity";
+export {
+  getWorkspaceSettings,
+  updateWorkspaceSettings,
+  type WorkspaceSettings,
+  type WorkspaceSettingsInput,
+} from "./identity/workspace-settings";
+export { InvalidInput } from "./invalid-input";
 export { getStatus } from "./system/get-status";
 export { addClient, type NewClient } from "./tracking/add-client";
 export { InvalidClient } from "./tracking/invalid-client";

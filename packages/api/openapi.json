@@ -44,6 +44,28 @@
           "role"
         ]
       },
+      "InvalidInput": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Some fields are not filled in correctly."
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "companyName": "Enter the company name."
+            }
+          }
+        },
+        "required": [
+          "error",
+          "fields"
+        ]
+      },
       "Problem": {
         "type": "object",
         "properties": {
@@ -146,6 +168,126 @@
           "createdAt"
         ]
       },
+      "WorkspaceSettings": {
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Acme Consulting B.V."
+          },
+          "street": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Keizersgracht 1"
+          },
+          "postalCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "1015 CJ"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Amsterdam"
+          },
+          "country": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 3166-1 alpha-2 code",
+            "example": "NL"
+          },
+          "vatNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "NL123456789B01"
+          },
+          "defaultVatRate": {
+            "type": "string",
+            "description": "A percentage as a decimal string",
+            "example": "21"
+          }
+        },
+        "required": [
+          "companyName",
+          "street",
+          "postalCode",
+          "city",
+          "country",
+          "vatNumber",
+          "defaultVatRate"
+        ]
+      },
+      "WorkspaceSettingsInput": {
+        "type": "object",
+        "properties": {
+          "companyName": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Must not be blank",
+            "example": "Acme Consulting B.V."
+          },
+          "street": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "example": "Keizersgracht 1"
+          },
+          "postalCode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "example": "1015 CJ"
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "example": "Amsterdam"
+          },
+          "country": {
+            "type": "string",
+            "description": "ISO 3166-1 alpha-2 code, in any case",
+            "example": "NL"
+          },
+          "vatNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "example": "NL123456789B01"
+          },
+          "defaultVatRate": {
+            "type": "string",
+            "description": "A percentage from 0 to 100 as a decimal string, with at most two decimals",
+            "example": "21"
+          }
+        },
+        "required": [
+          "companyName",
+          "country",
+          "defaultVatRate"
+        ]
+      },
       "Status": {
         "type": "object",
         "properties": {
@@ -187,6 +329,16 @@
               }
             }
           },
+          "400": {
+            "description": "The input is invalid; a message per field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidInput"
+                }
+              }
+            }
+          },
           "422": {
             "description": "The email address already has an account",
             "content": {
@@ -220,6 +372,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is invalid; a message per field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidInput"
                 }
               }
             }
@@ -383,6 +545,89 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspace/settings": {
+      "get": {
+        "summary": "Show the company details and default VAT rate of the workspace",
+        "responses": {
+          "200": {
+            "description": "The workspace settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Save the company details and default VAT rate of the workspace",
+        "description": "Requires the owner or admin role.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceSettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved workspace settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is invalid; a message per field",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidInput"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
