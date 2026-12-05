@@ -2,17 +2,13 @@ import { inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { sellerDetailsOf } from "../identity/workspace-settings";
 import { clientDetailsOf } from "../tracking/client";
-import { isUuid } from "../tracking/project";
-import { InvoiceNotFound } from "./invoice-errors";
-import { loadInvoice } from "./invoice-store";
+import { existingInvoice } from "./get-invoice";
 
 export type InvoiceDocument = Awaited<ReturnType<typeof getInvoiceDocument>>;
 
-export async function getInvoiceDocument(database: Database, actor: Actor, invoiceId: string) {
-  if (!isUuid(invoiceId)) throw new InvoiceNotFound();
+export function getInvoiceDocument(database: Database, actor: Actor, invoiceId: string) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const invoice = await loadInvoice(transaction, actor.workspaceId, invoiceId);
-    if (!invoice) throw new InvoiceNotFound();
+    const invoice = await existingInvoice(transaction, actor.workspaceId, invoiceId);
     return {
       invoice,
       seller: await sellerDetailsOf(transaction, actor.workspaceId),

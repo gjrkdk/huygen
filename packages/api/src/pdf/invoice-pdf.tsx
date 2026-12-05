@@ -23,22 +23,31 @@ const styles = StyleSheet.create({
   date: { width: 80 },
 });
 
-function Address({ lines }: { lines: (string | null)[] }) {
-  return (
-    <View>
-      {lines
-        .filter((line) => line)
-        .map((line, index) => (
-          <Text key={index} style={index === 0 ? styles.strong : {}}>
-            {line}
-          </Text>
-        ))}
-    </View>
-  );
+interface PostalAddress {
+  name: string | null;
+  street: string | null;
+  postalCode: string | null;
+  city: string | null;
+  country: string | null;
 }
 
-function joined(...parts: (string | null)[]) {
-  return parts.filter((part) => part).join(" ") || null;
+function Address({ address, extra = [] }: { address: PostalAddress; extra?: (string | null)[] }) {
+  const lines = [
+    address.name,
+    address.street,
+    [address.postalCode, address.city].filter((part) => part).join(" "),
+    address.country && formatCountry(address.country),
+    ...extra,
+  ].filter((line) => line);
+  return (
+    <View>
+      {lines.map((line, index) => (
+        <Text key={index} style={index === 0 ? styles.strong : {}}>
+          {line}
+        </Text>
+      ))}
+    </View>
+  );
 }
 
 function InvoicePdf({ document: { invoice, seller, client }, date }: { document: InvoiceDocument; date: Date }) {
@@ -47,22 +56,15 @@ function InvoicePdf({ document: { invoice, seller, client }, date }: { document:
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Address
-            lines={[
-              seller.companyName,
-              seller.street,
-              joined(seller.postalCode, seller.city),
-              seller.country && formatCountry(seller.country),
-              seller.vatNumber && `VAT ${seller.vatNumber}`,
-            ]}
+            address={{ ...seller, name: seller.companyName }}
+            extra={[seller.vatNumber && `VAT ${seller.vatNumber}`]}
           />
           <Text style={styles.draft}>DRAFT</Text>
         </View>
         <View style={styles.parties}>
           <View>
             <Text style={styles.muted}>Bill to</Text>
-            <Address
-              lines={[client.name, client.street, joined(client.postalCode, client.city), formatCountry(client.country)]}
-            />
+            <Address address={client} />
           </View>
           <View style={styles.facts}>
             <View style={styles.fact}>
@@ -77,7 +79,7 @@ function InvoicePdf({ document: { invoice, seller, client }, date }: { document:
         </View>
         <View style={styles.headRow}>
           <Text style={[styles.description, styles.strong]}>Project</Text>
-          <Text style={[styles.number, styles.strong]}>Hours</Text>
+          <Text style={[styles.number, styles.strong]}>Hours (h:mm)</Text>
           <Text style={[styles.number, styles.strong]}>Rate</Text>
           <Text style={[styles.number, styles.strong]}>VAT</Text>
           <Text style={[styles.number, styles.strong]}>Amount</Text>
