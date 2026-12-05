@@ -1537,6 +1537,45 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Delete a draft invoice with its lines; its time entries are no longer on an invoice and can be changed, deleted and put on a new draft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The draft was deleted"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/workspace": {
