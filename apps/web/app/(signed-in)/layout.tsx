@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { serverClient } from "@/lib/api";
 import { SignOutButton } from "./sign-out-button";
@@ -24,6 +24,9 @@ export default async function SignedInLayout({ children }: { children: ReactNode
           </Link>
         </nav>
         <div className="flex items-center gap-4">
+          <Link href="/settings" className="text-stone-600 hover:text-stone-900">
+            Settings
+          </Link>
           <span className="text-stone-600">Signed in as {user.email}</span>
           <SignOutButton />
         </div>

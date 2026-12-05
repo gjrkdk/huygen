@@ -1,8 +1,8 @@
-import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import { createRoute, z } from "@hono/zod-openapi";
 import { roles, type Actor, type Identity } from "@huygen/domain";
 import type { Context } from "hono";
-import type { ApiEnv } from "../env";
-import { Problem, unauthenticated } from "../schemas";
+import { createRouter } from "../router";
+import { invalidInput, json, Problem, unauthenticated } from "../schemas";
 
 const Credentials = z
   .object({
@@ -19,8 +19,6 @@ const Session = z
   })
   .openapi("Session");
 
-const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } });
-
 const signUp = createRoute({
   method: "post",
   path: "/v1/sign-up",
@@ -28,6 +26,7 @@ const signUp = createRoute({
   request: { body: { content: json(Credentials), required: true } },
   responses: {
     201: { description: "Signed up and signed in; the session cookie is set", content: json(Session) },
+    ...invalidInput,
     422: { description: "The email address already has an account", content: json(Problem) },
   },
 });
@@ -39,6 +38,7 @@ const signIn = createRoute({
   request: { body: { content: json(Credentials), required: true } },
   responses: {
     200: { description: "Signed in; the session cookie is set", content: json(Session) },
+    ...invalidInput,
     401: { description: "The email address or password is wrong", content: json(Problem) },
   },
 });
@@ -66,7 +66,7 @@ function setCookies(c: Context, cookies: string[]) {
 }
 
 export function identityRoutes(identity: Identity) {
-  return new OpenAPIHono<ApiEnv>()
+  return createRouter()
     .openapi(signUp, async (c) => {
       const { actor, sessionCookies } = await identity.signUp(c.req.valid("json"));
       setCookies(c, sessionCookies);

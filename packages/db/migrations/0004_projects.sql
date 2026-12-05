@@ -12,10 +12,7 @@ CREATE TABLE "projects" (
 	CONSTRAINT "projects_hourly_rate_currency_check" CHECK ("projects"."hourly_rate_currency" ~ '^[A-Z]{3}$')
 );
 --> statement-breakpoint
-ALTER TABLE "projects" ADD CONSTRAINT "projects_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;
---> statement-breakpoint
-ALTER TABLE "projects" ADD CONSTRAINT "projects_workspace_id_client_id_clients_workspace_id_id_fk" FOREIGN KEY ("workspace_id","client_id") REFERENCES "public"."clients"("workspace_id","id") ON DELETE no action ON UPDATE no action;
---> statement-breakpoint
-CREATE INDEX "projects_workspace_id_client_id_index" ON "projects" USING btree ("workspace_id","client_id");
---> statement-breakpoint
+ALTER TABLE "projects" ADD CONSTRAINT "projects_workspace_id_workspaces_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."workspaces"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "projects" ADD CONSTRAINT "projects_workspace_id_client_id_clients_workspace_id_id_fk" FOREIGN KEY ("workspace_id","client_id") REFERENCES "public"."clients"("workspace_id","id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "projects_workspace_id_client_id_index" ON "projects" USING btree ("workspace_id","client_id");--> statement-breakpoint
 SELECT isolate_by_workspace('projects');

@@ -74,10 +74,27 @@ export const roles = ["owner", "admin", "member"] as const;
 
 export type Role = (typeof roles)[number];
 
-export const workspaces = pgTable("workspaces", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  createdAt: createdAt(),
-});
+export const workspaces = pgTable(
+  "workspaces",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    companyName: text("company_name"),
+    street: text("street"),
+    postalCode: text("postal_code"),
+    city: text("city"),
+    country: text("country"),
+    vatNumber: text("vat_number"),
+    defaultVatRateBasisPoints: integer("default_vat_rate_basis_points").notNull().default(2100),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    check("workspaces_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),
+    check(
+      "workspaces_default_vat_rate_check",
+      sql`${table.defaultVatRateBasisPoints} between 0 and 10000`,
+    ),
+  ],
+);
 
 export const members = pgTable(
   "members",
