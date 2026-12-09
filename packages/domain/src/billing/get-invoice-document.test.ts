@@ -31,6 +31,11 @@ async function workspaceWithDraft() {
     country: "NL",
     vatNumber: "NL123456789B01",
     defaultVatRate: "21",
+    legalName: "Studio Huygens B.V.",
+    chamberOfCommerceNumber: "12345678",
+    iban: "NL91ABNA0417164300",
+    bic: "ABNANL2A",
+    paymentTermDays: 30,
   });
   const client = await addClient(database, actor, {
     name: "Acme",
@@ -38,6 +43,8 @@ async function workspaceWithDraft() {
     postalCode: "1000",
     city: "Brussels",
     country: "BE",
+    vatNumber: "BE0123456789",
+    paymentTermDays: 14,
   });
   const project = await addProject(database, actor, {
     clientId: client.id,
@@ -64,8 +71,21 @@ describe("getInvoiceDocument", () => {
         city: "Amsterdam",
         country: "NL",
         vatNumber: "NL123456789B01",
+        legalName: "Studio Huygens B.V.",
+        chamberOfCommerceNumber: "12345678",
+        iban: "NL91ABNA0417164300",
+        bic: "ABNANL2A",
+        paymentTermDays: 30,
       },
-      client: { name: "Acme", street: "Rue Neuve 1", postalCode: "1000", city: "Brussels", country: "BE" },
+      client: {
+        name: "Acme",
+        street: "Rue Neuve 1",
+        postalCode: "1000",
+        city: "Brussels",
+        country: "BE",
+        vatNumber: "BE0123456789",
+        paymentTermDays: 14,
+      },
     });
   });
 

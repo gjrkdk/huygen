@@ -1,7 +1,10 @@
 import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
+import { recordAudit } from "../audit/record-audit";
 import { vatRateFromBasisPoints, vatRateToBasisPoints } from "../billing/vat-rate";
 import { InvalidInput } from "../invalid-input";
+import { isPaymentTerm, paymentTermProblem } from "../payment-term";
 import { countryCodes } from "./country-codes";
+import { compactIban, isValidIban } from "./iban";
 import { Forbidden, type Actor } from "./identity";
 import { roleAllows } from "./roles";
 
@@ -13,6 +16,11 @@ export interface WorkspaceSettings {
   country: string | null;
   vatNumber: string | null;
   defaultVatRate: string;
+  legalName: string | null;
+  chamberOfCommerceNumber: string | null;
+  iban: string | null;
+  bic: string | null;
+  paymentTermDays: number;
 }
 
 export interface WorkspaceSettingsInput {
@@ -23,6 +31,11 @@ export interface WorkspaceSettingsInput {
   country: string;
   vatNumber?: string | null | undefined;
   defaultVatRate: string;
+  legalName?: string | null | undefined;
+  chamberOfCommerceNumber?: string | null | undefined;
+  iban?: string | null | undefined;
+  bic?: string | null | undefined;
+  paymentTermDays: number;
 }
 
 const knownCountryCodes = new Set(countryCodes);
@@ -34,6 +47,11 @@ const sellerColumns = {
   city: workspaces.city,
   country: workspaces.country,
   vatNumber: workspaces.vatNumber,
+  legalName: workspaces.legalName,
+  chamberOfCommerceNumber: workspaces.chamberOfCommerceNumber,
+  iban: workspaces.iban,
+  bic: workspaces.bic,
+  paymentTermDays: workspaces.paymentTermDays,
 };
 
 const columns = { ...sellerColumns, defaultVatRateBasisPoints: workspaces.defaultVatRateBasisPoints };
@@ -53,12 +71,15 @@ function validated(input: WorkspaceSettingsInput) {
   const companyName = input.companyName.trim();
   const country = input.country.trim().toUpperCase();
   const defaultVatRateBasisPoints = vatRateToBasisPoints(input.defaultVatRate);
+  const iban = input.iban?.trim() ? compactIban(input.iban) : null;
   const fields: Partial<Record<keyof WorkspaceSettingsInput, string>> = {};
   if (!companyName) fields.companyName = "Enter the company name.";
   if (!knownCountryCodes.has(country)) fields.country = "Choose a country by its two-letter ISO code, such as NL.";
   if (defaultVatRateBasisPoints === undefined) {
     fields.defaultVatRate = "Enter a VAT rate from 0 to 100, with at most two decimals.";
   }
+  if (iban !== null && !isValidIban(iban)) fields.iban = "Enter a valid IBAN, such as NL91 ABNA 0417 1643 00.";
+  if (!isPaymentTerm(input.paymentTermDays)) fields.paymentTermDays = paymentTermProblem;
   if (Object.keys(fields).length > 0 || defaultVatRateBasisPoints === undefined) {
     throw new InvalidInput(fields);
   }
@@ -70,6 +91,11 @@ function validated(input: WorkspaceSettingsInput) {
     country,
     vatNumber: presentOrNull(input.vatNumber),
     defaultVatRateBasisPoints,
+    legalName: presentOrNull(input.legalName),
+    chamberOfCommerceNumber: presentOrNull(input.chamberOfCommerceNumber),
+    iban,
+    bic: presentOrNull(input.bic)?.replace(/\s+/g, "").toUpperCase() ?? null,
+    paymentTermDays: input.paymentTermDays,
   };
 }
 
@@ -83,14 +109,26 @@ export async function getWorkspaceSettings(database: Database, actor: Actor) {
 export async function updateWorkspaceSettings(database: Database, actor: Actor, input: WorkspaceSettingsInput) {
   if (!roleAllows(actor.role, "admin")) throw new Forbidden();
   const values = validated(input);
-  const [row] = await inWorkspace(database, actor.workspaceId, (transaction) =>
-    transaction
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    const [before] = await transaction
+      .select(columns)
+      .from(workspaces)
+      .where(eq(workspaces.id, actor.workspaceId))
+      .for("update");
+    const [after] = await transaction
       .update(workspaces)
       .set(values)
       .where(eq(workspaces.id, actor.workspaceId))
-      .returning(columns),
-  );
-  return settingsOf(row!);
+      .returning(columns);
+    const settings = settingsOf(after!);
+    await recordAudit(transaction, actor, {
+      action: "workspace.settings_changed",
+      subjectId: actor.workspaceId,
+      before: settingsOf(before!),
+      after: settings,
+    });
+    return settings;
+  });
 }
 
 export async function defaultVatRateOf(transaction: Transaction, workspaceId: string) {

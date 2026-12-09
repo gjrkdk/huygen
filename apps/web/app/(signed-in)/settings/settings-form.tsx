@@ -13,6 +13,11 @@ interface Settings {
   country: string | null;
   vatNumber: string | null;
   defaultVatRate: string;
+  legalName: string | null;
+  chamberOfCommerceNumber: string | null;
+  iban: string | null;
+  bic: string | null;
+  paymentTermDays: number;
 }
 
 type Field = keyof Settings;
@@ -25,6 +30,11 @@ const fields: { name: Field; label: string; autoComplete?: string; required?: bo
   { name: "country", label: "Country (ISO code, such as NL)", autoComplete: "country", required: true },
   { name: "vatNumber", label: "VAT number" },
   { name: "defaultVatRate", label: "Default VAT rate (%)", required: true },
+  { name: "legalName", label: "Legal name" },
+  { name: "chamberOfCommerceNumber", label: "Chamber of Commerce number" },
+  { name: "iban", label: "IBAN" },
+  { name: "bic", label: "BIC" },
+  { name: "paymentTermDays", label: "Payment term (days)", required: true },
 ];
 
 const fieldNames = fields.map(({ name }) => name);
@@ -41,6 +51,11 @@ function inputFrom(data: FormData) {
     country: value("country"),
     vatNumber: value("vatNumber"),
     defaultVatRate: value("defaultVatRate").replace(",", "."),
+    legalName: value("legalName"),
+    chamberOfCommerceNumber: value("chamberOfCommerceNumber"),
+    iban: value("iban"),
+    bic: value("bic"),
+    paymentTermDays: value("paymentTermDays") ? Number(value("paymentTermDays")) : Number.NaN,
   };
 }
 
@@ -84,6 +99,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             id={name}
             name={name}
             defaultValue={settings[name] ?? ""}
+            inputMode={name === "paymentTermDays" ? "numeric" : undefined}
             autoComplete={autoComplete}
             required={required}
             {...problem.describedBy(name)}

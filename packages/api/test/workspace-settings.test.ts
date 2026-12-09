@@ -9,7 +9,14 @@ const acme = {
   country: "NL",
   vatNumber: "NL123456789B01",
   defaultVatRate: "21",
+  legalName: "Acme Consulting B.V.",
+  chamberOfCommerceNumber: "12345678",
+  iban: "NL91ABNA0417164300",
+  bic: "ABNANL2A",
+  paymentTermDays: 14,
 };
+
+const noInvoiceDetails = { legalName: null, chamberOfCommerceNumber: null, iban: null, bic: null };
 
 function put(body: unknown, cookie: string) {
   return send("PUT", "/v1/workspace/settings", body, cookie);
@@ -30,6 +37,8 @@ describe("workspace settings", () => {
       country: null,
       vatNumber: null,
       defaultVatRate: "21",
+      ...noInvoiceDetails,
+      paymentTermDays: 30,
     });
   });
 
@@ -43,10 +52,10 @@ describe("workspace settings", () => {
     expect(await (await get("/v1/workspace/settings", { cookie })).json()).toEqual({ ...acme, defaultVatRate: "9.5" });
   });
 
-  it("accepts a workspace without street, postal code, city or VAT number", async () => {
+  it("accepts a workspace without street, postal code, city, VAT number or invoice details", async () => {
     const { cookie } = await signUp();
 
-    const response = await put({ companyName: "Ada", country: "BE", defaultVatRate: "0" }, cookie);
+    const response = await put({ companyName: "Ada", country: "BE", defaultVatRate: "0", paymentTermDays: 30 }, cookie);
 
     expect(await response.json()).toEqual({
       companyName: "Ada",
@@ -56,7 +65,15 @@ describe("workspace settings", () => {
       country: "BE",
       vatNumber: null,
       defaultVatRate: "0",
+      ...noInvoiceDetails,
+      paymentTermDays: 30,
     });
+  });
+
+  it("takes an IBAN with spaces and in lowercase", async () => {
+    const { cookie } = await signUp();
+
+    expect(await (await put({ ...acme, iban: "nl91 abna 0417 1643 00" }, cookie)).json()).toMatchObject({ iban: "NL91ABNA0417164300" });
   });
 
   it("takes a country code in lowercase", async () => {
@@ -73,6 +90,10 @@ describe("workspace settings", () => {
     ["a VAT rate with three decimals", { defaultVatRate: "21.125" }, "defaultVatRate"],
     ["a VAT rate as a number", { defaultVatRate: 21 }, "defaultVatRate"],
     ["a missing company name", { companyName: undefined }, "companyName"],
+    ["an IBAN with a wrong checksum", { iban: "NL92ABNA0417164300" }, "iban"],
+    ["a missing payment term", { paymentTermDays: undefined }, "paymentTermDays"],
+    ["a payment term as text", { paymentTermDays: "30" }, "paymentTermDays"],
+    ["a payment term over a year", { paymentTermDays: 366 }, "paymentTermDays"],
   ])("refuses %s with a message for that field", async (_, change, field) => {
     const { cookie } = await signUp();
 

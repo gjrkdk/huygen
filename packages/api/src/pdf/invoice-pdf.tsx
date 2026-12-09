@@ -12,6 +12,7 @@ import { vatRateFromBasisPoints, type InvoiceDocument } from "@huygen/domain";
 import {
   formatCountry,
   formatDate,
+  formatIban,
   formatMinutes,
   formatMoney,
   formatPeriod,
@@ -104,6 +105,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   specification: { marginBottom: 16 },
+  payment: { marginTop: 24 },
   date: { width: 80 },
 });
 
@@ -173,14 +175,22 @@ function InvoicePdf({
         <View style={styles.header}>
           <Address
             address={{ ...seller, name: seller.companyName }}
-            extra={[seller.vatNumber && `VAT ${seller.vatNumber}`]}
+            extra={[
+              seller.legalName !== seller.companyName ? seller.legalName : null,
+              seller.chamberOfCommerceNumber &&
+                `Chamber of Commerce ${seller.chamberOfCommerceNumber}`,
+              seller.vatNumber && `VAT ${seller.vatNumber}`,
+            ]}
           />
           <Text style={styles.draft}>DRAFT</Text>
         </View>
         <View style={styles.parties}>
           <View>
             <Text style={styles.muted}>Bill to</Text>
-            <Address address={client} />
+            <Address
+              address={client}
+              extra={[client.vatNumber && `VAT ${client.vatNumber}`]}
+            />
           </View>
           <View style={styles.facts}>
             <View style={styles.fact}>
@@ -190,6 +200,12 @@ function InvoicePdf({
             <View style={styles.fact}>
               <Text style={styles.muted}>Period</Text>
               <Text>{formatPeriod(invoice.period)}</Text>
+            </View>
+            <View style={styles.fact}>
+              <Text style={styles.muted}>Payment term</Text>
+              <Text>
+                {client.paymentTermDays ?? seller.paymentTermDays} days
+              </Text>
             </View>
           </View>
         </View>
@@ -232,6 +248,13 @@ function InvoicePdf({
             </Text>
           </View>
         </View>
+        {(seller.iban || seller.bic) && (
+          <View style={styles.payment} wrap={false}>
+            <Text style={styles.strong}>Payment details</Text>
+            {seller.iban && <Text>IBAN {formatIban(seller.iban)}</Text>}
+            {seller.bic && <Text>BIC {seller.bic}</Text>}
+          </View>
+        )}
       </Page>
       <Page size="A4" style={styles.page}>
         <Text style={styles.heading}>Time specification</Text>

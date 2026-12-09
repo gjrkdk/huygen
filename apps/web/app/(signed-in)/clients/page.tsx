@@ -1,6 +1,6 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
-import { AddClientForm } from "./add-client-form";
+import { ClientForm } from "./client-form";
 
 export default async function ClientsPage() {
   const response = await (await serverClient()).v1.clients.$get();
@@ -15,13 +15,18 @@ export default async function ClientsPage() {
       ) : (
         <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
           {clients.map((client) => (
-            <li key={client.id} className="px-4 py-3 text-sm font-medium">
-              {client.name}
+            <li key={client.id} className="px-4 py-3 text-sm">
+              <details>
+                <summary className="cursor-pointer font-medium">{client.name}</summary>
+                <div className="pt-4">
+                  <ClientForm client={client} />
+                </div>
+              </details>
             </li>
           ))}
         </ul>
       )}
-      <AddClientForm />
+      <ClientForm />
     </main>
   );
 }
