@@ -9,5 +9,9 @@ export function LocalWeekRedirect() {
   useEffect(() => {
     router.replace(`/time/week?date=${localDateOf(new Date())}`);
   }, [router]);
-  return null;
+  return (
+    <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
+      <p className="text-sm text-stone-500">Loading week</p>
+    </main>
+  );
 }

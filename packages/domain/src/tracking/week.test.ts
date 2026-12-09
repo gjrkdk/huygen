@@ -7,11 +7,11 @@ import { addClient } from "./add-client";
 import { addProject } from "./add-project";
 import { addTask } from "./add-task";
 import { addTimeEntry } from "./add-time-entry";
+import { archiveTask } from "./archive-task";
 import { changeProjectTasks } from "./change-project-tasks";
 import { getWeek } from "./get-week";
-import { startTimer } from "./start-timer";
 import { resumeTimer } from "./resume-timer";
-import { archiveTask } from "./archive-task";
+import { startTimer } from "./start-timer";
 import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { invalidFieldsOf } from "../../test/invalid-input";
 
@@ -123,18 +123,27 @@ describe("getWeek", () => {
     expect(week.rows[0]!.cells[4]).toEqual({ date: "2026-12-04", totalMinutes: 60, editable: false, entry: null });
   });
 
-  it("makes every cell of an archived task read only", async () => {
+  it("keeps the empty cells of an archived task read only and its entries changeable", async () => {
     const actor = await signUp();
     const website = await projectOf(actor, "Website");
     const design = await addTask(database, actor, { name: "Design", billable: true });
     await changeProjectTasks(database, actor, website.id, [design.id]);
-    await addTimeEntry(database, actor, { projectId: website.id, taskId: design.id, date: "2026-12-01", duration: "1" });
+    const entry = await addTimeEntry(database, actor, {
+      projectId: website.id,
+      taskId: design.id,
+      date: "2026-12-01",
+      duration: "1",
+    });
     await archiveTask(database, actor, design.id);
 
     const [row] = (await getWeek(database, actor, "2026-12-01")).rows;
 
     expect(row!.cells.map(({ editable, entry }) => ({ editable, entry }))).toEqual(
-      weekOfThe30th.map(() => ({ editable: false, entry: null })),
+      weekOfThe30th.map((date) =>
+        date === "2026-12-01"
+          ? { editable: true, entry: { id: entry.id, note: null } }
+          : { editable: false, entry: null },
+      ),
     );
   });
 

@@ -42,14 +42,14 @@ function minutesOf(entries: TimeEntry[]) {
   return entries.reduce((total, entry) => total + minutesCounted(entry), 0);
 }
 
-function holdsAtMostOneChangeableEntry(entries: TimeEntry[]) {
+function holdsOneChangeableEntry(entries: TimeEntry[]) {
   const [only] = entries;
-  return entries.length === 0 || (entries.length === 1 && !only!.onInvoice && only!.durationMinutes !== null);
+  return entries.length === 1 && !only!.onInvoice && only!.durationMinutes !== null;
 }
 
 function cellOf(date: string, task: Task | null, entries: TimeEntry[]): WeekCell {
   const [only] = entries;
-  const editable = !task?.archived && holdsAtMostOneChangeableEntry(entries);
+  const editable = entries.length === 0 ? !task?.archived : holdsOneChangeableEntry(entries);
   return {
     date,
     totalMinutes: minutesOf(entries),

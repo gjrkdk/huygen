@@ -711,7 +711,7 @@
           },
           "editable": {
             "type": "boolean",
-            "description": "Whether a duration can be typed into the cell: its task is not archived, and it holds no entry, or one entry that is not on an invoice and not running"
+            "description": "Whether a duration can be typed into the cell: it holds no entry and its task is not archived, or it holds one entry that is not on an invoice and not running"
           },
           "entry": {
             "type": [

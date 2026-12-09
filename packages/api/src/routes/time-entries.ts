@@ -24,7 +24,7 @@ const WeekCell = z
     totalMinutes: z.number().openapi({ description: "A running entry counts with the minutes it had before its current run, which is zero unless it was resumed", example: 90 }),
     editable: z.boolean().openapi({
       description:
-        "Whether a duration can be typed into the cell: its task is not archived, and it holds no entry, or one entry that is not on an invoice and not running",
+        "Whether a duration can be typed into the cell: it holds no entry and its task is not archived, or it holds one entry that is not on an invoice and not running",
     }),
     entry: z
       .object({ id: z.uuid(), note: z.string().nullable() })
