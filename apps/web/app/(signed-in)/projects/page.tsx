@@ -40,7 +40,7 @@ export default async function ProjectsPage() {
                   : `Tasks: ${project.tasks.map((task) => (task.archived ? `${task.name} (archived)` : task.name)).join(", ")}`}
               </p>
               <ChangeRateForm key={project.hourlyRate.amount} project={project} />
-              {tasksToChoose.length > 0 && (
+              {(tasksToChoose.length > 0 || project.tasks.length > 0) && (
                 <ProjectTasksForm
                   key={project.tasks.map((task) => task.id).join()}
                   project={project}

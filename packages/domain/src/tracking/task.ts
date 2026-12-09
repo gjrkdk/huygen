@@ -1,4 +1,5 @@
 import { and, asc, eq, tasks, type Transaction } from "@huygen/db";
+import { TaskNotFound } from "./task-not-found";
 
 export interface Task {
   id: string;
@@ -25,4 +26,10 @@ export function selectTasks(transaction: Transaction, workspaceId: string): Prom
     .from(tasks)
     .where(eq(tasks.workspaceId, workspaceId))
     .orderBy(asc(tasks.archived), asc(tasks.name), asc(tasks.createdAt));
+}
+
+export async function lockedTask(transaction: Transaction, workspaceId: string, taskId: string): Promise<Task> {
+  const [task] = await transaction.select(taskColumns).from(tasks).where(taskOf(workspaceId, taskId)).for("update");
+  if (!task) throw new TaskNotFound();
+  return task;
 }

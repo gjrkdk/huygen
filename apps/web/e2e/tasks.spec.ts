@@ -104,24 +104,25 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
   await expect(page.getByRole("listitem").filter({ hasText: "Homepage" })).toContainText("Design");
 
   await page.getByRole("link", { name: "Tasks" }).click();
-  const inUse = page.getByRole("list", { name: "Tasks", exact: true });
-  const design = inUse.getByRole("listitem").filter({ hasText: "Design" });
+  const active = page.getByRole("list", { name: "Tasks", exact: true });
+  const design = active.getByRole("listitem").filter({ hasText: "Design" });
   await design.getByRole("button", { name: "Delete" }).click();
   await design.getByRole("button", { name: "Yes, delete task" }).click();
   await expect(design).toContainText("This task is used by time entries and cannot be deleted. Archive it instead.");
   await design.getByRole("button", { name: "Archive" }).click();
   const archived = page.getByRole("list", { name: "Archived tasks" });
   await expect(archived.getByRole("listitem").filter({ hasText: "Design" })).toBeVisible();
-  await expect(inUse.getByRole("listitem")).toHaveCount(1);
+  await expect(active.getByRole("listitem")).toHaveCount(1);
 
-  const typo = inUse.getByRole("listitem").filter({ hasText: "Typo" });
+  const typo = active.getByRole("listitem").filter({ hasText: "Typo" });
   await typo.getByRole("button", { name: "Delete" }).click();
   await typo.getByRole("button", { name: "Yes, delete task" }).click();
   await expect(page.getByText("Every task is archived.")).toBeVisible();
 
   await page.getByRole("link", { name: "Projects" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Tasks: Design (archived)");
-  await expect(page.getByRole("group", { name: "Tasks on Website" })).toHaveCount(0);
+  await expect(websiteTasks.getByLabel("Design (archived)")).toBeChecked();
+  await expect(websiteTasks.getByRole("checkbox")).toHaveCount(1);
 
   await page.getByRole("link", { name: "Time" }).click();
   await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
@@ -137,5 +138,5 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
 
   await page.getByRole("link", { name: "Tasks" }).click();
   await archived.getByRole("listitem").filter({ hasText: "Design" }).getByRole("button", { name: "Unarchive" }).click();
-  await expect(inUse.getByRole("listitem").filter({ hasText: "Design" })).toBeVisible();
+  await expect(active.getByRole("listitem").filter({ hasText: "Design" })).toBeVisible();
 });

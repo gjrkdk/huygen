@@ -2,7 +2,7 @@ import { and, eq, inWorkspace, projectTasks, tasks, timeEntries, type Database }
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
-import { auditValuesOfTask, taskColumns, taskOf } from "./task";
+import { auditValuesOfTask, lockedTask, taskOf } from "./task";
 import { TaskInUse } from "./task-in-use";
 import { TaskNotFound } from "./task-not-found";
 
@@ -10,8 +10,7 @@ export async function deleteTask(database: Database, actor: Actor, taskId: strin
   if (!isUuid(taskId)) throw new TaskNotFound();
   const ofTask = taskOf(actor.workspaceId, taskId);
   await inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const [before] = await transaction.select(taskColumns).from(tasks).where(ofTask).for("update");
-    if (!before) throw new TaskNotFound();
+    const before = await lockedTask(transaction, actor.workspaceId, taskId);
     const [used] = await transaction
       .select({ id: timeEntries.id })
       .from(timeEntries)

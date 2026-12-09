@@ -2,7 +2,7 @@ import { inWorkspace, tasks, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
-import { auditValuesOfTask, taskColumns, taskOf } from "./task";
+import { auditValuesOfTask, lockedTask, taskColumns, taskOf } from "./task";
 import { TaskNotFound } from "./task-not-found";
 
 export function archiveTask(database: Database, actor: Actor, taskId: string) {
@@ -17,8 +17,7 @@ async function setArchived(database: Database, actor: Actor, taskId: string, arc
   if (!isUuid(taskId)) throw new TaskNotFound();
   const ofTask = taskOf(actor.workspaceId, taskId);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const [before] = await transaction.select(taskColumns).from(tasks).where(ofTask).for("update");
-    if (!before) throw new TaskNotFound();
+    const before = await lockedTask(transaction, actor.workspaceId, taskId);
     const [after] = await transaction.update(tasks).set({ archived }).where(ofTask).returning(taskColumns);
     await recordAudit(transaction, actor, {
       action: archived ? "task.archived" : "task.unarchived",

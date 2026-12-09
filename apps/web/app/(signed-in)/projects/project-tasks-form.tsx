@@ -56,13 +56,16 @@ export function ProjectTasksForm({
         <legend className="text-stone-600">Tasks on {project.name}</legend>
         {problem.formError}
         <div className="flex flex-wrap items-center gap-3">
-          {archivedOnProject.map((task) => (
-            <input key={task.id} type="hidden" name="taskIds" value={task.id} />
-          ))}
           {tasks.map((task) => (
             <label key={task.id} className="flex items-center gap-1">
               <input type="checkbox" name="taskIds" value={task.id} defaultChecked={available.has(task.id)} />
               {task.name}
+            </label>
+          ))}
+          {archivedOnProject.map((task) => (
+            <label key={task.id} className="flex items-center gap-1 text-stone-500">
+              <input type="checkbox" name="taskIds" value={task.id} defaultChecked />
+              {task.name} (archived)
             </label>
           ))}
           <button

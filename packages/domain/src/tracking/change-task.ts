@@ -3,7 +3,7 @@ import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { isUuid } from "./project";
-import { auditValuesOfTask, noTaskName, taskColumns, taskOf } from "./task";
+import { auditValuesOfTask, lockedTask, noTaskName, taskColumns, taskOf } from "./task";
 import { TaskNotFound } from "./task-not-found";
 
 export interface TaskChange {
@@ -17,8 +17,7 @@ export async function changeTask(database: Database, actor: Actor, taskId: strin
   if (!isUuid(taskId)) throw new TaskNotFound();
   const ofTask = taskOf(actor.workspaceId, taskId);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const [before] = await transaction.select(taskColumns).from(tasks).where(ofTask).for("update");
-    if (!before) throw new TaskNotFound();
+    const before = await lockedTask(transaction, actor.workspaceId, taskId);
     const [after] = await transaction
       .update(tasks)
       .set({ name: name ?? before.name, billable: input.billable ?? before.billable })
