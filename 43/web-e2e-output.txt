@@ -1,12 +1,13 @@
-[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
-[WebServer] $ next start --port 3197
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3243
+[WebServer] $ [WebServer] next start --port 3243
 
-Running 5 tests using 1 worker
+Running 6 tests using 1 worker
 
-  ✓  1 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (7.7s)
-  ✓  2 [chromium] › e2e/timer.spec.ts:11:1 › a user starts a timer, sees it run after a reload and in another session, and stops it (6.9s)
-  ✓  3 [chromium] › e2e/timer.spec.ts:51:1 › a user resumes an entry of today, changes its note while it runs, and its minutes add up (4.6s)
-  ✓  4 [chromium] › e2e/week.spec.ts:5:1 › a user fills a cell of the week view, changes it, and opens a day whose cell is read only (6.0s)
-  ✓  5 [chromium] › e2e/week.spec.ts:54:1 › a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept (7.0s)
+  ✓  1 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (7.1s)
+  ✓  2 [chromium] › e2e/timer.spec.ts:11:1 › a user starts a timer, sees it run after a reload and in another session, and stops it (6.7s)
+  ✓  3 [chromium] › e2e/timer.spec.ts:51:1 › a user resumes an entry of today, changes its note while it runs, and its minutes add up (3.9s)
+  ✓  4 [chromium] › e2e/week.spec.ts:5:1 › a user fills a cell of the week view, changes it, and opens a day whose cell is read only (4.6s)
+  ✓  5 [chromium] › e2e/week.spec.ts:50:1 › a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept (3.6s)
+  ✓  6 [chromium] › e2e/week.spec.ts:81:3 › in the Netherlands › a user opens the week view of their local today, Monday, while it is still Sunday in UTC (2.5s)
 
-  5 passed (39.0s)
+  6 passed (33.9s)
