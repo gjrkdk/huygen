@@ -12,6 +12,7 @@ import { vatRateFromBasisPoints, type InvoiceDocument } from "@huygen/domain";
 import {
   formatCountry,
   formatDate,
+  formatDays,
   formatIban,
   formatMinutes,
   formatMoney,
@@ -203,7 +204,7 @@ function InvoicePdf({
             </View>
             <View style={styles.fact}>
               <Text style={styles.muted}>Payment term</Text>
-              <Text>{paymentTermDays} days</Text>
+              <Text>{formatDays(paymentTermDays)}</Text>
             </View>
           </View>
         </View>

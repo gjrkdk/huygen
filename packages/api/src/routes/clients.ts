@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addClient, changeClient, listClients, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Problem, invalidInput, json, unauthenticated } from "../schemas";
+import { Problem, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
 
 const NewClient = z
   .object({
@@ -11,9 +11,7 @@ const NewClient = z
     city: z.string().openapi({ example: "Amsterdam" }),
     country: z.string().openapi({ description: "Two-letter ISO 3166-1 code", example: "NL" }),
     vatNumber: z.string().max(200, "Keep the VAT number under 200 characters.").nullish().openapi({ example: "NL987654321B01" }),
-    paymentTermDays: z
-      .number({ error: "Enter the payment term as a number of days." })
-      .nullish()
+    paymentTermDays: paymentTermDays.nullish()
       .openapi({ description: "Whole days from 0 to 365; leave it out or null to use the workspace's term", example: 14 }),
   })
   .openapi("NewClient");
@@ -22,7 +20,7 @@ const Client = NewClient.extend({
   id: z.uuid(),
   vatNumber: z.string().nullable().openapi({ example: "NL987654321B01" }),
   paymentTermDays: z
-    .number()
+    .int()
     .nullable()
     .openapi({ description: "The client's own payment term in days; null to use the workspace's term", example: 14 }),
 }).openapi("Client");

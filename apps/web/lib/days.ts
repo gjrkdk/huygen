@@ -1,4 +1,4 @@
-export const notADayCount = "Enter the payment term as a number of days.";
+export const notADayCount = "Enter a payment term in whole days, from 0 to 365.";
 
 export function daysFrom(text: string) {
   if (text === "") return null;

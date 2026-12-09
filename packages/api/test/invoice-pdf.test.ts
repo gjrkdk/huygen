@@ -347,6 +347,15 @@ describe("invoice details on the PDF", () => {
     expect(text).toContain("Payment term 30 days");
   });
 
+  it("says day for a payment term of one day", async () => {
+    const oneDay = { ...withoutDetails, paymentTermDays: 1 } as unknown as Parameters<typeof renderInvoicePdf>[0];
+
+    const text = await textOfPdf(await renderInvoicePdf(oneDay, new Date()));
+
+    expect(text).toContain("Payment term 1 day");
+    expect(text).not.toContain("1 days");
+  });
+
   it("does not repeat a legal name that is the company name", async () => {
     const sameName = {
       ...withoutDetails,

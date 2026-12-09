@@ -98,3 +98,7 @@ export const TimeEntry = z
     onInvoice: z.boolean().openapi({ description: "Whether the entry is on an invoice; then it can no longer be changed or deleted" }),
   })
   .openapi("TimeEntry");
+
+const paymentTermProblem = { error: "Enter a payment term in whole days, from 0 to 365." };
+
+export const paymentTermDays = z.int(paymentTermProblem).min(0, paymentTermProblem).max(365, paymentTermProblem);

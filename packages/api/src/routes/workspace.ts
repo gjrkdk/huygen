@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { getWorkspace, getWorkspaceSettings, updateWorkspaceSettings, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, unauthenticated } from "../schemas";
+import { forbidden, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
 
 const Workspace = z
   .object({
@@ -38,9 +38,7 @@ const WorkspaceSettingsInput = z
       example: "NL91ABNA0417164300",
     }),
     bic: optionalDetail.openapi({ example: "ABNANL2A" }),
-    paymentTermDays: z
-      .number({ error: "Enter the payment term as a number of days." })
-      .openapi({ description: "Whole days from 0 to 365", example: 30 }),
+    paymentTermDays: paymentTermDays.openapi({ description: "Whole days from 0 to 365", example: 30 }),
   })
   .openapi("WorkspaceSettingsInput");
 
@@ -57,7 +55,7 @@ const WorkspaceSettings = z
     chamberOfCommerceNumber: z.string().nullable().openapi({ example: "12345678" }),
     iban: z.string().nullable().openapi({ description: "Without spaces, in capitals", example: "NL91ABNA0417164300" }),
     bic: z.string().nullable().openapi({ example: "ABNANL2A" }),
-    paymentTermDays: z.number().openapi({ description: "The default payment term in days; 30 for a new workspace", example: 30 }),
+    paymentTermDays: z.int().openapi({ description: "The default payment term in days; 30 for a new workspace", example: 30 }),
   })
   .openapi("WorkspaceSettings");
 

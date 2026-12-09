@@ -127,7 +127,7 @@
               },
               "paymentTermDays": {
                 "type": [
-                  "number",
+                  "integer",
                   "null"
                 ],
                 "description": "The client's own payment term in days; null to use the workspace's term",
@@ -180,9 +180,11 @@
           },
           "paymentTermDays": {
             "type": [
-              "number",
+              "integer",
               "null"
             ],
+            "minimum": 0,
+            "maximum": 365,
             "description": "Whole days from 0 to 365; leave it out or null to use the workspace's term",
             "example": 14
           }
@@ -1326,7 +1328,7 @@
             "example": "ABNANL2A"
           },
           "paymentTermDays": {
-            "type": "number",
+            "type": "integer",
             "description": "The default payment term in days; 30 for a new workspace",
             "example": 30
           }
@@ -1432,7 +1434,9 @@
             "example": "ABNANL2A"
           },
           "paymentTermDays": {
-            "type": "number",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
             "description": "Whole days from 0 to 365",
             "example": 30
           }

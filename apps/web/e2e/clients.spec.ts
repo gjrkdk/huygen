@@ -31,7 +31,7 @@ test("a user adds a client and sees it in the list", async ({ page }) => {
   await acme.getByLabel("Payment term in days (optional)").fill("two weeks");
   await acme.getByRole("button", { name: "Save client" }).click();
   await expect(acme.getByLabel("Payment term in days (optional)")).toHaveAccessibleDescription(
-    "Enter the payment term as a number of days.",
+    "Enter a payment term in whole days, from 0 to 365.",
   );
   await acme.getByLabel("Payment term in days (optional)").fill("14");
   const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
