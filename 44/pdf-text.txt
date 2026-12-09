@@ -1,0 +1,29 @@
+DRAFT
+Bill to
+Acme
+Keizersgracht 1
+1015 CJ Amsterdam
+Netherlands
+Date 9 Dec 2026
+Period 30 Nov 2026 to 9 Dec 2026
+Project Hours (h:mm) Rate VAT Amount
+Website
+Design
+0:01 €120.00 21% €2.00
+Website
+Development
+1:30 €110.00 21% €165.00
+Subtotal €167.00
+VAT 21% over €167.00 €35.07
+Total €202.07
+Time specification
+Website
+Design
+€120.00 per hour
+0:01
+9 Dec 2026 Homepage 0:01
+Website
+Development
+€110.00 per hour
+1:30
+3 Dec 2026 1:30

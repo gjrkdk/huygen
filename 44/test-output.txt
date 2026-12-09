@@ -1,0 +1,14 @@
+route.spec.ts, 5 runs in a row (--repeat-each 5, fixed browser clock): 5 passed (56.3s)
+tasks.spec.ts: 3 passed
+ RUN  v5.1.2 /home/factory/work/huygen/44/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:36:47
+   Duration  377ms (transform 58%, import 24%, tests 10%, worker 7%)
+
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+lint-exit=0
