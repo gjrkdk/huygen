@@ -232,6 +232,7 @@ describe("/v1/invoices/{id}/pdf", () => {
       'attachment; filename="draft-invoice-2026-11-01-2026-11-30.pdf"',
     );
     const text = await textOf(response);
+    expect(text).not.toMatch(/[\u2013\u2014]/);
     for (const expected of [
       "DRAFT",
       "Studio Huygens",
@@ -243,7 +244,7 @@ describe("/v1/invoices/{id}/pdf", () => {
       "Rue Neuve 1",
       "1000 Brussels",
       "Belgium",
-      "1 Nov 2026 – 30 Nov 2026",
+      "1 Nov 2026 to 30 Nov 2026",
       "Website",
       "2:30",
       "€95.50",
