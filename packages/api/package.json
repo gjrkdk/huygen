@@ -13,6 +13,7 @@
     "openapi": "tsx scripts/write-openapi.ts"
   },
   "dependencies": {
+    "@fontsource/noto-sans": "^5.3.1",
     "@hono/zod-openapi": "^1.6.3",
     "@huygen/domain": "workspace:*",
     "@react-pdf/renderer": "^4.9.2",
@@ -21,6 +22,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^22.19.0",
     "@types/react": "^19.3.3",
     "tsx": "^4.23.15",
