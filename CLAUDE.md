@@ -7,6 +7,7 @@ Read @docs/context.md for product context and scope. It is in Dutch and will be 
 ## Working agreements
 
 - Everything is in English: code, identifiers, product (UI, URLs, docs), repository documents, issues, specs, pull requests and commit messages. The only exceptions are `docs/context.md` and the conversation with Robin in Claude Code, which are in Dutch.
+- Never write an en dash (U+2013) or em dash (U+2014) in UI copy, PDF text or code. Use a line break, a comma, a colon or "to". Tests in `apps/web/test` and `packages/api/test` fail on them.
 - No comments in code: names and structure explain what the code does.
 - DDD, DRY, KISS, YAGNI.
 - Amounts are integers in cents with a currency code, never floats.

@@ -66,7 +66,7 @@ test("a user makes a draft invoice from uninvoiced time, sees it and can no long
   const invoices = page.getByRole("list", { name: "Invoices" });
   await expect(invoices.getByRole("listitem")).toHaveCount(1);
   await expect(invoices.getByRole("listitem")).toContainText("Acme");
-  await expect(invoices.getByRole("listitem")).toContainText("1 Nov 2026 – 30 Nov 2026");
+  await expect(invoices.getByRole("listitem")).toContainText("1 Nov 2026 to 30 Nov 2026");
   await expect(invoices.getByRole("listitem")).toContainText("€288.89");
 
   await page.getByLabel("Client").selectOption({ label: "Acme" });

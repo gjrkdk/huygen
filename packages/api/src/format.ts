@@ -15,7 +15,7 @@ export function formatDate(date: string | Date) {
 }
 
 export function formatPeriod({ from, to }: { from: string; to: string }) {
-  return `${formatDate(from)} – ${formatDate(to)}`;
+  return `${formatDate(from)} to ${formatDate(to)}`;
 }
 
 export function formatCountry(code: string) {

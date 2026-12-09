@@ -240,6 +240,9 @@ importers:
       unpdf:
         specifier: ^2.2.3
         version: 2.2.3(@napi-rs/canvas@1.2.1)
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/api:
     dependencies:
