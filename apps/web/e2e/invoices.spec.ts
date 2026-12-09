@@ -56,8 +56,8 @@ test("a user makes a draft invoice from uninvoiced time, sees it and can no long
   await expect(page.getByText("No invoice number yet")).toBeVisible();
   const line = page.getByRole("rowgroup", { name: "Website at €95.50" });
   await expect(line.getByRole("row").first().getByRole("cell")).toHaveText(["Website", "2:30", "€95.50", "21%", "€238.75"]);
-  await expect(line.getByRole("row").filter({ hasText: "2026-11-03 · Kick-off" })).toContainText("1:30");
-  await expect(line.getByRole("row").filter({ hasText: "2026-11-10 · Design review" })).toContainText("1:00");
+  await expect(line.getByRole("row").filter({ hasText: "3 Nov 2026 · Kick-off" })).toContainText("1:30");
+  await expect(line.getByRole("row").filter({ hasText: "10 Nov 2026 · Design review" })).toContainText("1:00");
   await expect(page.getByText("Standup")).toHaveCount(0);
   await expect(page.getByRole("definition")).toHaveText(["€238.75", "€50.14", "€288.89"]);
   await expect(page.getByRole("term")).toHaveText(["Subtotal", "VAT 21% over €238.75", "Total"]);
