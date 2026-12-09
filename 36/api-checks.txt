@@ -1,0 +1,17 @@
+/v1 checks with curl against the local app (two separate workspaces, A and B)
+POST /v1/tasks {"name":"Dev","billable":true}                    -> 201 {"id":...,"name":"Dev","billable":true}
+POST /v1/tasks {"name":"Ops","billable":false}                   -> 201
+GET  /v1/tasks                                                    -> 200 {"tasks":[Dev,Ops]}
+PATCH /v1/tasks/{id} {"name":"Ops2","billable":true}              -> 200 renamed, billable true
+PUT  /v1/projects/{id}/tasks {"taskIds":[Dev]}                    -> 200 project.tasks = [Dev]
+POST /v1/time-entries with taskId Dev (available)                 -> 201, "task":{"name":"Dev",...}
+POST /v1/time-entries with taskId Ops2 (not on project)           -> 422 taskId: "Choose a task that is available on this project."
+PUT  /v1/time-entries/{id} with taskId Ops2 (not on project)      -> 422 same message
+POST /v1/time-entries without taskId                              -> 201, "task":null
+GET  /v1/time-entries                                             -> entries carry "task"
+Workspace B: PATCH /v1/tasks/{A's task}                           -> "There is no such task."
+Workspace B: GET /v1/tasks                                        -> {"tasks":[]}
+Workspace B: PUT /v1/projects/{B project}/tasks with A's task     -> 422 "Choose tasks of this workspace."
+Workspace B: POST time entry on B project with A's task           -> 422
+GET /v1/tasks without session                                     -> 401
+OpenAPI document lists /v1/tasks (get, post), /v1/tasks/{id} (patch), /v1/projects/{id}/tasks (put); the api test that checks the document is current passes.

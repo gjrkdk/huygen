@@ -1,0 +1,10 @@
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ next start --port 3197
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/projects.spec.ts:4:1 › a user adds a project for a client and changes its rate (4.5s)
+  ✓  2 [chromium] › e2e/tasks.spec.ts:4:1 › a user keeps tasks, chooses them for a project and records time on one (5.2s)
+  ✓  3 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (5.3s)
+
+  3 passed (20.4s)

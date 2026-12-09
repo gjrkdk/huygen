@@ -1,0 +1,46 @@
+BEGIN
+SET
+              set_config              
+--------------------------------------
+ d5d00e06-af01-4a6d-ba95-0c6181c4cfd3
+(1 row)
+
+      ctx       | tasks | project_tasks 
+----------------+-------+---------------
+ as workspace A |     2 |             1
+(1 row)
+
+              set_config              
+--------------------------------------
+ 464765f1-7851-4b1d-ac0d-4ef89b6727a2
+(1 row)
+
+      ctx       | tasks | project_tasks 
+----------------+-------+---------------
+ as workspace B |     0 |             0
+(1 row)
+
+ set_config 
+------------
+ 
+(1 row)
+
+     ctx      | tasks 
+--------------+-------
+ no workspace |     0
+(1 row)
+
+ROLLBACK
+BEGIN
+SET
+              set_config              
+--------------------------------------
+ 464765f1-7851-4b1d-ac0d-4ef89b6727a2
+(1 row)
+
+         ctx          | count 
+----------------------+-------
+ B reads A task by id |     0
+(1 row)
+
+ROLLBACK

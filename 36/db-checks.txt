@@ -1,0 +1,28 @@
+        action         | count 
+-----------------------+-------
+ project.tasks_changed |     5
+ task.added            |     6
+ task.changed          |     5
+ time_entry.added      |     6
+ time_entry.changed    |     5
+(5 rows)
+
+    relname    | relrowsecurity | relforcerowsecurity 
+---------------+----------------+---------------------
+ project_tasks | t              | t
+ tasks         | t              | t
+(2 rows)
+
+         conname          |                             pg_get_constraintdef                             
+--------------------------+------------------------------------------------------------------------------
+ project_tasks_project_fk | FOREIGN KEY (workspace_id, project_id) REFERENCES projects(workspace_id, id)
+ project_tasks_task_fk    | FOREIGN KEY (workspace_id, task_id) REFERENCES tasks(workspace_id, id)
+ time_entries_task_fk     | FOREIGN KEY (workspace_id, task_id) REFERENCES tasks(workspace_id, id)
+(3 rows)
+
+   tablename   |     policyname      
+---------------+---------------------
+ tasks         | workspace_isolation
+ project_tasks | workspace_isolation
+(2 rows)
+

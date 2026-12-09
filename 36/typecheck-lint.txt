@@ -1,0 +1,7 @@
+$ tsc
+$ tsc
+$ tsc
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+LINT-OK
