@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
-import { formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
+import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
@@ -59,7 +59,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             {line.entries.map((entry) => (
               <tr key={entry.id} className="text-stone-500">
                 <td className="py-1 pl-4">
-                  {entry.date}
+                  {formatDate(entry.date)}
                   {entry.note && ` · ${entry.note}`}
                 </td>
                 <td className="py-1 text-right tabular-nums">{formatMinutes(entry.durationMinutes)}</td>
