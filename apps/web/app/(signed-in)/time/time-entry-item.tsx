@@ -24,6 +24,7 @@ const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium ho
 export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { id: string; label: string }[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
 
@@ -34,6 +35,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { i
       const response = await request();
       if (response.ok) {
         setEditing(false);
+        setConfirmingDelete(false);
         router.refresh();
       } else {
         await problem.report(response, unexpectedFailure);
@@ -149,12 +151,29 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { i
             Cancel
           </button>
         </form>
+      ) : confirmingDelete ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-stone-600">Delete this time entry?</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={remove}
+              className="rounded-md bg-red-700 px-2 py-1 font-medium text-white hover:bg-red-800 disabled:opacity-60"
+            >
+              Yes, delete entry
+            </button>
+            <button type="button" disabled={submitting} onClick={() => setConfirmingDelete(false)} className={buttonClass}>
+              Keep entry
+            </button>
+          </div>
+        </div>
       ) : (
         <div className="flex gap-2">
           <button type="button" onClick={() => setEditing(true)} className={buttonClass}>
             Edit
           </button>
-          <button type="button" disabled={submitting} onClick={remove} className={buttonClass}>
+          <button type="button" onClick={() => setConfirmingDelete(true)} className={buttonClass}>
             Delete
           </button>
         </div>
