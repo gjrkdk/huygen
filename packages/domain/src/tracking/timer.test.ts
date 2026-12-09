@@ -8,15 +8,22 @@ import { invalidFieldsOf } from "../../test/invalid-input";
 import { addTask } from "./add-task";
 import { archiveTask } from "./archive-task";
 import { changeProjectTasks } from "./change-project-tasks";
+import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { addClient } from "./add-client";
 import { addProject } from "./add-project";
+import { addTimeEntry } from "./add-time-entry";
 import { changeTimeEntry } from "./change-time-entry";
+import { changeTimer } from "./change-timer";
 import { deleteTimeEntry } from "./delete-time-entry";
 import { getTimer } from "./get-timer";
 import { listTimeEntries } from "./list-time-entries";
 import { NoRunningTimer } from "./no-running-timer";
+import { resumeTimer } from "./resume-timer";
 import { startTimer } from "./start-timer";
 import { stopTimer } from "./stop-timer";
+import { TimeEntryNotFound } from "./time-entry-not-found";
+import { TimeEntryNotResumable } from "./time-entry-not-resumable";
+import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 import { TimeEntryRunning } from "./time-entry-running";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -54,6 +61,7 @@ describe("startTimer", () => {
       id: expect.any(String),
       date: "2026-12-04",
       durationMinutes: null,
+      minutesBeforeRun: 0,
       startsAt: "2026-12-04T09:00:00.000Z",
       note: "Kick-off",
       project: { id: project.id, name: "Website", client: project.client },
@@ -314,6 +322,140 @@ describe("the audit log of a timer", () => {
   });
 });
 
+describe("resumeTimer", () => {
+  async function stoppedEntry(actor: Actor, date = "2026-12-04") {
+    const project = await projectOf(actor);
+    await startTimer(database, actor, { projectId: project.id, date }, at(`${date}T09:00:00Z`));
+    return stopTimer(database, actor, at(`${date}T10:00:00Z`));
+  }
+
+  it("runs an entry of today again and adds the minutes of the new run to it when it stops", async () => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+
+    const running = await resumeTimer(database, actor, entry.id, { today: "2026-12-04" }, at("2026-12-04T13:00:00Z"));
+
+    expect(running).toEqual({ ...entry, durationMinutes: null, minutesBeforeRun: 60, startsAt: "2026-12-04T13:00:00.000Z" });
+    expect(await getTimer(database, actor)).toEqual(running);
+    const stopped = await stopTimer(database, actor, at("2026-12-04T13:20:00Z"));
+    expect(stopped).toEqual({ ...running, durationMinutes: 80, minutesBeforeRun: 0 });
+  });
+
+  it("resumes an entry that was added with a duration", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const added = await addTimeEntry(database, actor, { projectId: project.id, date: "2026-12-04", duration: "1:30" });
+
+    await resumeTimer(database, actor, added.id, { today: "2026-12-04" }, at("2026-12-04T13:00:00Z"));
+    const stopped = await stopTimer(database, actor, at("2026-12-04T13:30:00Z"));
+
+    expect(stopped).toMatchObject({ id: added.id, durationMinutes: 120, startsAt: "2026-12-04T13:00:00.000Z" });
+  });
+
+  it.each([
+    ["2026-12-04T13:00:10Z", 61],
+    ["2026-12-04T13:10:30Z", 71],
+    ["2026-12-04T13:10:29Z", 70],
+  ])("rounds the new run as a stop does, so a stop at %s gives %i minutes", async (stopsAt, minutes) => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+
+    await resumeTimer(database, actor, entry.id, { today: "2026-12-04" }, at("2026-12-04T13:00:00Z"));
+
+    expect((await stopTimer(database, actor, at(stopsAt))).durationMinutes).toBe(minutes);
+  });
+
+  it.each([
+    ["2026-12-05T12:01:00Z", 1440],
+    ["2026-12-07T13:00:00Z", 1440],
+    ["2026-12-05T11:59:00Z", 1439],
+  ])("keeps the entry at most 24 hours, so a stop at %s gives %i minutes", async (stopsAt, minutes) => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+
+    await resumeTimer(database, actor, entry.id, { today: "2026-12-04" }, at("2026-12-04T13:00:00Z"));
+
+    expect((await stopTimer(database, actor, at(stopsAt))).durationMinutes).toBe(minutes);
+  });
+
+  it("stops the timer that runs first, as starting does", async () => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+    const other = await startTimer(
+      database,
+      actor,
+      { projectId: entry.project.id, date: "2026-12-04" },
+      at("2026-12-04T11:00:00Z"),
+    );
+
+    const resumed = await resumeTimer(database, actor, entry.id, { today: "2026-12-04" }, at("2026-12-04T11:45:00Z"));
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries).toEqual([resumed, { ...other, durationMinutes: 45 }]);
+    expect(await getTimer(database, actor)).toEqual(resumed);
+  });
+
+  it("refuses an entry of another day, and leaves the running timer alone", async () => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor, "2026-12-03");
+    const running = await startTimer(database, actor, { projectId: entry.project.id, date: "2026-12-04" });
+
+    await expect(resumeTimer(database, actor, entry.id, { today: "2026-12-04" })).rejects.toThrow(TimeEntryNotResumable);
+    expect(await getTimer(database, actor)).toEqual(running);
+  });
+
+  it("refuses the entry that runs", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" });
+
+    await expect(resumeTimer(database, actor, running.id, { today: "2026-12-04" })).rejects.toThrow(TimeEntryNotResumable);
+    expect(await getTimer(database, actor)).toEqual(running);
+  });
+
+  it("refuses an entry on an invoice", async () => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+    await createDraftInvoice(database, actor, { clientId: entry.project.client.id, from: "2026-12-01", to: "2026-12-31" });
+
+    await expect(resumeTimer(database, actor, entry.id, { today: "2026-12-04" })).rejects.toThrow(TimeEntryOnInvoice);
+    expect(await getTimer(database, actor)).toBeNull();
+  });
+
+  it("refuses an entry of another member or workspace, and an id that is no entry", async () => {
+    const entry = await stoppedEntry(await signUp());
+    const actor = await signUp();
+
+    for (const id of [entry.id, randomUUID(), "not-an-id"]) {
+      await expect(resumeTimer(database, actor, id, { today: "2026-12-04" })).rejects.toThrow(TimeEntryNotFound);
+    }
+  });
+
+  it("needs today's date", async () => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+
+    expect(await invalidFieldsOf(resumeTimer(database, actor, entry.id, { today: "today" }))).toEqual({
+      today: "Send today's date, such as 2026-12-04.",
+    });
+  });
+
+  it("writes an audit record with the entry before and after", async () => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+
+    await resumeTimer(database, actor, entry.id, { today: "2026-12-04" }, at("2026-12-04T13:00:00Z"));
+
+    const [, , resumed] = await listAuditRecords(database, actor, entry.id);
+    expect(resumed).toMatchObject({
+      action: "time_entry.timer_resumed",
+      actorUserId: actor.userId,
+      before: { durationMinutes: 60, startsAt: "2026-12-04T09:00:00.000Z", endsAt: "2026-12-04T10:00:00.000Z" },
+      after: { durationMinutes: null, startsAt: "2026-12-04T13:00:00.000Z", endsAt: null },
+    });
+  });
+});
+
 describe("getTimer", () => {
   it("shows the running entry of the member, and nothing once it stops", async () => {
     const actor = await signUp();
@@ -326,6 +468,80 @@ describe("getTimer", () => {
     expect(await getTimer(database, await signUp())).toBeNull();
     await stopTimer(database, actor);
     expect(await getTimer(database, actor)).toBeNull();
+  });
+});
+
+describe("changeTimer", () => {
+  it("changes the project, task and note of the running entry, and keeps it running", async () => {
+    const actor = await signUp();
+    const website = await projectOf(actor);
+    const intranet = await addProject(database, actor, {
+      clientId: website.client.id,
+      name: "Intranet",
+      hourlyRate: { amount: 12000, currency: "EUR" },
+    });
+    const design = await addTask(database, actor, { name: "Design", billable: true });
+    await changeProjectTasks(database, actor, intranet.id, [design.id]);
+    const running = await startTimer(database, actor, { projectId: website.id, date: "2026-12-04", note: "Kick-off" });
+
+    const changed = await changeTimer(database, actor, { projectId: intranet.id, taskId: design.id, note: "Wireframes" });
+
+    expect(changed).toEqual({
+      ...running,
+      note: "Wireframes",
+      project: { id: intranet.id, name: "Intranet", client: website.client },
+      hourlyRate: { amount: 12000, currency: "EUR" },
+      task: design,
+    });
+    expect(await getTimer(database, actor)).toEqual(changed);
+  });
+
+  it("keeps the minutes of a resumed entry", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const added = await addTimeEntry(database, actor, { projectId: project.id, date: "2026-12-04", duration: "1:00" });
+    await resumeTimer(database, actor, added.id, { today: "2026-12-04" }, at("2026-12-04T13:00:00Z"));
+
+    await changeTimer(database, actor, { projectId: project.id, note: "Review" });
+
+    expect(await stopTimer(database, actor, at("2026-12-04T13:30:00Z"))).toMatchObject({ durationMinutes: 90, note: "Review" });
+  });
+
+  it("refuses a task that is not available on the project, and an unknown project", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const support = await addTask(database, actor, { name: "Support", billable: true });
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" });
+
+    expect(await invalidFieldsOf(changeTimer(database, actor, { projectId: project.id, taskId: support.id }))).toEqual({
+      taskId: "Choose a task that is available on this project.",
+    });
+    expect(await invalidFieldsOf(changeTimer(database, actor, { projectId: randomUUID() }))).toEqual({
+      projectId: "A time entry needs a project.",
+    });
+    expect(await getTimer(database, actor)).toEqual(running);
+  });
+
+  it("refuses when no timer runs", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+
+    await expect(changeTimer(database, actor, { projectId: project.id })).rejects.toThrow(NoRunningTimer);
+  });
+
+  it("writes an audit record of the change", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" });
+
+    await changeTimer(database, actor, { projectId: project.id, note: "Review" });
+
+    const [, changed] = await listAuditRecords(database, actor, running.id);
+    expect(changed).toMatchObject({
+      action: "time_entry.changed",
+      before: { note: null, durationMinutes: null },
+      after: { note: "Review", durationMinutes: null },
+    });
   });
 });
 

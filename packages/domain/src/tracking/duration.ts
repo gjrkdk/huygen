@@ -29,7 +29,11 @@ function roundedHalfUp(value: number) {
   return Math.floor(value + 0.5);
 }
 
+export function withinADay(minutes: number) {
+  return Math.min(minutes, minutesInADay);
+}
+
 export function elapsedMinutes(startsAt: Date, endsAt: Date) {
   const minutes = roundedHalfUp((endsAt.getTime() - startsAt.getTime()) / 60_000);
-  return Math.min(Math.max(minutes, 1), minutesInADay);
+  return withinADay(Math.max(minutes, 1));
 }

@@ -1,0 +1,5 @@
+ALTER TABLE "audit_records" DROP CONSTRAINT "audit_records_action_check";--> statement-breakpoint
+ALTER TABLE "time_entries" ADD COLUMN "minutes_before_run" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "audit_records" ADD CONSTRAINT "audit_records_action_check" CHECK ("audit_records"."action" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed'));--> statement-breakpoint
+ALTER TABLE "time_entries" ADD CONSTRAINT "time_entries_minutes_before_run_check" CHECK ("time_entries"."minutes_before_run" between 0 and 1440);--> statement-breakpoint
+ALTER TABLE "time_entries" ADD CONSTRAINT "time_entries_minutes_before_run_only_while_running_check" CHECK ("time_entries"."minutes_before_run" = 0 or "time_entries"."duration_minutes" is null);

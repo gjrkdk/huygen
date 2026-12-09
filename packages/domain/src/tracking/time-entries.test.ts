@@ -61,6 +61,7 @@ describe("addTimeEntry", () => {
       id: expect.any(String),
       date: "2026-12-04",
       durationMinutes: 90,
+      minutesBeforeRun: 0,
       startsAt: null,
       note: "Kick-off meeting",
       project: { id: project.id, name: "Website", client: project.client },

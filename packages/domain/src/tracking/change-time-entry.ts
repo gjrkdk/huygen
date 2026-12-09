@@ -6,8 +6,7 @@ import {
   auditValuesOf,
   entryOf,
   lockedEditableEntry,
-  projectAndRate,
-  rejectUnavailableTask,
+  rateOfChangedProject,
   selectTimeEntries,
   validatedDetails,
   type TimeEntryDetails,
@@ -22,12 +21,7 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const before = await lockedEditableEntry(transaction, actor, entryId);
     if (before.durationMinutes === null) throw new TimeEntryRunning();
-    const newProjectAndRate =
-      details.projectId === before.projectId
-        ? {}
-        : await projectAndRate(transaction, actor.workspaceId, details.projectId);
-    const keepsTask = details.projectId === before.projectId && details.taskId === before.taskId;
-    if (!keepsTask) await rejectUnavailableTask(transaction, actor.workspaceId, details);
+    const newProjectAndRate = await rateOfChangedProject(transaction, actor.workspaceId, before, details);
     const [after] = await transaction
       .update(timeEntries)
       .set({ ...details, ...newProjectAndRate })

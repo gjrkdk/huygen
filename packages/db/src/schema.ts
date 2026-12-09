@@ -304,6 +304,7 @@ export const timeEntries = pgTable(
     taskId: uuid("task_id"),
     date: date("date", { mode: "string" }).notNull(),
     durationMinutes: integer("duration_minutes"),
+    minutesBeforeRun: integer("minutes_before_run").notNull().default(0),
     note: text("note"),
     startsAt: timestamp("starts_at", { withTimezone: true }),
     endsAt: timestamp("ends_at", { withTimezone: true }),
@@ -340,6 +341,11 @@ export const timeEntries = pgTable(
       .on(table.workspaceId, table.userId)
       .where(sql`${table.durationMinutes} is null`),
     check("time_entries_duration_minutes_check", sql`${table.durationMinutes} between 1 and 1440`),
+    check("time_entries_minutes_before_run_check", sql`${table.minutesBeforeRun} between 0 and 1440`),
+    check(
+      "time_entries_minutes_before_run_only_while_running_check",
+      sql`${table.minutesBeforeRun} = 0 or ${table.durationMinutes} is null`,
+    ),
     check("time_entries_ends_after_start_check", sql`${table.endsAt} > ${table.startsAt}`),
     check(
       "time_entries_running_check",
@@ -356,6 +362,7 @@ export const auditActions = [
   "time_entry.deleted",
   "time_entry.timer_started",
   "time_entry.timer_stopped",
+  "time_entry.timer_resumed",
   "invoice.draft_created",
   "invoice.draft_deleted",
   "task.added",
@@ -387,7 +394,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed')`,
     ),
   ],
 );
