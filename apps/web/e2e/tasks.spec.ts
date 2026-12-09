@@ -143,7 +143,7 @@ test("a user gives a task on a project its own rate from a date in the past, whi
   await page.getByRole("button", { name: "Add rate" }).click();
   const history = page.getByRole("list", { name: "Rate history of Website" });
   await expect(history.getByRole("listitem").filter({ hasText: "for Design" })).toHaveText(
-    "€120.00 per hour for Design from 1 Nov 2026",
+    "€120.00 per hour for Design from 1 Nov 2026 (applies today)",
   );
 
   await page.getByRole("link", { name: "Time" }).click();

@@ -60,6 +60,23 @@ describe("rateHistoryOf", () => {
     ]);
   });
 
+  it("marks the earliest project rate when every project rate starts in the future", () => {
+    const history = rateHistoryOf(
+      {
+        rates: [
+          { hourlyRate: euros(9000), startsOn: "2027-03-01" },
+          { hourlyRate: euros(8000), startsOn: "2027-01-01" },
+        ],
+        taskRates: [],
+      },
+      "2026-12-09",
+    );
+    expect(history.project.map(({ startsOn, applies }) => [startsOn, applies])).toEqual([
+      ["2027-03-01", false],
+      ["2027-01-01", true],
+    ]);
+  });
+
   it("marks nothing for a task whose rates all start in the future", () => {
     const history = rateHistoryOf(
       { rates: [], taskRates: [{ task: design, hourlyRate: euros(8000), startsOn: "2027-02-01" }] },
