@@ -5,6 +5,7 @@ import { identityRoutes } from "./routes/identity";
 import { invoiceRoutes } from "./routes/invoices";
 import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
+import { taskRoutes } from "./routes/tasks";
 import { timeEntryRoutes } from "./routes/time-entries";
 import { workspaceRoutes } from "./routes/workspace";
 import { createRouter } from "./router";
@@ -28,6 +29,7 @@ export function createApi({ databaseUrl, authSecret, baseUrl }: ApiOptions) {
     .route("/", identityRoutes(identity))
     .route("/", clientRoutes(database))
     .route("/", projectRoutes(database))
+    .route("/", taskRoutes(database))
     .route("/", timeEntryRoutes(database))
     .route("/", invoiceRoutes(database))
     .route("/", workspaceRoutes(database))

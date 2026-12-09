@@ -7,7 +7,10 @@ import { isUuid } from "./project";
 import { auditValuesOfTask, taskColumns } from "./task";
 import { TaskNotFound } from "./task-not-found";
 
-export type TaskChange = Partial<NewTask>;
+export interface TaskChange {
+  name?: string | undefined;
+  billable?: boolean | undefined;
+}
 
 export async function changeTask(database: Database, actor: Actor, taskId: string, input: TaskChange) {
   const name = input.name?.trim();

@@ -1,13 +1,17 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addTimeEntry, changeTimeEntry, deleteTimeEntry, listTimeEntries, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Money, Problem, invalidInput, json, unauthenticated } from "../schemas";
+import { Money, Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
 
 const TimeEntryDetails = z
   .object({
     projectId: z.string().openapi({ format: "uuid" }),
+    taskId: z.string().nullish().openapi({
+      format: "uuid",
+      description: "A task available on the project; leave it out, null or empty for no task",
+    }),
     date,
     duration: z.string().openapi({
       description: "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
@@ -31,6 +35,7 @@ const TimeEntry = z
     hourlyRate: Money.openapi({
       description: "The project's hourly rate when the entry was added or moved to that project",
     }),
+    task: Task.nullable(),
     onInvoice: z.boolean().openapi({ description: "Whether the entry is on an invoice; then it can no longer be changed or deleted" }),
   })
   .openapi("TimeEntry");
@@ -79,7 +84,7 @@ const change = createRoute({
   method: "put",
   path: "/v1/time-entries/{id}",
   summary:
-    "Change the project, date, duration and note of a time entry that is not on an invoice; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
+    "Change the project, task, date, duration and note of a time entry that is not on an invoice; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
   request: { params: entryId, body: { content: json(TimeEntryDetails), required: true } },
   responses: {
     200: { description: "The changed time entry", content: json(TimeEntry) },
