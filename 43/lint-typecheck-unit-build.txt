@@ -11,25 +11,25 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  1 passed (1)
-   Start at  20:52:33
-   Duration  308ms (import 42%, transform 22%, tests 22%, worker 14%, environment 1%)
+   Start at  21:08:09
+   Duration  327ms (import 42%, transform 21%, tests 20%, worker 16%, environment 1%)
 
 $ next build
 ▲ Next.js 16.5.0 (Turbopack)
-✓ Running next.config.ts took 74ms
+✓ Running next.config.ts took 77ms
 - Experiments (use with caution):
   ⨯ agentUpgrade
 
   Creating an optimized production build ...
-✓ Compiled successfully in 3.7s
+✓ Compiled successfully in 665ms
   Running TypeScript ...
-  Finished TypeScript in 15.3s ...
+  Finished TypeScript in 5.9s ...
   Collecting page data using 1 worker ...
   Generating static pages using 1 worker (0/12) ...
   Generating static pages using 1 worker (3/12) 
   Generating static pages using 1 worker (6/12) 
   Generating static pages using 1 worker (9/12) 
-✓ Generating static pages using 1 worker (12/12) in 280ms
+✓ Generating static pages using 1 worker (12/12) in 315ms
   Finalizing page optimization ...
 
 Route (app)

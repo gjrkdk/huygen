@@ -5,10 +5,10 @@ $ vitest run
 
  Test Files  10 passed (10)
       Tests  97 passed (97)
-   Start at  20:50:52
-   Duration  40.48s (tests 56%, import 43%, transform 1%)
+   Start at  21:07:25
+   Duration  38.71s (tests 57%, import 43%, transform 1%)
 
-     Import  101 modules were evaluated 177 times · 15.80s total, 43% of tracked time
-             ~6.78s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+     Import  101 modules were evaluated 177 times · 15.04s total, 43% of tracked time
+             ~6.46s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
