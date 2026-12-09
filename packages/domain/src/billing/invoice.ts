@@ -1,0 +1,116 @@
+import type { InvoicedTimeEntry, UninvoicedTimeEntry } from "../tracking/invoiceable-time";
+import type { Money } from "../tracking/project";
+
+export interface InvoiceLine {
+  project: { id: string; name: string };
+  minutes: number;
+  rate: Money;
+  amount: Money;
+  vatRate: number;
+  entries: InvoicedTimeEntry[];
+}
+
+export interface VatAmount {
+  rate: number;
+  base: Money;
+  amount: Money;
+}
+
+export interface Totals {
+  subtotal: Money;
+  vat: VatAmount[];
+  total: Money;
+}
+
+export interface Period {
+  from: string;
+  to: string;
+}
+
+export interface DraftInvoice {
+  status: "draft";
+  number: null;
+  client: { id: string; name: string };
+  period: Period;
+  lines: InvoiceLine[];
+  totals: Totals;
+}
+
+const basisPointsInWhole = 10_000n;
+const minutesInAnHour = 60n;
+
+function roundedHalfUp(numerator: bigint, denominator: bigint) {
+  return Number((2n * numerator + denominator) / (2n * denominator));
+}
+
+function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
+  return (
+    a.project.name.localeCompare(b.project.name) ||
+    a.project.id.localeCompare(b.project.id) ||
+    a.date.localeCompare(b.date)
+  );
+}
+
+export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number): InvoiceLine[] {
+  const lines = new Map<string, Omit<InvoiceLine, "amount">>();
+  for (const { project, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
+    const key = `${project.id}/${hourlyRate.currency}/${hourlyRate.amount}`;
+    const line = lines.get(key) ?? { project, minutes: 0, rate: hourlyRate, vatRate, entries: [] };
+    line.minutes += entry.durationMinutes;
+    line.entries.push(entry);
+    lines.set(key, line);
+  }
+  return [...lines.values()].map((line) => ({
+    ...line,
+    amount: {
+      amount: roundedHalfUp(BigInt(line.minutes) * BigInt(line.rate.amount), minutesInAnHour),
+      currency: line.rate.currency,
+    },
+  }));
+}
+
+export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate">[]): Totals {
+  const currency = lines[0]!.amount.currency;
+  const bases = new Map<number, number>();
+  for (const { amount, vatRate } of lines) bases.set(vatRate, (bases.get(vatRate) ?? 0) + amount.amount);
+  const vat = [...bases]
+    .toSorted(([a], [b]) => b - a)
+    .map(([rate, base]) => ({
+      rate,
+      base: { amount: base, currency },
+      amount: { amount: roundedHalfUp(BigInt(base) * BigInt(rate), basisPointsInWhole), currency },
+    }));
+  const subtotal = lines.reduce((sum, { amount }) => sum + amount.amount, 0);
+  const vatTotal = vat.reduce((sum, { amount }) => sum + amount.amount, 0);
+  return {
+    subtotal: { amount: subtotal, currency },
+    vat,
+    total: { amount: subtotal + vatTotal, currency },
+  };
+}
+
+export function draftInvoice(
+  client: DraftInvoice["client"],
+  period: Period,
+  entries: UninvoicedTimeEntry[],
+  vatRate: number,
+): DraftInvoice {
+  const lines = linesOf(entries, vatRate);
+  return { status: "draft", number: null, client, period, lines, totals: totalsOf(lines) };
+}
+
+export function auditValuesOf(invoice: DraftInvoice) {
+  return {
+    clientId: invoice.client.id,
+    period: invoice.period,
+    lines: invoice.lines.map(({ project, minutes, rate, amount, vatRate, entries }) => ({
+      projectId: project.id,
+      minutes,
+      rate,
+      amount,
+      vatRate,
+      timeEntryIds: entries.map((entry) => entry.id),
+    })),
+    totals: invoice.totals,
+  };
+}

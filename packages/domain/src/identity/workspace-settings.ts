@@ -1,4 +1,4 @@
-import { eq, inWorkspace, workspaces, type Database } from "@huygen/db";
+import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { vatRateFromBasisPoints, vatRateToBasisPoints } from "../billing/vat-rate";
 import { InvalidInput } from "../invalid-input";
 import { countryCodes } from "./country-codes";
@@ -90,4 +90,12 @@ export async function updateWorkspaceSettings(database: Database, actor: Actor, 
       .returning(columns),
   );
   return settingsOf(row!);
+}
+
+export async function defaultVatRateOf(transaction: Transaction, workspaceId: string) {
+  const [row] = await transaction
+    .select({ basisPoints: workspaces.defaultVatRateBasisPoints })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return row!.basisPoints;
 }

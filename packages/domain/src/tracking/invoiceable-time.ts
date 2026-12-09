@@ -1,0 +1,102 @@
+import { and, asc, clients, eq, gte, inArray, isNull, lte, projects, timeEntries, type Transaction } from "@huygen/db";
+import type { Money } from "./project";
+import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
+
+export interface UninvoicedTimeEntry {
+  id: string;
+  date: string;
+  durationMinutes: number;
+  note: string | null;
+  project: { id: string; name: string };
+  hourlyRate: Money;
+}
+
+export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note">;
+
+export async function uninvoicedTimeEntries(
+  transaction: Transaction,
+  workspaceId: string,
+  clientId: string,
+  period: { from: string; to: string },
+): Promise<UninvoicedTimeEntry[]> {
+  const rows = await transaction
+    .select({
+      id: timeEntries.id,
+      date: timeEntries.date,
+      durationMinutes: timeEntries.durationMinutes,
+      note: timeEntries.note,
+      projectId: projects.id,
+      projectName: projects.name,
+      amount: timeEntries.hourlyRateAmount,
+      currency: timeEntries.hourlyRateCurrency,
+    })
+    .from(timeEntries)
+    .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
+    .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
+    .where(
+      and(
+        eq(timeEntries.workspaceId, workspaceId),
+        eq(clients.id, clientId),
+        gte(timeEntries.date, period.from),
+        lte(timeEntries.date, period.to),
+        isNull(timeEntries.invoiceLineId),
+      ),
+    )
+    .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
+    .for("update", { of: timeEntries });
+  return rows.map(({ projectId, projectName, amount, currency, ...entry }) => ({
+    ...entry,
+    project: { id: projectId, name: projectName },
+    hourlyRate: { amount, currency: currency as Money["currency"] },
+  }));
+}
+
+export async function claimTimeEntries(
+  transaction: Transaction,
+  workspaceId: string,
+  invoiceLineId: string,
+  entryIds: string[],
+) {
+  const claimed = await transaction
+    .update(timeEntries)
+    .set({ invoiceLineId })
+    .where(
+      and(
+        eq(timeEntries.workspaceId, workspaceId),
+        inArray(timeEntries.id, entryIds),
+        isNull(timeEntries.invoiceLineId),
+      ),
+    )
+    .returning({ id: timeEntries.id });
+  if (claimed.length !== new Set(entryIds).size) throw new TimeEntryOnInvoice();
+}
+
+export async function timeEntriesOnInvoiceLines(
+  transaction: Transaction,
+  workspaceId: string,
+  invoiceLineIds: string[],
+): Promise<Map<string, InvoicedTimeEntry[]>> {
+  const rows = await transaction
+    .select({
+      invoiceLineId: timeEntries.invoiceLineId,
+      id: timeEntries.id,
+      date: timeEntries.date,
+      durationMinutes: timeEntries.durationMinutes,
+      note: timeEntries.note,
+    })
+    .from(timeEntries)
+    .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
+    .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
+  const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
+  for (const { invoiceLineId, ...entry } of rows) {
+    entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), entry]);
+  }
+  return entriesByLine;
+}
+
+export async function releaseTimeEntries(transaction: Transaction, workspaceId: string, invoiceLineIds: string[]) {
+  await transaction
+    .update(timeEntries)
+    .set({ invoiceLineId: null })
+    .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)));
+}

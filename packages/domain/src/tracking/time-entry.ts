@@ -1,8 +1,11 @@
 import { and, asc, clients, desc, eq, projects, timeEntries, type Transaction } from "@huygen/db";
+import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration } from "./duration";
 import { isUuid, type Money, type Project } from "./project";
+import { TimeEntryNotFound } from "./time-entry-not-found";
+import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export interface TimeEntryDetails {
   projectId: string;
@@ -20,14 +23,7 @@ export interface TimeEntry {
   note: string | null;
   project: Pick<Project, "id" | "name" | "client">;
   hourlyRate: Money;
-}
-
-const isoDate = /^\d{4}-\d{2}-\d{2}$/;
-
-function isCalendarDate(text: string) {
-  if (!isoDate.test(text)) return false;
-  const time = Date.parse(`${text}T00:00:00Z`);
-  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text);
+  onInvoice: boolean;
 }
 
 export function entryOf(actor: Actor, entryId: string) {
@@ -36,6 +32,13 @@ export function entryOf(actor: Actor, entryId: string) {
     eq(timeEntries.userId, actor.userId),
     eq(timeEntries.id, entryId),
   );
+}
+
+export async function lockedEditableEntry(transaction: Transaction, actor: Actor, entryId: string) {
+  const [entry] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
+  if (!entry) throw new TimeEntryNotFound();
+  if (entry.invoiceLineId) throw new TimeEntryOnInvoice();
+  return entry;
 }
 
 export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
@@ -92,6 +95,7 @@ export async function selectTimeEntries(
       clientName: clients.name,
       amount: timeEntries.hourlyRateAmount,
       currency: timeEntries.hourlyRateCurrency,
+      invoiceLineId: timeEntries.invoiceLineId,
     })
     .from(timeEntries)
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
@@ -104,9 +108,10 @@ export async function selectTimeEntries(
       ),
     )
     .orderBy(desc(timeEntries.date), asc(timeEntries.createdAt));
-  return rows.map(({ projectId, projectName, clientId, clientName, amount, currency, ...entry }) => ({
+  return rows.map(({ projectId, projectName, clientId, clientName, amount, currency, invoiceLineId, ...entry }) => ({
     ...entry,
     project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
     hourlyRate: { amount, currency: currency as Money["currency"] },
+    onInvoice: invoiceLineId !== null,
   }));
 }

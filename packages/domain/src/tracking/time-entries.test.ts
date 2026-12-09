@@ -11,7 +11,9 @@ import { changeTimeEntry } from "./change-time-entry";
 import { deleteTimeEntry } from "./delete-time-entry";
 import { addTimeEntry } from "./add-time-entry";
 import { listTimeEntries } from "./list-time-entries";
+import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { TimeEntryNotFound } from "./time-entry-not-found";
+import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 import type { Project } from "./project";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -58,6 +60,7 @@ describe("addTimeEntry", () => {
       note: "Kick-off meeting",
       project: { id: project.id, name: "Website", client: project.client },
       hourlyRate: { amount: 9550, currency: "EUR" },
+      onInvoice: false,
     });
     expect(await listTimeEntries(database, actor)).toEqual([
       { date: "2026-12-04", totalMinutes: 90, entries: [entry] },
@@ -312,5 +315,22 @@ describe("deleteTimeEntry", () => {
 
   it.each(["", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])("does not find the entry %j", async (id) => {
     await expect(deleteTimeEntry(database, ours, id)).rejects.toThrow(new TimeEntryNotFound());
+  });
+});
+
+describe("a time entry on an invoice", () => {
+  it("can be neither changed nor deleted, and is listed as on an invoice", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const entry = await addTimeEntry(database, actor, { projectId: project.id, date: "2026-12-04", duration: "1" });
+    await createDraftInvoice(database, actor, { clientId: project.client.id, from: "2026-12-01", to: "2026-12-31" });
+
+    await expect(changeTimeEntry(database, actor, entry.id, { projectId: project.id, date: "2026-12-04", duration: "8" })).rejects.toThrow(
+      new TimeEntryOnInvoice(),
+    );
+    await expect(deleteTimeEntry(database, actor, entry.id)).rejects.toThrow(new TimeEntryOnInvoice());
+    expect(await listTimeEntries(database, actor)).toEqual([
+      { date: "2026-12-04", totalMinutes: 60, entries: [{ ...entry, onInvoice: true }] },
+    ]);
   });
 });

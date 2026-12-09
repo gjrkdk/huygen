@@ -5,6 +5,7 @@ import { isUuid } from "./project";
 import {
   auditValuesOf,
   entryOf,
+  lockedEditableEntry,
   projectAndRate,
   selectTimeEntries,
   validatedDetails,
@@ -17,8 +18,7 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   if (!isUuid(entryId)) throw new TimeEntryNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const [before] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
-    if (!before) throw new TimeEntryNotFound();
+    const before = await lockedEditableEntry(transaction, actor, entryId);
     const newProjectAndRate =
       details.projectId === before.projectId
         ? {}

@@ -1,0 +1,123 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+
+async function signUpWithAProject(page: Page) {
+  await page.goto("/sign-up");
+  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  await page.getByRole("link", { name: "Clients" }).click();
+  await page.getByLabel("Name").fill("Acme");
+  await page.getByLabel("Street").fill("Keizersgracht 1");
+  await page.getByLabel("Postal code").fill("1015 CJ");
+  await page.getByLabel("City").fill("Amsterdam");
+  await page.getByLabel("Country (ISO code)").fill("NL");
+  await page.getByRole("button", { name: "Add client" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Acme" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Projects" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("Name", { exact: true }).fill("Website");
+  await page.getByLabel("Hourly rate (EUR)").fill("95.50");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toBeVisible();
+}
+
+async function addTimeEntry(page: Page, date: string, duration: string, note: string) {
+  const addForm = page.getByRole("form", { name: "Add a time entry" });
+  await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await addForm.getByLabel("Date").fill(date);
+  await addForm.getByLabel("Duration").fill(duration);
+  await addForm.getByLabel("Note").fill(note);
+  await addForm.getByRole("button", { name: "Add entry" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: note })).toBeVisible();
+}
+
+function isoDate(date: Date) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+}
+
+test("a user makes a draft invoice from uninvoiced time, sees it and can no longer change its entries", async ({
+  page,
+}) => {
+  await signUpWithAProject(page);
+
+  await page.getByRole("link", { name: "Time" }).click();
+  await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
+  await addTimeEntry(page, "2026-11-10", "1:00", "Design review");
+  await addTimeEntry(page, "2026-12-01", "0:30", "Standup");
+
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await expect(page.getByText("No invoices yet.")).toBeVisible();
+  const today = new Date();
+  await expect(page.getByLabel("From")).toHaveValue(isoDate(new Date(today.getFullYear(), today.getMonth() - 1, 1)));
+  await expect(page.getByLabel("To")).toHaveValue(isoDate(new Date(today.getFullYear(), today.getMonth(), 0)));
+
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+  await expect(page.getByText("No invoice number yet")).toBeVisible();
+  const line = page.getByRole("rowgroup", { name: "Website at €95.50" });
+  await expect(line.getByRole("row").first().getByRole("cell")).toHaveText(["Website", "2:30", "€95.50", "21%", "€238.75"]);
+  await expect(line.getByRole("row").filter({ hasText: "2026-11-03 · Kick-off" })).toContainText("1:30");
+  await expect(line.getByRole("row").filter({ hasText: "2026-11-10 · Design review" })).toContainText("1:00");
+  await expect(page.getByText("Standup")).toHaveCount(0);
+  await expect(page.getByRole("definition")).toHaveText(["€238.75", "€50.14", "€288.89"]);
+  await expect(page.getByRole("term")).toHaveText(["Subtotal", "VAT 21% over €238.75", "Total"]);
+
+  await page.getByRole("link", { name: "← Invoices" }).click();
+  const invoices = page.getByRole("list", { name: "Invoices" });
+  await expect(invoices.getByRole("listitem")).toHaveCount(1);
+  await expect(invoices.getByRole("listitem")).toContainText("Acme");
+  await expect(invoices.getByRole("listitem")).toContainText("1 Nov 2026 – 30 Nov 2026");
+  await expect(invoices.getByRole("listitem")).toContainText("€288.89");
+
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("form", { name: "Create a draft invoice" }).getByRole("alert")).toHaveText("There is no uninvoiced time for this client in this period.");
+  await expect(invoices.getByRole("listitem")).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Time", exact: true }).click();
+  const kickOff = page.getByRole("listitem").filter({ hasText: "Kick-off" });
+  await expect(kickOff).toContainText("On an invoice; it can no longer be changed or deleted.");
+  await expect(kickOff.getByRole("button")).toHaveCount(0);
+  const standup = page.getByRole("listitem").filter({ hasText: "Standup" });
+  await expect(standup.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(standup.getByRole("button", { name: "Delete" })).toBeVisible();
+});
+
+test("a user deletes a draft invoice after confirming, and its time entries are free again", async ({ page }) => {
+  await signUpWithAProject(page);
+  await page.getByRole("link", { name: "Time" }).click();
+  await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete draft" }).click();
+  await page.getByRole("button", { name: "Keep draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete draft" }).click();
+  await expect(page.getByText("Delete this draft? Its time entries are no longer on an invoice")).toBeVisible();
+  await page.getByRole("button", { name: "Yes, delete draft" }).click();
+
+  await expect(page).toHaveURL(/\/invoices$/);
+  await expect(page.getByText("No invoices yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Time", exact: true }).click();
+  const kickOff = page.getByRole("listitem").filter({ hasText: "Kick-off" });
+  await expect(kickOff).not.toContainText("On an invoice");
+  await expect(kickOff.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(kickOff.getByRole("button", { name: "Delete" })).toBeVisible();
+});

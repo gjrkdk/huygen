@@ -36,6 +36,7 @@ describe("/v1/time-entries", () => {
       note: "Kick-off",
       project: { id: project.id, name: "Website", client: project.client },
       hourlyRate: { amount: 9550, currency: "EUR" },
+      onInvoice: false,
     });
 
     const changed = await send(

@@ -14,6 +14,7 @@ interface Entry {
   note: string | null;
   project: { id: string; name: string; client: { name: string } };
   hourlyRate: { amount: number; currency: string };
+  onInvoice: boolean;
 }
 
 const fieldNames = ["projectId", "date", "duration", "note"] as const;
@@ -81,7 +82,9 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { i
         </span>
       </div>
       {problem.formError}
-      {editing ? (
+      {entry.onInvoice ? (
+        <p className="text-stone-500">On an invoice; it can no longer be changed or deleted.</p>
+      ) : editing ? (
         <form onSubmit={save} className="flex flex-wrap items-end gap-2">
           <div className="flex basis-full flex-col gap-1">
             <label className="flex flex-col gap-1 text-stone-600">
