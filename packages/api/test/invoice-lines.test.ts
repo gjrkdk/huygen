@@ -108,7 +108,10 @@ describe("/v1/invoices/{id}/lines", () => {
     await expectInvalidInput(incomplete, { lineIds: "Give every line of the draft once, in the new order." });
     const pdf = await getDocumentProxy(new Uint8Array(await (await get(`/v1/invoices/${draft.id}/pdf`, { cookie })).arrayBuffer()));
     const { text } = await extractText(pdf, { mergePages: true });
-    expect(text.indexOf("Website")).toBeLessThan(text.indexOf("App"));
+    const websiteRow = text.indexOf("Website 5:45 €110.00");
+    const appRow = text.indexOf("App 1:00 €80.00");
+    expect(websiteRow).toBeGreaterThanOrEqual(0);
+    expect(appRow).toBeGreaterThan(websiteRow);
   });
 
   it("does not touch the drafts of another workspace", async () => {

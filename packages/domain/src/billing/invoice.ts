@@ -1,5 +1,7 @@
 import type { InvoicedTimeEntry, UninvoicedTimeEntry } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
+import { InvalidInput, rejectInvalid } from "../invalid-input";
+import { InvoiceIsNotADraft, InvoiceLineNotFound, LastInvoiceLine } from "./invoice-errors";
 
 export interface OriginalTimeLine {
   minutes: number;
@@ -19,6 +21,8 @@ export interface InvoiceLine {
 }
 
 export type LineChange = Partial<Pick<InvoiceLine, "description" | "minutes" | "rate" | "vatRate">>;
+
+export type IdentifiedLine = InvoiceLine & { id: string };
 
 export interface VatAmount {
   rate: number;
@@ -45,6 +49,8 @@ export interface DraftInvoice {
   lines: InvoiceLine[];
   totals: Totals;
 }
+
+export type Invoice = Omit<DraftInvoice, "lines"> & { id: string; lines: IdentifiedLine[] };
 
 const basisPointsInWhole = 10_000n;
 const minutesInAnHour = 60n;
@@ -92,25 +98,6 @@ export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number): Invoic
   return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));
 }
 
-export function changedLine<Line extends InvoiceLine>(line: Line, change: LineChange): Line {
-  const changed = { ...line, ...change };
-  return {
-    ...changed,
-    amount: amountOf(changed.minutes, changed.rate),
-    original: line.original ?? { minutes: line.minutes, rate: line.rate },
-  };
-}
-
-export function isSameLine(line: InvoiceLine, other: InvoiceLine) {
-  return (
-    line.description === other.description &&
-    line.minutes === other.minutes &&
-    line.rate.amount === other.rate.amount &&
-    line.rate.currency === other.rate.currency &&
-    line.vatRate === other.vatRate
-  );
-}
-
 export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate">[]): Totals {
   const currency = lines[0]!.amount.currency;
   const bases = new Map<number, number>();
@@ -141,6 +128,85 @@ export function draftInvoice(
   return { status: "draft", number: null, client, period, lines, totals: totalsOf(lines) };
 }
 
+export function identified(draft: DraftInvoice, newId: () => string): Invoice {
+  return { ...draft, id: newId(), lines: draft.lines.map((line) => ({ ...line, id: newId() })) };
+}
+
+export function editable(invoice: Invoice) {
+  if (invoice.status !== "draft") throw new InvoiceIsNotADraft();
+  return invoice;
+}
+
+export function lineOn(invoice: Invoice, lineId: string) {
+  const line = invoice.lines.find((candidate) => candidate.id === lineId);
+  if (!line) throw new InvoiceLineNotFound();
+  return line;
+}
+
+function withLines(invoice: Invoice, lines: IdentifiedLine[]): Invoice {
+  return { ...invoice, lines, totals: totalsOf(lines) };
+}
+
+const largestAmount = 2_147_483_647;
+
+function changedLine(line: IdentifiedLine, change: LineChange): IdentifiedLine {
+  const changed = { ...line, ...change };
+  return {
+    ...changed,
+    amount: amountOf(changed.minutes, changed.rate),
+    original: line.original ?? { minutes: line.minutes, rate: line.rate },
+  };
+}
+
+function isSameLine(line: InvoiceLine, other: InvoiceLine) {
+  return (
+    line.description === other.description &&
+    line.minutes === other.minutes &&
+    line.rate.amount === other.rate.amount &&
+    line.rate.currency === other.rate.currency &&
+    line.vatRate === other.vatRate
+  );
+}
+
+export function withLineChanged(invoice: Invoice, lineId: string, change: LineChange): Invoice {
+  const line = lineOn(editable(invoice), lineId);
+  const changed = changedLine(line, change);
+  if (isSameLine(line, changed)) return invoice;
+  rejectInvalid({
+    rate:
+      changed.rate.amount > largestAmount || changed.amount.amount > largestAmount
+        ? "The rate and hours make the amount of this line too large."
+        : undefined,
+  });
+  return withLines(
+    invoice,
+    invoice.lines.map((candidate) => (candidate.id === lineId ? changed : candidate)),
+  );
+}
+
+export function withoutLine(invoice: Invoice, lineId: string): Invoice {
+  const line = lineOn(editable(invoice), lineId);
+  if (invoice.lines.length === 1) throw new LastInvoiceLine();
+  return withLines(
+    invoice,
+    invoice.lines.filter((candidate) => candidate !== line),
+  );
+}
+
+export function withLinesInOrder(invoice: Invoice, lineIds: string[]): Invoice {
+  const named = new Set(lineIds);
+  const namesEveryLineOnce =
+    named.size === lineIds.length &&
+    named.size === editable(invoice).lines.length &&
+    invoice.lines.every((line) => named.has(line.id));
+  if (!namesEveryLineOnce) throw new InvalidInput({ lineIds: "Give every line of the draft once, in the new order." });
+  if (lineIds.every((lineId, index) => lineId === invoice.lines[index]!.id)) return invoice;
+  return withLines(
+    invoice,
+    lineIds.map((lineId) => lineOn(invoice, lineId)),
+  );
+}
+
 export function auditValuesOf(invoice: DraftInvoice) {
   return {
     clientId: invoice.client.id,
@@ -159,6 +225,6 @@ export function auditValuesOf(invoice: DraftInvoice) {
   };
 }
 
-export function lineAuditValuesOf({ id, description, minutes, rate, amount, vatRate, original }: InvoiceLine & { id: string }) {
+export function lineAuditValuesOf({ id, description, minutes, rate, amount, vatRate, original }: IdentifiedLine) {
   return { lineId: id, description, minutes, rate, amount, vatRate, original };
 }

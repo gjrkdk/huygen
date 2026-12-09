@@ -5,7 +5,7 @@ export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
 export { deleteDraftInvoiceLine } from "./billing/delete-draft-invoice-line";
 export { getInvoice } from "./billing/get-invoice";
 export { getInvoiceDocument, type InvoiceDocument } from "./billing/get-invoice-document";
-export type { DraftInvoice, InvoiceLine, Totals } from "./billing/invoice";
+export type { DraftInvoice, Invoice, InvoiceLine, Totals } from "./billing/invoice";
 export {
   InvoiceIsNotADraft,
   InvoiceLineNotFound,
@@ -13,7 +13,6 @@ export {
   LastInvoiceLine,
   NothingToInvoice,
 } from "./billing/invoice-errors";
-export type { Invoice } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
 export { reorderDraftInvoiceLines } from "./billing/reorder-draft-invoice-lines";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";

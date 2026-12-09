@@ -2,18 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import type { InvoiceLine } from "@huygen/api/client";
 import { formatMinutes } from "@huygen/api/format";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import { centsFromEuros, eurosFromCents, invalidEuros } from "@/lib/money";
 
-interface Line {
-  id: string;
-  description: string;
-  minutes: number;
-  rate: { amount: number; currency: "EUR" };
-  vatRate: string;
-}
+type Line = Pick<InvoiceLine, "id" | "description" | "minutes" | "rate" | "vatRate">;
 
 const fieldNames = ["description", "duration", "rate", "vatRate"] as const;
 

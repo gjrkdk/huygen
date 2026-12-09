@@ -107,6 +107,51 @@ describe("a changed time line", () => {
     ).rejects.toThrow(TimeEntryOnInvoice);
   });
 
+  it("records its hours and rate also when only its description or only its VAT rate changes", async () => {
+    const actor = await signUp();
+    const { draft, appLine, websiteLine } = await draftWithTwoLines(actor);
+
+    await changeDraftInvoiceLine(database, actor, draft.id, websiteLine.id, { description: "Website redesign" });
+    const changed = await changeDraftInvoiceLine(database, actor, draft.id, appLine.id, { vatRate: "9" });
+
+    expect(changed.lines.map(({ description, minutes, rate, amount, vatRate, original }) => ({
+      description,
+      minutes,
+      rate,
+      amount,
+      vatRate,
+      original,
+    }))).toEqual([
+      { description: "App", minutes: 60, rate: euros(8000), amount: euros(8000), vatRate: 900, original: { minutes: 60, rate: euros(8000) } },
+      {
+        description: "Website redesign",
+        minutes: 345,
+        rate: euros(11000),
+        amount: euros(63250),
+        vatRate: 2100,
+        original: { minutes: 345, rate: euros(11000) },
+      },
+    ]);
+  });
+
+  it("takes both of two changes made at the same time", async () => {
+    const actor = await signUp();
+    const { draft, websiteLine } = await draftWithTwoLines(actor);
+
+    await Promise.all([
+      changeDraftInvoiceLine(database, actor, draft.id, websiteLine.id, { duration: "4:00" }),
+      changeDraftInvoiceLine(database, actor, draft.id, websiteLine.id, { rate: euros(12000) }),
+    ]);
+
+    expect((await getInvoice(database, actor, draft.id)).lines[1]).toMatchObject({
+      minutes: 240,
+      rate: euros(12000),
+      amount: euros(48000),
+      original: { minutes: 345, rate: euros(11000) },
+    });
+    expect(await listAuditRecords(database, actor, draft.id)).toHaveLength(3);
+  });
+
   it("is not marked as changed when nothing differs", async () => {
     const actor = await signUp();
     const { draft, websiteLine } = await draftWithTwoLines(actor);
