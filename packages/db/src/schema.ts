@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -294,7 +295,7 @@ export const timeEntries = pgTable(
     projectId: uuid("project_id").notNull(),
     taskId: uuid("task_id"),
     date: date("date", { mode: "string" }).notNull(),
-    durationMinutes: integer("duration_minutes").notNull(),
+    durationMinutes: integer("duration_minutes"),
     note: text("note"),
     startsAt: timestamp("starts_at", { withTimezone: true }),
     endsAt: timestamp("ends_at", { withTimezone: true }),
@@ -327,8 +328,15 @@ export const timeEntries = pgTable(
     index("time_entries_workspace_id_user_id_date_index").on(table.workspaceId, table.userId, table.date),
     index("time_entries_workspace_id_project_id_index").on(table.workspaceId, table.projectId),
     index("time_entries_workspace_id_task_id_index").on(table.workspaceId, table.taskId),
+    uniqueIndex("time_entries_one_running_per_member_index")
+      .on(table.workspaceId, table.userId)
+      .where(sql`${table.durationMinutes} is null`),
     check("time_entries_duration_minutes_check", sql`${table.durationMinutes} between 1 and 1440`),
     check("time_entries_ends_after_start_check", sql`${table.endsAt} > ${table.startsAt}`),
+    check(
+      "time_entries_running_check",
+      sql`${table.durationMinutes} is not null or (${table.startsAt} is not null and ${table.endsAt} is null)`,
+    ),
     check("time_entries_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
     check("time_entries_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
   ],
@@ -338,6 +346,8 @@ export const auditActions = [
   "time_entry.added",
   "time_entry.changed",
   "time_entry.deleted",
+  "time_entry.timer_started",
+  "time_entry.timer_stopped",
   "invoice.draft_created",
   "invoice.draft_deleted",
   "task.added",
@@ -369,7 +379,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed')`,
     ),
   ],
 );

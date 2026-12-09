@@ -1,0 +1,5 @@
+ALTER TABLE "audit_records" DROP CONSTRAINT "audit_records_action_check";--> statement-breakpoint
+ALTER TABLE "time_entries" ALTER COLUMN "duration_minutes" DROP NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "time_entries_one_running_per_member_index" ON "time_entries" USING btree ("workspace_id","user_id") WHERE "time_entries"."duration_minutes" is null;--> statement-breakpoint
+ALTER TABLE "audit_records" ADD CONSTRAINT "audit_records_action_check" CHECK ("audit_records"."action" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed'));--> statement-breakpoint
+ALTER TABLE "time_entries" ADD CONSTRAINT "time_entries_running_check" CHECK ("time_entries"."duration_minutes" is not null or ("time_entries"."starts_at" is not null and "time_entries"."ends_at" is null));

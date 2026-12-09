@@ -1,0 +1,256 @@
+import { randomUUID } from "node:crypto";
+import { closeDatabase, createDatabase } from "@huygen/db";
+import { afterAll, describe, expect, inject, it } from "vitest";
+import { testIdentityOptions } from "../../test/identity";
+import { listAuditRecords } from "../audit/list-audit-records";
+import { createIdentity, type Actor } from "../identity/identity";
+import { addClient } from "./add-client";
+import { addProject } from "./add-project";
+import { changeTimeEntry } from "./change-time-entry";
+import { deleteTimeEntry } from "./delete-time-entry";
+import { getTimer } from "./get-timer";
+import { listTimeEntries } from "./list-time-entries";
+import { NoRunningTimer } from "./no-running-timer";
+import { startTimer } from "./start-timer";
+import { stopTimer } from "./stop-timer";
+import { TimeEntryRunning } from "./time-entry-running";
+
+const database = createDatabase(inject("databaseUrl"));
+const identity = createIdentity(database, testIdentityOptions);
+afterAll(() => closeDatabase(database));
+
+const address = { street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
+
+function signUp() {
+  return identity
+    .signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })
+    .then(({ actor }) => actor);
+}
+
+async function projectOf(actor: Actor, name = "Website") {
+  const client = await addClient(database, actor, { name: "Acme", ...address });
+  return addProject(database, actor, { clientId: client.id, name, hourlyRate: { amount: 9550, currency: "EUR" } });
+}
+
+const at = (time: string) => new Date(time);
+
+describe("startTimer", () => {
+  it("adds a running entry on a project with the date the browser sends, a start time and no duration", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+
+    const running = await startTimer(
+      database,
+      actor,
+      { projectId: project.id, date: "2026-12-04", note: "Kick-off" },
+      at("2026-12-04T09:00:00Z"),
+    );
+
+    expect(running).toEqual({
+      id: expect.any(String),
+      date: "2026-12-04",
+      durationMinutes: null,
+      startsAt: "2026-12-04T09:00:00.000Z",
+      note: "Kick-off",
+      project: { id: project.id, name: "Website", client: project.client },
+      hourlyRate: { amount: 9550, currency: "EUR" },
+      task: null,
+      onInvoice: false,
+    });
+    expect(await listTimeEntries(database, actor)).toEqual([{ date: "2026-12-04", totalMinutes: 0, entries: [running] }]);
+  });
+});
+
+describe("one running timer per member", () => {
+  it("stops the running timer when another one starts", async () => {
+    const actor = await signUp();
+    const website = await projectOf(actor);
+    const intranet = await projectOf(actor, "Intranet");
+    const first = await startTimer(database, actor, { projectId: website.id, date: "2026-12-04" }, at("2026-12-04T09:00:00Z"));
+
+    const second = await startTimer(database, actor, { projectId: intranet.id, date: "2026-12-04" }, at("2026-12-04T10:15:00Z"));
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries).toEqual([
+      { ...first, durationMinutes: 75 },
+      second,
+    ]);
+    expect(second).toMatchObject({ durationMinutes: null, startsAt: "2026-12-04T10:15:00.000Z" });
+  });
+
+  it("leaves one timer running when two start at the same time", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+
+    const started = await Promise.all(
+      ["first", "second"].map((note) => startTimer(database, actor, { projectId: project.id, date: "2026-12-04", note })),
+    );
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries.map((entry) => entry.id).sort()).toEqual(started.map((entry) => entry.id).sort());
+    expect(entries.filter((entry) => entry.durationMinutes === null)).toHaveLength(1);
+    expect(entries.filter((entry) => entry.durationMinutes === 1)).toHaveLength(1);
+  });
+
+  it("does not stop the timer of another member", async () => {
+    const ours = await signUp();
+    const theirs = await signUp();
+    await startTimer(database, theirs, { projectId: (await projectOf(theirs)).id, date: "2026-12-04" });
+
+    await startTimer(database, ours, { projectId: (await projectOf(ours)).id, date: "2026-12-04" });
+
+    const [theirEntry] = (await listTimeEntries(database, theirs)).flatMap((day) => day.entries);
+    expect(theirEntry!.durationMinutes).toBeNull();
+  });
+});
+
+describe("stopTimer", () => {
+  async function runFrom(startsAt: string, stopsAt: string, date = "2026-12-04") {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const started = await startTimer(database, actor, { projectId: project.id, date }, at(startsAt));
+    const stopped = await stopTimer(database, actor, at(stopsAt));
+    return { actor, started, stopped };
+  }
+
+  it("sets the duration to the elapsed time and keeps the entry and its start time", async () => {
+    const { actor, started, stopped } = await runFrom("2026-12-04T09:00:00Z", "2026-12-04T10:30:00Z");
+
+    expect(stopped).toEqual({ ...started, durationMinutes: 90 });
+    expect(await listTimeEntries(database, actor)).toEqual([{ date: "2026-12-04", totalMinutes: 90, entries: [stopped] }]);
+  });
+
+  it.each([
+    ["09:10:29.999", 10],
+    ["09:10:30", 11],
+    ["09:10:59", 11],
+    ["09:11:00", 11],
+  ])("rounds the elapsed time half up to whole minutes, so a stop at %s gives %i minutes", async (time, minutes) => {
+    const { stopped } = await runFrom("2026-12-04T09:00:00Z", `2026-12-04T${time}Z`);
+
+    expect(stopped.durationMinutes).toBe(minutes);
+  });
+
+  it.each([
+    ["2026-12-04T09:00:01Z", "one second"],
+    ["2026-12-04T09:00:29Z", "29 seconds"],
+  ])("records at least one minute when stopped after %s (%s)", async (stopsAt) => {
+    const { stopped } = await runFrom("2026-12-04T09:00:00Z", stopsAt);
+
+    expect(stopped.durationMinutes).toBe(1);
+  });
+
+  it.each([
+    ["2026-12-05T09:00:00Z", 1440],
+    ["2026-12-05T09:00:31Z", 1440],
+    ["2026-12-07T15:00:00Z", 1440],
+    ["2026-12-05T08:59:00Z", 1439],
+  ])("records at most 24 hours, so a stop at %s gives %i minutes", async (stopsAt, minutes) => {
+    const { stopped } = await runFrom("2026-12-04T09:00:00Z", stopsAt);
+
+    expect(stopped.durationMinutes).toBe(minutes);
+  });
+
+  it("keeps the date the timer started on when it runs past midnight", async () => {
+    const { stopped } = await runFrom("2026-12-04T22:30:00Z", "2026-12-05T00:45:00Z", "2026-12-04");
+
+    expect(stopped).toMatchObject({ date: "2026-12-04", durationMinutes: 135 });
+  });
+
+  it("refuses when no timer runs", async () => {
+    await expect(stopTimer(database, await signUp())).rejects.toThrow(NoRunningTimer);
+  });
+
+  it("refuses a second stop of the same timer", async () => {
+    const { actor } = await runFrom("2026-12-04T09:00:00Z", "2026-12-04T10:00:00Z");
+
+    await expect(stopTimer(database, actor, at("2026-12-04T11:00:00Z"))).rejects.toThrow(NoRunningTimer);
+  });
+});
+
+describe("the audit log of a timer", () => {
+  it("records the start, the stop by another start and a plain stop, with the values before and after", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const valuesOf = (date: string, startsAt: string, endsAt: string | null, durationMinutes: number | null) => ({
+      userId: actor.userId,
+      projectId: project.id,
+      taskId: null,
+      date,
+      durationMinutes,
+      note: null,
+      startsAt,
+      endsAt,
+      hourlyRate: { amount: 9550, currency: "EUR" },
+    });
+    const first = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" }, at("2026-12-04T09:00:00Z"));
+    const second = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" }, at("2026-12-04T10:00:00Z"));
+    await stopTimer(database, actor, at("2026-12-04T10:20:00Z"));
+
+    const recordsOf = async (entryId: string) =>
+      (await listAuditRecords(database, actor, entryId)).map(({ action, actorUserId, before, after }) => ({
+        action,
+        actorUserId,
+        before,
+        after,
+      }));
+
+    expect(await recordsOf(first.id)).toEqual([
+      {
+        action: "time_entry.timer_started",
+        actorUserId: actor.userId,
+        before: null,
+        after: valuesOf("2026-12-04", "2026-12-04T09:00:00.000Z", null, null),
+      },
+      {
+        action: "time_entry.timer_stopped",
+        actorUserId: actor.userId,
+        before: valuesOf("2026-12-04", "2026-12-04T09:00:00.000Z", null, null),
+        after: valuesOf("2026-12-04", "2026-12-04T09:00:00.000Z", "2026-12-04T10:00:00.000Z", 60),
+      },
+    ]);
+    expect((await recordsOf(second.id)).map((record) => [record.action, record.after])).toEqual([
+      ["time_entry.timer_started", valuesOf("2026-12-04", "2026-12-04T10:00:00.000Z", null, null)],
+      ["time_entry.timer_stopped", valuesOf("2026-12-04", "2026-12-04T10:00:00.000Z", "2026-12-04T10:20:00.000Z", 20)],
+    ]);
+  });
+});
+
+describe("getTimer", () => {
+  it("shows the running entry of the member, and nothing once it stops", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    expect(await getTimer(database, actor)).toBeNull();
+
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" });
+
+    expect(await getTimer(database, actor)).toEqual(running);
+    expect(await getTimer(database, await signUp())).toBeNull();
+    await stopTimer(database, actor);
+    expect(await getTimer(database, actor)).toBeNull();
+  });
+});
+
+describe("a running entry", () => {
+  it("cannot be given a duration by changing it, so it stays running", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" });
+
+    await expect(
+      changeTimeEntry(database, actor, running.id, { projectId: project.id, date: "2026-12-04", duration: "1" }),
+    ).rejects.toThrow(TimeEntryRunning);
+    expect(await getTimer(database, actor)).toEqual(running);
+  });
+
+  it("can be deleted, which leaves no timer running", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" });
+
+    await deleteTimeEntry(database, actor, running.id);
+
+    expect(await getTimer(database, actor)).toBeNull();
+    expect(await listTimeEntries(database, actor)).toEqual([]);
+  });
+});
