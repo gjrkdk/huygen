@@ -28,7 +28,7 @@ const fieldNames = ["email", "password"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
-export function CredentialsForm({ kind, next }: { kind: keyof typeof forms; next: string | undefined }) {
+export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms; askedPath: string | undefined }) {
   const form = forms[kind];
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
@@ -42,7 +42,7 @@ export function CredentialsForm({ kind, next }: { kind: keyof typeof forms; next
     problem.clear();
     const response = await browserClient().v1[kind].$post({ json });
     if (response.ok) {
-      router.replace(returnPath(next));
+      router.replace(returnPath(askedPath));
       router.refresh();
       return;
     }
@@ -95,7 +95,7 @@ export function CredentialsForm({ kind, next }: { kind: keyof typeof forms; next
       </form>
       <p className="text-sm text-stone-600">
         {form.other.question}{" "}
-        <Link href={withReturnPath(form.other.href, next)} className="font-medium text-stone-900 underline">
+        <Link href={withReturnPath(form.other.href, askedPath)} className="font-medium text-stone-900 underline">
           {form.other.label}
         </Link>
       </p>

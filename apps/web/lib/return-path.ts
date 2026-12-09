@@ -1,15 +1,20 @@
 export const askedPathHeader = "x-huygen-asked-path";
 
-const startPath = "/time";
-const thisSite = "http://this-site.invalid";
+export const startPath = "/time";
 
-export function returnPath(next: string | null | undefined) {
-  if (!next?.startsWith("/")) return startPath;
-  const url = new URL(next, thisSite);
-  if (url.origin !== thisSite) return startPath;
+const sameOriginProbe = "http://this-site.invalid";
+
+export function askedPath(next: string | string[] | undefined) {
+  return typeof next === "string" ? next : undefined;
+}
+
+export function returnPath(asked: string | undefined) {
+  if (!asked?.startsWith("/")) return startPath;
+  const url = new URL(asked, sameOriginProbe);
+  if (url.origin !== sameOriginProbe || url.pathname.startsWith("//")) return startPath;
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-export function withReturnPath(path: string, next: string | null | undefined) {
-  return next ? `${path}?${new URLSearchParams({ next })}` : path;
+export function withReturnPath(path: string, asked: string | null | undefined) {
+  return asked ? `${path}?${new URLSearchParams({ next: asked })}` : path;
 }
