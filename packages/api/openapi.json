@@ -246,12 +246,18 @@
             "type": "boolean",
             "description": "Whether time on this task is billable",
             "example": true
+          },
+          "archived": {
+            "type": "boolean",
+            "description": "Whether the task is archived; then it can no longer be chosen for a time entry",
+            "example": false
           }
         },
         "required": [
           "id",
           "name",
-          "billable"
+          "billable",
+          "archived"
         ]
       },
       "NewProject": {
@@ -1356,7 +1362,7 @@
     },
     "/v1/tasks": {
       "get": {
-        "summary": "List the tasks of the workspace, by name",
+        "summary": "List the tasks of the workspace by name, the archived ones last",
         "responses": {
           "200": {
             "description": "The tasks",
@@ -1487,6 +1493,151 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a task that no time entry uses",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The task was deleted"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A time entry uses the task; archive it instead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}/archive": {
+      "post": {
+        "summary": "Archive a task, so it can no longer be chosen for a time entry; entries that have it keep it",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The archived task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}/unarchive": {
+      "post": {
+        "summary": "Unarchive a task, so it can be chosen again",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The unarchived task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
