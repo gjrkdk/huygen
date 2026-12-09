@@ -15,13 +15,30 @@ import {
   formatMoney,
   formatPeriod,
 } from "../format";
-import { notoSansBold, notoSansRegular } from "./noto-sans";
+
+const filePath = (url: URL) => decodeURIComponent(url.pathname);
 
 Font.register({
   family: "Noto Sans",
   fonts: [
-    { src: notoSansRegular, fontWeight: 400 },
-    { src: notoSansBold, fontWeight: 700 },
+    {
+      src: filePath(
+        new URL(
+          "../../assets/fonts/noto-sans-latin-400-normal.woff",
+          import.meta.url,
+        ),
+      ),
+      fontWeight: 400,
+    },
+    {
+      src: filePath(
+        new URL(
+          "../../assets/fonts/noto-sans-latin-700-normal.woff",
+          import.meta.url,
+        ),
+      ),
+      fontWeight: 700,
+    },
   ],
 });
 
