@@ -78,11 +78,23 @@ test("a user adds time entries, sees them per day, edits one, moves one and dele
   await expect(kickOff).toContainText("Intranet");
   await expect(kickOff).toContainText("€120.00 per hour");
 
-  await thirdOfDecember
-    .getByRole("listitem")
-    .filter({ hasText: "Design review" })
-    .getByRole("button", { name: "Delete" })
-    .click();
+  const designReview = thirdOfDecember.getByRole("listitem").filter({ hasText: "Design review" });
+  let browserDialogs = 0;
+  page.on("dialog", (dialog) => {
+    browserDialogs += 1;
+    return dialog.dismiss();
+  });
+
+  await designReview.getByRole("button", { name: "Delete" }).click();
+  await expect(designReview.getByText("Delete this time entry?")).toBeVisible();
+  await designReview.getByRole("button", { name: "Keep entry" }).click();
+  await expect(designReview.getByText("Delete this time entry?")).toHaveCount(0);
+  await expect(designReview).toContainText("1:30");
+  await expect(thirdOfDecember.getByText("Total 3:45")).toBeVisible();
+
+  await designReview.getByRole("button", { name: "Delete" }).click();
+  await designReview.getByRole("button", { name: "Yes, delete entry" }).click();
+  expect(browserDialogs).toBe(0);
   await expect(thirdOfDecember.getByText("Total 2:15")).toBeVisible();
   await expect(page.getByText("Design review")).toHaveCount(0);
 });
