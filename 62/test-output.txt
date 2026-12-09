@@ -1,58 +1,18 @@
-=== @huygen/db typecheck
+== @huygen/db
 $ tsc
-=== @huygen/db test
-$ vitest run
-
- RUN  v5.1.2 /home/factory/work/huygen/62/packages/db
-
-
  Test Files  1 passed (1)
       Tests  1 passed (1)
-   Start at  23:19:30
-   Duration  4.94s (tests 68%, import 31%, transform 1%)
-
-=== @huygen/domain typecheck
+== @huygen/domain
 $ tsc
-=== @huygen/domain test
-$ vitest run
-
- RUN  v5.1.2 /home/factory/work/huygen/62/packages/domain
-
-
  Test Files  19 passed (19)
       Tests  337 passed (337)
-   Start at  23:19:56
-   Duration  94.26s (tests 66%, import 33%)
-
-=== @huygen/api typecheck
+== @huygen/api
 $ tsc
-=== @huygen/api test
- RUN  v5.1.2 /home/factory/work/huygen/62/packages/api
-
-
  Test Files  10 passed (10)
-      Tests  109 passed (109)
-   Start at  23:21:56
-   Duration  66.57s (tests 59%, import 40%)
-
-     Import  105 modules were evaluated 185 times · 24.75s total, 40% of tracked time
-             ~10.70s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
-=== @huygen/web typecheck
+      Tests  110 passed (110)
+== @huygen/web
 $ next typegen && tsc
 Generating route types...
 ✓ Types generated successfully
-=== @huygen/web test
-
- RUN  v5.1.2 /home/factory/work/huygen/62/apps/web
-
-
  Test Files  2 passed (2)
       Tests  5 passed (5)
-   Start at  23:23:15
-   Duration  887ms (import 40%, transform 25%, tests 25%, worker 9%)
-
-    Isolate  2 workers spawned · ~335ms startup each (spawn + environment, per file)
-             at least ~335ms faster with isolate: false — reuses workers across files instead of one per file
-

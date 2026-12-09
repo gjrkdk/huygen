@@ -1,30 +1,26 @@
 {
-  "email": "verifier-1796858321664@example.com",
-  "ac1_default_term": "30",
-  "ac1_label_Legal name": 1,
-  "ac1_label_Chamber of Commerce number": 1,
-  "ac1_label_IBAN": 1,
-  "ac1_label_BIC": 1,
-  "ac2_bad_checksum_desc": "Enter a valid IBAN, such as NL91 ABNA 0417 1643 00.",
-  "ac2_bad_format_desc": "Enter a valid IBAN, such as NL91 ABNA 0417 1643 00.",
-  "ac2_valid_status": "Settings saved.",
-  "ac1_persisted": {
-    "legal": "Huygens Holding B.V.",
+  "defaultTerm": "30",
+  "termRequiredDesc": "_r_2_-paymentTermDays-error",
+  "termRequiredStatus": 1,
+  "savedWithoutOptional": true,
+  "ibanChecksum": "Enter a valid IBAN, such as NL91 ABNA 0417 1643 00.",
+  "ibanFormat": "Enter a valid IBAN, such as NL91 ABNA 0417 1643 00.",
+  "afterReload": {
+    "legal": "Studio Huygens Holding B.V.",
     "kvk": "12345678",
     "iban": "NL91ABNA0417164300",
     "bic": "ABNANL2A",
     "term": "14"
   },
-  "ac1_optional_cleared": "Settings saved.",
-  "ac1_term_required_desc": "Enter the payment term as a number of days.",
-  "ac3_client": {
+  "acmePut": 200,
+  "dailyPut": 200,
+  "acmeReload": {
     "vat": "BE0123456789",
     "term": "45"
   },
-  "ac3_plain_empty": {
-    "vat": "",
-    "term": ""
-  },
-  "pdf_Acme": "Studio Huygens\nPrinsengracht 2\n1016 GA Amsterdam\nNetherlands\nHuygens Holding B.V.\nChamber of Commerce 12345678\nDRAFT\nBill to\nAcme\nRue Neuve 1\n1000 Brussels\nBelgium\nVAT BE0123456789\nDate 9 Dec 2026\nPeriod 1 Nov 2026 to 30 Nov 2026\nPayment term 45 days\nProject Hours (h:mm) Rate VAT Amount\nSite Acme 1:30 €95.50 21% €143.25\nSubtotal €143.25\nVAT 21% over €143.25 €30.08\nTotal €173.33\nPayment details\nIBAN NL91 ABNA 0417 1643 00\nBIC ABNANL2A\nTime specification\nSite Acme\n€95.50 per hour\n1:30\n3 Nov 2026 Work Acme 1:30",
-  "pdf_Plain": "Studio Huygens\nPrinsengracht 2\n1016 GA Amsterdam\nNetherlands\nDRAFT\nBill to\nPlain\nRue Neuve 1\n1000 Utrecht\nNetherlands\nDate 9 Dec 2026\nPeriod 1 Nov 2026 to 30 Nov 2026\nPayment term 14 days\nProject Hours (h:mm) Rate VAT Amount\nSite Plain 1:30 €95.50 21% €143.25\nSubtotal €143.25\nVAT 21% over €143.25 €30.08\nTotal €173.33\nTime specification\nSite Plain\n€95.50 per hour\n1:30\n3 Nov 2026 Work Plain 1:30"
+  "pdf": {
+    "Acme": "Studio Huygens\nPrinsengracht 2\n1016 GA Amsterdam\nNetherlands\nStudio Huygens Holding B.V.\nChamber of Commerce 12345678\nVAT NL123456789B01\nDRAFT\nBill to\nAcme\nRue Neuve 1\n1000 Brussels\nBelgium\nVAT BE0123456789\nDate 9 Dec 2026\nPeriod 1 Nov 2026 to 30 Nov 2026\nPayment term 45 days\nProject Hours (h:mm) Rate VAT Amount\nWork Acme 2:00 €100.00 21% €200.00\nSubtotal €200.00\nVAT 21% over €200.00 €42.00\nTotal €242.00\nPayment details\nIBAN NL91 ABNA 0417 1643 00\nBIC ABNANL2A\nTime specification\nWork Acme\n€100.00 per hour\n2:00\n3 Nov 2026 Job Acme 2:00",
+    "Plain": "Studio Huygens\nPrinsengracht 2\n1016 GA Amsterdam\nNetherlands\nStudio Huygens Holding B.V.\nChamber of Commerce 12345678\nVAT NL123456789B01\nDRAFT\nBill to\nPlain\nRue Neuve 1\n1000 Ghent\nBelgium\nDate 9 Dec 2026\nPeriod 1 Nov 2026 to 30 Nov 2026\nPayment term 14 days\nProject Hours (h:mm) Rate VAT Amount\nWork Plain 2:00 €100.00 21% €200.00\nSubtotal €200.00\nVAT 21% over €200.00 €42.00\nTotal €242.00\nPayment details\nIBAN NL91 ABNA 0417 1643 00\nBIC ABNANL2A\nTime specification\nWork Plain\n€100.00 per hour\n2:00\n3 Nov 2026 Job Plain 2:00",
+    "Daily": "Studio Huygens\nPrinsengracht 2\n1016 GA Amsterdam\nNetherlands\nStudio Huygens Holding B.V.\nChamber of Commerce 12345678\nVAT NL123456789B01\nDRAFT\nBill to\nDaily\nRue Neuve 1\n1000 Antwerp\nBelgium\nDate 9 Dec 2026\nPeriod 1 Nov 2026 to 30 Nov 2026\nPayment term 1 day\nProject Hours (h:mm) Rate VAT Amount\nWork Daily 2:00 €100.00 21% €200.00\nSubtotal €200.00\nVAT 21% over €200.00 €42.00\nTotal €242.00\nPayment details\nIBAN NL91 ABNA 0417 1643 00\nBIC ABNANL2A\nTime specification\nWork Daily\n€100.00 per hour\n2:00\n3 Nov 2026 Job Daily 2:00"
+  }
 }

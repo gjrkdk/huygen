@@ -1,17 +1,19 @@
--[ RECORD 1 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-action      | workspace.settings_changed
-occurred_at | 2026-12-09 23:19:01.457063+00
-before      | {"bic": "ABNANL2A", "city": "Amsterdam", "iban": "NL91ABNA0417164300", "street": "Prinsengracht 2", "country": "NL", "legalName": "Huygens Holding B.V.", "vatNumber": null, "postalCode": "1016 GA", "companyName": "Studio Huygens", "defaultVatRate": "21", "paymentTermDays": 14, "chamberOfCommerceNumber": "12345678"}
-after       | {"bic": null, "city": "Amsterdam", "iban": null, "street": "Prinsengracht 2", "country": "NL", "legalName": null, "vatNumber": null, "postalCode": "1016 GA", "companyName": "Studio Huygens", "defaultVatRate": "21", "paymentTermDays": 14, "chamberOfCommerceNumber": null}
--[ RECORD 2 ]-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-action      | client.changed
-occurred_at | 2026-12-09 23:18:53.66124+00
-before      | {"city": "Brussels", "name": "Acme", "street": "Rue Neuve 1", "country": "BE", "vatNumber": null, "postalCode": "1000", "paymentTermDays": null}
-after       | {"city": "Brussels", "name": "Acme", "street": "Rue Neuve 1", "country": "BE", "vatNumber": "BE0123456789", "postalCode": "1000", "paymentTermDays": 45}
-
+audit_records: counts of the two new actions in the temporary test database
            action           | count 
 ----------------------------+-------
- client.changed             |     2
- workspace.settings_changed |    13
+ client.changed             |     4
+ workspace.settings_changed |     9
 (2 rows)
+
+client.changed (Acme, before and after)
+-[ RECORD 1 ]----------------------------------------------------------------------------------------------------------------------------------------------------
+action | client.changed
+before | {"city": "Brussels", "name": "Acme", "street": "Rue Neuve 1", "country": "BE", "vatNumber": null, "postalCode": "1000", "paymentTermDays": null}
+after  | {"city": "Brussels", "name": "Acme", "street": "Rue Neuve 1", "country": "BE", "vatNumber": "BE0123456789", "postalCode": "1000", "paymentTermDays": 45}
+
+workspace.settings_changed (legal details filled in, before and after)
+-[ RECORD 1 ]-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+action | workspace.settings_changed
+before | {"bic": null, "city": "Amsterdam", "iban": null, "street": "Prinsengracht 2", "country": "NL", "legalName": null, "vatNumber": "NL123456789B01", "postalCode": "1016 GA", "companyName": "Studio Huygens", "defaultVatRate": "21", "paymentTermDays": 30, "chamberOfCommerceNumber": null}
+after  | {"bic": "ABNANL2A", "city": "Amsterdam", "iban": "NL91ABNA0417164300", "street": "Prinsengracht 2", "country": "NL", "legalName": "Studio Huygens Holding B.V.", "vatNumber": "NL123456789B01", "postalCode": "1016 GA", "companyName": "Studio Huygens", "defaultVatRate": "21", "paymentTermDays": 14, "chamberOfCommerceNumber": "12345678"}
 
