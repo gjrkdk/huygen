@@ -1,21 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addTimeEntry, changeTimeEntry, deleteTimeEntry, listTimeEntries, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Money, Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
+import { Problem, TimeEntry, TimerDetails, invalidInput, json, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
-
-export const TimerDetails = z
-  .object({
-    projectId: z.string().openapi({ format: "uuid" }),
-    taskId: z.string().nullish().openapi({
-      format: "uuid",
-      description: "A task available on the project; leave it out, null or empty for no task",
-    }),
-    date,
-    note: z.string().nullish().openapi({ example: "Kick-off meeting" }),
-  })
-  .openapi("TimerDetails");
 
 const TimeEntryDetails = TimerDetails.extend({
   duration: z.string().openapi({
@@ -23,32 +11,6 @@ const TimeEntryDetails = TimerDetails.extend({
     example: "1:30",
   }),
 }).openapi("TimeEntryDetails");
-
-export const TimeEntry = z
-  .object({
-    id: z.uuid(),
-    date,
-    durationMinutes: z
-      .number()
-      .nullable()
-      .openapi({ description: "In whole minutes; null while the timer of the entry runs", example: 90 }),
-    startsAt: z.iso
-      .datetime()
-      .nullable()
-      .openapi({ description: "When the timer of the entry started; null for an entry added with a duration" }),
-    note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
-    project: z.object({
-      id: z.uuid(),
-      name: z.string().openapi({ example: "Website" }),
-      client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
-    }),
-    hourlyRate: Money.openapi({
-      description: "The project's hourly rate when the entry was added or moved to that project",
-    }),
-    task: Task.nullable(),
-    onInvoice: z.boolean().openapi({ description: "Whether the entry is on an invoice; then it can no longer be changed or deleted" }),
-  })
-  .openapi("TimeEntry");
 
 const Day = z
   .object({

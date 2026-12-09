@@ -18,14 +18,14 @@ const fieldNames = ["projectId", "taskId", "date", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
+const pad = (part: number) => String(part).padStart(2, "0");
+
 function localDate(moment: Date) {
-  const pad = (part: number) => String(part).padStart(2, "0");
   return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
 }
 
 function formatElapsed(milliseconds: number) {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
-  const pad = (part: number) => String(part).padStart(2, "0");
   return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
 }
 

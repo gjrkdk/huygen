@@ -12,7 +12,7 @@ export function runningEntryOf(actor: Actor) {
   );
 }
 
-export async function waitForOtherTimerStarts(transaction: Transaction, actor: Actor) {
+export async function lockTimerOfMember(transaction: Transaction, actor: Actor) {
   await transaction.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`timer:${actor.workspaceId}:${actor.userId}`}, 0))`,
   );
