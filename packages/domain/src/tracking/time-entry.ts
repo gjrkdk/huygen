@@ -192,6 +192,6 @@ export async function giveEntriesTheRate(
   return changing.map(({ id, date, hourlyRateAmount, hourlyRateCurrency }) => ({
     id,
     date,
-    previousHourlyRate: { amount: hourlyRateAmount, currency: hourlyRateCurrency },
+    previousHourlyRate: moneyOf(hourlyRateAmount, hourlyRateCurrency),
   }));
 }

@@ -1,5 +1,8 @@
 import { and, asc, clients, eq, gte, inArray, isNull, lte, or, projects, tasks, timeEntries, type Transaction } from "@huygen/db";
+import type { Actor } from "../identity/identity";
 import { moneyOf, type Money } from "./project";
+import { rateValidOn, selectRateHistories } from "./project-rate";
+import { giveEntriesTheRate, lockProjectAgainstRateChanges } from "./time-entry";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export interface UninvoicedTimeEntry {
@@ -100,9 +103,19 @@ export async function timeEntriesOnInvoiceLines(
   return entriesByLine;
 }
 
-export async function releaseTimeEntries(transaction: Transaction, workspaceId: string, invoiceLineIds: string[]) {
-  await transaction
-    .update(timeEntries)
-    .set({ invoiceLineId: null })
-    .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)));
+export async function releaseTimeEntries(transaction: Transaction, actor: Actor, invoiceLineIds: string[]) {
+  const onTheLines = and(eq(timeEntries.workspaceId, actor.workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds));
+  const projectIds = [
+    ...new Set(
+      (await transaction.select({ projectId: timeEntries.projectId }).from(timeEntries).where(onTheLines)).map(
+        (entry) => entry.projectId,
+      ),
+    ),
+  ];
+  for (const projectId of projectIds) await lockProjectAgainstRateChanges(transaction, actor.workspaceId, projectId);
+  const released = await transaction.update(timeEntries).set({ invoiceLineId: null }).where(onTheLines).returning();
+  const histories = await selectRateHistories(transaction, actor.workspaceId, projectIds);
+  for (const entry of released) {
+    await giveEntriesTheRate(transaction, actor, [entry], rateValidOn(histories.get(entry.projectId)!, entry.date));
+  }
 }
