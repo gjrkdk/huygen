@@ -1,0 +1,63 @@
+{
+  "days": [
+    {
+      "date": "2026-12-10",
+      "totalMinutes": 1,
+      "entries": [
+        {
+          "id": "faa2b4d8-2245-4cd9-b7d4-624518fbeeeb",
+          "date": "2026-12-10",
+          "durationMinutes": 1,
+          "note": "Kick-off",
+          "startsAt": "2026-12-09T16:30:20.959Z",
+          "project": {
+            "id": "ff203fb7-f127-478e-9063-af01fac1056a",
+            "name": "Website",
+            "client": {
+              "id": "b02f3336-2921-40a2-a89b-059ca31fe2d9",
+              "name": "Acme"
+            }
+          },
+          "hourlyRate": {
+            "amount": 9550,
+            "currency": "EUR"
+          },
+          "task": {
+            "id": "abee9e60-d2b5-4db6-a63d-8d1f3a72ef8b",
+            "name": "Development",
+            "billable": true,
+            "archived": false
+          },
+          "onInvoice": false
+        }
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "totalMinutes": 0,
+      "entries": [
+        {
+          "id": "2fae36d9-ce28-42ba-ad67-0f8f727262ad",
+          "date": "2026-12-01",
+          "durationMinutes": null,
+          "note": "Second",
+          "startsAt": "2026-12-09T16:30:29.793Z",
+          "project": {
+            "id": "ff203fb7-f127-478e-9063-af01fac1056a",
+            "name": "Website",
+            "client": {
+              "id": "b02f3336-2921-40a2-a89b-059ca31fe2d9",
+              "name": "Acme"
+            }
+          },
+          "hourlyRate": {
+            "amount": 9550,
+            "currency": "EUR"
+          },
+          "task": null,
+          "onInvoice": false
+        }
+      ]
+    }
+  ]
+}

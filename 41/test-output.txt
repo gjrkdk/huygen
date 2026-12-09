@@ -1,0 +1,47 @@
+== db
+== domain
+
+ RUN  v5.1.2 /home/factory/work/huygen/41/packages/domain
+
+
+ Test Files  16 passed (16)
+      Tests  234 passed (234)
+   Start at  16:31:10
+   Duration  153.77s (tests 50%, import 49%, transform 1%)
+
+    Isolate  16 workers spawned · ~910ms startup each (spawn + environment, per file)
+             at least ~13.65s faster with isolate: false — reuses workers across files instead of one per file
+
+== api
+ RUN  v5.1.2 /home/factory/work/huygen/41/packages/api
+
+
+ Test Files  10 passed (10)
+      Tests  84 passed (84)
+   Start at  16:33:51
+   Duration  101.14s (tests 52%, import 45%, transform 3%)
+
+     Import  95 modules were evaluated 165 times · 35.54s total, 45% of tracked time
+             ~15.08s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+== web
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/41/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  16:35:34
+   Duration  570ms (transform 65%, import 16%, tests 13%, worker 6%)
+
+== lint
+$ eslint .
+== typecheck
+$ tsc
+$ tsc
+$ tsc
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
