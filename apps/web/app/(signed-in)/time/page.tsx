@@ -3,6 +3,7 @@ import { serverClient } from "@/lib/api";
 import { formatMinutes } from "@huygen/api/format";
 import { AddTimeEntryForm } from "./add-time-entry-form";
 import { TimeEntryItem } from "./time-entry-item";
+import { Timer } from "./timer";
 
 const dayFormat = new Intl.DateTimeFormat("en-GB", {
   weekday: "long",
@@ -18,9 +19,14 @@ function dayName(date: string) {
 
 export default async function TimePage() {
   const api = await serverClient();
-  const [entriesResponse, projectsResponse] = await Promise.all([api.v1["time-entries"].$get(), api.v1.projects.$get()]);
-  if (!entriesResponse.ok || !projectsResponse.ok) return redirectToSignIn();
+  const [entriesResponse, projectsResponse, timerResponse] = await Promise.all([
+    api.v1["time-entries"].$get(),
+    api.v1.projects.$get(),
+    api.v1.timer.$get(),
+  ]);
+  if (!entriesResponse.ok || !projectsResponse.ok || !timerResponse.ok) return redirectToSignIn();
   const { days } = await entriesResponse.json();
+  const { timer } = await timerResponse.json();
   const { projects } = await projectsResponse.json();
   const today = new Date().toISOString().slice(0, 10);
   const projectOptions = projects.map(({ id, name, client, tasks }) => ({
@@ -32,6 +38,7 @@ export default async function TimePage() {
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
       <h1 className="text-2xl font-semibold tracking-tight">Time</h1>
+      <Timer running={timer} projects={projectOptions} />
       <AddTimeEntryForm today={today} projects={projectOptions} />
       {days.length === 0 ? (
         <p className="text-sm text-stone-500">No time entries yet.</p>
