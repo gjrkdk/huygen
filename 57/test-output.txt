@@ -1,4 +1,4 @@
-# Verifier output for issue #57, PR #72 (head 5343b42)
+# Verifier output for issue #57, PR #72 (head 5343b42, committed 22:44 UTC)
 
 ## pnpm --filter @huygen/web typecheck
 exit 0 (next typegen && tsc)
@@ -9,42 +9,45 @@ Test Files 1 passed (1); Tests 1 passed (1) (apps/web/test/no-dashes.test.ts)
 ## pnpm exec eslint apps/web
 exit 0
 
-## pnpm --filter @huygen/web e2e (Playwright list reporter)
-Note: the file filter was not applied, so the whole @huygen/web e2e suite ran (28 tests, all in the package this PR touches). invoices.spec.ts tests 3 and 4 are the AC3 test.
+## pnpm --filter @huygen/web build
+exit 0 (next build, fresh)
 
-$ playwright test -- e2e/invoices.spec.ts --reporter=list
+## pnpm --filter @huygen/web e2e (Playwright list reporter, after the fresh build)
+Note: the file filter was not applied, so the whole @huygen/web e2e suite ran: 28 passed (2.3m). It includes both tests in invoices.spec.ts (lines 34 and 88).
+
+$ playwright test --reporter=list
 [WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
 [WebServer] $ next start --port 3197
 
 Running 28 tests using 1 worker
 
-  ✓   1 [chromium] › e2e/clients.spec.ts:4:1 › a user adds a client and sees it in the list (3.2s)
-  ✓   2 [chromium] › e2e/invoice-pdf.spec.ts:7:1 › a user signs up, records time, makes a draft invoice and downloads it as a PDF (5.4s)
-  ✓   3 [chromium] › e2e/invoices.spec.ts:34:1 › a user makes a draft invoice from uninvoiced time, sees it and can no longer change its entries (4.9s)
-  ✓   4 [chromium] › e2e/invoices.spec.ts:88:1 › a user deletes a draft invoice after confirming, and its time entries are free again (3.6s)
-  ✓   5 [chromium] › e2e/projects.spec.ts:6:1 › a user adds a project for a client and gives it new rates with a start date, today being their local date (3.2s)
-  ✓   6 [chromium] › e2e/route.spec.ts:7:1 › a user records time on two tasks with their own rates, changes the project rate in the past and gets a line per task on the PDF (7.0s)
-  ✓   7 [chromium] › e2e/sign-in.spec.ts:21:1 › a visitor signs up, signs out and signs in again (2.4s)
-  ✓   8 [chromium] › e2e/sign-in.spec.ts:47:1 › an unknown account is refused with a message (728ms)
-  ✓   9 [chromium] › e2e/sign-in.spec.ts:56:1 › an email address that already has an account is refused next to that field (1.3s)
-  ✓  10 [chromium] › e2e/sign-in.spec.ts:73:1 › signing in returns to the page that was asked for, with its query string (2.1s)
-  ✓  11 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to https://example.org/time and goes to Time (1.6s)
-  ✓  12 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to //example.org/time and goes to Time (1.7s)
-  ✓  13 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to /\example.org/time and goes to Time (1.5s)
-  ✓  14 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to /.//example.org/time and goes to Time (1.6s)
-  ✓  15 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to javascript:alert(1) and goes to Time (1.5s)
-  ✓  16 [chromium] › e2e/sign-in.spec.ts:98:1 › signing up returns to the page that was asked for (1.0s)
-  ✓  17 [chromium] › e2e/sign-in.spec.ts:110:1 › the start page sends a signed-in user to Time (1.5s)
-  ✓  18 [chromium] › e2e/tasks.spec.ts:5:1 › a user keeps tasks, chooses them for a project and records time on one (5.0s)
-  ✓  19 [chromium] › e2e/tasks.spec.ts:55:1 › a user archives a task in use, which entries keep, and deletes a task no entry uses (7.3s)
-  ✓  20 [chromium] › e2e/tasks.spec.ts:117:1 › a user gives a task on a project its own rate from a date in the past, which its entries from that date on get (5.7s)
-  ✓  21 [chromium] › e2e/tasks.spec.ts:153:1 › a user sees 'Not billable' instead of the rate on time for a task that is not billable, and the rate again once it is billable (6.1s)
-  ✓  22 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (5.1s)
-  ✓  23 [chromium] › e2e/timer.spec.ts:11:1 › a user starts a timer, sees it run after a reload and in another session, and stops it (5.5s)
-  ✓  24 [chromium] › e2e/timer.spec.ts:51:1 › a user resumes an entry of today, changes its note while it runs, and its minutes add up (3.6s)
-  ✓  25 [chromium] › e2e/week.spec.ts:5:1 › a user fills a cell of the week view, changes it, and opens a day whose cell is read only (4.5s)
-  ✓  26 [chromium] › e2e/week.spec.ts:50:1 › a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept (3.6s)
-  ✓  27 [chromium] › e2e/week.spec.ts:81:3 › in the Netherlands › a user opens the week view of their local today, Monday, while it is still Sunday in UTC (2.8s)
-  ✓  28 [chromium] › e2e/workspace-settings.spec.ts:4:1 › a user fills in the company details and the default VAT rate (2.0s)
+  ✓   1 [chromium] › e2e/clients.spec.ts:4:1 › a user adds a client and sees it in the list (3.4s)
+  ✓   2 [chromium] › e2e/invoice-pdf.spec.ts:7:1 › a user signs up, records time, makes a draft invoice and downloads it as a PDF (7.3s)
+  ✓   3 [chromium] › e2e/invoices.spec.ts:34:1 › a user makes a draft invoice from uninvoiced time, sees it and can no longer change its entries (5.8s)
+  ✓   4 [chromium] › e2e/invoices.spec.ts:88:1 › a user deletes a draft invoice after confirming, and its time entries are free again (3.9s)
+  ✓   5 [chromium] › e2e/projects.spec.ts:6:1 › a user adds a project for a client and gives it new rates with a start date, today being their local date (2.8s)
+  ✓   6 [chromium] › e2e/route.spec.ts:7:1 › a user records time on two tasks with their own rates, changes the project rate in the past and gets a line per task on the PDF (9.4s)
+  ✓   7 [chromium] › e2e/sign-in.spec.ts:21:1 › a visitor signs up, signs out and signs in again (3.0s)
+  ✓   8 [chromium] › e2e/sign-in.spec.ts:47:1 › an unknown account is refused with a message (757ms)
+  ✓   9 [chromium] › e2e/sign-in.spec.ts:56:1 › an email address that already has an account is refused next to that field (1.5s)
+  ✓  10 [chromium] › e2e/sign-in.spec.ts:73:1 › signing in returns to the page that was asked for, with its query string (2.7s)
+  ✓  11 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to https://example.org/time and goes to Time (3.7s)
+  ✓  12 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to //example.org/time and goes to Time (4.4s)
+  ✓  13 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to /\example.org/time and goes to Time (3.8s)
+  ✓  14 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to /.//example.org/time and goes to Time (2.7s)
+  ✓  15 [chromium] › e2e/sign-in.spec.ts:86:3 › signing in refuses to return to javascript:alert(1) and goes to Time (3.0s)
+  ✓  16 [chromium] › e2e/sign-in.spec.ts:98:1 › signing up returns to the page that was asked for (2.1s)
+  ✓  17 [chromium] › e2e/sign-in.spec.ts:110:1 › the start page sends a signed-in user to Time (2.4s)
+  ✓  18 [chromium] › e2e/tasks.spec.ts:5:1 › a user keeps tasks, chooses them for a project and records time on one (8.7s)
+  ✓  19 [chromium] › e2e/tasks.spec.ts:55:1 › a user archives a task in use, which entries keep, and deletes a task no entry uses (8.2s)
+  ✓  20 [chromium] › e2e/tasks.spec.ts:117:1 › a user gives a task on a project its own rate from a date in the past, which its entries from that date on get (5.9s)
+  ✓  21 [chromium] › e2e/tasks.spec.ts:153:1 › a user sees 'Not billable' instead of the rate on time for a task that is not billable, and the rate again once it is billable (10.3s)
+  ✓  22 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (7.7s)
+  ✓  23 [chromium] › e2e/timer.spec.ts:11:1 › a user starts a timer, sees it run after a reload and in another session, and stops it (6.5s)
+  ✓  24 [chromium] › e2e/timer.spec.ts:51:1 › a user resumes an entry of today, changes its note while it runs, and its minutes add up (4.6s)
+  ✓  25 [chromium] › e2e/week.spec.ts:5:1 › a user fills a cell of the week view, changes it, and opens a day whose cell is read only (5.9s)
+  ✓  26 [chromium] › e2e/week.spec.ts:50:1 › a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept (5.5s)
+  ✓  27 [chromium] › e2e/week.spec.ts:81:3 › in the Netherlands › a user opens the week view of their local today, Monday, while it is still Sunday in UTC (3.7s)
+  ✓  28 [chromium] › e2e/workspace-settings.spec.ts:4:1 › a user fills in the company details and the default VAT rate (3.0s)
 
-  28 passed (1.7m)
+  28 passed (2.3m)
