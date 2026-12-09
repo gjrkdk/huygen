@@ -21,3 +21,11 @@ export function formatPeriod({ from, to }: { from: string; to: string }) {
 export function formatCountry(code: string) {
   return countryNames.of(code) ?? code;
 }
+
+export function formatIban(iban: string) {
+  return iban.replace(/(.{4})(?=.)/g, "$1 ");
+}
+
+export function formatDays(days: number) {
+  return days === 1 ? "1 day" : `${days} days`;
+}

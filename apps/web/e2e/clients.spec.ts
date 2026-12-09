@@ -24,4 +24,22 @@ test("a user adds a client and sees it in the list", async ({ page }) => {
 
   await expect(page.getByRole("listitem").filter({ hasText: "Acme" })).toBeVisible();
   await expect(page.getByRole("alert").filter({ hasText: "A client needs" })).toHaveCount(0);
+
+  const acme = page.getByRole("listitem").filter({ hasText: "Acme" });
+  await acme.getByText("Acme").click();
+  await acme.getByLabel("VAT number (optional)").fill("NL987654321B01");
+  await acme.getByLabel("Payment term in days (optional)").fill("two weeks");
+  await acme.getByRole("button", { name: "Save client" }).click();
+  await expect(acme.getByLabel("Payment term in days (optional)")).toHaveAccessibleDescription(
+    "Enter a payment term in whole days, from 0 to 365.",
+  );
+  await acme.getByLabel("Payment term in days (optional)").fill("14");
+  const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
+  await acme.getByRole("button", { name: "Save client" }).click();
+  await saved;
+
+  await page.reload();
+  await page.getByRole("listitem").filter({ hasText: "Acme" }).getByText("Acme").click();
+  await expect(acme.getByLabel("VAT number (optional)")).toHaveValue("NL987654321B01");
+  await expect(acme.getByLabel("Payment term in days (optional)")).toHaveValue("14");
 });

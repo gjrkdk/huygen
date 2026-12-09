@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase, eq, inWorkspace, workspaces } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { listAuditRecords } from "../audit/list-audit-records";
 import { InvalidInput } from "../invalid-input";
 import { Forbidden, createIdentity, type Actor } from "./identity";
 import {
@@ -26,6 +27,11 @@ const acme: WorkspaceSettingsInput = {
   country: "NL",
   vatNumber: "NL123456789B01",
   defaultVatRate: "21",
+  legalName: "Acme Consulting B.V.",
+  chamberOfCommerceNumber: "12345678",
+  iban: "NL91ABNA0417164300",
+  bic: "ABNANL2A",
+  paymentTermDays: 14,
 };
 
 describe("getWorkspaceSettings", () => {
@@ -40,6 +46,11 @@ describe("getWorkspaceSettings", () => {
       country: null,
       vatNumber: null,
       defaultVatRate: "21",
+      legalName: null,
+      chamberOfCommerceNumber: null,
+      iban: null,
+      bic: null,
+      paymentTermDays: 30,
     });
   });
 });
@@ -76,6 +87,59 @@ describe("updateWorkspaceSettings", () => {
     expect(saved).toMatchObject({ street: null, vatNumber: null });
   });
 
+  it("stores blank invoice details as absent", async () => {
+    const actor = await signUp();
+
+    const saved = await updateWorkspaceSettings(database, actor, {
+      ...acme,
+      legalName: " ",
+      chamberOfCommerceNumber: "",
+      iban: "  ",
+      bic: null,
+    });
+
+    expect(saved).toMatchObject({ legalName: null, chamberOfCommerceNumber: null, iban: null, bic: null });
+  });
+
+  it("keeps an IBAN and a BIC without spaces and in capitals", async () => {
+    const actor = await signUp();
+
+    const saved = await updateWorkspaceSettings(database, actor, { ...acme, iban: " nl91 abna 0417 1643 00 ", bic: "abnanl2a " });
+
+    expect(saved).toMatchObject({ iban: "NL91ABNA0417164300", bic: "ABNANL2A" });
+  });
+
+  it.each(["BE68539007547034", "DE89370400440532013000", "GB82WEST12345698765432"])(
+    "accepts the valid IBAN %s",
+    async (iban) => {
+      const actor = await signUp();
+
+      expect((await updateWorkspaceSettings(database, actor, { ...acme, iban })).iban).toBe(iban);
+    },
+  );
+
+  it.each([0, 365])("accepts a payment term of %i days", async (paymentTermDays) => {
+    const actor = await signUp();
+
+    expect((await updateWorkspaceSettings(database, actor, { ...acme, paymentTermDays })).paymentTermDays).toBe(paymentTermDays);
+  });
+
+  it("writes the settings before and after a change to the audit log", async () => {
+    const actor = await signUp();
+    await updateWorkspaceSettings(database, actor, acme);
+
+    await updateWorkspaceSettings(database, actor, { ...acme, iban: "BE68539007547034", paymentTermDays: 30 });
+
+    const records = await listAuditRecords(database, actor, actor.workspaceId);
+    expect(records.map(({ action }) => action)).toEqual(["workspace.settings_changed", "workspace.settings_changed"]);
+    expect(records[1]).toMatchObject({
+      actorUserId: actor.userId,
+      before: { ...acme },
+      after: { ...acme, iban: "BE68539007547034", paymentTermDays: 30 },
+    });
+    expect(records[0]).toMatchObject({ before: { companyName: null, paymentTermDays: 30 }, after: { ...acme } });
+  });
+
   it("takes a country code in any case and keeps it in capitals", async () => {
     const actor = await signUp();
 
@@ -88,6 +152,13 @@ describe("updateWorkspaceSettings", () => {
     ["a VAT rate below 0", { defaultVatRate: "-1" }, "defaultVatRate"],
     ["a VAT rate above 100", { defaultVatRate: "100.01" }, "defaultVatRate"],
     ["a VAT rate with three decimals", { defaultVatRate: "21.125" }, "defaultVatRate"],
+    ["an IBAN with a wrong checksum", { iban: "NL92ABNA0417164300" }, "iban"],
+    ["an IBAN of the wrong length", { iban: "NL91ABNA041716430" }, "iban"],
+    ["an IBAN with other characters", { iban: "NL91-ABNA-0417-1643-00" }, "iban"],
+    ["an IBAN without a country", { iban: "9100ABNA0417164300" }, "iban"],
+    ["a negative payment term", { paymentTermDays: -1 }, "paymentTermDays"],
+    ["a payment term over a year", { paymentTermDays: 366 }, "paymentTermDays"],
+    ["a payment term in part days", { paymentTermDays: 1.5 }, "paymentTermDays"],
   ])("refuses %s with a message for that field and saves nothing", async (_, change, field) => {
     const actor = await signUp();
 

@@ -21,6 +21,11 @@ async function workspaceWithDraft() {
       country: "NL",
       vatNumber: "NL123456789B01",
       defaultVatRate: "21",
+      legalName: "Huygens Holding B.V.",
+      chamberOfCommerceNumber: "12345678",
+      iban: "NL91ABNA0417164300",
+      bic: "ABNANL2A",
+      paymentTermDays: 30,
     },
     cookie,
   );
@@ -34,6 +39,8 @@ async function workspaceWithDraft() {
         postalCode: "1000",
         city: "Brussels",
         country: "BE",
+        vatNumber: "BE0123456789",
+        paymentTermDays: 14,
       },
       cookie,
     )
@@ -170,6 +177,7 @@ const document = {
   },
   seller: { companyName: "Studio Huygens" },
   client: { name: "Ørsted Müller Straße é" },
+  paymentTermDays: 30,
 } as unknown as Parameters<typeof renderInvoicePdf>[0];
 
 describe("amounts on the invoice PDF", () => {
@@ -254,6 +262,12 @@ describe("/v1/invoices/{id}/pdf", () => {
       "VAT 21% over €238.75",
       "€50.14",
       "€288.89",
+      "Huygens Holding B.V.",
+      "Chamber of Commerce 12345678",
+      "VAT BE0123456789",
+      "Payment term 14 days",
+      "IBAN NL91 ABNA 0417 1643 00",
+      "BIC ABNANL2A",
       "Time specification",
       "3 Nov 2026",
       "Kick-off",
@@ -291,6 +305,66 @@ describe("/v1/invoices/{id}/pdf", () => {
     expect((await api.request(`/v1/invoices/${randomUUID()}/pdf`)).status).toBe(
       401,
     );
+  });
+});
+
+describe("invoice details on the PDF", () => {
+  const withoutDetails = {
+    ...document,
+    seller: {
+      companyName: "Studio Huygens",
+      street: null,
+      postalCode: null,
+      city: null,
+      country: null,
+      vatNumber: null,
+      legalName: null,
+      chamberOfCommerceNumber: null,
+      iban: null,
+      bic: null,
+      paymentTermDays: 30,
+    },
+    client: { name: "Acme", street: "Rue Neuve 1", postalCode: "1000", city: "Brussels", country: "BE", vatNumber: null, paymentTermDays: null },
+    paymentTermDays: 30,
+  } as unknown as Parameters<typeof renderInvoicePdf>[0];
+
+  async function textOfPdf(pdf: Uint8Array) {
+    return (await extractText(await getDocumentProxy(pdf), { mergePages: true })).text;
+  }
+
+  it("leaves out the label of every detail that is not filled in", async () => {
+    const text = await textOfPdf(await renderInvoicePdf(withoutDetails, new Date()));
+
+    for (const label of ["Chamber of Commerce", "IBAN", "BIC", "Payment details"]) {
+      expect(text).not.toContain(label);
+    }
+    expect(text).not.toMatch(/VAT [A-Z]{2}\d/);
+  });
+
+  it("shows the payment term of the document", async () => {
+    const text = await textOfPdf(await renderInvoicePdf(withoutDetails, new Date()));
+
+    expect(text).toContain("Payment term 30 days");
+  });
+
+  it("says day for a payment term of one day", async () => {
+    const oneDay = { ...withoutDetails, paymentTermDays: 1 } as unknown as Parameters<typeof renderInvoicePdf>[0];
+
+    const text = await textOfPdf(await renderInvoicePdf(oneDay, new Date()));
+
+    expect(text).toContain("Payment term 1 day");
+    expect(text).not.toContain("1 days");
+  });
+
+  it("does not repeat a legal name that is the company name", async () => {
+    const sameName = {
+      ...withoutDetails,
+      seller: { ...withoutDetails.seller, legalName: "Studio Huygens" },
+    } as unknown as Parameters<typeof renderInvoicePdf>[0];
+
+    const text = await textOfPdf(await renderInvoicePdf(sameName, new Date()));
+
+    expect(text.match(/Studio Huygens/g)).toHaveLength(1);
   });
 });
 

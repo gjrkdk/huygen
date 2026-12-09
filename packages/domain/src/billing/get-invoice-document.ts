@@ -9,10 +9,8 @@ export type InvoiceDocument = Awaited<ReturnType<typeof getInvoiceDocument>>;
 export function getInvoiceDocument(database: Database, actor: Actor, invoiceId: string) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const invoice = await existingInvoice(transaction, actor.workspaceId, invoiceId);
-    return {
-      invoice,
-      seller: await sellerDetailsOf(transaction, actor.workspaceId),
-      client: await clientDetailsOf(transaction, actor.workspaceId, invoice.client.id),
-    };
+    const seller = await sellerDetailsOf(transaction, actor.workspaceId);
+    const client = await clientDetailsOf(transaction, actor.workspaceId, invoice.client.id);
+    return { invoice, seller, client, paymentTermDays: client.paymentTermDays ?? seller.paymentTermDays };
   });
 }
