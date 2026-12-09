@@ -42,10 +42,14 @@ function minutesOf(entries: TimeEntry[]) {
   return entries.reduce((total, entry) => total + minutesCounted(entry), 0);
 }
 
+function holdsAtMostOneChangeableEntry(entries: TimeEntry[]) {
+  const [only] = entries;
+  return entries.length === 0 || (entries.length === 1 && !only!.onInvoice && only!.durationMinutes !== null);
+}
+
 function cellOf(date: string, task: Task | null, entries: TimeEntry[]): WeekCell {
   const [only] = entries;
-  const editable =
-    !task?.archived && (entries.length === 0 || (entries.length === 1 && !only!.onInvoice && only!.durationMinutes !== null));
+  const editable = !task?.archived && holdsAtMostOneChangeableEntry(entries);
   return {
     date,
     totalMinutes: minutesOf(entries),
@@ -82,12 +86,15 @@ export async function getWeek(database: Database, actor: Actor, date: string): P
   );
 
   const rows = [...groupedByRow(entries).values()]
-    .map((rowEntries) => ({
-      project: rowEntries[0]!.project,
-      task: rowEntries[0]!.task,
-      cells: dates.map((day) => cellOf(day, rowEntries[0]!.task, rowEntries.filter((entry) => entry.date === day))),
-      totalMinutes: minutesOf(rowEntries),
-    }))
+    .map((rowEntries) => {
+      const { project, task } = rowEntries[0]!;
+      return {
+        project,
+        task,
+        cells: dates.map((day) => cellOf(day, task, rowEntries.filter((entry) => entry.date === day))),
+        totalMinutes: minutesOf(rowEntries),
+      };
+    })
     .sort(byProjectThenTask);
 
   return {
