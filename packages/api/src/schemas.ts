@@ -48,5 +48,8 @@ export const Task = z
     id: z.uuid(),
     name: z.string().openapi({ example: "Development" }),
     billable: z.boolean().openapi({ description: "Whether time on this task is billable", example: true }),
+    archived: z
+      .boolean()
+      .openapi({ description: "Whether the task is archived; then it can no longer be chosen for a time entry", example: false }),
   })
   .openapi("Task");

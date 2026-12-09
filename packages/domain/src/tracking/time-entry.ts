@@ -18,6 +18,7 @@ export interface TimeEntryDetails {
 
 const noProject = "A time entry needs a project.";
 const unavailableTask = "Choose a task that is available on this project.";
+const archivedTask = "This task is archived and can no longer be chosen.";
 
 export interface TimeEntry {
   id: string;
@@ -77,16 +78,19 @@ export async function rejectUnavailableTask(
 ) {
   if (!taskId) return;
   const [available] = await transaction
-    .select({ taskId: projectTasks.taskId })
+    .select({ archived: tasks.archived })
     .from(projectTasks)
+    .innerJoin(tasks, and(eq(tasks.workspaceId, projectTasks.workspaceId), eq(tasks.id, projectTasks.taskId)))
     .where(
       and(
         eq(projectTasks.workspaceId, workspaceId),
         eq(projectTasks.projectId, projectId),
         eq(projectTasks.taskId, taskId),
       ),
-    );
+    )
+    .for("share");
   if (!available) throw new InvalidInput<keyof TimeEntryDetails>({ taskId: unavailableTask });
+  if (available.archived) throw new InvalidInput<keyof TimeEntryDetails>({ taskId: archivedTask });
 }
 
 export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string) {
@@ -124,6 +128,7 @@ export async function selectTimeEntries(
       taskId: tasks.id,
       taskName: tasks.name,
       taskBillable: tasks.billable,
+      taskArchived: tasks.archived,
     })
     .from(timeEntries)
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
@@ -138,11 +143,11 @@ export async function selectTimeEntries(
     )
     .orderBy(desc(timeEntries.date), asc(timeEntries.createdAt));
   return rows.map(
-    ({ projectId, projectName, clientId, clientName, amount, currency, invoiceLineId, taskId, taskName, taskBillable, ...entry }) => ({
+    ({ projectId, projectName, clientId, clientName, amount, currency, invoiceLineId, taskId, taskName, taskBillable, taskArchived, ...entry }) => ({
       ...entry,
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: { amount, currency: currency as Money["currency"] },
-      task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable! },
+      task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },
       onInvoice: invoiceLineId !== null,
     }),
   );

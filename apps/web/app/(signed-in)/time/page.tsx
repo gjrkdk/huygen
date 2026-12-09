@@ -26,7 +26,7 @@ export default async function TimePage() {
   const projectOptions = projects.map(({ id, name, client, tasks }) => ({
     id,
     label: `${name} · ${client.name}`,
-    tasks,
+    tasks: tasks.filter((task) => !task.archived),
   }));
 
   return (

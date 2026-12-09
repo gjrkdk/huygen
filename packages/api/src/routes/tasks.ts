@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addTask, changeTask, listTasks, type Database } from "@huygen/domain";
+import { addTask, archiveTask, changeTask, deleteTask, listTasks, unarchiveTask, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
 import { Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
 
@@ -15,7 +15,7 @@ const TaskChange = NewTask.partial().openapi("TaskChange");
 const list = createRoute({
   method: "get",
   path: "/v1/tasks",
-  summary: "List the tasks of the workspace, by name",
+  summary: "List the tasks of the workspace by name, the archived ones last",
   responses: {
     200: { description: "The tasks", content: json(z.object({ tasks: z.array(Task) })) },
     ...unauthenticated,
@@ -34,18 +34,61 @@ const add = createRoute({
   },
 });
 
+const taskId = z.object({ id: z.string().openapi({ format: "uuid" }) });
+
+const notFound = {
+  404: { description: "The workspace has no such task", content: json(Problem) },
+} as const;
+
 const change = createRoute({
   method: "patch",
   path: "/v1/tasks/{id}",
   summary: "Rename a task or change whether it is billable",
   request: {
-    params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
+    params: taskId,
     body: { content: json(TaskChange), required: true },
   },
   responses: {
     200: { description: "The changed task", content: json(Task) },
-    404: { description: "The workspace has no such task", content: json(Problem) },
+    ...notFound,
     ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const archive = createRoute({
+  method: "post",
+  path: "/v1/tasks/{id}/archive",
+  summary: "Archive a task, so it can no longer be chosen for a time entry; entries that have it keep it",
+  request: { params: taskId },
+  responses: {
+    200: { description: "The archived task", content: json(Task) },
+    ...notFound,
+    ...unauthenticated,
+  },
+});
+
+const unarchive = createRoute({
+  method: "post",
+  path: "/v1/tasks/{id}/unarchive",
+  summary: "Unarchive a task, so it can be chosen again",
+  request: { params: taskId },
+  responses: {
+    200: { description: "The unarchived task", content: json(Task) },
+    ...notFound,
+    ...unauthenticated,
+  },
+});
+
+const remove = createRoute({
+  method: "delete",
+  path: "/v1/tasks/{id}",
+  summary: "Delete a task that no time entry uses",
+  request: { params: taskId },
+  responses: {
+    204: { description: "The task was deleted" },
+    ...notFound,
+    409: { description: "A time entry uses the task; archive it instead", content: json(Problem) },
     ...unauthenticated,
   },
 });
@@ -60,5 +103,15 @@ export function taskRoutes(database: Database) {
     })
     .openapi(change, async (c) => {
       return c.json(await changeTask(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json")), 200);
+    })
+    .openapi(archive, async (c) => {
+      return c.json(await archiveTask(database, c.get("actor"), c.req.valid("param").id), 200);
+    })
+    .openapi(unarchive, async (c) => {
+      return c.json(await unarchiveTask(database, c.get("actor"), c.req.valid("param").id), 200);
+    })
+    .openapi(remove, async (c) => {
+      await deleteTask(database, c.get("actor"), c.req.valid("param").id);
+      return c.body(null, 204);
     });
 }
