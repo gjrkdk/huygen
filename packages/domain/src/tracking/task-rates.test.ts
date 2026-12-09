@@ -136,6 +136,33 @@ describe("a task rate on a project", () => {
     expect(await ratesOf(actor)).toEqual({ "2026-10-20 Design": 11000, "2026-10-20 no task": 9000 });
   });
 
+  it("lets a project rate in the past rewrite the entries on tasks that it does not cover", async () => {
+    const { actor, project, design, development } = await projectWithTasks();
+    await addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(11000), startsOn: "2026-10-15" });
+    await log(actor, project.id, design.id, "2026-10-05");
+    await log(actor, project.id, development.id, "2026-10-20");
+    await log(actor, project.id, design.id, "2026-10-25");
+
+    await addProjectRate(database, actor, project.id, { hourlyRate: euros(9000), startsOn: "2026-10-01" });
+
+    expect(await ratesOf(actor)).toEqual({
+      "2026-10-05 Design": 9000,
+      "2026-10-20 Development": 9000,
+      "2026-10-25 Design": 11000,
+    });
+  });
+
+  it("is copied onto an entry on a task that is not billable", async () => {
+    const { actor, project, design, development } = await projectWithTasks();
+    const meeting = await addTask(database, actor, { name: "Meeting", billable: false });
+    await changeProjectTasks(database, actor, project.id, [design.id, development.id, meeting.id]);
+    await log(actor, project.id, meeting.id, "2026-10-20");
+
+    await addTaskRate(database, actor, project.id, meeting.id, { hourlyRate: euros(5000), startsOn: "2026-10-01" });
+
+    expect(await ratesOf(actor)).toEqual({ "2026-10-20 Meeting": 5000 });
+  });
+
   it("is copied onto an entry that moves onto its task, and left behind when it moves off", async () => {
     const { actor, project, design, development } = await projectWithTasks();
     await addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(11000), startsOn: "2026-10-01" });
