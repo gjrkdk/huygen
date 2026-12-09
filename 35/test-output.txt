@@ -1,0 +1,41 @@
+## apps/web: pnpm --filter @huygen/web test
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/35/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  14:43:37
+   Duration  707ms (import 40%, transform 39%, tests 15%, worker 6%)
+
+## packages/api: pnpm --filter @huygen/api test
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+ Test Files  8 passed (8)
+      Tests  65 passed (65)
+
+## pnpm lint, typecheck (web): no output, exit 0
+
+## Negative: U+2014 in apps/web/app/zz-probe.tsx (removed again)
+ ❯ test/no-dashes.test.ts (1 test | 1 failed) 24ms
+ FAIL  test/no-dashes.test.ts > web app copy > contains no en dash or em dash
++   "/home/factory/work/huygen/35/apps/web/app/zz-probe.tsx",
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+[ELIFECYCLE] Test failed. See above for more details.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+  × "pnpm recursive run" failed in /home/factory/work/huygen/35/apps/web
+
+## Negative: formatPeriod using U+2013 again (reverted)
+ ❯ test/invoice-pdf.test.ts (5 tests | 1 failed) 7781ms
+ FAIL  test/invoice-pdf.test.ts > /v1/invoices/{id}/pdf > renders the draft as a PDF with seller, client, lines, totals and a time specification
+AssertionError: expected 'Studio Huygens\nPrinsengracht 2\n1016…' not to match /[\u2013\u2014]/
+/[\u2013\u2014]/
+    235|     expect(text).not.toMatch(/[\u2013\u2014]/);
+ Test Files  1 failed (1)
+      Tests  1 failed | 4 passed (5)
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+## Scan, web+api source for U+2013/U+2014 outside the regex literals
+none
