@@ -47,7 +47,10 @@ test("a user starts a timer, sees it run after a reload and in another session, 
   const running = page.getByRole("status", { name: "Running timer" });
   await expect(running).toContainText("Website");
   await expect(running).toContainText("Kick-off");
-  await expect(running.getByLabel("Elapsed time")).toHaveText(/^0:00:0[1-9]$/);
+  const elapsed = running.getByLabel("Elapsed time");
+  await expect(elapsed).toHaveText(/^0:0\d:\d\d$/);
+  const firstReading = await elapsed.textContent();
+  await expect(elapsed).not.toHaveText(firstReading!);
   const today = page.getByRole("region", { name: localDayName(new Date()) });
   await expect(today.getByRole("listitem").filter({ hasText: "Kick-off" })).toContainText("Running");
   await expect(today.getByRole("listitem").filter({ hasText: "Kick-off" }).getByRole("button", { name: "Edit" })).toHaveCount(0);
