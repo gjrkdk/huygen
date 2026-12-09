@@ -33,6 +33,7 @@ describe("/v1/time-entries", () => {
       id: expect.any(String),
       date: "2026-12-04",
       durationMinutes: 90,
+      startsAt: null,
       note: "Kick-off",
       project: { id: project.id, name: "Website", client: project.client },
       hourlyRate: { amount: 9550, currency: "EUR" },

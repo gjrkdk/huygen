@@ -1,4 +1,19 @@
-import { and, asc, clients, eq, gte, inArray, isNull, lte, or, projects, tasks, timeEntries, type Transaction } from "@huygen/db";
+import {
+  and,
+  asc,
+  clients,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  projects,
+  tasks,
+  timeEntries,
+  type Transaction,
+} from "@huygen/db";
 import type { Money } from "./project";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
@@ -45,12 +60,14 @@ export async function uninvoicedTimeEntries(
         gte(timeEntries.date, period.from),
         lte(timeEntries.date, period.to),
         isNull(timeEntries.invoiceLineId),
+        isNotNull(timeEntries.durationMinutes),
       ),
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update", { of: timeEntries });
-  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, ...entry }) => ({
+  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, ...entry }) => ({
     ...entry,
+    durationMinutes: durationMinutes!,
     project: { id: projectId, name: projectName },
     task: taskId === null ? null : { id: taskId, name: taskName! },
     hourlyRate: { amount, currency: currency as Money["currency"] },
@@ -94,8 +111,9 @@ export async function timeEntriesOnInvoiceLines(
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, ...entry } of rows) {
-    entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), entry]);
+  for (const { invoiceLineId, durationMinutes, ...entry } of rows) {
+    const invoiced = { ...entry, durationMinutes: durationMinutes! };
+    entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }
   return entriesByLine;
 }

@@ -11,7 +11,7 @@ import { TaskSelect } from "./task-select";
 interface Entry {
   id: string;
   date: string;
-  durationMinutes: number;
+  durationMinutes: number | null;
   note: string | null;
   project: { id: string; name: string; client: { name: string } };
   hourlyRate: { amount: number; currency: string };
@@ -91,13 +91,15 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
         </span>
         <span className="flex items-baseline gap-3">
           <span className="text-stone-500">{formatMoney(entry.hourlyRate)} per hour</span>
-          <span className="font-medium tabular-nums">{formatMinutes(entry.durationMinutes)}</span>
+          <span className="font-medium tabular-nums">
+            {entry.durationMinutes === null ? "Running" : formatMinutes(entry.durationMinutes)}
+          </span>
         </span>
       </div>
       {problem.formError}
       {entry.onInvoice ? (
         <p className="text-stone-500">On an invoice; it can no longer be changed or deleted.</p>
-      ) : editing ? (
+      ) : editing && entry.durationMinutes !== null ? (
         <form onSubmit={save} className="flex flex-wrap items-end gap-2">
           <div className="flex basis-full flex-col gap-1">
             <label className="flex flex-col gap-1 text-stone-600">
@@ -197,9 +199,11 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
         </div>
       ) : (
         <div className="flex gap-2">
-          <button type="button" onClick={() => setEditing(true)} className={buttonClass}>
-            Edit
-          </button>
+          {entry.durationMinutes !== null && (
+            <button type="button" onClick={() => setEditing(true)} className={buttonClass}>
+              Edit
+            </button>
+          )}
           <button type="button" onClick={() => setConfirmingDelete(true)} className={buttonClass}>
             Delete
           </button>

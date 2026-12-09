@@ -1,44 +1,14 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addTimeEntry, changeTimeEntry, deleteTimeEntry, listTimeEntries, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Money, Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
+import { EntryDetails, Problem, TimeEntry, date, invalidInput, json, unauthenticated } from "../schemas";
 
-const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
-
-const TimeEntryDetails = z
-  .object({
-    projectId: z.string().openapi({ format: "uuid" }),
-    taskId: z.string().nullish().openapi({
-      format: "uuid",
-      description: "A task available on the project; leave it out, null or empty for no task",
-    }),
-    date,
-    duration: z.string().openapi({
-      description: "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
-      example: "1:30",
-    }),
-    note: z.string().nullish().openapi({ example: "Kick-off meeting" }),
-  })
-  .openapi("TimeEntryDetails");
-
-const TimeEntry = z
-  .object({
-    id: z.uuid(),
-    date,
-    durationMinutes: z.number().openapi({ example: 90 }),
-    note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
-    project: z.object({
-      id: z.uuid(),
-      name: z.string().openapi({ example: "Website" }),
-      client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
-    }),
-    hourlyRate: Money.openapi({
-      description: "The project's hourly rate when the entry was added or moved to that project",
-    }),
-    task: Task.nullable(),
-    onInvoice: z.boolean().openapi({ description: "Whether the entry is on an invoice; then it can no longer be changed or deleted" }),
-  })
-  .openapi("TimeEntry");
+const TimeEntryDetails = EntryDetails.extend({
+  duration: z.string().openapi({
+    description: "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
+    example: "1:30",
+  }),
+}).openapi("TimeEntryDetails");
 
 const Day = z
   .object({
@@ -58,10 +28,18 @@ const onInvoice = {
   409: { description: "The time entry is on an invoice and can no longer be changed or deleted", content: json(Problem) },
 } as const;
 
+const onInvoiceOrRunning = {
+  409: {
+    description: "The time entry is on an invoice and can no longer be changed, or its timer runs",
+    content: json(Problem),
+  },
+} as const;
+
 const list = createRoute({
   method: "get",
   path: "/v1/time-entries",
-  summary: "List the time entries of the user, grouped by day, newest day first, with the total per day",
+  summary:
+    "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts as zero",
   responses: {
     200: { description: "The days with entries", content: json(z.object({ days: z.array(Day) })) },
     ...unauthenticated,
@@ -84,12 +62,12 @@ const change = createRoute({
   method: "put",
   path: "/v1/time-entries/{id}",
   summary:
-    "Change the project, task, date, duration and note of a time entry that is not on an invoice; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
+    "Change the project, task, date, duration and note of a time entry that is not on an invoice and not running; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
   request: { params: entryId, body: { content: json(TimeEntryDetails), required: true } },
   responses: {
     200: { description: "The changed time entry", content: json(TimeEntry) },
     ...notFound,
-    ...onInvoice,
+    ...onInvoiceOrRunning,
     ...invalidInput,
     ...unauthenticated,
   },
@@ -98,7 +76,7 @@ const change = createRoute({
 const remove = createRoute({
   method: "delete",
   path: "/v1/time-entries/{id}",
-  summary: "Delete a time entry that is not on an invoice",
+  summary: "Delete a time entry that is not on an invoice; deleting a running entry discards its timer",
   request: { params: entryId },
   responses: {
     204: { description: "The time entry was deleted" },

@@ -17,9 +17,9 @@ export async function listTimeEntries(database: Database, actor: Actor): Promise
     const day = days.at(-1);
     if (day?.date === entry.date) {
       day.entries.push(entry);
-      day.totalMinutes += entry.durationMinutes;
+      day.totalMinutes += entry.durationMinutes ?? 0;
     } else {
-      days.push({ date: entry.date, totalMinutes: entry.durationMinutes, entries: [entry] });
+      days.push({ date: entry.date, totalMinutes: entry.durationMinutes ?? 0, entries: [entry] });
     }
   }
   return days;
