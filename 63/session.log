@@ -1,0 +1,12 @@
+terms Subtotal|VAT 21% over €240.00|VAT 9% over €586.67|Total / €826.67|€50.40|€52.80|€929.87
+dash in page: false
+Kick-off edit buttons while on draft: 0
+order kept after reload
+pdf link /v1/invoices/bccc980a-77f5-43b2-bb70-7c8785add238/pdf
+PDF page 1: DRAFT Bill to Acme Keizersgracht 1 1015 CJ Amsterdam Netherlands Date 9 Dec 2026 Period 1 Nov 2026 to 30 Nov 2026 Description Hours (h:mm) Rate VAT Amount Website redesign 5:20 €110.00 9% €586.67 App 3:00 €80.00 21% €240.00 Subtotal €826.67 VAT 21% over €240.00 €50.40 VAT 9% over €586.67 €52.80 Total €929.87
+PDF page 2: Time specification Website €95.50 per hour 5:45 3 Nov 2026 Kick-off 5:45 App €80.00 per hour 3:00 4 Nov 2026 Release 1:00 5 Nov 2026 Review 2:00
+PDF order Website redesign before App: true
+PDF dash: false
+last line delete buttons: 0
+Release+Review entries editable again; Kick-off edit count: 0
+PATCH unknown invoice: 404

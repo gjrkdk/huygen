@@ -1,0 +1,65 @@
+invoice.line_deleted|{
+    "rate": {
+        "amount": 8000,
+        "currency": "EUR"
+    },
+    "amount": {
+        "amount": 24000,
+        "currency": "EUR"
+    },
+    "lineId": "cb23cc87-e525-40ca-a29f-5edf5499b719",
+    "minutes": 180,
+    "vatRate": 2100,
+    "original": null,
+    "description": "App",
+    "timeEntryIds": [
+        "137a92d4-4c73-4c35-a3eb-8a4c336689d9",
+        "2f4e7c5d-a2c1-4bcc-b370-8ded733496c6"
+    ]
+}|
+invoice.lines_reordered|{
+    "lineIds": [
+        "cb23cc87-e525-40ca-a29f-5edf5499b719",
+        "fb1f4a4d-68cd-4393-b3d2-1183f5307f57"
+    ]
+}|{
+    "lineIds": [
+        "fb1f4a4d-68cd-4393-b3d2-1183f5307f57",
+        "cb23cc87-e525-40ca-a29f-5edf5499b719"
+    ]
+}
+invoice.line_changed|{
+    "rate": {
+        "amount": 9550,
+        "currency": "EUR"
+    },
+    "amount": {
+        "amount": 54913,
+        "currency": "EUR"
+    },
+    "lineId": "fb1f4a4d-68cd-4393-b3d2-1183f5307f57",
+    "minutes": 345,
+    "vatRate": 2100,
+    "original": null,
+    "description": "Website"
+}|{
+    "rate": {
+        "amount": 11000,
+        "currency": "EUR"
+    },
+    "amount": {
+        "amount": 58667,
+        "currency": "EUR"
+    },
+    "lineId": "fb1f4a4d-68cd-4393-b3d2-1183f5307f57",
+    "minutes": 320,
+    "vatRate": 900,
+    "original": {
+        "rate": {
+            "amount": 9550,
+            "currency": "EUR"
+        },
+        "minutes": 345
+    },
+    "description": "Website redesign"
+}
