@@ -4,7 +4,7 @@ import { vatRateFromBasisPoints, vatRateToBasisPoints } from "../billing/vat-rat
 import { InvalidInput } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
 import { countryCodes } from "./country-codes";
-import { compactIban, isValidIban } from "./iban";
+import { compactCode, isValidIban } from "./iban";
 import { Forbidden, type Actor } from "./identity";
 import { roleAllows } from "./roles";
 
@@ -71,7 +71,7 @@ function validated(input: WorkspaceSettingsInput) {
   const companyName = input.companyName.trim();
   const country = input.country.trim().toUpperCase();
   const defaultVatRateBasisPoints = vatRateToBasisPoints(input.defaultVatRate);
-  const iban = input.iban?.trim() ? compactIban(input.iban) : null;
+  const iban = input.iban?.trim() ? compactCode(input.iban) : null;
   const fields: Partial<Record<keyof WorkspaceSettingsInput, string>> = {};
   if (!companyName) fields.companyName = "Enter the company name.";
   if (!knownCountryCodes.has(country)) fields.country = "Choose a country by its two-letter ISO code, such as NL.";
@@ -94,7 +94,7 @@ function validated(input: WorkspaceSettingsInput) {
     legalName: presentOrNull(input.legalName),
     chamberOfCommerceNumber: presentOrNull(input.chamberOfCommerceNumber),
     iban,
-    bic: presentOrNull(input.bic)?.replace(/\s+/g, "").toUpperCase() ?? null,
+    bic: input.bic?.trim() ? compactCode(input.bic) : null,
     paymentTermDays: input.paymentTermDays,
   };
 }

@@ -177,6 +177,7 @@ const document = {
   },
   seller: { companyName: "Studio Huygens" },
   client: { name: "Ørsted Müller Straße é" },
+  paymentTermDays: 30,
 } as unknown as Parameters<typeof renderInvoicePdf>[0];
 
 describe("amounts on the invoice PDF", () => {
@@ -324,6 +325,7 @@ describe("invoice details on the PDF", () => {
       paymentTermDays: 30,
     },
     client: { name: "Acme", street: "Rue Neuve 1", postalCode: "1000", city: "Brussels", country: "BE", vatNumber: null, paymentTermDays: null },
+    paymentTermDays: 30,
   } as unknown as Parameters<typeof renderInvoicePdf>[0];
 
   async function textOfPdf(pdf: Uint8Array) {
@@ -339,7 +341,7 @@ describe("invoice details on the PDF", () => {
     expect(text).not.toMatch(/VAT [A-Z]{2}\d/);
   });
 
-  it("takes the workspace's payment term when the client has none", async () => {
+  it("shows the payment term of the document", async () => {
     const text = await textOfPdf(await renderInvoicePdf(withoutDetails, new Date()));
 
     expect(text).toContain("Payment term 30 days");

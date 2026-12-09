@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { daysFrom, notADayCount } from "@/lib/days";
 import { useFormProblem } from "@/lib/form-problem";
 
 interface Settings {
@@ -22,7 +23,7 @@ interface Settings {
 
 type Field = keyof Settings;
 
-const fields: { name: Field; label: string; autoComplete?: string; required?: boolean }[] = [
+const fields: { name: Field; label: string; autoComplete?: string; required?: boolean; inputMode?: "numeric" }[] = [
   { name: "companyName", label: "Company name", autoComplete: "organization", required: true },
   { name: "street", label: "Street", autoComplete: "street-address" },
   { name: "postalCode", label: "Postal code", autoComplete: "postal-code" },
@@ -34,7 +35,7 @@ const fields: { name: Field; label: string; autoComplete?: string; required?: bo
   { name: "chamberOfCommerceNumber", label: "Chamber of Commerce number" },
   { name: "iban", label: "IBAN" },
   { name: "bic", label: "BIC" },
-  { name: "paymentTermDays", label: "Payment term (days)", required: true },
+  { name: "paymentTermDays", label: "Payment term (days)", required: true, inputMode: "numeric" },
 ];
 
 const fieldNames = fields.map(({ name }) => name);
@@ -43,6 +44,8 @@ const unexpectedFailure = "The settings could not be saved.";
 
 function inputFrom(data: FormData) {
   const value = (name: Field) => String(data.get(name) ?? "").trim();
+  const paymentTermDays = daysFrom(value("paymentTermDays"));
+  if (paymentTermDays === null || paymentTermDays === undefined) return undefined;
   return {
     companyName: value("companyName"),
     street: value("street"),
@@ -55,7 +58,7 @@ function inputFrom(data: FormData) {
     chamberOfCommerceNumber: value("chamberOfCommerceNumber"),
     iban: value("iban"),
     bic: value("bic"),
-    paymentTermDays: value("paymentTermDays") ? Number(value("paymentTermDays")) : Number.NaN,
+    paymentTermDays,
   };
 }
 
@@ -67,13 +70,13 @@ export function SettingsForm({ settings }: { settings: Settings }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSubmitting(true);
     setSaved(false);
+    const json = inputFrom(new FormData(event.currentTarget));
+    if (!json) return problem.failField("paymentTermDays", notADayCount);
+    setSubmitting(true);
     problem.clear();
     try {
-      const response = await browserClient().v1.workspace.settings.$put({
-        json: inputFrom(new FormData(event.currentTarget)),
-      });
+      const response = await browserClient().v1.workspace.settings.$put({ json });
       if (response.ok) {
         setSaved(true);
         router.refresh();
@@ -90,7 +93,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {problem.formError}
-      {fields.map(({ name, label, autoComplete, required }) => (
+      {fields.map(({ name, label, autoComplete, required, inputMode }) => (
         <div key={name} className="flex flex-col gap-1 text-sm">
           <label htmlFor={name} className="font-medium">
             {label}
@@ -99,7 +102,7 @@ export function SettingsForm({ settings }: { settings: Settings }) {
             id={name}
             name={name}
             defaultValue={settings[name] ?? ""}
-            inputMode={name === "paymentTermDays" ? "numeric" : undefined}
+            inputMode={inputMode}
             autoComplete={autoComplete}
             required={required}
             {...problem.describedBy(name)}

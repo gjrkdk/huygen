@@ -28,6 +28,11 @@ test("a user adds a client and sees it in the list", async ({ page }) => {
   const acme = page.getByRole("listitem").filter({ hasText: "Acme" });
   await acme.getByText("Acme").click();
   await acme.getByLabel("VAT number (optional)").fill("NL987654321B01");
+  await acme.getByLabel("Payment term in days (optional)").fill("two weeks");
+  await acme.getByRole("button", { name: "Save client" }).click();
+  await expect(acme.getByLabel("Payment term in days (optional)")).toHaveAccessibleDescription(
+    "Enter the payment term as a number of days.",
+  );
   await acme.getByLabel("Payment term in days (optional)").fill("14");
   const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
   await acme.getByRole("button", { name: "Save client" }).click();

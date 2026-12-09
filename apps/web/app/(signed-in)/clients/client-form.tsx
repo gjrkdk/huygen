@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { daysFrom, notADayCount } from "@/lib/days";
 import { useFormProblem } from "@/lib/form-problem";
 
 export interface Client {
@@ -23,13 +24,15 @@ const fields = [
   { name: "city", label: "City", autoComplete: "address-level2" },
   { name: "country", label: "Country (ISO code)", autoComplete: "country" },
   { name: "vatNumber", label: "VAT number (optional)", autoComplete: "off" },
-  { name: "paymentTermDays", label: "Payment term in days (optional)", autoComplete: "off" },
+  { name: "paymentTermDays", label: "Payment term in days (optional)", autoComplete: "off", inputMode: "numeric" },
 ] as const;
 
 const fieldNames = fields.map(({ name }) => name);
 
 function detailsFrom(data: FormData) {
   const value = (name: (typeof fieldNames)[number]) => String(data.get(name) ?? "").trim();
+  const paymentTermDays = daysFrom(value("paymentTermDays"));
+  if (paymentTermDays === undefined) return undefined;
   return {
     name: value("name"),
     street: value("street"),
@@ -37,7 +40,7 @@ function detailsFrom(data: FormData) {
     city: value("city"),
     country: value("country").toUpperCase(),
     vatNumber: value("vatNumber") || null,
-    paymentTermDays: value("paymentTermDays") ? Number(value("paymentTermDays")) : null,
+    paymentTermDays,
   };
 }
 
@@ -52,6 +55,7 @@ export function ClientForm({ client }: { client?: Client }) {
     event.preventDefault();
     const form = event.currentTarget;
     const json = detailsFrom(new FormData(form));
+    if (!json) return problem.failField("paymentTermDays", notADayCount);
     setSubmitting(true);
     problem.clear();
     try {
@@ -75,7 +79,7 @@ export function ClientForm({ client }: { client?: Client }) {
     <form onSubmit={submit} className="flex flex-col gap-4">
       {!client && <h2 className="text-lg font-semibold tracking-tight">Add a client</h2>}
       {problem.formError}
-      {fields.map(({ name, label, autoComplete }) => (
+      {fields.map(({ name, label, autoComplete, ...field }) => (
         <div key={name} className="flex flex-col gap-1 text-sm">
           <label className="flex flex-col gap-1 font-medium">
             {label}
@@ -83,7 +87,7 @@ export function ClientForm({ client }: { client?: Client }) {
               name={name}
               autoComplete={autoComplete}
               defaultValue={client?.[name] ?? ""}
-              inputMode={name === "paymentTermDays" ? "numeric" : undefined}
+              inputMode={"inputMode" in field ? field.inputMode : undefined}
               {...problem.describedBy(name)}
               className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
             />

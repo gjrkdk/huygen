@@ -163,7 +163,7 @@ function LineDescription({
 }
 
 function InvoicePdf({
-  document: { invoice, seller, client },
+  document: { invoice, seller, client, paymentTermDays },
   date,
 }: {
   document: InvoiceDocument;
@@ -203,9 +203,7 @@ function InvoicePdf({
             </View>
             <View style={styles.fact}>
               <Text style={styles.muted}>Payment term</Text>
-              <Text>
-                {client.paymentTermDays ?? seller.paymentTermDays} days
-              </Text>
+              <Text>{paymentTermDays} days</Text>
             </View>
           </View>
         </View>

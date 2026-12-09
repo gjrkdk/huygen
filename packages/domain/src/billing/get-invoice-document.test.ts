@@ -5,6 +5,7 @@ import { testIdentityOptions } from "../../test/identity";
 import { createIdentity } from "../identity/identity";
 import { updateWorkspaceSettings } from "../identity/workspace-settings";
 import { addClient } from "../tracking/add-client";
+import { changeClient } from "../tracking/change-client";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { createDraftInvoice } from "./create-draft-invoice";
@@ -53,7 +54,7 @@ async function workspaceWithDraft() {
   });
   await addTimeEntry(database, actor, { projectId: project.id, date: "2026-11-03", duration: "1:30", note: "Kick-off" });
   const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
-  return { actor, draft };
+  return { actor, draft, client };
 }
 
 describe("getInvoiceDocument", () => {
@@ -86,7 +87,15 @@ describe("getInvoiceDocument", () => {
         vatNumber: "BE0123456789",
         paymentTermDays: 14,
       },
+      paymentTermDays: 14,
     });
+  });
+
+  it("takes the workspace's payment term when the client has none of its own", async () => {
+    const { actor, draft, client } = await workspaceWithDraft();
+    await changeClient(database, actor, client.id, { ...client, paymentTermDays: null });
+
+    expect((await getInvoiceDocument(database, actor, draft.id)).paymentTermDays).toBe(30);
   });
 
   it("does not give the invoice of another workspace", async () => {

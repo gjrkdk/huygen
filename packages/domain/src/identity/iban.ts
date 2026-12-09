@@ -4,7 +4,7 @@ function remainderOf97(digits: string) {
   return [...digits].reduce((remainder, digit) => (remainder * 10 + Number(digit)) % 97, 0);
 }
 
-export function compactIban(value: string) {
+export function compactCode(value: string) {
   return value.replace(/\s+/g, "").toUpperCase();
 }
 
