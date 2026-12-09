@@ -93,3 +93,10 @@ export async function timeEntriesOnInvoiceLines(
   }
   return entriesByLine;
 }
+
+export async function releaseTimeEntries(transaction: Transaction, workspaceId: string, invoiceLineIds: string[]) {
+  await transaction
+    .update(timeEntries)
+    .set({ invoiceLineId: null })
+    .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)));
+}

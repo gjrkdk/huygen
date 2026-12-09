@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, invoiceLines, invoices, type Transaction } from "@huygen/db";
-import { claimTimeEntries, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
+import { claimTimeEntries, releaseTimeEntries, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
 import { totalsOf, type DraftInvoice, type InvoiceLine } from "./invoice";
 
@@ -44,16 +44,27 @@ export async function saveInvoice(transaction: Transaction, workspaceId: string,
   return invoiceId;
 }
 
-export async function loadInvoice(transaction: Transaction, workspaceId: string, invoiceId: string) {
-  const [invoice] = await transaction
-    .select()
-    .from(invoices)
-    .where(and(eq(invoices.workspaceId, workspaceId), eq(invoices.id, invoiceId)));
+function theInvoice(workspaceId: string, invoiceId: string) {
+  return and(eq(invoices.workspaceId, workspaceId), eq(invoices.id, invoiceId));
+}
+
+function linesOfInvoice(workspaceId: string, invoiceId: string) {
+  return and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.invoiceId, invoiceId));
+}
+
+export async function loadInvoice(
+  transaction: Transaction,
+  workspaceId: string,
+  invoiceId: string,
+  { forUpdate = false } = {},
+) {
+  const query = transaction.select().from(invoices).where(theInvoice(workspaceId, invoiceId));
+  const [invoice] = await (forUpdate ? query.for("update") : query);
   if (!invoice) return undefined;
   const rows = await transaction
     .select()
     .from(invoiceLines)
-    .where(and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.invoiceId, invoiceId)))
+    .where(linesOfInvoice(workspaceId, invoiceId))
     .orderBy(asc(invoiceLines.position));
   const entries = await timeEntriesOnInvoiceLines(
     transaction,
@@ -62,6 +73,20 @@ export async function loadInvoice(transaction: Transaction, workspaceId: string,
   );
   const lines = rows.map((row) => ({ ...lineOf(row), entries: entries.get(row.id) ?? [] }));
   return { id: invoice.id, ...invoiceOf(invoice), lines, totals: totalsOf(lines) } satisfies Invoice;
+}
+
+export async function removeInvoice(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  const lines = await transaction
+    .select({ id: invoiceLines.id })
+    .from(invoiceLines)
+    .where(linesOfInvoice(workspaceId, invoiceId));
+  await releaseTimeEntries(
+    transaction,
+    workspaceId,
+    lines.map((line) => line.id),
+  );
+  await transaction.delete(invoiceLines).where(linesOfInvoice(workspaceId, invoiceId));
+  await transaction.delete(invoices).where(theInvoice(workspaceId, invoiceId));
 }
 
 export async function loadInvoiceSummaries(transaction: Transaction, workspaceId: string) {

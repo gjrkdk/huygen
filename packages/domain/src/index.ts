@@ -1,5 +1,6 @@
 export { createDatabase, roles, type Database, type Role } from "@huygen/db";
 export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft-invoice";
+export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
 export { getInvoice } from "./billing/get-invoice";
 export { getInvoiceDocument, type InvoiceDocument } from "./billing/get-invoice-document";
 export type { DraftInvoice, InvoiceLine, Totals } from "./billing/invoice";
@@ -34,7 +35,7 @@ export { changeProjectRate } from "./tracking/change-project-rate";
 export { listProjects } from "./tracking/list-projects";
 export { ProjectNotFound } from "./tracking/project-not-found";
 export { currencies, type Money, type Project } from "./tracking/project";
-export { addTimeEntry, type NewTimeEntry } from "./tracking/add-time-entry";
+export { addTimeEntry } from "./tracking/add-time-entry";
 export { changeTimeEntry } from "./tracking/change-time-entry";
 export { deleteTimeEntry } from "./tracking/delete-time-entry";
 export { listTimeEntries, type Day } from "./tracking/list-time-entries";

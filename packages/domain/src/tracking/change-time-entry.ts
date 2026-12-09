@@ -2,7 +2,15 @@ import { inWorkspace, timeEntries, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
-import { auditValuesOf, entryOf, lockedEditableEntry, selectTimeEntries, validatedDetails, type TimeEntryDetails } from "./time-entry";
+import {
+  auditValuesOf,
+  entryOf,
+  lockedEditableEntry,
+  projectAndRate,
+  selectTimeEntries,
+  validatedDetails,
+  type TimeEntryDetails,
+} from "./time-entry";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 
 export async function changeTimeEntry(database: Database, actor: Actor, entryId: string, input: TimeEntryDetails) {
@@ -11,7 +19,15 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const before = await lockedEditableEntry(transaction, actor, entryId);
-    const [after] = await transaction.update(timeEntries).set(details).where(entryOf(actor, entryId)).returning();
+    const newProjectAndRate =
+      details.projectId === before.projectId
+        ? {}
+        : await projectAndRate(transaction, actor.workspaceId, details.projectId);
+    const [after] = await transaction
+      .update(timeEntries)
+      .set({ ...details, ...newProjectAndRate })
+      .where(entryOf(actor, entryId))
+      .returning();
     await recordAudit(transaction, actor, {
       action: "time_entry.changed",
       subjectId: entryId,

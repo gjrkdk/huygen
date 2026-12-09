@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   createDraftInvoice,
+  deleteDraftInvoice,
   getInvoice,
   getInvoiceDocument,
   listInvoices,
@@ -137,6 +138,19 @@ const pdf = createRoute({
   },
 });
 
+const remove = createRoute({
+  method: "delete",
+  path: "/v1/invoices/{id}",
+  summary:
+    "Delete a draft invoice with its lines; its time entries are no longer on an invoice and can be changed, deleted and put on a new draft",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+  responses: {
+    204: { description: "The draft was deleted" },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
 export function invoiceRoutes(database: Database) {
   return createRouter()
     .openapi(list, async (c) => {
@@ -155,5 +169,9 @@ export function invoiceRoutes(database: Database) {
         "content-type": "application/pdf",
         "content-disposition": `attachment; filename="draft-invoice-${from}-${to}.pdf"`,
       });
+    })
+    .openapi(remove, async (c) => {
+      await deleteDraftInvoice(database, c.get("actor"), c.req.valid("param").id);
+      return c.body(null, 204);
     });
 }

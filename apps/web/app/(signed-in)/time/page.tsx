@@ -23,14 +23,12 @@ export default async function TimePage() {
   const { days } = await entriesResponse.json();
   const { projects } = await projectsResponse.json();
   const today = new Date().toISOString().slice(0, 10);
+  const projectOptions = projects.map(({ id, name, client }) => ({ id, label: `${name} · ${client.name}` }));
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
       <h1 className="text-2xl font-semibold tracking-tight">Time</h1>
-      <AddTimeEntryForm
-        today={today}
-        projects={projects.map(({ id, name, client }) => ({ id, label: `${name} · ${client.name}` }))}
-      />
+      <AddTimeEntryForm today={today} projects={projectOptions} />
       {days.length === 0 ? (
         <p className="text-sm text-stone-500">No time entries yet.</p>
       ) : (
@@ -44,7 +42,7 @@ export default async function TimePage() {
             </div>
             <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
               {day.entries.map((entry) => (
-                <TimeEntryItem key={entry.id} entry={entry} />
+                <TimeEntryItem key={entry.id} entry={entry} projects={projectOptions} />
               ))}
             </ul>
           </section>

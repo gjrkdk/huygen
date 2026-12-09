@@ -84,3 +84,31 @@ test("a user makes a draft invoice from uninvoiced time, sees it and can no long
   await expect(standup.getByRole("button", { name: "Edit" })).toBeVisible();
   await expect(standup.getByRole("button", { name: "Delete" })).toBeVisible();
 });
+
+test("a user deletes a draft invoice after confirming, and its time entries are free again", async ({ page }) => {
+  await signUpWithAProject(page);
+  await page.getByRole("link", { name: "Time" }).click();
+  await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete draft" }).click();
+  await page.getByRole("button", { name: "Keep draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete draft" }).click();
+  await expect(page.getByText("Delete this draft? Its time entries are no longer on an invoice")).toBeVisible();
+  await page.getByRole("button", { name: "Yes, delete draft" }).click();
+
+  await expect(page).toHaveURL(/\/invoices$/);
+  await expect(page.getByText("No invoices yet.")).toBeVisible();
+  await page.getByRole("link", { name: "Time", exact: true }).click();
+  const kickOff = page.getByRole("listitem").filter({ hasText: "Kick-off" });
+  await expect(kickOff).not.toContainText("On an invoice");
+  await expect(kickOff.getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(kickOff.getByRole("button", { name: "Delete" })).toBeVisible();
+});

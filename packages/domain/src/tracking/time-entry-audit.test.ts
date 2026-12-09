@@ -24,6 +24,7 @@ function signUp() {
 
 let ours: Actor;
 let website: Project;
+let intranet: Project;
 
 beforeAll(async () => {
   ours = await signUp();
@@ -39,23 +40,28 @@ beforeAll(async () => {
     name: "Website",
     hourlyRate: { amount: 9550, currency: "EUR" },
   });
+  intranet = await addProject(database, ours, {
+    clientId: client.id,
+    name: "Intranet",
+    hourlyRate: { amount: 8000, currency: "EUR" },
+  });
 });
 
-function valuesOf(date: string, durationMinutes: number, note: string | null, amount = 9550) {
+function valuesOf(project: Project, date: string, durationMinutes: number, note: string | null) {
   return {
     userId: ours.userId,
-    projectId: website.id,
+    projectId: project.id,
     date,
     durationMinutes,
     note,
     startsAt: null,
     endsAt: null,
-    hourlyRate: { amount, currency: "EUR" },
+    hourlyRate: project.hourlyRate,
   };
 }
 
 describe("the audit log of a time entry", () => {
-  it("records who added, changed and deleted an entry, when, and the values before and after", async () => {
+  it("records who added, moved and deleted an entry, when, and the values before and after", async () => {
     const startedAt = Date.now();
     const entry = await addTimeEntry(database, ours, {
       projectId: website.id,
@@ -64,7 +70,7 @@ describe("the audit log of a time entry", () => {
       note: "Kick-off",
     });
     await changeProjectRate(database, ours, website.id, { amount: 12000, currency: "EUR" });
-    await changeTimeEntry(database, ours, entry.id, { date: "2026-12-04", duration: "2" });
+    await changeTimeEntry(database, ours, entry.id, { projectId: intranet.id, date: "2026-12-04", duration: "2" });
     await deleteTimeEntry(database, ours, entry.id);
 
     const records = await listAuditRecords(database, ours, entry.id);
@@ -76,22 +82,22 @@ describe("the audit log of a time entry", () => {
         occurredAt: expect.any(Date),
         subjectId: entry.id,
         before: null,
-        after: valuesOf("2026-12-03", 90, "Kick-off"),
+        after: valuesOf(website, "2026-12-03", 90, "Kick-off"),
       },
       {
         action: "time_entry.changed",
         actorUserId: ours.userId,
         occurredAt: expect.any(Date),
         subjectId: entry.id,
-        before: valuesOf("2026-12-03", 90, "Kick-off"),
-        after: valuesOf("2026-12-04", 120, null),
+        before: valuesOf(website, "2026-12-03", 90, "Kick-off"),
+        after: valuesOf(intranet, "2026-12-04", 120, null),
       },
       {
         action: "time_entry.deleted",
         actorUserId: ours.userId,
         occurredAt: expect.any(Date),
         subjectId: entry.id,
-        before: valuesOf("2026-12-04", 120, null),
+        before: valuesOf(intranet, "2026-12-04", 120, null),
         after: null,
       },
     ]);
@@ -101,7 +107,9 @@ describe("the audit log of a time entry", () => {
   it("records nothing when a change is refused", async () => {
     const entry = await addTimeEntry(database, ours, { projectId: website.id, date: "2026-12-04", duration: "1" });
 
-    await expect(changeTimeEntry(database, ours, entry.id, { date: "2026-12-04", duration: "0" })).rejects.toThrow();
+    await expect(
+      changeTimeEntry(database, ours, entry.id, { projectId: website.id, date: "2026-12-04", duration: "0" }),
+    ).rejects.toThrow();
 
     expect((await listAuditRecords(database, ours, entry.id)).map((record) => record.action)).toEqual([
       "time_entry.added",

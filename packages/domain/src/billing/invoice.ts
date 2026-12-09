@@ -98,3 +98,19 @@ export function draftInvoice(
   const lines = linesOf(entries, vatRate);
   return { status: "draft", number: null, client, period, lines, totals: totalsOf(lines) };
 }
+
+export function auditValuesOf(invoice: DraftInvoice) {
+  return {
+    clientId: invoice.client.id,
+    period: invoice.period,
+    lines: invoice.lines.map(({ project, minutes, rate, amount, vatRate, entries }) => ({
+      projectId: project.id,
+      minutes,
+      rate,
+      amount,
+      vatRate,
+      timeEntryIds: entries.map((entry) => entry.id),
+    })),
+    totals: invoice.totals,
+  };
+}

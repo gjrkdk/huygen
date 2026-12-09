@@ -344,7 +344,7 @@
                 "$ref": "#/components/schemas/Money"
               },
               {
-                "description": "The project's hourly rate when the entry was added"
+                "description": "The project's hourly rate when the entry was added or moved to that project"
               }
             ]
           },
@@ -363,28 +363,13 @@
           "onInvoice"
         ]
       },
-      "NewTimeEntry": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/TimeEntryDetails"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "projectId": {
-                "type": "string",
-                "format": "uuid"
-              }
-            },
-            "required": [
-              "projectId"
-            ]
-          }
-        ]
-      },
       "TimeEntryDetails": {
         "type": "object",
         "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
           "date": {
             "type": "string",
             "description": "A calendar date as YYYY-MM-DD",
@@ -404,6 +389,7 @@
           }
         },
         "required": [
+          "projectId",
           "date",
           "duration"
         ]
@@ -1253,7 +1239,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NewTimeEntry"
+                "$ref": "#/components/schemas/TimeEntryDetails"
               }
             }
           }
@@ -1287,7 +1273,7 @@
     },
     "/v1/time-entries/{id}": {
       "put": {
-        "summary": "Change the date, duration and note of a time entry that is not on an invoice; its project and copied rate stay",
+        "summary": "Change the project, date, duration and note of a time entry that is not on an invoice; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
         "parameters": [
           {
             "schema": {
@@ -1515,6 +1501,45 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a draft invoice with its lines; its time entries are no longer on an invoice and can be changed, deleted and put on a new draft",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The draft was deleted"
           },
           "401": {
             "description": "There is no valid session",

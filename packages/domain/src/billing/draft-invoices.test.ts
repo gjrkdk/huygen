@@ -8,11 +8,15 @@ import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { changeProjectRate } from "../tracking/change-project-rate";
+import { changeTimeEntry } from "../tracking/change-time-entry";
+import { deleteTimeEntry } from "../tracking/delete-time-entry";
 import { claimTimeEntries } from "../tracking/invoiceable-time";
+import { listTimeEntries } from "../tracking/list-time-entries";
 import { TimeEntryOnInvoice } from "../tracking/time-entry-on-invoice";
 import { invalidFieldsOf } from "../../test/invalid-input";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createDraftInvoice } from "./create-draft-invoice";
+import { deleteDraftInvoice } from "./delete-draft-invoice";
 import { getInvoice } from "./get-invoice";
 import { listInvoices } from "./list-invoices";
 import { InvoiceNotFound, NothingToInvoice } from "./invoice-errors";
@@ -280,8 +284,107 @@ describe("getInvoice", () => {
   });
 });
 
+describe("deleteDraftInvoice", () => {
+  it("removes the draft, so it is neither listed nor shown, and puts its entries on a new draft", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const entry = await log(actor, project.id, "2026-11-02", "1:00");
+    const november = { clientId: client.id, from: "2026-11-01", to: "2026-11-30" };
+    const draft = await createDraftInvoice(database, actor, november);
+
+    await deleteDraftInvoice(database, actor, draft.id);
+
+    expect(await listInvoices(database, actor)).toEqual([]);
+    await expect(getInvoice(database, actor, draft.id)).rejects.toThrow(new InvoiceNotFound());
+    const again = await createDraftInvoice(database, actor, november);
+    expect(again.lines.flatMap((line) => line.entries.map((onLine) => onLine.id))).toEqual([entry.id]);
+  });
+
+  it.each(["", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])("does not find the invoice %j", async (id) => {
+    await expect(deleteDraftInvoice(database, await signUp(), id)).rejects.toThrow(new InvoiceNotFound());
+  });
+
+  it("deletes the draft once when it is deleted twice at the same time", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    await log(actor, project.id, "2026-11-02", "1:00");
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+
+    const outcomes = await Promise.allSettled([
+      deleteDraftInvoice(database, actor, draft.id),
+      deleteDraftInvoice(database, actor, draft.id),
+    ]);
+
+    expect(outcomes.filter((outcome) => outcome.status === "fulfilled")).toHaveLength(1);
+    expect(outcomes.flatMap((outcome) => (outcome.status === "rejected" ? [outcome.reason] : []))).toEqual([
+      expect.any(InvoiceNotFound),
+    ]);
+    expect((await listAuditRecords(database, actor, draft.id)).map((record) => record.action)).toEqual([
+      "invoice.draft_created",
+      "invoice.draft_deleted",
+    ]);
+  });
+
+  it("frees its entries, so they can be changed and deleted again", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const changing = await log(actor, project.id, "2026-11-02", "1:00");
+    const deleting = await log(actor, project.id, "2026-11-03", "1:00");
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+
+    await deleteDraftInvoice(database, actor, draft.id);
+
+    expect(await changeTimeEntry(database, actor, changing.id, { projectId: project.id, date: "2026-11-02", duration: "2:00" })).toMatchObject({
+      durationMinutes: 120,
+      onInvoice: false,
+    });
+    await deleteTimeEntry(database, actor, deleting.id);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries.map((entry) => entry.id))).toEqual([
+      changing.id,
+    ]);
+  });
+});
+
+describe("deleting a draft", () => {
+  it("is written to the audit log with the lines, their entries and the totals it had", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const entry = await log(actor, project.id, "2026-11-02", "1:30");
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+
+    await deleteDraftInvoice(database, actor, draft.id);
+
+    expect((await listAuditRecords(database, actor, draft.id)).map(({ action, before, after }) => ({ action, before, after }))).toEqual([
+      { action: "invoice.draft_created", before: null, after: expect.anything() },
+      {
+        action: "invoice.draft_deleted",
+        before: {
+          clientId: client.id,
+          period: { from: "2026-11-01", to: "2026-11-30" },
+          lines: [
+            {
+              projectId: project.id,
+              minutes: 90,
+              rate: euros(9550),
+              amount: euros(14325),
+              vatRate: 2100,
+              timeEntryIds: [entry.id],
+            },
+          ],
+          totals: {
+            subtotal: euros(14325),
+            vat: [{ rate: 2100, base: euros(14325), amount: euros(3008) }],
+            total: euros(17333),
+          },
+        },
+        after: null,
+      },
+    ]);
+  });
+});
+
 describe("the invoices of another workspace", () => {
-  it("are neither listed nor shown, and their clients and time cannot be invoiced", async () => {
+  it("are neither listed, shown nor deleted, and their clients and time cannot be invoiced", async () => {
     const theirs = await signUp();
     const { client, project } = await clientWithProject(theirs);
     await log(theirs, project.id, "2026-11-02", "1:00");
@@ -292,6 +395,8 @@ describe("the invoices of another workspace", () => {
     const draft = await createDraftInvoice(database, theirs, november);
     expect(await listInvoices(database, ours)).toEqual([]);
     await expect(getInvoice(database, ours, draft.id)).rejects.toThrow(new InvoiceNotFound());
+    await expect(deleteDraftInvoice(database, ours, draft.id)).rejects.toThrow(new InvoiceNotFound());
     expect(await listInvoices(database, theirs)).toHaveLength(1);
+    expect(await getInvoice(database, theirs, draft.id)).toEqual(draft);
   });
 });

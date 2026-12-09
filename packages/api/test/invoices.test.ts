@@ -72,7 +72,7 @@ describe("/v1/invoices", () => {
     const entry = await log(cookie, projectId, "2026-11-02", "1:00");
     await send("POST", "/v1/invoices", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie);
 
-    const changed = await send("PUT", `/v1/time-entries/${entry.id}`, { date: "2026-11-02", duration: "2" }, cookie);
+    const changed = await send("PUT", `/v1/time-entries/${entry.id}`, { projectId, date: "2026-11-02", duration: "2" }, cookie);
     const deleted = await send("DELETE", `/v1/time-entries/${entry.id}`, undefined, cookie);
 
     const refusal = { error: "This time entry is on an invoice and can no longer be changed or deleted." };
@@ -83,6 +83,24 @@ describe("/v1/invoices", () => {
     expect(await (await get("/v1/time-entries", { cookie })).json()).toMatchObject({
       days: [{ entries: [{ id: entry.id, durationMinutes: 60, onInvoice: true }] }],
     });
+  });
+
+  it("deletes a draft and frees its entries, so they can be changed and put on a new draft", async () => {
+    const { cookie } = await signUp();
+    const { clientId, projectId } = await clientWithProject(cookie);
+    const entry = await log(cookie, projectId, "2026-11-02", "1:00");
+    const november = { clientId, from: "2026-11-01", to: "2026-11-30" };
+    const draft = (await (await send("POST", "/v1/invoices", november, cookie)).json()) as { id: string };
+
+    const deleted = await send("DELETE", `/v1/invoices/${draft.id}`, undefined, cookie);
+
+    expect(deleted.status).toBe(204);
+    expect((await get(`/v1/invoices/${draft.id}`, { cookie })).status).toBe(404);
+    expect(await (await get("/v1/invoices", { cookie })).json()).toEqual({ invoices: [] });
+    const changed = await send("PUT", `/v1/time-entries/${entry.id}`, { projectId, date: "2026-11-02", duration: "2" }, cookie);
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toMatchObject({ id: entry.id, durationMinutes: 120, onInvoice: false });
+    expect((await send("POST", "/v1/invoices", november, cookie)).status).toBe(201);
   });
 
   it("creates no draft when the client has no uninvoiced time in the period", async () => {
@@ -106,7 +124,7 @@ describe("/v1/invoices", () => {
     await expectInvalidInput(response, { to: "The last day of the period cannot be before the first." });
   });
 
-  it("neither shows nor lists the invoices of another workspace, nor invoices its clients", async () => {
+  it("neither shows, lists nor deletes the invoices of another workspace, nor invoices its clients", async () => {
     const theirs = await signUp();
     const { clientId, projectId } = await clientWithProject(theirs.cookie);
     await log(theirs.cookie, projectId, "2026-11-02", "1:00");
@@ -117,8 +135,13 @@ describe("/v1/invoices", () => {
     const draft = (await (await send("POST", "/v1/invoices", november, theirs.cookie)).json()) as { id: string };
     const shown = await get(`/v1/invoices/${draft.id}`, { cookie: ours.cookie });
 
+    const deleted = await send("DELETE", `/v1/invoices/${draft.id}`, undefined, ours.cookie);
+
     expect(shown.status).toBe(404);
     expect(await shown.json()).toEqual({ error: "There is no such invoice." });
+    expect(deleted.status).toBe(404);
+    expect(await deleted.json()).toEqual({ error: "There is no such invoice." });
+    expect((await get(`/v1/invoices/${draft.id}`, { cookie: theirs.cookie })).status).toBe(200);
     expect(await (await get("/v1/invoices", { cookie: ours.cookie })).json()).toEqual({ invoices: [] });
   });
 
@@ -126,5 +149,6 @@ describe("/v1/invoices", () => {
     expect((await api.request("/v1/invoices")).status).toBe(401);
     expect((await send("POST", "/v1/invoices", {})).status).toBe(401);
     expect((await api.request(`/v1/invoices/${randomUUID()}`)).status).toBe(401);
+    expect((await send("DELETE", `/v1/invoices/${randomUUID()}`, undefined)).status).toBe(401);
   });
 });
