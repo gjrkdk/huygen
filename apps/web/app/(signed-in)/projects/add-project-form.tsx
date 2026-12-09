@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { localDateOf } from "@/lib/local-date";
 import { centsFromEuros, invalidEuros } from "@/lib/money";
 
 const unexpectedFailure = "The project could not be added. Try again.";
@@ -30,6 +31,7 @@ export function AddProjectForm({ clients }: { clients: { id: string; name: strin
       clientId: String(data.get("clientId")),
       name: String(data.get("name")),
       hourlyRate: { amount, currency: "EUR" as const },
+      startsOn: localDateOf(new Date()),
     };
     setSubmitting(true);
     problem.clear();

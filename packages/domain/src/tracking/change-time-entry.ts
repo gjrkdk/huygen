@@ -5,6 +5,7 @@ import { isUuid } from "./project";
 import {
   auditValuesOf,
   entryOf,
+  lockProjectAgainstRateChanges,
   lockedEditableEntry,
   projectAndRate,
   rejectUnavailableTask,
@@ -20,12 +21,13 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   if (!isUuid(entryId)) throw new TimeEntryNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await lockProjectAgainstRateChanges(transaction, actor.workspaceId, details.projectId);
     const before = await lockedEditableEntry(transaction, actor, entryId);
     if (before.durationMinutes === null) throw new TimeEntryRunning();
     const newProjectAndRate =
-      details.projectId === before.projectId
+      details.projectId === before.projectId && details.date === before.date
         ? {}
-        : await projectAndRate(transaction, actor.workspaceId, details.projectId);
+        : await projectAndRate(transaction, actor.workspaceId, details.projectId, details.date);
     const keepsTask = details.projectId === before.projectId && details.taskId === before.taskId;
     if (!keepsTask) await rejectUnavailableTask(transaction, actor.workspaceId, details);
     const [after] = await transaction

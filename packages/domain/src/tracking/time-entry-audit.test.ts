@@ -7,7 +7,7 @@ import { createIdentity, type Actor } from "../identity/identity";
 import { addClient } from "./add-client";
 import { addProject } from "./add-project";
 import { addTimeEntry } from "./add-time-entry";
-import { changeProjectRate } from "./change-project-rate";
+import { addProjectRate } from "./add-project-rate";
 import { changeTimeEntry } from "./change-time-entry";
 import { deleteTimeEntry } from "./delete-time-entry";
 import type { Project } from "./project";
@@ -70,7 +70,10 @@ describe("the audit log of a time entry", () => {
       duration: "1:30",
       note: "Kick-off",
     });
-    await changeProjectRate(database, ours, website.id, { amount: 12000, currency: "EUR" });
+    await addProjectRate(database, ours, website.id, {
+      hourlyRate: { amount: 12000, currency: "EUR" },
+      startsOn: "2999-01-01",
+    });
     await changeTimeEntry(database, ours, entry.id, { projectId: intranet.id, date: "2026-12-04", duration: "2" });
     await deleteTimeEntry(database, ours, entry.id);
 

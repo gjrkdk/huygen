@@ -1,8 +1,8 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
-import { formatMoney } from "@huygen/api/format";
+import { formatDate, formatMoney } from "@huygen/api/format";
 import { AddProjectForm } from "./add-project-form";
-import { ChangeRateForm } from "./change-rate-form";
+import { AddRateForm } from "./add-rate-form";
 import { ProjectTasksForm } from "./project-tasks-form";
 
 export default async function ProjectsPage() {
@@ -34,12 +34,19 @@ export default async function ProjectsPage() {
                 </span>
                 <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>
               </div>
+              <ul aria-label={`Rate history of ${project.name}`} className="flex flex-col gap-0.5 text-stone-600">
+                {project.rates.map((rate) => (
+                  <li key={rate.startsOn} className="tabular-nums">
+                    {formatMoney(rate.hourlyRate)} per hour from {formatDate(rate.startsOn)}
+                  </li>
+                ))}
+              </ul>
+              <AddRateForm key={JSON.stringify(project.rates)} project={project} />
               <p className="text-stone-600">
                 {project.tasks.length === 0
                   ? "No tasks"
                   : `Tasks: ${project.tasks.map((task) => (task.archived ? `${task.name} (archived)` : task.name)).join(", ")}`}
               </p>
-              <ChangeRateForm key={project.hourlyRate.amount} project={project} />
               {(tasksToChoose.length > 0 || project.tasks.length > 0) && (
                 <ProjectTasksForm
                   key={project.tasks.map((task) => task.id).join()}

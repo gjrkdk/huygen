@@ -12,7 +12,7 @@ export async function deleteDraftInvoice(database: Database, actor: Actor, invoi
   await inWorkspace(database, actor.workspaceId, async (transaction) => {
     const invoice = await loadInvoice(transaction, actor.workspaceId, invoiceId, { forUpdate: true });
     if (!invoice) throw new InvoiceNotFound();
-    await removeInvoice(transaction, actor.workspaceId, invoice.id);
+    await removeInvoice(transaction, actor, invoice.id);
     await recordAudit(transaction, actor, {
       action: "invoice.draft_deleted",
       subjectId: invoice.id,

@@ -40,8 +40,10 @@ async function addClient(cookie: string) {
 
 const rate = (amount: number) => ({ amount, currency: "EUR" });
 
+const today = () => new Date().toISOString().slice(0, 10);
+
 describe("/v1/projects", () => {
-  it("adds a project, lists it with its client and changes its rate", async () => {
+  it("adds a project, lists it with its client and gives it a new rate", async () => {
     const cookie = await signUp();
     const client = await addClient(cookie);
 
@@ -59,16 +61,56 @@ describe("/v1/projects", () => {
       name: "Website",
       client: { id: client.id, name: "Acme" },
       hourlyRate: rate(9550),
+      rates: [{ hourlyRate: rate(9550), startsOn: today() }],
       tasks: [],
     });
 
-    const changed = await send(cookie, "PATCH", `/v1/projects/${project.id}`, { hourlyRate: rate(11000) });
+    const changed = await send(cookie, "POST", `/v1/projects/${project.id}/rates`, {
+      hourlyRate: rate(8000),
+      startsOn: "2026-01-01",
+    });
 
-    expect(changed.status).toBe(200);
-    expect(await changed.json()).toEqual({ ...project, hourlyRate: rate(11000) });
+    expect(changed.status).toBe(201);
+    const withHistory = {
+      ...project,
+      rates: [
+        { hourlyRate: rate(9550), startsOn: today() },
+        { hourlyRate: rate(8000), startsOn: "2026-01-01" },
+      ],
+    };
+    expect(await changed.json()).toEqual(withHistory);
     const listed = await api.request("/v1/projects", { headers: { cookie } });
     expect(listed.status).toBe(200);
-    expect(await listed.json()).toEqual({ projects: [{ ...project, hourlyRate: rate(11000) }] });
+    expect(await listed.json()).toEqual({ projects: [withHistory] });
+  });
+
+  it("starts a new project's first rate on the date the client sends as today", async () => {
+    const cookie = await signUp();
+    const client = await addClient(cookie);
+
+    const added = await send(cookie, "POST", "/v1/projects", {
+      clientId: client.id,
+      name: "Website",
+      hourlyRate: rate(9550),
+      startsOn: "2026-12-10",
+    });
+
+    expect(await added.json()).toMatchObject({ rates: [{ hourlyRate: rate(9550), startsOn: "2026-12-10" }] });
+  });
+
+  it("starts a new rate today when no start date is given", async () => {
+    const cookie = await signUp();
+    const client = await addClient(cookie);
+    const project = (await (
+      await send(cookie, "POST", "/v1/projects", { clientId: client.id, name: "Website", hourlyRate: rate(9550) })
+    ).json()) as { id: string };
+
+    const changed = await send(cookie, "POST", `/v1/projects/${project.id}/rates`, { hourlyRate: rate(11000) });
+
+    expect(await changed.json()).toMatchObject({
+      hourlyRate: rate(11000),
+      rates: [{ hourlyRate: rate(11000), startsOn: today() }],
+    });
   });
 
   it.each([
@@ -90,16 +132,22 @@ describe("/v1/projects", () => {
     await expectInvalidInput(response, fields);
   });
 
-  it("refuses a negative rate change with a message for that field", async () => {
+  it("refuses a negative rate and an invalid start date with a message for each field", async () => {
     const cookie = await signUp();
     const client = await addClient(cookie);
     const project = (await (
       await send(cookie, "POST", "/v1/projects", { clientId: client.id, name: "Website", hourlyRate: rate(9550) })
     ).json()) as { id: string };
 
-    const response = await send(cookie, "PATCH", `/v1/projects/${project.id}`, { hourlyRate: rate(-1) });
+    const response = await send(cookie, "POST", `/v1/projects/${project.id}/rates`, {
+      hourlyRate: rate(-1),
+      startsOn: "2026-13-01",
+    });
 
-    await expectInvalidInput(response, { hourlyRate: "An hourly rate cannot be negative." });
+    await expectInvalidInput(response, {
+      hourlyRate: "An hourly rate cannot be negative.",
+      startsOn: "A rate needs a start date, such as 2026-12-04.",
+    });
   });
 
   it("neither shows nor changes the projects of another workspace", async () => {
@@ -111,7 +159,7 @@ describe("/v1/projects", () => {
     const ours = await signUp();
 
     const listed = await api.request("/v1/projects", { headers: { cookie: ours } });
-    const changed = await send(ours, "PATCH", `/v1/projects/${project.id}`, { hourlyRate: rate(1) });
+    const changed = await send(ours, "POST", `/v1/projects/${project.id}/rates`, { hourlyRate: rate(1) });
 
     expect(await listed.json()).toEqual({ projects: [] });
     expect(changed.status).toBe(404);
@@ -121,6 +169,6 @@ describe("/v1/projects", () => {
   it("refuses a visitor without a session", async () => {
     expect((await api.request("/v1/projects")).status).toBe(401);
     expect((await send("", "POST", "/v1/projects", {})).status).toBe(401);
-    expect((await send("", "PATCH", `/v1/projects/${randomUUID()}`, { hourlyRate: rate(1) })).status).toBe(401);
+    expect((await send("", "POST", `/v1/projects/${randomUUID()}/rates`, { hourlyRate: rate(1) })).status).toBe(401);
   });
 });

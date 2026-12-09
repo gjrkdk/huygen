@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { localDateOf } from "@/lib/local-date";
 import type { ProjectOption } from "./project-option";
 import { TaskSelect } from "./task-select";
 
@@ -19,10 +20,6 @@ const fieldNames = ["projectId", "taskId", "date", "note"] as const;
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
 const pad = (part: number) => String(part).padStart(2, "0");
-
-function localDate(moment: Date) {
-  return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
-}
 
 function formatElapsed(milliseconds: number) {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -76,7 +73,7 @@ export function Timer({ running, projects }: { running: RunningEntry | null; pro
     const json = {
       projectId: String(data.get("projectId")),
       taskId: String(data.get("taskId")),
-      date: localDate(new Date()),
+      date: localDateOf(new Date()),
       note: String(data.get("note")),
     };
     return send(() => browserClient().v1.timer.$post({ json }), "The timer could not be started. Try again.", () => {

@@ -15,7 +15,7 @@ export async function startTimer(database: Database, actor: Actor, input: TimerD
   const details = validatedTimerDetails(input);
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const projectWithRate = await projectAndRate(transaction, actor.workspaceId, details.projectId);
+    const projectWithRate = await projectAndRate(transaction, actor.workspaceId, details.projectId, details.date);
     await rejectUnavailableTask(transaction, actor.workspaceId, details);
     await waitForOtherTimerActionsOfMember(transaction, actor);
     await stopRunningTimer(transaction, actor, startsAt);
