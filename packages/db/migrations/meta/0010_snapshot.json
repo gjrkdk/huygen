@@ -1,5 +1,5 @@
 {
-  "id": "0e03762a-b027-4df7-b744-6f396ab8faf2",
+  "id": "316e2d53-0859-4e15-871c-dbcef3485266",
   "prevId": "397c22d9-3b77-4f46-9f4f-93d5b6b42c7b",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed')"
         }
       },
       "isRLSEnabled": false
@@ -374,6 +374,18 @@
           "primaryKey": false,
           "notNull": true
         },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "task_name": {
+          "name": "task_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "minutes": {
           "name": "minutes",
           "type": "integer",
@@ -449,6 +461,21 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "invoice_lines_task_fk": {
+          "name": "invoice_lines_task_fk",
+          "tableFrom": "invoice_lines",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "workspace_id",
+            "task_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -473,6 +500,10 @@
       },
       "policies": {},
       "checkConstraints": {
+        "invoice_lines_task_check": {
+          "name": "invoice_lines_task_check",
+          "value": "(\"invoice_lines\".\"task_id\" is null) = (\"invoice_lines\".\"task_name\" is null)"
+        },
         "invoice_lines_minutes_check": {
           "name": "invoice_lines_minutes_check",
           "value": "\"invoice_lines\".\"minutes\" > 0"
@@ -1181,7 +1212,7 @@
           "name": "duration_minutes",
           "type": "integer",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "note": {
           "name": "note",
@@ -1324,28 +1355,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "time_entries_one_running_per_member_index": {
-          "name": "time_entries_one_running_per_member_index",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"time_entries\".\"duration_minutes\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -1442,10 +1451,6 @@
         "time_entries_ends_after_start_check": {
           "name": "time_entries_ends_after_start_check",
           "value": "\"time_entries\".\"ends_at\" > \"time_entries\".\"starts_at\""
-        },
-        "time_entries_running_check": {
-          "name": "time_entries_running_check",
-          "value": "\"time_entries\".\"duration_minutes\" is not null or (\"time_entries\".\"starts_at\" is not null and \"time_entries\".\"ends_at\" is null)"
         },
         "time_entries_hourly_rate_amount_check": {
           "name": "time_entries_hourly_rate_amount_check",

@@ -36,6 +36,7 @@ describe("/v1/invoices", () => {
       lines: [
         {
           project: { id: projectId, name: "Website" },
+          task: null,
           minutes: 60,
           rate: euros(9550),
           amount: euros(9550),

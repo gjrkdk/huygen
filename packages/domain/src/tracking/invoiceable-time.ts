@@ -1,4 +1,19 @@
-import { and, asc, clients, eq, gte, inArray, isNotNull, isNull, lte, projects, timeEntries, type Transaction } from "@huygen/db";
+import {
+  and,
+  asc,
+  clients,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  projects,
+  tasks,
+  timeEntries,
+  type Transaction,
+} from "@huygen/db";
 import type { Money } from "./project";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
@@ -8,6 +23,7 @@ export interface UninvoicedTimeEntry {
   durationMinutes: number;
   note: string | null;
   project: { id: string; name: string };
+  task: { id: string; name: string } | null;
   hourlyRate: Money;
 }
 
@@ -27,15 +43,19 @@ export async function uninvoicedTimeEntries(
       note: timeEntries.note,
       projectId: projects.id,
       projectName: projects.name,
+      taskId: tasks.id,
+      taskName: tasks.name,
       amount: timeEntries.hourlyRateAmount,
       currency: timeEntries.hourlyRateCurrency,
     })
     .from(timeEntries)
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
+    .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
     .where(
       and(
         eq(timeEntries.workspaceId, workspaceId),
+        or(isNull(timeEntries.taskId), eq(tasks.billable, true)),
         eq(clients.id, clientId),
         gte(timeEntries.date, period.from),
         lte(timeEntries.date, period.to),
@@ -45,10 +65,11 @@ export async function uninvoicedTimeEntries(
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update", { of: timeEntries });
-  return rows.map(({ projectId, projectName, amount, currency, durationMinutes, ...entry }) => ({
+  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, ...entry }) => ({
     ...entry,
     durationMinutes: durationMinutes!,
     project: { id: projectId, name: projectName },
+    task: taskId === null ? null : { id: taskId, name: taskName! },
     hourlyRate: { amount, currency: currency as Money["currency"] },
   }));
 }

@@ -45,6 +45,10 @@ const InvoicedTimeEntry = z
 const InvoiceLine = z
   .object({
     project: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Website" }) }),
+    task: z
+      .object({ id: z.uuid(), name: z.string().openapi({ example: "Design" }) })
+      .nullable()
+      .openapi({ description: "The task of the line's entries; null for entries without a task" }),
     minutes: z.number().openapi({ description: "The total minutes of the line's entries", example: 150 }),
     rate: Money.openapi({ description: "The hourly rate the entries were recorded at" }),
     amount: Money.openapi({ description: "Minutes × rate ÷ 60, rounded half up to the cent" }),

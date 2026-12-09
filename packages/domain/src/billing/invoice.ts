@@ -3,6 +3,7 @@ import type { Money } from "../tracking/project";
 
 export interface InvoiceLine {
   project: { id: string; name: string };
+  task: { id: string; name: string } | null;
   minutes: number;
   rate: Money;
   amount: Money;
@@ -47,15 +48,17 @@ function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
   return (
     a.project.name.localeCompare(b.project.name) ||
     a.project.id.localeCompare(b.project.id) ||
+    (a.task?.name ?? "").localeCompare(b.task?.name ?? "") ||
+    (a.task?.id ?? "").localeCompare(b.task?.id ?? "") ||
     a.date.localeCompare(b.date)
   );
 }
 
 export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number): InvoiceLine[] {
   const lines = new Map<string, Omit<InvoiceLine, "amount">>();
-  for (const { project, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
-    const key = `${project.id}/${hourlyRate.currency}/${hourlyRate.amount}`;
-    const line = lines.get(key) ?? { project, minutes: 0, rate: hourlyRate, vatRate, entries: [] };
+  for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
+    const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
+    const line = lines.get(key) ?? { project, task, minutes: 0, rate: hourlyRate, vatRate, entries: [] };
     line.minutes += entry.durationMinutes;
     line.entries.push(entry);
     lines.set(key, line);
@@ -103,8 +106,9 @@ export function auditValuesOf(invoice: DraftInvoice) {
   return {
     clientId: invoice.client.id,
     period: invoice.period,
-    lines: invoice.lines.map(({ project, minutes, rate, amount, vatRate, entries }) => ({
+    lines: invoice.lines.map(({ project, task, minutes, rate, amount, vatRate, entries }) => ({
       projectId: project.id,
+      taskId: task?.id ?? null,
       minutes,
       rate,
       amount,

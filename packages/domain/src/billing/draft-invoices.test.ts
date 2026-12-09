@@ -6,6 +6,8 @@ import { createIdentity, type Actor } from "../identity/identity";
 import { updateWorkspaceSettings } from "../identity/workspace-settings";
 import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
+import { addTask } from "../tracking/add-task";
+import { changeProjectTasks } from "../tracking/change-project-tasks";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { changeProjectRate } from "../tracking/change-project-rate";
 import { changeTimeEntry } from "../tracking/change-time-entry";
@@ -76,6 +78,7 @@ describe("createDraftInvoice", () => {
       lines: [
         {
           project: { id: app.id, name: "App" },
+          task: null,
           minutes: 90,
           rate: euros(8000),
           amount: euros(12000),
@@ -84,6 +87,7 @@ describe("createDraftInvoice", () => {
         },
         {
           project: { id: website.id, name: "Website" },
+          task: null,
           minutes: 80,
           rate: euros(9550),
           amount: euros(12733),
@@ -95,6 +99,7 @@ describe("createDraftInvoice", () => {
         },
         {
           project: { id: website.id, name: "Website" },
+          task: null,
           minutes: 120,
           rate: euros(12000),
           amount: euros(24000),
@@ -108,6 +113,44 @@ describe("createDraftInvoice", () => {
         total: euros(58967),
       },
     });
+  });
+});
+
+describe("createDraftInvoice with tasks", () => {
+  it("makes one line per project, task and rate, and keeps entries on a task that is not billable off the invoice", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const design = await addTask(database, actor, { name: "Design", billable: true });
+    const meeting = await addTask(database, actor, { name: "Meeting", billable: false });
+    await changeProjectTasks(database, actor, project.id, [design.id, meeting.id]);
+    const withoutTask = await log(actor, project.id, "2026-11-02", "1:00");
+    const onDesign = await addTimeEntry(database, actor, {
+      projectId: project.id,
+      taskId: design.id,
+      date: "2026-11-03",
+      duration: "2:00",
+    });
+    await addTimeEntry(database, actor, { projectId: project.id, taskId: meeting.id, date: "2026-11-04", duration: "3:00" });
+
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+
+    expect(draft.lines.map((line) => [line.task, line.minutes, line.entries.map((entry) => entry.id)])).toEqual([
+      [null, 60, [withoutTask.id]],
+      [{ id: design.id, name: "Design" }, 120, [onDesign.id]],
+    ]);
+    expect((await getInvoice(database, actor, draft.id)).lines.map((line) => line.task?.name ?? null)).toEqual([null, "Design"]);
+  });
+
+  it("does not count time on a task that is not billable as uninvoiced time", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const meeting = await addTask(database, actor, { name: "Meeting", billable: false });
+    await changeProjectTasks(database, actor, project.id, [meeting.id]);
+    await addTimeEntry(database, actor, { projectId: project.id, taskId: meeting.id, date: "2026-11-04", duration: "3:00" });
+
+    await expect(
+      createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" }),
+    ).rejects.toBeInstanceOf(NothingToInvoice);
   });
 });
 
@@ -227,6 +270,7 @@ describe("creating a draft", () => {
           lines: [
             {
               projectId: project.id,
+              taskId: null,
               minutes: 90,
               rate: euros(9550),
               amount: euros(14325),
@@ -391,6 +435,7 @@ describe("deleting a draft", () => {
           lines: [
             {
               projectId: project.id,
+              taskId: null,
               minutes: 90,
               rate: euros(9550),
               amount: euros(14325),
