@@ -1,0 +1,40 @@
+Studio Huygens
+Prinsengracht 2
+1016 GA Amsterdam
+Netherlands
+VAT NL123456789B01
+DRAFT
+Bill to
+Acme
+Rue Neuve 1
+1000 Brussels
+Belgium
+Date 9 Dec 2026
+Period 1 Nov 2026 to 30 Nov 2026
+Project Hours (h:mm) Rate VAT Amount
+Website 1:30 €95.50 21% €143.25
+Website
+Design
+1:30 €95.50 21% €143.25
+Website
+Design
+1:00 €110.00 21% €110.00
+Subtotal €396.50
+VAT 21% over €396.50 €83.27
+Total €479.77
+Time specification
+Website
+€95.50 per hour
+1:30
+3 Nov 2026 Plain work 1:30
+Website
+Design
+€95.50 per hour
+1:30
+4 Nov 2026 Design one 1:00
+5 Nov 2026 Design two 0:30
+Website
+Design
+€110.00 per hour
+1:00
+7 Nov 2026 Design at new rate 1:00

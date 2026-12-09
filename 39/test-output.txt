@@ -1,0 +1,6 @@
+PR #49 at head 6cd4844
+packages/domain: vitest 15 files passed, 210 tests passed
+packages/api:    vitest 9 files passed, 76 tests passed
+apps/web: typecheck ok; root: eslint . ok
+gh pr checks 49: check = skipping (not red); full suite (pnpm check, e2e) not run locally
+Playwright (headless Chromium) scenario against local dev app: 4/4 checks OK (see 39/README.md)
