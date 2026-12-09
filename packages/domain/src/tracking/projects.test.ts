@@ -136,7 +136,7 @@ describe("listProjects", () => {
 });
 
 describe("addProjectRate", () => {
-  it("gives a project a new rate from today by default, and keeps the old one in its history", async () => {
+  it("gives a project a new rate from today by default, which replaces a rate that also starts today", async () => {
     const project = await addProject(database, ours, website());
 
     const changed = await addProjectRate(database, ours, project.id, {

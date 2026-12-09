@@ -121,6 +121,20 @@ describe("a project rate with a start date in the past", () => {
     ]);
   });
 
+  it("writes the new rate into the audit log of every entry that got it", async () => {
+    const { actor, project } = await projectOfNewWorkspace();
+    const rewritten = await log(actor, project.id, "2026-10-20");
+
+    await addProjectRate(database, actor, project.id, { hourlyRate: euros(12000), startsOn: "2026-10-15" });
+
+    const [, changed] = await listAuditRecords(database, actor, rewritten.id);
+    expect(changed).toMatchObject({
+      action: "time_entry.changed",
+      before: { date: "2026-10-20", hourlyRate: euros(8000) },
+      after: { date: "2026-10-20", hourlyRate: euros(12000) },
+    });
+  });
+
   it("records the rate it replaces", async () => {
     const { actor, project } = await projectOfNewWorkspace();
 
