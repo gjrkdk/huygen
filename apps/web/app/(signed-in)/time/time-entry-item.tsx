@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { formatMinutes, formatMoney } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
+import { TaskSelect, type ProjectOption } from "./task-select";
 
 interface Entry {
   id: string;
@@ -13,16 +14,25 @@ interface Entry {
   note: string | null;
   project: { id: string; name: string; client: { name: string } };
   hourlyRate: { amount: number; currency: string };
+  task: { id: string; name: string } | null;
   onInvoice: boolean;
 }
 
-const fieldNames = ["projectId", "date", "duration", "note"] as const;
+const fieldNames = ["projectId", "taskId", "date", "duration", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium hover:bg-stone-100 disabled:opacity-60";
 
-export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { id: string; label: string }[] }) {
+function tasksToChooseFrom(entry: Entry, projects: ProjectOption[], projectId: string) {
+  const available = projects.find((project) => project.id === projectId)?.tasks ?? [];
+  const keepsUnavailableTask =
+    projectId === entry.project.id && entry.task && !available.some((task) => task.id === entry.task?.id);
+  return keepsUnavailableTask && entry.task ? [entry.task, ...available] : available;
+}
+
+export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: ProjectOption[] }) {
   const router = useRouter();
+  const [projectId, setProjectId] = useState(entry.project.id);
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const problem = useFormProblem(fieldNames);
@@ -52,6 +62,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { i
     const data = new FormData(event.currentTarget);
     const json = {
       projectId: String(data.get("projectId")),
+      taskId: String(data.get("taskId")),
       date: String(data.get("date")),
       duration: String(data.get("duration")),
       note: String(data.get("note")),
@@ -75,6 +86,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { i
         <span>
           <span className="font-medium">{entry.project.name}</span>
           <span className="text-stone-500"> · {entry.project.client.name}</span>
+          {entry.task && <span className="block text-stone-600">{entry.task.name}</span>}
           {entry.note && <span className="block text-stone-600">{entry.note}</span>}
         </span>
         <span className="flex items-baseline gap-3">
@@ -92,7 +104,8 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { i
               Project
               <select
                 name="projectId"
-                defaultValue={entry.project.id}
+                value={projectId}
+                onChange={(event) => setProjectId(event.target.value)}
                 {...problem.describedBy("projectId")}
                 className={inputClass}
               >
@@ -104,6 +117,19 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { i
               </select>
             </label>
             {problem.fieldError("projectId")}
+          </div>
+          <div className="flex basis-full flex-col gap-1">
+            <label className="flex flex-col gap-1 text-stone-600">
+              Task
+              <TaskSelect
+                key={projectId}
+                tasks={tasksToChooseFrom(entry, projects, projectId)}
+                defaultValue={projectId === entry.project.id ? (entry.task?.id ?? "") : ""}
+                {...problem.describedBy("taskId")}
+                className={inputClass}
+              />
+            </label>
+            {problem.fieldError("taskId")}
           </div>
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1 text-stone-600">
@@ -144,6 +170,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: { i
             type="button"
             onClick={() => {
               setEditing(false);
+              setProjectId(entry.project.id);
               problem.clear();
             }}
             className={buttonClass}

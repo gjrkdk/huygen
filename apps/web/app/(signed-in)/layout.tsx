@@ -25,6 +25,9 @@ export default async function SignedInLayout({ children }: { children: ReactNode
           <Link href="/projects" className="text-stone-600 hover:text-stone-900">
             Projects
           </Link>
+          <Link href="/tasks" className="text-stone-600 hover:text-stone-900">
+            Tasks
+          </Link>
           <Link href="/invoices" className="text-stone-600 hover:text-stone-900">
             Invoices
           </Link>

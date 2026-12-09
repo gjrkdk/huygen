@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { TaskSelect, type ProjectOption } from "./task-select";
 
 const unexpectedFailure = "The time entry could not be added. Try again.";
 
-const fieldNames = ["projectId", "date", "duration", "note"] as const;
+const fieldNames = ["projectId", "taskId", "date", "duration", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
@@ -21,8 +22,10 @@ function clearDurationAndNote(form: HTMLFormElement) {
   duration.focus();
 }
 
-export function AddTimeEntryForm({ today, projects }: { today: string; projects: { id: string; label: string }[] }) {
+export function AddTimeEntryForm({ today, projects }: { today: string; projects: ProjectOption[] }) {
   const router = useRouter();
+  const [projectId, setProjectId] = useState(projects[0]?.id ?? "");
+  const tasks = projects.find((project) => project.id === projectId)?.tasks ?? [];
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
 
@@ -32,6 +35,7 @@ export function AddTimeEntryForm({ today, projects }: { today: string; projects:
     const data = new FormData(form);
     const json = {
       projectId: String(data.get("projectId")),
+      taskId: String(data.get("taskId")),
       date: String(data.get("date")),
       duration: String(data.get("duration")),
       note: String(data.get("note")),
@@ -64,7 +68,8 @@ export function AddTimeEntryForm({ today, projects }: { today: string; projects:
           Project
           <select
             name="projectId"
-            defaultValue={projects[0]?.id ?? ""}
+            value={projectId}
+            onChange={(event) => setProjectId(event.target.value)}
             {...problem.describedBy("projectId")}
             className={inputClass}
           >
@@ -77,6 +82,13 @@ export function AddTimeEntryForm({ today, projects }: { today: string; projects:
           </select>
         </label>
         {problem.fieldError("projectId")}
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="flex flex-col gap-1 text-sm font-medium">
+          Task
+          <TaskSelect key={projectId} tasks={tasks} {...problem.describedBy("taskId")} className={inputClass} />
+        </label>
+        {problem.fieldError("taskId")}
       </div>
       <div className="flex gap-4">
         <div className="flex flex-1 flex-col gap-1">
