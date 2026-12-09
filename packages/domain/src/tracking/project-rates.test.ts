@@ -10,6 +10,7 @@ import { addProject } from "./add-project";
 import { addProjectRate } from "./add-project-rate";
 import { addTimeEntry } from "./add-time-entry";
 import { listTimeEntries } from "./list-time-entries";
+import { todayInUtc } from "./project-rate";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -106,12 +107,11 @@ describe("a project rate with a start date in the past", () => {
 
   it("gives entries dated before every start date the replacing rate when the project's first rate is replaced", async () => {
     const { actor, client, project } = await projectOfNewWorkspace({ withRateIn2026: false });
-    const today = new Date().toISOString().slice(0, 10);
     await log(actor, project.id, "2026-09-01");
     await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-09-01", to: "2026-09-30" });
     await log(actor, project.id, "2026-10-01");
 
-    await addProjectRate(database, actor, project.id, { hourlyRate: euros(10000), startsOn: today });
+    await addProjectRate(database, actor, project.id, { hourlyRate: euros(10000), startsOn: todayInUtc() });
     await log(actor, project.id, "2026-10-02");
 
     expect(await ratesByDate(actor)).toEqual({

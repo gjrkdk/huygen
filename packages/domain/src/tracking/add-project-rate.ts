@@ -2,7 +2,6 @@ import {
   and,
   asc,
   eq,
-  inArray,
   inWorkspace,
   isNull,
   projectRates,
@@ -17,7 +16,7 @@ import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
 import { rateCovering, selectRateHistory, startsOnProblem, todayInUtc } from "./project-rate";
-import { auditValuesOf } from "./time-entry";
+import { giveEntriesTheRate } from "./time-entry";
 
 export interface NewProjectRate {
   hourlyRate: Money;
@@ -99,43 +98,4 @@ async function uninvoicedEntriesCoveredBy(
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update");
   return uninvoiced.filter((entry) => rateCovering(history, entry.date).startsOn === startsOn);
-}
-
-async function giveEntriesTheRate(
-  transaction: Transaction,
-  actor: Actor,
-  entries: (typeof timeEntries.$inferSelect)[],
-  rate: Money,
-) {
-  const changing = entries.filter(
-    (entry) => entry.hourlyRateAmount !== rate.amount || entry.hourlyRateCurrency !== rate.currency,
-  );
-  if (changing.length === 0) return [];
-  const changed = await transaction
-    .update(timeEntries)
-    .set(hourlyRateColumns(rate))
-    .where(
-      and(
-        eq(timeEntries.workspaceId, actor.workspaceId),
-        inArray(
-          timeEntries.id,
-          changing.map((entry) => entry.id),
-        ),
-      ),
-    )
-    .returning();
-  const changedById = new Map(changed.map((entry) => [entry.id, entry]));
-  for (const before of changing) {
-    await recordAudit(transaction, actor, {
-      action: "time_entry.changed",
-      subjectId: before.id,
-      before: auditValuesOf(before),
-      after: auditValuesOf(changedById.get(before.id)!),
-    });
-  }
-  return changing.map(({ id, date, hourlyRateAmount, hourlyRateCurrency }) => ({
-    id,
-    date,
-    previousHourlyRate: { amount: hourlyRateAmount, currency: hourlyRateCurrency },
-  }));
 }

@@ -194,7 +194,7 @@ describe("the hourly rate of a time entry", () => {
     ]);
   });
 
-  it("is the project's original rate for a date before every rate", async () => {
+  it("is the rate with the earliest start date for a date before every rate", async () => {
     const actor = await signUp();
     const project = await projectOf(actor, 9550);
     await rate(actor, project.id, 8000, "2026-11-01");
@@ -202,7 +202,7 @@ describe("the hourly rate of a time entry", () => {
 
     const entry = await log(actor, project.id, "2026-09-30");
 
-    expect(entry.hourlyRate).toEqual({ amount: 9550, currency: "EUR" });
+    expect(entry.hourlyRate).toEqual({ amount: 7000, currency: "EUR" });
   });
 
   it("is copied again from the rate valid on the new date when the entry's date changes", async () => {

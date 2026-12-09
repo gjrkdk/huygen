@@ -1,4 +1,5 @@
-import { and, asc, clients, desc, eq, projects, projectTasks, tasks, timeEntries, type Transaction } from "@huygen/db";
+import { and, asc, clients, desc, eq, inArray, projects, projectTasks, tasks, timeEntries, type Transaction } from "@huygen/db";
+import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
@@ -94,21 +95,19 @@ export async function rejectUnavailableTask(
   if (available.archived) throw new InvalidInput<keyof TimeEntryDetails>({ taskId: archivedTask });
 }
 
-export async function holdProjectRates(transaction: Transaction, workspaceId: string, projectId: string) {
-  const [project] = await transaction
+export async function lockProjectAgainstRateChanges(transaction: Transaction, workspaceId: string, projectId: string) {
+  await transaction
     .select({ id: projects.id })
     .from(projects)
     .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
     .for("key share");
-  return project !== undefined;
 }
 
 export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string, date: string) {
-  if (!(await holdProjectRates(transaction, workspaceId, projectId))) {
-    throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
-  }
-  const rate = rateValidOn(await selectRateHistory(transaction, workspaceId, projectId), date);
-  return { projectId, ...hourlyRateColumns(rate) };
+  await lockProjectAgainstRateChanges(transaction, workspaceId, projectId);
+  const history = await selectRateHistory(transaction, workspaceId, projectId);
+  if (history.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
+  return { projectId, ...hourlyRateColumns(rateValidOn(history, date)) };
 }
 
 export async function selectTimeEntries(
@@ -156,4 +155,43 @@ export async function selectTimeEntries(
       onInvoice: invoiceLineId !== null,
     }),
   );
+}
+
+export async function giveEntriesTheRate(
+  transaction: Transaction,
+  actor: Actor,
+  entries: (typeof timeEntries.$inferSelect)[],
+  rate: Money,
+) {
+  const changing = entries.filter(
+    (entry) => entry.hourlyRateAmount !== rate.amount || entry.hourlyRateCurrency !== rate.currency,
+  );
+  if (changing.length === 0) return [];
+  const changed = await transaction
+    .update(timeEntries)
+    .set(hourlyRateColumns(rate))
+    .where(
+      and(
+        eq(timeEntries.workspaceId, actor.workspaceId),
+        inArray(
+          timeEntries.id,
+          changing.map((entry) => entry.id),
+        ),
+      ),
+    )
+    .returning();
+  const changedById = new Map(changed.map((entry) => [entry.id, entry]));
+  for (const before of changing) {
+    await recordAudit(transaction, actor, {
+      action: "time_entry.changed",
+      subjectId: before.id,
+      before: auditValuesOf(before),
+      after: auditValuesOf(changedById.get(before.id)!),
+    });
+  }
+  return changing.map(({ id, date, hourlyRateAmount, hourlyRateCurrency }) => ({
+    id,
+    date,
+    previousHourlyRate: { amount: hourlyRateAmount, currency: hourlyRateCurrency },
+  }));
 }

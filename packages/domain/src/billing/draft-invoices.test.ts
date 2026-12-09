@@ -42,6 +42,7 @@ async function clientWithProject(actor: Actor, clientName = "Acme", projectName 
     clientId: client.id,
     name: projectName,
     hourlyRate: { amount, currency: "EUR" },
+    startsOn: "2026-01-01",
   });
   return { client, project };
 }
