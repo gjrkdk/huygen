@@ -6,8 +6,8 @@ Date: 2026-12-03
 
 Huygen is a modular monolith with three contexts, each given the depth it deserves:
 
-- **Billing** (rates, invoices) is the core. It is written as a functional core with a thin shell: an invoice's status is its own type (a draft is not a final invoice), the rules are pure functions, and one function loads and one function saves a whole invoice.
-- **Tracking** (time entries) is supporting. Its actions validate and write; no rich model.
+- **Billing** (invoices) is the core. It is written as a functional core with a thin shell: an invoice's status is its own type (a draft is not a final invoice), the rules are pure functions, and one function loads and one function saves a whole invoice.
+- **Tracking** (time entries, project rates) is supporting. Its actions validate and write; no rich model.
 - **Identity** (workspaces, members, roles) is generic and bought: Better Auth, reached through one function of our own that also does our own role check.
 
 Every action is one use-case function in `packages/domain`. The REST API in `packages/api` is a Hono app that calls those functions and imports nothing from Next.js. The web app mounts it under one route handler and is itself a client of that API. There are no server actions. The MCP server, when it comes, is another thin layer over the same use cases.
@@ -28,3 +28,7 @@ Two studies are in `docs/research/`: how twelve comparable open-source products 
 ## Consequences
 
 Decided now, built when their spec comes: invoice numbers from a counter row taken when an invoice is finalised, never from a sequence; immutability of final invoices enforced in the database; `/v1` in the API path and idempotency keys; migrations behind an advisory lock.
+
+## Amendment, 9 December 2026: rates belong to Tracking
+
+The first version put rates in Billing. Rates live in Tracking instead. A rate is copied onto a time entry when the entry is recorded, and copied again when a new rate covers an uninvoiced entry; Billing only reads that copy when it drafts an invoice. Keeping rates in Tracking means only Tracking writes `time_entries`, and a rate with a start date in the past can rewrite the uninvoiced entries it covers in the same transaction, without Billing reaching into Tracking's table.
