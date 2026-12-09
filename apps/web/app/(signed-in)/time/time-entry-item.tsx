@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { formatMinutes, formatMoney } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
-import { useLocalToday } from "@/lib/local-date";
+import { localDate, useLocalToday } from "@/lib/local-date";
 import { tasksToChooseFrom, type ProjectOption } from "./project-option";
 import { TaskSelect } from "./task-select";
 
@@ -13,6 +13,7 @@ interface Entry {
   id: string;
   date: string;
   durationMinutes: number | null;
+  minutesBeforeRun: number;
   note: string | null;
   project: { id: string; name: string; client: { name: string } };
   hourlyRate: { amount: number; currency: string };
@@ -71,7 +72,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
 
   function resume() {
     return send(
-      () => browserClient().v1["time-entries"][":id"].resume.$post({ param: { id: entry.id }, json: { today: today! } }),
+      () => browserClient().v1["time-entries"][":id"].resume.$post({ param: { id: entry.id }, json: { today: localDate(new Date()) } }),
       "The timer could not be resumed. Try again.",
     );
   }
@@ -95,7 +96,11 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
         <span className="flex items-baseline gap-3">
           <span className="text-stone-500">{formatMoney(entry.hourlyRate)} per hour</span>
           <span className="font-medium tabular-nums">
-            {entry.durationMinutes === null ? "Running" : formatMinutes(entry.durationMinutes)}
+            {entry.durationMinutes !== null
+              ? formatMinutes(entry.durationMinutes)
+              : entry.minutesBeforeRun > 0
+                ? `Running on top of ${formatMinutes(entry.minutesBeforeRun)}`
+                : "Running"}
           </span>
         </span>
       </div>

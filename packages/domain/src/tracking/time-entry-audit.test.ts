@@ -54,6 +54,7 @@ function valuesOf(project: Project, date: string, durationMinutes: number, note:
     taskId: null,
     date,
     durationMinutes,
+    minutesBeforeRun: 0,
     note,
     startsAt: null,
     endsAt: null,

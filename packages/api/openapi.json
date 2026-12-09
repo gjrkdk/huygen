@@ -1758,7 +1758,7 @@
     },
     "/v1/time-entries": {
       "get": {
-        "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts as zero",
+        "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts with the minutes it had before its current run, which is zero unless it was resumed",
         "responses": {
           "200": {
             "description": "The days with entries",

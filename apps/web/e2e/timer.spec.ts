@@ -89,7 +89,8 @@ test("a user resumes an entry of today, changes its note while it runs, and its 
   await entry.getByRole("button", { name: "Resume" }).click();
 
   await expect(running.getByLabel("Elapsed time")).toHaveText(/^0:01:\d\d$/);
-  await expect(entry).toContainText("Running");
+  await expect(entry).toContainText("Running on top of 0:01");
+  await expect(today.getByText("Total 0:01")).toBeVisible();
   await expect(entry.getByRole("button", { name: "Resume" })).toHaveCount(0);
 
   await running.getByRole("button", { name: "Edit" }).click();

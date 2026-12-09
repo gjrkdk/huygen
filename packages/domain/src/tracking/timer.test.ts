@@ -284,6 +284,7 @@ describe("the audit log of a timer", () => {
       taskId: null,
       date,
       durationMinutes,
+      minutesBeforeRun: 0,
       note: null,
       startsAt,
       endsAt,
@@ -451,8 +452,31 @@ describe("resumeTimer", () => {
       action: "time_entry.timer_resumed",
       actorUserId: actor.userId,
       before: { durationMinutes: 60, startsAt: "2026-12-04T09:00:00.000Z", endsAt: "2026-12-04T10:00:00.000Z" },
-      after: { durationMinutes: null, startsAt: "2026-12-04T13:00:00.000Z", endsAt: null },
+      after: { durationMinutes: null, minutesBeforeRun: 60, startsAt: "2026-12-04T13:00:00.000Z", endsAt: null },
     });
+  });
+
+  it("counts the minutes the entry had in the total of its day while it runs", async () => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+
+    await resumeTimer(database, actor, entry.id, { today: "2026-12-04" });
+
+    expect(await listTimeEntries(database, actor)).toMatchObject([{ date: "2026-12-04", totalMinutes: 60 }]);
+  });
+
+  it("leaves one timer running when a resume and a start happen at the same time", async () => {
+    const actor = await signUp();
+    const entry = await stoppedEntry(actor);
+
+    await Promise.all([
+      resumeTimer(database, actor, entry.id, { today: "2026-12-04" }),
+      startTimer(database, actor, { projectId: entry.project.id, date: "2026-12-04" }),
+    ]);
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries).toHaveLength(2);
+    expect(entries.filter((running) => running.durationMinutes === null)).toHaveLength(1);
   });
 });
 

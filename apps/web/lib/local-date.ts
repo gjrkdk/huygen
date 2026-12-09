@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-const pad = (part: number) => String(part).padStart(2, "0");
+export const pad = (part: number) => String(part).padStart(2, "0");
 
 export function localDate(moment: Date) {
   return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;

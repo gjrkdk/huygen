@@ -62,6 +62,7 @@ export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
     taskId: row.taskId,
     date: row.date,
     durationMinutes: row.durationMinutes,
+    minutesBeforeRun: row.minutesBeforeRun,
     note: row.note,
     startsAt: row.startsAt,
     endsAt: row.endsAt,

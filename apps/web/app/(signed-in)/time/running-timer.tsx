@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { pad } from "@/lib/local-date";
 import { tasksToChooseFrom, type ProjectOption } from "./project-option";
 import { TaskSelect } from "./task-select";
 
@@ -19,8 +20,6 @@ const fieldNames = ["projectId", "taskId", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 font-normal aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 px-3 py-2 font-medium hover:bg-stone-100 disabled:opacity-60";
-
-const pad = (part: number) => String(part).padStart(2, "0");
 
 function formatElapsed(milliseconds: number) {
   const seconds = Math.max(0, Math.floor(milliseconds / 1000));
