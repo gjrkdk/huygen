@@ -1,9 +1,11 @@
-import { and, asc, clients, desc, eq, projects, projectTasks, tasks, timeEntries, type Transaction } from "@huygen/db";
+import { and, asc, clients, desc, eq, inArray, projects, projectTasks, tasks, timeEntries, type Transaction } from "@huygen/db";
+import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration } from "./duration";
-import { isUuid, type Money, type Project } from "./project";
+import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./project";
+import { rateValidOn, selectRateHistory } from "./project-rate";
 import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
@@ -18,6 +20,12 @@ export interface EntryDetails {
 export type TimerDetails = EntryDetails;
 
 export type TimerChange = Omit<EntryDetails, "date">;
+
+interface EntryOnProject {
+  projectId: string;
+  taskId: string | null;
+  date: string;
+}
 
 export interface TimeEntryDetails extends EntryDetails {
   duration: string;
@@ -130,27 +138,32 @@ export async function rejectUnavailableTask(
   if (available.archived) throw new InvalidInput<keyof TimeEntryDetails>({ taskId: archivedTask });
 }
 
-export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string) {
-  const [project] = await transaction
-    .select({
-      projectId: projects.id,
-      hourlyRateAmount: projects.hourlyRateAmount,
-      hourlyRateCurrency: projects.hourlyRateCurrency,
-    })
+export async function lockProjectAgainstRateChanges(transaction: Transaction, workspaceId: string, projectId: string) {
+  await transaction
+    .select({ id: projects.id })
     .from(projects)
-    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)));
-  if (!project) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
-  return project;
+    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
+    .for("key share");
 }
 
-export async function rateOfChangedProject(
+export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string, date: string) {
+  await lockProjectAgainstRateChanges(transaction, workspaceId, projectId);
+  const history = await selectRateHistory(transaction, workspaceId, projectId);
+  if (history.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
+  return { projectId, ...hourlyRateColumns(rateValidOn(history, date)) };
+}
+
+export async function checkedProjectChange(
   transaction: Transaction,
   workspaceId: string,
-  before: { projectId: string; taskId: string | null },
-  change: { projectId: string; taskId: string | null },
+  before: EntryOnProject,
+  change: EntryOnProject,
 ) {
   const keepsProject = change.projectId === before.projectId;
-  const newProjectAndRate = keepsProject ? {} : await projectAndRate(transaction, workspaceId, change.projectId);
+  const newProjectAndRate =
+    keepsProject && change.date === before.date
+      ? {}
+      : await projectAndRate(transaction, workspaceId, change.projectId, change.date);
   if (!keepsProject || change.taskId !== before.taskId) await rejectUnavailableTask(transaction, workspaceId, change);
   return newProjectAndRate;
 }
@@ -198,9 +211,48 @@ export async function selectTimeEntries(
       ...entry,
       startsAt: startsAt?.toISOString() ?? null,
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
-      hourlyRate: { amount, currency: currency as Money["currency"] },
+      hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },
       onInvoice: invoiceLineId !== null,
     }),
   );
+}
+
+export async function giveEntriesTheRate(
+  transaction: Transaction,
+  actor: Actor,
+  entries: (typeof timeEntries.$inferSelect)[],
+  rate: Money,
+) {
+  const changing = entries.filter(
+    (entry) => entry.hourlyRateAmount !== rate.amount || entry.hourlyRateCurrency !== rate.currency,
+  );
+  if (changing.length === 0) return [];
+  const changed = await transaction
+    .update(timeEntries)
+    .set(hourlyRateColumns(rate))
+    .where(
+      and(
+        eq(timeEntries.workspaceId, actor.workspaceId),
+        inArray(
+          timeEntries.id,
+          changing.map((entry) => entry.id),
+        ),
+      ),
+    )
+    .returning();
+  const changedById = new Map(changed.map((entry) => [entry.id, entry]));
+  for (const before of changing) {
+    await recordAudit(transaction, actor, {
+      action: "time_entry.changed",
+      subjectId: before.id,
+      before: auditValuesOf(before),
+      after: auditValuesOf(changedById.get(before.id)!),
+    });
+  }
+  return changing.map(({ id, date, hourlyRateAmount, hourlyRateCurrency }) => ({
+    id,
+    date,
+    previousHourlyRate: moneyOf(hourlyRateAmount, hourlyRateCurrency),
+  }));
 }

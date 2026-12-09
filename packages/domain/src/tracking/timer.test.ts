@@ -405,6 +405,15 @@ describe("resumeTimer", () => {
     expect(await getTimer(database, actor)).toEqual(running);
   });
 
+  it("refuses an entry that has 24 hours already", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const full = await addTimeEntry(database, actor, { projectId: project.id, date: "2026-12-04", duration: "24:00" });
+
+    await expect(resumeTimer(database, actor, full.id, { today: "2026-12-04" })).rejects.toThrow(TimeEntryNotResumable);
+    expect(await getTimer(database, actor)).toBeNull();
+  });
+
   it("refuses the entry that runs", async () => {
     const actor = await signUp();
     const project = await projectOf(actor);
@@ -579,6 +588,18 @@ describe("a running entry", () => {
       changeTimeEntry(database, actor, running.id, { projectId: project.id, date: "2026-12-04", duration: "1" }),
     ).rejects.toThrow(TimeEntryRunning);
     expect(await getTimer(database, actor)).toEqual(running);
+  });
+
+  it("can be deleted after a resume, which deletes the entry with the minutes it had", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const added = await addTimeEntry(database, actor, { projectId: project.id, date: "2026-12-04", duration: "1:00" });
+    await resumeTimer(database, actor, added.id, { today: "2026-12-04" });
+
+    await deleteTimeEntry(database, actor, added.id);
+
+    expect(await getTimer(database, actor)).toBeNull();
+    expect(await listTimeEntries(database, actor)).toEqual([]);
   });
 
   it("can be deleted, which leaves no timer running", async () => {

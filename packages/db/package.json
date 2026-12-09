@@ -9,6 +9,7 @@
   },
   "scripts": {
     "typecheck": "tsc",
+    "test": "vitest run",
     "generate": "drizzle-kit generate",
     "with-database": "tsx scripts/with-database.ts"
   },
@@ -21,6 +22,7 @@
     "@types/node": "^22.19.0",
     "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.15",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }

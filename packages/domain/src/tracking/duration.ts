@@ -1,6 +1,6 @@
 const hoursAndMinutes = /^(-?)(\d+):([0-5]\d)$/;
 const decimalHours = /^(-?)(\d+)(?:[.,](\d{1,4}))?$/;
-const minutesInADay = 24 * 60;
+export const minutesInADay = 24 * 60;
 
 function signedMinutes(text: string) {
   const clock = hoursAndMinutes.exec(text);

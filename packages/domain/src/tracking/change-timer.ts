@@ -6,7 +6,8 @@ import { runningEntryOf, waitForOtherTimerActionsOfMember } from "./running-time
 import {
   auditValuesOf,
   entryOf,
-  rateOfChangedProject,
+  checkedProjectChange,
+  lockProjectAgainstRateChanges,
   selectTimeEntries,
   validatedTimerChange,
   type TimerChange,
@@ -17,9 +18,13 @@ export async function changeTimer(database: Database, actor: Actor, input: Timer
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     await waitForOtherTimerActionsOfMember(transaction, actor);
+    await lockProjectAgainstRateChanges(transaction, actor.workspaceId, change.projectId);
     const [before] = await transaction.select().from(timeEntries).where(runningEntryOf(actor)).for("update");
     if (!before) throw new NoRunningTimer();
-    const newProjectAndRate = await rateOfChangedProject(transaction, actor.workspaceId, before, change);
+    const newProjectAndRate = await checkedProjectChange(transaction, actor.workspaceId, before, {
+      ...change,
+      date: before.date,
+    });
     const [after] = await transaction
       .update(timeEntries)
       .set({ ...change, ...newProjectAndRate })

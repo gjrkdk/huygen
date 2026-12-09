@@ -1,15 +1,19 @@
-"use client";
+import { useSyncExternalStore } from "react";
 
-import { useEffect, useState } from "react";
+export function localDateOf(moment: Date) {
+  const month = String(moment.getMonth() + 1).padStart(2, "0");
+  const day = String(moment.getDate()).padStart(2, "0");
+  return `${moment.getFullYear()}-${month}-${day}`;
+}
 
-export const pad = (part: number) => String(part).padStart(2, "0");
-
-export function localDate(moment: Date) {
-  return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
+function neverChanges() {
+  return () => {};
 }
 
 export function useLocalToday() {
-  const [today, setToday] = useState<string>();
-  useEffect(() => setToday(localDate(new Date())), []);
-  return today;
+  return useSyncExternalStore(
+    neverChanges,
+    () => localDateOf(new Date()),
+    () => "",
+  );
 }

@@ -8,6 +8,10 @@ export interface Day {
   entries: TimeEntry[];
 }
 
+function minutesCounted(entry: TimeEntry) {
+  return entry.durationMinutes ?? entry.minutesBeforeRun;
+}
+
 export async function listTimeEntries(database: Database, actor: Actor): Promise<Day[]> {
   const entries = await inWorkspace(database, actor.workspaceId, (transaction) =>
     selectTimeEntries(transaction, actor.workspaceId, actor.userId),
@@ -17,9 +21,9 @@ export async function listTimeEntries(database: Database, actor: Actor): Promise
     const day = days.at(-1);
     if (day?.date === entry.date) {
       day.entries.push(entry);
-      day.totalMinutes += entry.durationMinutes ?? entry.minutesBeforeRun;
+      day.totalMinutes += minutesCounted(entry);
     } else {
-      days.push({ date: entry.date, totalMinutes: entry.durationMinutes ?? entry.minutesBeforeRun, entries: [entry] });
+      days.push({ date: entry.date, totalMinutes: minutesCounted(entry), entries: [entry] });
     }
   }
   return days;

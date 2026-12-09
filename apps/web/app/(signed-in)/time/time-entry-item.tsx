@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { formatMinutes, formatMoney } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
-import { localDate, useLocalToday } from "@/lib/local-date";
+import { useLocalToday } from "@/lib/local-date";
 import { tasksToChooseFrom, type ProjectOption } from "./project-option";
 import { TaskSelect } from "./task-select";
 
@@ -20,6 +20,8 @@ interface Entry {
   task: { id: string; name: string } | null;
   onInvoice: boolean;
 }
+
+const minutesInADay = 24 * 60;
 
 const fieldNames = ["projectId", "taskId", "date", "duration", "note"] as const;
 
@@ -72,7 +74,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
 
   function resume() {
     return send(
-      () => browserClient().v1["time-entries"][":id"].resume.$post({ param: { id: entry.id }, json: { today: localDate(new Date()) } }),
+      () => browserClient().v1["time-entries"][":id"].resume.$post({ param: { id: entry.id }, json: { today } }),
       "The timer could not be resumed. Try again.",
     );
   }
@@ -212,7 +214,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
               Edit
             </button>
           )}
-          {entry.durationMinutes !== null && entry.date === today && (
+          {entry.durationMinutes !== null && entry.durationMinutes < minutesInADay && entry.date === today && (
             <button type="button" disabled={submitting} onClick={resume} className={buttonClass}>
               Resume
             </button>

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-import { localDate } from "@/lib/local-date";
+import { localDateOf } from "@/lib/local-date";
 import type { ProjectOption } from "./project-option";
 import { RunningTimer, type RunningEntry } from "./running-timer";
 import { TaskSelect } from "./task-select";
@@ -45,7 +45,7 @@ export function Timer({ running, projects }: { running: RunningEntry | null; pro
     const json = {
       projectId: String(data.get("projectId")),
       taskId: String(data.get("taskId")),
-      date: localDate(new Date()),
+      date: localDateOf(new Date()),
       note: String(data.get("note")),
     };
     return send(() => browserClient().v1.timer.$post({ json }), "The timer could not be started. Try again.", () => {

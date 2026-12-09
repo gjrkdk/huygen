@@ -5,8 +5,9 @@ import { isUuid } from "./project";
 import {
   auditValuesOf,
   entryOf,
+  lockProjectAgainstRateChanges,
   lockedEditableEntry,
-  rateOfChangedProject,
+  checkedProjectChange,
   selectTimeEntries,
   validatedDetails,
   type TimeEntryDetails,
@@ -19,9 +20,10 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   if (!isUuid(entryId)) throw new TimeEntryNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await lockProjectAgainstRateChanges(transaction, actor.workspaceId, details.projectId);
     const before = await lockedEditableEntry(transaction, actor, entryId);
     if (before.durationMinutes === null) throw new TimeEntryRunning();
-    const newProjectAndRate = await rateOfChangedProject(transaction, actor.workspaceId, before, details);
+    const newProjectAndRate = await checkedProjectChange(transaction, actor.workspaceId, before, details);
     const [after] = await transaction
       .update(timeEntries)
       .set({ ...details, ...newProjectAndRate })

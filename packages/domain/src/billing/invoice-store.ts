@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, invoiceLines, invoices, type Transaction } from "@huygen/db";
-import { claimTimeEntries, releaseTimeEntries, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
+import type { Actor } from "../identity/identity";
+import { claimTimeEntries, releaseTimeEntriesAtTheirValidRate, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
 import { totalsOf, type DraftInvoice, type InvoiceLine } from "./invoice";
 
@@ -77,14 +78,15 @@ export async function loadInvoice(
   return { id: invoice.id, ...invoiceOf(invoice), lines, totals: totalsOf(lines) } satisfies Invoice;
 }
 
-export async function removeInvoice(transaction: Transaction, workspaceId: string, invoiceId: string) {
+export async function removeInvoice(transaction: Transaction, actor: Actor, invoiceId: string) {
+  const { workspaceId } = actor;
   const lines = await transaction
     .select({ id: invoiceLines.id })
     .from(invoiceLines)
     .where(linesOfInvoice(workspaceId, invoiceId));
-  await releaseTimeEntries(
+  await releaseTimeEntriesAtTheirValidRate(
     transaction,
-    workspaceId,
+    actor,
     lines.map((line) => line.id),
   );
   await transaction.delete(invoiceLines).where(linesOfInvoice(workspaceId, invoiceId));

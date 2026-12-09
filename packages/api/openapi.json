@@ -193,6 +193,13 @@
           "hourlyRate": {
             "$ref": "#/components/schemas/Money"
           },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRate"
+            },
+            "description": "Every rate of the project, the latest start date first"
+          },
           "tasks": {
             "type": "array",
             "items": {
@@ -206,8 +213,10 @@
           "name",
           "client",
           "hourlyRate",
+          "rates",
           "tasks"
-        ]
+        ],
+        "description": "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it."
       },
       "Money": {
         "type": "object",
@@ -229,6 +238,23 @@
         "required": [
           "amount",
           "currency"
+        ]
+      },
+      "ProjectRate": {
+        "type": "object",
+        "properties": {
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "hourlyRate",
+          "startsOn"
         ]
       },
       "Task": {
@@ -273,19 +299,30 @@
           },
           "hourlyRate": {
             "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
+            "example": "2026-12-01"
           }
         },
         "required": [
           "clientId",
           "name",
           "hourlyRate"
-        ]
+        ],
+        "description": "A new project; its hourlyRate becomes its first rate, starting on startsOn"
       },
-      "ProjectChange": {
+      "NewProjectRate": {
         "type": "object",
         "properties": {
           "hourlyRate": {
             "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
+            "example": "2026-12-01"
           }
         },
         "required": [
@@ -1352,9 +1389,9 @@
         }
       }
     },
-    "/v1/projects/{id}": {
-      "patch": {
-        "summary": "Change the hourly rate of a project",
+    "/v1/projects/{id}/rates": {
+      "post": {
+        "summary": "Give a project a new hourly rate from a start date on. Entries of the project from that date on that are not on an invoice and not covered by a later rate get the new rate. A rate with an earlier start date than every other rate also covers the entries before it. A rate with the same start date is replaced.",
         "parameters": [
           {
             "schema": {
@@ -1371,14 +1408,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProjectChange"
+                "$ref": "#/components/schemas/NewProjectRate"
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "The project with its new hourly rate",
+          "201": {
+            "description": "The project with its new rate",
             "content": {
               "application/json": {
                 "schema": {
@@ -1794,7 +1831,7 @@
         }
       },
       "post": {
-        "summary": "Add a time entry on a project; it keeps a copy of the project's current hourly rate",
+        "summary": "Add a time entry on a project; it keeps a copy of the project's hourly rate valid on the entry's date",
         "requestBody": {
           "required": true,
           "content": {
@@ -1834,7 +1871,7 @@
     },
     "/v1/time-entries/{id}": {
       "put": {
-        "summary": "Change the project, task, date, duration and note of a time entry that is not on an invoice and not running; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
+        "summary": "Change the project, task, date, duration and note of a time entry that is not on an invoice and not running; with another project or date, it takes the project's hourly rate valid on that date, otherwise its copied rate stays",
         "parameters": [
           {
             "schema": {
@@ -1903,7 +1940,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a time entry that is not on an invoice; deleting a running entry discards its timer",
+        "summary": "Delete a time entry that is not on an invoice; deleting a running entry discards its timer and the whole entry, also the minutes it had before a resume",
         "parameters": [
           {
             "schema": {
@@ -2122,7 +2159,7 @@
     },
     "/v1/time-entries/{id}/resume": {
       "post": {
-        "summary": "Resume the timer on a stopped entry of today that is not on an invoice; a timer that runs is stopped first. When it stops, the new run's minutes, rounded as in any stop, are added to the entry, which stays at most 24 hours",
+        "summary": "Resume the timer on a stopped entry of today that is not on an invoice and has less than 24 hours; a timer that runs is stopped first. When it stops, the new run's minutes, rounded as in any stop, are added to the entry, which stays at most 24 hours",
         "parameters": [
           {
             "schema": {
@@ -2176,7 +2213,7 @@
             }
           },
           "409": {
-            "description": "The entry is on an invoice, runs already or is not of today",
+            "description": "The entry is on an invoice, runs already, has 24 hours or is not of today",
             "content": {
               "application/json": {
                 "schema": {

@@ -160,8 +160,6 @@ export const projects = pgTable(
     id: uuid("id").notNull().defaultRandom(),
     clientId: uuid("client_id").notNull(),
     name: text("name").notNull(),
-    hourlyRateAmount: integer("hourly_rate_amount").notNull(),
-    hourlyRateCurrency: text("hourly_rate_currency").notNull(),
     createdAt: createdAt(),
   },
   (table) => [
@@ -172,8 +170,31 @@ export const projects = pgTable(
     }),
     index("projects_workspace_id_client_id_index").on(table.workspaceId, table.clientId),
     check("projects_name_check", sql`btrim(${table.name}) <> ''`),
-    check("projects_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
-    check("projects_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+
+export const projectRates = pgTable(
+  "project_rates",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    projectId: uuid("project_id").notNull(),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    hourlyRateAmount: integer("hourly_rate_amount").notNull(),
+    hourlyRateCurrency: text("hourly_rate_currency").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    foreignKey({
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }),
+    unique("project_rates_project_starts_on_unique").on(table.workspaceId, table.projectId, table.startsOn),
+    check("project_rates_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
+    check("project_rates_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
   ],
 );
 
@@ -371,6 +392,7 @@ export const auditActions = [
   "task.unarchived",
   "task.deleted",
   "project.tasks_changed",
+  "project.rate_added",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -394,7 +416,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added')`,
     ),
   ],
 );

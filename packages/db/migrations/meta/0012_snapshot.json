@@ -1,5 +1,5 @@
 {
-  "id": "b7d9428f-2669-4c7e-8125-98f1acd56b23",
+  "id": "4d101f51-13ff-4650-824d-0ef75eb135a4",
   "prevId": "b812ed92-81d5-46cf-852a-160926c3b97e",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added')"
         }
       },
       "isRLSEnabled": false
@@ -752,6 +752,119 @@
       },
       "isRLSEnabled": false
     },
+    "public.project_rates": {
+      "name": "project_rates",
+      "schema": "",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "starts_on": {
+          "name": "starts_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hourly_rate_amount": {
+          "name": "hourly_rate_amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hourly_rate_currency": {
+          "name": "hourly_rate_currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "project_rates_workspace_id_workspaces_id_fk": {
+          "name": "project_rates_workspace_id_workspaces_id_fk",
+          "tableFrom": "project_rates",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "project_rates_workspace_id_project_id_projects_workspace_id_id_fk": {
+          "name": "project_rates_workspace_id_project_id_projects_workspace_id_id_fk",
+          "tableFrom": "project_rates",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "workspace_id",
+            "project_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "project_rates_workspace_id_id_pk": {
+          "name": "project_rates_workspace_id_id_pk",
+          "columns": [
+            "workspace_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {
+        "project_rates_project_starts_on_unique": {
+          "name": "project_rates_project_starts_on_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "workspace_id",
+            "project_id",
+            "starts_on"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "project_rates_hourly_rate_amount_check": {
+          "name": "project_rates_hourly_rate_amount_check",
+          "value": "\"project_rates\".\"hourly_rate_amount\" >= 0"
+        },
+        "project_rates_hourly_rate_currency_check": {
+          "name": "project_rates_hourly_rate_currency_check",
+          "value": "\"project_rates\".\"hourly_rate_currency\" ~ '^[A-Z]{3}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.project_tasks": {
       "name": "project_tasks",
       "schema": "",
@@ -887,18 +1000,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "hourly_rate_amount": {
-          "name": "hourly_rate_amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "hourly_rate_currency": {
-          "name": "hourly_rate_currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -975,14 +1076,6 @@
         "projects_name_check": {
           "name": "projects_name_check",
           "value": "btrim(\"projects\".\"name\") <> ''"
-        },
-        "projects_hourly_rate_amount_check": {
-          "name": "projects_hourly_rate_amount_check",
-          "value": "\"projects\".\"hourly_rate_amount\" >= 0"
-        },
-        "projects_hourly_rate_currency_check": {
-          "name": "projects_hourly_rate_currency_check",
-          "value": "\"projects\".\"hourly_rate_currency\" ~ '^[A-Z]{3}$'"
         }
       },
       "isRLSEnabled": false
@@ -1213,13 +1306,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": false
-        },
-        "minutes_before_run": {
-          "name": "minutes_before_run",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         },
         "note": {
           "name": "note",
@@ -1476,14 +1562,6 @@
         "time_entries_duration_minutes_check": {
           "name": "time_entries_duration_minutes_check",
           "value": "\"time_entries\".\"duration_minutes\" between 1 and 1440"
-        },
-        "time_entries_minutes_before_run_check": {
-          "name": "time_entries_minutes_before_run_check",
-          "value": "\"time_entries\".\"minutes_before_run\" between 0 and 1440"
-        },
-        "time_entries_minutes_before_run_only_while_running_check": {
-          "name": "time_entries_minutes_before_run_only_while_running_check",
-          "value": "\"time_entries\".\"minutes_before_run\" = 0 or \"time_entries\".\"duration_minutes\" is null"
         },
         "time_entries_ends_after_start_check": {
           "name": "time_entries_ends_after_start_check",

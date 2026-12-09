@@ -68,7 +68,7 @@ const resume = createRoute({
   method: "post",
   path: "/v1/time-entries/{id}/resume",
   summary:
-    "Resume the timer on a stopped entry of today that is not on an invoice; a timer that runs is stopped first. When it stops, the new run's minutes, rounded as in any stop, are added to the entry, which stays at most 24 hours",
+    "Resume the timer on a stopped entry of today that is not on an invoice and has less than 24 hours; a timer that runs is stopped first. When it stops, the new run's minutes, rounded as in any stop, are added to the entry, which stays at most 24 hours",
   request: {
     params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
     body: { content: json(Resumption), required: true },
@@ -77,7 +77,7 @@ const resume = createRoute({
     200: { description: "The running entry", content: json(TimeEntry) },
     404: { description: "The user has no such time entry in this workspace", content: json(Problem) },
     409: {
-      description: "The entry is on an invoice, runs already or is not of today",
+      description: "The entry is on an invoice, runs already, has 24 hours or is not of today",
       content: json(Problem),
     },
     ...invalidInput,

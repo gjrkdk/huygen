@@ -3,6 +3,7 @@ import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
+import { minutesInADay } from "./duration";
 import { isUuid } from "./project";
 import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "./running-timer";
 import { auditValuesOf, entryOf, lockedEditableEntry, selectTimeEntries } from "./time-entry";
@@ -26,11 +27,12 @@ export async function resumeTimer(
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     await waitForOtherTimerActionsOfMember(transaction, actor);
     const before = await lockedEditableEntry(transaction, actor, entryId);
-    if (before.durationMinutes === null || before.date !== today) throw new TimeEntryNotResumable();
+    const resumable = before.durationMinutes !== null && before.durationMinutes < minutesInADay && before.date === today;
+    if (!resumable) throw new TimeEntryNotResumable();
     await stopRunningTimer(transaction, actor, startsAt);
     const [after] = await transaction
       .update(timeEntries)
-      .set({ durationMinutes: null, minutesBeforeRun: before.durationMinutes, startsAt, endsAt: null })
+      .set({ durationMinutes: null, minutesBeforeRun: before.durationMinutes!, startsAt, endsAt: null })
       .where(entryOf(actor, entryId))
       .returning();
     await recordAudit(transaction, actor, {

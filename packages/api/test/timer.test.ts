@@ -170,7 +170,7 @@ describe("/v1/time-entries/{id}/resume", () => {
 
     const otherDay = await send("POST", `/v1/time-entries/${entry.id}/resume`, { today: "2026-12-04" }, cookie);
     expect(otherDay.status).toBe(409);
-    expect(await otherDay.json()).toEqual({ error: "Only a stopped time entry of today can be resumed." });
+    expect(await otherDay.json()).toEqual({ error: "Only a stopped time entry of today with less than 24 hours can be resumed." });
 
     const unknown = await send("POST", `/v1/time-entries/${crypto.randomUUID()}/resume`, { today: "2026-12-04" }, cookie);
     expect(unknown.status).toBe(404);
