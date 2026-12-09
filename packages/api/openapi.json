@@ -659,6 +659,27 @@
               "name"
             ]
           },
+          "task": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Design"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "description": "The task of the line's entries; null for entries without a task"
+          },
           "minutes": {
             "type": "number",
             "description": "The total minutes of the line's entries",
@@ -698,6 +719,7 @@
         },
         "required": [
           "project",
+          "task",
           "minutes",
           "rate",
           "amount",

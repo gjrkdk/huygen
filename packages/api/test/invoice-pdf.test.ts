@@ -154,6 +154,7 @@ const document = {
     lines: [
       {
         project: { id: "p", name: "Website" },
+        task: null,
         rate: { amount: 9550, currency: "EUR" },
         minutes: 150,
         vatRate: 2100,
@@ -291,4 +292,34 @@ describe("/v1/invoices/{id}/pdf", () => {
       401,
     );
   });
+});
+
+describe("lines on the invoice PDF", () => {
+  const entry = (id: string, note: string) => ({ id, date: "2026-11-03", durationMinutes: 60, note });
+  const withTasks = {
+    ...document,
+    invoice: {
+      ...document.invoice,
+      lines: [
+        { ...document.invoice.lines[0]!, task: { id: "t", name: "Design" }, entries: [entry("e1", "Wireframes")] },
+        { ...document.invoice.lines[0]!, task: null, entries: [entry("e2", "Planning")] },
+      ],
+    },
+  } as unknown as Parameters<typeof renderInvoicePdf>[0];
+
+  it("shows the project name with the task name below it, in the lines and in the time specification", async () => {
+    const pdf = await getDocumentProxy(await renderInvoicePdf(withTasks, new Date()));
+    const [first, specification] = await Promise.all(
+      [1, 2].map(async (number) => {
+        const { items } = await (await pdf.getPage(number)).getTextContent();
+        return (items as { str: string }[]).map((item) => item.str).filter((text) => text.trim());
+      }),
+    );
+
+    expect(first!.slice(first!.indexOf("Website"), first!.indexOf("Website") + 2)).toEqual(["Website", "Design"]);
+    expect(first!.filter((text) => text === "Website")).toHaveLength(2);
+    const heading = specification!.indexOf("Website");
+    expect(specification!.slice(heading, heading + 2)).toEqual(["Website", "Design"]);
+    expect(specification!.join(" ")).not.toMatch(/[\u2013\u2014]/);
+  }, 30_000);
 });

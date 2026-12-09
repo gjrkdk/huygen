@@ -41,9 +41,16 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           </tr>
         </thead>
         {invoice.lines.map((line, index) => (
-          <tbody key={index} aria-label={`${line.project.name} at ${formatMoney(line.rate)}`} className="border-b border-stone-200">
+          <tbody
+            key={index}
+            aria-label={`${line.project.name}${line.task ? `, ${line.task.name}` : ""} at ${formatMoney(line.rate)}`} 
+            className="border-b border-stone-200"
+          >
             <tr>
-              <td className="pt-3 font-medium">{line.project.name}</td>
+              <td className="pt-3">
+                <div className="font-medium">{line.project.name}</div>
+                {line.task && <div className="text-stone-600">{line.task.name}</div>}
+              </td>
               <td className="pt-3 text-right tabular-nums">{formatMinutes(line.minutes)}</td>
               <td className="pt-3 text-right tabular-nums">{formatMoney(line.rate)}</td>
               <td className="pt-3 text-right tabular-nums">{line.vatRate}%</td>

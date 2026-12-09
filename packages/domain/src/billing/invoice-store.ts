@@ -26,6 +26,8 @@ export async function saveInvoice(transaction: Transaction, workspaceId: string,
       position,
       projectId: line.project.id,
       projectName: line.project.name,
+      taskId: line.task?.id ?? null,
+      taskName: line.task?.name ?? null,
       minutes: line.minutes,
       rateAmount: line.rate.amount,
       rateCurrency: line.rate.currency,
@@ -116,6 +118,7 @@ function lineOf(row: typeof invoiceLines.$inferSelect): Omit<InvoiceLine, "entri
   const currency = row.rateCurrency as Money["currency"];
   return {
     project: { id: row.projectId, name: row.projectName },
+    task: row.taskId === null ? null : { id: row.taskId, name: row.taskName! },
     minutes: row.minutes,
     rate: { amount: row.rateAmount, currency },
     amount: { amount: row.amount, currency },
