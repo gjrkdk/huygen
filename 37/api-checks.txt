@@ -1,24 +1,20 @@
-sign-up: 201
-create project -> {"hourlyRate": {"amount": 5000, "currency": "EUR"}, "rates": [{"hourlyRate": {"amount": 5000, "currency": "EUR"}, "startsOn": "2026-12-10"}]}
-POST rate 4000 from 2026-12-04 -> 201
-{"hourlyRate": {"amount": 4000, "currency": "EUR"}, "rates": [{"hourlyRate": {"amount": 5000, "currency": "EUR"}, "startsOn": "2026-12-10"}, {"hourlyRate": {"amount": 4000, "currency": "EUR"}, "startsOn": "2026-12-04"}]}
-POST rate without startsOn -> 201
-[('2026-12-10', {'amount': 5000, 'currency': 'EUR'}), ('2026-12-09', {'amount': 4500, 'currency': 'EUR'}), ('2026-12-04', {'amount': 4000, 'currency': 'EUR'})] headline {'amount': 4500, 'currency': 'EUR'}
-invalid rate (-1) -> 422
-PATCH /v1/projects/{id} (removed) -> 404
-POST rate without session -> 401
-OpenAPI paths for projects:
-Traceback (most recent call last):
-  File "<string>", line 1, in <module>
-    import json,sys;d=json.load(sys.stdin);[print(' ',p,sorted(m for m in v)) for p,v in d['paths'].items() if 'project' in p]
-                      ~~~~~~~~~^^^^^^^^^^^
-  File "/usr/lib/python3.14/json/__init__.py", line 298, in load
-    return loads(fp.read(),
-        cls=cls, object_hook=object_hook,
-        parse_float=parse_float, parse_int=parse_int,
-        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
-  File "/usr/lib/python3.14/json/__init__.py", line 352, in loads
-OpenAPI (packages/api/openapi.json), project paths:
-  /v1/projects ['get', 'post']
-  /v1/projects/{id}/rates ['post']
-  /v1/projects/{id}/tasks ['put']
+date: 2026-12-09
+sign-in 200
+201 create client
+201 create project with startsOn
+{"id":"13d5a87f-3244-42b8-a76a-3ffe5cc9237a","name":"Api project","client":{"id":"969ed590-156d-408e-b7e2-49fb971108bc","name":"ApiCo"},"hourlyRate":{"amount":5000,"currency":"EUR"},"rates":[{"hourlyRate":{"amount":5000,"currency":"EUR"},"startsOn":"2026-01-01"}],"tasks":[]}
+
+201 POST rates with startsOn
+201 POST rates without startsOn (UTC today)
+422 POST rates negative amount
+404 PATCH project (removed)
+200 GET projects
+rates (latest first): [(5000, '2026-01-01')]
+hourlyRate headline: {'amount': 5000, 'currency': 'EUR'}
+401 POST rates without session
+== openapi.json
+/v1/projects ['get', 'post']
+/v1/projects/{id}/rates ['post']
+/v1/projects/{id}/tasks ['put']
+rates (latest first): [(7000, '2026-12-09'), (6000, '2026-06-01'), (5000, '2026-01-01')]
+headline hourlyRate: {'amount': 7000, 'currency': 'EUR'}
