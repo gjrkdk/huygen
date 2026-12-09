@@ -1,6 +1,6 @@
 const hoursAndMinutes = /^(-?)(\d+):([0-5]\d)$/;
 const decimalHours = /^(-?)(\d+)(?:[.,](\d{1,4}))?$/;
-const minutesInADay = 24 * 60;
+export const minutesInADay = 24 * 60;
 
 function signedMinutes(text: string) {
   const clock = hoursAndMinutes.exec(text);
@@ -29,7 +29,11 @@ function roundedHalfUp(value: number) {
   return Math.floor(value + 0.5);
 }
 
+export function withinADay(minutes: number) {
+  return Math.min(minutes, minutesInADay);
+}
+
 export function elapsedMinutes(startsAt: Date, endsAt: Date) {
   const minutes = roundedHalfUp((endsAt.getTime() - startsAt.getTime()) / 60_000);
-  return Math.min(Math.max(minutes, 1), minutesInADay);
+  return withinADay(Math.max(minutes, 1));
 }

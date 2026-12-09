@@ -39,7 +39,7 @@ const list = createRoute({
   method: "get",
   path: "/v1/time-entries",
   summary:
-    "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts as zero",
+    "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts with the minutes it had before its current run, which is zero unless it was resumed",
   responses: {
     200: { description: "The days with entries", content: json(z.object({ days: z.array(Day) })) },
     ...unauthenticated,
@@ -76,7 +76,7 @@ const change = createRoute({
 const remove = createRoute({
   method: "delete",
   path: "/v1/time-entries/{id}",
-  summary: "Delete a time entry that is not on an invoice; deleting a running entry discards its timer",
+  summary: "Delete a time entry that is not on an invoice; deleting a running entry discards its timer and the whole entry, also the minutes it had before a resume",
   request: { params: entryId },
   responses: {
     204: { description: "The time entry was deleted" },

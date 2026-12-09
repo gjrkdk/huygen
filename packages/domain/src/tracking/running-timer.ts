@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql, timeEntries, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
-import { elapsedMinutes } from "./duration";
+import { elapsedMinutes, withinADay } from "./duration";
 import { auditValuesOf } from "./time-entry";
 
 export function runningEntryOf(actor: Actor) {
@@ -28,7 +28,11 @@ export async function stopRunningTimer(transaction: Transaction, actor: Actor, s
   const endsAt = endAfterStart(running.startsAt!, stoppedAt);
   const [stopped] = await transaction
     .update(timeEntries)
-    .set({ durationMinutes: elapsedMinutes(running.startsAt!, endsAt), endsAt })
+    .set({
+      durationMinutes: withinADay(running.minutesBeforeRun + elapsedMinutes(running.startsAt!, endsAt)),
+      minutesBeforeRun: 0,
+      endsAt,
+    })
     .where(and(eq(timeEntries.workspaceId, actor.workspaceId), eq(timeEntries.id, running.id)))
     .returning();
   await recordAudit(transaction, actor, {
