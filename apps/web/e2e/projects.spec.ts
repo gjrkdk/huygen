@@ -38,7 +38,7 @@ test("a user adds a project for a client and gives it new rates with a start dat
   await expect(website).toContainText("€95.50 per hour");
 
   const history = page.getByRole("list", { name: "Rate history of Website" });
-  await expect(history.getByRole("listitem")).toHaveText(["€95.50 per hour from 1 Jan 2026"]);
+  await expect(history.getByRole("listitem")).toHaveText(["€95.50 per hour from 1 Jan 2026 (applies today)"]);
   await expect(page.getByLabel("New rate for Website starts on")).toHaveValue("2026-01-01");
 
   await page.getByLabel("New hourly rate for Website (EUR)").fill("-10");
@@ -50,13 +50,13 @@ test("a user adds a project for a client and gives it new rates with a start dat
   await page.getByLabel("New hourly rate for Website (EUR)").fill("110");
   await page.getByRole("button", { name: "Add rate" }).click();
   await expect(website).toContainText("€110.00 per hour");
-  await expect(history.getByRole("listitem")).toHaveText(["€110.00 per hour from 1 Jan 2026"]);
+  await expect(history.getByRole("listitem")).toHaveText(["€110.00 per hour from 1 Jan 2026 (applies today)"]);
 
   await page.getByLabel("New hourly rate for Website (EUR)").fill("80");
   await page.getByLabel("New rate for Website starts on").fill("2025-06-01");
   await page.getByRole("button", { name: "Add rate" }).click();
   await expect(history.getByRole("listitem")).toHaveText([
-    "€110.00 per hour from 1 Jan 2026",
+    "€110.00 per hour from 1 Jan 2026 (applies today)",
     "€80.00 per hour from 1 Jun 2025",
   ]);
   await expect(website).toContainText("€110.00 per hour");

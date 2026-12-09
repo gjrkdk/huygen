@@ -4,6 +4,7 @@ import { formatDate, formatMoney } from "@huygen/api/format";
 import { AddProjectForm } from "./add-project-form";
 import { AddRateForm } from "./add-rate-form";
 import { ProjectTasksForm } from "./project-tasks-form";
+import { rateHistoryOf, type ListedRate } from "./rate-history";
 
 export default async function ProjectsPage() {
   const api = await serverClient();
@@ -16,6 +17,7 @@ export default async function ProjectsPage() {
   const { projects } = await projectsResponse.json();
   const { clients } = await clientsResponse.json();
   const { tasks } = await tasksResponse.json();
+  const today = new Date().toISOString().slice(0, 10);
   const tasksToChoose = tasks.filter((task) => !task.archived);
 
   return (
@@ -34,14 +36,7 @@ export default async function ProjectsPage() {
                 </span>
                 <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>
               </div>
-              <ul aria-label={`Rate history of ${project.name}`} className="flex flex-col gap-0.5 text-stone-600">
-                {rateHistoryOf(project).map((rate) => (
-                  <li key={`${rate.task?.id ?? "project"} ${rate.startsOn}`} className="tabular-nums">
-                    {formatMoney(rate.hourlyRate)} per hour{rate.task && ` for ${rate.task.name}`} from{" "}
-                    {formatDate(rate.startsOn)}
-                  </li>
-                ))}
-              </ul>
+              <RateHistory project={project} today={today} />
               <AddRateForm key={JSON.stringify([project.rates, project.taskRates, project.tasks])} project={project} />
               <p className="text-stone-600">
                 {project.tasks.length === 0
@@ -64,12 +59,31 @@ export default async function ProjectsPage() {
   );
 }
 
-interface Rate {
-  hourlyRate: { amount: number; currency: string };
-  startsOn: string;
-  task?: { id: string; name: string };
+function RateLine({ rate, forTask }: { rate: ListedRate; forTask?: string }) {
+  return (
+    <li className="tabular-nums">
+      {formatMoney(rate.hourlyRate)} per hour{forTask && ` for ${forTask}`} from {formatDate(rate.startsOn)}
+      {rate.applies && <span className="font-medium text-stone-900"> (applies today)</span>}
+    </li>
+  );
 }
 
-function rateHistoryOf(project: { rates: Rate[]; taskRates: Rate[] }) {
-  return [...project.rates, ...project.taskRates].toSorted((a, b) => b.startsOn.localeCompare(a.startsOn));
+function RateHistory({
+  project,
+  today,
+}: {
+  project: Parameters<typeof rateHistoryOf>[0] & { name: string };
+  today: string;
+}) {
+  const history = rateHistoryOf(project, today);
+  return (
+    <ul aria-label={`Rate history of ${project.name}`} className="flex flex-col gap-0.5 text-stone-600">
+      {history.project.map((rate) => (
+        <RateLine key={rate.startsOn} rate={rate} />
+      ))}
+      {history.byTask.flatMap(({ task, rates }) =>
+        rates.map((rate) => <RateLine key={`${task.id} ${rate.startsOn}`} rate={rate} forTask={task.name} />),
+      )}
+    </ul>
+  );
 }
