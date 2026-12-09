@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type FormEvent, type KeyboardEvent } from "react";
 import { dayName } from "@/lib/day-name";
 import { browserClient } from "@/lib/browser-api";
 import { formatMinutes } from "@huygen/api/format";
@@ -26,6 +26,11 @@ interface Week {
     cells: Cell[];
     totalMinutes: number;
   }[];
+}
+
+interface SavedCell {
+  entry: Cell["entry"];
+  duration: string;
 }
 
 interface Row {
@@ -76,6 +81,14 @@ function rowsOf(week: Week, added: { projectId: string; taskId: string | null }[
   return rows;
 }
 
+function DurationInput({ minutes, ...props }: { minutes: number } & ComponentProps<"input">) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (input.current && input.current !== document.activeElement) input.current.value = displayedMinutes(minutes);
+  }, [minutes]);
+  return <input ref={input} defaultValue={displayedMinutes(minutes)} {...props} />;
+}
+
 const cellClass = "w-16 rounded-md border border-stone-300 bg-white px-2 py-1 text-right tabular-nums aria-invalid:border-red-700";
 const unexpectedFailure = "The time could not be saved. Try again.";
 
@@ -84,37 +97,57 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
   const [added, setAdded] = useState<{ projectId: string; taskId: string | null }[]>([]);
   const [newRowProjectId, setNewRowProjectId] = useState(projects[0]?.id ?? "");
   const [failedCell, setFailedCell] = useState<string>();
-  const [saving, setSaving] = useState(false);
-  const [refreshing, startRefresh] = useTransition();
+  const failed = useRef<string>(undefined);
+  const saves = useRef(Promise.resolve());
+  const savedCells = useRef(new Map<string, SavedCell>());
+  const savedSinceRefresh = useRef(false);
   const problem = useFormProblem(["duration"] as const);
   const rows = rowsOf(week, added, projects);
-  const busy = saving || refreshing;
 
-  async function save(row: Row, cell: Cell, input: HTMLInputElement) {
-    const duration = input.value.trim();
-    if (busy || duration === displayedMinutes(cell.totalMinutes)) return;
+  function markFailed(key: string | undefined) {
+    failed.current = key;
+    setFailedCell(key);
+  }
+
+  async function store(row: Row, cell: Cell, input: HTMLInputElement, duration: string) {
+    const key = cellKey(row, cell);
+    const saved = savedCells.current.get(key) ?? { entry: cell.entry, duration: displayedMinutes(cell.totalMinutes) };
+    if (duration === saved.duration) return;
     const details = { projectId: row.projectId, taskId: row.taskId, date: cell.date, duration };
-    setSaving(true);
-    problem.clear();
-    setFailedCell(undefined);
     try {
       const client = browserClient().v1["time-entries"];
-      const response = cell.entry
-        ? await client[":id"].$put({ param: { id: cell.entry.id }, json: { ...details, note: cell.entry.note } })
+      const response = saved.entry
+        ? await client[":id"].$put({ param: { id: saved.entry.id }, json: { ...details, note: saved.entry.note } })
         : await client.$post({ json: details });
       if (response.ok) {
-        input.value = formatMinutes((await response.json()).durationMinutes ?? 0);
-        startRefresh(() => router.refresh());
+        const { id, note, durationMinutes } = await response.json();
+        const formatted = formatMinutes(durationMinutes ?? 0);
+        savedCells.current.set(key, { entry: { id, note }, duration: formatted });
+        savedSinceRefresh.current = true;
+        if (input !== document.activeElement && input.value.trim() === duration) input.value = formatted;
+        if (failed.current === key) {
+          markFailed(undefined);
+          problem.clear();
+        }
       } else {
-        setFailedCell(cellKey(row, cell));
+        markFailed(key);
         await problem.report(response, unexpectedFailure);
       }
     } catch {
-      setFailedCell(cellKey(row, cell));
+      markFailed(key);
       problem.fail(unexpectedFailure);
-    } finally {
-      setSaving(false);
     }
+  }
+
+  function save(row: Row, cell: Cell, input: HTMLInputElement) {
+    const duration = input.value.trim();
+    const saving = saves.current.then(() => store(row, cell, input, duration));
+    saves.current = saving;
+    void saving.then(() => {
+      if (saves.current !== saving || !savedSinceRefresh.current) return;
+      savedSinceRefresh.current = false;
+      router.refresh();
+    });
   }
 
   function saveOnEnter(event: KeyboardEvent<HTMLInputElement>) {
@@ -164,12 +197,10 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
                     return (
                       <td key={cell.date} className="px-2 py-2 text-right">
                         {cell.editable ? (
-                          <input
-                            key={cell.totalMinutes}
+                          <DurationInput
+                            minutes={cell.totalMinutes}
                             aria-label={label}
                             {...(failedCell === cellKey(row, cell) ? problem.describedBy("duration") : {})}
-                            defaultValue={displayedMinutes(cell.totalMinutes)}
-                            readOnly={busy}
                             onBlur={(event) => save(row, cell, event.currentTarget)}
                             onKeyDown={saveOnEnter}
                             className={cellClass}

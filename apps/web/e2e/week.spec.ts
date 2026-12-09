@@ -50,3 +50,31 @@ test("a user fills a cell of the week view, changes it, and opens a day whose ce
   await readOnly.click();
   await expect(page).toHaveURL("/time#day-2026-12-03");
 });
+
+test("a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  await page.goto("/time/week?date=2026-12-03");
+  const addRow = page.getByRole("form", { name: "Add a row" });
+  await addRow.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await addRow.getByRole("button", { name: "Add row" }).click();
+
+  const days = ["Monday 30 November 2026", "Tuesday 1 December 2026", "Wednesday 2 December 2026", "Thursday 3 December 2026", "Friday 4 December 2026"];
+  const cell = (day: string) => page.getByRole("textbox", { name: `Website · Acme, ${day}` });
+  await cell(days[0]!).click();
+  for (const [index] of days.entries()) {
+    await page.keyboard.type(`1:0${index}`);
+    await page.keyboard.press("Tab");
+  }
+  await cell(days[0]!).fill("2:00");
+  await cell(days[0]!).press("Enter");
+  await cell(days[1]!).fill("3:00");
+  await cell(days[1]!).press("Tab");
+
+  const website = page.getByRole("row", { name: /^Website · Acme/ });
+  await expect(website.getByRole("cell").last()).toHaveText("8:09");
+  await page.reload();
+  for (const [index, day] of days.entries()) {
+    await expect(cell(day)).toHaveValue(["2:00", "3:00", "1:02", "1:03", "1:04"][index]!);
+  }
+  await expect(website.getByRole("cell").last()).toHaveText("8:09");
+});
