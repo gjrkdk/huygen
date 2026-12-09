@@ -1,0 +1,10 @@
+Verifier run, PR #47 (head 6f5579d), 2026-12-09
+pnpm --filter @huygen/domain test : 16 files, 206 tests passed
+pnpm --filter @huygen/api test    : 9 files, 73 tests passed
+pnpm --filter @huygen/web test    : 1 file, 1 test passed
+@huygen/db                        : no test script
+pnpm typecheck (all packages)     : 4 successful
+pnpm lint (eslint .)              : no findings
+pnpm --filter @huygen/web build   : succeeded
+gh pr checks 47                   : CI "check" skipped (PR is a draft); not red
+Full pnpm check / e2e suite not run here; left to CI once the PR is ready for review.
