@@ -32,7 +32,7 @@ test("a user records time on two tasks with their own rates, changes the project
     await expect(page.getByLabel("New rate for Website starts on")).toHaveValue("2026-12-09");
     await page.getByRole("button", { name: "Add rate" }).click();
     await expect(history.getByRole("listitem").filter({ hasText: `for ${task}` })).toHaveText(
-      `€${rate}.00 per hour for ${task} from 9 Dec 2026`,
+      `€${rate}.00 per hour for ${task} from 9 Dec 2026 (applies today)`,
     );
   }
 
