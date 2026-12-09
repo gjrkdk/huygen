@@ -1,3 +1,4 @@
+Head db395ae (alleen task-rates.test.ts veranderd sinds 9e30e59; geen productcode)
 == @huygen/db
 $ tsc
  Test Files  1 passed (1)
@@ -5,16 +6,16 @@ $ tsc
 == @huygen/domain
 $ tsc
  Test Files  18 passed (18)
-      Tests  273 passed (273)
+      Tests  275 passed (275)
 == @huygen/api
 $ tsc
  Test Files  10 passed (10)
       Tests  90 passed (90)
-== @huygen/web
+== web
+$ next typegen && tsc
 Generating route types...
 ✓ Types generated successfully
  Test Files  1 passed (1)
       Tests  1 passed (1)
-== eslint domain/api/web
-0
-1467:    "/v1/projects/{id}/tasks/{taskId}/rates": {
+== eslint
+eslint exit 0
