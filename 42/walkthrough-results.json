@@ -1,0 +1,57 @@
+[
+  {
+    "name": "1 Resume offered only on an entry of today that is not running and not invoiced (UI)",
+    "ok": true,
+    "detail": "{\"today\":true,\"yesterday\":false,\"invoiced\":false}"
+  },
+  {
+    "name": "1 API refuses other-day and invoiced entries",
+    "ok": true,
+    "detail": "other-day 409, invoiced 409"
+  },
+  {
+    "name": "1 A running entry cannot be resumed (no button, API refuses)",
+    "ok": true,
+    "detail": "api 409"
+  },
+  {
+    "name": "2 Resuming stops the other running timer first",
+    "ok": true,
+    "detail": "first still running: false"
+  },
+  {
+    "name": "4 Running entry: project and note can be changed, no duration field",
+    "ok": true,
+    "detail": "duration fields 0; timer {\"timer\":{\"id\":\"4744e729-e38d-4511-ab60-79c20670d864\",\"date\":\"2026-12-09\",\"durationMinutes\":null,\"minutesBeforeRun\":61,\"note\":\"Today plain renamed\",\"startsAt\":\"2026-12-09T19:26:43.971Z\",\"project\":{\"id\":\"7819c4cb-c9c6-49ba-a748-a2ccb9c83209\",\"name\":\"Support\",\"client\":{\"id\":\"7d28e63e-bd5e-4541-ae9e-c3"
+  },
+  {
+    "name": "4 Duration not changeable through PATCH /v1/timer",
+    "ok": true,
+    "detail": "PATCH with durationMinutes 500: status 200, timer durationMinutes null, minutesBeforeRun 61"
+  },
+  {
+    "name": "3 Stopping adds the run (rounded, at least 1 min) to the earlier 1:01 (61 min after first stop) gives 1:02",
+    "ok": true,
+    "detail": "Support · AcmeToday plain renamed€80.00 per hour1:02EditResumeDelete"
+  },
+  {
+    "name": "3 24-hour maximum kept (23:59 + 2 min run = 24:00)",
+    "ok": true,
+    "detail": "Website · AcmeAlmost a day€95.50 per hour24:00EditDelete"
+  },
+  {
+    "name": "3 An entry already at 24 hours cannot be resumed (409)",
+    "ok": true,
+    "detail": "status 409"
+  },
+  {
+    "name": "3 Total shown",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "raw",
+    "ok": true,
+    "detail": "{\"c1\":{\"today\":true,\"yesterday\":false,\"invoiced\":false},\"runningCount\":1}"
+  }
+]

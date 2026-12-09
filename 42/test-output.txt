@@ -1,15 +1,35 @@
-Package tests of the packages PR #51 touches (run locally on agent/42-resume-a-timer @ 730f1ad):
+Scope: 3 of 6 workspace projects
+$ vitest run
 
-@huygen/domain: Test Files 16 passed (16), Tests 262 passed (262)
-@huygen/api:    Test Files 10 passed (10), Tests 88 passed (88)
-@huygen/web:    Test Files 1 passed (1), Tests 1 passed (1)
-pnpm lint: no findings
-typecheck (domain, api, web, db): no errors
-web build: succeeded
-openapi.json: /v1/time-entries/{id}/resume and PATCH /v1/timer present, TimeEntry has minutesBeforeRun (checked; the api test that compares the generated document passes)
+ RUN  v5.1.2 /home/factory/work/huygen/42/packages/db
 
-gh pr checks 51: check = skipping (PR is a draft; CI runs when it is ready for review)
-The full pnpm check (all e2e specs) was not run on purpose; it runs in CI.
 
-Audit records after the browser session (local temporary database):
-time_entry.timer_resumed rows carry before.minutesBeforeRun 0 and after.minutesBeforeRun equal to the entry's earlier minutes (60, 1439, 1440), after.durationMinutes null.
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  19:16:15
+   Duration  2.81s (tests 69%, import 29%, transform 2%)
+
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/42/packages/domain
+
+
+ Test Files  17 passed (17)
+      Tests  281 passed (281)
+   Start at  19:16:18
+   Duration  79.13s (tests 62%, import 37%)
+
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/42/packages/api
+
+
+ Test Files  10 passed (10)
+      Tests  90 passed (90)
+   Start at  19:17:38
+   Duration  119.48s (tests 52%, import 48%)
+
+     Import  99 modules were evaluated 173 times · 53.20s total, 48% of tracked time
+             ~22.76s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
