@@ -6,7 +6,7 @@ test("a user fills in the company details and the default VAT rate", async ({ pa
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("correct horse battery");
   await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByLabel("Default VAT rate (%)")).toHaveValue("21");

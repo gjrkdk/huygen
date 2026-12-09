@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
+import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
@@ -8,7 +9,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id } });
   if (response.status === 404) notFound();
-  if (!response.ok) redirect("/sign-in");
+  if (!response.ok) return redirectToSignIn();
   const invoice = await response.json();
 
   return (
