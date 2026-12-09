@@ -473,23 +473,42 @@
         ]
       },
       "TimeEntryDetails": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/TimerDetails"
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
           },
-          {
-            "type": "object",
-            "properties": {
-              "duration": {
-                "type": "string",
-                "description": "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
-                "example": "1:30"
-              }
-            },
-            "required": [
-              "duration"
-            ]
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A task available on the project; leave it out, null or empty for no task"
+          },
+          "date": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-04"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Kick-off meeting"
+          },
+          "duration": {
+            "type": "string",
+            "description": "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
+            "example": "1:30"
           }
+        },
+        "required": [
+          "projectId",
+          "date",
+          "duration"
         ]
       },
       "TimerDetails": {

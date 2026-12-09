@@ -12,20 +12,20 @@ export function runningEntryOf(actor: Actor) {
   );
 }
 
-export async function lockTimerOfMember(transaction: Transaction, actor: Actor) {
+export async function waitForOtherTimerActionsOfMember(transaction: Transaction, actor: Actor) {
   await transaction.execute(
     sql`select pg_advisory_xact_lock(hashtextextended(${`timer:${actor.workspaceId}:${actor.userId}`}, 0))`,
   );
 }
 
-function afterStart(startsAt: Date, stoppedAt: Date) {
+function endAfterStart(startsAt: Date, stoppedAt: Date) {
   return stoppedAt > startsAt ? stoppedAt : new Date(startsAt.getTime() + 1);
 }
 
 export async function stopRunningTimer(transaction: Transaction, actor: Actor, stoppedAt: Date) {
   const [running] = await transaction.select().from(timeEntries).where(runningEntryOf(actor)).for("update");
   if (!running) return undefined;
-  const endsAt = afterStart(running.startsAt!, stoppedAt);
+  const endsAt = endAfterStart(running.startsAt!, stoppedAt);
   const [stopped] = await transaction
     .update(timeEntries)
     .set({ durationMinutes: elapsedMinutes(running.startsAt!, endsAt), endsAt })

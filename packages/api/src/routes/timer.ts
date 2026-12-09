@@ -1,7 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { getTimer, startTimer, stopTimer, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Problem, TimeEntry, TimerDetails, invalidInput, json, unauthenticated } from "../schemas";
+import { EntryDetails, Problem, TimeEntry, invalidInput, json, unauthenticated } from "../schemas";
+
+const TimerDetails = EntryDetails.openapi("TimerDetails");
 
 const get = createRoute({
   method: "get",

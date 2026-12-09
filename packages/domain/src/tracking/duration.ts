@@ -25,7 +25,11 @@ export function readDuration(text: string): { minutes: number; problem?: undefin
   return { minutes: duration.minutes };
 }
 
+function roundedHalfUp(value: number) {
+  return Math.floor(value + 0.5);
+}
+
 export function elapsedMinutes(startsAt: Date, endsAt: Date) {
-  const minutes = Math.floor((endsAt.getTime() - startsAt.getTime()) / 60_000 + 0.5);
+  const minutes = roundedHalfUp((endsAt.getTime() - startsAt.getTime()) / 60_000);
   return Math.min(Math.max(minutes, 1), minutesInADay);
 }

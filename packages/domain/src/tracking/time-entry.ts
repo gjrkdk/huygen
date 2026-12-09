@@ -8,14 +8,16 @@ import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
-export interface TimerDetails {
+export interface EntryDetails {
   projectId: string;
   taskId?: string | null | undefined;
   date: string;
   note?: string | null | undefined;
 }
 
-export interface TimeEntryDetails extends TimerDetails {
+export type TimerDetails = EntryDetails;
+
+export interface TimeEntryDetails extends EntryDetails {
   duration: string;
 }
 
@@ -64,7 +66,7 @@ export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
   };
 }
 
-function problemsOf({ projectId, taskId, date }: TimerDetails) {
+function problemsOf({ projectId, taskId, date }: EntryDetails) {
   return {
     projectId: isUuid(projectId) ? undefined : noProject,
     taskId: !taskId || isUuid(taskId) ? undefined : unavailableTask,
@@ -72,7 +74,7 @@ function problemsOf({ projectId, taskId, date }: TimerDetails) {
   };
 }
 
-function cleaned({ projectId, taskId, date, note }: TimerDetails) {
+function cleaned({ projectId, taskId, date, note }: EntryDetails) {
   return { projectId, taskId: taskId || null, date, note: note?.trim() || null };
 }
 

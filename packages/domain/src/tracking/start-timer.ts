@@ -1,7 +1,7 @@
 import { inWorkspace, timeEntries, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
-import { stopRunningTimer, lockTimerOfMember } from "./running-timer";
+import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "./running-timer";
 import {
   auditValuesOf,
   projectAndRate,
@@ -17,7 +17,7 @@ export async function startTimer(database: Database, actor: Actor, input: TimerD
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const projectWithRate = await projectAndRate(transaction, actor.workspaceId, details.projectId);
     await rejectUnavailableTask(transaction, actor.workspaceId, details);
-    await lockTimerOfMember(transaction, actor);
+    await waitForOtherTimerActionsOfMember(transaction, actor);
     await stopRunningTimer(transaction, actor, startsAt);
     const [started] = await transaction
       .insert(timeEntries)

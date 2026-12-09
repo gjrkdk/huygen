@@ -1,11 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addTimeEntry, changeTimeEntry, deleteTimeEntry, listTimeEntries, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Problem, TimeEntry, TimerDetails, invalidInput, json, unauthenticated } from "../schemas";
+import { EntryDetails, Problem, TimeEntry, date, invalidInput, json, unauthenticated } from "../schemas";
 
-const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
-
-const TimeEntryDetails = TimerDetails.extend({
+const TimeEntryDetails = EntryDetails.extend({
   duration: z.string().openapi({
     description: "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
     example: "1:30",

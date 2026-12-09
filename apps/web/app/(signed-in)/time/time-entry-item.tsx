@@ -99,7 +99,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
       {problem.formError}
       {entry.onInvoice ? (
         <p className="text-stone-500">On an invoice; it can no longer be changed or deleted.</p>
-      ) : editing ? (
+      ) : editing && entry.durationMinutes !== null ? (
         <form onSubmit={save} className="flex flex-wrap items-end gap-2">
           <div className="flex basis-full flex-col gap-1">
             <label className="flex flex-col gap-1 text-stone-600">
@@ -151,7 +151,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
               Duration
               <input
                 name="duration"
-                defaultValue={formatMinutes(entry.durationMinutes ?? 0)}
+                defaultValue={formatMinutes(entry.durationMinutes)}
                 {...problem.describedBy("duration")}
                 className={`${inputClass} w-20`}
               />

@@ -54,19 +54,17 @@ export const Task = z
   })
   .openapi("Task");
 
-const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
+export const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
 
-export const TimerDetails = z
-  .object({
-    projectId: z.string().openapi({ format: "uuid" }),
-    taskId: z.string().nullish().openapi({
-      format: "uuid",
-      description: "A task available on the project; leave it out, null or empty for no task",
-    }),
-    date,
-    note: z.string().nullish().openapi({ example: "Kick-off meeting" }),
-  })
-  .openapi("TimerDetails");
+export const EntryDetails = z.object({
+  projectId: z.string().openapi({ format: "uuid" }),
+  taskId: z.string().nullish().openapi({
+    format: "uuid",
+    description: "A task available on the project; leave it out, null or empty for no task",
+  }),
+  date,
+  note: z.string().nullish().openapi({ example: "Kick-off meeting" }),
+});
 
 export const TimeEntry = z
   .object({

@@ -1,9 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase } from "@huygen/db";
+import { closeDatabase, createDatabase, inWorkspace, timeEntries } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createIdentity, type Actor } from "../identity/identity";
+import { invalidFieldsOf } from "../../test/invalid-input";
+import { addTask } from "./add-task";
+import { archiveTask } from "./archive-task";
+import { changeProjectTasks } from "./change-project-tasks";
 import { addClient } from "./add-client";
 import { addProject } from "./add-project";
 import { changeTimeEntry } from "./change-time-entry";
@@ -61,6 +65,59 @@ describe("startTimer", () => {
   });
 });
 
+describe("the task of a timer", () => {
+  async function projectWithTasks(actor: Actor) {
+    const project = await projectOf(actor);
+    const design = await addTask(database, actor, { name: "Design", billable: true });
+    const meeting = await addTask(database, actor, { name: "Meeting", billable: false });
+    await changeProjectTasks(database, actor, project.id, [design.id, meeting.id]);
+    return { project, design, meeting };
+  }
+
+  it("is a task available on the project, shown with the running entry", async () => {
+    const actor = await signUp();
+    const { project, meeting } = await projectWithTasks(actor);
+
+    const running = await startTimer(database, actor, { projectId: project.id, taskId: meeting.id, date: "2026-12-04" });
+
+    expect(running.task).toEqual({ id: meeting.id, name: "Meeting", billable: false, archived: false });
+    expect(await getTimer(database, actor)).toEqual(running);
+  });
+
+  it("refuses a task of the workspace that is not available on the project, and leaves the running timer alone", async () => {
+    const actor = await signUp();
+    const { project } = await projectWithTasks(actor);
+    const support = await addTask(database, actor, { name: "Support", billable: true });
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" });
+
+    expect(
+      await invalidFieldsOf(startTimer(database, actor, { projectId: project.id, taskId: support.id, date: "2026-12-04" })),
+    ).toEqual({ taskId: "Choose a task that is available on this project." });
+    expect(await getTimer(database, actor)).toEqual(running);
+  });
+
+  it("refuses an archived task", async () => {
+    const actor = await signUp();
+    const { project, design } = await projectWithTasks(actor);
+    await archiveTask(database, actor, design.id);
+
+    expect(
+      await invalidFieldsOf(startTimer(database, actor, { projectId: project.id, taskId: design.id, date: "2026-12-04" })),
+    ).toEqual({ taskId: "This task is archived and can no longer be chosen." });
+    expect(await getTimer(database, actor)).toBeNull();
+  });
+
+  it("refuses a task of another workspace", async () => {
+    const { design } = await projectWithTasks(await signUp());
+    const actor = await signUp();
+    const project = await projectOf(actor);
+
+    expect(
+      await invalidFieldsOf(startTimer(database, actor, { projectId: project.id, taskId: design.id, date: "2026-12-04" })),
+    ).toEqual({ taskId: "Choose a task that is available on this project." });
+  });
+});
+
 describe("one running timer per member", () => {
   it("stops the running timer when another one starts", async () => {
     const actor = await signUp();
@@ -90,6 +147,47 @@ describe("one running timer per member", () => {
     expect(entries.map((entry) => entry.id).sort()).toEqual(started.map((entry) => entry.id).sort());
     expect(entries.filter((entry) => entry.durationMinutes === null)).toHaveLength(1);
     expect(entries.filter((entry) => entry.durationMinutes === 1)).toHaveLength(1);
+  });
+
+  it("is a rule of the database, which refuses a second running entry of a member", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-12-04" });
+    const secondRunningEntry = {
+      workspaceId: actor.workspaceId,
+      userId: actor.userId,
+      projectId: project.id,
+      date: "2026-12-04",
+      startsAt: new Date(),
+      hourlyRateAmount: 9550,
+      hourlyRateCurrency: "EUR",
+    };
+
+    await expect(
+      inWorkspace(database, actor.workspaceId, (transaction) => transaction.insert(timeEntries).values(secondRunningEntry)),
+    ).rejects.toMatchObject({ cause: { constraint_name: "time_entries_one_running_per_member_index" } });
+    expect(await getTimer(database, actor)).toEqual(running);
+  });
+
+  it("is a rule of the database that an entry without a duration has a start time and no end time", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const withoutDuration = {
+      workspaceId: actor.workspaceId,
+      userId: actor.userId,
+      projectId: project.id,
+      date: "2026-12-04",
+      hourlyRateAmount: 9550,
+      hourlyRateCurrency: "EUR",
+    };
+
+    for (const times of [{}, { startsAt: at("2026-12-04T09:00:00Z"), endsAt: at("2026-12-04T10:00:00Z") }]) {
+      await expect(
+        inWorkspace(database, actor.workspaceId, (transaction) =>
+          transaction.insert(timeEntries).values({ ...withoutDuration, ...times }),
+        ),
+      ).rejects.toMatchObject({ cause: { constraint_name: "time_entries_running_check" } });
+    }
   });
 
   it("does not stop the timer of another member", async () => {
