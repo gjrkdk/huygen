@@ -1,9 +1,9 @@
-import { and, eq, inWorkspace, tasks, type Database } from "@huygen/db";
+import { inWorkspace, tasks, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { isUuid } from "./project";
-import { auditValuesOfTask, noTaskName, taskColumns } from "./task";
+import { auditValuesOfTask, noTaskName, taskColumns, taskOf } from "./task";
 import { TaskNotFound } from "./task-not-found";
 
 export interface TaskChange {
@@ -15,7 +15,7 @@ export async function changeTask(database: Database, actor: Actor, taskId: strin
   const name = input.name?.trim();
   rejectInvalid<keyof TaskChange>({ name: name === "" ? noTaskName : undefined });
   if (!isUuid(taskId)) throw new TaskNotFound();
-  const ofTask = and(eq(tasks.workspaceId, actor.workspaceId), eq(tasks.id, taskId));
+  const ofTask = taskOf(actor.workspaceId, taskId);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const [before] = await transaction.select(taskColumns).from(tasks).where(ofTask).for("update");
     if (!before) throw new TaskNotFound();

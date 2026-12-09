@@ -17,6 +17,7 @@ import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 import type { Project } from "./project";
 import { addTask } from "./add-task";
 import { changeProjectTasks } from "./change-project-tasks";
+import { archiveTask } from "./archive-task";
 import { changeTask } from "./change-task";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -361,7 +362,7 @@ describe("the task of a time entry", () => {
       duration: "1",
     });
 
-    expect(entry.task).toEqual({ id: meeting.id, name: "Meeting", billable: false });
+    expect(entry.task).toEqual({ id: meeting.id, name: "Meeting", billable: false, archived: false });
     expect(await listTimeEntries(database, actor)).toEqual([{ date: "2026-12-04", totalMinutes: 60, entries: [entry] }]);
   });
 
@@ -382,7 +383,7 @@ describe("the task of a time entry", () => {
     await changeTask(database, actor, design.id, { name: "Visual design", billable: false });
 
     const [day] = await listTimeEntries(database, actor);
-    expect(day?.entries[0]?.task).toEqual({ id: design.id, name: "Visual design", billable: false });
+    expect(day?.entries[0]?.task).toEqual({ id: design.id, name: "Visual design", billable: false, archived: false });
   });
 
   it("refuses a task of the workspace that is not available on the project", async () => {
@@ -469,5 +470,39 @@ describe("the task of a time entry", () => {
     });
 
     expect(changed).toEqual({ ...entry, durationMinutes: 120, note: "Longer" });
+  });
+
+  it("cannot be an archived task, neither on a new entry nor on a changed one", async () => {
+    const actor = await signUp();
+    const { project, design, meeting } = await projectWithTasks(actor);
+    const entry = await addTimeEntry(database, actor, { projectId: project.id, taskId: meeting.id, date: "2026-12-04", duration: "1" });
+    await archiveTask(database, actor, design.id);
+    const archived = { taskId: "This task is archived and can no longer be chosen." };
+
+    expect(
+      await invalidFieldsOf(
+        addTimeEntry(database, actor, { projectId: project.id, taskId: design.id, date: "2026-12-04", duration: "1" }),
+      ),
+    ).toEqual(archived);
+    expect(
+      await invalidFieldsOf(
+        changeTimeEntry(database, actor, entry.id, { projectId: project.id, taskId: design.id, date: "2026-12-04", duration: "1" }),
+      ),
+    ).toEqual(archived);
+    expect((await listTimeEntries(database, actor))[0]?.entries).toEqual([entry]);
+  });
+
+  it("stays on an entry, and is shown with it, after it is archived", async () => {
+    const actor = await signUp();
+    const { project, design } = await projectWithTasks(actor);
+    const details = { projectId: project.id, taskId: design.id, date: "2026-12-04", duration: "1" };
+    const entry = await addTimeEntry(database, actor, details);
+
+    await archiveTask(database, actor, design.id);
+    const changed = await changeTimeEntry(database, actor, entry.id, { ...details, duration: "2" });
+
+    const archivedDesign = { ...design, archived: true };
+    expect(changed).toEqual({ ...entry, durationMinutes: 120, task: archivedDesign });
+    expect((await listTimeEntries(database, actor))[0]?.entries).toEqual([changed]);
   });
 });
