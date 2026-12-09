@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatMinutes } from "@huygen/api/format";
@@ -37,7 +38,12 @@ export default async function TimePage() {
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">Time</h1>
+      <div className="flex items-baseline justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Time</h1>
+        <Link href="/time/week" className="text-sm font-medium text-stone-600 hover:text-stone-900">
+          Week view
+        </Link>
+      </div>
       <Timer running={timer} projects={projectOptions} />
       <AddTimeEntryForm today={today} projects={projectOptions} />
       {days.length === 0 ? (
