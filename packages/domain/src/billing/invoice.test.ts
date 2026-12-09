@@ -5,8 +5,18 @@ import { linesOf, totalsOf } from "./invoice";
 const website = { id: "website", name: "Website" };
 const app = { id: "app", name: "App" };
 
-function entry(id: string, project: { id: string; name: string }, date: string, durationMinutes: number, rate: number) {
-  return { id, project, date, durationMinutes, note: null, hourlyRate: { amount: rate, currency: "EUR" } } satisfies UninvoicedTimeEntry;
+const design = { id: "design", name: "Design" };
+const review = { id: "review", name: "Review" };
+
+function entry(
+  id: string,
+  project: { id: string; name: string },
+  date: string,
+  durationMinutes: number,
+  rate: number,
+  task: { id: string; name: string } | null = null,
+) {
+  return { id, project, task, date, durationMinutes, note: null, hourlyRate: { amount: rate, currency: "EUR" } } satisfies UninvoicedTimeEntry;
 }
 
 describe("linesOf", () => {
@@ -26,6 +36,25 @@ describe("linesOf", () => {
       ["App", 30, 8000, 2100, ["a1"]],
       ["Website", 150, 9550, 2100, ["w1", "w2"]],
       ["Website", 120, 12000, 2100, ["w3"]],
+    ]);
+  });
+
+  it("makes one line per project, task and copied rate, with entries without a task on their own line", () => {
+    const entries = [
+      entry("w1", website, "2026-11-02", 60, 9550, review),
+      entry("w2", website, "2026-11-03", 30, 9550, design),
+      entry("w3", website, "2026-11-04", 45, 9550),
+      entry("w4", website, "2026-11-05", 15, 9550, review),
+      entry("w5", website, "2026-11-06", 20, 12000, review),
+    ];
+
+    const lines = linesOf(entries, 2100);
+
+    expect(lines.map((line) => [line.task?.name ?? null, line.minutes, line.rate.amount, line.entries.map((e) => e.id)])).toEqual([
+      [null, 45, 9550, ["w3"]],
+      ["Design", 30, 9550, ["w2"]],
+      ["Review", 75, 9550, ["w1", "w4"]],
+      ["Review", 20, 12000, ["w5"]],
     ]);
   });
 

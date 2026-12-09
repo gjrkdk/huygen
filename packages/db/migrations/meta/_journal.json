@@ -68,8 +68,22 @@
     {
       "idx": 9,
       "version": "7",
-      "when": 1796829299502,
-      "tag": "0009_project_rates",
+      "when": 1796829021054,
+      "tag": "0009_archived_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796831063214,
+      "tag": "0010_invoice_line_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796833556380,
+      "tag": "0011_project_rates",
       "breakpoints": true
     }
   ]
