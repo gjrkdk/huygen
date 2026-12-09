@@ -121,7 +121,7 @@ export async function timeEntriesOnInvoiceLines(
   return entriesByLine;
 }
 
-export async function releaseTimeEntries(transaction: Transaction, actor: Actor, invoiceLineIds: string[]) {
+export async function releaseTimeEntriesAtTheirValidRate(transaction: Transaction, actor: Actor, invoiceLineIds: string[]) {
   const onTheLines = and(eq(timeEntries.workspaceId, actor.workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds));
   const projectIds = [
     ...new Set(

@@ -161,7 +161,7 @@ describe("a project rate with a start date in the past", () => {
 
   it("gives entries released from a deleted draft invoice the rate valid on their date", async () => {
     const { actor, client, project } = await projectOfNewWorkspace();
-    await log(actor, project.id, "2026-10-20");
+    const onDraft = await log(actor, project.id, "2026-10-20");
     const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-10-01", to: "2026-10-31" });
     await log(actor, project.id, "2026-10-20");
     await addProjectRate(database, actor, project.id, { hourlyRate: euros(12000), startsOn: "2026-10-15" });
@@ -169,6 +169,11 @@ describe("a project rate with a start date in the past", () => {
     await deleteDraftInvoice(database, actor, draft.id);
 
     expect((await entriesOn(actor, "2026-10-20")).map((entry) => entry.hourlyRate.amount)).toEqual([12000, 12000]);
+    expect((await listAuditRecords(database, actor, onDraft.id)).at(-1)).toMatchObject({
+      action: "time_entry.changed",
+      before: { date: "2026-10-20", hourlyRate: euros(8000) },
+      after: { date: "2026-10-20", hourlyRate: euros(12000) },
+    });
   });
 
   it("writes an audit record that lists which entries got a new rate", async () => {
