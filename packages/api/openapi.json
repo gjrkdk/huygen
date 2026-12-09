@@ -118,12 +118,29 @@
           {
             "type": "object",
             "properties": {
+              "vatNumber": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "example": "NL987654321B01"
+              },
+              "paymentTermDays": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "The client's own payment term in days; null to use the workspace's term",
+                "example": 14
+              },
               "id": {
                 "type": "string",
                 "format": "uuid"
               }
             },
             "required": [
+              "vatNumber",
+              "paymentTermDays",
               "id"
             ]
           }
@@ -152,6 +169,24 @@
             "type": "string",
             "description": "Two-letter ISO 3166-1 code",
             "example": "NL"
+          },
+          "vatNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "example": "NL987654321B01"
+          },
+          "paymentTermDays": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 365,
+            "description": "Whole days from 0 to 365; leave it out or null to use the workspace's term",
+            "example": 14
           }
         },
         "required": [
@@ -1340,6 +1375,40 @@
             "type": "string",
             "description": "A percentage as a decimal string",
             "example": "21"
+          },
+          "legalName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Acme Consulting B.V."
+          },
+          "chamberOfCommerceNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "12345678"
+          },
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Without spaces, in capitals",
+            "example": "NL91ABNA0417164300"
+          },
+          "bic": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "ABNANL2A"
+          },
+          "paymentTermDays": {
+            "type": "integer",
+            "description": "The default payment term in days; 30 for a new workspace",
+            "example": 30
           }
         },
         "required": [
@@ -1349,7 +1418,12 @@
           "city",
           "country",
           "vatNumber",
-          "defaultVatRate"
+          "defaultVatRate",
+          "legalName",
+          "chamberOfCommerceNumber",
+          "iban",
+          "bic",
+          "paymentTermDays"
         ]
       },
       "WorkspaceSettingsInput": {
@@ -1402,12 +1476,54 @@
             "type": "string",
             "description": "A percentage from 0 to 100 as a decimal string, with at most two decimals",
             "example": "21"
+          },
+          "legalName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "The registered name of the business",
+            "example": "Acme Consulting B.V."
+          },
+          "chamberOfCommerceNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "example": "12345678"
+          },
+          "iban": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "Checked for a valid format and checksum; spaces and case are ignored",
+            "example": "NL91ABNA0417164300"
+          },
+          "bic": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "example": "ABNANL2A"
+          },
+          "paymentTermDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 365,
+            "description": "Whole days from 0 to 365",
+            "example": 30
           }
         },
         "required": [
           "companyName",
           "country",
-          "defaultVatRate"
+          "defaultVatRate",
+          "paymentTermDays"
         ]
       },
       "Status": {
@@ -1606,6 +1722,68 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/clients/{id}": {
+      "put": {
+        "summary": "Change the details of a client",
+        "description": "Replaces every detail; a VAT number or payment term left out is removed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewClient"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The changed client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Client"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such client",
             "content": {
               "application/json": {
                 "schema": {
@@ -3115,7 +3293,7 @@
     },
     "/v1/workspace/settings": {
       "get": {
-        "summary": "Show the company details and default VAT rate of the workspace",
+        "summary": "Show the company details, default VAT rate and invoice details of the workspace",
         "responses": {
           "200": {
             "description": "The workspace settings",
@@ -3140,7 +3318,7 @@
         }
       },
       "put": {
-        "summary": "Save the company details and default VAT rate of the workspace",
+        "summary": "Save the company details, default VAT rate and invoice details of the workspace",
         "description": "Requires the owner or admin role.",
         "requestBody": {
           "required": true,

@@ -100,10 +100,17 @@ export const workspaces = pgTable(
     country: text("country"),
     vatNumber: text("vat_number"),
     defaultVatRateBasisPoints: integer("default_vat_rate_basis_points").notNull().default(2100),
+    legalName: text("legal_name"),
+    chamberOfCommerceNumber: text("chamber_of_commerce_number"),
+    iban: text("iban"),
+    bic: text("bic"),
+    paymentTermDays: integer("payment_term_days").notNull().default(30),
     createdAt: createdAt(),
   },
   (table) => [
     check("workspaces_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),
+    check("workspaces_iban_check", sql`${table.iban} ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'`),
+    check("workspaces_payment_term_days_check", sql`${table.paymentTermDays} between 0 and 365`),
     check(
       "workspaces_default_vat_rate_check",
       sql`${table.defaultVatRateBasisPoints} between 0 and 10000`,
@@ -142,11 +149,14 @@ export const clients = pgTable(
     postalCode: text("postal_code").notNull(),
     city: text("city").notNull(),
     country: text("country").notNull(),
+    vatNumber: text("vat_number"),
+    paymentTermDays: integer("payment_term_days"),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.id] }),
     check("clients_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),
+    check("clients_payment_term_days_check", sql`${table.paymentTermDays} between 0 and 365`),
     check("clients_name_check", sql`btrim(${table.name}) <> ''`),
   ],
 );
@@ -443,6 +453,8 @@ export const auditActions = [
   "project.tasks_changed",
   "project.rate_added",
   "project.task_rate_added",
+  "workspace.settings_changed",
+  "client.changed",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -466,7 +478,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'client.changed')`,
     ),
   ],
 );

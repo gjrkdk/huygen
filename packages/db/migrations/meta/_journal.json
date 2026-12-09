@@ -110,8 +110,15 @@
     {
       "idx": 15,
       "version": "7",
-      "when": 1796857898175,
-      "tag": "0015_invoice_line_edits",
+      "when": 1796856720270,
+      "tag": "0015_invoice_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796860767222,
+      "tag": "0016_invoice_line_edits",
       "breakpoints": true
     }
   ]

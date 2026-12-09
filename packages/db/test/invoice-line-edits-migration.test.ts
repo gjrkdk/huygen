@@ -4,7 +4,7 @@ import { migrationsFolder, migrationsThrough, temporaryPostgres } from "./migrat
 const database = temporaryPostgres();
 
 it("describes every existing invoice line by its project and task, and marks none as changed", async () => {
-  await database.migrateWith(await migrationsThrough("0014_task_rates"));
+  await database.migrateWith(await migrationsThrough("0015_invoice_details"));
   const { sql } = database;
   const [workspace] = await sql`insert into workspaces default values returning id`;
   const workspaceId = workspace!.id;

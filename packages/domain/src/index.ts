@@ -37,6 +37,9 @@ export {
 export { InvalidInput } from "./invalid-input";
 export { getStatus } from "./system/get-status";
 export { addClient, type NewClient } from "./tracking/add-client";
+export { changeClient } from "./tracking/change-client";
+export type { ClientDetails } from "./tracking/client";
+export { ClientNotFound } from "./tracking/client-not-found";
 export { listClients } from "./tracking/list-clients";
 export { addProject, type NewProject } from "./tracking/add-project";
 export { addProjectRate, type NewProjectRate } from "./tracking/add-project-rate";

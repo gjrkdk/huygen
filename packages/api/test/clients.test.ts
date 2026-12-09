@@ -31,6 +31,14 @@ function addClient(cookie: string, body: unknown) {
   });
 }
 
+function changeClient(cookie: string, id: string, body: unknown) {
+  return api.request(`/v1/clients/${id}`, {
+    method: "PUT",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify(body),
+  });
+}
+
 describe("/v1/clients", () => {
   it("adds a client and lists it", async () => {
     const cookie = await signUp();
@@ -40,9 +48,49 @@ describe("/v1/clients", () => {
 
     expect(added.status).toBe(201);
     const client = await added.json();
-    expect(client).toEqual({ id: expect.any(String), ...acme });
+    expect(client).toEqual({ id: expect.any(String), ...acme, vatNumber: null, paymentTermDays: null });
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual({ clients: [client] });
+  });
+
+  it("adds a client with a VAT number and a payment term", async () => {
+    const response = await addClient(await signUp(), { ...acme, vatNumber: "NL987654321B01", paymentTermDays: 14 });
+
+    expect(await response.json()).toMatchObject({ vatNumber: "NL987654321B01", paymentTermDays: 14 });
+  });
+
+  it("changes a client and lists the change", async () => {
+    const cookie = await signUp();
+    const { id } = (await (await addClient(cookie, acme)).json()) as { id: string };
+    const change = { ...acme, name: "Acme B.V.", vatNumber: "NL987654321B01", paymentTermDays: 60 };
+
+    const response = await changeClient(cookie, id, change);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ id, ...change });
+    expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({ clients: [{ id, ...change }] });
+  });
+
+  it("refuses a change with a payment term that is not a whole number of days", async () => {
+    const cookie = await signUp();
+    const { id } = (await (await addClient(cookie, acme)).json()) as { id: string };
+
+    await expectInvalidInput(await changeClient(cookie, id, { ...acme, paymentTermDays: 1.5 }), {
+      paymentTermDays: "Enter a payment term in whole days, from 0 to 365.",
+    });
+  });
+
+  it("does not change a client of another workspace", async () => {
+    const theirs = await signUp();
+    const { id } = (await (await addClient(theirs, acme)).json()) as { id: string };
+
+    const response = await changeClient(await signUp(), id, { ...acme, name: "Taken" });
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "There is no such client." });
+    expect(await (await api.request("/v1/clients", { headers: { cookie: theirs } })).json()).toMatchObject({
+      clients: [{ name: "Acme" }],
+    });
   });
 
   it("refuses a client without a name, with a message for that field", async () => {
@@ -68,5 +116,6 @@ describe("/v1/clients", () => {
   it("refuses a visitor without a session", async () => {
     expect((await api.request("/v1/clients")).status).toBe(401);
     expect((await addClient("", acme)).status).toBe(401);
+    expect((await changeClient("", randomUUID(), acme)).status).toBe(401);
   });
 });

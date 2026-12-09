@@ -1,4 +1,5 @@
 import {
+  ClientNotFound,
   Forbidden,
   InvalidCredentials,
   InvalidInput,
@@ -25,6 +26,7 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [Unauthenticated, 401],
   [InvalidCredentials, 401],
   [Forbidden, 403],
+  [ClientNotFound, 404],
   [ProjectNotFound, 404],
   [TaskNotFound, 404],
   [TaskInUse, 409],

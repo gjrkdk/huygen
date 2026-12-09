@@ -55,7 +55,7 @@ function log(actor: Actor, projectId: string, date: string, duration: string, no
 describe("createDraftInvoice", () => {
   it("puts every uninvoiced entry of the client's projects in the period on one line per project and rate", async () => {
     const actor = await signUp();
-    await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21" });
+    await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 });
     const { client, project: website } = await clientWithProject(actor);
     const app = await addProject(database, actor, { clientId: client.id, name: "App", hourlyRate: euros(8000) });
     const { project: otherClients } = await clientWithProject(actor, "Globex", "Intranet");

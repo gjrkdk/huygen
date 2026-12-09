@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { getWorkspace, getWorkspaceSettings, updateWorkspaceSettings, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, unauthenticated } from "../schemas";
+import { forbidden, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
 
 const Workspace = z
   .object({
@@ -31,6 +31,14 @@ const WorkspaceSettingsInput = z
         description: "A percentage from 0 to 100 as a decimal string, with at most two decimals",
         example: "21",
       }),
+    legalName: optionalDetail.openapi({ description: "The registered name of the business", example: "Acme Consulting B.V." }),
+    chamberOfCommerceNumber: optionalDetail.openapi({ example: "12345678" }),
+    iban: optionalDetail.openapi({
+      description: "Checked for a valid format and checksum; spaces and case are ignored",
+      example: "NL91ABNA0417164300",
+    }),
+    bic: optionalDetail.openapi({ example: "ABNANL2A" }),
+    paymentTermDays: paymentTermDays.openapi({ description: "Whole days from 0 to 365", example: 30 }),
   })
   .openapi("WorkspaceSettingsInput");
 
@@ -43,6 +51,11 @@ const WorkspaceSettings = z
     country: z.string().nullable().openapi({ description: "ISO 3166-1 alpha-2 code", example: "NL" }),
     vatNumber: z.string().nullable().openapi({ example: "NL123456789B01" }),
     defaultVatRate: z.string().openapi({ description: "A percentage as a decimal string", example: "21" }),
+    legalName: z.string().nullable().openapi({ example: "Acme Consulting B.V." }),
+    chamberOfCommerceNumber: z.string().nullable().openapi({ example: "12345678" }),
+    iban: z.string().nullable().openapi({ description: "Without spaces, in capitals", example: "NL91ABNA0417164300" }),
+    bic: z.string().nullable().openapi({ example: "ABNANL2A" }),
+    paymentTermDays: z.int().openapi({ description: "The default payment term in days; 30 for a new workspace", example: 30 }),
   })
   .openapi("WorkspaceSettings");
 
@@ -56,14 +69,14 @@ const showWorkspace = createRoute({
 const showSettings = createRoute({
   method: "get",
   path: "/v1/workspace/settings",
-  summary: "Show the company details and default VAT rate of the workspace",
+  summary: "Show the company details, default VAT rate and invoice details of the workspace",
   responses: { 200: { description: "The workspace settings", content: json(WorkspaceSettings) }, ...unauthenticated },
 });
 
 const saveSettings = createRoute({
   method: "put",
   path: "/v1/workspace/settings",
-  summary: "Save the company details and default VAT rate of the workspace",
+  summary: "Save the company details, default VAT rate and invoice details of the workspace",
   description: "Requires the owner or admin role.",
   request: { body: { content: json(WorkspaceSettingsInput), required: true } },
   responses: {
