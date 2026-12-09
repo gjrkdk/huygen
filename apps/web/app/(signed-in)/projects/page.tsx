@@ -3,13 +3,19 @@ import { serverClient } from "@/lib/api";
 import { formatDate, formatMoney } from "@huygen/api/format";
 import { AddProjectForm } from "./add-project-form";
 import { AddRateForm } from "./add-rate-form";
+import { ProjectTasksForm } from "./project-tasks-form";
 
 export default async function ProjectsPage() {
   const api = await serverClient();
-  const [projectsResponse, clientsResponse] = await Promise.all([api.v1.projects.$get(), api.v1.clients.$get()]);
-  if (!projectsResponse.ok || !clientsResponse.ok) return redirectToSignIn();
+  const [projectsResponse, clientsResponse, tasksResponse] = await Promise.all([
+    api.v1.projects.$get(),
+    api.v1.clients.$get(),
+    api.v1.tasks.$get(),
+  ]);
+  if (!projectsResponse.ok || !clientsResponse.ok || !tasksResponse.ok) return redirectToSignIn();
   const { projects } = await projectsResponse.json();
   const { clients } = await clientsResponse.json();
+  const { tasks } = await tasksResponse.json();
   const today = new Date().toISOString().slice(0, 10);
 
   return (
@@ -36,6 +42,18 @@ export default async function ProjectsPage() {
                 ))}
               </ul>
               <AddRateForm key={JSON.stringify(project.rates)} project={project} today={today} />
+              <p className="text-stone-600">
+                {project.tasks.length === 0
+                  ? "No tasks"
+                  : `Tasks: ${project.tasks.map((task) => task.name).join(", ")}`}
+              </p>
+              {tasks.length > 0 && (
+                <ProjectTasksForm
+                  key={project.tasks.map((task) => task.id).join()}
+                  project={project}
+                  tasks={tasks}
+                />
+              )}
             </li>
           ))}
         </ul>

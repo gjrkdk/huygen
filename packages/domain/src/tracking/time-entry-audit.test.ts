@@ -51,6 +51,7 @@ function valuesOf(project: Project, date: string, durationMinutes: number, note:
   return {
     userId: ours.userId,
     projectId: project.id,
+    taskId: null,
     date,
     durationMinutes,
     note,

@@ -23,7 +23,11 @@ export default async function TimePage() {
   const { days } = await entriesResponse.json();
   const { projects } = await projectsResponse.json();
   const today = new Date().toISOString().slice(0, 10);
-  const projectOptions = projects.map(({ id, name, client }) => ({ id, label: `${name} · ${client.name}` }));
+  const projectOptions = projects.map(({ id, name, client, tasks }) => ({
+    id,
+    label: `${name} · ${client.name}`,
+    tasks,
+  }));
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">

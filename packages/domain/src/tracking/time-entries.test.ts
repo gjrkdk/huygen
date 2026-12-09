@@ -15,6 +15,9 @@ import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 import type { Project } from "./project";
+import { addTask } from "./add-task";
+import { changeProjectTasks } from "./change-project-tasks";
+import { changeTask } from "./change-task";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -64,6 +67,7 @@ describe("addTimeEntry", () => {
       note: "Kick-off meeting",
       project: { id: project.id, name: "Website", client: project.client },
       hourlyRate: { amount: 9550, currency: "EUR" },
+      task: null,
       onInvoice: false,
     });
     expect(await listTimeEntries(database, actor)).toEqual([
@@ -384,5 +388,138 @@ describe("a time entry on an invoice", () => {
     expect(await listTimeEntries(database, actor)).toEqual([
       { date: "2026-12-04", totalMinutes: 60, entries: [{ ...entry, onInvoice: true }] },
     ]);
+  });
+});
+
+describe("the task of a time entry", () => {
+  const notAvailable = { taskId: "Choose a task that is available on this project." };
+
+  async function projectWithTasks(actor: Actor) {
+    const project = await projectOf(actor);
+    const design = await addTask(database, actor, { name: "Design", billable: true });
+    const meeting = await addTask(database, actor, { name: "Meeting", billable: false });
+    await changeProjectTasks(database, actor, project.id, [design.id, meeting.id]);
+    return { project, design, meeting };
+  }
+
+  it("is one of the tasks available on the entry's project, shown with the entry", async () => {
+    const actor = await signUp();
+    const { project, meeting } = await projectWithTasks(actor);
+
+    const entry = await addTimeEntry(database, actor, {
+      projectId: project.id,
+      taskId: meeting.id,
+      date: "2026-12-04",
+      duration: "1",
+    });
+
+    expect(entry.task).toEqual({ id: meeting.id, name: "Meeting", billable: false });
+    expect(await listTimeEntries(database, actor)).toEqual([{ date: "2026-12-04", totalMinutes: 60, entries: [entry] }]);
+  });
+
+  it.each([undefined, null, ""])("is left empty when the task is %j", async (taskId) => {
+    const actor = await signUp();
+    const { project } = await projectWithTasks(actor);
+
+    const entry = await addTimeEntry(database, actor, { projectId: project.id, taskId, date: "2026-12-04", duration: "1" });
+
+    expect(entry.task).toBeNull();
+  });
+
+  it("shows the task's current name and billable flag", async () => {
+    const actor = await signUp();
+    const { project, design } = await projectWithTasks(actor);
+    await addTimeEntry(database, actor, { projectId: project.id, taskId: design.id, date: "2026-12-04", duration: "1" });
+
+    await changeTask(database, actor, design.id, { name: "Visual design", billable: false });
+
+    const [day] = await listTimeEntries(database, actor);
+    expect(day?.entries[0]?.task).toEqual({ id: design.id, name: "Visual design", billable: false });
+  });
+
+  it("refuses a task of the workspace that is not available on the project", async () => {
+    const actor = await signUp();
+    const { project } = await projectWithTasks(actor);
+    const other = await addTask(database, actor, { name: "Support", billable: true });
+
+    expect(
+      await invalidFieldsOf(
+        addTimeEntry(database, actor, { projectId: project.id, taskId: other.id, date: "2026-12-04", duration: "1" }),
+      ),
+    ).toEqual(notAvailable);
+    expect(await listTimeEntries(database, actor)).toEqual([]);
+  });
+
+  it.each(["not-a-uuid", "00000000-0000-0000-0000-000000000000"])("refuses the task %j", async (taskId) => {
+    expect(
+      await invalidFieldsOf(addTimeEntry(database, ours, { projectId: website.id, taskId, date: "2026-12-04", duration: "1" })),
+    ).toEqual(notAvailable);
+  });
+
+  it("refuses a task of another workspace", async () => {
+    const theirs = await signUp();
+    const { design } = await projectWithTasks(theirs);
+
+    expect(
+      await invalidFieldsOf(
+        addTimeEntry(database, ours, { projectId: website.id, taskId: design.id, date: "2026-12-04", duration: "1" }),
+      ),
+    ).toEqual(notAvailable);
+  });
+
+  it("can be set, changed and cleared when the entry is changed", async () => {
+    const actor = await signUp();
+    const { project, design, meeting } = await projectWithTasks(actor);
+    const entry = await addTimeEntry(database, actor, { projectId: project.id, date: "2026-12-04", duration: "1" });
+    const details = { projectId: project.id, date: "2026-12-04", duration: "1" };
+
+    const withDesign = await changeTimeEntry(database, actor, entry.id, { ...details, taskId: design.id });
+    const withMeeting = await changeTimeEntry(database, actor, entry.id, { ...details, taskId: meeting.id });
+    const withoutTask = await changeTimeEntry(database, actor, entry.id, { ...details, taskId: null });
+
+    expect(withDesign).toEqual({ ...entry, task: design });
+    expect(withMeeting).toEqual({ ...entry, task: meeting });
+    expect(withoutTask).toEqual(entry);
+  });
+
+  it("refuses moving an entry with its task to a project where that task is not available", async () => {
+    const actor = await signUp();
+    const { project, design } = await projectWithTasks(actor);
+    const other = await projectOf(actor);
+    const entry = await addTimeEntry(database, actor, {
+      projectId: project.id,
+      taskId: design.id,
+      date: "2026-12-04",
+      duration: "1",
+    });
+
+    expect(
+      await invalidFieldsOf(
+        changeTimeEntry(database, actor, entry.id, { projectId: other.id, taskId: design.id, date: "2026-12-04", duration: "1" }),
+      ),
+    ).toEqual(notAvailable);
+    expect((await listTimeEntries(database, actor))[0]?.entries).toEqual([entry]);
+  });
+
+  it("can be kept when it is no longer available on the entry's project", async () => {
+    const actor = await signUp();
+    const { project, design } = await projectWithTasks(actor);
+    const entry = await addTimeEntry(database, actor, {
+      projectId: project.id,
+      taskId: design.id,
+      date: "2026-12-04",
+      duration: "1",
+    });
+    await changeProjectTasks(database, actor, project.id, []);
+
+    const changed = await changeTimeEntry(database, actor, entry.id, {
+      projectId: project.id,
+      taskId: design.id,
+      date: "2026-12-04",
+      duration: "2",
+      note: "Longer",
+    });
+
+    expect(changed).toEqual({ ...entry, durationMinutes: 120, note: "Longer" });
   });
 });

@@ -51,6 +51,7 @@ describe("/v1/projects", () => {
       clientId: client.id,
       name: "Website",
       hourlyRate: rate(9550),
+      tasks: [],
     });
 
     expect(added.status).toBe(201);
@@ -61,6 +62,7 @@ describe("/v1/projects", () => {
       client: { id: client.id, name: "Acme" },
       hourlyRate: rate(9550),
       rates: [{ hourlyRate: rate(9550), startsOn: today() }],
+      tasks: [],
     });
 
     const changed = await send(cookie, "POST", `/v1/projects/${project.id}/rates`, {

@@ -42,3 +42,11 @@ export const Money = z
     currency: z.enum(currencies).openapi({ description: "ISO 4217 code", example: "EUR" }),
   })
   .openapi("Money");
+
+export const Task = z
+  .object({
+    id: z.uuid(),
+    name: z.string().openapi({ example: "Development" }),
+    billable: z.boolean().openapi({ description: "Whether time on this task is billable", example: true }),
+  })
+  .openapi("Task");

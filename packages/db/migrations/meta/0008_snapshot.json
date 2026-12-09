@@ -1,5 +1,5 @@
 {
-  "id": "b5d81f63-a92a-49a2-b5cc-2ffd066f8652",
+  "id": "b7435530-f05a-49c4-a57b-baa55f4478a8",
   "prevId": "fb2885e7-8458-42c2-b1d0-54939a4aefad",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created', 'invoice.draft_deleted', 'project.rate_added')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'project.tasks_changed')"
         }
       },
       "isRLSEnabled": false
@@ -721,8 +721,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.project_rates": {
-      "name": "project_rates",
+    "public.project_tasks": {
+      "name": "project_tasks",
       "schema": "",
       "columns": {
         "workspace_id": {
@@ -731,50 +731,46 @@
           "primaryKey": false,
           "notNull": true
         },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
         "project_id": {
           "name": "project_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "starts_on": {
-          "name": "starts_on",
-          "type": "date",
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": true
-        },
-        "hourly_rate_amount": {
-          "name": "hourly_rate_amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "hourly_rate_currency": {
-          "name": "hourly_rate_currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "project_tasks_workspace_id_task_id_index": {
+          "name": "project_tasks_workspace_id_task_id_index",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "task_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "project_rates_workspace_id_workspaces_id_fk": {
-          "name": "project_rates_workspace_id_workspaces_id_fk",
-          "tableFrom": "project_rates",
+        "project_tasks_workspace_id_workspaces_id_fk": {
+          "name": "project_tasks_workspace_id_workspaces_id_fk",
+          "tableFrom": "project_tasks",
           "tableTo": "workspaces",
           "columnsFrom": [
             "workspace_id"
@@ -785,9 +781,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "project_rates_workspace_id_project_id_projects_workspace_id_id_fk": {
-          "name": "project_rates_workspace_id_project_id_projects_workspace_id_id_fk",
-          "tableFrom": "project_rates",
+        "project_tasks_project_fk": {
+          "name": "project_tasks_project_fk",
+          "tableFrom": "project_tasks",
           "tableTo": "projects",
           "columnsFrom": [
             "workspace_id",
@@ -799,39 +795,36 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "project_tasks_task_fk": {
+          "name": "project_tasks_task_fk",
+          "tableFrom": "project_tasks",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "workspace_id",
+            "task_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
-        "project_rates_workspace_id_id_pk": {
-          "name": "project_rates_workspace_id_id_pk",
-          "columns": [
-            "workspace_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {
-        "project_rates_project_starts_on_unique": {
-          "name": "project_rates_project_starts_on_unique",
-          "nullsNotDistinct": false,
+        "project_tasks_workspace_id_project_id_task_id_pk": {
+          "name": "project_tasks_workspace_id_project_id_task_id_pk",
           "columns": [
             "workspace_id",
             "project_id",
-            "starts_on"
+            "task_id"
           ]
         }
       },
+      "uniqueConstraints": {},
       "policies": {},
-      "checkConstraints": {
-        "project_rates_hourly_rate_amount_check": {
-          "name": "project_rates_hourly_rate_amount_check",
-          "value": "\"project_rates\".\"hourly_rate_amount\" >= 0"
-        },
-        "project_rates_hourly_rate_currency_check": {
-          "name": "project_rates_hourly_rate_currency_check",
-          "value": "\"project_rates\".\"hourly_rate_currency\" ~ '^[A-Z]{3}$'"
-        }
-      },
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.projects": {
@@ -859,6 +852,18 @@
         },
         "name": {
           "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hourly_rate_amount": {
+          "name": "hourly_rate_amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hourly_rate_currency": {
+          "name": "hourly_rate_currency",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -939,6 +944,14 @@
         "projects_name_check": {
           "name": "projects_name_check",
           "value": "btrim(\"projects\".\"name\") <> ''"
+        },
+        "projects_hourly_rate_amount_check": {
+          "name": "projects_hourly_rate_amount_check",
+          "value": "\"projects\".\"hourly_rate_amount\" >= 0"
+        },
+        "projects_hourly_rate_currency_check": {
+          "name": "projects_hourly_rate_currency_check",
+          "value": "\"projects\".\"hourly_rate_currency\" ~ '^[A-Z]{3}$'"
         }
       },
       "isRLSEnabled": false
@@ -1044,6 +1057,78 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.tasks": {
+      "name": "tasks",
+      "schema": "",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "billable": {
+          "name": "billable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "tasks_workspace_id_workspaces_id_fk": {
+          "name": "tasks_workspace_id_workspaces_id_fk",
+          "tableFrom": "tasks",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "tasks_workspace_id_id_pk": {
+          "name": "tasks_workspace_id_id_pk",
+          "columns": [
+            "workspace_id",
+            "id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "tasks_name_check": {
+          "name": "tasks_name_check",
+          "value": "btrim(\"tasks\".\"name\") <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "public.time_entries": {
       "name": "time_entries",
       "schema": "",
@@ -1072,6 +1157,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
+        },
+        "task_id": {
+          "name": "task_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         },
         "date": {
           "name": "date",
@@ -1258,6 +1349,21 @@
           "columnsFrom": [
             "workspace_id",
             "invoice_line_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "time_entries_task_fk": {
+          "name": "time_entries_task_fk",
+          "tableFrom": "time_entries",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "workspace_id",
+            "task_id"
           ],
           "columnsTo": [
             "workspace_id",

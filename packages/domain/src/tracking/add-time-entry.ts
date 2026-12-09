@@ -4,6 +4,7 @@ import type { Actor } from "../identity/identity";
 import {
   auditValuesOf,
   projectAndRate,
+  rejectUnavailableTask,
   selectTimeEntries,
   validatedDetails,
   type TimeEntryDetails,
@@ -14,6 +15,7 @@ export async function addTimeEntry(database: Database, actor: Actor, input: Time
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const projectWithRate = await projectAndRate(transaction, actor.workspaceId, details.projectId, details.date);
+    await rejectUnavailableTask(transaction, actor.workspaceId, details);
     const [added] = await transaction
       .insert(timeEntries)
       .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...projectWithRate })

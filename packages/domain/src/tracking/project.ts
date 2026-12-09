@@ -1,5 +1,6 @@
-import { and, asc, clients, eq, projects, type Transaction } from "@huygen/db";
+import { and, asc, clients, eq, projects, projectTasks, tasks, type Transaction } from "@huygen/db";
 import { rateValidOn, selectRateHistories, todayInUtc, type ProjectRate } from "./project-rate";
+import { taskColumns, type Task } from "./task";
 
 export const currencies = ["EUR"] as const;
 
@@ -14,6 +15,7 @@ export interface Project {
   client: { id: string; name: string };
   hourlyRate: Money;
   rates: ProjectRate[];
+  tasks: Task[];
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +52,7 @@ export async function selectProjects(
     workspaceId,
     rows.map((row) => row.id),
   );
+  const tasksByProject = await selectTasksByProject(transaction, workspaceId, projectId);
   const today = todayInUtc();
   return rows.map(({ id, name, clientId, clientName }) => {
     const history = histories.get(id)!;
@@ -59,6 +62,26 @@ export async function selectProjects(
       client: { id: clientId, name: clientName },
       hourlyRate: rateValidOn(history, today),
       rates: history.newestFirst,
+      tasks: tasksByProject.get(id) ?? [],
     };
   });
+}
+
+async function selectTasksByProject(transaction: Transaction, workspaceId: string, projectId?: string) {
+  const rows = await transaction
+    .select({ projectId: projectTasks.projectId, ...taskColumns })
+    .from(projectTasks)
+    .innerJoin(tasks, and(eq(tasks.workspaceId, projectTasks.workspaceId), eq(tasks.id, projectTasks.taskId)))
+    .where(
+      and(
+        eq(projectTasks.workspaceId, workspaceId),
+        projectId === undefined ? undefined : eq(projectTasks.projectId, projectId),
+      ),
+    )
+    .orderBy(asc(tasks.name), asc(tasks.createdAt));
+  const tasksByProject = new Map<string, Task[]>();
+  for (const { projectId: id, ...task } of rows) {
+    tasksByProject.set(id, [...(tasksByProject.get(id) ?? []), task]);
+  }
+  return tasksByProject;
 }

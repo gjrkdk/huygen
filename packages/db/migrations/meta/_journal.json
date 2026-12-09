@@ -61,8 +61,15 @@
     {
       "idx": 8,
       "version": "7",
-      "when": 1796828363317,
-      "tag": "0008_project_rates",
+      "when": 1796826611788,
+      "tag": "0008_tasks",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796829299502,
+      "tag": "0009_project_rates",
       "breakpoints": true
     }
   ]
