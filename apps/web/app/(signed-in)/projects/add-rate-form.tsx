@@ -40,10 +40,10 @@ export function AddRateForm({ project }: { project: Project }) {
     try {
       const json = { hourlyRate: { amount, currency: "EUR" as const }, startsOn: String(data.get("startsOn")) };
       const taskId = String(data.get("taskId") ?? "");
-      const projects = browserClient().v1.projects[":id"];
+      const projectRoutes = browserClient().v1.projects[":id"];
       const response = taskId
-        ? await projects.tasks[":taskId"].rates.$post({ param: { id: project.id, taskId }, json })
-        : await projects.rates.$post({ param: { id: project.id }, json });
+        ? await projectRoutes.tasks[":taskId"].rates.$post({ param: { id: project.id, taskId }, json })
+        : await projectRoutes.rates.$post({ param: { id: project.id }, json });
       if (response.ok) {
         router.refresh();
       } else {

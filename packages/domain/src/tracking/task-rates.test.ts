@@ -20,6 +20,7 @@ import { listProjects } from "./list-projects";
 import { ProjectNotFound } from "./project-not-found";
 import { TaskNotFound } from "./task-not-found";
 import { listTimeEntries } from "./list-time-entries";
+import { startTimer } from "./start-timer";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -66,6 +67,26 @@ describe("a task rate on a project", () => {
     const entry = await log(actor, project.id, design.id, "2026-10-20");
 
     expect(entry.hourlyRate).toEqual(euros(11000));
+  });
+
+  it("is copied onto a timer started on its task from its start date on, and not before", async () => {
+    const { actor, project, design } = await projectWithTasks();
+    await addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(11000), startsOn: "2026-10-01" });
+
+    const before = await startTimer(database, actor, { projectId: project.id, taskId: design.id, date: "2026-09-30" });
+    const from = await startTimer(database, actor, { projectId: project.id, taskId: design.id, date: "2026-10-01" });
+
+    expect(before.hourlyRate).toEqual(euros(8000));
+    expect(from.hourlyRate).toEqual(euros(11000));
+  });
+
+  it("gives a running timer on its task a rate with a start date in the past", async () => {
+    const { actor, project, design } = await projectWithTasks();
+    await startTimer(database, actor, { projectId: project.id, taskId: design.id, date: "2026-10-20" });
+
+    await addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(11000), startsOn: "2026-10-01" });
+
+    expect(await ratesOf(actor)).toEqual({ "2026-10-20 Design": 11000 });
   });
 
   it("leaves entries on other tasks, without a task and before its start date on the project rate", async () => {
@@ -232,6 +253,19 @@ describe("a task rate on a project", () => {
     await expect(
       addTaskRate(database, ours.actor, ours.project.id, theirs.design.id, { hourlyRate: euros(1), startsOn: "2026-10-01" }),
     ).rejects.toThrow(TaskNotFound);
+  });
+
+  it("is not shown to another workspace", async () => {
+    const theirs = await projectWithTasks();
+    await addTaskRate(database, theirs.actor, theirs.project.id, theirs.design.id, {
+      hourlyRate: euros(11000),
+      startsOn: "2026-10-01",
+    });
+    const ours = await projectWithTasks();
+
+    const listed = await listProjects(database, ours.actor);
+
+    expect(listed.map((project) => project.taskRates)).toEqual([[]]);
   });
 
   it("goes with its task when the task is deleted", async () => {
