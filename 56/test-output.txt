@@ -1,0 +1,24 @@
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+ RUN  v5.1.2 /home/factory/work/huygen/56/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  22:23:00
+   Duration  417ms (transform 67%, import 17%, tests 11%, worker 5%)
+
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ next start --port 3197
+
+Running 5 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/tasks.spec.ts:5:1 › a user keeps tasks, chooses them for a project and records time on one (6.9s)
+  ✓  2 [chromium] › e2e/tasks.spec.ts:55:1 › a user archives a task in use, which entries keep, and deletes a task no entry uses (6.0s)
+  ✓  3 [chromium] › e2e/tasks.spec.ts:117:1 › a user gives a task on a project its own rate from a date in the past, which its entries from that date on get (4.3s)
+  ✓  4 [chromium] › e2e/tasks.spec.ts:153:1 › a user sees 'Not billable' instead of the rate on time for a task that is not billable, and the rate again once it is billable (6.0s)
+  ✓  5 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (5.4s)
+
+  5 passed (34.4s)
+eslint apps/web exit: 0
