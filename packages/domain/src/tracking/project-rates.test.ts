@@ -17,7 +17,7 @@ afterAll(() => closeDatabase(database));
 
 const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
-async function projectOfNewWorkspace() {
+async function projectOfNewWorkspace({ withRateIn2026 = true } = {}) {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   const client = await addClient(database, actor, {
     name: "Acme",
@@ -27,7 +27,9 @@ async function projectOfNewWorkspace() {
     country: "NL",
   });
   const project = await addProject(database, actor, { clientId: client.id, name: "Website", hourlyRate: euros(9550) });
-  await addProjectRate(database, actor, project.id, { hourlyRate: euros(8000), startsOn: "2026-01-01" });
+  if (withRateIn2026) {
+    await addProjectRate(database, actor, project.id, { hourlyRate: euros(8000), startsOn: "2026-01-01" });
+  }
   return { actor, client, project };
 }
 
@@ -64,15 +66,22 @@ describe("a project rate with a start date in the past", () => {
   });
 
   it("does not change the entries covered by a later rate", async () => {
-    const { actor, project } = await projectOfNewWorkspace();
+    const { actor, client, project } = await projectOfNewWorkspace();
     await addProjectRate(database, actor, project.id, { hourlyRate: euros(12000), startsOn: "2026-10-15" });
+    await log(actor, project.id, "2026-10-07");
+    await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-10-07", to: "2026-10-07" });
     await log(actor, project.id, "2026-09-30");
     await log(actor, project.id, "2026-10-05");
     await log(actor, project.id, "2026-10-20");
 
     await addProjectRate(database, actor, project.id, { hourlyRate: euros(10000), startsOn: "2026-10-01" });
 
-    expect(await ratesByDate(actor)).toEqual({ "2026-09-30": 8000, "2026-10-05": 10000, "2026-10-20": 12000 });
+    expect(await ratesByDate(actor)).toEqual({
+      "2026-09-30": 8000,
+      "2026-10-05": 10000,
+      "2026-10-07 invoiced": 8000,
+      "2026-10-20": 12000,
+    });
   });
 
   it("replaces the rate that starts on the same date, and gives its entries the new rate", async () => {
@@ -89,6 +98,33 @@ describe("a project rate with a start date in the past", () => {
       { hourlyRate: euros(11000), startsOn: "2026-10-15" },
     ]);
     expect(await ratesByDate(actor)).toEqual({ "2026-10-20": 11000 });
+  });
+
+  it("gives entries dated before every start date the replacing rate when the project's first rate is replaced", async () => {
+    const { actor, client, project } = await projectOfNewWorkspace({ withRateIn2026: false });
+    const today = new Date().toISOString().slice(0, 10);
+    await log(actor, project.id, "2026-09-01");
+    await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-09-01", to: "2026-09-30" });
+    await log(actor, project.id, "2026-10-01");
+
+    await addProjectRate(database, actor, project.id, { hourlyRate: euros(10000), startsOn: today });
+    await log(actor, project.id, "2026-10-02");
+
+    expect(await ratesByDate(actor)).toEqual({
+      "2026-09-01 invoiced": 9550,
+      "2026-10-01": 10000,
+      "2026-10-02": 10000,
+    });
+  });
+
+  it("leaves entries dated before every start date alone when a rate with an earlier start is added", async () => {
+    const { actor, project } = await projectOfNewWorkspace();
+    await log(actor, project.id, "2025-06-01");
+
+    await addProjectRate(database, actor, project.id, { hourlyRate: euros(7000), startsOn: "2025-07-01" });
+    await log(actor, project.id, "2025-06-02");
+
+    expect(await ratesByDate(actor)).toEqual({ "2025-06-01": 9550, "2025-06-02": 9550 });
   });
 
   it("writes an audit record that lists which entries got a new rate", async () => {

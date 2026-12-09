@@ -20,11 +20,14 @@ const Project = z
     id: z.uuid(),
     name: z.string().openapi({ example: "Website" }),
     client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
-    hourlyRate: Money.openapi({ description: "The rate valid today" }),
+    hourlyRate: Money,
     rates: z.array(ProjectRate).openapi({ description: "Every rate of the project, the latest start date first" }),
     tasks: z.array(Task).openapi({ description: "The tasks available on the project, by name" }),
   })
-  .openapi("Project");
+  .openapi("Project", {
+    description:
+      "A project of a client. Its hourlyRate is the rate valid today. Before the first start date, the rate the project was created with applies.",
+  });
 
 const NewProjectRate = z
   .object({

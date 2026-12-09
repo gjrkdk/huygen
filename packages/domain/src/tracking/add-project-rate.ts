@@ -2,15 +2,11 @@ import {
   and,
   asc,
   eq,
-  gt,
-  gte,
   inArray,
   inWorkspace,
   isNull,
-  lt,
   projectRates,
   projects,
-  sql,
   timeEntries,
   type Database,
   type Transaction,
@@ -21,7 +17,7 @@ import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
-import { todayInUtc } from "./project-rate";
+import { rateCovering, selectRateHistory, todayInUtc } from "./project-rate";
 import { auditValuesOf } from "./time-entry";
 
 export interface NewProjectRate {
@@ -48,7 +44,8 @@ export async function addProjectRate(database: Database, actor: Actor, projectId
         target: [projectRates.workspaceId, projectRates.projectId, projectRates.startsOn],
         set: rate,
       });
-    const entriesWithNewRate = await giveEntriesTheRate(transaction, actor, projectId, startsOn, input.hourlyRate);
+    const covered = await uninvoicedEntriesCoveredBy(transaction, actor.workspaceId, projectId, startsOn);
+    const entriesWithNewRate = await giveEntriesTheRate(transaction, actor, covered, input.hourlyRate);
     await recordAudit(transaction, actor, {
       action: "project.rate_added",
       subjectId: projectId,
@@ -73,29 +70,24 @@ async function rateStartingOn(transaction: Transaction, workspaceId: string, pro
   const [rate] = await transaction
     .select({ amount: projectRates.hourlyRateAmount, currency: projectRates.hourlyRateCurrency })
     .from(projectRates)
-    .where(rateOf(workspaceId, projectId, eq(projectRates.startsOn, startsOn)));
+    .where(
+      and(
+        eq(projectRates.workspaceId, workspaceId),
+        eq(projectRates.projectId, projectId),
+        eq(projectRates.startsOn, startsOn),
+      ),
+    );
   return rate && { startsOn, hourlyRate: rate };
 }
 
-function rateOf(workspaceId: string, projectId: string, condition: ReturnType<typeof eq>) {
-  return and(eq(projectRates.workspaceId, workspaceId), eq(projectRates.projectId, projectId), condition);
-}
-
-async function giveEntriesTheRate(
+async function uninvoicedEntriesCoveredBy(
   transaction: Transaction,
-  actor: Actor,
+  workspaceId: string,
   projectId: string,
   startsOn: string,
-  rate: Money,
 ) {
-  const { workspaceId } = actor;
-  const [nextRate] = await transaction
-    .select({ startsOn: projectRates.startsOn })
-    .from(projectRates)
-    .where(rateOf(workspaceId, projectId, gt(projectRates.startsOn, startsOn)))
-    .orderBy(asc(projectRates.startsOn))
-    .limit(1);
-  const entries = await transaction
+  const history = await selectRateHistory(transaction, workspaceId, projectId);
+  const uninvoiced = await transaction
     .select()
     .from(timeEntries)
     .where(
@@ -103,28 +95,46 @@ async function giveEntriesTheRate(
         eq(timeEntries.workspaceId, workspaceId),
         eq(timeEntries.projectId, projectId),
         isNull(timeEntries.invoiceLineId),
-        gte(timeEntries.date, startsOn),
-        nextRate ? lt(timeEntries.date, nextRate.startsOn) : undefined,
-        sql`(${timeEntries.hourlyRateAmount}, ${timeEntries.hourlyRateCurrency}) is distinct from (${rate.amount}, ${rate.currency})`,
       ),
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update");
-  if (entries.length === 0) return [];
+  return uninvoiced.filter((entry) => rateCovering(history, entry.date).startsOn === startsOn);
+}
+
+async function giveEntriesTheRate(
+  transaction: Transaction,
+  actor: Actor,
+  entries: (typeof timeEntries.$inferSelect)[],
+  rate: Money,
+) {
+  const changing = entries.filter(
+    (entry) => entry.hourlyRateAmount !== rate.amount || entry.hourlyRateCurrency !== rate.currency,
+  );
+  if (changing.length === 0) return [];
   const changed = await transaction
     .update(timeEntries)
     .set({ hourlyRateAmount: rate.amount, hourlyRateCurrency: rate.currency })
-    .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.id, entries.map((entry) => entry.id))))
+    .where(
+      and(
+        eq(timeEntries.workspaceId, actor.workspaceId),
+        inArray(
+          timeEntries.id,
+          changing.map((entry) => entry.id),
+        ),
+      ),
+    )
     .returning();
-  for (const before of entries) {
+  const changedById = new Map(changed.map((entry) => [entry.id, entry]));
+  for (const before of changing) {
     await recordAudit(transaction, actor, {
       action: "time_entry.changed",
       subjectId: before.id,
       before: auditValuesOf(before),
-      after: auditValuesOf(changed.find((after) => after.id === before.id)!),
+      after: auditValuesOf(changedById.get(before.id)!),
     });
   }
-  return entries.map(({ id, date, hourlyRateAmount, hourlyRateCurrency }) => ({
+  return changing.map(({ id, date, hourlyRateAmount, hourlyRateCurrency }) => ({
     id,
     date,
     previousHourlyRate: { amount: hourlyRateAmount, currency: hourlyRateCurrency },

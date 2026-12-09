@@ -215,7 +215,8 @@
           "hourlyRate",
           "rates",
           "tasks"
-        ]
+        ],
+        "description": "A project of a client. Its hourlyRate is the rate valid today. Before the first start date, the rate the project was created with applies."
       },
       "Money": {
         "type": "object",
@@ -237,8 +238,7 @@
         "required": [
           "amount",
           "currency"
-        ],
-        "description": "The rate valid today"
+        ]
       },
       "ProjectRate": {
         "type": "object",

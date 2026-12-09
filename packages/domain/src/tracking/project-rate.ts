@@ -8,15 +8,19 @@ export interface ProjectRate {
 
 export interface RateHistory {
   newestFirst: ProjectRate[];
-  rateBeforeFirstStart: Money;
+  firstAdded: ProjectRate;
 }
 
 export function todayInUtc() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function rateValidOn({ newestFirst, rateBeforeFirstStart }: RateHistory, date: string): Money {
-  return newestFirst.find((rate) => rate.startsOn <= date)?.hourlyRate ?? rateBeforeFirstStart;
+export function rateCovering({ newestFirst, firstAdded }: RateHistory, date: string): ProjectRate {
+  return newestFirst.find((rate) => rate.startsOn <= date) ?? firstAdded;
+}
+
+export function rateValidOn(history: RateHistory, date: string): Money {
+  return rateCovering(history, date).hourlyRate;
 }
 
 export async function selectRateHistories(transaction: Transaction, workspaceId: string, projectIds: string[]) {
@@ -42,7 +46,7 @@ export async function selectRateHistories(transaction: Transaction, workspaceId:
         projectId,
         {
           newestFirst: rates.toSorted((a, b) => b.startsOn.localeCompare(a.startsOn)),
-          rateBeforeFirstStart: rates[0]!.hourlyRate,
+          firstAdded: rates[0]!,
         },
       ];
     }),

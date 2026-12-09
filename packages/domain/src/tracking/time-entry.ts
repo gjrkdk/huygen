@@ -90,13 +90,19 @@ export async function rejectUnavailableTask(
   if (!available) throw new InvalidInput<keyof TimeEntryDetails>({ taskId: unavailableTask });
 }
 
-export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string, date: string) {
+export async function holdProjectRates(transaction: Transaction, workspaceId: string, projectId: string) {
   const [project] = await transaction
     .select({ id: projects.id })
     .from(projects)
     .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
     .for("key share");
-  if (!project) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
+  return project !== undefined;
+}
+
+export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string, date: string) {
+  if (!(await holdProjectRates(transaction, workspaceId, projectId))) {
+    throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
+  }
   const rate = rateValidOn(await selectRateHistory(transaction, workspaceId, projectId), date);
   return { projectId, hourlyRateAmount: rate.amount, hourlyRateCurrency: rate.currency };
 }
