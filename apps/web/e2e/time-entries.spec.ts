@@ -46,8 +46,13 @@ test("a user adds time entries, sees them per day, edits one, moves one and dele
   const thirdOfDecember = page.getByRole("region", { name: "Thursday 3 December 2026" });
   await expect(thirdOfDecember.getByRole("listitem").filter({ hasText: "Kick-off" })).toContainText("1:30");
 
-  await addForm.getByLabel("Date").fill("2026-12-03");
-  await addForm.getByLabel("Duration").fill("1.5");
+  await expect(addForm.getByLabel("Project").locator("option:checked")).toHaveText("Website · Acme");
+  await expect(addForm.getByLabel("Date")).toHaveValue("2026-12-03");
+  await expect(addForm.getByLabel("Duration")).toHaveValue("");
+  await expect(addForm.getByLabel("Note")).toHaveValue("");
+  await expect(addForm.getByLabel("Duration")).toBeFocused();
+
+  await page.keyboard.type("1.5");
   await addForm.getByLabel("Note").fill("Design review");
   await addForm.getByRole("button", { name: "Add entry" }).click();
   await expect(thirdOfDecember.getByText("Total 3:00")).toBeVisible();
