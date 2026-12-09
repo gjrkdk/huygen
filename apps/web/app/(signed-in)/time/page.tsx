@@ -1,21 +1,12 @@
+import Link from "next/link";
+import { dayName } from "@/lib/day-name";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { projectOptionsOf } from "./project-option";
 import { formatMinutes } from "@huygen/api/format";
 import { AddTimeEntryForm } from "./add-time-entry-form";
 import { TimeEntryItem } from "./time-entry-item";
 import { Timer } from "./timer";
-
-const dayFormat = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function dayName(date: string) {
-  return dayFormat.format(new Date(`${date}T00:00:00Z`)).replace(",", "");
-}
 
 export default async function TimePage() {
   const api = await serverClient();
@@ -29,15 +20,16 @@ export default async function TimePage() {
   const { timer } = await timerResponse.json();
   const { projects } = await projectsResponse.json();
   const today = new Date().toISOString().slice(0, 10);
-  const projectOptions = projects.map(({ id, name, client, tasks }) => ({
-    id,
-    label: `${name} · ${client.name}`,
-    tasks: tasks.filter((task) => !task.archived),
-  }));
+  const projectOptions = projectOptionsOf(projects);
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
-      <h1 className="text-2xl font-semibold tracking-tight">Time</h1>
+      <div className="flex items-baseline justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Time</h1>
+        <Link href="/time/week" className="text-sm font-medium text-stone-600 hover:text-stone-900">
+          Week view
+        </Link>
+      </div>
       <Timer running={timer} projects={projectOptions} />
       <AddTimeEntryForm today={today} projects={projectOptions} />
       {days.length === 0 ? (

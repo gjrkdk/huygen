@@ -1,15 +1,11 @@
 import { inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { selectTimeEntries, type TimeEntry } from "./time-entry";
+import { minutesCounted, selectTimeEntries, type TimeEntry } from "./time-entry";
 
 export interface Day {
   date: string;
   totalMinutes: number;
   entries: TimeEntry[];
-}
-
-function minutesCounted(entry: TimeEntry) {
-  return entry.durationMinutes ?? entry.minutesBeforeRun;
 }
 
 export async function listTimeEntries(database: Database, actor: Actor): Promise<Day[]> {

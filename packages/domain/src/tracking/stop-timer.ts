@@ -9,7 +9,7 @@ export async function stopTimer(database: Database, actor: Actor, stoppedAt = ne
     await waitForOtherTimerActionsOfMember(transaction, actor);
     const stopped = await stopRunningTimer(transaction, actor, stoppedAt);
     if (!stopped) throw new NoRunningTimer();
-    const [entry] = await selectTimeEntries(transaction, actor.workspaceId, actor.userId, stopped.id);
+    const [entry] = await selectTimeEntries(transaction, actor.workspaceId, actor.userId, { entryId: stopped.id });
     return entry!;
   });
 }

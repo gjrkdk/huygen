@@ -575,6 +575,175 @@
           "onInvoice"
         ]
       },
+      "Week": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "description": "A calendar date as YYYY-MM-DD",
+                  "example": "2026-12-04"
+                },
+                "totalMinutes": {
+                  "type": "number",
+                  "example": 450
+                }
+              },
+              "required": [
+                "date",
+                "totalMinutes"
+              ]
+            },
+            "description": "Monday to Sunday, with the total per day"
+          },
+          "previousWeek": {
+            "type": "string",
+            "description": "The Monday of the previous week",
+            "example": "2026-12-04"
+          },
+          "nextWeek": {
+            "type": "string",
+            "description": "The Monday of the next week",
+            "example": "2026-12-04"
+          },
+          "totalMinutes": {
+            "type": "number",
+            "example": 2400
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "project": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string",
+                      "example": "Website"
+                    },
+                    "client": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "example": "Acme"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "client"
+                  ]
+                },
+                "task": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Task"
+                    },
+                    {
+                      "type": [
+                        "object",
+                        "null"
+                      ]
+                    }
+                  ]
+                },
+                "cells": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WeekCell"
+                  },
+                  "description": "One per day, Monday to Sunday"
+                },
+                "totalMinutes": {
+                  "type": "number",
+                  "example": 450
+                }
+              },
+              "required": [
+                "project",
+                "task",
+                "cells",
+                "totalMinutes"
+              ]
+            }
+          }
+        },
+        "required": [
+          "days",
+          "previousWeek",
+          "nextWeek",
+          "totalMinutes",
+          "rows"
+        ]
+      },
+      "WeekCell": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-04"
+          },
+          "totalMinutes": {
+            "type": "number",
+            "description": "A running entry counts with the minutes it had before its current run, which is zero unless it was resumed",
+            "example": 90
+          },
+          "editable": {
+            "type": "boolean",
+            "description": "Whether a duration can be typed into the cell: it holds no entry and its task is not archived, or it holds one entry that is not on an invoice and not running"
+          },
+          "entry": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "note"
+            ],
+            "description": "The entry a typed duration changes; null when typing adds an entry or the cell is read only"
+          }
+        },
+        "required": [
+          "date",
+          "totalMinutes",
+          "editable",
+          "entry"
+        ]
+      },
       "TimeEntryDetails": {
         "type": "object",
         "properties": {
@@ -1979,6 +2148,49 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/time-entries/week": {
+      "get": {
+        "summary": "Show the week, Monday to Sunday, that holds a date: one row per project and task with entries of the user in that week, a cell per day, and totals per row, per day and for the week",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Any day of the week",
+              "example": "2026-12-04"
+            },
+            "required": true,
+            "description": "Any day of the week",
+            "name": "date",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The week",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Week"
                 }
               }
             }

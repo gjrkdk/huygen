@@ -50,6 +50,7 @@ export { addTimeEntry } from "./tracking/add-time-entry";
 export { changeTimeEntry } from "./tracking/change-time-entry";
 export { deleteTimeEntry } from "./tracking/delete-time-entry";
 export { listTimeEntries, type Day } from "./tracking/list-time-entries";
+export { getWeek, type Week, type WeekCell, type WeekRow } from "./tracking/get-week";
 export { TimeEntryNotFound } from "./tracking/time-entry-not-found";
 export { TimeEntryOnInvoice } from "./tracking/time-entry-on-invoice";
 export { TimeEntryNotResumable } from "./tracking/time-entry-not-resumable";

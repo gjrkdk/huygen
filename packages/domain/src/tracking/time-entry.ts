@@ -1,4 +1,4 @@
-import { and, asc, clients, desc, eq, inArray, projects, projectTasks, tasks, timeEntries, type Transaction } from "@huygen/db";
+import { and, asc, clients, desc, eq, gte, inArray, lte, projects, projectTasks, tasks, timeEntries, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
@@ -174,7 +174,7 @@ export async function selectTimeEntries(
   transaction: Transaction,
   workspaceId: string,
   userId: string,
-  entryId?: string,
+  { entryId, from, to }: { entryId?: string; from?: string; to?: string } = {},
 ): Promise<TimeEntry[]> {
   const rows = await transaction
     .select({
@@ -205,6 +205,8 @@ export async function selectTimeEntries(
         eq(timeEntries.workspaceId, workspaceId),
         eq(timeEntries.userId, userId),
         entryId === undefined ? undefined : eq(timeEntries.id, entryId),
+        from === undefined ? undefined : gte(timeEntries.date, from),
+        to === undefined ? undefined : lte(timeEntries.date, to),
       ),
     )
     .orderBy(desc(timeEntries.date), asc(timeEntries.createdAt));
@@ -257,4 +259,8 @@ export async function giveEntriesTheRate(
     date,
     previousHourlyRate: moneyOf(hourlyRateAmount, hourlyRateCurrency),
   }));
+}
+
+export function minutesCounted(entry: TimeEntry) {
+  return entry.durationMinutes ?? entry.minutesBeforeRun;
 }

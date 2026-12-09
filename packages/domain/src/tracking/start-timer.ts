@@ -29,7 +29,7 @@ export async function startTimer(database: Database, actor: Actor, input: TimerD
       before: null,
       after: auditValuesOf(started!),
     });
-    const [entry] = await selectTimeEntries(transaction, actor.workspaceId, actor.userId, started!.id);
+    const [entry] = await selectTimeEntries(transaction, actor.workspaceId, actor.userId, { entryId: started!.id });
     return entry!;
   });
 }

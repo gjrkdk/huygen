@@ -9,3 +9,30 @@ export async function addTimeEntry(page: Page, date: string, duration: string, n
   await addForm.getByRole("button", { name: "Add entry" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: note })).toBeVisible();
 }
+
+export const password = "correct horse battery";
+
+export async function signUpWithProject(page: Page, email: string) {
+  await page.goto("/sign-up");
+  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL("/time");
+
+  await page.getByRole("link", { name: "Clients" }).click();
+  await page.getByLabel("Name").fill("Acme");
+  await page.getByLabel("Street").fill("Keizersgracht 1");
+  await page.getByLabel("Postal code").fill("1015 CJ");
+  await page.getByLabel("City").fill("Amsterdam");
+  await page.getByLabel("Country (ISO code)").fill("NL");
+  await page.getByRole("button", { name: "Add client" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Acme" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Projects" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("Name", { exact: true }).fill("Website");
+  await page.getByLabel("Hourly rate (EUR)").fill("95.50");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toBeVisible();
+}

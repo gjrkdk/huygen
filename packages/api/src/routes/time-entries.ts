@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addTimeEntry, changeTimeEntry, deleteTimeEntry, listTimeEntries, type Database } from "@huygen/domain";
+import { addTimeEntry, changeTimeEntry, deleteTimeEntry, getWeek, listTimeEntries, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { EntryDetails, Problem, TimeEntry, date, invalidInput, json, unauthenticated } from "../schemas";
+import { EntryDetails, Problem, Task, TimeEntry, date, invalidInput, json, unauthenticated } from "../schemas";
 
 const TimeEntryDetails = EntryDetails.extend({
   duration: z.string().openapi({
@@ -17,6 +17,40 @@ const Day = z
     entries: z.array(TimeEntry),
   })
   .openapi("Day");
+
+const WeekCell = z
+  .object({
+    date,
+    totalMinutes: z.number().openapi({ description: "A running entry counts with the minutes it had before its current run, which is zero unless it was resumed", example: 90 }),
+    editable: z.boolean().openapi({
+      description:
+        "Whether a duration can be typed into the cell: it holds no entry and its task is not archived, or it holds one entry that is not on an invoice and not running",
+    }),
+    entry: z
+      .object({ id: z.uuid(), note: z.string().nullable() })
+      .nullable()
+      .openapi({ description: "The entry a typed duration changes; null when typing adds an entry or the cell is read only" }),
+  })
+  .openapi("WeekCell");
+
+const Week = z
+  .object({
+    days: z.array(z.object({ date, totalMinutes: z.number().openapi({ example: 450 }) })).openapi({
+      description: "Monday to Sunday, with the total per day",
+    }),
+    previousWeek: date.openapi({ description: "The Monday of the previous week" }),
+    nextWeek: date.openapi({ description: "The Monday of the next week" }),
+    totalMinutes: z.number().openapi({ example: 2400 }),
+    rows: z.array(
+      z.object({
+        project: TimeEntry.shape.project,
+        task: Task.nullable(),
+        cells: z.array(WeekCell).openapi({ description: "One per day, Monday to Sunday" }),
+        totalMinutes: z.number().openapi({ example: 450 }),
+      }),
+    ),
+  })
+  .openapi("Week");
 
 const entryId = z.object({ id: z.string().openapi({ format: "uuid" }) });
 
@@ -42,6 +76,19 @@ const list = createRoute({
     "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts with the minutes it had before its current run, which is zero unless it was resumed",
   responses: {
     200: { description: "The days with entries", content: json(z.object({ days: z.array(Day) })) },
+    ...unauthenticated,
+  },
+});
+
+const week = createRoute({
+  method: "get",
+  path: "/v1/time-entries/week",
+  summary:
+    "Show the week, Monday to Sunday, that holds a date: one row per project and task with entries of the user in that week, a cell per day, and totals per row, per day and for the week",
+  request: { query: z.object({ date: date.openapi({ description: "Any day of the week", example: "2026-12-04" }) }) },
+  responses: {
+    200: { description: "The week", content: json(Week) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -90,6 +137,9 @@ export function timeEntryRoutes(database: Database) {
   return createRouter()
     .openapi(list, async (c) => {
       return c.json({ days: await listTimeEntries(database, c.get("actor")) }, 200);
+    })
+    .openapi(week, async (c) => {
+      return c.json(await getWeek(database, c.get("actor"), c.req.valid("query").date), 200);
     })
     .openapi(add, async (c) => {
       return c.json(await addTimeEntry(database, c.get("actor"), c.req.valid("json")), 201);

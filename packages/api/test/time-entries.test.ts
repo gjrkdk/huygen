@@ -177,3 +177,42 @@ describe("/v1/time-entries", () => {
     expect((await send("DELETE", `/v1/time-entries/${randomUUID()}`, undefined)).status).toBe(401);
   });
 });
+
+describe("/v1/time-entries/week", () => {
+  it("shows the week of a date with a row per project and task, a cell per day and totals", async () => {
+    const { cookie } = await signUp();
+    const project = await projectFor(cookie);
+    const entry = (await (
+      await send("POST", "/v1/time-entries", { projectId: project.id, date: "2026-12-02", duration: "1:30" }, cookie)
+    ).json()) as { id: string };
+
+    const response = await get("/v1/time-entries/week?date=2026-12-03", { cookie });
+
+    expect(response.status).toBe(200);
+    const cells = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"].map(
+      (date) =>
+        date === "2026-12-02"
+          ? { date, totalMinutes: 90, editable: true, entry: { id: entry.id, note: null } }
+          : { date, totalMinutes: 0, editable: true, entry: null },
+    );
+    expect(await response.json()).toEqual({
+      days: cells.map(({ date, totalMinutes }) => ({ date, totalMinutes })),
+      previousWeek: "2026-11-23",
+      nextWeek: "2026-12-07",
+      totalMinutes: 90,
+      rows: [{ project: { id: project.id, name: "Website", client: project.client }, task: null, cells, totalMinutes: 90 }],
+    });
+  });
+
+  it("refuses a date that is not a calendar date", async () => {
+    const { cookie } = await signUp();
+
+    await expectInvalidInput(await get("/v1/time-entries/week?date=2026-02-30", { cookie }), {
+      date: "Enter a date in the week, such as 2026-12-04.",
+    });
+  });
+
+  it("refuses a visitor without a session", async () => {
+    expect((await get("/v1/time-entries/week?date=2026-12-03")).status).toBe(401);
+  });
+});
