@@ -9,6 +9,9 @@ import { addProject } from "./add-project";
 import { changeProjectRate } from "./change-project-rate";
 import { listProjects } from "./list-projects";
 import { ProjectNotFound } from "./project-not-found";
+import { listAuditRecords } from "../audit/list-audit-records";
+import { addTask } from "./add-task";
+import { changeProjectTasks } from "./change-project-tasks";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -45,6 +48,7 @@ describe("addProject", () => {
       name: "Website",
       client: { id: acme.id, name: "Acme" },
       hourlyRate: { amount: 9550, currency: "EUR" },
+      tasks: [],
     });
     expect(await listProjects(database, ours)).toContainEqual(project);
   });
@@ -163,5 +167,87 @@ describe("changeProjectRate", () => {
     await expect(changeProjectRate(database, ours, id, { amount: 1, currency: "EUR" })).rejects.toThrow(
       ProjectNotFound,
     );
+  });
+});
+
+describe("changeProjectTasks", () => {
+  it("makes the chosen tasks of the workspace available on a project, by name", async () => {
+    const project = await addProject(database, ours, website());
+    const meeting = await addTask(database, ours, { name: "Meeting", billable: false });
+    const design = await addTask(database, ours, { name: "Design", billable: true });
+    await addTask(database, ours, { name: "Not chosen", billable: true });
+
+    const changed = await changeProjectTasks(database, ours, project.id, [meeting.id, design.id, meeting.id]);
+
+    expect(changed).toEqual({ ...project, tasks: [design, meeting] });
+    expect(await listProjects(database, ours)).toContainEqual(changed);
+  });
+
+  it("replaces the available tasks, and can leave none", async () => {
+    const project = await addProject(database, ours, website());
+    const design = await addTask(database, ours, { name: "Design", billable: true });
+    const development = await addTask(database, ours, { name: "Development", billable: true });
+    await changeProjectTasks(database, ours, project.id, [design.id]);
+
+    expect((await changeProjectTasks(database, ours, project.id, [development.id])).tasks).toEqual([development]);
+    expect((await changeProjectTasks(database, ours, project.id, [])).tasks).toEqual([]);
+  });
+
+  it.each([["not-a-uuid"], ["00000000-0000-0000-0000-000000000000"]])(
+    "refuses the task %j and leaves the project's tasks as they were",
+    async (taskId) => {
+      const project = await addProject(database, ours, website());
+      const design = await addTask(database, ours, { name: "Design", billable: true });
+      await changeProjectTasks(database, ours, project.id, [design.id]);
+
+      expect(await invalidFieldsOf(changeProjectTasks(database, ours, project.id, [design.id, taskId]))).toEqual({
+        taskIds: "Choose tasks of this workspace.",
+      });
+      expect(await listProjects(database, ours)).toContainEqual({ ...project, tasks: [design] });
+    },
+  );
+
+  it("refuses a task of another workspace", async () => {
+    const project = await addProject(database, ours, website());
+    const secret = await addTask(database, theirs, { name: "Secret", billable: true });
+
+    expect(await invalidFieldsOf(changeProjectTasks(database, ours, project.id, [secret.id]))).toEqual({
+      taskIds: "Choose tasks of this workspace.",
+    });
+  });
+
+  it("does not change a project of another workspace", async () => {
+    const theirClient = await addClient(database, theirs, { name: "Theirs", ...address });
+    const secret = await addProject(database, theirs, { ...website(), clientId: theirClient.id });
+
+    await expect(changeProjectTasks(database, ours, secret.id, [])).rejects.toThrow(ProjectNotFound);
+    await expect(changeProjectTasks(database, ours, "not-a-uuid", [])).rejects.toThrow(ProjectNotFound);
+  });
+
+  it("records the tasks before and after in the audit log", async () => {
+    const project = await addProject(database, ours, website());
+    const design = await addTask(database, ours, { name: "Design", billable: true });
+    const meeting = await addTask(database, ours, { name: "Meeting", billable: false });
+    await changeProjectTasks(database, ours, project.id, [design.id]);
+    await changeProjectTasks(database, ours, project.id, [meeting.id, design.id]);
+
+    expect(await listAuditRecords(database, ours, project.id)).toEqual([
+      {
+        action: "project.tasks_changed",
+        actorUserId: ours.userId,
+        occurredAt: expect.any(Date),
+        subjectId: project.id,
+        before: { taskIds: [] },
+        after: { taskIds: [design.id] },
+      },
+      {
+        action: "project.tasks_changed",
+        actorUserId: ours.userId,
+        occurredAt: expect.any(Date),
+        subjectId: project.id,
+        before: { taskIds: [design.id] },
+        after: { taskIds: [design.id, meeting.id].sort() },
+      },
+    ]);
   });
 });

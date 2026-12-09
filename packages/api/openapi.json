@@ -192,13 +192,21 @@
           },
           "hourlyRate": {
             "$ref": "#/components/schemas/Money"
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Task"
+            },
+            "description": "The tasks available on the project, by name"
           }
         },
         "required": [
           "id",
           "name",
           "client",
-          "hourlyRate"
+          "hourlyRate",
+          "tasks"
         ]
       },
       "Money": {
@@ -221,6 +229,29 @@
         "required": [
           "amount",
           "currency"
+        ]
+      },
+      "Task": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Development"
+          },
+          "billable": {
+            "type": "boolean",
+            "description": "Whether time on this task is billable",
+            "example": true
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "billable"
         ]
       },
       "NewProject": {
@@ -254,6 +285,51 @@
         "required": [
           "hourlyRate"
         ]
+      },
+      "ProjectTasks": {
+        "type": "object",
+        "properties": {
+          "taskIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "taskIds"
+        ]
+      },
+      "NewTask": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Development"
+          },
+          "billable": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "name",
+          "billable"
+        ]
+      },
+      "TaskChange": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Development"
+          },
+          "billable": {
+            "type": "boolean",
+            "example": true
+          }
+        }
       },
       "Day": {
         "type": "object",
@@ -348,6 +424,19 @@
               }
             ]
           },
+          "task": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Task"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              }
+            ]
+          },
           "onInvoice": {
             "type": "boolean",
             "description": "Whether the entry is on an invoice; then it can no longer be changed or deleted"
@@ -360,6 +449,7 @@
           "note",
           "project",
           "hourlyRate",
+          "task",
           "onInvoice"
         ]
       },
@@ -369,6 +459,14 @@
           "projectId": {
             "type": "string",
             "format": "uuid"
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A task available on the project; leave it out, null or empty for no task"
           },
           "date": {
             "type": "string",
@@ -1195,6 +1293,204 @@
         }
       }
     },
+    "/v1/projects/{id}/tasks": {
+      "put": {
+        "summary": "Choose which tasks of the workspace are available on a project; replaces the current choice",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectTasks"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The project with its available tasks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/tasks": {
+      "get": {
+        "summary": "List the tasks of the workspace, by name",
+        "responses": {
+          "200": {
+            "description": "The tasks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tasks": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Task"
+                      }
+                    }
+                  },
+                  "required": [
+                    "tasks"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a task to the workspace",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTask"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The task was added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/tasks/{id}": {
+      "patch": {
+        "summary": "Rename a task or change whether it is billable",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The changed task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such task",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
     "/v1/time-entries": {
       "get": {
         "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day",
@@ -1273,7 +1569,7 @@
     },
     "/v1/time-entries/{id}": {
       "put": {
-        "summary": "Change the project, date, duration and note of a time entry that is not on an invoice; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
+        "summary": "Change the project, task, date, duration and note of a time entry that is not on an invoice; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
         "parameters": [
           {
             "schema": {

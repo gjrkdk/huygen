@@ -176,6 +176,48 @@ export const projects = pgTable(
   ],
 );
 
+export const tasks = pgTable(
+  "tasks",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    name: text("name").notNull(),
+    billable: boolean("billable").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    check("tasks_name_check", sql`btrim(${table.name}) <> ''`),
+  ],
+);
+
+export const projectTasks = pgTable(
+  "project_tasks",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.projectId, table.taskId] }),
+    foreignKey({
+      name: "project_tasks_project_fk",
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }),
+    foreignKey({
+      name: "project_tasks_task_fk",
+      columns: [table.workspaceId, table.taskId],
+      foreignColumns: [tasks.workspaceId, tasks.id],
+    }),
+    index("project_tasks_workspace_id_task_id_index").on(table.workspaceId, table.taskId),
+  ],
+);
+
 export const invoiceStatuses = ["draft"] as const;
 
 export const invoices = pgTable(
@@ -249,6 +291,7 @@ export const timeEntries = pgTable(
     id: uuid("id").notNull().defaultRandom(),
     userId: text("user_id").notNull(),
     projectId: uuid("project_id").notNull(),
+    taskId: uuid("task_id"),
     date: date("date", { mode: "string" }).notNull(),
     durationMinutes: integer("duration_minutes").notNull(),
     note: text("note"),
@@ -274,6 +317,11 @@ export const timeEntries = pgTable(
       columns: [table.workspaceId, table.invoiceLineId],
       foreignColumns: [invoiceLines.workspaceId, invoiceLines.id],
     }),
+    foreignKey({
+      name: "time_entries_task_fk",
+      columns: [table.workspaceId, table.taskId],
+      foreignColumns: [tasks.workspaceId, tasks.id],
+    }),
     index("time_entries_workspace_id_invoice_line_id_index").on(table.workspaceId, table.invoiceLineId),
     index("time_entries_workspace_id_user_id_date_index").on(table.workspaceId, table.userId, table.date),
     index("time_entries_workspace_id_project_id_index").on(table.workspaceId, table.projectId),
@@ -290,6 +338,9 @@ export const auditActions = [
   "time_entry.deleted",
   "invoice.draft_created",
   "invoice.draft_deleted",
+  "task.added",
+  "task.changed",
+  "project.tasks_changed",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -313,7 +364,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created', 'invoice.draft_deleted')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'project.tasks_changed')`,
     ),
   ],
 );
