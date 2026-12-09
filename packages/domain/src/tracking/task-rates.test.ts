@@ -12,6 +12,7 @@ import { addTimeEntry } from "./add-time-entry";
 import { archiveTask } from "./archive-task";
 import { changeProjectTasks } from "./change-project-tasks";
 import { changeTimeEntry } from "./change-time-entry";
+import { changeTimer } from "./change-timer";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { deleteDraftInvoice } from "../billing/delete-draft-invoice";
@@ -174,6 +175,18 @@ describe("a task rate on a project", () => {
     await changeTimeEntry(database, actor, off.id, { projectId: project.id, taskId: null, date: "2026-10-21", duration: "1" });
 
     expect(await ratesOf(actor)).toEqual({ "2026-10-20 Design": 11000, "2026-10-21 no task": 8000 });
+  });
+
+  it("is copied onto a running timer that moves onto its task, and left behind when it moves off", async () => {
+    const { actor, project, design, development } = await projectWithTasks();
+    await addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(11000), startsOn: "2026-10-01" });
+    await startTimer(database, actor, { projectId: project.id, taskId: development.id, date: "2026-10-20" });
+
+    const onto = await changeTimer(database, actor, { projectId: project.id, taskId: design.id });
+    const off = await changeTimer(database, actor, { projectId: project.id, taskId: development.id });
+
+    expect(onto.hourlyRate).toEqual(euros(11000));
+    expect(off.hourlyRate).toEqual(euros(8000));
   });
 
   it("replaces the task rate that starts on the same date", async () => {

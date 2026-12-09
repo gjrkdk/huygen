@@ -5,13 +5,15 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { formatMinutes, formatMoney } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
-import type { ProjectOption } from "./project-option";
+import { useLocalToday } from "@/lib/local-date";
+import { tasksToChooseFrom, type ProjectOption } from "./project-option";
 import { TaskSelect } from "./task-select";
 
 interface Entry {
   id: string;
   date: string;
   durationMinutes: number | null;
+  minutesBeforeRun: number;
   note: string | null;
   project: { id: string; name: string; client: { name: string } };
   hourlyRate: { amount: number; currency: string };
@@ -19,16 +21,12 @@ interface Entry {
   onInvoice: boolean;
 }
 
+const minutesInADay = 24 * 60;
+
 const fieldNames = ["projectId", "taskId", "date", "duration", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium hover:bg-stone-100 disabled:opacity-60";
-
-function tasksToChooseFrom(entry: Entry, projects: ProjectOption[], projectId: string) {
-  const available = projects.find((project) => project.id === projectId)?.tasks ?? [];
-  const kept = projectId === entry.project.id ? entry.task : null;
-  return kept && !available.some((task) => task.id === kept.id) ? [kept, ...available] : available;
-}
 
 export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: ProjectOption[] }) {
   const router = useRouter();
@@ -37,6 +35,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
+  const today = useLocalToday();
 
   async function send(request: () => Promise<Response>, unexpectedFailure: string) {
     setSubmitting(true);
@@ -73,6 +72,13 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
     );
   }
 
+  function resume() {
+    return send(
+      () => browserClient().v1["time-entries"][":id"].resume.$post({ param: { id: entry.id }, json: { today } }),
+      "The timer could not be resumed. Try again.",
+    );
+  }
+
   function remove() {
     return send(
       () => browserClient().v1["time-entries"][":id"].$delete({ param: { id: entry.id } }),
@@ -92,7 +98,11 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
         <span className="flex items-baseline gap-3">
           <span className="text-stone-500">{formatMoney(entry.hourlyRate)} per hour</span>
           <span className="font-medium tabular-nums">
-            {entry.durationMinutes === null ? "Running" : formatMinutes(entry.durationMinutes)}
+            {entry.durationMinutes !== null
+              ? formatMinutes(entry.durationMinutes)
+              : entry.minutesBeforeRun > 0
+                ? `Running on top of ${formatMinutes(entry.minutesBeforeRun)}`
+                : "Running"}
           </span>
         </span>
       </div>
@@ -202,6 +212,11 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
           {entry.durationMinutes !== null && (
             <button type="button" onClick={() => setEditing(true)} className={buttonClass}>
               Edit
+            </button>
+          )}
+          {entry.durationMinutes !== null && entry.durationMinutes < minutesInADay && entry.date === today && (
+            <button type="button" disabled={submitting} onClick={resume} className={buttonClass}>
+              Resume
             </button>
           )}
           <button type="button" onClick={() => setConfirmingDelete(true)} className={buttonClass}>

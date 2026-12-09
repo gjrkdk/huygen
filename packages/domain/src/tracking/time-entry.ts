@@ -19,6 +19,14 @@ export interface EntryDetails {
 
 export type TimerDetails = EntryDetails;
 
+export type TimerChange = Omit<EntryDetails, "date">;
+
+interface EntryOnProject {
+  projectId: string;
+  taskId: string | null;
+  date: string;
+}
+
 export interface TimeEntryDetails extends EntryDetails {
   duration: string;
 }
@@ -31,6 +39,7 @@ export interface TimeEntry {
   id: string;
   date: string;
   durationMinutes: number | null;
+  minutesBeforeRun: number;
   startsAt: string | null;
   note: string | null;
   project: Pick<Project, "id" | "name" | "client">;
@@ -61,6 +70,7 @@ export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
     taskId: row.taskId,
     date: row.date,
     durationMinutes: row.durationMinutes,
+    minutesBeforeRun: row.minutesBeforeRun,
     note: row.note,
     startsAt: row.startsAt,
     endsAt: row.endsAt,
@@ -68,16 +78,31 @@ export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
   };
 }
 
-function problemsOf({ projectId, taskId, date }: EntryDetails) {
+function changeProblemsOf({ projectId, taskId }: TimerChange) {
   return {
     projectId: isUuid(projectId) ? undefined : noProject,
     taskId: !taskId || isUuid(taskId) ? undefined : unavailableTask,
-    date: isCalendarDate(date) ? undefined : "A time entry needs a date, such as 2026-12-04.",
   };
 }
 
-function cleaned({ projectId, taskId, date, note }: EntryDetails) {
-  return { projectId, taskId: taskId || null, date, note: note?.trim() || null };
+function problemsOf(details: EntryDetails) {
+  return {
+    ...changeProblemsOf(details),
+    date: isCalendarDate(details.date) ? undefined : "A time entry needs a date, such as 2026-12-04.",
+  };
+}
+
+function cleanedChange({ projectId, taskId, note }: TimerChange) {
+  return { projectId, taskId: taskId || null, note: note?.trim() || null };
+}
+
+function cleaned(details: EntryDetails) {
+  return { ...cleanedChange(details), date: details.date };
+}
+
+export function validatedTimerChange(change: TimerChange) {
+  rejectInvalid<keyof TimerChange>(changeProblemsOf(change));
+  return cleanedChange(change);
 }
 
 export function validatedTimerDetails(details: TimerDetails) {
@@ -132,6 +157,19 @@ export async function projectAndRate(
   return { projectId: entry.projectId, ...hourlyRateColumns(rateOfEntry(rates, entry).hourlyRate) };
 }
 
+export async function checkedProjectChange(
+  transaction: Transaction,
+  workspaceId: string,
+  before: EntryOnProject,
+  change: EntryOnProject,
+) {
+  const keepsTask = change.projectId === before.projectId && change.taskId === before.taskId;
+  const newProjectAndRate =
+    keepsTask && change.date === before.date ? {} : await projectAndRate(transaction, workspaceId, change);
+  if (!keepsTask) await rejectUnavailableTask(transaction, workspaceId, change);
+  return newProjectAndRate;
+}
+
 export async function selectTimeEntries(
   transaction: Transaction,
   workspaceId: string,
@@ -143,6 +181,7 @@ export async function selectTimeEntries(
       id: timeEntries.id,
       date: timeEntries.date,
       durationMinutes: timeEntries.durationMinutes,
+      minutesBeforeRun: timeEntries.minutesBeforeRun,
       startsAt: timeEntries.startsAt,
       note: timeEntries.note,
       projectId: projects.id,

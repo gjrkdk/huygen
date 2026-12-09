@@ -7,8 +7,7 @@ import {
   entryOf,
   lockProjectAgainstRateChanges,
   lockedEditableEntry,
-  projectAndRate,
-  rejectUnavailableTask,
+  checkedProjectChange,
   selectTimeEntries,
   validatedDetails,
   type TimeEntryDetails,
@@ -24,10 +23,7 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
     await lockProjectAgainstRateChanges(transaction, actor.workspaceId, details.projectId);
     const before = await lockedEditableEntry(transaction, actor, entryId);
     if (before.durationMinutes === null) throw new TimeEntryRunning();
-    const keepsTask = details.projectId === before.projectId && details.taskId === before.taskId;
-    const newProjectAndRate =
-      keepsTask && details.date === before.date ? {} : await projectAndRate(transaction, actor.workspaceId, details);
-    if (!keepsTask) await rejectUnavailableTask(transaction, actor.workspaceId, details);
+    const newProjectAndRate = await checkedProjectChange(transaction, actor.workspaceId, before, details);
     const [after] = await transaction
       .update(timeEntries)
       .set({ ...details, ...newProjectAndRate })
