@@ -1,0 +1,38 @@
+{
+  "D": {
+    "date": "2026-11-20",
+    "task": "Development",
+    "amount": 9550,
+    "onInvoice": false
+  },
+  "F": {
+    "date": "2026-11-18",
+    "task": "Design",
+    "amount": 9550,
+    "onInvoice": false
+  },
+  "C": {
+    "date": "2026-11-12",
+    "task": "Design",
+    "amount": 9550,
+    "onInvoice": true
+  },
+  "B": {
+    "date": "2026-11-10",
+    "task": "Design",
+    "amount": 9550,
+    "onInvoice": false
+  },
+  "E": {
+    "date": "2026-11-10",
+    "task": null,
+    "amount": 9550,
+    "onInvoice": false
+  },
+  "A": {
+    "date": "2026-10-20",
+    "task": "Design",
+    "amount": 9550,
+    "onInvoice": false
+  }
+}

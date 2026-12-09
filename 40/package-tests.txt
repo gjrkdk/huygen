@@ -1,21 +1,44 @@
-Head db395ae (alleen task-rates.test.ts veranderd sinds 9e30e59; geen productcode)
 == @huygen/db
 $ tsc
+ RUN  v5.1.2 /home/factory/work/huygen/40/packages/db
+
+
  Test Files  1 passed (1)
       Tests  1 passed (1)
+   Start at  19:31:00
+   Duration  2.80s (tests 69%, import 29%, transform 1%)
+
 == @huygen/domain
 $ tsc
+ RUN  v5.1.2 /home/factory/work/huygen/40/packages/domain
+
+
  Test Files  18 passed (18)
-      Tests  275 passed (275)
+      Tests  277 passed (277)
+   Start at  19:31:14
+   Duration  58.97s (tests 65%, import 34%)
+
 == @huygen/api
 $ tsc
- Test Files  10 passed (10)
       Tests  90 passed (90)
-== web
+   Start at  19:32:28
+   Duration  42.45s (tests 56%, import 43%, transform 1%)
+
+     Import  97 modules were evaluated 169 times · 16.81s total, 43% of tracked time
+             ~7.16s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+== @huygen/web
 $ next typegen && tsc
 Generating route types...
 ✓ Types generated successfully
+ RUN  v5.1.2 /home/factory/work/huygen/40/apps/web
+
+
  Test Files  1 passed (1)
       Tests  1 passed (1)
+   Start at  19:33:17
+   Duration  314ms (import 48%, tests 18%, transform 17%, worker 16%)
+
 == eslint
 eslint exit 0
