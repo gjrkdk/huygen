@@ -1,0 +1,18 @@
+{
+  "email": "verifier-test-account",
+  "results": [
+    {
+      "id": "setup-projects",
+      "description": "Projects page shows the rate start date in the app format",
+      "ok": true,
+      "detail": "app-format dates on projects page: 9 Dec 2026"
+    },
+    {
+      "id": "AC1",
+      "description": "Dates in the time specification on the invoice page read like \"3 Nov 2026\"",
+      "ok": true,
+      "detail": "time specification rows: Website 2:30 €95.50 21% €238.75 | 3 Nov 2026 · Kick-off 1:30 | 10 Nov 2026 · Design review 1:00 | "
+    }
+  ],
+  "video": "session.webm"
+}
