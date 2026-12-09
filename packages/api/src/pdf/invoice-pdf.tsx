@@ -1,4 +1,3 @@
-import { createRequire } from "node:module";
 import {
   Document,
   Font,
@@ -16,20 +15,13 @@ import {
   formatMoney,
   formatPeriod,
 } from "../format";
-
-const require = createRequire(import.meta.url);
+import { notoSansBold, notoSansRegular } from "./noto-sans";
 
 Font.register({
   family: "Noto Sans",
   fonts: [
-    {
-      src: require.resolve("@fontsource/noto-sans/files/noto-sans-latin-400-normal.woff"),
-      fontWeight: 400,
-    },
-    {
-      src: require.resolve("@fontsource/noto-sans/files/noto-sans-latin-700-normal.woff"),
-      fontWeight: 700,
-    },
+    { src: notoSansRegular, fontWeight: 400 },
+    { src: notoSansBold, fontWeight: 700 },
   ],
 });
 
