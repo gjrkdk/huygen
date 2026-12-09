@@ -110,6 +110,8 @@ const LineOrder = z
 
 const invoiceId = z.string().openapi({ format: "uuid" });
 
+const lineParams = z.object({ id: invoiceId, lineId: z.string().openapi({ format: "uuid" }) });
+
 const draftRefusals = {
   404: { description: "The workspace has no such invoice, or the invoice has no such line", content: json(Problem) },
   409: { description: "The invoice is not a draft", content: json(Problem) },
@@ -197,7 +199,7 @@ const changeLine = createRoute({
   summary:
     "Change the description, hours, rate or VAT rate of a line of a draft; the amount and totals follow. A changed line keeps its time entries and records the hours and rate it had before its first change",
   request: {
-    params: z.object({ id: invoiceId, lineId: z.string().openapi({ format: "uuid" }) }),
+    params: lineParams,
     body: { content: json(InvoiceLineChange), required: true },
   },
   responses: {
@@ -213,7 +215,7 @@ const deleteLine = createRoute({
   path: "/v1/invoices/{id}/lines/{lineId}",
   summary:
     "Delete a line of a draft; its time entries are no longer on an invoice and can be changed, deleted and put on a new draft. The last line cannot be deleted; delete the draft instead",
-  request: { params: z.object({ id: invoiceId, lineId: z.string().openapi({ format: "uuid" }) }) },
+  request: { params: lineParams },
   responses: {
     200: { description: "The draft without the line", content: json(Invoice) },
     404: draftRefusals[404],

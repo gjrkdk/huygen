@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { extractText, getDocumentProxy } from "unpdf";
 import { describe, expect, it } from "vitest";
 import { api, expectInvalidInput, get, send, signUp } from "./api";
 
@@ -105,6 +106,9 @@ describe("/v1/invoices/{id}/lines", () => {
       "App",
     ]);
     await expectInvalidInput(incomplete, { lineIds: "Give every line of the draft once, in the new order." });
+    const pdf = await getDocumentProxy(new Uint8Array(await (await get(`/v1/invoices/${draft.id}/pdf`, { cookie })).arrayBuffer()));
+    const { text } = await extractText(pdf, { mergePages: true });
+    expect(text.indexOf("Website")).toBeLessThan(text.indexOf("App"));
   });
 
   it("does not touch the drafts of another workspace", async () => {

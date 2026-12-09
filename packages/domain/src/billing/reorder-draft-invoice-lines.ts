@@ -21,6 +21,7 @@ export async function reorderDraftInvoiceLines(database: Database, actor: Actor,
     if (!namesEveryLineOnce(lineIds, currentLineIds)) {
       throw new InvalidInput({ lineIds: "Give every line of the draft once, in the new order." });
     }
+    if (lineIds.every((lineId, index) => lineId === currentLineIds[index])) return invoice;
     await reorderInvoiceLines(transaction, actor.workspaceId, lineIds);
     await recordAudit(transaction, actor, {
       action: "invoice.lines_reordered",

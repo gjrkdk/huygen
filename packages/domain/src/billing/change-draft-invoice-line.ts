@@ -32,11 +32,12 @@ function validated(change: InvoiceLineChange): LineChange {
         ? "Enter a VAT rate from 0 to 100, with at most two decimals."
         : undefined,
   });
-  return Object.fromEntries(
-    Object.entries({ description, minutes: duration?.minutes, rate: change.rate, vatRate }).filter(
-      ([, value]) => value !== undefined,
-    ),
-  );
+  return {
+    ...(description !== undefined && { description }),
+    ...(duration?.minutes !== undefined && { minutes: duration.minutes }),
+    ...(change.rate !== undefined && { rate: change.rate }),
+    ...(vatRate !== undefined && { vatRate }),
+  };
 }
 
 function rejectTooLarge(line: StoredInvoiceLine) {

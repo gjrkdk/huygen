@@ -305,6 +305,15 @@ describe("reorderDraftInvoiceLines", () => {
     });
   });
 
+  it("writes nothing to the audit log when the order stays the same", async () => {
+    const actor = await signUp();
+    const { draft, appLine, websiteLine } = await draftWithTwoLines(actor);
+
+    await reorderDraftInvoiceLines(database, actor, draft.id, [appLine.id, websiteLine.id]);
+
+    expect(await listAuditRecords(database, actor, draft.id)).toHaveLength(1);
+  });
+
   it("refuses an order that does not name every line of the draft once", async () => {
     const actor = await signUp();
     const { draft, appLine, websiteLine } = await draftWithTwoLines(actor);

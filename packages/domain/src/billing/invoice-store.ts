@@ -54,6 +54,10 @@ function theInvoice(workspaceId: string, invoiceId: string) {
   return and(eq(invoices.workspaceId, workspaceId), eq(invoices.id, invoiceId));
 }
 
+function theLine(workspaceId: string, lineId: string) {
+  return and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.id, lineId));
+}
+
 function linesOfInvoice(workspaceId: string, invoiceId: string) {
   return and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.invoiceId, invoiceId));
 }
@@ -100,7 +104,7 @@ export async function removeInvoiceLine(transaction: Transaction, actor: Actor, 
   await releaseTimeEntriesAtTheirValidRate(transaction, actor, [lineId]);
   await transaction
     .delete(invoiceLines)
-    .where(and(eq(invoiceLines.workspaceId, actor.workspaceId), eq(invoiceLines.id, lineId)));
+    .where(theLine(actor.workspaceId, lineId));
 }
 
 export async function reorderInvoiceLines(transaction: Transaction, workspaceId: string, lineIds: string[]) {
@@ -109,7 +113,7 @@ export async function reorderInvoiceLines(transaction: Transaction, workspaceId:
       await transaction
         .update(invoiceLines)
         .set({ position: positionOf(index) })
-        .where(and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.id, lineId)));
+        .where(theLine(workspaceId, lineId));
     }
   };
   await placeAt((index) => -1 - index);
@@ -146,12 +150,13 @@ export async function updateInvoiceLine(transaction: Transaction, workspaceId: s
       description: line.description,
       minutes: line.minutes,
       rateAmount: line.rate.amount,
+      rateCurrency: line.rate.currency,
       amount: line.amount.amount,
       vatRateBasisPoints: line.vatRate,
       originalMinutes: line.original?.minutes ?? null,
       originalRateAmount: line.original?.rate.amount ?? null,
     })
-    .where(and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.id, line.id)));
+    .where(theLine(workspaceId, line.id));
 }
 
 function lineOf(row: typeof invoiceLines.$inferSelect): Omit<StoredInvoiceLine, "entries"> {
