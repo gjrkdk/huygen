@@ -1,0 +1,23 @@
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+
+export function formatMoney({ amount, currency }: { amount: number; currency: string }) {
+  return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount / 100);
+}
+
+export function formatMinutes(minutes: number) {
+  return `${Math.trunc(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+export function formatDate(date: string | Date) {
+  return dateFormat.format(typeof date === "string" ? new Date(`${date}T00:00:00Z`) : date);
+}
+
+export function formatPeriod({ from, to }: { from: string; to: string }) {
+  return `${formatDate(from)} – ${formatDate(to)}`;
+}
+
+export function formatCountry(code: string) {
+  return countryNames.of(code) ?? code;
+}

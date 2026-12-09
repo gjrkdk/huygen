@@ -15,7 +15,3 @@ export function eurosFromCents(cents: number) {
   const fraction = String(Math.abs(cents) % 100).padStart(2, "0");
   return `${cents < 0 ? "-" : ""}${whole}.${fraction}`;
 }
-
-export function formatMoney({ amount, currency }: { amount: number; currency: string }) {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount / 100);
-}

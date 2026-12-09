@@ -3,11 +3,13 @@ import {
   createDraftInvoice,
   deleteDraftInvoice,
   getInvoice,
+  getInvoiceDocument,
   listInvoices,
   vatRateFromBasisPoints,
   type Database,
   type Invoice as DomainInvoice,
 } from "@huygen/domain";
+import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
 import { Money, Problem, invalidInput, json, unauthenticated } from "../schemas";
 
@@ -120,6 +122,22 @@ const show = createRoute({
   },
 });
 
+const pdf = createRoute({
+  method: "get",
+  path: "/v1/invoices/{id}/pdf",
+  summary:
+    "Download an invoice as a PDF in English: seller, client, date, period, lines, VAT and total, marked as a draft, ending with the time specification of each line",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+  responses: {
+    200: {
+      description: "The invoice as a PDF, sent as an attachment",
+      content: { "application/pdf": { schema: z.string().openapi({ format: "binary" }) } },
+    },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
 const remove = createRoute({
   method: "delete",
   path: "/v1/invoices/{id}",
@@ -143,6 +161,14 @@ export function invoiceRoutes(database: Database) {
     })
     .openapi(show, async (c) => {
       return c.json(representationOf(await getInvoice(database, c.get("actor"), c.req.valid("param").id)), 200);
+    })
+    .openapi(pdf, async (c) => {
+      const document = await getInvoiceDocument(database, c.get("actor"), c.req.valid("param").id);
+      const { from, to } = document.invoice.period;
+      return c.body(await renderInvoicePdf(document, new Date()), 200, {
+        "content-type": "application/pdf",
+        "content-disposition": `attachment; filename="draft-invoice-${from}-${to}.pdf"`,
+      });
     })
     .openapi(remove, async (c) => {
       await deleteDraftInvoice(database, c.get("actor"), c.req.valid("param").id);

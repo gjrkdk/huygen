@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { addTimeEntry } from "./steps";
 
 async function signUpWithAProject(page: Page) {
   await page.goto("/sign-up");
@@ -24,16 +25,6 @@ async function signUpWithAProject(page: Page) {
   await page.getByLabel("Hourly rate (EUR)").fill("95.50");
   await page.getByRole("button", { name: "Add project" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toBeVisible();
-}
-
-async function addTimeEntry(page: Page, date: string, duration: string, note: string) {
-  const addForm = page.getByRole("form", { name: "Add a time entry" });
-  await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
-  await addForm.getByLabel("Date").fill(date);
-  await addForm.getByLabel("Duration").fill(duration);
-  await addForm.getByLabel("Note").fill(note);
-  await addForm.getByRole("button", { name: "Add entry" }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: note })).toBeVisible();
 }
 
 function isoDate(date: Date) {

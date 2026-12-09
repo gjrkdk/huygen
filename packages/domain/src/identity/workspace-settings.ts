@@ -27,15 +27,16 @@ export interface WorkspaceSettingsInput {
 
 const knownCountryCodes = new Set(countryCodes);
 
-const columns = {
+const sellerColumns = {
   companyName: workspaces.companyName,
   street: workspaces.street,
   postalCode: workspaces.postalCode,
   city: workspaces.city,
   country: workspaces.country,
   vatNumber: workspaces.vatNumber,
-  defaultVatRateBasisPoints: workspaces.defaultVatRateBasisPoints,
 };
+
+const columns = { ...sellerColumns, defaultVatRateBasisPoints: workspaces.defaultVatRateBasisPoints };
 
 type Row = Pick<typeof workspaces.$inferSelect, keyof typeof columns>;
 
@@ -98,4 +99,9 @@ export async function defaultVatRateOf(transaction: Transaction, workspaceId: st
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId));
   return row!.basisPoints;
+}
+
+export async function sellerDetailsOf(transaction: Transaction, workspaceId: string) {
+  const [row] = await transaction.select(sellerColumns).from(workspaces).where(eq(workspaces.id, workspaceId));
+  return row!;
 }

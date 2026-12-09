@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { serverClient } from "@/lib/api";
-import { formatMinutes } from "@/lib/duration";
+import { formatMinutes } from "@huygen/api/format";
 import { AddTimeEntryForm } from "./add-time-entry-form";
 import { TimeEntryItem } from "./time-entry-item";
 
