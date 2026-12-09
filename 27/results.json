@@ -1,0 +1,18 @@
+{
+ "c1": {
+  "ok": true,
+  "note": "http://localhost:3411/sign-in?next=%2Finvoices%3Fclient%3Dacme%26period%3D2026-11 -> http://localhost:3411/invoices?client=acme&period=2026-11"
+ },
+ "c2": {
+  "ok": true,
+  "note": "https://example.org/time -> http://localhost:3411/time; //example.org/time -> http://localhost:3411/time; /\\example.org/time -> http://localhost:3411/time; /.//example.org/time -> http://localhost:3411/time; javascript:alert(1) -> http://localhost:3411/time; http://localhost:3411.evil.test/x -> http://localhost:3411/time"
+ },
+ "c3": {
+  "ok": true,
+  "note": "http://localhost:3411/sign-up?next=%2Fprojects%3Fclient%3Dacme -> http://localhost:3411/projects?client=acme"
+ },
+ "c4": {
+  "ok": true,
+  "note": "/ -> http://localhost:3411/time, placeholder absent=true, /v1/status=200"
+ }
+}
