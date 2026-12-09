@@ -1,0 +1,170 @@
+== project.rate_added audit records (in order)
+2026-12-09 15:51:29.393431+00|project.rate_added||{
+    "startsOn": "2026-11-15",
+    "hourlyRate": {
+        "amount": 8000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+        {
+            "id": "544d8ab2-df99-4cdb-ba01-15382b8702e6",
+            "date": "2026-11-20",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        },
+        {
+            "id": "33481d2f-568e-4937-afaa-fca49bf58419",
+            "date": "2026-12-01",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        },
+        {
+            "id": "2e4453b9-8fa8-48b3-a8ff-ccc7b86a62bb",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+2026-12-09 15:51:32.882911+00|project.rate_added||{
+    "startsOn": "2026-12-03",
+    "hourlyRate": {
+        "amount": 6000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+        {
+            "id": "2e4453b9-8fa8-48b3-a8ff-ccc7b86a62bb",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 8000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+2026-12-09 15:52:13.354618+00|project.rate_added||{
+    "startsOn": "2026-11-15",
+    "hourlyRate": {
+        "amount": 8000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+        {
+            "id": "c9f12330-28a9-4653-bcbd-312f8c6909ae",
+            "date": "2026-11-20",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        },
+        {
+            "id": "7540fc30-fe63-4eef-b7f9-0287a0a5c71e",
+            "date": "2026-12-01",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        },
+        {
+            "id": "7c34d0a6-25ce-49d3-80bb-9453c11afc89",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+2026-12-09 15:52:16.266621+00|project.rate_added||{
+    "startsOn": "2026-12-03",
+    "hourlyRate": {
+        "amount": 6000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+        {
+            "id": "7c34d0a6-25ce-49d3-80bb-9453c11afc89",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 8000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+2026-12-09 15:52:22.418614+00|project.rate_added|{
+    "startsOn": "2026-12-09",
+    "hourlyRate": {
+        "amount": 10000,
+        "currency": "EUR"
+    }
+}|{
+    "startsOn": "2026-12-09",
+    "hourlyRate": {
+        "amount": 9000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+        {
+            "id": "04ed8bf4-0429-4739-819b-9e7f0d2acd65",
+            "date": "2026-11-08",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+2026-12-09 15:52:25.036624+00|project.rate_added||{
+    "startsOn": "2026-12-04",
+    "hourlyRate": {
+        "amount": 7000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+        {
+            "id": "82330093-18e6-4c2f-b7fc-52bd920dcd78",
+            "date": "2026-12-04",
+            "previousHourlyRate": {
+                "amount": 6000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+== time_entry.changed count
+invoice.draft_created|2
+project.rate_added|6
+time_entry.added|11
+time_entry.changed|11
+== project_rates
+2026-11-15|8000|EUR
+2026-11-15|8000|EUR
+2026-12-03|6000|EUR
+2026-12-03|6000|EUR
+2026-12-04|7000|EUR
+2026-12-09|10000|EUR
+2026-12-09|9000|EUR
+== RLS
+project_rates|t|t
+workspace_isolation|ALL
+project_rates_hourly_rate_amount_check|CHECK ((hourly_rate_amount >= 0))
+project_rates_hourly_rate_currency_check|CHECK ((hourly_rate_currency ~ '^[A-Z]{3}$'::text))
+project_rates_workspace_id_not_null|NOT NULL workspace_id
+project_rates_id_not_null|NOT NULL id
+project_rates_project_id_not_null|NOT NULL project_id
+project_rates_starts_on_not_null|NOT NULL starts_on
+project_rates_hourly_rate_amount_not_null|NOT NULL hourly_rate_amount
+project_rates_hourly_rate_currency_not_null|NOT NULL hourly_rate_currency
+project_rates_created_at_not_null|NOT NULL created_at
+project_rates_workspace_id_id_pk|PRIMARY KEY (workspace_id, id)
+project_rates_project_starts_on_unique|UNIQUE (workspace_id, project_id, starts_on)
+project_rates_workspace_id_workspaces_id_fk|FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+project_rates_workspace_id_project_id_projects_workspace_id_id_|FOREIGN KEY (workspace_id, project_id) REFERENCES projects(workspace_id, id)

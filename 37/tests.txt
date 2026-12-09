@@ -1,10 +1,17 @@
-Verifier run, PR #47 (head 6f5579d), 2026-12-09
-pnpm --filter @huygen/domain test : 16 files, 206 tests passed
+Verifier run, PR #47 (head 650b557), 2026-12-09
+pnpm --filter @huygen/domain test : 16 files, 208 tests passed
 pnpm --filter @huygen/api test    : 9 files, 73 tests passed
 pnpm --filter @huygen/web test    : 1 file, 1 test passed
 @huygen/db                        : no test script
 pnpm typecheck (all packages)     : 4 successful
 pnpm lint (eslint .)              : no findings
 pnpm --filter @huygen/web build   : succeeded
-gh pr checks 47                   : CI "check" skipped (PR is a draft); not red
-Full pnpm check / e2e suite not run here; left to CI once the PR is ready for review.
+playwright projects, time-entries, invoices, tasks:
+  ✓  1 [chromium] › e2e/invoices.spec.ts:34:1 › a user makes a draft invoice from uninvoiced time, sees it and can no longer change its entries (8.6s)
+  ✓  2 [chromium] › e2e/invoices.spec.ts:88:1 › a user deletes a draft invoice after confirming, and its time entries are free again (4.4s)
+  ✓  3 [chromium] › e2e/projects.spec.ts:5:1 › a user adds a project for a client and gives it new rates with a start date (3.3s)
+  ✓  4 [chromium] › e2e/tasks.spec.ts:4:1 › a user keeps tasks, chooses them for a project and records time on one (5.3s)
+  ✓  5 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (5.7s)
+  5 passed (37.2s)
+gh pr checks 47                   : no checks reported (PR is a draft); not red
+Full pnpm check / full e2e suite not run here; left to CI once the PR is ready for review.
