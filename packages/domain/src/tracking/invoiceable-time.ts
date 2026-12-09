@@ -1,5 +1,5 @@
 import { and, asc, clients, eq, gte, inArray, isNull, lte, or, projects, tasks, timeEntries, type Transaction } from "@huygen/db";
-import type { Money } from "./project";
+import { moneyOf, type Money } from "./project";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export interface UninvoicedTimeEntry {
@@ -53,7 +53,7 @@ export async function uninvoicedTimeEntries(
     ...entry,
     project: { id: projectId, name: projectName },
     task: taskId === null ? null : { id: taskId, name: taskName! },
-    hourlyRate: { amount, currency: currency as Money["currency"] },
+    hourlyRate: moneyOf(amount, currency),
   }));
 }
 

@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { formatDate } from "@huygen/api/format";
 import { expect, test } from "@playwright/test";
 
-test("a user adds a project for a client and gives it new rates with a start date", async ({ page }) => {
+test.use({ timezoneId: "Europe/Amsterdam" });
+
+test("a user adds a project for a client and gives it new rates with a start date, today being their local date", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime("2025-12-31T23:30:00Z");
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
@@ -34,9 +38,8 @@ test("a user adds a project for a client and gives it new rates with a start dat
   await expect(website).toContainText("€95.50 per hour");
 
   const history = page.getByRole("list", { name: "Rate history of Website" });
-  const today = new Date().toISOString().slice(0, 10);
-  await expect(history.getByRole("listitem")).toHaveText([`€95.50 per hour from ${formatDate(today)}`]);
-  await expect(page.getByLabel("New rate for Website starts on")).toHaveValue(today);
+  await expect(history.getByRole("listitem")).toHaveText(["€95.50 per hour from 1 Jan 2026"]);
+  await expect(page.getByLabel("New rate for Website starts on")).toHaveValue("2026-01-01");
 
   await page.getByLabel("New hourly rate for Website (EUR)").fill("-10");
   await page.getByRole("button", { name: "Add rate" }).click();
@@ -47,14 +50,15 @@ test("a user adds a project for a client and gives it new rates with a start dat
   await page.getByLabel("New hourly rate for Website (EUR)").fill("110");
   await page.getByRole("button", { name: "Add rate" }).click();
   await expect(website).toContainText("€110.00 per hour");
-  await expect(history.getByRole("listitem")).toHaveText([`€110.00 per hour from ${formatDate(today)}`]);
+  await expect(history.getByRole("listitem")).toHaveText(["€110.00 per hour from 1 Jan 2026"]);
 
   await page.getByLabel("New hourly rate for Website (EUR)").fill("80");
-  await page.getByLabel("New rate for Website starts on").fill("2026-01-01");
+  await page.getByLabel("New rate for Website starts on").fill("2025-06-01");
   await page.getByRole("button", { name: "Add rate" }).click();
   await expect(history.getByRole("listitem")).toHaveText([
-    `€110.00 per hour from ${formatDate(today)}`,
-    "€80.00 per hour from 1 Jan 2026",
+    "€110.00 per hour from 1 Jan 2026",
+    "€80.00 per hour from 1 Jun 2025",
   ]);
-  await expect(page.getByLabel("New rate for Website starts on")).toHaveValue(today);
+  await expect(website).toContainText("€110.00 per hour");
+  await expect(page.getByLabel("New rate for Website starts on")).toHaveValue("2026-01-01");
 });

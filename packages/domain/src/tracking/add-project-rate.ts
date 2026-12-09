@@ -12,12 +12,11 @@ import {
   type Transaction,
 } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
-import { hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
+import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
-import { rateCovering, selectRateHistory, todayInUtc } from "./project-rate";
+import { rateCovering, selectRateHistory, startsOnProblem, todayInUtc } from "./project-rate";
 import { auditValuesOf } from "./time-entry";
 
 export interface NewProjectRate {
@@ -29,14 +28,14 @@ export async function addProjectRate(database: Database, actor: Actor, projectId
   const startsOn = input.startsOn ?? todayInUtc();
   rejectInvalid<keyof NewProjectRate>({
     hourlyRate: hourlyRateProblem(input.hourlyRate),
-    startsOn: isCalendarDate(startsOn) ? undefined : "A rate needs a start date, such as 2026-12-04.",
+    startsOn: startsOnProblem(startsOn),
   });
   if (!isUuid(projectId)) throw new ProjectNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     await lockProject(transaction, actor.workspaceId, projectId);
     const replaced = await rateStartingOn(transaction, actor.workspaceId, projectId, startsOn);
-    const rate = { hourlyRateAmount: input.hourlyRate.amount, hourlyRateCurrency: input.hourlyRate.currency };
+    const rate = hourlyRateColumns(input.hourlyRate);
     await transaction
       .insert(projectRates)
       .values({ workspaceId: actor.workspaceId, projectId, startsOn, ...rate })
@@ -114,7 +113,7 @@ async function giveEntriesTheRate(
   if (changing.length === 0) return [];
   const changed = await transaction
     .update(timeEntries)
-    .set({ hourlyRateAmount: rate.amount, hourlyRateCurrency: rate.currency })
+    .set(hourlyRateColumns(rate))
     .where(
       and(
         eq(timeEntries.workspaceId, actor.workspaceId),

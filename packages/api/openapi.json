@@ -216,7 +216,7 @@
           "rates",
           "tasks"
         ],
-        "description": "A project of a client. Its hourlyRate is the rate valid today. Before the first start date, the rate the project was created with applies."
+        "description": "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it."
       },
       "Money": {
         "type": "object",
@@ -299,13 +299,19 @@
           },
           "hourlyRate": {
             "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
+            "example": "2026-12-01"
           }
         },
         "required": [
           "clientId",
           "name",
           "hourlyRate"
-        ]
+        ],
+        "description": "A new project; its hourlyRate becomes its first rate, starting on startsOn"
       },
       "NewProjectRate": {
         "type": "object",
@@ -315,7 +321,7 @@
           },
           "startsOn": {
             "type": "string",
-            "description": "A calendar date as YYYY-MM-DD; today when left out",
+            "description": "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
             "example": "2026-12-01"
           }
         },
@@ -1293,7 +1299,7 @@
     },
     "/v1/projects/{id}/rates": {
       "post": {
-        "summary": "Give a project a new hourly rate from a start date on. Entries of the project from that date on that are not on an invoice and not covered by a later rate get the new rate. A rate with the same start date is replaced.",
+        "summary": "Give a project a new hourly rate from a start date on. Entries of the project from that date on that are not on an invoice and not covered by a later rate get the new rate. A rate with an earlier start date than every other rate also covers the entries before it. A rate with the same start date is replaced.",
         "parameters": [
           {
             "schema": {

@@ -18,6 +18,14 @@ export interface Project {
   tasks: Task[];
 }
 
+export function moneyOf(amount: number, currency: string): Money {
+  return { amount, currency: currency as Money["currency"] };
+}
+
+export function hourlyRateColumns(rate: Money) {
+  return { hourlyRateAmount: rate.amount, hourlyRateCurrency: rate.currency };
+}
+
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: string) {

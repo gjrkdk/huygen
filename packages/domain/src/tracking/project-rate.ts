@@ -1,22 +1,25 @@
-import { and, asc, eq, inArray, projectRates, type Transaction } from "@huygen/db";
-import type { Money } from "./project";
+import { and, eq, inArray, projectRates, type Transaction } from "@huygen/db";
+import { isCalendarDate } from "../calendar-date";
+import { moneyOf, type Money } from "./project";
 
 export interface ProjectRate {
   hourlyRate: Money;
   startsOn: string;
 }
 
-export interface RateHistory {
-  newestFirst: ProjectRate[];
-  firstAdded: ProjectRate;
-}
+export type RateHistory = { newestFirst: ProjectRate[] };
 
 export function todayInUtc() {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function rateCovering({ newestFirst, firstAdded }: RateHistory, date: string): ProjectRate {
-  return newestFirst.find((rate) => rate.startsOn <= date) ?? firstAdded;
+export function startsOnProblem(startsOn: string) {
+  return isCalendarDate(startsOn) ? undefined : "A rate needs a start date, such as 2026-12-04.";
+}
+
+export function rateCovering({ newestFirst }: RateHistory, date: string): ProjectRate {
+  const earliest = newestFirst.at(-1)!;
+  return newestFirst.find((rate) => rate.startsOn <= date) ?? earliest;
 }
 
 export function rateValidOn(history: RateHistory, date: string): Money {
@@ -32,24 +35,17 @@ export async function selectRateHistories(transaction: Transaction, workspaceId:
       currency: projectRates.hourlyRateCurrency,
     })
     .from(projectRates)
-    .where(and(eq(projectRates.workspaceId, workspaceId), inArray(projectRates.projectId, projectIds)))
-    .orderBy(asc(projectRates.createdAt), asc(projectRates.startsOn));
+    .where(and(eq(projectRates.workspaceId, workspaceId), inArray(projectRates.projectId, projectIds)));
   return new Map<string, RateHistory>(
-    projectIds.map((projectId) => {
-      const rates = rows
-        .filter((row) => row.projectId === projectId)
-        .map(({ startsOn, amount, currency }) => ({
-          hourlyRate: { amount, currency: currency as Money["currency"] },
-          startsOn,
-        }));
-      return [
-        projectId,
-        {
-          newestFirst: rates.toSorted((a, b) => b.startsOn.localeCompare(a.startsOn)),
-          firstAdded: rates[0]!,
-        },
-      ];
-    }),
+    projectIds.map((projectId) => [
+      projectId,
+      {
+        newestFirst: rows
+          .filter((row) => row.projectId === projectId)
+          .map(({ startsOn, amount, currency }) => ({ hourlyRate: moneyOf(amount, currency), startsOn }))
+          .toSorted((a, b) => b.startsOn.localeCompare(a.startsOn)),
+      },
+    ]),
   );
 }
 

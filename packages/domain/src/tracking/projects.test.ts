@@ -9,6 +9,7 @@ import { addProject } from "./add-project";
 import { addProjectRate } from "./add-project-rate";
 import { listProjects } from "./list-projects";
 import { ProjectNotFound } from "./project-not-found";
+import { todayInUtc } from "./project-rate";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { addTask } from "./add-task";
 import { changeProjectTasks } from "./change-project-tasks";
@@ -35,10 +36,6 @@ beforeAll(async () => {
   acme = await addClient(database, ours, { name: "Acme", ...address });
 });
 
-function today() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 function website() {
   return { clientId: acme.id, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" as const } };
 }
@@ -52,10 +49,22 @@ describe("addProject", () => {
       name: "Website",
       client: { id: acme.id, name: "Acme" },
       hourlyRate: { amount: 9550, currency: "EUR" },
-      rates: [{ hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: today() }],
+      rates: [{ hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: todayInUtc() }],
       tasks: [],
     });
     expect(await listProjects(database, ours)).toContainEqual(project);
+  });
+
+  it("starts the first rate on the date the client sends as today", async () => {
+    const project = await addProject(database, ours, { ...website(), startsOn: "2026-12-10" });
+
+    expect(project.rates).toEqual([{ hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-10" }]);
+  });
+
+  it("refuses a first rate without a valid start date", async () => {
+    expect(await invalidFieldsOf(addProject(database, ours, { ...website(), startsOn: "2026-02-30" }))).toEqual({
+      startsOn: "A rate needs a start date, such as 2026-12-04.",
+    });
   });
 
   it.each(["", "   "])("refuses a project with the name %j", async (name) => {
@@ -150,7 +159,7 @@ describe("addProjectRate", () => {
     expect(changed).toEqual({
       ...project,
       hourlyRate: { amount: 11000, currency: "EUR" },
-      rates: [{ hourlyRate: { amount: 11000, currency: "EUR" }, startsOn: today() }],
+      rates: [{ hourlyRate: { amount: 11000, currency: "EUR" }, startsOn: todayInUtc() }],
     });
     expect(await listProjects(database, ours)).toContainEqual(changed);
   });
@@ -170,7 +179,7 @@ describe("addProjectRate", () => {
     expect(changed.hourlyRate).toEqual({ amount: 9550, currency: "EUR" });
     expect(changed.rates).toEqual([
       { hourlyRate: { amount: 20000, currency: "EUR" }, startsOn: "2999-01-01" },
-      { hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: today() },
+      { hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: todayInUtc() },
       { hourlyRate: { amount: 8000, currency: "EUR" }, startsOn: "2026-01-01" },
     ]);
   });

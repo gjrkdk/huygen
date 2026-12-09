@@ -37,6 +37,10 @@ function log(actor: Actor, projectId: string, date: string) {
   return addTimeEntry(database, actor, { projectId, date, duration: "1" });
 }
 
+async function entriesOn(actor: Actor, date: string) {
+  return (await listTimeEntries(database, actor)).flatMap((day) => day.entries).filter((entry) => entry.date === date);
+}
+
 async function ratesByDate(actor: Actor) {
   const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
   return Object.fromEntries(
@@ -117,14 +121,32 @@ describe("a project rate with a start date in the past", () => {
     });
   });
 
-  it("leaves entries dated before every start date alone when a rate with an earlier start is added", async () => {
+  it("gives entries dated before every start date the rate with the earliest start date", async () => {
     const { actor, project } = await projectOfNewWorkspace();
+
     await log(actor, project.id, "2025-06-01");
 
-    await addProjectRate(database, actor, project.id, { hourlyRate: euros(7000), startsOn: "2025-07-01" });
-    await log(actor, project.id, "2025-06-02");
+    expect(await ratesByDate(actor)).toEqual({ "2025-06-01": 8000 });
+  });
 
-    expect(await ratesByDate(actor)).toEqual({ "2025-06-01": 9550, "2025-06-02": 9550 });
+  it("makes a rate with an earlier start than every other rate the earliest, also for the entries before it", async () => {
+    const { actor, client, project } = await projectOfNewWorkspace();
+    await log(actor, project.id, "2025-05-01");
+    await createDraftInvoice(database, actor, { clientId: client.id, from: "2025-05-01", to: "2025-05-31" });
+    await log(actor, project.id, "2025-06-01");
+    await log(actor, project.id, "2025-08-01");
+    await log(actor, project.id, "2026-02-01");
+
+    await addProjectRate(database, actor, project.id, { hourlyRate: euros(7000), startsOn: "2025-07-01" });
+    await log(actor, project.id, "2025-06-01");
+
+    expect((await entriesOn(actor, "2025-06-01")).map((entry) => entry.hourlyRate.amount)).toEqual([7000, 7000]);
+    expect(await ratesByDate(actor)).toEqual({
+      "2025-05-01 invoiced": 8000,
+      "2025-06-01": 7000,
+      "2025-08-01": 7000,
+      "2026-02-01": 8000,
+    });
   });
 
   it("writes an audit record that lists which entries got a new rate", async () => {

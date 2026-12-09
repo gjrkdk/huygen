@@ -16,7 +16,6 @@ export default async function ProjectsPage() {
   const { projects } = await projectsResponse.json();
   const { clients } = await clientsResponse.json();
   const { tasks } = await tasksResponse.json();
-  const today = new Date().toISOString().slice(0, 10);
   const tasksToChoose = tasks.filter((task) => !task.archived);
 
   return (
@@ -42,7 +41,7 @@ export default async function ProjectsPage() {
                   </li>
                 ))}
               </ul>
-              <AddRateForm key={JSON.stringify(project.rates)} project={project} today={today} />
+              <AddRateForm key={JSON.stringify(project.rates)} project={project} />
               <p className="text-stone-600">
                 {project.tasks.length === 0
                   ? "No tasks"

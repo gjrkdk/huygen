@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { useLocalToday } from "@/lib/local-date";
 import { centsFromEuros, eurosFromCents, invalidEuros } from "@/lib/money";
 
 const unexpectedFailure = "The hourly rate could not be added. Try again.";
@@ -12,13 +13,8 @@ const fieldNames = ["hourlyRate", "startsOn"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 
-export function AddRateForm({
-  project,
-  today,
-}: {
-  project: { id: string; name: string; hourlyRate: { amount: number } };
-  today: string;
-}) {
+export function AddRateForm({ project }: { project: { id: string; name: string; hourlyRate: { amount: number } } }) {
+  const today = useLocalToday();
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
@@ -70,6 +66,7 @@ export function AddRateForm({
             starts on
           </span>
           <input
+            key={today}
             name="startsOn"
             type="date"
             defaultValue={today}

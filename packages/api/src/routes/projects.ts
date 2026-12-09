@@ -3,15 +3,21 @@ import { addProject, addProjectRate, changeProjectTasks, listProjects, type Data
 import { createRouter } from "../router";
 import { Money, Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
 
+const startsOn = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-01" });
+
+const startsTodayByDefault = startsOn.optional().openapi({
+  description:
+    "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
+});
+
 const NewProject = z
   .object({
     clientId: z.string().openapi({ format: "uuid" }),
     name: z.string().openapi({ example: "Website" }),
     hourlyRate: Money,
+    startsOn: startsTodayByDefault,
   })
-  .openapi("NewProject");
-
-const startsOn = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-01" });
+  .openapi("NewProject", { description: "A new project; its hourlyRate becomes its first rate, starting on startsOn" });
 
 const ProjectRate = z.object({ hourlyRate: Money, startsOn }).openapi("ProjectRate");
 
@@ -26,13 +32,13 @@ const Project = z
   })
   .openapi("Project", {
     description:
-      "A project of a client. Its hourlyRate is the rate valid today. Before the first start date, the rate the project was created with applies.",
+      "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it.",
   });
 
 const NewProjectRate = z
   .object({
     hourlyRate: Money,
-    startsOn: startsOn.optional().openapi({ description: "A calendar date as YYYY-MM-DD; today when left out" }),
+    startsOn: startsTodayByDefault,
   })
   .openapi("NewProjectRate");
 
@@ -72,7 +78,7 @@ const addRate = createRoute({
   method: "post",
   path: "/v1/projects/{id}/rates",
   summary:
-    "Give a project a new hourly rate from a start date on. Entries of the project from that date on that are not on an invoice and not covered by a later rate get the new rate. A rate with the same start date is replaced.",
+    "Give a project a new hourly rate from a start date on. Entries of the project from that date on that are not on an invoice and not covered by a later rate get the new rate. A rate with an earlier start date than every other rate also covers the entries before it. A rate with the same start date is replaced.",
   request: {
     params: projectId,
     body: { content: json(NewProjectRate), required: true },

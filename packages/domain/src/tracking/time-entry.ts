@@ -3,7 +3,7 @@ import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration } from "./duration";
-import { isUuid, type Money, type Project } from "./project";
+import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./project";
 import { rateValidOn, selectRateHistory } from "./project-rate";
 import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
@@ -108,7 +108,7 @@ export async function projectAndRate(transaction: Transaction, workspaceId: stri
     throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
   }
   const rate = rateValidOn(await selectRateHistory(transaction, workspaceId, projectId), date);
-  return { projectId, hourlyRateAmount: rate.amount, hourlyRateCurrency: rate.currency };
+  return { projectId, ...hourlyRateColumns(rate) };
 }
 
 export async function selectTimeEntries(
@@ -151,7 +151,7 @@ export async function selectTimeEntries(
     ({ projectId, projectName, clientId, clientName, amount, currency, invoiceLineId, taskId, taskName, taskBillable, taskArchived, ...entry }) => ({
       ...entry,
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
-      hourlyRate: { amount, currency: currency as Money["currency"] },
+      hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },
       onInvoice: invoiceLineId !== null,
     }),

@@ -84,6 +84,20 @@ describe("/v1/projects", () => {
     expect(await listed.json()).toEqual({ projects: [withHistory] });
   });
 
+  it("starts a new project's first rate on the date the client sends as today", async () => {
+    const cookie = await signUp();
+    const client = await addClient(cookie);
+
+    const added = await send(cookie, "POST", "/v1/projects", {
+      clientId: client.id,
+      name: "Website",
+      hourlyRate: rate(9550),
+      startsOn: "2026-12-10",
+    });
+
+    expect(await added.json()).toMatchObject({ rates: [{ hourlyRate: rate(9550), startsOn: "2026-12-10" }] });
+  });
+
   it("starts a new rate today when no start date is given", async () => {
     const cookie = await signUp();
     const client = await addClient(cookie);
