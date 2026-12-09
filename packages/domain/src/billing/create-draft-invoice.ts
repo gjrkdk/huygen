@@ -7,7 +7,7 @@ import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { findClient } from "../tracking/client";
 import { uninvoicedTimeEntries } from "../tracking/invoiceable-time";
 import { isUuid } from "../tracking/project";
-import { draftInvoice, type DraftInvoice } from "./invoice";
+import { auditValuesOf, draftInvoice } from "./invoice";
 import { NothingToInvoice } from "./invoice-errors";
 import { loadInvoice, saveInvoice } from "./invoice-store";
 
@@ -32,22 +32,6 @@ function validated({ clientId, from, to }: NewDraftInvoice) {
         : undefined,
   });
   return { clientId, period: { from, to } };
-}
-
-function auditValuesOf(invoice: DraftInvoice) {
-  return {
-    clientId: invoice.client.id,
-    period: invoice.period,
-    lines: invoice.lines.map(({ project, minutes, rate, amount, vatRate, entries }) => ({
-      projectId: project.id,
-      minutes,
-      rate,
-      amount,
-      vatRate,
-      timeEntryIds: entries.map((entry) => entry.id),
-    })),
-    totals: invoice.totals,
-  };
 }
 
 export async function createDraftInvoice(database: Database, actor: Actor, input: NewDraftInvoice) {

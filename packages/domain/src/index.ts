@@ -1,5 +1,6 @@
 export { createDatabase, roles, type Database, type Role } from "@huygen/db";
 export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft-invoice";
+export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
 export { getInvoice } from "./billing/get-invoice";
 export type { DraftInvoice, InvoiceLine, Totals } from "./billing/invoice";
 export { InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";

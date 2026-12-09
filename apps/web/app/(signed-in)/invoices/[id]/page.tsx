@@ -4,6 +4,7 @@ import { serverClient } from "@/lib/api";
 import { formatMinutes } from "@/lib/duration";
 import { formatMoney } from "@/lib/money";
 import { formatPeriod } from "@/lib/period";
+import { DeleteDraftInvoice } from "./delete-draft-invoice";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -74,6 +75,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           {formatMoney(invoice.totals.total)}
         </dd>
       </dl>
+      <DeleteDraftInvoice invoiceId={invoice.id} />
     </main>
   );
 }

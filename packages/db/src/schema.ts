@@ -289,6 +289,7 @@ export const auditActions = [
   "time_entry.changed",
   "time_entry.deleted",
   "invoice.draft_created",
+  "invoice.draft_deleted",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -312,7 +313,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created', 'invoice.draft_deleted')`,
     ),
   ],
 );
