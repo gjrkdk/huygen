@@ -419,13 +419,18 @@
             "description": "In whole minutes; null while the timer of the entry runs",
             "example": 90
           },
+          "minutesBeforeRun": {
+            "type": "number",
+            "description": "While a resumed entry runs, the minutes it had before this run, which its duration gets on top of the new run when the timer stops; otherwise 0",
+            "example": 0
+          },
           "startsAt": {
             "type": [
               "string",
               "null"
             ],
             "format": "date-time",
-            "description": "When the timer of the entry started; null for an entry added with a duration"
+            "description": "When the latest run of the timer of the entry started; null for an entry added with a duration and never resumed"
           },
           "note": {
             "type": [
@@ -501,6 +506,7 @@
           "id",
           "date",
           "durationMinutes",
+          "minutesBeforeRun",
           "startsAt",
           "note",
           "project",
@@ -748,6 +754,46 @@
         "required": [
           "projectId",
           "date"
+        ]
+      },
+      "TimerChange": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A task available on the project; leave it out, null or empty for no task"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Kick-off meeting"
+          }
+        },
+        "required": [
+          "projectId"
+        ]
+      },
+      "Resumption": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "description": "The local date of the client; only an entry of this date can be resumed",
+            "example": "2026-12-04"
+          }
+        },
+        "required": [
+          "today"
         ]
       },
       "InvoiceSummary": {
@@ -1918,7 +1964,7 @@
     },
     "/v1/time-entries": {
       "get": {
-        "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts as zero",
+        "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts with the minutes it had before its current run, which is zero unless it was resumed",
         "responses": {
           "200": {
             "description": "The days with entries",
@@ -2106,7 +2152,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a time entry that is not on an invoice; deleting a running entry discards its timer",
+        "summary": "Delete a time entry that is not on an invoice; deleting a running entry discards its timer and the whole entry, also the minutes it had before a resume",
         "parameters": [
           {
             "schema": {
@@ -2236,6 +2282,54 @@
             "$ref": "#/components/responses/InvalidInput"
           }
         }
+      },
+      "patch": {
+        "summary": "Change the project, task and note of the running entry; its duration cannot change while it runs. Moved to another project, it takes that project's current hourly rate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimerChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The running entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No timer is running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
       }
     },
     "/v1/timer/stop": {
@@ -2271,6 +2365,77 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/time-entries/{id}/resume": {
+      "post": {
+        "summary": "Resume the timer on a stopped entry of today that is not on an invoice and has less than 24 hours; a timer that runs is stopped first. When it stops, the new run's minutes, rounded as in any stop, are added to the entry, which stays at most 24 hours",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Resumption"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The running entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such time entry in this workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The entry is on an invoice, runs already, has 24 hours or is not of today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

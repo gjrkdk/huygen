@@ -74,10 +74,17 @@ export const TimeEntry = z
       .number()
       .nullable()
       .openapi({ description: "In whole minutes; null while the timer of the entry runs", example: 90 }),
+    minutesBeforeRun: z.number().openapi({
+      description:
+        "While a resumed entry runs, the minutes it had before this run, which its duration gets on top of the new run when the timer stops; otherwise 0",
+      example: 0,
+    }),
     startsAt: z.iso
       .datetime()
       .nullable()
-      .openapi({ description: "When the timer of the entry started; null for an entry added with a duration" }),
+      .openapi({
+        description: "When the latest run of the timer of the entry started; null for an entry added with a duration and never resumed",
+      }),
     note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
     project: z.object({
       id: z.uuid(),
