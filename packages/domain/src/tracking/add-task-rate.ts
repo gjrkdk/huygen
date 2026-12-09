@@ -4,9 +4,9 @@ import {
   eq,
   inWorkspace,
   isNull,
-  projects,
   projectTasks,
   taskRates,
+  tasks,
   timeEntries,
   type Database,
   type Transaction,
@@ -16,7 +16,7 @@ import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
-import { rateOfEntry, selectProjectRates, startsOnProblem, todayInUtc } from "./project-rate";
+import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem, todayInUtc } from "./project-rate";
 import { TaskNotFound } from "./task-not-found";
 import { giveEntriesTheRate } from "./time-entry";
 
@@ -41,7 +41,7 @@ export async function addTaskRate(
   if (!isUuid(taskId)) throw new TaskNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    await lockProject(transaction, actor.workspaceId, projectId);
+    await lockProjectForNewRate(transaction, actor.workspaceId, projectId);
     await rejectTaskNotOnProject(transaction, actor.workspaceId, projectId, taskId);
     const replaced = await rateStartingOn(transaction, actor.workspaceId, projectId, taskId, startsOn);
     const rate = hourlyRateColumns(input.hourlyRate);
@@ -65,26 +65,19 @@ export async function addTaskRate(
   });
 }
 
-async function lockProject(transaction: Transaction, workspaceId: string, projectId: string) {
-  const [project] = await transaction
-    .select({ id: projects.id })
-    .from(projects)
-    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
-    .for("update");
-  if (!project) throw new ProjectNotFound();
-}
-
 async function rejectTaskNotOnProject(transaction: Transaction, workspaceId: string, projectId: string, taskId: string) {
   const [available] = await transaction
     .select({ taskId: projectTasks.taskId })
     .from(projectTasks)
+    .innerJoin(tasks, and(eq(tasks.workspaceId, projectTasks.workspaceId), eq(tasks.id, projectTasks.taskId)))
     .where(
       and(
         eq(projectTasks.workspaceId, workspaceId),
         eq(projectTasks.projectId, projectId),
         eq(projectTasks.taskId, taskId),
       ),
-    );
+    )
+    .for("share", { of: tasks });
   if (!available) throw new TaskNotFound();
 }
 
@@ -116,7 +109,7 @@ async function uninvoicedEntriesCoveredBy(
   taskId: string,
   startsOn: string,
 ) {
-  const rates = await selectProjectRates(transaction, workspaceId, projectId);
+  const rates = await selectRatesOfProject(transaction, workspaceId, projectId);
   const uninvoiced = await transaction
     .select()
     .from(timeEntries)

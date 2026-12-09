@@ -242,5 +242,10 @@ describe("a task rate on a project", () => {
 
     const [listed] = await listProjects(database, actor);
     expect(listed!.taskRates).toEqual([]);
+    expect((await listAuditRecords(database, actor, design.id)).at(-1)).toMatchObject({
+      action: "task.deleted",
+      before: { name: "Design", taskRates: [{ projectId: project.id, startsOn: "2026-10-01", hourlyRate: euros(11000) }] },
+      after: null,
+    });
   });
 });

@@ -1,6 +1,7 @@
-import { and, eq, inArray, projectRates, taskRates, type Transaction } from "@huygen/db";
+import { and, eq, inArray, projectRates, projects, taskRates, type Transaction } from "@huygen/db";
 import { isCalendarDate } from "../calendar-date";
 import { moneyOf, type Money } from "./project";
+import { ProjectNotFound } from "./project-not-found";
 
 export interface ProjectRate {
   hourlyRate: Money;
@@ -13,7 +14,7 @@ export interface TaskRate extends ProjectRate {
 
 export type RateHistory = { newestFirst: ProjectRate[] };
 
-export interface ProjectRates {
+export interface RatesOfProject {
   project: RateHistory;
   byTask: Map<string, RateHistory>;
 }
@@ -35,7 +36,7 @@ export function rateCovering({ newestFirst }: RateHistory, date: string): Projec
   return newestFirst.find((rate) => rate.startsOn <= date) ?? earliest;
 }
 
-export function rateOfEntry(rates: ProjectRates, entry: { taskId: string | null; date: string }): ResolvedRate {
+export function rateOfEntry(rates: RatesOfProject, entry: { taskId: string | null; date: string }): ResolvedRate {
   const taskRate =
     entry.taskId === null
       ? undefined
@@ -53,9 +54,13 @@ function historyOf(rows: { startsOn: string; amount: number; currency: string }[
 }
 
 export async function selectRates(transaction: Transaction, workspaceId: string, projectIds: string[]) {
-  const rateColumns = { startsOn: projectRates.startsOn, amount: projectRates.hourlyRateAmount, currency: projectRates.hourlyRateCurrency };
   const projectRows = await transaction
-    .select({ projectId: projectRates.projectId, ...rateColumns })
+    .select({
+      projectId: projectRates.projectId,
+      startsOn: projectRates.startsOn,
+      amount: projectRates.hourlyRateAmount,
+      currency: projectRates.hourlyRateCurrency,
+    })
     .from(projectRates)
     .where(and(eq(projectRates.workspaceId, workspaceId), inArray(projectRates.projectId, projectIds)));
   const taskRows = await transaction
@@ -68,7 +73,7 @@ export async function selectRates(transaction: Transaction, workspaceId: string,
     })
     .from(taskRates)
     .where(and(eq(taskRates.workspaceId, workspaceId), inArray(taskRates.projectId, projectIds)));
-  return new Map<string, ProjectRates>(
+  return new Map<string, RatesOfProject>(
     projectIds.map((projectId) => {
       const ofProject = taskRows.filter((row) => row.projectId === projectId);
       const taskIds = [...new Set(ofProject.map((row) => row.taskId))];
@@ -83,6 +88,15 @@ export async function selectRates(transaction: Transaction, workspaceId: string,
   );
 }
 
-export async function selectProjectRates(transaction: Transaction, workspaceId: string, projectId: string) {
+export async function selectRatesOfProject(transaction: Transaction, workspaceId: string, projectId: string) {
   return (await selectRates(transaction, workspaceId, [projectId])).get(projectId)!;
+}
+
+export async function lockProjectForNewRate(transaction: Transaction, workspaceId: string, projectId: string) {
+  const [project] = await transaction
+    .select({ id: projects.id })
+    .from(projects)
+    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
+    .for("update");
+  if (!project) throw new ProjectNotFound();
 }

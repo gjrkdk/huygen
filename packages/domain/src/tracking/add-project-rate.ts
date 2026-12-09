@@ -5,7 +5,6 @@ import {
   inWorkspace,
   isNull,
   projectRates,
-  projects,
   timeEntries,
   type Database,
   type Transaction,
@@ -15,7 +14,7 @@ import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
-import { rateOfEntry, selectProjectRates, startsOnProblem, todayInUtc } from "./project-rate";
+import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem, todayInUtc } from "./project-rate";
 import { giveEntriesTheRate } from "./time-entry";
 
 export interface NewProjectRate {
@@ -32,7 +31,7 @@ export async function addProjectRate(database: Database, actor: Actor, projectId
   if (!isUuid(projectId)) throw new ProjectNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    await lockProject(transaction, actor.workspaceId, projectId);
+    await lockProjectForNewRate(transaction, actor.workspaceId, projectId);
     const replaced = await rateStartingOn(transaction, actor.workspaceId, projectId, startsOn);
     const rate = hourlyRateColumns(input.hourlyRate);
     await transaction
@@ -55,15 +54,6 @@ export async function addProjectRate(database: Database, actor: Actor, projectId
   });
 }
 
-async function lockProject(transaction: Transaction, workspaceId: string, projectId: string) {
-  const [project] = await transaction
-    .select({ id: projects.id })
-    .from(projects)
-    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
-    .for("update");
-  if (!project) throw new ProjectNotFound();
-}
-
 async function rateStartingOn(transaction: Transaction, workspaceId: string, projectId: string, startsOn: string) {
   const [rate] = await transaction
     .select({ amount: projectRates.hourlyRateAmount, currency: projectRates.hourlyRateCurrency })
@@ -84,7 +74,7 @@ async function uninvoicedEntriesCoveredBy(
   projectId: string,
   startsOn: string,
 ) {
-  const rates = await selectProjectRates(transaction, workspaceId, projectId);
+  const rates = await selectRatesOfProject(transaction, workspaceId, projectId);
   const uninvoiced = await transaction
     .select()
     .from(timeEntries)
