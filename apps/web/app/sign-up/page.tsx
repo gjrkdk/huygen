@@ -1,5 +1,6 @@
+import { askedPath } from "@/lib/return-path";
 import { CredentialsForm } from "../credentials-form";
 
-export default function SignUpPage() {
-  return <CredentialsForm kind="sign-up" />;
+export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
+  return <CredentialsForm kind="sign-up" askedPath={askedPath((await searchParams).next)} />;
 }

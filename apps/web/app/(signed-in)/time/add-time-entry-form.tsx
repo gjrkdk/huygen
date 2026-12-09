@@ -11,6 +11,16 @@ const fieldNames = ["projectId", "date", "duration", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
+function clearDurationAndNote(form: HTMLFormElement) {
+  const { duration, note } = form.elements as typeof form.elements & {
+    duration: HTMLInputElement;
+    note: HTMLInputElement;
+  };
+  duration.value = "";
+  note.value = "";
+  duration.focus();
+}
+
 export function AddTimeEntryForm({ today, projects }: { today: string; projects: { id: string; label: string }[] }) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
@@ -31,7 +41,7 @@ export function AddTimeEntryForm({ today, projects }: { today: string; projects:
     try {
       const response = await browserClient().v1["time-entries"].$post({ json });
       if (response.ok) {
-        form.reset();
+        clearDurationAndNote(form);
         router.refresh();
       } else {
         await problem.report(response, unexpectedFailure);

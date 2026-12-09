@@ -1,10 +1,10 @@
-import { redirect } from "next/navigation";
+import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { SettingsForm } from "./settings-form";
 
 export default async function SettingsPage() {
   const response = await (await serverClient()).v1.workspace.settings.$get();
-  if (!response.ok) redirect("/sign-in");
+  if (!response.ok) return redirectToSignIn();
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-12">

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { redirect } from "next/navigation";
+import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { SignOutButton } from "./sign-out-button";
 
 export default async function SignedInLayout({ children }: { children: ReactNode }) {
   const response = await (await serverClient()).v1.session.$get();
-  if (!response.ok) redirect("/sign-in");
+  if (!response.ok) return redirectToSignIn();
   const { user } = await response.json();
 
   return (
