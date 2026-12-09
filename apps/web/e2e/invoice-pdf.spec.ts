@@ -10,7 +10,7 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("correct horse battery");
   await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Company name").fill("Studio Huygens");

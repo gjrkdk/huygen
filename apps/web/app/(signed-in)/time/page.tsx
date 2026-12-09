@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatMinutes } from "@huygen/api/format";
 import { AddTimeEntryForm } from "./add-time-entry-form";
@@ -19,7 +19,7 @@ function dayName(date: string) {
 export default async function TimePage() {
   const api = await serverClient();
   const [entriesResponse, projectsResponse] = await Promise.all([api.v1["time-entries"].$get(), api.v1.projects.$get()]);
-  if (!entriesResponse.ok || !projectsResponse.ok) redirect("/sign-in");
+  if (!entriesResponse.ok || !projectsResponse.ok) return redirectToSignIn();
   const { days } = await entriesResponse.json();
   const { projects } = await projectsResponse.json();
   const today = new Date().toISOString().slice(0, 10);

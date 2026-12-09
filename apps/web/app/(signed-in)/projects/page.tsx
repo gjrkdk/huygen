@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatMoney } from "@huygen/api/format";
 import { AddProjectForm } from "./add-project-form";
@@ -7,7 +7,7 @@ import { ChangeRateForm } from "./change-rate-form";
 export default async function ProjectsPage() {
   const api = await serverClient();
   const [projectsResponse, clientsResponse] = await Promise.all([api.v1.projects.$get(), api.v1.clients.$get()]);
-  if (!projectsResponse.ok || !clientsResponse.ok) redirect("/sign-in");
+  if (!projectsResponse.ok || !clientsResponse.ok) return redirectToSignIn();
   const { projects } = await projectsResponse.json();
   const { clients } = await clientsResponse.json();
 
