@@ -1,0 +1,20 @@
+# API check against the local app (cookie session, test account)
+## put tasks on project
+{"id":"1aff05be-a888-4ca3-9b35-f74d26cc5fe9","name":"Api","client":{"id":"471af2ff-a0b3-4d7b-9d7a-df041ace4dbc","name":"ApiCo"},"hourlyRate":{"amount":9550,"cur
+## entry with UsedTask2 (expect 201)
+{"id":"c999c52d-e905-4ffe-a758-d01db6af2eec","date":"2026-12-04","durationMinutes":90,"note":"x","project":{"id":"1aff05
+## archive UsedTask2
+{"id":"95d57416-78b8-40f0-bf4a-0c5e93fecbd7","name":"UsedTask2","billable":true,"archived":true} [200]
+## new entry on archived task (expect refusal)
+{"error":"Some fields are not filled in correctly.","fields":{"taskId":"This task is archived and can no longer be chosen."}} [422]
+## delete used archived task (expect 409)
+{"error":"This task is used by time entries and cannot be deleted. Archive it instead."} [409]
+## GET /v1/tasks (archived last)
+{"tasks":[{"id":"0e6e17e8-2ddd-4e57-8763-c86c1196b285","name":"UnusedTask2","billable":true,"archived":false},{"id":"95d57416-78b8-40f0-bf4a-0c5e93fecbd7","name":"UsedTask2","billable":true,"archived":true}]} [200]
+## unarchive
+{"id":"95d57416-78b8-40f0-bf4a-0c5e93fecbd7","name":"UsedTask2","billable":true,"archived":false} [200]
+## delete used active task (expect 409)
+{"error":"This task is used by time entries and cannot be deleted. Archive it instead."} [409]
+## archive + delete unused (expect 200, 204)
+{"id":"0e6e17e8-2ddd-4e57-8763-c86c1196b285","name":"UnusedTask2","billable":true,"archived":true} [200]
+ [204]

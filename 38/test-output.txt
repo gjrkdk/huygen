@@ -1,0 +1,17 @@
+== domain/api/web unit tests ==
+ RUN  v5.1.2 /home/factory/work/huygen/38/packages/domain
+ Test Files  15 passed (15)
+      Tests  207 passed (207)
+ RUN  v5.1.2 /home/factory/work/huygen/38/packages/api
+ Test Files  9 passed (9)
+      Tests  75 passed (75)
+ RUN  v5.1.2 /home/factory/work/huygen/38/apps/web
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+
+== playwright e2e/tasks.spec.ts ==
+  ✓  1 [chromium] › e2e/tasks.spec.ts:36:1 › a user keeps tasks, chooses them for a project and records time on one (7.8s)
+  ✓  2 [chromium] › e2e/tasks.spec.ts:86:1 › a user archives a task in use, which entries keep, and deletes a task no entry uses (7.4s)
+  2 passed (21.3s)
+
+== typecheck db/domain/api/web: exit 0; eslint packages/db packages/domain packages/api apps/web: exit 0

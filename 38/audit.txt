@@ -1,0 +1,23 @@
+     action      |                            before                            |                            after                             
+-----------------+--------------------------------------------------------------+--------------------------------------------------------------
+ task.added      |                                                              | {"name": "Design", "archived": false, "billable": true}
+ task.added      |                                                              | {"name": "Typo", "archived": false, "billable": true}
+ task.archived   | {"name": "Design", "archived": false, "billable": true}      | {"name": "Design", "archived": true, "billable": true}
+ task.unarchived | {"name": "Design", "archived": true, "billable": true}       | {"name": "Design", "archived": false, "billable": true}
+ task.archived   | {"name": "Design", "archived": false, "billable": true}      | {"name": "Design", "archived": true, "billable": true}
+ task.deleted    | {"name": "Typo", "archived": false, "billable": true}        | 
+ task.unarchived | {"name": "Design", "archived": true, "billable": true}       | {"name": "Design", "archived": false, "billable": true}
+ task.added      |                                                              | {"name": "UsedTask", "archived": false, "billable": true}
+ task.added      |                                                              | {"name": "UnusedTask", "archived": false, "billable": true}
+ task.archived   | {"name": "UsedTask", "archived": false, "billable": true}    | {"name": "UsedTask", "archived": true, "billable": true}
+ task.deleted    | {"name": "UsedTask", "archived": true, "billable": true}     | 
+ task.archived   | {"name": "UnusedTask", "archived": false, "billable": true}  | {"name": "UnusedTask", "archived": true, "billable": true}
+ task.deleted    | {"name": "UnusedTask", "archived": true, "billable": true}   | 
+ task.added      |                                                              | {"name": "UsedTask2", "archived": false, "billable": true}
+ task.added      |                                                              | {"name": "UnusedTask2", "archived": false, "billable": true}
+ task.archived   | {"name": "UsedTask2", "archived": false, "billable": true}   | {"name": "UsedTask2", "archived": true, "billable": true}
+ task.unarchived | {"name": "UsedTask2", "archived": true, "billable": true}    | {"name": "UsedTask2", "archived": false, "billable": true}
+ task.archived   | {"name": "UnusedTask2", "archived": false, "billable": true} | {"name": "UnusedTask2", "archived": true, "billable": true}
+ task.deleted    | {"name": "UnusedTask2", "archived": true, "billable": true}  | 
+(19 rows)
+
