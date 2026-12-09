@@ -1,0 +1,49 @@
+{
+  "c1": {
+    "browserDialogsWhileConfirming": 0,
+    "roleDialogElements": 0,
+    "timeConfirmStyle": {
+      "background": "lab(40.4273 67.2623 53.7441)",
+      "color": "rgb(255, 255, 255)",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "padding": "4px 8px",
+      "borderRadius": "6px"
+    },
+    "timeKeepStyle": {
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "lab(9.03835 1.15298 1.92955)",
+      "border": "1px solid lab(84.7909 0.928015 1.59738)",
+      "fontSize": "14px",
+      "padding": "4px 8px",
+      "borderRadius": "6px"
+    }
+  },
+  "c2Keep": "entry still listed with 1:30, total still 3:00",
+  "c2Confirm": "entry removed, total 1:30, still gone after reload",
+  "c3": {
+    "nativeDialogsSeen": [],
+    "windowDialogCallsSeen": []
+  },
+  "reference": {
+    "invoiceConfirmStyle": {
+      "background": "lab(40.4273 67.2623 53.7441)",
+      "color": "rgb(255, 255, 255)",
+      "fontSize": "14px",
+      "fontWeight": "500",
+      "padding": "8px 12px",
+      "borderRadius": "6px"
+    },
+    "invoiceKeepStyle": {
+      "background": "rgba(0, 0, 0, 0)",
+      "color": "lab(9.03835 1.15298 1.92955)",
+      "border": "1px solid lab(84.7909 0.928015 1.59738)",
+      "fontSize": "14px",
+      "padding": "8px 12px",
+      "borderRadius": "6px"
+    }
+  },
+  "video": "25/session.mp4",
+  "frames": 6,
+  "browserDialogsAtEnd": 0
+}

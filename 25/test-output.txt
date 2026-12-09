@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/invoices.spec.ts:34:1 › a user makes a draft invoice from uninvoiced time, sees it and can no longer change its entries (8.7s)
+  ✓  2 [chromium] › e2e/invoices.spec.ts:88:1 › a user deletes a draft invoice after confirming, and its time entries are free again (5.7s)
+  ✓  3 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (7.5s)
+
+  3 passed (29.1s)
