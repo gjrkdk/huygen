@@ -36,3 +36,10 @@ export async function signUpWithProject(page: Page, email: string) {
   await page.getByRole("button", { name: "Add project" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toBeVisible();
 }
+
+export async function addTask(page: Page, name: string) {
+  const addTask = page.getByRole("form", { name: "Add a task" });
+  await addTask.getByLabel("Name").fill(name);
+  await addTask.getByRole("button", { name: "Add task" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
+}
