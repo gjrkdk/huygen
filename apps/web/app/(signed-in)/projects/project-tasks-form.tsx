@@ -12,6 +12,7 @@ const fieldNames = ["taskIds"] as const;
 interface Task {
   id: string;
   name: string;
+  archived: boolean;
 }
 
 export function ProjectTasksForm({
@@ -19,12 +20,13 @@ export function ProjectTasksForm({
   tasks,
 }: {
   project: { id: string; name: string; tasks: Task[] };
-  tasks: Task[];
+  tasks: Pick<Task, "id" | "name">[];
 }) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
   const available = new Set(project.tasks.map((task) => task.id));
+  const archivedOnProject = project.tasks.filter((task) => task.archived);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,6 +56,9 @@ export function ProjectTasksForm({
         <legend className="text-stone-600">Tasks on {project.name}</legend>
         {problem.formError}
         <div className="flex flex-wrap items-center gap-3">
+          {archivedOnProject.map((task) => (
+            <input key={task.id} type="hidden" name="taskIds" value={task.id} />
+          ))}
           {tasks.map((task) => (
             <label key={task.id} className="flex items-center gap-1">
               <input type="checkbox" name="taskIds" value={task.id} defaultChecked={available.has(task.id)} />

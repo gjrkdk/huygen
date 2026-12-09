@@ -7,18 +7,38 @@ export default async function TasksPage() {
   const response = await (await serverClient()).v1.tasks.$get();
   if (!response.ok) return redirectToSignIn();
   const { tasks } = await response.json();
+  const inUse = tasks.filter((task) => !task.archived);
+  const archived = tasks.filter((task) => task.archived);
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
       <h1 className="text-2xl font-semibold tracking-tight">Tasks</h1>
-      {tasks.length === 0 ? (
-        <p className="text-sm text-stone-500">No tasks yet.</p>
+      {inUse.length === 0 ? (
+        <p className="text-sm text-stone-500">{archived.length === 0 ? "No tasks yet." : "Every task is archived."}</p>
       ) : (
-        <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
-          {tasks.map((task) => (
+        <ul aria-label="Tasks" className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
+          {inUse.map((task) => (
             <TaskItem key={task.id} task={task} />
           ))}
         </ul>
+      )}
+      {archived.length > 0 && (
+        <section aria-labelledby="archived-tasks" className="flex flex-col gap-2">
+          <h2 id="archived-tasks" className="text-lg font-semibold tracking-tight">
+            Archived
+          </h2>
+          <p className="text-sm text-stone-500">
+            Archived tasks can no longer be chosen for time entries. Entries that have one keep it.
+          </p>
+          <ul
+            aria-label="Archived tasks"
+            className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white text-stone-600"
+          >
+            {archived.map((task) => (
+              <TaskItem key={task.id} task={task} />
+            ))}
+          </ul>
+        </section>
       )}
       <AddTaskForm />
     </main>

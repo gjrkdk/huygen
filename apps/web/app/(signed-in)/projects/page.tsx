@@ -16,6 +16,7 @@ export default async function ProjectsPage() {
   const { projects } = await projectsResponse.json();
   const { clients } = await clientsResponse.json();
   const { tasks } = await tasksResponse.json();
+  const tasksToChoose = tasks.filter((task) => !task.archived);
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
@@ -36,14 +37,14 @@ export default async function ProjectsPage() {
               <p className="text-stone-600">
                 {project.tasks.length === 0
                   ? "No tasks"
-                  : `Tasks: ${project.tasks.map((task) => task.name).join(", ")}`}
+                  : `Tasks: ${project.tasks.map((task) => (task.archived ? `${task.name} (archived)` : task.name)).join(", ")}`}
               </p>
               <ChangeRateForm key={project.hourlyRate.amount} project={project} />
-              {tasks.length > 0 && (
+              {tasksToChoose.length > 0 && (
                 <ProjectTasksForm
                   key={project.tasks.map((task) => task.id).join()}
                   project={project}
-                  tasks={tasks}
+                  tasks={tasksToChoose}
                 />
               )}
             </li>
