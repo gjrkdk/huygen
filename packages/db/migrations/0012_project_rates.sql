@@ -21,5 +21,5 @@ INSERT INTO "project_rates" ("workspace_id", "project_id", "starts_on", "hourly_
 SELECT "workspace_id", "id", ("created_at" AT TIME ZONE 'UTC')::date, "hourly_rate_amount", "hourly_rate_currency" FROM "projects";--> statement-breakpoint
 ALTER TABLE "projects" DROP COLUMN "hourly_rate_amount";--> statement-breakpoint
 ALTER TABLE "projects" DROP COLUMN "hourly_rate_currency";--> statement-breakpoint
-ALTER TABLE "audit_records" ADD CONSTRAINT "audit_records_action_check" CHECK ("audit_records"."action" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added'));--> statement-breakpoint
+ALTER TABLE "audit_records" ADD CONSTRAINT "audit_records_action_check" CHECK ("audit_records"."action" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added'));--> statement-breakpoint
 SELECT isolate_by_workspace('project_rates');

@@ -11,6 +11,7 @@ import { addProject } from "./add-project";
 import { addProjectRate } from "./add-project-rate";
 import { addTimeEntry } from "./add-time-entry";
 import { listTimeEntries } from "./list-time-entries";
+import { startTimer } from "./start-timer";
 import { todayInUtc } from "./project-rate";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -51,6 +52,14 @@ async function ratesByDate(actor: Actor) {
 }
 
 describe("a project rate with a start date in the past", () => {
+  it("is copied onto a timer started on a date it covers", async () => {
+    const { actor, project } = await projectOfNewWorkspace();
+
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-10-20" });
+
+    expect(running.hourlyRate).toEqual(euros(8000));
+  });
+
   it("gives the uninvoiced entries from that date on the new rate, and leaves invoiced and earlier entries alone", async () => {
     const { actor, client, project } = await projectOfNewWorkspace();
     await log(actor, project.id, "2026-10-05");

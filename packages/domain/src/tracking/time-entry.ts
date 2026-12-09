@@ -10,12 +10,17 @@ import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
-export interface TimeEntryDetails {
+export interface EntryDetails {
   projectId: string;
   taskId?: string | null | undefined;
   date: string;
-  duration: string;
   note?: string | null | undefined;
+}
+
+export type TimerDetails = EntryDetails;
+
+export interface TimeEntryDetails extends EntryDetails {
+  duration: string;
 }
 
 const noProject = "A time entry needs a project.";
@@ -25,7 +30,8 @@ const archivedTask = "This task is archived and can no longer be chosen.";
 export interface TimeEntry {
   id: string;
   date: string;
-  durationMinutes: number;
+  durationMinutes: number | null;
+  startsAt: string | null;
   note: string | null;
   project: Pick<Project, "id" | "name" | "client">;
   hourlyRate: Money;
@@ -62,15 +68,27 @@ export function auditValuesOf(row: typeof timeEntries.$inferSelect) {
   };
 }
 
-export function validatedDetails({ projectId, taskId, date, duration, note }: TimeEntryDetails) {
-  const durationRead = readDuration(duration);
-  rejectInvalid<keyof TimeEntryDetails>({
+function problemsOf({ projectId, taskId, date }: EntryDetails) {
+  return {
     projectId: isUuid(projectId) ? undefined : noProject,
     taskId: !taskId || isUuid(taskId) ? undefined : unavailableTask,
     date: isCalendarDate(date) ? undefined : "A time entry needs a date, such as 2026-12-04.",
-    duration: durationRead.problem,
-  });
-  return { projectId, taskId: taskId || null, date, durationMinutes: durationRead.minutes!, note: note?.trim() || null };
+  };
+}
+
+function cleaned({ projectId, taskId, date, note }: EntryDetails) {
+  return { projectId, taskId: taskId || null, date, note: note?.trim() || null };
+}
+
+export function validatedTimerDetails(details: TimerDetails) {
+  rejectInvalid<keyof TimerDetails>(problemsOf(details));
+  return cleaned(details);
+}
+
+export function validatedDetails(details: TimeEntryDetails) {
+  const durationRead = readDuration(details.duration);
+  rejectInvalid<keyof TimeEntryDetails>({ ...problemsOf(details), duration: durationRead.problem });
+  return { ...cleaned(details), durationMinutes: durationRead.minutes! };
 }
 
 export async function rejectUnavailableTask(
@@ -121,6 +139,7 @@ export async function selectTimeEntries(
       id: timeEntries.id,
       date: timeEntries.date,
       durationMinutes: timeEntries.durationMinutes,
+      startsAt: timeEntries.startsAt,
       note: timeEntries.note,
       projectId: projects.id,
       projectName: projects.name,
@@ -147,8 +166,9 @@ export async function selectTimeEntries(
     )
     .orderBy(desc(timeEntries.date), asc(timeEntries.createdAt));
   return rows.map(
-    ({ projectId, projectName, clientId, clientName, amount, currency, invoiceLineId, taskId, taskName, taskBillable, taskArchived, ...entry }) => ({
+    ({ startsAt, projectId, projectName, clientId, clientName, amount, currency, invoiceLineId, taskId, taskName, taskBillable, taskArchived, ...entry }) => ({
       ...entry,
+      startsAt: startsAt?.toISOString() ?? null,
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },

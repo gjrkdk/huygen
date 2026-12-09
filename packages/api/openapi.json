@@ -412,8 +412,20 @@
             "example": "2026-12-04"
           },
           "durationMinutes": {
-            "type": "number",
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "In whole minutes; null while the timer of the entry runs",
             "example": 90
+          },
+          "startsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the timer of the entry started; null for an entry added with a duration"
           },
           "note": {
             "type": [
@@ -489,6 +501,7 @@
           "id",
           "date",
           "durationMinutes",
+          "startsAt",
           "note",
           "project",
           "hourlyRate",
@@ -516,10 +529,44 @@
             "description": "A calendar date as YYYY-MM-DD",
             "example": "2026-12-04"
           },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "Kick-off meeting"
+          },
           "duration": {
             "type": "string",
             "description": "Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours",
             "example": "1:30"
+          }
+        },
+        "required": [
+          "projectId",
+          "date",
+          "duration"
+        ]
+      },
+      "TimerDetails": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A task available on the project; leave it out, null or empty for no task"
+          },
+          "date": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-04"
           },
           "note": {
             "type": [
@@ -531,8 +578,7 @@
         },
         "required": [
           "projectId",
-          "date",
-          "duration"
+          "date"
         ]
       },
       "InvoiceSummary": {
@@ -1703,7 +1749,7 @@
     },
     "/v1/time-entries": {
       "get": {
-        "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day",
+        "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts as zero",
         "responses": {
           "200": {
             "description": "The days with entries",
@@ -1779,7 +1825,7 @@
     },
     "/v1/time-entries/{id}": {
       "put": {
-        "summary": "Change the project, task, date, duration and note of a time entry that is not on an invoice; with another project or date, it takes the project's hourly rate valid on that date, otherwise its copied rate stays",
+        "summary": "Change the project, task, date, duration and note of a time entry that is not on an invoice and not running; with another project or date, it takes the project's hourly rate valid on that date, otherwise its copied rate stays",
         "parameters": [
           {
             "schema": {
@@ -1833,7 +1879,7 @@
             }
           },
           "409": {
-            "description": "The time entry is on an invoice and can no longer be changed or deleted",
+            "description": "The time entry is on an invoice and can no longer be changed, or its timer runs",
             "content": {
               "application/json": {
                 "schema": {
@@ -1848,7 +1894,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a time entry that is not on an invoice",
+        "summary": "Delete a time entry that is not on an invoice; deleting a running entry discards its timer",
         "parameters": [
           {
             "schema": {
@@ -1886,6 +1932,126 @@
           },
           "409": {
             "description": "The time entry is on an invoice and can no longer be changed or deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/timer": {
+      "get": {
+        "summary": "Show the running time entry of the user, if a timer runs",
+        "responses": {
+          "200": {
+            "description": "The running entry, or null",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timer": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/TimeEntry"
+                        },
+                        {
+                          "type": [
+                            "object",
+                            "null"
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "timer"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Start a timer: a running time entry on a project, without a duration, on the date the client sends as its local date; a timer that runs is stopped first",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TimerDetails"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The running entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/timer/stop": {
+      "post": {
+        "summary": "Stop the running timer; the entry gets the elapsed time rounded half up to whole minutes, at least one minute and at most 24 hours, and keeps its date",
+        "responses": {
+          "200": {
+            "description": "The stopped entry",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No timer is running",
             "content": {
               "application/json": {
                 "schema": {

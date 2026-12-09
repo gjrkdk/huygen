@@ -15,6 +15,7 @@ import { deleteTimeEntry } from "../tracking/delete-time-entry";
 import { claimTimeEntries } from "../tracking/invoiceable-time";
 import { listTimeEntries } from "../tracking/list-time-entries";
 import { TimeEntryOnInvoice } from "../tracking/time-entry-on-invoice";
+import { startTimer } from "../tracking/start-timer";
 import { invalidFieldsOf } from "../../test/invalid-input";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createDraftInvoice } from "./create-draft-invoice";
@@ -220,6 +221,32 @@ describe("an entry on a draft", () => {
     });
 
     await expect(claimingAgain).rejects.toThrow(TimeEntryOnInvoice);
+  });
+});
+
+describe("a running entry", () => {
+  it("is not uninvoiced time, so it alone leaves nothing to invoice", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    await startTimer(database, actor, { projectId: project.id, date: "2026-11-02" });
+
+    await expect(
+      createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" }),
+    ).rejects.toThrow(NothingToInvoice);
+  });
+
+  it("stays off a draft that takes the stopped entries of its period", async () => {
+    const actor = await signUp();
+    const { client, project } = await clientWithProject(actor);
+    const stopped = await log(actor, project.id, "2026-11-02", "1:00");
+    const running = await startTimer(database, actor, { projectId: project.id, date: "2026-11-03" });
+
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+
+    expect(draft.lines.flatMap((line) => line.entries.map((entry) => entry.id))).toEqual([stopped.id]);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toContainEqual(
+      expect.objectContaining({ id: running.id, onInvoice: false, durationMinutes: null }),
+    );
   });
 });
 

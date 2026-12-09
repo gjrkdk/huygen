@@ -24,3 +24,12 @@ export function readDuration(text: string): { minutes: number; problem?: undefin
   if (duration.minutes > minutesInADay) return { problem: "A duration cannot be longer than 24 hours." };
   return { minutes: duration.minutes };
 }
+
+function roundedHalfUp(value: number) {
+  return Math.floor(value + 0.5);
+}
+
+export function elapsedMinutes(startsAt: Date, endsAt: Date) {
+  const minutes = roundedHalfUp((endsAt.getTime() - startsAt.getTime()) / 60_000);
+  return Math.min(Math.max(minutes, 1), minutesInADay);
+}

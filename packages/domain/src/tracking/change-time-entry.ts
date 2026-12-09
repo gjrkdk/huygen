@@ -14,6 +14,7 @@ import {
   type TimeEntryDetails,
 } from "./time-entry";
 import { TimeEntryNotFound } from "./time-entry-not-found";
+import { TimeEntryRunning } from "./time-entry-running";
 
 export async function changeTimeEntry(database: Database, actor: Actor, entryId: string, input: TimeEntryDetails) {
   const details = validatedDetails(input);
@@ -22,6 +23,7 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     await lockProjectAgainstRateChanges(transaction, actor.workspaceId, details.projectId);
     const before = await lockedEditableEntry(transaction, actor, entryId);
+    if (before.durationMinutes === null) throw new TimeEntryRunning();
     const newProjectAndRate =
       details.projectId === before.projectId && details.date === before.date
         ? {}

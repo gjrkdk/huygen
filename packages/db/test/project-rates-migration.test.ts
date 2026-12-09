@@ -45,7 +45,7 @@ async function migrateWithFolder(folder: string) {
 }
 
 it("gives every existing project its rate as first rate, from its creation date in UTC, and drops the old columns", async () => {
-  await migrateWithFolder(await migrationsThrough("0010_invoice_line_tasks"));
+  await migrateWithFolder(await migrationsThrough("0011_timer"));
   await sql`alter database postgres set timezone to 'Europe/Amsterdam'`;
   const [workspace] = await sql`insert into workspaces default values returning id`;
   const [client] = await sql`
