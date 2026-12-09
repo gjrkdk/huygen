@@ -1,4 +1,4 @@
-import { and, asc, eq, tasks, type Transaction } from "@huygen/db";
+import { asc, eq, tasks, type Transaction } from "@huygen/db";
 
 export interface Task {
   id: string;
@@ -12,10 +12,12 @@ export function auditValuesOfTask({ name, billable }: Task) {
   return { name, billable };
 }
 
-export function selectTasks(transaction: Transaction, workspaceId: string, taskId?: string): Promise<Task[]> {
+export const noTaskName = "A task needs a name.";
+
+export function selectTasks(transaction: Transaction, workspaceId: string): Promise<Task[]> {
   return transaction
     .select(taskColumns)
     .from(tasks)
-    .where(and(eq(tasks.workspaceId, workspaceId), taskId === undefined ? undefined : eq(tasks.id, taskId)))
+    .where(eq(tasks.workspaceId, workspaceId))
     .orderBy(asc(tasks.name), asc(tasks.createdAt));
 }

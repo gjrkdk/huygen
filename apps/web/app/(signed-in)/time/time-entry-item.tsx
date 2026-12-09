@@ -5,7 +5,8 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { formatMinutes, formatMoney } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
-import { TaskSelect, type ProjectOption } from "./task-select";
+import type { ProjectOption } from "./project-option";
+import { TaskSelect } from "./task-select";
 
 interface Entry {
   id: string;
@@ -25,9 +26,8 @@ const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium ho
 
 function tasksToChooseFrom(entry: Entry, projects: ProjectOption[], projectId: string) {
   const available = projects.find((project) => project.id === projectId)?.tasks ?? [];
-  const keepsUnavailableTask =
-    projectId === entry.project.id && entry.task && !available.some((task) => task.id === entry.task?.id);
-  return keepsUnavailableTask && entry.task ? [entry.task, ...available] : available;
+  const kept = projectId === entry.project.id ? entry.task : null;
+  return kept && !available.some((task) => task.id === kept.id) ? [kept, ...available] : available;
 }
 
 export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: ProjectOption[] }) {

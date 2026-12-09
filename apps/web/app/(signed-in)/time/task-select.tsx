@@ -1,11 +1,5 @@
 import type { ComponentProps } from "react";
 
-export interface ProjectOption {
-  id: string;
-  label: string;
-  tasks: { id: string; name: string }[];
-}
-
 export function TaskSelect({
   tasks,
   ...props

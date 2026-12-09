@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-import { TaskSelect, type ProjectOption } from "./task-select";
+import type { ProjectOption } from "./project-option";
+import { TaskSelect } from "./task-select";
 
 const unexpectedFailure = "The time entry could not be added. Try again.";
 

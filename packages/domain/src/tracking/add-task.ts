@@ -2,14 +2,12 @@ import { inWorkspace, tasks, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
-import { auditValuesOfTask, taskColumns } from "./task";
+import { auditValuesOfTask, noTaskName, taskColumns } from "./task";
 
 export interface NewTask {
   name: string;
   billable: boolean;
 }
-
-export const noTaskName = "A task needs a name.";
 
 export async function addTask(database: Database, actor: Actor, input: NewTask) {
   const name = input.name.trim();
