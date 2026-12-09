@@ -1,38 +1,33 @@
-## domain tests
-$ vitest run
+· Lockfile is up to date, resolution step is skipped
 
- RUN  v5.1.2 /home/factory/work/huygen/10/packages/domain
-
-
- Test Files  14 passed (14)
-      Tests  155 passed (155)
-   Start at  11:19:18
-   Duration  38.71s (import 52%, tests 46%, transform 1%)
-
-    Isolate  14 workers spawned · ~220ms startup each (spawn + environment, per file)
-             at least ~2.86s faster with isolate: false — reuses workers across files instead of one per file
-
-## api tests
-$ vitest run
-
- RUN  v5.1.2 /home/factory/work/huygen/10/packages/api
-
-
- Test Files  8 passed (8)
-      Tests  60 passed (60)
-   Start at  11:19:57
-   Duration  30.27s (import 52%, tests 47%, transform 1%)
-
-     Import  74 modules were evaluated 126 times · 13.75s total, 52% of tracked time
-             ~5.67s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
-## typecheck
+Done in 62ms using pnpm v12.25.1
 $ tsc
 $ tsc
 $ next typegen && tsc
 Generating route types...
 ✓ Types generated successfully
-## lint
+
+ RUN  v5.1.2 /home/factory/work/huygen/10/packages/domain
+
+
+ Test Files  14 passed (14)
+      Tests  165 passed (165)
+   Start at  09:26:04
+   Duration  31.18s (tests 50%, import 48%, transform 1%)
+
+    Isolate  14 workers spawned · ~166ms startup each (spawn + environment, per file)
+             at least ~2.16s faster with isolate: false — reuses workers across files instead of one per file
+
+ RUN  v5.1.2 /home/factory/work/huygen/10/packages/api
+
+
+ Test Files  8 passed (8)
+      Tests  63 passed (63)
+   Start at  09:26:36
+   Duration  27.66s (import 50%, tests 48%, transform 2%)
+
+     Import  75 modules were evaluated 128 times · 12.33s total, 50% of tracked time
+             ~5.11s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
 $ eslint .
-## openapi regenerate diff
