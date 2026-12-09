@@ -334,7 +334,7 @@ describe("deleteDraftInvoice", () => {
 
     await deleteDraftInvoice(database, actor, draft.id);
 
-    expect(await changeTimeEntry(database, actor, changing.id, { date: "2026-11-02", duration: "2:00" })).toMatchObject({
+    expect(await changeTimeEntry(database, actor, changing.id, { projectId: project.id, date: "2026-11-02", duration: "2:00" })).toMatchObject({
       durationMinutes: 120,
       onInvoice: false,
     });

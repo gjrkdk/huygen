@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-test("a user adds time entries, sees them per day, edits one and deletes one", async ({ page }) => {
+test("a user adds time entries, sees them per day, edits one, moves one and deletes one", async ({ page }) => {
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
@@ -24,6 +24,11 @@ test("a user adds time entries, sees them per day, edits one and deletes one", a
   await page.getByLabel("Hourly rate (EUR)").fill("95.50");
   await page.getByRole("button", { name: "Add project" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toBeVisible();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("Name", { exact: true }).fill("Intranet");
+  await page.getByLabel("Hourly rate (EUR)").fill("120");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Intranet" })).toBeVisible();
 
   await page.getByRole("link", { name: "Time" }).click();
   await expect(page.getByText("No time entries yet.")).toBeVisible();
@@ -65,6 +70,13 @@ test("a user adds time entries, sees them per day, edits one and deletes one", a
   await expect(thirdOfDecember.getByText("Total 3:45")).toBeVisible();
   await expect(kickOff).toContainText("2:15");
   await expect(kickOff).toContainText("€95.50 per hour");
+
+  await kickOff.getByRole("button", { name: "Edit" }).click();
+  await expect(kickOff.getByLabel("Project").locator("option:checked")).toHaveText("Website · Acme");
+  await kickOff.getByLabel("Project").selectOption({ label: "Intranet · Acme" });
+  await kickOff.getByRole("button", { name: "Save" }).click();
+  await expect(kickOff).toContainText("Intranet");
+  await expect(kickOff).toContainText("€120.00 per hour");
 
   await thirdOfDecember
     .getByRole("listitem")

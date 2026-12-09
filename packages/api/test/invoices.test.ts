@@ -72,7 +72,7 @@ describe("/v1/invoices", () => {
     const entry = await log(cookie, projectId, "2026-11-02", "1:00");
     await send("POST", "/v1/invoices", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie);
 
-    const changed = await send("PUT", `/v1/time-entries/${entry.id}`, { date: "2026-11-02", duration: "2" }, cookie);
+    const changed = await send("PUT", `/v1/time-entries/${entry.id}`, { projectId, date: "2026-11-02", duration: "2" }, cookie);
     const deleted = await send("DELETE", `/v1/time-entries/${entry.id}`, undefined, cookie);
 
     const refusal = { error: "This time entry is on an invoice and can no longer be changed or deleted." };
@@ -97,7 +97,7 @@ describe("/v1/invoices", () => {
     expect(deleted.status).toBe(204);
     expect((await get(`/v1/invoices/${draft.id}`, { cookie })).status).toBe(404);
     expect(await (await get("/v1/invoices", { cookie })).json()).toEqual({ invoices: [] });
-    const changed = await send("PUT", `/v1/time-entries/${entry.id}`, { date: "2026-11-02", duration: "2" }, cookie);
+    const changed = await send("PUT", `/v1/time-entries/${entry.id}`, { projectId, date: "2026-11-02", duration: "2" }, cookie);
     expect(changed.status).toBe(200);
     expect(await changed.json()).toMatchObject({ id: entry.id, durationMinutes: 120, onInvoice: false });
     expect((await send("POST", "/v1/invoices", november, cookie)).status).toBe(201);

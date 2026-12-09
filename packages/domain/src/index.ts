@@ -34,7 +34,7 @@ export { changeProjectRate } from "./tracking/change-project-rate";
 export { listProjects } from "./tracking/list-projects";
 export { ProjectNotFound } from "./tracking/project-not-found";
 export { currencies, type Money, type Project } from "./tracking/project";
-export { addTimeEntry, type NewTimeEntry } from "./tracking/add-time-entry";
+export { addTimeEntry } from "./tracking/add-time-entry";
 export { changeTimeEntry } from "./tracking/change-time-entry";
 export { deleteTimeEntry } from "./tracking/delete-time-entry";
 export { listTimeEntries, type Day } from "./tracking/list-time-entries";
