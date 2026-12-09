@@ -1,0 +1,11 @@
+eslint (tracked files): exit 0
+typecheck domain, api, web: exit 0
+openapi regenerated: no diff against packages/api/openapi.json
+ RUN  v5.1.2 /home/factory/work/huygen/43/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  20:15:02
+   Duration  528ms (import 43%, tests 26%, transform 17%, worker 13%, environment 1%)
+

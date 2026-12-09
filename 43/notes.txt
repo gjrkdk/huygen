@@ -1,5 +1,0 @@
-Tab test: type 1:00..1:04 into Mon..Fri of one row, pressing Tab after each, then reload.
-delay 0ms between cells:    Mon 1:00, other cells empty
-delay 600ms between cells:  Mon 1:00, Wed 1:02, Fri 1:04 (Tue, Thu lost)
-delay 2000ms between cells: all five saved
-Dev server (pnpm dev), headless Chromium.

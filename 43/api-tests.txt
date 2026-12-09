@@ -1,0 +1,8 @@
+      Tests  93 passed (93)
+   Start at  20:14:19
+   Duration  41.28s (tests 54%, import 45%, transform 1%)
+
+     Import  100 modules were evaluated 175 times · 16.73s total, 45% of tracked time
+             ~7.17s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
