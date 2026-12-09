@@ -7,7 +7,7 @@ test("a user adds time entries, sees them per day, edits one, moves one and dele
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("correct horse battery");
   await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Clients" }).click();
   await page.getByLabel("Name").fill("Acme");

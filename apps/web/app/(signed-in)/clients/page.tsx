@@ -1,10 +1,10 @@
-import { redirect } from "next/navigation";
+import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { AddClientForm } from "./add-client-form";
 
 export default async function ClientsPage() {
   const response = await (await serverClient()).v1.clients.$get();
-  if (!response.ok) redirect("/sign-in");
+  if (!response.ok) return redirectToSignIn();
   const { clients } = await response.json();
 
   return (

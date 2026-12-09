@@ -6,7 +6,7 @@ test("a user adds a client and sees it in the list", async ({ page }) => {
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("correct horse battery");
   await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Clients" }).click();
   await expect(page.getByText("No clients yet.")).toBeVisible();

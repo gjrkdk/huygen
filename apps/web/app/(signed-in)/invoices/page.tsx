@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatMoney, formatPeriod } from "@huygen/api/format";
 import { previousMonth } from "@/lib/period";
@@ -8,7 +8,7 @@ import { CreateDraftInvoiceForm } from "./create-draft-invoice-form";
 export default async function InvoicesPage() {
   const api = await serverClient();
   const [invoicesResponse, clientsResponse] = await Promise.all([api.v1.invoices.$get(), api.v1.clients.$get()]);
-  if (!invoicesResponse.ok || !clientsResponse.ok) redirect("/sign-in");
+  if (!invoicesResponse.ok || !clientsResponse.ok) return redirectToSignIn();
   const { invoices } = await invoicesResponse.json();
   const { clients } = await clientsResponse.json();
 
