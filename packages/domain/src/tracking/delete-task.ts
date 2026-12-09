@@ -1,4 +1,4 @@
-import { and, eq, inWorkspace, projectTasks, tasks, timeEntries, type Database } from "@huygen/db";
+import { and, eq, inWorkspace, projectTasks, taskRates, tasks, timeEntries, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
@@ -17,6 +17,9 @@ export async function deleteTask(database: Database, actor: Actor, taskId: strin
       .where(and(eq(timeEntries.workspaceId, actor.workspaceId), eq(timeEntries.taskId, taskId)))
       .limit(1);
     if (used) throw new TaskInUse();
+    await transaction
+      .delete(taskRates)
+      .where(and(eq(taskRates.workspaceId, actor.workspaceId), eq(taskRates.taskId, taskId)));
     await transaction
       .delete(projectTasks)
       .where(and(eq(projectTasks.workspaceId, actor.workspaceId), eq(projectTasks.taskId, taskId)));

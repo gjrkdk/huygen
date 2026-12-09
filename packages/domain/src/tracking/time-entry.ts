@@ -5,7 +5,7 @@ import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration } from "./duration";
 import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./project";
-import { rateValidOn, selectRateHistory } from "./project-rate";
+import { rateOfEntry, selectProjectRates } from "./project-rate";
 import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
@@ -121,11 +121,15 @@ export async function lockProjectAgainstRateChanges(transaction: Transaction, wo
     .for("key share");
 }
 
-export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string, date: string) {
-  await lockProjectAgainstRateChanges(transaction, workspaceId, projectId);
-  const history = await selectRateHistory(transaction, workspaceId, projectId);
-  if (history.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
-  return { projectId, ...hourlyRateColumns(rateValidOn(history, date)) };
+export async function projectAndRate(
+  transaction: Transaction,
+  workspaceId: string,
+  entry: { projectId: string; taskId: string | null; date: string },
+) {
+  await lockProjectAgainstRateChanges(transaction, workspaceId, entry.projectId);
+  const rates = await selectProjectRates(transaction, workspaceId, entry.projectId);
+  if (rates.project.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
+  return { projectId: entry.projectId, ...hourlyRateColumns(rateOfEntry(rates, entry).hourlyRate) };
 }
 
 export async function selectTimeEntries(

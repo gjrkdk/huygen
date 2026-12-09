@@ -140,3 +140,39 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
   await archived.getByRole("listitem").filter({ hasText: "Design" }).getByRole("button", { name: "Unarchive" }).click();
   await expect(active.getByRole("listitem").filter({ hasText: "Design" })).toBeVisible();
 });
+
+test("a user gives a task on a project its own rate from a date in the past, which its entries from that date on get", async ({
+  page,
+}) => {
+  await signUpWithProject(page);
+  await page.getByRole("link", { name: "Tasks" }).click();
+  await addTask(page, "Design");
+  await page.getByRole("link", { name: "Projects" }).click();
+  const websiteTasks = page.getByRole("group", { name: "Tasks on Website" });
+  await websiteTasks.getByLabel("Design").check();
+  await websiteTasks.getByRole("button", { name: "Save tasks" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Website" }).first()).toContainText("Tasks: Design");
+
+  await page.getByRole("link", { name: "Time" }).click();
+  const addForm = page.getByRole("form", { name: "Add a time entry" });
+  await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await addForm.getByLabel("Task").selectOption({ label: "Design" });
+  await addForm.getByLabel("Date").fill("2026-11-10");
+  await addForm.getByLabel("Duration").fill("1");
+  await addForm.getByLabel("Note").fill("Wireframes");
+  await addForm.getByRole("button", { name: "Add entry" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Wireframes" })).toContainText("€95.50");
+
+  await page.getByRole("link", { name: "Projects" }).click();
+  await page.getByLabel("New hourly rate for Website (EUR)").fill("120");
+  await page.getByLabel("New rate for Website applies to").selectOption({ label: "Design" });
+  await page.getByLabel("New rate for Website starts on").fill("2026-11-01");
+  await page.getByRole("button", { name: "Add rate" }).click();
+  const history = page.getByRole("list", { name: "Rate history of Website" });
+  await expect(history.getByRole("listitem").filter({ hasText: "for Design" })).toHaveText(
+    "€120.00 per hour for Design from 1 Nov 2026",
+  );
+
+  await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Wireframes" })).toContainText("€120.00");
+});

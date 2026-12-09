@@ -15,7 +15,7 @@ import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
-import { rateCovering, selectRateHistory, startsOnProblem, todayInUtc } from "./project-rate";
+import { rateOfEntry, selectProjectRates, startsOnProblem, todayInUtc } from "./project-rate";
 import { giveEntriesTheRate } from "./time-entry";
 
 export interface NewProjectRate {
@@ -84,7 +84,7 @@ async function uninvoicedEntriesCoveredBy(
   projectId: string,
   startsOn: string,
 ) {
-  const history = await selectRateHistory(transaction, workspaceId, projectId);
+  const rates = await selectProjectRates(transaction, workspaceId, projectId);
   const uninvoiced = await transaction
     .select()
     .from(timeEntries)
@@ -97,5 +97,8 @@ async function uninvoicedEntriesCoveredBy(
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update");
-  return uninvoiced.filter((entry) => rateCovering(history, entry.date).startsOn === startsOn);
+  return uninvoiced.filter((entry) => {
+    const rate = rateOfEntry(rates, entry);
+    return rate.taskId === null && rate.startsOn === startsOn;
+  });
 }

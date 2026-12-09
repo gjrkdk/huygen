@@ -11,13 +11,21 @@ const unexpectedFailure = "The hourly rate could not be added. Try again.";
 
 const fieldNames = ["hourlyRate", "startsOn"] as const;
 
+interface Project {
+  id: string;
+  name: string;
+  hourlyRate: { amount: number };
+  tasks: { id: string; name: string; archived: boolean }[];
+}
+
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 
-export function AddRateForm({ project }: { project: { id: string; name: string; hourlyRate: { amount: number } } }) {
+export function AddRateForm({ project }: { project: Project }) {
   const today = useLocalToday();
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
+  const tasksToRate = project.tasks.filter((task) => !task.archived);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,10 +38,12 @@ export function AddRateForm({ project }: { project: { id: string; name: string; 
     setSubmitting(true);
     problem.clear();
     try {
-      const response = await browserClient().v1.projects[":id"].rates.$post({
-        param: { id: project.id },
-        json: { hourlyRate: { amount, currency: "EUR" }, startsOn: String(data.get("startsOn")) },
-      });
+      const json = { hourlyRate: { amount, currency: "EUR" as const }, startsOn: String(data.get("startsOn")) };
+      const taskId = String(data.get("taskId") ?? "");
+      const projects = browserClient().v1.projects[":id"];
+      const response = taskId
+        ? await projects.tasks[":taskId"].rates.$post({ param: { id: project.id, taskId }, json })
+        : await projects.rates.$post({ param: { id: project.id }, json });
       if (response.ok) {
         router.refresh();
       } else {
@@ -74,6 +84,22 @@ export function AddRateForm({ project }: { project: { id: string; name: string; 
             className={inputClass}
           />
         </label>
+        {tasksToRate.length > 0 && (
+          <label className="flex items-center gap-2 text-stone-600">
+            <span>
+              <span className="sr-only">New rate for {project.name} </span>
+              applies to
+            </span>
+            <select name="taskId" defaultValue="" className={inputClass}>
+              <option value="">the whole project</option>
+              {tasksToRate.map((task) => (
+                <option key={task.id} value={task.id}>
+                  {task.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <button
           type="submit"
           disabled={submitting}
