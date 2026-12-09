@@ -1,0 +1,79 @@
+[
+  {
+    "note": "Entry A",
+    "date": "2026-10-20",
+    "task": "Design",
+    "rate": 8000,
+    "onInvoice": false
+  },
+  {
+    "note": "Entry B",
+    "date": "2026-11-10",
+    "task": "Design",
+    "rate": 12000,
+    "onInvoice": false
+  },
+  {
+    "note": "Entry C",
+    "date": "2026-11-12",
+    "task": "Design",
+    "rate": 9550,
+    "onInvoice": true
+  },
+  {
+    "note": "Entry D",
+    "date": "2026-11-20",
+    "task": "Development",
+    "rate": 8000,
+    "onInvoice": false
+  },
+  {
+    "note": "Entry E",
+    "date": "2026-11-10",
+    "task": null,
+    "rate": 8000,
+    "onInvoice": false
+  },
+  {
+    "note": "Entry F",
+    "date": "2026-11-18",
+    "task": "Design",
+    "rate": 15000,
+    "onInvoice": false
+  },
+  {
+    "note": "G Design 16 Nov",
+    "date": "2026-11-16",
+    "task": "Design",
+    "rate": 15000,
+    "onInvoice": false
+  },
+  {
+    "note": "H Design 5 Nov",
+    "date": "2026-11-05",
+    "task": "Design",
+    "rate": 12000,
+    "onInvoice": false
+  },
+  {
+    "note": "I Development 20 Nov",
+    "date": "2026-11-20",
+    "task": "Development",
+    "rate": 8000,
+    "onInvoice": false
+  },
+  {
+    "note": "J Design 20 Nov",
+    "date": "2026-11-20",
+    "task": "Design",
+    "rate": 15000,
+    "onInvoice": false
+  },
+  {
+    "note": "K Design 25 Oct",
+    "date": "2026-10-25",
+    "task": "Design",
+    "rate": 8000,
+    "onInvoice": false
+  }
+]

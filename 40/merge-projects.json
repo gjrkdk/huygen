@@ -1,0 +1,87 @@
+{
+  "projects": [
+    {
+      "id": "fd69120a-058a-4425-b747-a2910641888a",
+      "name": "Website",
+      "client": {
+        "id": "ef45ad86-3130-4313-b20c-1c3b896e70d3",
+        "name": "Acme"
+      },
+      "hourlyRate": {
+        "amount": 9550,
+        "currency": "EUR"
+      },
+      "rates": [
+        {
+          "hourlyRate": {
+            "amount": 9550,
+            "currency": "EUR"
+          },
+          "startsOn": "2026-12-09"
+        },
+        {
+          "hourlyRate": {
+            "amount": 8000,
+            "currency": "EUR"
+          },
+          "startsOn": "2026-11-17"
+        }
+      ],
+      "taskRates": [
+        {
+          "task": {
+            "id": "d8a78a11-d4e2-4a7c-b3cd-d51c769244f3",
+            "name": "Design"
+          },
+          "hourlyRate": {
+            "amount": 15000,
+            "currency": "EUR"
+          },
+          "startsOn": "2026-11-15"
+        },
+        {
+          "task": {
+            "id": "d8a78a11-d4e2-4a7c-b3cd-d51c769244f3",
+            "name": "Design"
+          },
+          "hourlyRate": {
+            "amount": 12000,
+            "currency": "EUR"
+          },
+          "startsOn": "2026-11-01"
+        },
+        {
+          "task": {
+            "id": "f8cabf73-7203-43b1-96a3-8ca0b98c6b73",
+            "name": "Research"
+          },
+          "hourlyRate": {
+            "amount": 11000,
+            "currency": "EUR"
+          },
+          "startsOn": "2026-11-01"
+        }
+      ],
+      "tasks": [
+        {
+          "id": "d8a78a11-d4e2-4a7c-b3cd-d51c769244f3",
+          "name": "Design",
+          "billable": true,
+          "archived": false
+        },
+        {
+          "id": "0e13797e-3131-47a3-a6c3-8684a8c98fca",
+          "name": "Development",
+          "billable": true,
+          "archived": false
+        },
+        {
+          "id": "f8cabf73-7203-43b1-96a3-8ca0b98c6b73",
+          "name": "Research",
+          "billable": true,
+          "archived": false
+        }
+      ]
+    }
+  ]
+}

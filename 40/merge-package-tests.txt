@@ -1,0 +1,24 @@
+### @huygen/db typecheck
+$ tsc
+### @huygen/domain typecheck
+$ tsc
+### @huygen/api typecheck
+$ tsc
+### @huygen/web typecheck
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+### @huygen/db test
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+### @huygen/domain test
+ Test Files  18 passed (18)
+      Tests  302 passed (302)
+### @huygen/api test
+ Test Files  10 passed (10)
+      Tests  94 passed (94)
+### @huygen/web test
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+### eslint
+eslint exit: 0

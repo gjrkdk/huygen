@@ -1,0 +1,44 @@
+[
+  {
+    "note": "Entry A",
+    "date": "2026-10-20",
+    "task": "Design",
+    "rate": 9550,
+    "onInvoice": false
+  },
+  {
+    "note": "Entry B",
+    "date": "2026-11-10",
+    "task": "Design",
+    "rate": 9550,
+    "onInvoice": false
+  },
+  {
+    "note": "Entry C",
+    "date": "2026-11-12",
+    "task": "Design",
+    "rate": 9550,
+    "onInvoice": true
+  },
+  {
+    "note": "Entry D",
+    "date": "2026-11-20",
+    "task": "Development",
+    "rate": 9550,
+    "onInvoice": false
+  },
+  {
+    "note": "Entry E",
+    "date": "2026-11-10",
+    "task": null,
+    "rate": 9550,
+    "onInvoice": false
+  },
+  {
+    "note": "Entry F",
+    "date": "2026-11-18",
+    "task": "Design",
+    "rate": 9550,
+    "onInvoice": false
+  }
+]

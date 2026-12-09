@@ -1,0 +1,240 @@
+time_entry.changed|before={"date":"2026-11-18","note":"Entry F","endsAt":null,"taskId":"fef5059f-719a-4a72-abc6-cd2f8f238958","userId":"redacted","startsAt":null,"projectId":"7b7bc7ee-9239-4406-aa5a-35431e087db4","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-11-18",
+ "note": "Entry F",
+ "endsAt": null,
+ "taskId": "fef5059f-719a-4a72-abc6-cd2f8f238958",
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "7b7bc7ee-9239-4406-aa5a-35431e087db4",
+ "hourlyRate": {
+  "amount": 15000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+project.task_rate_added|before=null|after={
+ "taskId": "fef5059f-719a-4a72-abc6-cd2f8f238958",
+ "startsOn": "2026-11-15",
+ "hourlyRate": {
+  "amount": 15000,
+  "currency": "EUR"
+ },
+ "entriesWithNewRate": [
+  {
+   "id": "9cf2529b-01b0-4258-a5e2-94da552c9a55",
+   "date": "2026-11-18",
+   "previousHourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   }
+  }
+ ]
+}
+time_entry.changed|before={"date":"2026-11-10","note":"Entry B","endsAt":null,"taskId":"fef5059f-719a-4a72-abc6-cd2f8f238958","userId":"redacted","startsAt":null,"projectId":"7b7bc7ee-9239-4406-aa5a-35431e087db4","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-11-10",
+ "note": "Entry B",
+ "endsAt": null,
+ "taskId": "fef5059f-719a-4a72-abc6-cd2f8f238958",
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "7b7bc7ee-9239-4406-aa5a-35431e087db4",
+ "hourlyRate": {
+  "amount": 12000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+project.task_rate_added|before=null|after={
+ "taskId": "fef5059f-719a-4a72-abc6-cd2f8f238958",
+ "startsOn": "2026-11-01",
+ "hourlyRate": {
+  "amount": 12000,
+  "currency": "EUR"
+ },
+ "entriesWithNewRate": [
+  {
+   "id": "45596d64-acd2-4bb6-a8e1-765a334fa598",
+   "date": "2026-11-10",
+   "previousHourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   }
+  }
+ ]
+}
+project.task_rate_added|before=null|after={
+ "taskId": "2a0108a6-87f4-4295-bd33-0df30b1f6fb5",
+ "startsOn": "2026-11-01",
+ "hourlyRate": {
+  "amount": 11000,
+  "currency": "EUR"
+ },
+ "entriesWithNewRate": []
+}
+time_entry.changed|before={"date":"2026-10-20","note":"Entry A","endsAt":null,"taskId":"fef5059f-719a-4a72-abc6-cd2f8f238958","userId":"redacted","startsAt":null,"projectId":"7b7bc7ee-9239-4406-aa5a-35431e087db4","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-10-20",
+ "note": "Entry A",
+ "endsAt": null,
+ "taskId": "fef5059f-719a-4a72-abc6-cd2f8f238958",
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "7b7bc7ee-9239-4406-aa5a-35431e087db4",
+ "hourlyRate": {
+  "amount": 8000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+time_entry.changed|before={"date":"2026-11-10","note":"Entry E","endsAt":null,"taskId":null,"userId":"redacted","startsAt":null,"projectId":"7b7bc7ee-9239-4406-aa5a-35431e087db4","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-11-10",
+ "note": "Entry E",
+ "endsAt": null,
+ "taskId": null,
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "7b7bc7ee-9239-4406-aa5a-35431e087db4",
+ "hourlyRate": {
+  "amount": 8000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+time_entry.changed|before={"date":"2026-11-20","note":"Entry D","endsAt":null,"taskId":"e9dcef63-6995-41b3-8a4a-5ccd3ff6c8a7","userId":"redacted","startsAt":null,"projectId":"7b7bc7ee-9239-4406-aa5a-35431e087db4","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-11-20",
+ "note": "Entry D",
+ "endsAt": null,
+ "taskId": "e9dcef63-6995-41b3-8a4a-5ccd3ff6c8a7",
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "7b7bc7ee-9239-4406-aa5a-35431e087db4",
+ "hourlyRate": {
+  "amount": 8000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+time_entry.changed|before={"date":"2026-11-18","note":"Entry F","endsAt":null,"taskId":"d8a78a11-d4e2-4a7c-b3cd-d51c769244f3","userId":"redacted","startsAt":null,"projectId":"fd69120a-058a-4425-b747-a2910641888a","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-11-18",
+ "note": "Entry F",
+ "endsAt": null,
+ "taskId": "d8a78a11-d4e2-4a7c-b3cd-d51c769244f3",
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "fd69120a-058a-4425-b747-a2910641888a",
+ "hourlyRate": {
+  "amount": 15000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+project.task_rate_added|before=null|after={
+ "taskId": "d8a78a11-d4e2-4a7c-b3cd-d51c769244f3",
+ "startsOn": "2026-11-15",
+ "hourlyRate": {
+  "amount": 15000,
+  "currency": "EUR"
+ },
+ "entriesWithNewRate": [
+  {
+   "id": "fbf0d13e-2bb6-4863-a892-b19f3423ae53",
+   "date": "2026-11-18",
+   "previousHourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   }
+  }
+ ]
+}
+time_entry.changed|before={"date":"2026-11-10","note":"Entry B","endsAt":null,"taskId":"d8a78a11-d4e2-4a7c-b3cd-d51c769244f3","userId":"redacted","startsAt":null,"projectId":"fd69120a-058a-4425-b747-a2910641888a","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-11-10",
+ "note": "Entry B",
+ "endsAt": null,
+ "taskId": "d8a78a11-d4e2-4a7c-b3cd-d51c769244f3",
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "fd69120a-058a-4425-b747-a2910641888a",
+ "hourlyRate": {
+  "amount": 12000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+project.task_rate_added|before=null|after={
+ "taskId": "d8a78a11-d4e2-4a7c-b3cd-d51c769244f3",
+ "startsOn": "2026-11-01",
+ "hourlyRate": {
+  "amount": 12000,
+  "currency": "EUR"
+ },
+ "entriesWithNewRate": [
+  {
+   "id": "7f3d4888-28aa-41bd-ab51-98ce9900de80",
+   "date": "2026-11-10",
+   "previousHourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   }
+  }
+ ]
+}
+project.task_rate_added|before=null|after={
+ "taskId": "f8cabf73-7203-43b1-96a3-8ca0b98c6b73",
+ "startsOn": "2026-11-01",
+ "hourlyRate": {
+  "amount": 11000,
+  "currency": "EUR"
+ },
+ "entriesWithNewRate": []
+}
+time_entry.changed|before={"date":"2026-10-20","note":"Entry A","endsAt":null,"taskId":"d8a78a11-d4e2-4a7c-b3cd-d51c769244f3","userId":"redacted","startsAt":null,"projectId":"fd69120a-058a-4425-b747-a2910641888a","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-10-20",
+ "note": "Entry A",
+ "endsAt": null,
+ "taskId": "d8a78a11-d4e2-4a7c-b3cd-d51c769244f3",
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "fd69120a-058a-4425-b747-a2910641888a",
+ "hourlyRate": {
+  "amount": 8000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+time_entry.changed|before={"date":"2026-11-10","note":"Entry E","endsAt":null,"taskId":null,"userId":"redacted","startsAt":null,"projectId":"fd69120a-058a-4425-b747-a2910641888a","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-11-10",
+ "note": "Entry E",
+ "endsAt": null,
+ "taskId": null,
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "fd69120a-058a-4425-b747-a2910641888a",
+ "hourlyRate": {
+  "amount": 8000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
+time_entry.changed|before={"date":"2026-11-20","note":"Entry D","endsAt":null,"taskId":"0e13797e-3131-47a3-a6c3-8684a8c98fca","userId":"redacted","startsAt":null,"projectId":"fd69120a-058a-4425-b747-a2910641888a","hourlyRate":{"amount":9550,"currency":"EUR"},"durationMinutes":60,"minutesBeforeRun":0}|after={
+ "date": "2026-11-20",
+ "note": "Entry D",
+ "endsAt": null,
+ "taskId": "0e13797e-3131-47a3-a6c3-8684a8c98fca",
+ "userId":"redacted",
+ "startsAt": null,
+ "projectId": "fd69120a-058a-4425-b747-a2910641888a",
+ "hourlyRate": {
+  "amount": 8000,
+  "currency": "EUR"
+ },
+ "durationMinutes": 60,
+ "minutesBeforeRun": 0
+}
