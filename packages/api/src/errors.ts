@@ -3,12 +3,14 @@ import {
   InvalidCredentials,
   InvalidInput,
   InvoiceNotFound,
+  NoRunningTimer,
   NothingToInvoice,
   ProjectNotFound,
   TaskInUse,
   TaskNotFound,
   TimeEntryNotFound,
   TimeEntryOnInvoice,
+  TimeEntryRunning,
   Unauthenticated,
 } from "@huygen/domain";
 import type { ErrorHandler } from "hono";
@@ -24,6 +26,8 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [TaskInUse, 409],
   [TimeEntryNotFound, 404],
   [TimeEntryOnInvoice, 409],
+  [TimeEntryRunning, 409],
+  [NoRunningTimer, 404],
   [InvoiceNotFound, 404],
   [NothingToInvoice, 409],
 ]);
