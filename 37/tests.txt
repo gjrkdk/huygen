@@ -1,17 +1,42 @@
-Verifier run, PR #47 (head 650b557), 2026-12-09
-pnpm --filter @huygen/domain test : 16 files, 208 tests passed
-pnpm --filter @huygen/api test    : 9 files, 73 tests passed
-pnpm --filter @huygen/web test    : 1 file, 1 test passed
-@huygen/db                        : no test script
-pnpm typecheck (all packages)     : 4 successful
-pnpm lint (eslint .)              : no findings
-pnpm --filter @huygen/web build   : succeeded
-playwright projects, time-entries, invoices, tasks:
-  ✓  1 [chromium] › e2e/invoices.spec.ts:34:1 › a user makes a draft invoice from uninvoiced time, sees it and can no longer change its entries (8.6s)
-  ✓  2 [chromium] › e2e/invoices.spec.ts:88:1 › a user deletes a draft invoice after confirming, and its time entries are free again (4.4s)
-  ✓  3 [chromium] › e2e/projects.spec.ts:5:1 › a user adds a project for a client and gives it new rates with a start date (3.3s)
-  ✓  4 [chromium] › e2e/tasks.spec.ts:4:1 › a user keeps tasks, chooses them for a project and records time on one (5.3s)
-  ✓  5 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (5.7s)
-  5 passed (37.2s)
-gh pr checks 47                   : no checks reported (PR is a draft); not red
+Verifier run, PR #47 (head 277a8d1), 2026-12-09
+--- unit and use-case tests of the touched packages
+== db
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+== domain
+ Test Files  16 passed (16)
+      Tests  226 passed (226)
+== api
+ Test Files  9 passed (9)
+      Tests  78 passed (78)
+== web
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+ Tasks:    4 successful, 4 total
+== lint
+--- domain: project-rates.test.ts (verbose)
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > gives the uninvoiced entries from that date on the new rate, and leaves invoiced and earlier entries alone
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > does not change the entries covered by a later rate
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > replaces the rate that starts on the same date, and gives its entries the new rate
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > gives entries dated before every start date the replacing rate when the project's first rate is replaced
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > gives entries dated before every start date the rate with the earliest start date
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > makes a rate with an earlier start than every other rate the earliest, also for the entries before it
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > gives entries released from a deleted draft invoice the rate valid on their date
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > writes an audit record that lists which entries got a new rate
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > writes the new rate into the audit log of every entry that got it
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > records the rate it replaces
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+--- migration test: packages/db/test/project-rates-migration.test.ts: 1 passed (part of @huygen/db, above)
+--- pnpm lint (eslint .): no findings
+--- pnpm --filter @huygen/web build: succeeded
+--- playwright e2e projects, time-entries, invoices, tasks
+  ✓  1 [chromium] › e2e/invoices.spec.ts:34:1 › a user makes a draft invoice from uninvoiced time, sees it and can no longer change its entries (6.6s)
+  ✓  2 [chromium] › e2e/invoices.spec.ts:88:1 › a user deletes a draft invoice after confirming, and its time entries are free again (3.9s)
+  ✓  3 [chromium] › e2e/projects.spec.ts:6:1 › a user adds a project for a client and gives it new rates with a start date, today being their local date (3.2s)
+  ✓  4 [chromium] › e2e/tasks.spec.ts:36:1 › a user keeps tasks, chooses them for a project and records time on one (4.7s)
+  ✓  5 [chromium] › e2e/tasks.spec.ts:86:1 › a user archives a task in use, which entries keep, and deletes a task no entry uses (6.3s)
+  ✓  6 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (5.4s)
+  6 passed (36.9s)
+--- gh pr checks 47: check skipping (draft PR); not red
 Full pnpm check / full e2e suite not run here; left to CI once the PR is ready for review.

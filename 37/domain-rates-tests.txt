@@ -1,0 +1,12 @@
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > gives the uninvoiced entries from that date on the new rate, and leaves invoiced and earlier entries alone
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > does not change the entries covered by a later rate
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > replaces the rate that starts on the same date, and gives its entries the new rate
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > gives entries dated before every start date the replacing rate when the project's first rate is replaced
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > gives entries dated before every start date the rate with the earliest start date
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > makes a rate with an earlier start than every other rate the earliest, also for the entries before it
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > gives entries released from a deleted draft invoice the rate valid on their date
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > writes an audit record that lists which entries got a new rate
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > writes the new rate into the audit log of every entry that got it
+ ✓ src/tracking/project-rates.test.ts > a project rate with a start date in the past > records the rate it replaces
+ Test Files  1 passed (1)
+      Tests  10 passed (10)

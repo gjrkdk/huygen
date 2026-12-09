@@ -1,17 +1,35 @@
-== isolation as huygen_app
-own workspace sees:
-3
-COMMIT
-another workspace sees:
-0
-COMMIT
-no workspace set sees:
-0
-COMMIT
-insert for other workspace as huygen_app:
-INSERT 0 0
-ROLLBACK
-insert with workspace_id of another workspace while acting as workspace A:
+
+## isolation as role huygen_app (RLS applies), last session's workspace vs a random one
+ rates_all_workspaces_as_superuser | workspaces 
+-----------------------------------+------------
+                                11 |          4
+(1 row)
+
 BEGIN
 SET
-ERROR:  new row violates row-level security policy for table "project_rates"
+ rates_without_workspace_set 
+-----------------------------
+                           0
+(1 row)
+
+ own_workspace_set 
+-------------------
+ t
+(1 row)
+
+ rates_in_own_workspace | workspaces_visible 
+------------------------+--------------------
+                      4 |                  1
+(1 row)
+
+ other_workspace_set 
+---------------------
+ t
+(1 row)
+
+ rates_in_other_workspace 
+--------------------------
+                        0
+(1 row)
+
+ROLLBACK

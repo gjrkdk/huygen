@@ -1,0 +1,53 @@
+## Final verifier session (the last of several runs on this temporary database): project.rate_added records
+ starts_on  | cents |                                                                        entries_with_new_rate                                                                        
+------------+-------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ 2026-11-15 |  8000 | E-8Nov (2026-11-08, was 10000); E-20Nov (2026-11-20, was 10000); E-5Dec (2026-11-20, was 10000); E-1Dec-a (2026-12-01, was 10000); E-1Dec-b (2026-12-01, was 10000)
+ 2026-12-03 |  6000 | E-5Dec (2026-11-20, was 8000)
+ 2026-11-01 |  7000 | E-8Nov (2026-11-08, was 8000)
+(3 rows)
+
+## is the invoiced entry (E-3Nov) in any rate_added record of that workspace?
+ listed 
+--------
+      0
+(1 row)
+
+## as role huygen_app (RLS applies)
+ total_rates_as_superuser 
+--------------------------
+                       11
+(1 row)
+
+BEGIN
+SET
+ rates_without_workspace_set 
+-----------------------------
+                           0
+(1 row)
+
+ own_workspace_set 
+-------------------
+ t
+(1 row)
+
+ rates_in_own_workspace 
+------------------------
+                      0
+(1 row)
+
+ workspaces_visible 
+--------------------
+                  0
+(1 row)
+
+ other_workspace_set 
+---------------------
+ t
+(1 row)
+
+ rates_in_other_workspace 
+--------------------------
+                        0
+(1 row)
+
+ROLLBACK

@@ -1,0 +1,8 @@
+PASS first rate starts on browser-local date (server UTC is 9 Dec) €100.00 per hour from 10 Dec 2026
+PASS form start date defaults to local today 2026-12-10
+PASS all entries start at 100, also those before the first start date {"E-3Nov":"100.00","E-8Nov":"100.00","E-20Nov":"100.00","E-1Dec-a":"100.00","E-1Dec-b":"100.00","E-5Dec":"100.00"}
+PASS rate 80 from 15 Nov: earliest rate also covers 8 Nov; invoiced 3 Nov stays 100 {"E-3Nov":"100.00","E-8Nov":"80.00","E-20Nov":"80.00","E-1Dec-a":"80.00","E-1Dec-b":"80.00","E-5Dec":"80.00"}
+PASS second past rate 60 from 3 Dec: only 5 Dec changes {"E-3Nov":"100.00","E-8Nov":"80.00","E-20Nov":"80.00","E-1Dec-a":"80.00","E-1Dec-b":"80.00","E-5Dec":"60.00"}
+PASS rate 70 from 1 Nov (earliest): rewrites 8 Nov up to next start (15 Nov); invoiced 3 Nov stays 100 {"E-3Nov":"100.00","E-8Nov":"70.00","E-20Nov":"80.00","E-1Dec-a":"80.00","E-1Dec-b":"80.00","E-5Dec":"60.00"}
+PASS rate history lists all rates, latest start first €100.00 per hour from 10 Dec 2026 | €60.00 per hour from 3 Dec 2026 | €80.00 per hour from 15 Nov 2026 | €70.00 per hour from 1 Nov 2026
+PASS changing an entry's date copies the rate valid on the new date (5 Dec 60 -> 20 Nov 80) {"E-3Nov":"100.00","E-8Nov":"70.00","E-20Nov":"80.00","E-1Dec-a":"80.00","E-1Dec-b":"80.00","E-5Dec":"80.00"}
