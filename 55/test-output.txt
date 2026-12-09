@@ -1,0 +1,12 @@
+
+ RUN  v5.1.2 /home/factory/work/huygen/55/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  22:38:34
+   Duration  609ms (tests 48%, import 28%, transform 13%, worker 11%)
+
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
