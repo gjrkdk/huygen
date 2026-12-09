@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { projectOptionsOf } from "../project-option";
 import { formatPeriod } from "@huygen/api/format";
 import { WeekGrid } from "./week-grid";
 
@@ -18,11 +19,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   if (!weekResponse.ok) notFound();
   const week = await weekResponse.json();
   const { projects } = await projectsResponse.json();
-  const projectOptions = projects.map(({ id, name, client, tasks }) => ({
-    id,
-    label: `${name} · ${client.name}`,
-    tasks: tasks.filter((task) => !task.archived),
-  }));
+  const projectOptions = projectOptionsOf(projects);
   const period = { from: week.days[0]!.date, to: week.days[6]!.date };
 
   return (

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent, type KeyboardEvent } from "react";
+import { dayName } from "@/lib/day-name";
 import { browserClient } from "@/lib/browser-api";
 import { formatMinutes } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
@@ -37,20 +38,12 @@ interface Row {
 }
 
 const columnFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
-const dayFormat = new Intl.DateTimeFormat("en-GB", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-function dayName(date: string) {
-  return dayFormat.format(new Date(`${date}T00:00:00Z`)).replace(",", "");
-}
-
 function rowKey(projectId: string, taskId: string | null) {
   return `${projectId}/${taskId ?? ""}`;
+}
+
+function cellKey(row: Row, cell: Cell) {
+  return `${row.key}/${cell.date}`;
 }
 
 function displayedMinutes(minutes: number) {
@@ -100,7 +93,6 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
   async function save(row: Row, cell: Cell, input: HTMLInputElement) {
     const duration = input.value.trim();
     if (busy || duration === displayedMinutes(cell.totalMinutes)) return;
-    const cellKey = `${row.key}/${cell.date}`;
     const details = { projectId: row.projectId, taskId: row.taskId, date: cell.date, duration };
     setSaving(true);
     problem.clear();
@@ -114,11 +106,11 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
         input.value = formatMinutes((await response.json()).durationMinutes ?? 0);
         startRefresh(() => router.refresh());
       } else {
-        setFailedCell(cellKey);
+        setFailedCell(cellKey(row, cell));
         await problem.report(response, unexpectedFailure);
       }
     } catch {
-      setFailedCell(cellKey);
+      setFailedCell(cellKey(row, cell));
       problem.fail(unexpectedFailure);
     } finally {
       setSaving(false);
@@ -169,14 +161,13 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
                   </th>
                   {row.cells.map((cell) => {
                     const label = `${row.label}, ${dayName(cell.date)}`;
-                    const cellKey = `${row.key}/${cell.date}`;
                     return (
                       <td key={cell.date} className="px-2 py-2 text-right">
                         {cell.editable ? (
                           <input
                             key={cell.totalMinutes}
                             aria-label={label}
-                            {...(failedCell === cellKey ? problem.describedBy("duration") : {})}
+                            {...(failedCell === cellKey(row, cell) ? problem.describedBy("duration") : {})}
                             defaultValue={displayedMinutes(cell.totalMinutes)}
                             readOnly={busy}
                             onBlur={(event) => save(row, cell, event.currentTarget)}
