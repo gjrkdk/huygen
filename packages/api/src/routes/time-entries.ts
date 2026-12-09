@@ -66,7 +66,7 @@ const list = createRoute({
 const add = createRoute({
   method: "post",
   path: "/v1/time-entries",
-  summary: "Add a time entry on a project; it keeps a copy of the project's current hourly rate",
+  summary: "Add a time entry on a project; it keeps a copy of the project's hourly rate valid on the entry's date",
   request: { body: { content: json(TimeEntryDetails), required: true } },
   responses: {
     201: { description: "The time entry was added", content: json(TimeEntry) },
@@ -79,7 +79,7 @@ const change = createRoute({
   method: "put",
   path: "/v1/time-entries/{id}",
   summary:
-    "Change the project, date, duration and note of a time entry that is not on an invoice; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
+    "Change the project, date, duration and note of a time entry that is not on an invoice; with another project or date, it takes the project's hourly rate valid on that date, otherwise its copied rate stays",
   request: { params: entryId, body: { content: json(TimeEntryDetails), required: true } },
   responses: {
     200: { description: "The changed time entry", content: json(TimeEntry) },

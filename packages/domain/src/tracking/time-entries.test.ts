@@ -6,7 +6,7 @@ import { invalidFieldsOf } from "../../test/invalid-input";
 import { createIdentity, type Actor } from "../identity/identity";
 import { addClient } from "./add-client";
 import { addProject } from "./add-project";
-import { changeProjectRate } from "./change-project-rate";
+import { addProjectRate } from "./add-project-rate";
 import { changeTimeEntry } from "./change-time-entry";
 import { deleteTimeEntry } from "./delete-time-entry";
 import { addTimeEntry } from "./add-time-entry";
@@ -31,6 +31,10 @@ function signUp() {
 async function projectOf(actor: Actor, amount = 9550) {
   const client = await addClient(database, actor, { name: "Acme", ...address });
   return addProject(database, actor, { clientId: client.id, name: "Website", hourlyRate: { amount, currency: "EUR" } });
+}
+
+function rate(actor: Actor, projectId: string, amount: number, startsOn: string) {
+  return addProjectRate(database, actor, projectId, { hourlyRate: { amount, currency: "EUR" }, startsOn });
 }
 
 let ours: Actor;
@@ -164,26 +168,74 @@ describe("listTimeEntries", () => {
 });
 
 describe("the hourly rate of a time entry", () => {
-  it("is copied from the project and survives a later change of the project's rate", async () => {
+  function log(actor: Actor, projectId: string, date: string) {
+    return addTimeEntry(database, actor, { projectId, date, duration: "1" });
+  }
+
+  it("is copied from the project rate valid on the entry's date", async () => {
     const actor = await signUp();
     const project = await projectOf(actor, 9550);
-    const before = await addTimeEntry(database, actor, { projectId: project.id, date: "2026-12-03", duration: "1" });
+    await rate(actor, project.id, 8000, "2026-01-01");
+    await rate(actor, project.id, 12000, "2026-11-15");
 
-    await changeProjectRate(database, actor, project.id, { amount: 12000, currency: "EUR" });
-    const after = await addTimeEntry(database, actor, { projectId: project.id, date: "2026-12-04", duration: "1" });
+    const dates = ["2026-01-01", "2026-11-14", "2026-11-15", "2999-01-01"];
+    const entries = await Promise.all(dates.map((date) => log(actor, project.id, date)));
 
-    expect(before.hourlyRate).toEqual({ amount: 9550, currency: "EUR" });
-    expect(after.hourlyRate).toEqual({ amount: 12000, currency: "EUR" });
-    const listed = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
-    expect(listed.map((entry) => [entry.id, entry.hourlyRate.amount])).toEqual([
-      [after.id, 12000],
-      [before.id, 9550],
+    expect(entries.map((entry) => [entry.date, entry.hourlyRate.amount])).toEqual([
+      ["2026-01-01", 8000],
+      ["2026-11-14", 8000],
+      ["2026-11-15", 12000],
+      ["2999-01-01", 9550],
     ]);
+  });
+
+  it("is the project's original rate for a date before every rate", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor, 9550);
+    await rate(actor, project.id, 8000, "2026-11-01");
+    await rate(actor, project.id, 7000, "2026-10-01");
+
+    const entry = await log(actor, project.id, "2026-09-30");
+
+    expect(entry.hourlyRate).toEqual({ amount: 9550, currency: "EUR" });
+  });
+
+  it("is copied again from the rate valid on the new date when the entry's date changes", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor, 9550);
+    await rate(actor, project.id, 8000, "2026-01-01");
+    await rate(actor, project.id, 12000, "2026-11-15");
+    const entry = await log(actor, project.id, "2026-11-10");
+
+    const moved = await changeTimeEntry(database, actor, entry.id, {
+      projectId: project.id,
+      date: "2026-11-20",
+      duration: "1",
+    });
+
+    expect(moved.hourlyRate).toEqual({ amount: 12000, currency: "EUR" });
+  });
+
+  it("is copied from the new project's rate valid on the entry's new date when the entry moves", async () => {
+    const actor = await signUp();
+    const wrong = await projectOf(actor, 9550);
+    const right = await projectOf(actor, 9550);
+    await rate(actor, right.id, 7000, "2026-01-01");
+    await rate(actor, right.id, 15000, "2026-11-15");
+    const entry = await log(actor, wrong.id, "2026-11-20");
+
+    const moved = await changeTimeEntry(database, actor, entry.id, {
+      projectId: right.id,
+      date: "2026-11-10",
+      duration: "1",
+    });
+
+    expect(moved.hourlyRate).toEqual({ amount: 7000, currency: "EUR" });
   });
 });
 
 describe("changeTimeEntry", () => {
-  it("changes the date, duration and note of an entry without moving it, which keeps its copied rate", async () => {
+  it("changes the date, duration and note of an entry without moving it", async () => {
     const actor = await signUp();
     const project = await projectOf(actor, 9550);
     const entry = await addTimeEntry(database, actor, {
@@ -192,7 +244,7 @@ describe("changeTimeEntry", () => {
       duration: "1",
       note: "Draft",
     });
-    await changeProjectRate(database, actor, project.id, { amount: 12000, currency: "EUR" });
+    await rate(actor, project.id, 12000, "2999-01-01");
 
     const changed = await changeTimeEntry(database, actor, entry.id, {
       projectId: project.id,
@@ -237,8 +289,8 @@ describe("changeTimeEntry", () => {
       duration: "1",
     });
 
-    await changeProjectRate(database, actor, wrong.id, { amount: 5000, currency: "EUR" });
-    await changeProjectRate(database, actor, right.id, { amount: 15000, currency: "EUR" });
+    await rate(actor, wrong.id, 5000, "2999-01-01");
+    await rate(actor, right.id, 15000, "2999-01-01");
 
     expect(await listTimeEntries(database, actor)).toEqual([{ date: "2026-12-04", totalMinutes: 60, entries: [moved] }]);
   });

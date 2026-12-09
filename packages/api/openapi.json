@@ -192,13 +192,21 @@
           },
           "hourlyRate": {
             "$ref": "#/components/schemas/Money"
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectRate"
+            },
+            "description": "Every rate of the project, the latest start date first"
           }
         },
         "required": [
           "id",
           "name",
           "client",
-          "hourlyRate"
+          "hourlyRate",
+          "rates"
         ]
       },
       "Money": {
@@ -221,6 +229,24 @@
         "required": [
           "amount",
           "currency"
+        ],
+        "description": "The rate valid today"
+      },
+      "ProjectRate": {
+        "type": "object",
+        "properties": {
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "hourlyRate",
+          "startsOn"
         ]
       },
       "NewProject": {
@@ -244,11 +270,16 @@
           "hourlyRate"
         ]
       },
-      "ProjectChange": {
+      "NewProjectRate": {
         "type": "object",
         "properties": {
           "hourlyRate": {
             "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD; today when left out",
+            "example": "2026-12-01"
           }
         },
         "required": [
@@ -1134,9 +1165,9 @@
         }
       }
     },
-    "/v1/projects/{id}": {
-      "patch": {
-        "summary": "Change the hourly rate of a project",
+    "/v1/projects/{id}/rates": {
+      "post": {
+        "summary": "Give a project a new hourly rate from a start date on. Entries of the project from that date on that are not on an invoice and not covered by a later rate get the new rate. A rate with the same start date is replaced.",
         "parameters": [
           {
             "schema": {
@@ -1153,14 +1184,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ProjectChange"
+                "$ref": "#/components/schemas/NewProjectRate"
               }
             }
           }
         },
         "responses": {
-          "200": {
-            "description": "The project with its new hourly rate",
+          "201": {
+            "description": "The project with its new rate",
             "content": {
               "application/json": {
                 "schema": {
@@ -1233,7 +1264,7 @@
         }
       },
       "post": {
-        "summary": "Add a time entry on a project; it keeps a copy of the project's current hourly rate",
+        "summary": "Add a time entry on a project; it keeps a copy of the project's hourly rate valid on the entry's date",
         "requestBody": {
           "required": true,
           "content": {
@@ -1273,7 +1304,7 @@
     },
     "/v1/time-entries/{id}": {
       "put": {
-        "summary": "Change the project, date, duration and note of a time entry that is not on an invoice; moved to another project, it takes that project's current hourly rate, otherwise its copied rate stays",
+        "summary": "Change the project, date, duration and note of a time entry that is not on an invoice; with another project or date, it takes the project's hourly rate valid on that date, otherwise its copied rate stays",
         "parameters": [
           {
             "schema": {

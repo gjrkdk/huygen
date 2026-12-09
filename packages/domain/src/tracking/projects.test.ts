@@ -6,7 +6,7 @@ import { invalidFieldsOf } from "../../test/invalid-input";
 import { createIdentity, type Actor } from "../identity/identity";
 import { addClient } from "./add-client";
 import { addProject } from "./add-project";
-import { changeProjectRate } from "./change-project-rate";
+import { addProjectRate } from "./add-project-rate";
 import { listProjects } from "./list-projects";
 import { ProjectNotFound } from "./project-not-found";
 
@@ -32,6 +32,10 @@ beforeAll(async () => {
   acme = await addClient(database, ours, { name: "Acme", ...address });
 });
 
+function today() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function website() {
   return { clientId: acme.id, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" as const } };
 }
@@ -45,6 +49,7 @@ describe("addProject", () => {
       name: "Website",
       client: { id: acme.id, name: "Acme" },
       hourlyRate: { amount: 9550, currency: "EUR" },
+      rates: [{ hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: today() }],
     });
     expect(await listProjects(database, ours)).toContainEqual(project);
   });
@@ -130,21 +135,55 @@ describe("listProjects", () => {
   });
 });
 
-describe("changeProjectRate", () => {
-  it("changes the hourly rate of a project", async () => {
+describe("addProjectRate", () => {
+  it("gives a project a new rate from today by default, and keeps the old one in its history", async () => {
     const project = await addProject(database, ours, website());
 
-    const changed = await changeProjectRate(database, ours, project.id, { amount: 11000, currency: "EUR" });
+    const changed = await addProjectRate(database, ours, project.id, {
+      hourlyRate: { amount: 11000, currency: "EUR" },
+    });
 
-    expect(changed).toEqual({ ...project, hourlyRate: { amount: 11000, currency: "EUR" } });
+    expect(changed).toEqual({
+      ...project,
+      hourlyRate: { amount: 11000, currency: "EUR" },
+      rates: [{ hourlyRate: { amount: 11000, currency: "EUR" }, startsOn: today() }],
+    });
     expect(await listProjects(database, ours)).toContainEqual(changed);
   });
 
-  it("refuses a negative hourly rate", async () => {
+  it("lists the rate history newest first, and keeps today's rate as the project's rate", async () => {
     const project = await addProject(database, ours, website());
 
-    expect(await invalidFieldsOf(changeProjectRate(database, ours, project.id, { amount: -100, currency: "EUR" }))).toEqual({
+    await addProjectRate(database, ours, project.id, {
+      hourlyRate: { amount: 8000, currency: "EUR" },
+      startsOn: "2026-01-01",
+    });
+    const changed = await addProjectRate(database, ours, project.id, {
+      hourlyRate: { amount: 20000, currency: "EUR" },
+      startsOn: "2999-01-01",
+    });
+
+    expect(changed.hourlyRate).toEqual({ amount: 9550, currency: "EUR" });
+    expect(changed.rates).toEqual([
+      { hourlyRate: { amount: 20000, currency: "EUR" }, startsOn: "2999-01-01" },
+      { hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: today() },
+      { hourlyRate: { amount: 8000, currency: "EUR" }, startsOn: "2026-01-01" },
+    ]);
+  });
+
+  it("refuses a negative hourly rate and an invalid start date", async () => {
+    const project = await addProject(database, ours, website());
+
+    expect(
+      await invalidFieldsOf(
+        addProjectRate(database, ours, project.id, {
+          hourlyRate: { amount: -100, currency: "EUR" },
+          startsOn: "2026-02-30",
+        }),
+      ),
+    ).toEqual({
       hourlyRate: "An hourly rate cannot be negative.",
+      startsOn: "A rate needs a start date, such as 2026-12-04.",
     });
     expect(await listProjects(database, ours)).toContainEqual(project);
   });
@@ -153,14 +192,14 @@ describe("changeProjectRate", () => {
     const theirClient = await addClient(database, theirs, { name: "Theirs", ...address });
     const secret = await addProject(database, theirs, { ...website(), clientId: theirClient.id });
 
-    await expect(changeProjectRate(database, ours, secret.id, { amount: 1, currency: "EUR" })).rejects.toThrow(
-      ProjectNotFound,
-    );
+    await expect(
+      addProjectRate(database, ours, secret.id, { hourlyRate: { amount: 1, currency: "EUR" } }),
+    ).rejects.toThrow(ProjectNotFound);
     expect(await listProjects(database, theirs)).toContainEqual(secret);
   });
 
   it.each(["", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])("does not find the project %j", async (id) => {
-    await expect(changeProjectRate(database, ours, id, { amount: 1, currency: "EUR" })).rejects.toThrow(
+    await expect(addProjectRate(database, ours, id, { hourlyRate: { amount: 1, currency: "EUR" } })).rejects.toThrow(
       ProjectNotFound,
     );
   });

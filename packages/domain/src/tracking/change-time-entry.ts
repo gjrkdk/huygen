@@ -20,9 +20,9 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const before = await lockedEditableEntry(transaction, actor, entryId);
     const newProjectAndRate =
-      details.projectId === before.projectId
+      details.projectId === before.projectId && details.date === before.date
         ? {}
-        : await projectAndRate(transaction, actor.workspaceId, details.projectId);
+        : await projectAndRate(transaction, actor.workspaceId, details.projectId, details.date);
     const [after] = await transaction
       .update(timeEntries)
       .set({ ...details, ...newProjectAndRate })

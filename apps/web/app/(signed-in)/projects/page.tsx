@@ -1,8 +1,8 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
-import { formatMoney } from "@huygen/api/format";
+import { formatDate, formatMoney } from "@huygen/api/format";
 import { AddProjectForm } from "./add-project-form";
-import { ChangeRateForm } from "./change-rate-form";
+import { AddRateForm } from "./add-rate-form";
 
 export default async function ProjectsPage() {
   const api = await serverClient();
@@ -10,6 +10,7 @@ export default async function ProjectsPage() {
   if (!projectsResponse.ok || !clientsResponse.ok) return redirectToSignIn();
   const { projects } = await projectsResponse.json();
   const { clients } = await clientsResponse.json();
+  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
@@ -27,7 +28,14 @@ export default async function ProjectsPage() {
                 </span>
                 <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>
               </div>
-              <ChangeRateForm key={project.hourlyRate.amount} project={project} />
+              <ul aria-label={`Rate history of ${project.name}`} className="flex flex-col gap-0.5 text-stone-600">
+                {project.rates.map((rate) => (
+                  <li key={rate.startsOn} className="tabular-nums">
+                    {formatMoney(rate.hourlyRate)} per hour from {formatDate(rate.startsOn)}
+                  </li>
+                ))}
+              </ul>
+              <AddRateForm key={JSON.stringify(project.rates)} project={project} today={today} />
             </li>
           ))}
         </ul>

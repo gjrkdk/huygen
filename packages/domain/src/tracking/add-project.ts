@@ -1,6 +1,7 @@
-import { and, clients, eq, inWorkspace, projects, type Database } from "@huygen/db";
+import { and, clients, eq, inWorkspace, projectRates, projects, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import { todayInUtc } from "./project-rate";
 import { hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 
 export interface NewProject {
@@ -30,10 +31,15 @@ export async function addProject(database: Database, actor: Actor, input: NewPro
         workspaceId: actor.workspaceId,
         clientId: client.id,
         name,
-        hourlyRateAmount: input.hourlyRate.amount,
-        hourlyRateCurrency: input.hourlyRate.currency,
       })
       .returning({ id: projects.id });
+    await transaction.insert(projectRates).values({
+      workspaceId: actor.workspaceId,
+      projectId: added!.id,
+      startsOn: todayInUtc(),
+      hourlyRateAmount: input.hourlyRate.amount,
+      hourlyRateCurrency: input.hourlyRate.currency,
+    });
     const [project] = await selectProjects(transaction, actor.workspaceId, added!.id);
     return project!;
   });

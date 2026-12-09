@@ -7,7 +7,7 @@ import { updateWorkspaceSettings } from "../identity/workspace-settings";
 import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
-import { changeProjectRate } from "../tracking/change-project-rate";
+import { addProjectRate } from "../tracking/add-project-rate";
 import { changeTimeEntry } from "../tracking/change-time-entry";
 import { deleteTimeEntry } from "../tracking/delete-time-entry";
 import { claimTimeEntries } from "../tracking/invoiceable-time";
@@ -57,7 +57,7 @@ describe("createDraftInvoice", () => {
     const { project: otherClients } = await clientWithProject(actor, "Globex", "Intranet");
     const first = await log(actor, website.id, "2026-11-01", "1:00", "Kick-off");
     const second = await log(actor, website.id, "2026-11-15", "0:20");
-    await changeProjectRate(database, actor, website.id, { amount: 12000, currency: "EUR" });
+    await addProjectRate(database, actor, website.id, { hourlyRate: euros(12000), startsOn: "2026-11-30" });
     const afterRateChange = await log(actor, website.id, "2026-11-30", "2:00", "Launch");
     const onApp = await log(actor, app.id, "2026-11-10", "1:30");
     await log(actor, website.id, "2026-10-31", "1:00");

@@ -4,6 +4,7 @@ import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration } from "./duration";
 import { isUuid, type Money, type Project } from "./project";
+import { rateValidOn, selectRateHistory } from "./project-rate";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
@@ -64,17 +65,15 @@ export function validatedDetails({ projectId, date, duration, note }: TimeEntryD
   return { projectId, date, durationMinutes: durationRead.minutes!, note: note?.trim() || null };
 }
 
-export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string) {
+export async function projectAndRate(transaction: Transaction, workspaceId: string, projectId: string, date: string) {
   const [project] = await transaction
-    .select({
-      projectId: projects.id,
-      hourlyRateAmount: projects.hourlyRateAmount,
-      hourlyRateCurrency: projects.hourlyRateCurrency,
-    })
+    .select({ id: projects.id })
     .from(projects)
-    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)));
+    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
+    .for("key share");
   if (!project) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
-  return project;
+  const rate = rateValidOn(await selectRateHistory(transaction, workspaceId, projectId), date);
+  return { projectId, hourlyRateAmount: rate.amount, hourlyRateCurrency: rate.currency };
 }
 
 export async function selectTimeEntries(
