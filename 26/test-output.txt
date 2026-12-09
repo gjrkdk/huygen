@@ -1,0 +1,11 @@
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3227
+[WebServer] $ next start --port 3227
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (7.7s)
+
+  1 passed (13.0s)
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
