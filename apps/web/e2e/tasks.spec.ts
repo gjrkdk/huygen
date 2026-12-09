@@ -149,3 +149,56 @@ test("a user gives a task on a project its own rate from a date in the past, whi
   await page.getByRole("link", { name: "Time" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Wireframes" })).toContainText("€120.00");
 });
+
+test("a user sees 'Not billable' instead of the rate on time for a task that is not billable, and the rate again once it is billable", async ({
+  page,
+}) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  await page.getByRole("link", { name: "Tasks" }).click();
+  await addTask(page, "Design");
+  await addTask(page, "Meeting");
+  const meetingTask = page.getByRole("listitem").filter({ hasText: "Meeting" });
+  await meetingTask.getByRole("button", { name: "Edit" }).click();
+  await meetingTask.getByLabel("Billable").uncheck();
+  await meetingTask.getByRole("button", { name: "Save" }).click();
+  await expect(meetingTask).toContainText("Not billable");
+
+  await page.getByRole("link", { name: "Projects" }).click();
+  const websiteTasks = page.getByRole("group", { name: "Tasks on Website" });
+  await websiteTasks.getByLabel("Design").check();
+  await websiteTasks.getByLabel("Meeting").check();
+  await websiteTasks.getByRole("button", { name: "Save tasks" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Tasks: Design, Meeting");
+
+  await page.getByRole("link", { name: "Time" }).click();
+  const addForm = page.getByRole("form", { name: "Add a time entry" });
+  for (const [task, note] of [
+    ["Design", "Homepage"],
+    ["Meeting", "Standup"],
+    ["No task", "Inbox"],
+  ] as const) {
+    await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
+    await addForm.getByLabel("Task").selectOption({ label: task });
+    await addForm.getByLabel("Date").fill("2026-12-04");
+    await addForm.getByLabel("Duration").fill("1");
+    await addForm.getByLabel("Note").fill(note);
+    await addForm.getByRole("button", { name: "Add entry" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: note })).toBeVisible();
+  }
+
+  const entry = (note: string) => page.getByRole("listitem").filter({ hasText: note });
+  await expect(entry("Homepage")).toContainText("€95.50 per hour");
+  await expect(entry("Inbox")).toContainText("€95.50 per hour");
+  await expect(entry("Standup")).toContainText("Not billable");
+  await expect(entry("Standup")).not.toContainText("per hour");
+
+  await page.getByRole("link", { name: "Tasks" }).click();
+  const meeting = page.getByRole("listitem").filter({ hasText: "Meeting" });
+  await meeting.getByRole("button", { name: "Edit" }).click();
+  await meeting.getByLabel("Billable").check();
+  await meeting.getByRole("button", { name: "Save" }).click();
+  await expect(meeting).not.toContainText("Not billable");
+
+  await page.getByRole("link", { name: "Time" }).click();
+  await expect(entry("Standup")).toContainText("€95.50 per hour");
+});
