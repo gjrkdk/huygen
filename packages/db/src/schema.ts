@@ -241,6 +241,44 @@ export const projectTasks = pgTable(
   ],
 );
 
+export const taskRates = pgTable(
+  "task_rates",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    projectId: uuid("project_id").notNull(),
+    taskId: uuid("task_id").notNull(),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    hourlyRateAmount: integer("hourly_rate_amount").notNull(),
+    hourlyRateCurrency: text("hourly_rate_currency").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    foreignKey({
+      name: "task_rates_project_fk",
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }),
+    foreignKey({
+      name: "task_rates_task_fk",
+      columns: [table.workspaceId, table.taskId],
+      foreignColumns: [tasks.workspaceId, tasks.id],
+    }),
+    unique("task_rates_project_task_starts_on_unique").on(
+      table.workspaceId,
+      table.projectId,
+      table.taskId,
+      table.startsOn,
+    ),
+    index("task_rates_workspace_id_task_id_index").on(table.workspaceId, table.taskId),
+    check("task_rates_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
+    check("task_rates_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+
 export const invoiceStatuses = ["draft"] as const;
 
 export const invoices = pgTable(
@@ -393,6 +431,7 @@ export const auditActions = [
   "task.deleted",
   "project.tasks_changed",
   "project.rate_added",
+  "project.task_rate_added",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -416,7 +455,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added')`,
     ),
   ],
 );

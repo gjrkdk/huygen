@@ -175,3 +175,75 @@ describe("/v1/projects/{id}/tasks", () => {
     expect(changed.status).toBe(404);
   });
 });
+
+describe("/v1/projects/{id}/tasks/{taskId}/rates", () => {
+  it("gives a task on a project its own rate from a start date on, which an entry on that task then gets", async () => {
+    const { cookie } = await signUp();
+    const project = await projectFor(cookie);
+    const design = await addTask(cookie, "Design");
+    await send("PUT", `/v1/projects/${project.id}/tasks`, { taskIds: [design.id] }, cookie);
+
+    const added = await send(
+      "POST",
+      `/v1/projects/${project.id}/tasks/${design.id}/rates`,
+      { hourlyRate: { amount: 11000, currency: "EUR" }, startsOn: "2026-10-01" },
+      cookie,
+    );
+
+    expect(added.status).toBe(201);
+    expect(await added.json()).toMatchObject({
+      id: project.id,
+      taskRates: [
+        { task: { id: design.id, name: "Design" }, hourlyRate: { amount: 11000, currency: "EUR" }, startsOn: "2026-10-01" },
+      ],
+    });
+    const entry = await send(
+      "POST",
+      "/v1/time-entries",
+      { projectId: project.id, taskId: design.id, date: "2026-10-20", duration: "1" },
+      cookie,
+    );
+    expect(await entry.json()).toMatchObject({ hourlyRate: { amount: 11000, currency: "EUR" } });
+  });
+
+  it("refuses a negative rate and an invalid start date with a message for each field", async () => {
+    const { cookie } = await signUp();
+    const project = await projectFor(cookie);
+    const design = await addTask(cookie, "Design");
+    await send("PUT", `/v1/projects/${project.id}/tasks`, { taskIds: [design.id] }, cookie);
+
+    const response = await send(
+      "POST",
+      `/v1/projects/${project.id}/tasks/${design.id}/rates`,
+      { hourlyRate: { amount: -1, currency: "EUR" }, startsOn: "2026-13-01" },
+      cookie,
+    );
+
+    await expectInvalidInput(response, {
+      hourlyRate: "An hourly rate cannot be negative.",
+      startsOn: "A rate needs a start date, such as 2026-12-04.",
+    });
+  });
+
+  it("refuses a task that is not available on the project, and a project of another workspace", async () => {
+    const theirs = await signUp();
+    const theirProject = await projectFor(theirs.cookie);
+    const { cookie } = await signUp();
+    const project = await projectFor(cookie);
+    const design = await addTask(cookie, "Design");
+    const body = { hourlyRate: { amount: 11000, currency: "EUR" } };
+
+    const unavailable = await send("POST", `/v1/projects/${project.id}/tasks/${design.id}/rates`, body, cookie);
+    const ofOtherWorkspace = await send("POST", `/v1/projects/${theirProject.id}/tasks/${design.id}/rates`, body, cookie);
+
+    expect(unavailable.status).toBe(404);
+    expect(await unavailable.json()).toEqual({ error: "There is no such task." });
+    expect(ofOtherWorkspace.status).toBe(404);
+    expect(await ofOtherWorkspace.json()).toEqual({ error: "There is no such project." });
+  });
+
+  it("refuses a visitor without a session", async () => {
+    const path = `/v1/projects/${randomUUID()}/tasks/${randomUUID()}/rates`;
+    expect((await send("POST", path, { hourlyRate: { amount: 1, currency: "EUR" } })).status).toBe(401);
+  });
+});

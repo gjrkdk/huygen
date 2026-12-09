@@ -35,13 +35,14 @@ export default async function ProjectsPage() {
                 <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>
               </div>
               <ul aria-label={`Rate history of ${project.name}`} className="flex flex-col gap-0.5 text-stone-600">
-                {project.rates.map((rate) => (
-                  <li key={rate.startsOn} className="tabular-nums">
-                    {formatMoney(rate.hourlyRate)} per hour from {formatDate(rate.startsOn)}
+                {rateHistoryOf(project).map((rate) => (
+                  <li key={`${rate.task?.id ?? "project"} ${rate.startsOn}`} className="tabular-nums">
+                    {formatMoney(rate.hourlyRate)} per hour{rate.task && ` for ${rate.task.name}`} from{" "}
+                    {formatDate(rate.startsOn)}
                   </li>
                 ))}
               </ul>
-              <AddRateForm key={JSON.stringify(project.rates)} project={project} />
+              <AddRateForm key={JSON.stringify([project.rates, project.taskRates, project.tasks])} project={project} />
               <p className="text-stone-600">
                 {project.tasks.length === 0
                   ? "No tasks"
@@ -61,4 +62,14 @@ export default async function ProjectsPage() {
       <AddProjectForm clients={clients.map(({ id, name }) => ({ id, name }))} />
     </main>
   );
+}
+
+interface Rate {
+  hourlyRate: { amount: number; currency: string };
+  startsOn: string;
+  task?: { id: string; name: string };
+}
+
+function rateHistoryOf(project: { rates: Rate[]; taskRates: Rate[] }) {
+  return [...project.rates, ...project.taskRates].toSorted((a, b) => b.startsOn.localeCompare(a.startsOn));
 }

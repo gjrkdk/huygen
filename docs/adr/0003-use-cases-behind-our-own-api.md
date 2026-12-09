@@ -7,7 +7,7 @@ Date: 2026-12-03
 Huygen is a modular monolith with three contexts, each given the depth it deserves:
 
 - **Billing** (invoices) is the core. It is written as a functional core with a thin shell: an invoice's status is its own type (a draft is not a final invoice), the rules are pure functions, and one function loads and one function saves a whole invoice.
-- **Tracking** (time entries, project rates) is supporting. Its actions validate and write; no rich model.
+- **Tracking** (time entries, project and task rates) is supporting. Its actions validate and write; no rich model.
 - **Identity** (workspaces, members, roles) is generic and bought: Better Auth, reached through one function of our own that also does our own role check.
 
 Every action is one use-case function in `packages/domain`. The REST API in `packages/api` is a Hono app that calls those functions and imports nothing from Next.js. The web app mounts it under one route handler and is itself a client of that API. There are no server actions. The MCP server, when it comes, is another thin layer over the same use cases.

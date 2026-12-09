@@ -205,7 +205,7 @@ describe("the audit log of a task", () => {
         ["task.changed", support, helpdesk],
         ["task.archived", helpdesk, archived],
         ["task.unarchived", archived, helpdesk],
-        ["task.deleted", helpdesk, null],
+        ["task.deleted", { ...helpdesk, taskRates: [] }, null],
       ].map(([action, before, after]) => ({
         action,
         actorUserId: ours.userId,
