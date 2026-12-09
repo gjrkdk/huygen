@@ -123,6 +123,10 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Tasks: Design (archived)");
   await expect(websiteTasks.getByLabel("Design (archived)")).toBeChecked();
   await expect(websiteTasks.getByRole("checkbox")).toHaveCount(1);
+  await expect(page.getByLabel("New rate for Website applies to").locator("option")).toHaveText([
+    "the whole project",
+    "Design (archived)",
+  ]);
 
   await page.getByRole("link", { name: "Time" }).click();
   await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });

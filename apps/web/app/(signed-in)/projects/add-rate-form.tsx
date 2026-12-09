@@ -25,7 +25,6 @@ export function AddRateForm({ project }: { project: Project }) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
-  const tasksToRate = project.tasks.filter((task) => !task.archived);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -84,7 +83,7 @@ export function AddRateForm({ project }: { project: Project }) {
             className={inputClass}
           />
         </label>
-        {tasksToRate.length > 0 && (
+        {project.tasks.length > 0 && (
           <label className="flex items-center gap-2 text-stone-600">
             <span>
               <span className="sr-only">New rate for {project.name} </span>
@@ -92,9 +91,9 @@ export function AddRateForm({ project }: { project: Project }) {
             </span>
             <select name="taskId" defaultValue="" className={inputClass}>
               <option value="">the whole project</option>
-              {tasksToRate.map((task) => (
+              {project.tasks.map((task) => (
                 <option key={task.id} value={task.id}>
-                  {task.name}
+                  {task.archived ? `${task.name} (archived)` : task.name}
                 </option>
               ))}
             </select>

@@ -9,6 +9,7 @@ import { addProjectRate } from "./add-project-rate";
 import { addTask } from "./add-task";
 import { addTaskRate } from "./add-task-rate";
 import { addTimeEntry } from "./add-time-entry";
+import { archiveTask } from "./archive-task";
 import { changeProjectTasks } from "./change-project-tasks";
 import { changeTimeEntry } from "./change-time-entry";
 import { listAuditRecords } from "../audit/list-audit-records";
@@ -260,6 +261,34 @@ describe("a task rate on a project", () => {
     await expect(
       addTaskRate(database, actor, project.id, meeting.id, { hourlyRate: euros(5000), startsOn: "2026-10-01" }),
     ).rejects.toThrow(TaskNotFound);
+  });
+
+  it("stays with the project when its task is taken off, and no new rate can be given to that task", async () => {
+    const { actor, project, design, development } = await projectWithTasks();
+    await addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(11000), startsOn: "2026-10-01" });
+    await log(actor, project.id, design.id, "2026-10-20");
+
+    await changeProjectTasks(database, actor, project.id, [development.id]);
+    await addProjectRate(database, actor, project.id, { hourlyRate: euros(9000), startsOn: "2026-10-01" });
+
+    const [listed] = await listProjects(database, actor);
+    expect(listed!.taskRates).toEqual([
+      { task: { id: design.id, name: "Design" }, hourlyRate: euros(11000), startsOn: "2026-10-01" },
+    ]);
+    expect(await ratesOf(actor)).toEqual({ "2026-10-20 Design": 11000 });
+    await expect(
+      addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(12000), startsOn: "2026-10-01" }),
+    ).rejects.toThrow(TaskNotFound);
+  });
+
+  it("can be given to an archived task on the project, whose uninvoiced entries get it", async () => {
+    const { actor, project, design } = await projectWithTasks();
+    await log(actor, project.id, design.id, "2026-10-20");
+    await archiveTask(database, actor, design.id);
+
+    await addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(11000), startsOn: "2026-10-01" });
+
+    expect(await ratesOf(actor)).toEqual({ "2026-10-20 Design": 11000 });
   });
 
   it("refuses a negative rate and an invalid start date", async () => {
