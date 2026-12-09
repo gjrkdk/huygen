@@ -4,12 +4,14 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { projectOptionsOf } from "../project-option";
 import { formatPeriod } from "@huygen/api/format";
+import { LocalWeekRedirect } from "./local-week-redirect";
 import { WeekGrid } from "./week-grid";
 
 const linkClass = "rounded-md border border-stone-300 px-2 py-1 font-medium hover:bg-stone-100";
 
 export default async function WeekPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
-  const date = (await searchParams).date ?? new Date().toISOString().slice(0, 10);
+  const { date } = await searchParams;
+  if (!date) return <LocalWeekRedirect />;
   const api = await serverClient();
   const [weekResponse, projectsResponse] = await Promise.all([
     api.v1["time-entries"].week.$get({ query: { date } }),

@@ -4,10 +4,6 @@ import { addTimeEntry, signUpWithProject } from "./steps";
 
 test("a user fills a cell of the week view, changes it, and opens a day whose cell is read only", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
-  await page.getByRole("link", { name: "Time" }).click();
-  await page.getByRole("link", { name: "Week view" }).click();
-  await expect(page).toHaveURL("/time/week");
-
   await page.goto("/time/week?date=2026-12-03");
   await expect(page.getByRole("heading", { name: "30 Nov 2026 to 6 Dec 2026" })).toBeVisible();
   await page.getByRole("link", { name: "Previous week" }).click();
@@ -77,4 +73,18 @@ test("a user fills a week with Tab without waiting, changes a cell straight away
     await expect(cell(day)).toHaveValue(["2:00", "3:00", "1:02", "1:03", "1:04"][index]!);
   }
   await expect(website.getByRole("cell").last()).toHaveText("8:09");
+});
+
+test.describe("in the Netherlands", () => {
+  test.use({ timezoneId: "Europe/Amsterdam" });
+
+  test("a user opens the week view of their local today, Monday, while it is still Sunday in UTC", async ({ page }) => {
+    await page.clock.setFixedTime("2026-12-06T23:30:00Z");
+    await signUpWithProject(page, `${randomUUID()}@example.com`);
+    await page.getByRole("link", { name: "Time" }).click();
+    await page.getByRole("link", { name: "Week view" }).click();
+
+    await expect(page).toHaveURL("/time/week?date=2026-12-07");
+    await expect(page.getByRole("heading", { name: "7 Dec 2026 to 13 Dec 2026" })).toBeVisible();
+  });
 });

@@ -10,6 +10,8 @@ import { addTimeEntry } from "./add-time-entry";
 import { changeProjectTasks } from "./change-project-tasks";
 import { getWeek } from "./get-week";
 import { startTimer } from "./start-timer";
+import { resumeTimer } from "./resume-timer";
+import { archiveTask } from "./archive-task";
 import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { invalidFieldsOf } from "../../test/invalid-input";
 
@@ -105,6 +107,35 @@ describe("getWeek", () => {
       { date: "2026-12-06", totalMinutes: 0, editable: true, entry: null },
     ]);
     expect(invoicedWeek.cells[4]).toEqual({ date: "2026-11-27", totalMinutes: 60, editable: false, entry: null });
+  });
+
+  it("counts a resumed entry by the minutes it had before its current run", async () => {
+    const actor = await signUp();
+    const website = await projectOf(actor, "Website");
+    const entry = await addTimeEntry(database, actor, { projectId: website.id, date: "2026-12-04", duration: "1:00" });
+    await resumeTimer(database, actor, entry.id, { today: "2026-12-04" }, new Date("2026-12-04T13:00:00Z"));
+
+    const week = await getWeek(database, actor, "2026-12-04");
+
+    expect(week.totalMinutes).toBe(60);
+    expect(week.days[4]).toEqual({ date: "2026-12-04", totalMinutes: 60 });
+    expect(week.rows[0]!.totalMinutes).toBe(60);
+    expect(week.rows[0]!.cells[4]).toEqual({ date: "2026-12-04", totalMinutes: 60, editable: false, entry: null });
+  });
+
+  it("makes every cell of an archived task read only", async () => {
+    const actor = await signUp();
+    const website = await projectOf(actor, "Website");
+    const design = await addTask(database, actor, { name: "Design", billable: true });
+    await changeProjectTasks(database, actor, website.id, [design.id]);
+    await addTimeEntry(database, actor, { projectId: website.id, taskId: design.id, date: "2026-12-01", duration: "1" });
+    await archiveTask(database, actor, design.id);
+
+    const [row] = (await getWeek(database, actor, "2026-12-01")).rows;
+
+    expect(row!.cells.map(({ editable, entry }) => ({ editable, entry }))).toEqual(
+      weekOfThe30th.map(() => ({ editable: false, entry: null })),
+    );
   });
 
   it("starts the week on the Monday before a Sunday", async () => {

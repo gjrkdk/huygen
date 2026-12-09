@@ -258,3 +258,7 @@ export async function giveEntriesTheRate(
     previousHourlyRate: moneyOf(hourlyRateAmount, hourlyRateCurrency),
   }));
 }
+
+export function minutesCounted(entry: TimeEntry) {
+  return entry.durationMinutes ?? entry.minutesBeforeRun;
+}

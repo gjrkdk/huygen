@@ -3,7 +3,7 @@ import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import type { Task } from "./task";
-import { selectTimeEntries, type TimeEntry } from "./time-entry";
+import { minutesCounted, selectTimeEntries, type TimeEntry } from "./time-entry";
 
 export interface WeekCell {
   date: string;
@@ -39,12 +39,13 @@ function mondayOf(date: string) {
 }
 
 function minutesOf(entries: TimeEntry[]) {
-  return entries.reduce((total, entry) => total + (entry.durationMinutes ?? 0), 0);
+  return entries.reduce((total, entry) => total + minutesCounted(entry), 0);
 }
 
-function cellOf(date: string, entries: TimeEntry[]): WeekCell {
+function cellOf(date: string, task: Task | null, entries: TimeEntry[]): WeekCell {
   const [only] = entries;
-  const editable = entries.length === 0 || (entries.length === 1 && !only!.onInvoice && only!.durationMinutes !== null);
+  const editable =
+    !task?.archived && (entries.length === 0 || (entries.length === 1 && !only!.onInvoice && only!.durationMinutes !== null));
   return {
     date,
     totalMinutes: minutesOf(entries),
@@ -84,7 +85,7 @@ export async function getWeek(database: Database, actor: Actor, date: string): P
     .map((rowEntries) => ({
       project: rowEntries[0]!.project,
       task: rowEntries[0]!.task,
-      cells: dates.map((day) => cellOf(day, rowEntries.filter((entry) => entry.date === day))),
+      cells: dates.map((day) => cellOf(day, rowEntries[0]!.task, rowEntries.filter((entry) => entry.date === day))),
       totalMinutes: minutesOf(rowEntries),
     }))
     .sort(byProjectThenTask);
