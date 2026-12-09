@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addProject, addProjectRate, changeProjectTasks, listProjects, type Database } from "@huygen/domain";
+import { addProject, addProjectRate, addTaskRate, changeProjectTasks, listProjects, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
 import { Money, Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
 
@@ -21,6 +21,16 @@ const NewProject = z
 
 const ProjectRate = z.object({ hourlyRate: Money, startsOn }).openapi("ProjectRate");
 
+const TaskRate = z
+  .object({
+    task: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Design" }) }),
+    hourlyRate: Money,
+    startsOn,
+  })
+  .openapi("TaskRate", {
+    description: "A rate of one task on the project, valid from its start date until the next rate of that task",
+  });
+
 const Project = z
   .object({
     id: z.uuid(),
@@ -28,11 +38,14 @@ const Project = z
     client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
     hourlyRate: Money,
     rates: z.array(ProjectRate).openapi({ description: "Every rate of the project, the latest start date first" }),
+    taskRates: z.array(TaskRate).openapi({
+      description: "Every task rate on the project, the latest start date first, then by task name",
+    }),
     tasks: z.array(Task).openapi({ description: "The tasks available on the project, by name" }),
   })
   .openapi("Project", {
     description:
-      "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it.",
+      "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one, otherwise the project rate valid on that date.",
   });
 
 const NewProjectRate = z
@@ -42,11 +55,20 @@ const NewProjectRate = z
   })
   .openapi("NewProjectRate");
 
+const NewTaskRate = z
+  .object({
+    hourlyRate: Money,
+    startsOn: startsTodayByDefault,
+  })
+  .openapi("NewTaskRate");
+
 const ProjectTasks = z
   .object({ taskIds: z.array(z.string().openapi({ format: "uuid" })) })
   .openapi("ProjectTasks");
 
 const projectId = z.object({ id: z.string().openapi({ format: "uuid" }) });
+
+const projectAndTaskId = projectId.extend({ taskId: z.string().openapi({ format: "uuid" }) });
 
 const projectNotFound = {
   404: { description: "The workspace has no such project", content: json(Problem) },
@@ -91,6 +113,23 @@ const addRate = createRoute({
   },
 });
 
+const addTaskRateRoute = createRoute({
+  method: "post",
+  path: "/v1/projects/{id}/tasks/{taskId}/rates",
+  summary:
+    "Give a task on a project its own hourly rate from a start date on; it wins over the project rate. Entries of the project on that task from that date on that are not on an invoice and not covered by a later rate of that task get the new rate. A task rate does not cover dates before its start date. A rate of the task with the same start date is replaced.",
+  request: {
+    params: projectAndTaskId,
+    body: { content: json(NewTaskRate), required: true },
+  },
+  responses: {
+    201: { description: "The project with its new task rate", content: json(Project) },
+    404: { description: "The workspace has no such project, or the task is not available on it", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
 const changeTasks = createRoute({
   method: "put",
   path: "/v1/projects/{id}/tasks",
@@ -114,6 +153,10 @@ export function projectRoutes(database: Database) {
     })
     .openapi(addRate, async (c) => {
       return c.json(await addProjectRate(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json")), 201);
+    })
+    .openapi(addTaskRateRoute, async (c) => {
+      const { id, taskId } = c.req.valid("param");
+      return c.json(await addTaskRate(database, c.get("actor"), id, taskId, c.req.valid("json")), 201);
     })
     .openapi(changeTasks, async (c) => {
       const { taskIds } = c.req.valid("json");

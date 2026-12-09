@@ -16,7 +16,7 @@ import {
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { moneyOf, type Money } from "./project";
-import { rateValidOn, selectRateHistories } from "./project-rate";
+import { rateOfEntry, selectRates } from "./project-rate";
 import { giveEntriesTheRate, lockProjectAgainstRateChanges } from "./time-entry";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
@@ -132,8 +132,8 @@ export async function releaseTimeEntriesAtTheirValidRate(transaction: Transactio
   ];
   for (const projectId of projectIds) await lockProjectAgainstRateChanges(transaction, actor.workspaceId, projectId);
   const released = await transaction.update(timeEntries).set({ invoiceLineId: null }).where(onTheLines).returning();
-  const histories = await selectRateHistories(transaction, actor.workspaceId, projectIds);
+  const ratesByProject = await selectRates(transaction, actor.workspaceId, projectIds);
   for (const entry of released) {
-    await giveEntriesTheRate(transaction, actor, [entry], rateValidOn(histories.get(entry.projectId)!, entry.date));
+    await giveEntriesTheRate(transaction, actor, [entry], rateOfEntry(ratesByProject.get(entry.projectId)!, entry).hourlyRate);
   }
 }

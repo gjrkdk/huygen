@@ -14,7 +14,7 @@ export async function addTimeEntry(database: Database, actor: Actor, input: Time
   const details = validatedDetails(input);
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const projectWithRate = await projectAndRate(transaction, actor.workspaceId, details.projectId, details.date);
+    const projectWithRate = await projectAndRate(transaction, actor.workspaceId, details);
     await rejectUnavailableTask(transaction, actor.workspaceId, details);
     const [added] = await transaction
       .insert(timeEntries)

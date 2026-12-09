@@ -200,6 +200,13 @@
             },
             "description": "Every rate of the project, the latest start date first"
           },
+          "taskRates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskRate"
+            },
+            "description": "Every task rate on the project, the latest start date first, then by task name"
+          },
           "tasks": {
             "type": "array",
             "items": {
@@ -214,9 +221,10 @@
           "client",
           "hourlyRate",
           "rates",
+          "taskRates",
           "tasks"
         ],
-        "description": "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it."
+        "description": "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one, otherwise the project rate valid on that date."
       },
       "Money": {
         "type": "object",
@@ -256,6 +264,42 @@
           "hourlyRate",
           "startsOn"
         ]
+      },
+      "TaskRate": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Design"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "task",
+          "hourlyRate",
+          "startsOn"
+        ],
+        "description": "A rate of one task on the project, valid from its start date until the next rate of that task"
       },
       "Task": {
         "type": "object",
@@ -314,6 +358,22 @@
         "description": "A new project; its hourlyRate becomes its first rate, starting on startsOn"
       },
       "NewProjectRate": {
+        "type": "object",
+        "properties": {
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "hourlyRate"
+        ]
+      },
+      "NewTaskRate": {
         "type": "object",
         "properties": {
           "hourlyRate": {
@@ -1436,6 +1496,76 @@
           },
           "404": {
             "description": "The workspace has no such project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/tasks/{taskId}/rates": {
+      "post": {
+        "summary": "Give a task on a project its own hourly rate from a start date on; it wins over the project rate. Entries of the project on that task from that date on that are not on an invoice and not covered by a later rate of that task get the new rate. A task rate does not cover dates before its start date. A rate of the task with the same start date is replaced.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "taskId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTaskRate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The project with its new task rate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such project, or the task is not available on it",
             "content": {
               "application/json": {
                 "schema": {

@@ -50,6 +50,7 @@ describe("addProject", () => {
       client: { id: acme.id, name: "Acme" },
       hourlyRate: { amount: 9550, currency: "EUR" },
       rates: [{ hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: todayInUtc() }],
+      taskRates: [],
       tasks: [],
     });
     expect(await listProjects(database, ours)).toContainEqual(project);
