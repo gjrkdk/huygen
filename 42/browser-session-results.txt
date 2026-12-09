@@ -1,0 +1,11 @@
+PASS 1 resume only today, stopped, not invoiced (UI) - Today entry has Resume; entry of 2026-12-01 has none
+PASS 1 resume refused for other-day entry (API 409) - 409 {"error":"Only a stopped time entry of today can be resumed."}
+PASS 1 resume refused with a wrong 'today' (API 409) - 409
+PASS 1 running entry has no Resume; 2 resume stops other timer - running entry shows no Resume button; API resume of running entry: 409
+PASS 2 resuming stops the other running timer - Other timer stopped at 0:01; Today A runs on top of 1:00
+PASS 4 running entry: project, task, note change; no duration - Project Support, task Meeting, note changed; elapsed still counts from 1:00
+PASS 4 duration cannot change while running (API) - PATCH /v1/timer with durationMinutes: 200, entry duration stays null; PATCH /v1/time-entries/{id} on running entry: 404
+PASS 3 stopping adds the run to the duration - 1:00 + run (min 1 minute) = 1:01; day total 1:02 with Other timer 0:01
+PASS 3 24-hour max kept (23:59 + run) - 23:59 + 1 minute = 24:00
+PASS 3 24-hour max kept (24:00 stays) - 24:00 stays 24:00
+PASS 1 entry on an invoice cannot be resumed - No Resume in UI, API 409 {"error":"This time entry is on an invoice and can no longer be changed or deleted."}

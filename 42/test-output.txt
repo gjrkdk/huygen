@@ -1,0 +1,15 @@
+Package tests of the packages PR #51 touches (run locally on agent/42-resume-a-timer @ 730f1ad):
+
+@huygen/domain: Test Files 16 passed (16), Tests 262 passed (262)
+@huygen/api:    Test Files 10 passed (10), Tests 88 passed (88)
+@huygen/web:    Test Files 1 passed (1), Tests 1 passed (1)
+pnpm lint: no findings
+typecheck (domain, api, web, db): no errors
+web build: succeeded
+openapi.json: /v1/time-entries/{id}/resume and PATCH /v1/timer present, TimeEntry has minutesBeforeRun (checked; the api test that compares the generated document passes)
+
+gh pr checks 51: check = skipping (PR is a draft; CI runs when it is ready for review)
+The full pnpm check (all e2e specs) was not run on purpose; it runs in CI.
+
+Audit records after the browser session (local temporary database):
+time_entry.timer_resumed rows carry before.minutesBeforeRun 0 and after.minutesBeforeRun equal to the entry's earlier minutes (60, 1439, 1440), after.durationMinutes null.
