@@ -1,7 +1,5 @@
--- audit_records where action = 'project.task_rate_added' (workspace of the verification run)
-project.task_rate_added @ 18:42:30
-{
-    "taskId": "dad78cb5-2fac-4eb3-aa89-162187093e08",
+project.task_rate_added|{
+    "taskId": "89a82f7c-cfe6-4620-9383-2a9d95ac5dd2",
     "startsOn": "2026-11-15",
     "hourlyRate": {
         "amount": 15000,
@@ -9,7 +7,7 @@ project.task_rate_added @ 18:42:30
     },
     "entriesWithNewRate": [
         {
-            "id": "fa04499a-0deb-437c-9fc7-3bd1d9bb083e",
+            "id": "36f78650-faf7-41e5-877d-d21461f76dc5",
             "date": "2026-11-18",
             "previousHourlyRate": {
                 "amount": 9550,
@@ -18,9 +16,8 @@ project.task_rate_added @ 18:42:30
         }
     ]
 }
-project.task_rate_added @ 18:42:33
-{
-    "taskId": "dad78cb5-2fac-4eb3-aa89-162187093e08",
+project.task_rate_added|{
+    "taskId": "89a82f7c-cfe6-4620-9383-2a9d95ac5dd2",
     "startsOn": "2026-11-01",
     "hourlyRate": {
         "amount": 12000,
@@ -28,7 +25,7 @@ project.task_rate_added @ 18:42:33
     },
     "entriesWithNewRate": [
         {
-            "id": "c87762be-84f4-4c1d-98eb-989eb04ca42c",
+            "id": "67a51a19-d4ed-4250-8294-d2a330ad4c38",
             "date": "2026-11-10",
             "previousHourlyRate": {
                 "amount": 9550,
@@ -37,28 +34,3 @@ project.task_rate_added @ 18:42:33
         }
     ]
 }
-
--- entries that got a new rate, per audit action
-         action          | count 
--------------------------+-------
- invoice.draft_created   |     1
- project.rate_added      |     1
- project.task_rate_added |     2
- project.tasks_changed   |     1
- task.added              |     2
- time_entry.added        |    12
- time_entry.changed      |     7
-(7 rows)
-
--- time_entry.changed: note and new hourly rate
-           note            |    date    | new_amount_cents 
----------------------------+------------+------------------
- F later                   | 2026-11-18 | 15000
- B inside                  | 2026-11-10 | 12000
- D dev                     | 2026-11-20 | 8000
- J dev 5 Nov               | 2026-11-05 | 8000
- E none                    | 2026-11-10 | 8000
- I design before task rate | 2026-10-25 | 8000
- A before                  | 2026-10-20 | 8000
-(7 rows)
-

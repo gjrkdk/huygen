@@ -1,0 +1,59 @@
+[
+  {
+    "name": "past task rate rewrites B to 12000",
+    "ok": true,
+    "detail": "{\"amount\":12000,\"date\":\"2026-11-10\",\"task\":\"Design\"}"
+  },
+  {
+    "name": "invoiced C unchanged (9550)",
+    "ok": true,
+    "detail": "{\"amount\":9550,\"date\":\"2026-11-12\",\"task\":\"Design\"}"
+  },
+  {
+    "name": "F covered by later task rate stays 15000",
+    "ok": true,
+    "detail": "{\"amount\":15000,\"date\":\"2026-11-18\",\"task\":\"Design\"}"
+  },
+  {
+    "name": "A before start unchanged 9550",
+    "ok": true
+  },
+  {
+    "name": "D other task unchanged 9550",
+    "ok": true
+  },
+  {
+    "name": "E no task unchanged 9550",
+    "ok": true
+  },
+  {
+    "name": "Design 16 Nov = 15000",
+    "ok": true,
+    "detail": "{\"amount\":15000,\"date\":\"2026-11-16\",\"task\":\"Design\"}"
+  },
+  {
+    "name": "Design 5 Nov = 12000",
+    "ok": true,
+    "detail": "{\"amount\":12000,\"date\":\"2026-11-05\",\"task\":\"Design\"}"
+  },
+  {
+    "name": "Design 25 Oct (before task rate) = project rate 9550",
+    "ok": true,
+    "detail": "{\"amount\":9550,\"date\":\"2026-10-25\",\"task\":\"Design\"}"
+  },
+  {
+    "name": "Development 5 Nov = project rate 9550",
+    "ok": true,
+    "detail": "{\"amount\":9550,\"date\":\"2026-11-05\",\"task\":\"Development\"}"
+  },
+  {
+    "name": "Development 20 Nov = project rate 8000",
+    "ok": true,
+    "detail": "{\"amount\":8000,\"date\":\"2026-11-20\",\"task\":\"Development\"}"
+  },
+  {
+    "name": "Design 20 Nov = task rate 15000 (wins over project)",
+    "ok": true,
+    "detail": "{\"amount\":15000,\"date\":\"2026-11-20\",\"task\":\"Design\"}"
+  }
+]

@@ -1,0 +1,31 @@
+{
+  "D": {
+    "amount": 9550,
+    "date": "2026-11-20",
+    "task": "Development"
+  },
+  "F": {
+    "amount": 9550,
+    "date": "2026-11-18",
+    "task": "Design"
+  },
+  "C": {
+    "amount": 9550,
+    "date": "2026-11-12",
+    "task": "Design"
+  },
+  "B": {
+    "amount": 9550,
+    "date": "2026-11-10",
+    "task": "Design"
+  },
+  "E": {
+    "amount": 9550,
+    "date": "2026-11-10"
+  },
+  "A": {
+    "amount": 9550,
+    "date": "2026-10-20",
+    "task": "Design"
+  }
+}
