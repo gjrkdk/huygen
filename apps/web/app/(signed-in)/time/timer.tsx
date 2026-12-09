@@ -1,48 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { localDate } from "@/lib/local-date";
 import type { ProjectOption } from "./project-option";
+import { RunningTimer, type RunningEntry } from "./running-timer";
 import { TaskSelect } from "./task-select";
-
-interface RunningEntry {
-  startsAt: string | null;
-  note: string | null;
-  project: { name: string; client: { name: string } };
-  task: { name: string } | null;
-}
 
 const fieldNames = ["projectId", "taskId", "date", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
-
-const pad = (part: number) => String(part).padStart(2, "0");
-
-function localDate(moment: Date) {
-  return `${moment.getFullYear()}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
-}
-
-function formatElapsed(milliseconds: number) {
-  const seconds = Math.max(0, Math.floor(milliseconds / 1000));
-  return `${Math.floor(seconds / 3600)}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
-}
-
-function Elapsed({ startsAt }: { startsAt: string }) {
-  const [now, setNow] = useState<number>();
-  useEffect(() => {
-    const tick = () => setNow(Date.now());
-    tick();
-    const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, []);
-  return (
-    <span aria-label="Elapsed time" className="font-medium tabular-nums">
-      {now === undefined ? "" : formatElapsed(now - Date.parse(startsAt))}
-    </span>
-  );
-}
 
 export function Timer({ running, projects }: { running: RunningEntry | null; projects: ProjectOption[] }) {
   const router = useRouter();
@@ -84,10 +53,6 @@ export function Timer({ running, projects }: { running: RunningEntry | null; pro
     });
   }
 
-  function stop() {
-    return send(() => browserClient().v1.timer.stop.$post(), "The timer could not be stopped. Try again.");
-  }
-
   return (
     <section aria-labelledby="timer" className="flex flex-col gap-4">
       <h2 id="timer" className="text-lg font-semibold tracking-tight">
@@ -95,29 +60,7 @@ export function Timer({ running, projects }: { running: RunningEntry | null; pro
       </h2>
       {problem.formError}
       {running?.startsAt && (
-        <div
-          role="status"
-          aria-label="Running timer"
-          className="flex items-center justify-between gap-4 rounded-md border border-stone-200 bg-white px-4 py-3 text-sm"
-        >
-          <span>
-            <span className="font-medium">{running.project.name}</span>
-            <span className="text-stone-500"> · {running.project.client.name}</span>
-            {running.task && <span className="block text-stone-600">{running.task.name}</span>}
-            {running.note && <span className="block text-stone-600">{running.note}</span>}
-          </span>
-          <span className="flex items-center gap-3">
-            <Elapsed key={running.startsAt} startsAt={running.startsAt} />
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={stop}
-              className="rounded-md bg-stone-900 px-3 py-2 font-medium text-white hover:bg-stone-700 disabled:opacity-60"
-            >
-              Stop timer
-            </button>
-          </span>
-        </div>
+        <RunningTimer key={running.startsAt} running={running} startsAt={running.startsAt} projects={projects} />
       )}
       <form onSubmit={start} aria-label="Start a timer" className="flex flex-col gap-4">
         <div className="flex gap-4">

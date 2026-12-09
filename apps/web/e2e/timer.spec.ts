@@ -73,3 +73,34 @@ test("a user starts a timer, sees it run after a reload and in another session, 
   await expect(today.getByRole("listitem").filter({ hasText: "Kick-off" })).toContainText("0:01");
   await expect(today.getByText("Total 0:01")).toBeVisible();
 });
+
+test("a user resumes an entry of today, changes its note while it runs, and its minutes add up", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  await page.getByRole("link", { name: "Time" }).click();
+  const startForm = page.getByRole("form", { name: "Start a timer" });
+  await startForm.getByLabel("Note").fill("Kick-off");
+  await startForm.getByRole("button", { name: "Start timer" }).click();
+  const running = page.getByRole("status", { name: "Running timer" });
+  await running.getByRole("button", { name: "Stop timer" }).click();
+  const today = page.getByRole("region", { name: localDayName(new Date()) });
+  const entry = today.getByRole("listitem").filter({ hasText: "Kick-off" });
+  await expect(entry).toContainText("0:01");
+
+  await entry.getByRole("button", { name: "Resume" }).click();
+
+  await expect(running.getByLabel("Elapsed time")).toHaveText(/^0:01:\d\d$/);
+  await expect(entry).toContainText("Running");
+  await expect(entry.getByRole("button", { name: "Resume" })).toHaveCount(0);
+
+  await running.getByRole("button", { name: "Edit" }).click();
+  const changeForm = page.getByRole("form", { name: "Change the running entry" });
+  await expect(changeForm.getByLabel("Duration")).toHaveCount(0);
+  await changeForm.getByLabel("Note").fill("Workshop");
+  await changeForm.getByRole("button", { name: "Save" }).click();
+  await expect(running).toContainText("Workshop");
+
+  await running.getByRole("button", { name: "Stop timer" }).click();
+  await expect(running).toHaveCount(0);
+  await expect(today.getByRole("listitem")).toHaveCount(1);
+  await expect(today.getByRole("listitem").filter({ hasText: "Workshop" })).toContainText("0:02");
+});
