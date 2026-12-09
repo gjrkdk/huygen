@@ -5,7 +5,9 @@ import { claimTimeEntries, releaseTimeEntriesAtTheirValidRate, timeEntriesOnInvo
 import type { Money } from "../tracking/project";
 import { totalsOf, type DraftInvoice, type InvoiceLine } from "./invoice";
 
-export type Invoice = DraftInvoice & { id: string };
+export type StoredInvoiceLine = InvoiceLine & { id: string };
+
+export type Invoice = Omit<DraftInvoice, "lines"> & { id: string; lines: StoredInvoiceLine[] };
 
 export async function saveInvoice(transaction: Transaction, workspaceId: string, invoice: DraftInvoice) {
   const invoiceId = randomUUID();
@@ -25,6 +27,7 @@ export async function saveInvoice(transaction: Transaction, workspaceId: string,
       id,
       invoiceId,
       position,
+      description: line.description,
       projectId: line.project.id,
       projectName: line.project.name,
       taskId: line.task?.id ?? null,
@@ -93,6 +96,26 @@ export async function removeInvoice(transaction: Transaction, actor: Actor, invo
   await transaction.delete(invoices).where(theInvoice(workspaceId, invoiceId));
 }
 
+export async function removeInvoiceLine(transaction: Transaction, actor: Actor, lineId: string) {
+  await releaseTimeEntriesAtTheirValidRate(transaction, actor, [lineId]);
+  await transaction
+    .delete(invoiceLines)
+    .where(and(eq(invoiceLines.workspaceId, actor.workspaceId), eq(invoiceLines.id, lineId)));
+}
+
+export async function reorderInvoiceLines(transaction: Transaction, workspaceId: string, lineIds: string[]) {
+  const placeAt = async (positionOf: (index: number) => number) => {
+    for (const [index, lineId] of lineIds.entries()) {
+      await transaction
+        .update(invoiceLines)
+        .set({ position: positionOf(index) })
+        .where(and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.id, lineId)));
+    }
+  };
+  await placeAt((index) => -1 - index);
+  await placeAt((index) => index);
+}
+
 export async function loadInvoiceSummaries(transaction: Transaction, workspaceId: string) {
   const rows = await transaction
     .select()
@@ -116,14 +139,35 @@ function invoiceOf(row: typeof invoices.$inferSelect) {
   } as const;
 }
 
-function lineOf(row: typeof invoiceLines.$inferSelect): Omit<InvoiceLine, "entries"> {
+export async function updateInvoiceLine(transaction: Transaction, workspaceId: string, line: StoredInvoiceLine) {
+  await transaction
+    .update(invoiceLines)
+    .set({
+      description: line.description,
+      minutes: line.minutes,
+      rateAmount: line.rate.amount,
+      amount: line.amount.amount,
+      vatRateBasisPoints: line.vatRate,
+      originalMinutes: line.original?.minutes ?? null,
+      originalRateAmount: line.original?.rate.amount ?? null,
+    })
+    .where(and(eq(invoiceLines.workspaceId, workspaceId), eq(invoiceLines.id, line.id)));
+}
+
+function lineOf(row: typeof invoiceLines.$inferSelect): Omit<StoredInvoiceLine, "entries"> {
   const currency = row.rateCurrency as Money["currency"];
   return {
+    id: row.id,
+    description: row.description,
     project: { id: row.projectId, name: row.projectName },
     task: row.taskId === null ? null : { id: row.taskId, name: row.taskName! },
     minutes: row.minutes,
     rate: { amount: row.rateAmount, currency },
     amount: { amount: row.amount, currency },
     vatRate: row.vatRateBasisPoints,
+    original:
+      row.originalMinutes === null
+        ? null
+        : { minutes: row.originalMinutes, rate: { amount: row.originalRateAmount!, currency } },
   };
 }

@@ -1,15 +1,24 @@
 import type { InvoicedTimeEntry, UninvoicedTimeEntry } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
 
+export interface OriginalTimeLine {
+  minutes: number;
+  rate: Money;
+}
+
 export interface InvoiceLine {
+  description: string;
   project: { id: string; name: string };
   task: { id: string; name: string } | null;
   minutes: number;
   rate: Money;
   amount: Money;
   vatRate: number;
+  original: OriginalTimeLine | null;
   entries: InvoicedTimeEntry[];
 }
+
+export type LineChange = Partial<Pick<InvoiceLine, "description" | "minutes" | "rate" | "vatRate">>;
 
 export interface VatAmount {
   rate: number;
@@ -54,22 +63,52 @@ function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
   );
 }
 
+export function amountOf(minutes: number, rate: Money): Money {
+  return { amount: roundedHalfUp(BigInt(minutes) * BigInt(rate.amount), minutesInAnHour), currency: rate.currency };
+}
+
+function descriptionOf(project: InvoiceLine["project"], task: InvoiceLine["task"]) {
+  return task ? `${project.name}, ${task.name}` : project.name;
+}
+
 export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number): InvoiceLine[] {
   const lines = new Map<string, Omit<InvoiceLine, "amount">>();
   for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
     const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
-    const line = lines.get(key) ?? { project, task, minutes: 0, rate: hourlyRate, vatRate, entries: [] };
+    const line = lines.get(key) ?? {
+      description: descriptionOf(project, task),
+      project,
+      task,
+      minutes: 0,
+      rate: hourlyRate,
+      vatRate,
+      original: null,
+      entries: [],
+    };
     line.minutes += entry.durationMinutes;
     line.entries.push(entry);
     lines.set(key, line);
   }
-  return [...lines.values()].map((line) => ({
-    ...line,
-    amount: {
-      amount: roundedHalfUp(BigInt(line.minutes) * BigInt(line.rate.amount), minutesInAnHour),
-      currency: line.rate.currency,
-    },
-  }));
+  return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));
+}
+
+export function changedLine<Line extends InvoiceLine>(line: Line, change: LineChange): Line {
+  const changed = { ...line, ...change };
+  return {
+    ...changed,
+    amount: amountOf(changed.minutes, changed.rate),
+    original: line.original ?? { minutes: line.minutes, rate: line.rate },
+  };
+}
+
+export function isSameLine(line: InvoiceLine, other: InvoiceLine) {
+  return (
+    line.description === other.description &&
+    line.minutes === other.minutes &&
+    line.rate.amount === other.rate.amount &&
+    line.rate.currency === other.rate.currency &&
+    line.vatRate === other.vatRate
+  );
 }
 
 export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate">[]): Totals {
@@ -106,7 +145,8 @@ export function auditValuesOf(invoice: DraftInvoice) {
   return {
     clientId: invoice.client.id,
     period: invoice.period,
-    lines: invoice.lines.map(({ project, task, minutes, rate, amount, vatRate, entries }) => ({
+    lines: invoice.lines.map(({ description, project, task, minutes, rate, amount, vatRate, entries }) => ({
+      description,
       projectId: project.id,
       taskId: task?.id ?? null,
       minutes,
@@ -117,4 +157,8 @@ export function auditValuesOf(invoice: DraftInvoice) {
     })),
     totals: invoice.totals,
   };
+}
+
+export function lineAuditValuesOf({ id, description, minutes, rate, amount, vatRate, original }: InvoiceLine & { id: string }) {
+  return { lineId: id, description, minutes, rate, amount, vatRate, original };
 }

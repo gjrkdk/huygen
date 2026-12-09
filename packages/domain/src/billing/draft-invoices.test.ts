@@ -78,8 +78,11 @@ describe("createDraftInvoice", () => {
       period: { from: "2026-11-01", to: "2026-11-30" },
       lines: [
         {
+          id: expect.any(String),
+          description: "App",
           project: { id: app.id, name: "App" },
           task: null,
+          original: null,
           minutes: 90,
           rate: euros(8000),
           amount: euros(12000),
@@ -87,8 +90,11 @@ describe("createDraftInvoice", () => {
           entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null }],
         },
         {
+          id: expect.any(String),
+          description: "Website",
           project: { id: website.id, name: "Website" },
           task: null,
+          original: null,
           minutes: 80,
           rate: euros(9550),
           amount: euros(12733),
@@ -99,8 +105,11 @@ describe("createDraftInvoice", () => {
           ],
         },
         {
+          id: expect.any(String),
+          description: "Website",
           project: { id: website.id, name: "Website" },
           task: null,
+          original: null,
           minutes: 120,
           rate: euros(12000),
           amount: euros(24000),
@@ -270,6 +279,7 @@ describe("creating a draft", () => {
           period: { from: "2026-11-01", to: "2026-11-30" },
           lines: [
             {
+              description: "Website",
               projectId: project.id,
               taskId: null,
               minutes: 90,
@@ -435,6 +445,7 @@ describe("deleting a draft", () => {
           period: { from: "2026-11-01", to: "2026-11-30" },
           lines: [
             {
+              description: "Website",
               projectId: project.id,
               taskId: null,
               minutes: 90,

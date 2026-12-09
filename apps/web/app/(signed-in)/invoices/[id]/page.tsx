@@ -4,6 +4,7 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
+import { InvoiceLineActions } from "./invoice-line-actions";
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -11,6 +12,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();
   const invoice = await response.json();
+  const lineIds = invoice.lines.map((line) => line.id);
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
@@ -33,23 +35,27 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-300 text-stone-600">
           <tr>
-            <th className="py-2 font-medium">Project</th>
+            <th className="py-2 font-medium">Description</th>
             <th className="py-2 text-right font-medium">Hours</th>
             <th className="py-2 text-right font-medium">Rate</th>
             <th className="py-2 text-right font-medium">VAT</th>
             <th className="py-2 text-right font-medium">Amount</th>
           </tr>
         </thead>
-        {invoice.lines.map((line, index) => (
+        {invoice.lines.map((line) => (
           <tbody
-            key={index}
-            aria-label={`${line.project.name}${line.task ? `, ${line.task.name}` : ""} at ${formatMoney(line.rate)}`}
+            key={line.id}
+            aria-label={`${line.description} at ${formatMoney(line.rate)}`}
             className="border-b border-stone-200"
           >
             <tr>
               <td className="pt-3">
-                <div className="font-medium">{line.project.name}</div>
-                {line.task && <div className="text-stone-600">{line.task.name}</div>}
+                <div className="font-medium">{line.description}</div>
+                {line.original && (
+                  <div className="text-stone-600">
+                    edited, was {formatMinutes(line.original.minutes)} at {formatMoney(line.original.rate)}
+                  </div>
+                )}
               </td>
               <td className="pt-3 text-right tabular-nums">{formatMinutes(line.minutes)}</td>
               <td className="pt-3 text-right tabular-nums">{formatMoney(line.rate)}</td>
@@ -67,7 +73,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               </tr>
             ))}
             <tr>
-              <td colSpan={5} className="pb-3" />
+              <td colSpan={5} className="pt-2 pb-3">
+                <InvoiceLineActions invoiceId={invoice.id} line={line} lineIds={lineIds} />
+              </td>
             </tr>
           </tbody>
         ))}

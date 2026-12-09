@@ -88,8 +88,8 @@ test("a user records time on two tasks with their own rates, changes the project
   const pdf = await getDocumentProxy(new Uint8Array(await readFile(await download.path())));
   const { text } = await extractText(pdf, { mergePages: true });
   for (const expected of [
-    "Website\nDesign\n0:01 €120.00 21% €2.00",
-    "Website\nDevelopment\n1:30 €110.00 21% €165.00",
+    "Website, Design 0:01 €120.00 21% €2.00",
+    "Website, Development 1:30 €110.00 21% €165.00",
     "Subtotal €167.00",
     "VAT 21% over €167.00 €35.07",
     "Total €202.07",

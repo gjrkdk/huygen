@@ -112,3 +112,61 @@ test("a user deletes a draft invoice after confirming, and its time entries are 
   await expect(kickOff.getByRole("button", { name: "Edit" })).toBeVisible();
   await expect(kickOff.getByRole("button", { name: "Delete" })).toBeVisible();
 });
+
+test("a user changes, reorders and deletes the lines of a draft invoice", async ({ page }) => {
+  await signUpWithAProject(page);
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("Name", { exact: true }).fill("App");
+  await page.getByLabel("Hourly rate (EUR)").fill("80");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "App · Acme" })).toBeVisible();
+  await page.getByRole("link", { name: "Time" }).click();
+  await addTimeEntry(page, "2026-11-03", "5:45", "Kick-off");
+  const addForm = page.getByRole("form", { name: "Add a time entry" });
+  await addForm.getByLabel("Project").selectOption({ label: "App · Acme" });
+  await addForm.getByLabel("Date").fill("2026-11-04");
+  await addForm.getByLabel("Duration").fill("1:00");
+  await addForm.getByLabel("Note").fill("Release");
+  await addForm.getByRole("button", { name: "Add entry" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Release" })).toBeVisible();
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+
+  const website = page.getByRole("rowgroup", { name: "Website at €95.50" });
+  await website.getByRole("button", { name: "Edit line" }).click();
+  const form = page.getByRole("form", { name: "Change Website" });
+  await expect(form.getByLabel("Hours")).toHaveValue("5:45");
+  await form.getByLabel("Description").fill("Website redesign");
+  await form.getByLabel("Hours").fill("5:20");
+  await form.getByLabel("Rate (EUR)").fill("110");
+  await form.getByLabel("VAT (%)").fill("9");
+  await form.getByRole("button", { name: "Save line" }).click();
+
+  const changed = page.getByRole("rowgroup", { name: "Website redesign at €110.00" });
+  await expect(changed.getByRole("row").first().getByRole("cell")).toHaveText([
+    "Website redesignedited, was 5:45 at €95.50",
+    "5:20",
+    "€110.00",
+    "9%",
+    "€586.67",
+  ]);
+  await expect(changed.getByRole("row").filter({ hasText: "3 Nov 2026 · Kick-off" })).toContainText("5:45");
+  await expect(page.getByRole("term")).toHaveText(["Subtotal", "VAT 21% over €80.00", "VAT 9% over €586.67", "Total"]);
+  await expect(page.getByRole("definition")).toHaveText(["€666.67", "€16.80", "€52.80", "€736.27"]);
+
+  await expect(page.getByRole("rowgroup")).toHaveText([/^Description/, /^App/, /^Website redesign/]);
+  await changed.getByRole("button", { name: "Move up" }).click();
+  await expect(page.getByRole("rowgroup")).toHaveText([/^Description/, /^Website redesign/, /^App/]);
+
+  const app = page.getByRole("rowgroup", { name: "App at €80.00" });
+  await app.getByRole("button", { name: "Delete line" }).click();
+  await app.getByRole("button", { name: "Yes, delete line" }).click();
+  await expect(app).toHaveCount(0);
+  await expect(changed.getByRole("button", { name: "Delete line" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Time", exact: true }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Release" }).getByRole("button", { name: "Edit" })).toBeVisible();
+});
