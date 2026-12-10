@@ -90,7 +90,7 @@ test("a user walks the whole route: invoice settings, a changed draft with a dis
   const invoiceBytes = await bytesOf(first);
   expect(await bytesOf(second)).toEqual(invoiceBytes);
   const invoiceText = await textOf(invoiceBytes);
-  expect(invoiceText).not.toMatch(/[–—]/);
+  expect(invoiceText).not.toMatch(/[\u2013\u2014]/);
   expect(invoiceText).not.toContain("DRAFT");
   for (const expected of [
     "Invoice number 2026-0001",
