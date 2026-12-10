@@ -112,3 +112,39 @@ test("a user deletes a draft invoice after confirming, and its time entries are 
   await expect(kickOff.getByRole("button", { name: "Edit" })).toBeVisible();
   await expect(kickOff.getByRole("button", { name: "Delete" })).toBeVisible();
 });
+
+test("a user sets the dates of a draft and leaves the time specification out of its PDF", async ({ page }) => {
+  await signUpWithAProject(page);
+  await page.getByRole("link", { name: "Time" }).click();
+  await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+
+  const today = new Date();
+  const inThirtyDays = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+  const shortDate = (date: Date) =>
+    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  const form = page.getByRole("form", { name: "Dates and PDF" });
+  await expect(form).toContainText(`Invoice date ${shortDate(today)}, due date ${shortDate(inThirtyDays)}`);
+  await expect(form.getByText("Leave it empty for 30 days after the invoice date, the payment term.")).toBeVisible();
+  await expect(form.getByLabel("Include the time specification in the PDF")).toBeChecked();
+  await expect(page.getByRole("link", { name: "Download PDF" })).toHaveAttribute("href", new RegExp(`pdf\\?today=${isoDate(today)}$`));
+
+  await form.getByLabel("Invoice date").fill("2026-12-01");
+  await form.getByLabel("Include the time specification in the PDF").uncheck();
+  await form.getByRole("button", { name: "Save dates" }).click();
+
+  await expect(form.getByRole("status")).toHaveText("Saved");
+  await expect(form).toContainText("Invoice date 1 Dec 2026, due date 31 Dec 2026");
+  await page.reload();
+  await expect(form.getByLabel("Invoice date")).toHaveValue("2026-12-01");
+  await expect(form.getByLabel("Include the time specification in the PDF")).not.toBeChecked();
+
+  await form.getByLabel("Invoice date").fill("");
+  await form.getByLabel("Due date").fill("2027-02-15");
+  await form.getByRole("button", { name: "Save dates" }).click();
+  await expect(form).toContainText(`Invoice date ${shortDate(today)}, due date 15 Feb 2027`);
+});

@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  changeDraftInvoice,
   createDraftInvoice,
   deleteDraftInvoice,
   getInvoice,
@@ -7,13 +8,40 @@ import {
   listInvoices,
   vatRateFromBasisPoints,
   type Database,
-  type Invoice as DomainInvoice,
+  type InvoiceWithDates,
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
 import { Money, Problem, invalidInput, json, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
+
+const today = z.object({
+  today: date.optional().openapi({
+    description:
+      "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+    example: "2026-12-10",
+  }),
+});
+
+const timeSpecificationProblem = { error: "Choose whether the PDF includes the time specification." };
+
+const DraftInvoiceChange = z
+  .object({
+    invoiceDate: z.string().nullish().openapi({
+      description: "A calendar date as YYYY-MM-DD; null clears it, so the draft gets the day it is finalised",
+      example: "2026-12-01",
+    }),
+    dueDate: z.string().nullish().openapi({
+      description: "A calendar date as YYYY-MM-DD; null clears it, so it follows from the payment term",
+      example: "2026-12-31",
+    }),
+    includesTimeSpecification: z
+      .boolean(timeSpecificationProblem)
+      .optional()
+      .openapi({ description: "Whether the PDF ends with the time specification of each line", example: true }),
+  })
+  .openapi("DraftInvoiceChange", { description: "The fields to change; a field that is left out keeps its value" });
 
 const vatRate = z.string().openapi({ description: "A percentage with at most two decimals", example: "21" });
 
@@ -72,14 +100,32 @@ const Totals = z
   .openapi("Totals");
 
 const Invoice = z
-  .object({ id: z.uuid(), status, number, client, period, lines: z.array(InvoiceLine), totals: Totals })
+  .object({
+    id: z.uuid(),
+    status,
+    number,
+    client,
+    period,
+    invoiceDate: date.nullable().openapi({ description: "The chosen invoice date; null for the day the draft is finalised" }),
+    dueDate: date.nullable().openapi({ description: "The chosen due date; null when it follows from the payment term" }),
+    includesTimeSpecification: z.boolean().openapi({ description: "Whether the PDF ends with the time specification of each line" }),
+    paymentTermDays: z.int().openapi({ description: "The client's payment term in days, or else the workspace's", example: 30 }),
+    datesThatApply: z
+      .object({ invoiceDate: date, dueDate: date.openapi({ example: "2026-12-31" }) })
+      .openapi({
+        description:
+          "The chosen dates, or else today as the invoice date and the invoice date plus the payment term as the due date",
+      }),
+    lines: z.array(InvoiceLine),
+    totals: Totals,
+  })
   .openapi("Invoice");
 
 const InvoiceSummary = z
   .object({ id: z.uuid(), status, number, client, period, total: Money })
   .openapi("InvoiceSummary");
 
-function representationOf(invoice: DomainInvoice) {
+function representationOf(invoice: InvoiceWithDates) {
   return {
     ...invoice,
     lines: invoice.lines.map((line) => ({ ...line, vatRate: vatRateFromBasisPoints(line.vatRate) })),
@@ -105,7 +151,7 @@ const create = createRoute({
   path: "/v1/invoices",
   summary:
     "Create a draft invoice for a client from every time entry of its projects in the period that is not on an invoice yet; it is not sent",
-  request: { body: { content: json(NewDraftInvoice), required: true } },
+  request: { query: today, body: { content: json(NewDraftInvoice), required: true } },
   responses: {
     201: { description: "The draft invoice; its time entries can no longer be changed", content: json(Invoice) },
     409: { description: "The client has no uninvoiced time in the period; no draft was created", content: json(Problem) },
@@ -117,11 +163,29 @@ const create = createRoute({
 const show = createRoute({
   method: "get",
   path: "/v1/invoices/{id}",
-  summary: "Show an invoice with its lines, the time entries of each line, and the totals",
-  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+  summary: "Show an invoice with its dates, its lines, the time entries of each line, and the totals",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
   responses: {
     200: { description: "The invoice", content: json(Invoice) },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const change = createRoute({
+  method: "patch",
+  path: "/v1/invoices/{id}",
+  summary: "Set or clear the invoice date and due date of a draft, and choose whether its PDF includes the time specification",
+  request: {
+    params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
+    query: today,
+    body: { content: json(DraftInvoiceChange), required: true },
+  },
+  responses: {
+    200: { description: "The changed draft", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -130,14 +194,15 @@ const pdf = createRoute({
   method: "get",
   path: "/v1/invoices/{id}/pdf",
   summary:
-    "Download an invoice as a PDF in English: seller, client, date, period, lines, VAT and total, marked as a draft, ending with the time specification of each line",
-  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+    "Download an invoice as a PDF in English: seller, client, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, marked as a draft, ending with the time specification of each line unless the draft leaves it out",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
   responses: {
     200: {
       description: "The invoice as a PDF, sent as an attachment",
       content: { "application/pdf": { schema: z.string().openapi({ format: "binary" }) } },
     },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -161,15 +226,23 @@ export function invoiceRoutes(database: Database) {
       return c.json({ invoices: await listInvoices(database, c.get("actor")) }, 200);
     })
     .openapi(create, async (c) => {
-      return c.json(representationOf(await createDraftInvoice(database, c.get("actor"), c.req.valid("json"))), 201);
+      const draft = await createDraftInvoice(database, c.get("actor"), c.req.valid("json"), c.req.valid("query").today);
+      return c.json(representationOf(draft), 201);
     })
     .openapi(show, async (c) => {
-      return c.json(representationOf(await getInvoice(database, c.get("actor"), c.req.valid("param").id)), 200);
+      const invoice = await getInvoice(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
+    })
+    .openapi(change, async (c) => {
+      const { id } = c.req.valid("param");
+      const draft = await changeDraftInvoice(database, c.get("actor"), id, c.req.valid("json"), c.req.valid("query").today);
+      return c.json(representationOf(draft), 200);
     })
     .openapi(pdf, async (c) => {
-      const document = await getInvoiceDocument(database, c.get("actor"), c.req.valid("param").id);
+      const { id } = c.req.valid("param");
+      const document = await getInvoiceDocument(database, c.get("actor"), id, c.req.valid("query").today);
       const { from, to } = document.invoice.period;
-      return c.body(await renderInvoicePdf(document, new Date()), 200, {
+      return c.body(await renderInvoicePdf(document), 200, {
         "content-type": "application/pdf",
         "content-disposition": `attachment; filename="draft-invoice-${from}-${to}.pdf"`,
       });

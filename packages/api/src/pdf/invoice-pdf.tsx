@@ -8,7 +8,7 @@ import {
   View,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import { vatRateFromBasisPoints, type InvoiceDocument } from "@huygen/domain";
+import { daysBetween, vatRateFromBasisPoints, type InvoiceDocument } from "@huygen/domain";
 import {
   formatCountry,
   formatDate,
@@ -18,6 +18,8 @@ import {
   formatMoney,
   formatPeriod,
 } from "../format";
+
+type Invoice = InvoiceDocument["invoice"];
 
 const filePath = (url: URL) => decodeURIComponent(url.pathname);
 
@@ -107,6 +109,7 @@ const styles = StyleSheet.create({
   },
   specification: { marginBottom: 16 },
   payment: { marginTop: 24 },
+  paymentDetails: { marginTop: 12 },
   date: { width: 80 },
 });
 
@@ -163,13 +166,39 @@ function LineDescription({
   );
 }
 
-function InvoicePdf({
-  document: { invoice, seller, client, paymentTermDays },
-  date,
-}: {
-  document: InvoiceDocument;
-  date: Date;
-}) {
+function paymentRequest({ number, datesThatApply: { invoiceDate, dueDate } }: { number: string | null; datesThatApply: Invoice["datesThatApply"] }) {
+  const termDays = daysBetween(invoiceDate, dueDate);
+  const within = termDays >= 0 ? `within ${formatDays(termDays)}, ` : "";
+  const quoting = number ? `, quoting invoice number ${number}` : "";
+  return `Please pay ${within}by ${formatDate(dueDate)}${quoting}.`;
+}
+
+function TimeSpecification({ invoice }: { invoice: Invoice }) {
+  return (
+    <Page size="A4" style={styles.page}>
+      <Text style={styles.heading}>Time specification</Text>
+      {invoice.lines.map((line) => (
+        <View key={keyOf(line)} style={styles.specification}>
+          <View style={styles.headRow} wrap={false}>
+            <LineDescription line={line}>
+              <Text style={styles.muted}>{formatMoney(line.rate)} per hour</Text>
+            </LineDescription>
+            <Text style={[styles.number, styles.strong]}>{formatMinutes(line.minutes)}</Text>
+          </View>
+          {line.entries.map((entry) => (
+            <View key={entry.id} style={styles.row} wrap={false}>
+              <Text style={styles.date}>{formatDate(entry.date)}</Text>
+              <Text style={styles.description}>{entry.note ?? ""}</Text>
+              <Text style={styles.number}>{formatMinutes(entry.durationMinutes)}</Text>
+            </View>
+          ))}
+        </View>
+      ))}
+    </Page>
+  );
+}
+
+function InvoicePdf({ document: { invoice, seller, client } }: { document: InvoiceDocument }) {
   return (
     <Document title={`Draft invoice for ${client.name}`} language="en">
       <Page size="A4" style={styles.page}>
@@ -195,16 +224,16 @@ function InvoicePdf({
           </View>
           <View style={styles.facts}>
             <View style={styles.fact}>
-              <Text style={styles.muted}>Date</Text>
-              <Text>{formatDate(date)}</Text>
+              <Text style={styles.muted}>Invoice date</Text>
+              <Text>{formatDate(invoice.datesThatApply.invoiceDate)}</Text>
+            </View>
+            <View style={styles.fact}>
+              <Text style={styles.muted}>Due date</Text>
+              <Text>{formatDate(invoice.datesThatApply.dueDate)}</Text>
             </View>
             <View style={styles.fact}>
               <Text style={styles.muted}>Period</Text>
               <Text>{formatPeriod(invoice.period)}</Text>
-            </View>
-            <View style={styles.fact}>
-              <Text style={styles.muted}>Payment term</Text>
-              <Text>{formatDays(paymentTermDays)}</Text>
             </View>
           </View>
         </View>
@@ -247,46 +276,22 @@ function InvoicePdf({
             </Text>
           </View>
         </View>
-        {(seller.iban || seller.bic) && (
-          <View style={styles.payment} wrap={false}>
-            <Text style={styles.strong}>Payment details</Text>
-            {seller.iban && <Text>IBAN {formatIban(seller.iban)}</Text>}
-            {seller.bic && <Text>BIC {seller.bic}</Text>}
-          </View>
-        )}
-      </Page>
-      <Page size="A4" style={styles.page}>
-        <Text style={styles.heading}>Time specification</Text>
-        {invoice.lines.map((line) => (
-          <View key={keyOf(line)} style={styles.specification}>
-            <View style={styles.headRow} wrap={false}>
-              <LineDescription line={line}>
-                <Text style={styles.muted}>
-                  {formatMoney(line.rate)} per hour
-                </Text>
-              </LineDescription>
-              <Text style={[styles.number, styles.strong]}>
-                {formatMinutes(line.minutes)}
-              </Text>
+        <View style={styles.payment} wrap={false}>
+          <Text>{paymentRequest(invoice)}</Text>
+          {(seller.iban || seller.bic) && (
+            <View style={styles.paymentDetails}>
+              <Text style={styles.strong}>Payment details</Text>
+              {seller.iban && <Text>IBAN {formatIban(seller.iban)}</Text>}
+              {seller.bic && <Text>BIC {seller.bic}</Text>}
             </View>
-            {line.entries.map((entry) => (
-              <View key={entry.id} style={styles.row} wrap={false}>
-                <Text style={styles.date}>{formatDate(entry.date)}</Text>
-                <Text style={styles.description}>{entry.note ?? ""}</Text>
-                <Text style={styles.number}>
-                  {formatMinutes(entry.durationMinutes)}
-                </Text>
-              </View>
-            ))}
-          </View>
-        ))}
+          )}
+        </View>
       </Page>
+      {invoice.includesTimeSpecification && <TimeSpecification invoice={invoice} />}
     </Document>
   );
 }
 
-export async function renderInvoicePdf(document: InvoiceDocument, date: Date) {
-  return new Uint8Array(
-    await renderToBuffer(<InvoicePdf document={document} date={date} />),
-  );
+export async function renderInvoicePdf(document: InvoiceDocument) {
+  return new Uint8Array(await renderToBuffer(<InvoicePdf document={document} />));
 }

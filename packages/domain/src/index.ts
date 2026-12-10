@@ -1,13 +1,15 @@
 export { createDatabase, roles, type Database, type Role } from "@huygen/db";
+export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft-invoice";
 export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
-export { getInvoice } from "./billing/get-invoice";
+export { getInvoice, type InvoiceWithDates } from "./billing/get-invoice";
 export { getInvoiceDocument, type InvoiceDocument } from "./billing/get-invoice-document";
 export type { DraftInvoice, InvoiceLine, Totals } from "./billing/invoice";
 export { InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";
 export type { Invoice } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
+export { daysBetween } from "./calendar-date";
 export type { IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";
 export {

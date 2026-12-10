@@ -1012,6 +1012,51 @@
               "to"
             ]
           },
+          "invoiceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chosen invoice date; null for the day the draft is finalised",
+            "example": "2026-11-01"
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chosen due date; null when it follows from the payment term",
+            "example": "2026-11-01"
+          },
+          "includesTimeSpecification": {
+            "type": "boolean",
+            "description": "Whether the PDF ends with the time specification of each line"
+          },
+          "paymentTermDays": {
+            "type": "integer",
+            "description": "The client's payment term in days, or else the workspace's",
+            "example": 30
+          },
+          "datesThatApply": {
+            "type": "object",
+            "properties": {
+              "invoiceDate": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-01"
+              },
+              "dueDate": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-12-31"
+              }
+            },
+            "required": [
+              "invoiceDate",
+              "dueDate"
+            ],
+            "description": "The chosen dates, or else today as the invoice date and the invoice date plus the payment term as the due date"
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -1028,6 +1073,11 @@
           "number",
           "client",
           "period",
+          "invoiceDate",
+          "dueDate",
+          "includesTimeSpecification",
+          "paymentTermDays",
+          "datesThatApply",
           "lines",
           "totals"
         ]
@@ -1228,6 +1278,33 @@
           "from",
           "to"
         ]
+      },
+      "DraftInvoiceChange": {
+        "type": "object",
+        "properties": {
+          "invoiceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A calendar date as YYYY-MM-DD; null clears it, so the draft gets the day it is finalised",
+            "example": "2026-12-01"
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A calendar date as YYYY-MM-DD; null clears it, so it follows from the payment term",
+            "example": "2026-12-31"
+          },
+          "includesTimeSpecification": {
+            "type": "boolean",
+            "description": "Whether the PDF ends with the time specification of each line",
+            "example": true
+          }
+        },
+        "description": "The fields to change; a field that is left out keeps its value"
       },
       "Workspace": {
         "type": "object",
@@ -2787,6 +2864,19 @@
       },
       "post": {
         "summary": "Create a draft invoice for a client from every time entry of its projects in the period that is not on an invoice yet; it is not sent",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2836,7 +2926,7 @@
     },
     "/v1/invoices/{id}": {
       "get": {
-        "summary": "Show an invoice with its lines, the time entries of each line, and the totals",
+        "summary": "Show an invoice with its dates, its lines, the time entries of each line, and the totals",
         "parameters": [
           {
             "schema": {
@@ -2846,6 +2936,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
           }
         ],
         "responses": {
@@ -2878,6 +2979,79 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Set or clear the invoice date and due date of a draft, and choose whether its PDF includes the time specification",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftInvoiceChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The changed draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       },
@@ -2923,7 +3097,7 @@
     },
     "/v1/invoices/{id}/pdf": {
       "get": {
-        "summary": "Download an invoice as a PDF in English: seller, client, date, period, lines, VAT and total, marked as a draft, ending with the time specification of each line",
+        "summary": "Download an invoice as a PDF in English: seller, client, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, marked as a draft, ending with the time specification of each line unless the draft leaves it out",
         "parameters": [
           {
             "schema": {
@@ -2933,6 +3107,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
           }
         ],
         "responses": {
@@ -2966,6 +3151,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

@@ -71,4 +71,11 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   ]) {
     expect(text).toContain(expected);
   }
+
+  const today = new Date();
+  const shortDate = (date: Date) =>
+    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  const dueDate = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
+  expect(text).toContain(`Invoice date ${shortDate(today)}`);
+  expect(text).toContain(`Please pay within 30 days, by ${shortDate(dueDate)}.`);
 });

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { localDateOf } from "@/lib/local-date";
 
 const unexpectedFailure = "The draft invoice could not be created. Try again.";
 
@@ -29,10 +30,11 @@ export function CreateDraftInvoiceForm({
     setSubmitting(true);
     problem.clear();
     try {
-      const response = await browserClient().v1.invoices.$post({ json });
+      const today = localDateOf(new Date());
+      const response = await browserClient().v1.invoices.$post({ query: { today }, json });
       if (response.status === 201) {
         const draft = await response.json();
-        router.push(`/invoices/${draft.id}`);
+        router.push(`/invoices/${draft.id}?today=${today}`);
       } else {
         await problem.report(response, unexpectedFailure);
       }
