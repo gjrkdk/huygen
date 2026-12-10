@@ -190,6 +190,13 @@ const Invoice = z
         description:
           "The chosen dates, or else today as the invoice date and the invoice date plus the payment term as the due date",
       }),
+    laterInvoice: z
+      .object({ number: z.string().openapi({ example: "2026-0011" }), invoiceDate: date })
+      .nullable()
+      .openapi({
+        description:
+          "For a draft: the last invoice or credit note of the series the draft would be numbered in, when its invoice date is later than the date that applies to the draft; otherwise null. Finalising is never blocked",
+      }),
     lines: z.array(InvoiceLine),
     totals: Totals,
   })
@@ -253,9 +260,10 @@ function lineRepresentationOf(line: DomainInvoiceLine & { id: string }) {
   return { ...line, vatRate };
 }
 
-function representationOf(invoice: InvoiceWithDates) {
+function representationOf(invoice: Omit<InvoiceWithDates, "laterInvoice"> & Partial<Pick<InvoiceWithDates, "laterInvoice">>) {
   return {
     ...invoice,
+    laterInvoice: invoice.laterInvoice ?? null,
     lines: invoice.lines.map(lineRepresentationOf),
     totals: {
       ...invoice.totals,

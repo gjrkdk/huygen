@@ -1128,6 +1128,28 @@
             ],
             "description": "The chosen dates, or else today as the invoice date and the invoice date plus the payment term as the due date"
           },
+          "laterInvoice": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "number": {
+                "type": "string",
+                "example": "2026-0011"
+              },
+              "invoiceDate": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-01"
+              }
+            },
+            "required": [
+              "number",
+              "invoiceDate"
+            ],
+            "description": "For a draft: the last invoice or credit note of the series the draft would be numbered in, when its invoice date is later than the date that applies to the draft; otherwise null. Finalising is never blocked"
+          },
           "lines": {
             "type": "array",
             "items": {
@@ -1151,6 +1173,7 @@
           "includesTimeSpecification",
           "paymentTermDays",
           "datesThatApply",
+          "laterInvoice",
           "lines",
           "totals"
         ]

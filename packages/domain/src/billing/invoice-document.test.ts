@@ -80,9 +80,10 @@ describe("the document a draft's PDF is rendered from", () => {
     const { actor, draft } = await workspaceWithDraft();
 
     const document = await documentRenderedFor(actor, draft.id, "2026-12-10");
+    const draftInTheDocument = { ...draft, laterInvoice: undefined };
 
     expect(document).toEqual({
-      invoice: { ...draft, datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-24" } },
+      invoice: { ...draftInTheDocument, datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-24" } },
       seller: {
         companyName: "Studio Huygens",
         street: "Prinsengracht 2",
