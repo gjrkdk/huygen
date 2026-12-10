@@ -1,0 +1,118 @@
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+
+[WebServer] $ next start --port 3197
+
+
+Running 110 tests using 1 worker
+
+[1/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[2/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[3/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[4/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[5/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[6/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[7/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[8/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[9/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[10/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[11/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[12/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[13/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[14/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[15/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[16/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[17/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[18/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[19/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[20/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[21/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[22/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[23/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[24/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[25/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[26/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[27/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[28/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[29/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[30/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[31/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[32/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[33/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[34/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[35/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[36/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[37/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[38/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[39/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[40/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[41/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[42/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[43/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[44/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[45/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[46/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[47/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[48/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[49/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[50/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[51/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[52/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[53/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[54/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[55/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[56/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[57/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[58/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[59/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[60/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[61/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[62/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[63/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[64/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[65/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[66/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[67/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[68/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[69/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[70/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[71/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[72/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[73/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[74/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[75/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[76/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[77/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[78/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[79/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[80/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[81/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[82/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[83/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[84/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[85/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[86/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[87/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[88/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[89/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[90/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[91/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[92/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[93/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[94/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[95/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[96/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[97/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[98/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[99/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+[100/110] [chromium] › e2e/sign-in.spec.ts:22:1 › a visitor signs up, signs out and signs in again
+[101/110] [chromium] › e2e/sign-in.spec.ts:48:1 › an unknown account is refused with a message
+[102/110] [chromium] › e2e/sign-in.spec.ts:58:1 › an email address that already has an account is refused next to that field
+[103/110] [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string
+[104/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to https://example.org/time and goes to Time
+[105/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to //example.org/time and goes to Time
+[106/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /\example.org/time and goes to Time
+[107/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to /.//example.org/time and goes to Time
+[108/110] [chromium] › e2e/sign-in.spec.ts:91:3 › signing in refuses to return to javascript:alert(1) and goes to Time
+[109/110] [chromium] › e2e/sign-in.spec.ts:104:1 › signing up returns to the page that was asked for
+[110/110] [chromium] › e2e/sign-in.spec.ts:118:1 › the start page sends a signed-in user to Time
+  110 passed (8.9m)

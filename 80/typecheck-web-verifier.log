@@ -1,0 +1,4 @@
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+EXIT=0
