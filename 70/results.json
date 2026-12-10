@@ -1,0 +1,90 @@
+{
+  "draft_url": "http://localhost:3311/invoices/8e07283a-2127-44a0-a60e-1955129df401?today=2026-12-10",
+  "draft_has_credit_button": 0,
+  "draft_credit_api_status": 409,
+  "invoice_pdf_status": 200,
+  "finalised_has_credit_button": 1,
+  "credit_note_page": "← Invoices\nCredit note 2026-0002 for Acme\n\n1 Nov 2026 to 30 Nov 2026 · Credits invoice 2026-0001 of 10 Dec 2026 in full. Credit note date 10 Dec 2026.\n\nDownload PDF\nProject\tHours\tRate\tVAT\tAmount\n\nWebsite\n\t-3:30\t€95.50\t21%\t-€334.25\n\nSubtotal\n-€334.25\nVAT 21% over -€334.25\n-€70.19\nTotal\n-€404.44",
+  "credit_note_json": {
+    "id": "c61204ae-0022-4d5d-8151-dc1b9f04648b",
+    "status": "credit_note",
+    "number": "2026-0002",
+    "client": {
+      "id": "a925b237-64eb-43e5-bef3-a777d9b8c0c7",
+      "name": "Acme"
+    },
+    "period": {
+      "from": "2026-11-01",
+      "to": "2026-11-30"
+    },
+    "invoiceDate": "2026-12-10",
+    "dueDate": "2026-12-10",
+    "creditNote": null,
+    "creditedInvoice": {
+      "id": "8e07283a-2127-44a0-a60e-1955129df401",
+      "number": "2026-0001",
+      "invoiceDate": "2026-12-10"
+    },
+    "includesTimeSpecification": false,
+    "lines": [
+      {
+        "project": {
+          "id": "eb3d0c99-4c93-4b55-a556-3f1a54814e57",
+          "name": "Website"
+        },
+        "task": null,
+        "minutes": -210,
+        "rate": {
+          "amount": 9550,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": -33425,
+          "currency": "EUR"
+        },
+        "vatRate": "21",
+        "entries": []
+      }
+    ],
+    "totals": {
+      "subtotal": {
+        "amount": -33425,
+        "currency": "EUR"
+      },
+      "vat": [
+        {
+          "rate": "21",
+          "base": {
+            "amount": -33425,
+            "currency": "EUR"
+          },
+          "amount": {
+            "amount": -7019,
+            "currency": "EUR"
+          }
+        }
+      ],
+      "total": {
+        "amount": -40444,
+        "currency": "EUR"
+      }
+    },
+    "paymentTermDays": 30,
+    "datesThatApply": {
+      "invoiceDate": "2026-12-10",
+      "dueDate": "2026-12-10"
+    }
+  },
+  "credit_note_has_credit_button": 0,
+  "credit_credit_note_api_status": 409,
+  "cn_pdf_hash1": "1b9ec27ce54c820ea0f7fd389e61433613df88ea3a7e3ba51a1f9dc721cee9a7",
+  "cn_pdf_hash2": "1b9ec27ce54c820ea0f7fd389e61433613df88ea3a7e3ba51a1f9dc721cee9a7",
+  "cn_pdf_text": "CREDIT NOTE\nBill to\nAcme\nKeizersgracht 1\n1015 CJ Amsterdam\nNetherlands\nCredit note number 2026-0002\nCredit note date 10 Dec 2026\nCredits invoice 2026-0001\nPeriod 1 Nov 2026 to 30 Nov 2026\nProject Hours (h:mm) Rate VAT Amount\nWebsite -3:30 €95.50 21% -€334.25\nSubtotal -€334.25\nVAT 21% over -€334.25 -€70.19\nTotal -€404.44\nThis credit note credits invoice 2026-0001 of 10 Dec 2026 in full.",
+  "download_name": "credit-note-2026-0002.pdf",
+  "original_page": "← Invoices\nInvoice 2026-0001 for Acme\n\n1 Nov 2026 to 30 Nov 2026 · Credited by credit note 2026-0002. Invoice date 10 Dec 2026, due date 9 Jan 2027.\n\nDownload PDF\nProject\tHours\tRate\tVAT\tAmount\n\nWebsite\n\t3:30\t€95.50\t21%\t€334.25\n3 Nov 2026 · Kick-off\t1:30\t\n4 Nov 2026 · Design review\t2:00\t\n\nSubtotal\n€334.25\nVAT 21% over €334.25\n€70.19\nTotal\n€404.44",
+  "original_has_credit_button": 0,
+  "credit_twice_api_status": 409,
+  "credit_twice_body": "{\"error\":\"This invoice is already credited.\"}",
+  "list": "2026-0002 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 10 Dec 2026Credit note\n-€404.44\n2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 10 Dec 2026Credited\n€404.44",
+  "redraft_text": "← Invoices\nDraft invoice for Acme\n\n1 Nov 2026 to 30 Nov 2026 · No invoice number yet; a draft gets one when it is finalised.\n\nDownload PDF\nProject\tHours\tRate\tVAT\tAmount\n\nWebsite\n\t3:30\t€95.50\t21%\t€334.25\n3 Nov 2026 · Kick-off\t1:30\t\n4 Nov 2026 · Design review\t2:00\t\n\nSubtotal\n€334.25\nVAT 21% over €334.25\n€70.19\nTotal\n€404.44\nDates and PDF\n\nInvoice date 10 Dec 2026, due date 9 Jan 2027\n\nInvoice date\n\nLeave it empty for the day you finalise.\n\nDue date\n\nLeave it empty for 30 days after the invoice date, the payment term.\n\nInclude the time specification in the PDF\nSave dates\nFinalise\nDelete draft"
+}

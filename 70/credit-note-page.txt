@@ -1,0 +1,17 @@
+← Invoices
+Credit note 2026-0002 for Acme
+
+1 Nov 2026 to 30 Nov 2026 · Credits invoice 2026-0001 of 10 Dec 2026 in full. Credit note date 10 Dec 2026.
+
+Download PDF
+Project	Hours	Rate	VAT	Amount
+
+Website
+	-3:30	€95.50	21%	-€334.25
+
+Subtotal
+-€334.25
+VAT 21% over -€334.25
+-€70.19
+Total
+-€404.44

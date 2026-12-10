@@ -1,0 +1,20 @@
+← Invoices
+Invoice 2026-0001 for Acme
+
+1 Nov 2026 to 30 Nov 2026 · Finalised. Invoice date 10 Dec 2026, due date 9 Jan 2027.
+
+Download PDF
+Project	Hours	Rate	VAT	Amount
+
+Website
+	3:30	€95.50	21%	€334.25
+3 Nov 2026 · Kick-off	1:30	
+4 Nov 2026 · Design review	2:00	
+
+Subtotal
+€334.25
+VAT 21% over €334.25
+€70.19
+Total
+€404.44
+Credit invoice

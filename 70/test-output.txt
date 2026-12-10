@@ -1,0 +1,16 @@
+== db
+$ tsc
+ Test Files  2 passed (2)
+      Tests  2 passed (2)
+== domain
+$ tsc
+ Test Files  24 passed (24)
+      Tests  394 passed (394)
+== api
+$ tsc
+ Test Files  11 passed (11)
+      Tests  129 passed (129)
+Generating route types...
+✓ Types generated successfully
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
