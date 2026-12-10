@@ -62,7 +62,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                   {formatDate(entry.date)}
                   {entry.note && ` · ${entry.note}`}
                 </td>
-                <td className="py-1 text-right tabular-nums">{formatMinutes(entry.durationMinutes)}</td>
+                <td className="py-1 text-right tabular-nums">{formatMinutes(entry.minutes)}</td>
                 <td colSpan={3} />
               </tr>
             ))}

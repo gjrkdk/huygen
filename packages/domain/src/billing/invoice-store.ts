@@ -41,7 +41,7 @@ export async function saveInvoice(transaction: Transaction, workspaceId: string,
       transaction,
       workspaceId,
       id,
-      line.entries.map((entry) => entry.id),
+      line.entries,
     );
   }
   return invoiceId;

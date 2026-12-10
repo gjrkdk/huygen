@@ -369,7 +369,7 @@ describe("invoice details on the PDF", () => {
 });
 
 describe("lines on the invoice PDF", () => {
-  const entry = (id: string, note: string) => ({ id, date: "2026-11-03", durationMinutes: 60, note });
+  const entry = (id: string, note: string) => ({ id, date: "2026-11-03", durationMinutes: 60, note, minutes: 60 });
   const withTasks = {
     ...document,
     invoice: {
@@ -395,5 +395,30 @@ describe("lines on the invoice PDF", () => {
     const heading = specification!.indexOf("Website");
     expect(specification!.slice(heading, heading + 2)).toEqual(["Website", "Design"]);
     expect(specification!.join(" ")).not.toMatch(/[\u2013\u2014]/);
+  }, 30_000);
+});
+
+describe("the time specification on the invoice PDF", () => {
+  it("shows the billed minutes of each entry, not its real duration", async () => {
+    const rounded = {
+      ...document,
+      invoice: {
+        ...document.invoice,
+        lines: [
+          {
+            ...document.invoice.lines[0]!,
+            minutes: 15,
+            entries: [{ id: "e", date: "2026-11-03", durationMinutes: 7, note: "Call", minutes: 15 }],
+          },
+        ],
+      },
+    } as unknown as Parameters<typeof renderInvoicePdf>[0];
+    const pdf = await getDocumentProxy(await renderInvoicePdf(rounded, new Date()));
+
+    const { items } = await (await pdf.getPage(2)).getTextContent();
+    const specification = (items as { str: string }[]).map((item) => item.str);
+
+    expect(specification.filter((text) => text === "0:15")).toHaveLength(2);
+    expect(specification).not.toContain("0:07");
   }, 30_000);
 });
