@@ -1,7 +1,8 @@
 import type { InvoicedTimeEntry, UninvoicedTimeEntry } from "../tracking/invoiceable-time";
+import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { InvoiceIsNotADraft, InvoiceLineNotFound, LastInvoiceLine } from "./invoice-errors";
+import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine } from "./invoice-errors";
 
 export interface OriginalTimeLine {
   minutes: number;
@@ -41,21 +42,111 @@ export interface Period {
   to: string;
 }
 
-export interface DraftInvoice {
-  status: "draft";
-  number: null;
+interface InvoiceContent {
   client: { id: string; name: string };
   period: Period;
+  includesTimeSpecification: boolean;
   lines: InvoiceLine[];
   totals: Totals;
 }
 
-export type Invoice = Omit<DraftInvoice, "lines"> & { id: string; lines: IdentifiedLine[] };
+export interface CreditNoteReference {
+  id: string;
+  number: string;
+}
+
+export interface CreditedInvoiceReference {
+  id: string;
+  number: string;
+  invoiceDate: string;
+}
+
+interface NoCredit {
+  creditNote: null;
+  creditedInvoice: null;
+}
+
+export interface DraftInvoice extends InvoiceContent, NoCredit {
+  status: "draft";
+  number: null;
+  invoiceDate: string | null;
+  dueDate: string | null;
+}
+
+export interface FixedDates {
+  invoiceDate: string;
+  dueDate: string;
+}
+
+export interface FinalisedInvoice extends InvoiceContent, FixedDates, NoCredit {
+  status: "finalised";
+  number: string;
+}
+
+export interface CreditedInvoice extends InvoiceContent, FixedDates {
+  status: "credited";
+  number: string;
+  creditNote: CreditNoteReference;
+  creditedInvoice: null;
+}
+
+export interface CreditNote extends InvoiceContent, FixedDates {
+  status: "credit_note";
+  number: string;
+  creditNote: null;
+  creditedInvoice: CreditedInvoiceReference;
+}
+
+function negated(value: number) {
+  return 0 - value;
+}
+
+export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: string, invoiceDate: string): CreditNote {
+  const lines = invoice.lines.map((line) => ({
+    ...line,
+    minutes: negated(line.minutes),
+    amount: { ...line.amount, amount: negated(line.amount.amount) },
+    original: null,
+    entries: [],
+  }));
+  return {
+    status: "credit_note",
+    number,
+    client: invoice.client,
+    period: invoice.period,
+    invoiceDate,
+    dueDate: invoiceDate,
+    includesTimeSpecification: false,
+    lines,
+    totals: totalsOf(lines),
+    creditNote: null,
+    creditedInvoice: { id: invoice.id, number: invoice.number, invoiceDate: invoice.invoiceDate },
+  };
+}
+
+export function finalised<Draft extends DraftInvoice>(
+  draft: Draft,
+  number: string,
+  dates: FixedDates,
+): Omit<Draft, keyof FixedDates | "status" | "number"> & Pick<FinalisedInvoice, keyof FixedDates | "status" | "number"> {
+  return { ...draft, status: "finalised", number, invoiceDate: dates.invoiceDate, dueDate: dates.dueDate };
+}
+
+export type Identified<Content extends InvoiceContent> = Omit<Content, "lines"> & { id: string; lines: IdentifiedLine[] };
+
+export type Invoice =
+  | Identified<DraftInvoice>
+  | Identified<FinalisedInvoice>
+  | Identified<CreditedInvoice>
+  | Identified<CreditNote>;
+
+export type IdentifiedDraft = Identified<DraftInvoice>;
 
 const basisPointsInWhole = 10_000n;
 const minutesInAnHour = 60n;
 
-function roundedHalfUp(numerator: bigint, denominator: bigint) {
+function roundedHalfUp(numerator: bigint, denominator: bigint): number {
+  if (numerator < 0n) return -roundedHalfUp(-numerator, denominator);
   return Number((2n * numerator + denominator) / (2n * denominator));
 }
 
@@ -77,7 +168,7 @@ function descriptionOf(project: InvoiceLine["project"], task: InvoiceLine["task"
   return task ? `${project.name}, ${task.name}` : project.name;
 }
 
-export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number): InvoiceLine[] {
+export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number, rounding: InvoiceRounding): InvoiceLine[] {
   const lines = new Map<string, Omit<InvoiceLine, "amount">>();
   for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
     const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
@@ -91,8 +182,9 @@ export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number): Invoic
       original: null,
       entries: [],
     };
-    line.minutes += entry.durationMinutes;
-    line.entries.push(entry);
+    const invoicedMinutes = roundedMinutes(entry.durationMinutes, rounding);
+    line.minutes += invoicedMinutes;
+    line.entries.push({ ...entry, invoicedMinutes });
     lines.set(key, line);
   }
   return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));
@@ -123,17 +215,30 @@ export function draftInvoice(
   period: Period,
   entries: UninvoicedTimeEntry[],
   vatRate: number,
+  rounding: InvoiceRounding,
 ): DraftInvoice {
-  const lines = linesOf(entries, vatRate);
-  return { status: "draft", number: null, client, period, lines, totals: totalsOf(lines) };
+  const lines = linesOf(entries, vatRate, rounding);
+  return {
+    status: "draft",
+    number: null,
+    client,
+    period,
+    invoiceDate: null,
+    dueDate: null,
+    includesTimeSpecification: true,
+    lines,
+    totals: totalsOf(lines),
+    creditNote: null,
+    creditedInvoice: null,
+  };
 }
 
-export function identified(draft: DraftInvoice, newId: () => string): Invoice {
-  return { ...draft, id: newId(), lines: draft.lines.map((line) => ({ ...line, id: newId() })) };
+export function identified<Content extends InvoiceContent>(content: Content, newId: () => string): Identified<Content> {
+  return { ...content, id: newId(), lines: content.lines.map((line) => ({ ...line, id: newId() })) };
 }
 
-export function editable(invoice: Invoice) {
-  if (invoice.status !== "draft") throw new InvoiceIsNotADraft();
+export function editable(invoice: Invoice): IdentifiedDraft {
+  if (invoice.status !== "draft") throw new InvoiceFinalised();
   return invoice;
 }
 
@@ -143,7 +248,7 @@ export function lineOn(invoice: Invoice, lineId: string) {
   return line;
 }
 
-function withLines(invoice: Invoice, lines: IdentifiedLine[]): Invoice {
+function withLines(invoice: IdentifiedDraft, lines: IdentifiedLine[]): IdentifiedDraft {
   return { ...invoice, lines, totals: totalsOf(lines) };
 }
 
@@ -168,10 +273,11 @@ function isSameLine(line: InvoiceLine, other: InvoiceLine) {
   );
 }
 
-export function withLineChanged(invoice: Invoice, lineId: string, change: LineChange): Invoice {
-  const line = lineOn(editable(invoice), lineId);
+export function withLineChanged(invoice: Invoice, lineId: string, change: LineChange): IdentifiedDraft {
+  const draft = editable(invoice);
+  const line = lineOn(draft, lineId);
   const changed = changedLine(line, change);
-  if (isSameLine(line, changed)) return invoice;
+  if (isSameLine(line, changed)) return draft;
   rejectInvalid({
     rate:
       changed.rate.amount > largestAmount || changed.amount.amount > largestAmount
@@ -179,35 +285,35 @@ export function withLineChanged(invoice: Invoice, lineId: string, change: LineCh
         : undefined,
   });
   return withLines(
-    invoice,
-    invoice.lines.map((candidate) => (candidate.id === lineId ? changed : candidate)),
+    draft,
+    draft.lines.map((candidate) => (candidate.id === lineId ? changed : candidate)),
   );
 }
 
-export function withoutLine(invoice: Invoice, lineId: string): Invoice {
-  const line = lineOn(editable(invoice), lineId);
-  if (invoice.lines.length === 1) throw new LastInvoiceLine();
+export function withoutLine(invoice: Invoice, lineId: string): IdentifiedDraft {
+  const draft = editable(invoice);
+  const line = lineOn(draft, lineId);
+  if (draft.lines.length === 1) throw new LastInvoiceLine();
   return withLines(
-    invoice,
-    invoice.lines.filter((candidate) => candidate !== line),
+    draft,
+    draft.lines.filter((candidate) => candidate !== line),
   );
 }
 
-export function withLinesInOrder(invoice: Invoice, lineIds: string[]): Invoice {
+export function withLinesInOrder(invoice: Invoice, lineIds: string[]): IdentifiedDraft {
+  const draft = editable(invoice);
   const named = new Set(lineIds);
   const namesEveryLineOnce =
-    named.size === lineIds.length &&
-    named.size === editable(invoice).lines.length &&
-    invoice.lines.every((line) => named.has(line.id));
+    named.size === lineIds.length && named.size === draft.lines.length && draft.lines.every((line) => named.has(line.id));
   if (!namesEveryLineOnce) throw new InvalidInput({ lineIds: "Give every line of the draft once, in the new order." });
-  if (lineIds.every((lineId, index) => lineId === invoice.lines[index]!.id)) return invoice;
+  if (lineIds.every((lineId, index) => lineId === draft.lines[index]!.id)) return draft;
   return withLines(
-    invoice,
-    lineIds.map((lineId) => lineOn(invoice, lineId)),
+    draft,
+    lineIds.map((lineId) => lineOn(draft, lineId)),
   );
 }
 
-export function auditValuesOf(invoice: DraftInvoice) {
+export function auditValuesOf(invoice: InvoiceContent) {
   return {
     clientId: invoice.client.id,
     period: invoice.period,

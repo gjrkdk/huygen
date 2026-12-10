@@ -8,8 +8,11 @@ import { addClient } from "../tracking/add-client";
 import { changeClient } from "../tracking/change-client";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
+import { changeDraftInvoice } from "./change-draft-invoice";
 import { createDraftInvoice } from "./create-draft-invoice";
-import { getInvoiceDocument } from "./get-invoice-document";
+import { getInvoicePdf } from "./get-invoice-pdf";
+import type { Actor } from "../identity/identity";
+import type { InvoiceDocument } from "./invoice-document";
 import { InvoiceNotFound } from "./invoice-errors";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -53,18 +56,33 @@ async function workspaceWithDraft() {
     hourlyRate: { amount: 9550, currency: "EUR" },
   });
   await addTimeEntry(database, actor, { projectId: project.id, date: "2026-11-03", duration: "1:30", note: "Kick-off" });
-  const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+  const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" }, "2026-12-10");
   return { actor, draft, client };
 }
 
-describe("getInvoiceDocument", () => {
+async function documentRenderedFor(actor: Actor, invoiceId: string, today: string) {
+  let rendered: InvoiceDocument | undefined;
+  await getInvoicePdf(
+    database,
+    actor,
+    invoiceId,
+    async (document) => {
+      rendered = document;
+      return new Uint8Array();
+    },
+    today,
+  );
+  return rendered!;
+}
+
+describe("the document a draft's PDF is rendered from", () => {
   it("gives the invoice with the seller's details from the workspace settings and the client's details", async () => {
     const { actor, draft } = await workspaceWithDraft();
 
-    const document = await getInvoiceDocument(database, actor, draft.id);
+    const document = await documentRenderedFor(actor, draft.id, "2026-12-10");
 
     expect(document).toEqual({
-      invoice: draft,
+      invoice: { ...draft, datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-24" } },
       seller: {
         companyName: "Studio Huygens",
         street: "Prinsengracht 2",
@@ -87,7 +105,16 @@ describe("getInvoiceDocument", () => {
         vatNumber: "BE0123456789",
         paymentTermDays: 14,
       },
-      paymentTermDays: 14,
+    });
+  });
+
+  it("gives the dates chosen on the draft", async () => {
+    const { actor, draft } = await workspaceWithDraft();
+    await changeDraftInvoice(database, actor, draft.id, { invoiceDate: "2026-12-01", dueDate: "2027-01-15" }, "2026-12-10");
+
+    expect((await documentRenderedFor(actor, draft.id, "2026-12-10")).invoice.datesThatApply).toEqual({
+      invoiceDate: "2026-12-01",
+      dueDate: "2027-01-15",
     });
   });
 
@@ -95,14 +122,14 @@ describe("getInvoiceDocument", () => {
     const { actor, draft, client } = await workspaceWithDraft();
     await changeClient(database, actor, client.id, { ...client, paymentTermDays: null });
 
-    expect((await getInvoiceDocument(database, actor, draft.id)).paymentTermDays).toBe(30);
+    expect((await documentRenderedFor(actor, draft.id, "2026-12-10")).invoice.paymentTermDays).toBe(30);
   });
 
   it("does not give the invoice of another workspace", async () => {
     const { draft } = await workspaceWithDraft();
     const stranger = await signUp();
 
-    await expect(getInvoiceDocument(database, stranger, draft.id)).rejects.toThrow(InvoiceNotFound);
-    await expect(getInvoiceDocument(database, stranger, "not-a-uuid")).rejects.toThrow(InvoiceNotFound);
+    await expect(documentRenderedFor(stranger, draft.id, "2026-12-10")).rejects.toThrow(InvoiceNotFound);
+    await expect(documentRenderedFor(stranger, "not-a-uuid", "2026-12-10")).rejects.toThrow(InvoiceNotFound);
   });
 });

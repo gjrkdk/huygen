@@ -1,10 +1,12 @@
 import { inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { readDuration } from "../tracking/duration";
 import { hourlyRateProblem, type Money } from "../tracking/project";
-import { editableDraft } from "./editable-draft";
+import { existingDraft, withDatesThatApply } from "./get-invoice";
+import { validatedToday } from "./invoice-dates";
 import { lineAuditValuesOf, lineOn, withLineChanged, type LineChange } from "./invoice";
 import { saveInvoice } from "./invoice-store";
 import { vatRateToBasisPoints } from "./vat-rate";
@@ -45,13 +47,15 @@ export async function changeDraftInvoiceLine(
   invoiceId: string,
   lineId: string,
   change: InvoiceLineChange,
+  today = todayInUtc(),
 ) {
   const lineChange = validated(change);
+  validatedToday(today);
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const before = await editableDraft(transaction, actor.workspaceId, invoiceId);
+    const before = await existingDraft(transaction, actor.workspaceId, invoiceId);
     const after = withLineChanged(before, lineId, lineChange);
-    if (after === before) return before;
+    if (after === before) return withDatesThatApply(transaction, actor.workspaceId, before, today);
     await saveInvoice(transaction, actor, after);
     await recordAudit(transaction, actor, {
       action: "invoice.line_changed",
@@ -59,6 +63,6 @@ export async function changeDraftInvoiceLine(
       before: lineAuditValuesOf(lineOn(before, lineId)),
       after: lineAuditValuesOf(lineOn(after, lineId)),
     });
-    return after;
+    return withDatesThatApply(transaction, actor.workspaceId, after, today);
   });
 }

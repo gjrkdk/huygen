@@ -30,7 +30,7 @@ export interface UninvoicedTimeEntry {
   hourlyRate: Money;
 }
 
-export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note">;
+export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note"> & { invoicedMinutes: number };
 
 export async function uninvoicedTimeEntries(
   transaction: Transaction,
@@ -81,20 +81,26 @@ export async function claimTimeEntries(
   transaction: Transaction,
   workspaceId: string,
   invoiceLineId: string,
-  entryIds: string[],
+  entries: Pick<InvoicedTimeEntry, "id" | "invoicedMinutes">[],
 ) {
-  const claimed = await transaction
-    .update(timeEntries)
-    .set({ invoiceLineId })
-    .where(
-      and(
-        eq(timeEntries.workspaceId, workspaceId),
-        inArray(timeEntries.id, entryIds),
-        isNull(timeEntries.invoiceLineId),
-      ),
-    )
-    .returning({ id: timeEntries.id });
-  if (claimed.length !== new Set(entryIds).size) throw new TimeEntryOnInvoice();
+  const entryIdsByMinutes = new Map<number, string[]>();
+  for (const { id, invoicedMinutes } of entries) {
+    entryIdsByMinutes.set(invoicedMinutes, [...(entryIdsByMinutes.get(invoicedMinutes) ?? []), id]);
+  }
+  for (const [invoicedMinutes, entryIds] of entryIdsByMinutes) {
+    const claimed = await transaction
+      .update(timeEntries)
+      .set({ invoiceLineId, invoicedMinutes })
+      .where(
+        and(
+          eq(timeEntries.workspaceId, workspaceId),
+          inArray(timeEntries.id, entryIds),
+          isNull(timeEntries.invoiceLineId),
+        ),
+      )
+      .returning({ id: timeEntries.id });
+    if (claimed.length !== new Set(entryIds).size) throw new TimeEntryOnInvoice();
+  }
 }
 
 export async function timeEntriesOnInvoiceLines(
@@ -109,13 +115,14 @@ export async function timeEntriesOnInvoiceLines(
       date: timeEntries.date,
       durationMinutes: timeEntries.durationMinutes,
       note: timeEntries.note,
+      invoicedMinutes: timeEntries.invoicedMinutes,
     })
     .from(timeEntries)
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, durationMinutes, ...entry } of rows) {
-    const invoiced = { ...entry, durationMinutes: durationMinutes! };
+  for (const { invoiceLineId, durationMinutes, invoicedMinutes, ...entry } of rows) {
+    const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes! };
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }
   return entriesByLine;
@@ -131,7 +138,7 @@ export async function releaseTimeEntriesAtTheirValidRate(transaction: Transactio
     ),
   ];
   for (const projectId of projectIds) await lockProjectAgainstRateChanges(transaction, actor.workspaceId, projectId);
-  const released = await transaction.update(timeEntries).set({ invoiceLineId: null }).where(onTheLines).returning();
+  const released = await transaction.update(timeEntries).set({ invoiceLineId: null, invoicedMinutes: null }).where(onTheLines).returning();
   const ratesByProject = await selectRates(transaction, actor.workspaceId, projectIds);
   for (const entry of released) {
     await giveEntriesTheRate(transaction, actor, [entry], rateOfEntry(ratesByProject.get(entry.projectId)!, entry).hourlyRate);

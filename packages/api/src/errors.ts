@@ -3,8 +3,10 @@ import {
   Forbidden,
   InvalidCredentials,
   InvalidInput,
-  InvoiceIsNotADraft,
+  InvoiceCredited,
+  InvoiceFinalised,
   InvoiceLineNotFound,
+  InvoiceNotCreditable,
   InvoiceNotFound,
   LastInvoiceLine,
   NoRunningTimer,
@@ -37,8 +39,10 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [NoRunningTimer, 404],
   [InvoiceNotFound, 404],
   [InvoiceLineNotFound, 404],
-  [InvoiceIsNotADraft, 409],
+  [InvoiceFinalised, 409],
   [LastInvoiceLine, 409],
+  [InvoiceNotCreditable, 409],
+  [InvoiceCredited, 409],
   [NothingToInvoice, 409],
 ]);
 

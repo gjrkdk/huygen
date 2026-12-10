@@ -1,14 +1,18 @@
 import { randomUUID } from "node:crypto";
 import { inWorkspace, type Database } from "@huygen/db";
+import { todayInUtc } from "../calendar-date";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
+import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { defaultVatRateOf } from "../identity/workspace-settings";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { findClient } from "../tracking/client";
 import { uninvoicedTimeEntries } from "../tracking/invoiceable-time";
 import { isUuid } from "../tracking/project";
+import { withDatesThatApply } from "./get-invoice";
 import { auditValuesOf, draftInvoice, identified } from "./invoice";
+import { validatedToday } from "./invoice-dates";
 import { NothingToInvoice } from "./invoice-errors";
 import { loadInvoice, saveInvoice } from "./invoice-store";
 
@@ -35,15 +39,22 @@ function validated({ clientId, from, to }: NewDraftInvoice) {
   return { clientId, period: { from, to } };
 }
 
-export async function createDraftInvoice(database: Database, actor: Actor, input: NewDraftInvoice) {
+export async function createDraftInvoice(database: Database, actor: Actor, input: NewDraftInvoice, today = todayInUtc()) {
   const { clientId, period } = validated(input);
+  validatedToday(today);
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const client = await findClient(transaction, actor.workspaceId, clientId);
     if (!client) throw new InvalidInput<keyof NewDraftInvoice>({ clientId: noClient });
     const entries = await uninvoicedTimeEntries(transaction, actor.workspaceId, client.id, period);
     if (entries.length === 0) throw new NothingToInvoice();
-    const draft = draftInvoice(client, period, entries, await defaultVatRateOf(transaction, actor.workspaceId));
+    const draft = draftInvoice(
+      client,
+      period,
+      entries,
+      await defaultVatRateOf(transaction, actor.workspaceId),
+      await invoiceRoundingOf(transaction, actor.workspaceId),
+    );
     const invoice = identified(draft, randomUUID);
     await saveInvoice(transaction, actor, invoice);
     await recordAudit(transaction, actor, {
@@ -52,6 +63,6 @@ export async function createDraftInvoice(database: Database, actor: Actor, input
       before: null,
       after: auditValuesOf(invoice),
     });
-    return (await loadInvoice(transaction, actor.workspaceId, invoice.id))!;
+    return withDatesThatApply(transaction, actor.workspaceId, (await loadInvoice(transaction, actor.workspaceId, invoice.id))!, today);
   });
 }

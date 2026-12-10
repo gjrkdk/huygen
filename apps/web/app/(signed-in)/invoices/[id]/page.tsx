@@ -2,16 +2,36 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
+import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
+import { DraftDatesForm } from "./draft-dates-form";
+import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { InvoiceLineActions } from "./invoice-line-actions";
 
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoicePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ today?: string }>;
+}) {
   const { id } = await params;
-  const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id } });
+  const { today } = await searchParams;
+  if (!today) return <LocalTodayRedirect path={`/invoices/${id}`} loadingMessage="Loading invoice" />;
+  const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id }, query: { today } });
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();
   const invoice = await response.json();
+  const isDraft = invoice.status === "draft";
+  const title = {
+    draft: "Draft invoice",
+    finalised: `Invoice ${invoice.number}`,
+    credited: `Invoice ${invoice.number}`,
+    credit_note: `Credit note ${invoice.number}`,
+  }[invoice.status];
+  const dates = `Invoice date ${formatDate(invoice.datesThatApply.invoiceDate)}, due date ${formatDate(invoice.datesThatApply.dueDate)}.`;
   const lineIds = invoice.lines.map((line) => line.id);
 
   return (
@@ -20,13 +40,36 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         <Link href="/invoices" className="text-sm text-stone-600 hover:text-stone-900">
           ← Invoices
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Draft invoice for {invoice.client.name}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {title} for {invoice.client.name}
+        </h1>
         <p className="text-sm text-stone-600">
-          {formatPeriod(invoice.period)} · No invoice number yet; a draft gets one when it is finalised.
+          {formatPeriod(invoice.period)} ·{" "}
+          {invoice.status === "draft" && "No invoice number yet; a draft gets one when it is finalised."}
+          {invoice.status === "finalised" && `Finalised. ${dates}`}
+          {invoice.creditNote && (
+            <>
+              Credited by{" "}
+              <Link href={`/invoices/${invoice.creditNote.id}`} className="font-medium text-stone-900 underline">
+                credit note {invoice.creditNote.number}
+              </Link>
+              . {dates}
+            </>
+          )}
+          {invoice.creditedInvoice && (
+            <>
+              Credits{" "}
+              <Link href={`/invoices/${invoice.creditedInvoice.id}`} className="font-medium text-stone-900 underline">
+                invoice {invoice.creditedInvoice.number}
+              </Link>{" "}
+              of {formatDate(invoice.creditedInvoice.invoiceDate)} in full. Credit note date{" "}
+              {formatDate(invoice.datesThatApply.invoiceDate)}.
+            </>
+          )}
         </p>
       </div>
       <a
-        href={`/v1/invoices/${invoice.id}/pdf`}
+        href={`/v1/invoices/${invoice.id}/pdf?today=${today}`}
         download
         className="self-start rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700"
       >
@@ -68,13 +111,13 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
                   {formatDate(entry.date)}
                   {entry.note && ` · ${entry.note}`}
                 </td>
-                <td className="py-1 text-right tabular-nums">{formatMinutes(entry.durationMinutes)}</td>
+                <td className="py-1 text-right tabular-nums">{formatMinutes(entry.invoicedMinutes)}</td>
                 <td colSpan={3} />
               </tr>
             ))}
             <tr>
               <td colSpan={5} className="pt-2 pb-3">
-                <InvoiceLineActions invoiceId={invoice.id} line={line} lineIds={lineIds} />
+                {isDraft && <InvoiceLineActions invoiceId={invoice.id} line={line} lineIds={lineIds} today={today} />}
               </td>
             </tr>
           </tbody>
@@ -96,7 +139,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           {formatMoney(invoice.totals.total)}
         </dd>
       </dl>
-      <DeleteDraftInvoice invoiceId={invoice.id} />
+      {isDraft && (
+        <>
+          <DraftDatesForm draft={invoice} today={today} />
+          <FinaliseDraftInvoice invoiceId={invoice.id} datesThatApply={invoice.datesThatApply} />
+          <DeleteDraftInvoice invoiceId={invoice.id} />
+        </>
+      )}
+      {invoice.status === "finalised" && invoice.number && <CreditInvoice invoiceId={invoice.id} number={invoice.number} />}
     </main>
   );
 }

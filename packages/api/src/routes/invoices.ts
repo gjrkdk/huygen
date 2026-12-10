@@ -1,22 +1,47 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  changeDraftInvoice,
   changeDraftInvoiceLine,
   createDraftInvoice,
+  creditInvoice,
   deleteDraftInvoice,
   deleteDraftInvoiceLine,
+  finaliseInvoice,
   getInvoice,
-  getInvoiceDocument,
+  getInvoicePdf,
   listInvoices,
   reorderDraftInvoiceLines,
   vatRateFromBasisPoints,
   type Database,
   type Invoice as DomainInvoice,
+  type InvoiceWithDates,
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
-import { Money, Problem, invalidInput, json, unauthenticated } from "../schemas";
+import { Money, Problem, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
+
+const today = todayQuery("which is the invoice date of a draft without a chosen one");
+
+const timeSpecificationProblem = { error: "Choose whether the PDF includes the time specification." };
+
+const DraftInvoiceChange = z
+  .object({
+    invoiceDate: date.nullish().openapi({
+      description: "A calendar date as YYYY-MM-DD; null clears it, so the draft gets the day it is finalised",
+      example: "2026-12-01",
+    }),
+    dueDate: date.nullish().openapi({
+      description: "A calendar date as YYYY-MM-DD; null clears it, so it follows from the payment term",
+      example: "2026-12-31",
+    }),
+    includesTimeSpecification: z
+      .boolean(timeSpecificationProblem)
+      .optional()
+      .openapi({ description: "Whether the PDF ends with the time specification of each line", example: true }),
+  })
+  .openapi("DraftInvoiceChange", { description: "The fields to change; a field that is left out keeps its value" });
 
 const vatRate = z.string().openapi({ description: "A percentage with at most two decimals", example: "21" });
 
@@ -28,9 +53,25 @@ const NewDraftInvoice = z
   })
   .openapi("NewDraftInvoice");
 
-const status = z.enum(["draft"]).openapi({ description: "A draft is not final and has no invoice number" });
+const status = z.enum(["draft", "finalised", "credited", "credit_note"]).openapi({
+  description:
+    "A draft is not final and has no invoice number; a finalised invoice has its number, its dates and its PDF, and can no longer change; a credited invoice is a finalised invoice that a credit note credits in full; a credit note is a finalised document with its own number that credits a finalised invoice",
+});
 
-const number = z.null().openapi({ description: "The invoice number; a draft has none" });
+const number = z.string().nullable().openapi({
+  description: "The invoice number, given when the invoice is finalised, or the number of a credit note; a draft has none",
+  example: "2026-0001",
+});
+
+const creditNote = z
+  .object({ id: z.uuid(), number: z.string().openapi({ example: "2026-0002" }) })
+  .nullable()
+  .openapi({ description: "The credit note that credits this invoice; null unless the invoice is credited" });
+
+const creditedInvoice = z
+  .object({ id: z.uuid(), number: z.string().openapi({ example: "2026-0001" }), invoiceDate: date })
+  .nullable()
+  .openapi({ description: "The invoice this credit note credits; null unless this is a credit note" });
 
 const client = z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) });
 
@@ -40,8 +81,12 @@ const InvoicedTimeEntry = z
   .object({
     id: z.uuid(),
     date,
-    durationMinutes: z.number().openapi({ example: 90 }),
+    durationMinutes: z.number().openapi({ description: "The real duration of the entry", example: 82 }),
     note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
+    invoicedMinutes: z.number().openapi({
+      description: "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
+      example: 90,
+    }),
   })
   .openapi("InvoicedTimeEntry");
 
@@ -54,17 +99,21 @@ const InvoiceLine = z
       .object({ id: z.uuid(), name: z.string().openapi({ example: "Design" }) })
       .nullable()
       .openapi({ description: "The task of the line's entries; null for entries without a task" }),
-    minutes: z
-      .number()
-      .openapi({ description: "The minutes billed; the total of the line's entries until the line is changed", example: 150 }),
+    minutes: z.number().openapi({
+      description:
+        "The minutes billed: the sum of the billed minutes of the line's entries until the line is changed; negative on a credit note",
+      example: 150,
+    }),
     rate: Money.openapi({ description: "The hourly rate billed; the rate the entries were recorded at until the line is changed" }),
-    amount: Money.openapi({ description: "Minutes × rate ÷ 60, rounded half up to the cent" }),
+    amount: Money.openapi({ description: "Minutes × rate ÷ 60, rounded half up to the cent; negative on a credit note" }),
     vatRate,
     original: z
       .object({ minutes: z.number().openapi({ example: 345 }), rate: Money })
       .nullable()
       .openapi({ description: "The minutes and rate of the line before it was first changed; null for a line that was never changed" }),
-    entries: z.array(InvoicedTimeEntry).openapi({ description: "The time entries on the line, as recorded" }),
+    entries: z.array(InvoicedTimeEntry).openapi({
+      description: "The time entries of the line; a credited invoice keeps them, a credit note has none",
+    }),
   })
   .openapi("InvoiceLine");
 
@@ -83,11 +132,45 @@ const Totals = z
   .openapi("Totals");
 
 const Invoice = z
-  .object({ id: z.uuid(), status, number, client, period, lines: z.array(InvoiceLine), totals: Totals })
+  .object({
+    id: z.uuid(),
+    status,
+    number,
+    creditNote,
+    creditedInvoice,
+    client,
+    period,
+    invoiceDate: date.nullable().openapi({
+      description: "The chosen or, once finalised, the fixed invoice date; null for the day the draft is finalised",
+    }),
+    dueDate: date.nullable().openapi({
+      description: "The chosen or, once finalised, the fixed due date; null when it follows from the payment term",
+    }),
+    includesTimeSpecification: z.boolean().openapi({ description: "Whether the PDF ends with the time specification of each line" }),
+    paymentTermDays: z.int().openapi({ description: "The client's payment term in days, or else the workspace's", example: 30 }),
+    datesThatApply: z
+      .object({ invoiceDate: date, dueDate: date.openapi({ example: "2026-12-31" }) })
+      .openapi({
+        description:
+          "The chosen dates, or else today as the invoice date and the invoice date plus the payment term as the due date",
+      }),
+    lines: z.array(InvoiceLine),
+    totals: Totals,
+  })
   .openapi("Invoice");
 
 const InvoiceSummary = z
-  .object({ id: z.uuid(), status, number, client, period, total: Money })
+  .object({
+    id: z.uuid(),
+    status,
+    number,
+    client,
+    period,
+    invoiceDate: date.nullable().openapi({
+      description: "The chosen or, once finalised, the fixed invoice date; null for a draft without a chosen one",
+    }),
+    total: Money,
+  })
   .openapi("InvoiceSummary");
 
 const InvoiceLineChange = z
@@ -114,10 +197,10 @@ const lineParams = z.object({ id: invoiceId, lineId: z.string().openapi({ format
 
 const draftRefusals = {
   404: { description: "The workspace has no such invoice, or the invoice has no such line", content: json(Problem) },
-  409: { description: "The invoice is not a draft", content: json(Problem) },
+  409: { description: "The invoice is finalised and cannot be changed", content: json(Problem) },
 } as const;
 
-function representationOf(invoice: DomainInvoice) {
+function representationOf(invoice: InvoiceWithDates) {
   return {
     ...invoice,
     lines: invoice.lines.map((line) => ({ ...line, vatRate: vatRateFromBasisPoints(line.vatRate) })),
@@ -128,10 +211,21 @@ function representationOf(invoice: DomainInvoice) {
   };
 }
 
+function fileNameOf(invoice: DomainInvoice) {
+  switch (invoice.status) {
+    case "draft":
+      return `draft-invoice-${invoice.period.from}-${invoice.period.to}.pdf`;
+    case "credit_note":
+      return `credit-note-${invoice.number}.pdf`;
+    default:
+      return `invoice-${invoice.number}.pdf`;
+  }
+}
+
 const list = createRoute({
   method: "get",
   path: "/v1/invoices",
-  summary: "List the invoices of the workspace, newest first, with client, period and total",
+  summary: "List the invoices of the workspace, newest first, with status, number, client, period, invoice date and total",
   responses: {
     200: { description: "The invoices", content: json(z.object({ invoices: z.array(InvoiceSummary) })) },
     ...unauthenticated,
@@ -143,7 +237,7 @@ const create = createRoute({
   path: "/v1/invoices",
   summary:
     "Create a draft invoice for a client from every time entry of its projects in the period that is not on an invoice yet; it is not sent",
-  request: { body: { content: json(NewDraftInvoice), required: true } },
+  request: { query: today, body: { content: json(NewDraftInvoice), required: true } },
   responses: {
     201: { description: "The draft invoice; its time entries can no longer be changed", content: json(Invoice) },
     409: { description: "The client has no uninvoiced time in the period; no draft was created", content: json(Problem) },
@@ -155,11 +249,71 @@ const create = createRoute({
 const show = createRoute({
   method: "get",
   path: "/v1/invoices/{id}",
-  summary: "Show an invoice with its lines, the time entries of each line, and the totals",
-  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+  summary: "Show an invoice with its dates, its lines, the time entries of each line, and the totals",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
   responses: {
     200: { description: "The invoice", content: json(Invoice) },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const change = createRoute({
+  method: "patch",
+  path: "/v1/invoices/{id}",
+  summary: "Set or clear the invoice date and due date of a draft, and choose whether its PDF includes the time specification",
+  request: {
+    params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
+    query: today,
+    body: { content: json(DraftInvoiceChange), required: true },
+  },
+  responses: {
+    200: { description: "The changed draft", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: { description: "The invoice is finalised and cannot be changed", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const finalise = createRoute({
+  method: "post",
+  path: "/v1/invoices/{id}/finalise",
+  summary:
+    "Finalise a draft: it gets the next number of the series of its invoice date's year, its invoice date and due date are fixed, and its PDF is made and stored; from then on it cannot be changed or deleted and its time entries stay locked. It is not sent",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
+  responses: {
+    200: { description: "The finalised invoice", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: { description: "The invoice is already finalised", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const credit = createRoute({
+  method: "post",
+  path: "/v1/invoices/{id}/credit",
+  summary:
+    "Credit a finalised invoice in full: a credit note is made with the next number of the series of today's year, today as its date, a reference to the invoice and the invoice's lines with negative minutes and amounts, and its PDF is made and stored. The invoice is credited and keeps its lines and the time entries they held, while those entries are freed to be changed and invoiced again. An invoice can be credited once. Nothing is sent",
+  request: {
+    params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
+    query: z.object({
+      today: date.optional().openapi({
+        description: "The user's local date, which is the credit note's date. When left out, today's date in UTC is used.",
+        example: "2026-12-10",
+      }),
+    }),
+  },
+  responses: {
+    201: { description: "The credit note", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: {
+      description: "The invoice is a draft or a credit note, or it is already credited",
+      content: json(Problem),
+    },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -168,14 +322,15 @@ const pdf = createRoute({
   method: "get",
   path: "/v1/invoices/{id}/pdf",
   summary:
-    "Download an invoice as a PDF in English: seller, client, date, period, lines, VAT and total, marked as a draft, ending with the time specification of each line",
-  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+    "Download an invoice as a PDF in English: seller, client, invoice number, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, ending with the time specification of each line unless the invoice leaves it out. A draft is made anew and marked as a draft; a finalised invoice is always the exact file stored when it was finalised. A credit note says CREDIT NOTE, names the invoice it credits with its number and date, has no due date and no request to pay, and is always the exact file stored when it was made",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
   responses: {
     200: {
       description: "The invoice as a PDF, sent as an attachment",
       content: { "application/pdf": { schema: z.string().openapi({ format: "binary" }) } },
     },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -189,6 +344,7 @@ const remove = createRoute({
   responses: {
     204: { description: "The draft was deleted" },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: { description: "The invoice is finalised and cannot be deleted", content: json(Problem) },
     ...unauthenticated,
   },
 });
@@ -200,6 +356,7 @@ const changeLine = createRoute({
     "Change the description, hours, rate or VAT rate of a line of a draft; the amount and totals follow. A changed line keeps its time entries and records the hours and rate it had before its first change",
   request: {
     params: lineParams,
+    query: today,
     body: { content: json(InvoiceLineChange), required: true },
   },
   responses: {
@@ -215,11 +372,12 @@ const deleteLine = createRoute({
   path: "/v1/invoices/{id}/lines/{lineId}",
   summary:
     "Delete a line of a draft; its time entries are no longer on an invoice and can be changed, deleted and put on a new draft. The last line cannot be deleted; delete the draft instead",
-  request: { params: lineParams },
+  request: { params: lineParams, query: today },
   responses: {
     200: { description: "The draft without the line", content: json(Invoice) },
     404: draftRefusals[404],
-    409: { description: "The invoice is not a draft, or the line is its last", content: json(Problem) },
+    409: { description: "The invoice is finalised, or the line is its last", content: json(Problem) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -228,7 +386,7 @@ const orderLines = createRoute({
   method: "put",
   path: "/v1/invoices/{id}/line-order",
   summary: "Put the lines of a draft in a new order, which the app and the PDF keep",
-  request: { params: z.object({ id: invoiceId }), body: { content: json(LineOrder), required: true } },
+  request: { params: z.object({ id: invoiceId }), query: today, body: { content: json(LineOrder), required: true } },
   responses: {
     200: { description: "The draft with its lines in the new order", content: json(Invoice) },
     ...draftRefusals,
@@ -243,17 +401,34 @@ export function invoiceRoutes(database: Database) {
       return c.json({ invoices: await listInvoices(database, c.get("actor")) }, 200);
     })
     .openapi(create, async (c) => {
-      return c.json(representationOf(await createDraftInvoice(database, c.get("actor"), c.req.valid("json"))), 201);
+      const draft = await createDraftInvoice(database, c.get("actor"), c.req.valid("json"), c.req.valid("query").today);
+      return c.json(representationOf(draft), 201);
     })
     .openapi(show, async (c) => {
-      return c.json(representationOf(await getInvoice(database, c.get("actor"), c.req.valid("param").id)), 200);
+      const invoice = await getInvoice(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
+    })
+    .openapi(change, async (c) => {
+      const { id } = c.req.valid("param");
+      const draft = await changeDraftInvoice(database, c.get("actor"), id, c.req.valid("json"), c.req.valid("query").today);
+      return c.json(representationOf(draft), 200);
+    })
+    .openapi(finalise, async (c) => {
+      const { id } = c.req.valid("param");
+      const invoice = await finaliseInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
+    })
+    .openapi(credit, async (c) => {
+      const { id } = c.req.valid("param");
+      const creditNote = await creditInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
+      return c.json(representationOf(creditNote), 201);
     })
     .openapi(pdf, async (c) => {
-      const document = await getInvoiceDocument(database, c.get("actor"), c.req.valid("param").id);
-      const { from, to } = document.invoice.period;
-      return c.body(await renderInvoicePdf(document, new Date()), 200, {
+      const { id } = c.req.valid("param");
+      const { invoice, content } = await getInvoicePdf(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
+      return c.body(content, 200, {
         "content-type": "application/pdf",
-        "content-disposition": `attachment; filename="draft-invoice-${from}-${to}.pdf"`,
+        "content-disposition": `attachment; filename="${fileNameOf(invoice)}"`,
       });
     })
     .openapi(remove, async (c) => {
@@ -262,16 +437,19 @@ export function invoiceRoutes(database: Database) {
     })
     .openapi(changeLine, async (c) => {
       const { id, lineId } = c.req.valid("param");
-      const invoice = await changeDraftInvoiceLine(database, c.get("actor"), id, lineId, c.req.valid("json"));
+      const { today } = c.req.valid("query");
+      const invoice = await changeDraftInvoiceLine(database, c.get("actor"), id, lineId, c.req.valid("json"), today);
       return c.json(representationOf(invoice), 200);
     })
     .openapi(deleteLine, async (c) => {
       const { id, lineId } = c.req.valid("param");
-      return c.json(representationOf(await deleteDraftInvoiceLine(database, c.get("actor"), id, lineId)), 200);
+      const invoice = await deleteDraftInvoiceLine(database, c.get("actor"), id, lineId, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
     })
     .openapi(orderLines, async (c) => {
       const { lineIds } = c.req.valid("json");
-      const invoice = await reorderDraftInvoiceLines(database, c.get("actor"), c.req.valid("param").id, lineIds);
+      const { id } = c.req.valid("param");
+      const invoice = await reorderDraftInvoiceLines(database, c.get("actor"), id, lineIds, c.req.valid("query").today);
       return c.json(representationOf(invoice), 200);
     });
 }

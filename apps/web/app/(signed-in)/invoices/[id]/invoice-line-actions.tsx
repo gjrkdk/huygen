@@ -22,7 +22,17 @@ function moved(lineIds: string[], from: number, to: number) {
   return order;
 }
 
-export function InvoiceLineActions({ invoiceId, line, lineIds }: { invoiceId: string; line: Line; lineIds: string[] }) {
+export function InvoiceLineActions({
+  invoiceId,
+  line,
+  lineIds,
+  today,
+}: {
+  invoiceId: string;
+  line: Line;
+  lineIds: string[];
+  today: string;
+}) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [editing, setEditing] = useState(false);
@@ -30,6 +40,7 @@ export function InvoiceLineActions({ invoiceId, line, lineIds }: { invoiceId: st
   const [submitting, setSubmitting] = useState(false);
   const index = lineIds.indexOf(line.id);
   const param = { id: invoiceId, lineId: line.id };
+  const query = { today };
 
   async function send(request: () => Promise<Response>, unexpectedFailure: string) {
     setSubmitting(true);
@@ -62,7 +73,7 @@ export function InvoiceLineActions({ invoiceId, line, lineIds }: { invoiceId: st
       vatRate: String(data.get("vatRate")),
     };
     return send(
-      () => browserClient().v1.invoices[":id"].lines[":lineId"].$patch({ param, json }),
+      () => browserClient().v1.invoices[":id"].lines[":lineId"].$patch({ param, query, json }),
       "The line could not be changed. Try again.",
     );
   }
@@ -72,6 +83,7 @@ export function InvoiceLineActions({ invoiceId, line, lineIds }: { invoiceId: st
       () =>
         browserClient().v1.invoices[":id"]["line-order"].$put({
           param: { id: invoiceId },
+          query,
           json: { lineIds: moved(lineIds, index, to) },
         }),
       "The line could not be moved. Try again.",
@@ -80,7 +92,7 @@ export function InvoiceLineActions({ invoiceId, line, lineIds }: { invoiceId: st
 
   function remove() {
     return send(
-      () => browserClient().v1.invoices[":id"].lines[":lineId"].$delete({ param }),
+      () => browserClient().v1.invoices[":id"].lines[":lineId"].$delete({ param, query }),
       "The line could not be deleted. Try again.",
     );
   }

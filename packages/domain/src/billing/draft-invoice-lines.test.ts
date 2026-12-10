@@ -15,7 +15,9 @@ import { changeDraftInvoiceLine } from "./change-draft-invoice-line";
 import { createDraftInvoice } from "./create-draft-invoice";
 import { deleteDraftInvoiceLine } from "./delete-draft-invoice-line";
 import { getInvoice } from "./get-invoice";
-import { InvoiceLineNotFound, InvoiceNotFound, LastInvoiceLine } from "./invoice-errors";
+import { finaliseInvoice } from "./finalise-invoice";
+import type { RenderInvoicePdf } from "./invoice-document";
+import { InvoiceFinalised, InvoiceLineNotFound, InvoiceNotFound, LastInvoiceLine } from "./invoice-errors";
 import { reorderDraftInvoiceLines } from "./reorder-draft-invoice-lines";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -68,8 +70,8 @@ describe("changeDraftInvoiceLine", () => {
       vatRate: 900,
       original: { minutes: 345, rate: euros(11000) },
       entries: [
-        { id: entries[0]!.id, date: "2026-11-02", durationMinutes: 225, note: "Design" },
-        { id: entries[1]!.id, date: "2026-11-03", durationMinutes: 120, note: null },
+        { id: entries[0]!.id, date: "2026-11-02", durationMinutes: 225, note: "Design", invoicedMinutes: 225 },
+        { id: entries[1]!.id, date: "2026-11-03", durationMinutes: 120, note: null, invoicedMinutes: 120 },
       ],
     });
     expect(changed.totals).toEqual({
@@ -380,5 +382,30 @@ describe("reorderDraftInvoiceLines", () => {
       InvoiceNotFound,
     );
     expect((await getInvoice(database, other, othersDraft.id)).lines).toEqual([first, second]);
+  });
+});
+
+describe("the lines of a finalised invoice", () => {
+  const render: RenderInvoicePdf = async () => new Uint8Array([1]);
+
+  it("keep the changes made to the draft, and can no longer be changed, deleted or reordered", async () => {
+    const actor = await signUp();
+    const { draft, appLine, websiteLine } = await draftWithTwoLines(actor);
+    await changeDraftInvoiceLine(database, actor, draft.id, websiteLine.id, { description: "Website redesign", duration: "5:20" });
+    await reorderDraftInvoiceLines(database, actor, draft.id, [websiteLine.id, appLine.id]);
+    const finalised = await finaliseInvoice(database, actor, draft.id, render, "2026-12-01");
+
+    expect(finalised.lines.map(({ id, description, minutes, original }) => ({ id, description, minutes, original }))).toEqual([
+      { id: websiteLine.id, description: "Website redesign", minutes: 320, original: { minutes: 345, rate: euros(11000) } },
+      { id: appLine.id, description: "App", minutes: 60, original: null },
+    ]);
+    await expect(changeDraftInvoiceLine(database, actor, draft.id, appLine.id, { description: "Changed" })).rejects.toThrow(
+      InvoiceFinalised,
+    );
+    await expect(deleteDraftInvoiceLine(database, actor, draft.id, appLine.id)).rejects.toThrow(InvoiceFinalised);
+    await expect(reorderDraftInvoiceLines(database, actor, draft.id, [appLine.id, websiteLine.id])).rejects.toThrow(
+      InvoiceFinalised,
+    );
+    expect((await getInvoice(database, actor, draft.id)).lines).toEqual(finalised.lines);
   });
 });

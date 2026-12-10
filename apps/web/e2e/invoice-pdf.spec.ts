@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { addTimeEntry } from "./steps";
+import { addTimeEntry, daysFromToday, shortDate } from "./steps";
 import { extractText, getDocumentProxy } from "unpdf";
 
 test("a user signs up, records time, makes a draft invoice and downloads it as a PDF", async ({ page }) => {
@@ -20,8 +20,8 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   await page.getByLabel("Country").fill("NL");
   await page.getByLabel("VAT number").fill("NL123456789B01");
   await page.getByLabel("Default VAT rate (%)").fill("21");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText("Settings saved.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
 
   await page.getByRole("link", { name: "Clients" }).click();
   await expect(page.getByRole("button", { name: "Add client" })).toBeVisible();
@@ -71,4 +71,7 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   ]) {
     expect(text).toContain(expected);
   }
+
+  expect(text).toContain(`Invoice date ${shortDate(daysFromToday(0))}`);
+  expect(text).toContain(`Please pay within 30 days, by ${shortDate(daysFromToday(30))}.`);
 });

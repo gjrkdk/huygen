@@ -135,6 +135,21 @@ describe("/v1/invoices/{id}/lines", () => {
     expect(await (await get(`/v1/invoices/${draft.id}`, { cookie: theirs.cookie })).json()).toEqual(draft);
   });
 
+  it("refuses to change, delete or reorder the lines of a finalised invoice", async () => {
+    const { cookie } = await signUp();
+    const { draft, appLine, websiteLine } = await draftWithTwoLines(cookie);
+    expect((await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie)).status).toBe(200);
+
+    const changed = await send("PATCH", `/v1/invoices/${draft.id}/lines/${appLine.id}`, { description: "Changed" }, cookie);
+    const deleted = await send("DELETE", `/v1/invoices/${draft.id}/lines/${appLine.id}`, undefined, cookie);
+    const reordered = await send("PUT", `/v1/invoices/${draft.id}/line-order`, { lineIds: [websiteLine.id, appLine.id] }, cookie);
+
+    for (const response of [changed, deleted, reordered]) {
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: "This invoice is finalised and can no longer be changed or deleted." });
+    }
+  });
+
   it("refuses a visitor without a session", async () => {
     const path = `/v1/invoices/${randomUUID()}`;
     expect((await send("PATCH", `${path}/lines/${randomUUID()}`, {})).status).toBe(401);

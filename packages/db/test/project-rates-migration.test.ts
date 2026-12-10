@@ -1,10 +1,10 @@
 import { expect, it } from "vitest";
-import { migrationsFolder, migrationsThrough, temporaryPostgres } from "./migrations";
+import { databaseForMigrationTests } from "./migrations";
 
-const database = temporaryPostgres();
+const database = databaseForMigrationTests();
 
 it("gives every existing project its rate as first rate, from its creation date in UTC, and drops the old columns", async () => {
-  await database.migrateWith(await migrationsThrough("0011_timer"));
+  await database.migrateThrough("0011_timer");
   await database.sql`alter database postgres set timezone to 'Europe/Amsterdam'`;
   const [workspace] = await database.sql`insert into workspaces default values returning id`;
   const [client] = await database.sql`
@@ -19,7 +19,7 @@ it("gives every existing project its rate as first rate, from its creation date 
       (${workspace!.id}, ${client!.id}, 'Free', 0, 'EUR', '2026-12-01 00:00:00+00')
     returning id, name`;
 
-  await database.migrateWith(migrationsFolder);
+  await database.migrateAll();
 
   const rates = await database.sql`
     select p.name, r.workspace_id, r.hourly_rate_amount, r.hourly_rate_currency, r.starts_on::text as starts_on

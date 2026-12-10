@@ -3,7 +3,6 @@ import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { extractText, getDocumentProxy, renderPageAsImage } from "unpdf";
 import { describe, expect, it } from "vitest";
 import { renderInvoicePdf } from "../src/pdf/invoice-pdf";
-import { formatDate } from "../src/format";
 import { api, get, send, signUp } from "./api";
 
 const november = { from: "2026-11-01", to: "2026-11-30" };
@@ -157,7 +156,11 @@ function fontsOf(pdf: Uint8Array) {
 
 const document = {
   invoice: {
+    number: null,
     period: { from: "2026-11-01", to: "2026-11-30" },
+    includesTimeSpecification: true,
+    paymentTermDays: 30,
+    datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
     lines: [
       {
         id: "l1",
@@ -180,13 +183,12 @@ const document = {
   },
   seller: { companyName: "Studio Huygens" },
   client: { name: "Ørsted Müller Straße é" },
-  paymentTermDays: 30,
 } as unknown as Parameters<typeof renderInvoicePdf>[0];
 
 describe("amounts on the invoice PDF", () => {
   it("separates the euro sign from the first digit", async () => {
     const page = await renderFirstPage(
-      await renderInvoicePdf(document, new Date()),
+      await renderInvoicePdf(document),
     );
 
     for (const amount of ["€95.50", "€238.75", "€286.50"]) {
@@ -210,7 +212,7 @@ describe("amounts on the invoice PDF", () => {
   }, 30_000);
 
   it("embeds every font it uses and keeps accented characters", async () => {
-    const pdf = await renderInvoicePdf(document, new Date());
+    const pdf = await renderInvoicePdf(document);
 
     const fonts = fontsOf(pdf);
     expect(fonts.names.length).toBeGreaterThan(0);
@@ -234,9 +236,7 @@ describe("/v1/invoices/{id}/pdf", () => {
   it("renders the draft as a PDF with seller, client, lines, totals and a time specification", async () => {
     const { cookie, draft } = await workspaceWithDraft();
 
-    const dayBefore = formatDate(new Date());
-    const response = await get(`/v1/invoices/${draft.id}/pdf`, { cookie });
-    const dayAfter = formatDate(new Date());
+    const response = await get(`/v1/invoices/${draft.id}/pdf?today=2026-12-10`, { cookie });
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/pdf");
@@ -268,7 +268,9 @@ describe("/v1/invoices/{id}/pdf", () => {
       "Huygens Holding B.V.",
       "Chamber of Commerce 12345678",
       "VAT BE0123456789",
-      "Payment term 14 days",
+      "Invoice date 10 Dec 2026",
+      "Due date 24 Dec 2026",
+      "Please pay within 14 days, by 24 Dec 2026.",
       "IBAN NL91 ABNA 0417 1643 00",
       "BIC ABNANL2A",
       "Time specification",
@@ -281,9 +283,6 @@ describe("/v1/invoices/{id}/pdf", () => {
     ]) {
       expect(text).toContain(expected);
     }
-    expect(
-      [dayBefore, dayAfter].some((day) => text.includes(`Date ${day}`)),
-    ).toBe(true);
     expect(text).not.toMatch(/invoice number/i);
     expect(text.indexOf("Time specification")).toBeGreaterThan(
       text.indexOf("€288.89"),
@@ -311,6 +310,92 @@ describe("/v1/invoices/{id}/pdf", () => {
   });
 });
 
+describe("the PDF of a finalised invoice", () => {
+  it("is made once at finalising, shows the number and no DRAFT mark, and is the same file at every download", async () => {
+    const { cookie, draft } = await workspaceWithDraft();
+    const finalised = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+    expect(finalised.status).toBe(200);
+
+    const first = await get(`/v1/invoices/${draft.id}/pdf?today=2027-01-20`, { cookie });
+    const second = await get(`/v1/invoices/${draft.id}/pdf`, { cookie });
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-type")).toBe("application/pdf");
+    expect(first.headers.get("content-disposition")).toBe('attachment; filename="invoice-2026-0001.pdf"');
+    const bytes = new Uint8Array(await first.arrayBuffer());
+    expect(new Uint8Array(await second.arrayBuffer())).toEqual(bytes);
+    const text = (await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })).text;
+    expect(text).not.toMatch(/[\u2013\u2014]/);
+    expect(text).not.toContain("DRAFT");
+    for (const expected of [
+      "INVOICE",
+      "Invoice number 2026-0001",
+      "Invoice date 10 Dec 2026",
+      "Due date 24 Dec 2026",
+      "Studio Huygens",
+      "Acme",
+      "€288.89",
+      "Please pay within 14 days, by 24 Dec 2026, quoting invoice number 2026-0001.",
+      "IBAN NL91 ABNA 0417 1643 00",
+    ]) {
+      expect(text).toContain(expected);
+    }
+  });
+});
+
+describe("the PDF of a credit note", () => {
+  it("says CREDIT NOTE, names the credited invoice, shows negative amounts and is the same file at every download", async () => {
+    const { cookie, draft } = await workspaceWithDraft();
+    await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-01`, {}, cookie);
+    const creditNote = (await (await send("POST", `/v1/invoices/${draft.id}/credit?today=2026-12-10`, {}, cookie)).json()) as {
+      id: string;
+    };
+
+    const first = await get(`/v1/invoices/${creditNote.id}/pdf?today=2027-01-20`, { cookie });
+    const second = await get(`/v1/invoices/${creditNote.id}/pdf`, { cookie });
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-disposition")).toBe('attachment; filename="credit-note-2026-0002.pdf"');
+    const bytes = new Uint8Array(await first.arrayBuffer());
+    expect(new Uint8Array(await second.arrayBuffer())).toEqual(bytes);
+    const text = (await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })).text;
+    expect(text).not.toMatch(/[\u2013\u2014]/);
+    for (const expected of [
+      "CREDIT NOTE",
+      "Credit note number 2026-0002",
+      "Credit note date 10 Dec 2026",
+      "Credits invoice 2026-0001",
+      "This credit note credits invoice 2026-0001 of 1 Dec 2026 in full.",
+      "Studio Huygens",
+      "Acme",
+      "Website",
+      "-2:30",
+      "€95.50",
+      "-€238.75",
+      "VAT 21% over -€238.75",
+      "-€50.14",
+      "-€288.89",
+    ]) {
+      expect(text).toContain(expected);
+    }
+    for (const absent of ["DRAFT", "Please pay", "Due date", "Time specification"]) {
+      expect(text).not.toContain(absent);
+    }
+  });
+
+  it("leaves the PDF of the credited invoice unchanged", async () => {
+    const { cookie, draft } = await workspaceWithDraft();
+    await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-01`, {}, cookie);
+    const before = new Uint8Array(await (await get(`/v1/invoices/${draft.id}/pdf`, { cookie })).arrayBuffer());
+
+    await send("POST", `/v1/invoices/${draft.id}/credit?today=2026-12-10`, {}, cookie);
+
+    const after = await get(`/v1/invoices/${draft.id}/pdf`, { cookie });
+    expect(after.headers.get("content-disposition")).toBe('attachment; filename="invoice-2026-0001.pdf"');
+    expect(new Uint8Array(await after.arrayBuffer())).toEqual(before);
+  });
+});
+
 describe("invoice details on the PDF", () => {
   const withoutDetails = {
     ...document,
@@ -328,7 +413,6 @@ describe("invoice details on the PDF", () => {
       paymentTermDays: 30,
     },
     client: { name: "Acme", street: "Rue Neuve 1", postalCode: "1000", city: "Brussels", country: "BE", vatNumber: null, paymentTermDays: null },
-    paymentTermDays: 30,
   } as unknown as Parameters<typeof renderInvoicePdf>[0];
 
   async function textOfPdf(pdf: Uint8Array) {
@@ -336,7 +420,7 @@ describe("invoice details on the PDF", () => {
   }
 
   it("leaves out the label of every detail that is not filled in", async () => {
-    const text = await textOfPdf(await renderInvoicePdf(withoutDetails, new Date()));
+    const text = await textOfPdf(await renderInvoicePdf(withoutDetails));
 
     for (const label of ["Chamber of Commerce", "IBAN", "BIC", "Payment details"]) {
       expect(text).not.toContain(label);
@@ -344,19 +428,58 @@ describe("invoice details on the PDF", () => {
     expect(text).not.toMatch(/VAT [A-Z]{2}\d/);
   });
 
-  it("shows the payment term of the document", async () => {
-    const text = await textOfPdf(await renderInvoicePdf(withoutDetails, new Date()));
+  function withInvoice(invoice: object) {
+    return { ...withoutDetails, invoice: { ...withoutDetails.invoice, ...invoice } } as unknown as Parameters<
+      typeof renderInvoicePdf
+    >[0];
+  }
 
-    expect(text).toContain("Payment term 30 days");
+  it("shows the invoice date and the due date, and asks to pay within the term", async () => {
+    const text = await textOfPdf(await renderInvoicePdf(withoutDetails));
+
+    expect(text).toContain("Invoice date 10 Dec 2026");
+    expect(text).toContain("Due date 9 Jan 2027");
+    expect(text).toContain("Please pay within 30 days, by 9 Jan 2027.");
+    expect(text).not.toMatch(/invoice number/i);
   });
 
-  it("says day for a payment term of one day", async () => {
-    const oneDay = { ...withoutDetails, paymentTermDays: 1 } as unknown as Parameters<typeof renderInvoicePdf>[0];
+  it("says day for a term of one day", async () => {
+    const text = await textOfPdf(
+      await renderInvoicePdf(withInvoice({ datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-11" } })),
+    );
 
-    const text = await textOfPdf(await renderInvoicePdf(oneDay, new Date()));
-
-    expect(text).toContain("Payment term 1 day");
+    expect(text).toContain("Please pay within 1 day, by 11 Dec 2026.");
     expect(text).not.toContain("1 days");
+  });
+
+  it("takes the term from a chosen due date and only asks to pay by a due date before the invoice date", async () => {
+    const chosen = await textOfPdf(
+      await renderInvoicePdf(withInvoice({ datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-17" } })),
+    );
+    const before = await textOfPdf(
+      await renderInvoicePdf(withInvoice({ datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-01" } })),
+    );
+
+    expect(chosen).toContain("Please pay within 7 days, by 17 Dec 2026.");
+    expect(before).toContain("Please pay by 1 Dec 2026.");
+    expect(before).not.toContain("within");
+  });
+
+  it("quotes the invoice number in the payment line once there is one", async () => {
+    const text = await textOfPdf(await renderInvoicePdf(withInvoice({ status: "finalised", number: "2026-0001" })));
+
+    expect(text).toContain("Please pay within 30 days, by 9 Jan 2027, quoting invoice number 2026-0001.");
+  });
+
+  it("leaves out the time specification when the draft says so", async () => {
+    const entries = [{ id: "e1", date: "2026-11-03", durationMinutes: 60, note: "Wireframes", invoicedMinutes: 60 }];
+    const lines = withoutDetails.invoice.lines.map((line) => ({ ...line, entries }));
+    const pdf = await getDocumentProxy(await renderInvoicePdf(withInvoice({ lines, includesTimeSpecification: false })));
+
+    expect(pdf.numPages).toBe(1);
+    const text = (await extractText(pdf, { mergePages: true })).text;
+    expect(text).not.toContain("Time specification");
+    expect(text).not.toContain("Wireframes");
   });
 
   it("does not repeat a legal name that is the company name", async () => {
@@ -365,14 +488,14 @@ describe("invoice details on the PDF", () => {
       seller: { ...withoutDetails.seller, legalName: "Studio Huygens" },
     } as unknown as Parameters<typeof renderInvoicePdf>[0];
 
-    const text = await textOfPdf(await renderInvoicePdf(sameName, new Date()));
+    const text = await textOfPdf(await renderInvoicePdf(sameName));
 
     expect(text.match(/Studio Huygens/g)).toHaveLength(1);
   });
 });
 
 describe("lines on the invoice PDF", () => {
-  const entry = (id: string, note: string) => ({ id, date: "2026-11-03", durationMinutes: 60, note });
+  const entry = (id: string, note: string) => ({ id, date: "2026-11-03", durationMinutes: 60, note, invoicedMinutes: 60 });
   const line = document.invoice.lines[0]!;
   const withTasks = {
     ...document,
@@ -392,7 +515,7 @@ describe("lines on the invoice PDF", () => {
   } as unknown as Parameters<typeof renderInvoicePdf>[0];
 
   async function pageTexts(source: Parameters<typeof renderInvoicePdf>[0]) {
-    const pdf = await getDocumentProxy(await renderInvoicePdf(source, new Date()));
+    const pdf = await getDocumentProxy(await renderInvoicePdf(source));
     return Promise.all(
       [1, 2].map(async (number) => {
         const { items } = await (await pdf.getPage(number)).getTextContent();
@@ -425,8 +548,8 @@ describe("lines on the invoice PDF", () => {
             amount: { amount: 52800, currency: "EUR" },
             original: { minutes: 105, rate: { amount: 11000, currency: "EUR" } },
             entries: [
-              { id: "e1", date: "2026-11-03", durationMinutes: 45, note: "Wireframes" },
-              { id: "e2", date: "2026-11-04", durationMinutes: 60, note: "Planning" },
+              { id: "e1", date: "2026-11-03", durationMinutes: 45, note: "Wireframes", invoicedMinutes: 45 },
+              { id: "e2", date: "2026-11-04", durationMinutes: 60, note: "Planning", invoicedMinutes: 60 },
             ],
           },
         ],
@@ -439,5 +562,30 @@ describe("lines on the invoice PDF", () => {
     expect(specification).toEqual(expect.arrayContaining(["Website", "€110.00 per hour", "1:45", "0:45", "1:00"]));
     expect(specification).not.toContain("5:20");
     expect(specification).not.toContain("€99.00 per hour");
+  }, 30_000);
+});
+
+describe("the time specification on the invoice PDF", () => {
+  it("shows the billed minutes of each entry, not its real duration", async () => {
+    const rounded = {
+      ...document,
+      invoice: {
+        ...document.invoice,
+        lines: [
+          {
+            ...document.invoice.lines[0]!,
+            minutes: 15,
+            entries: [{ id: "e", date: "2026-11-03", durationMinutes: 7, note: "Call", invoicedMinutes: 15 }],
+          },
+        ],
+      },
+    } as unknown as Parameters<typeof renderInvoicePdf>[0];
+    const pdf = await getDocumentProxy(await renderInvoicePdf(rounded));
+
+    const { items } = await (await pdf.getPage(2)).getTextContent();
+    const specification = (items as { str: string }[]).map((item) => item.str);
+
+    expect(specification.filter((text) => text === "0:15")).toHaveLength(2);
+    expect(specification).not.toContain("0:07");
   }, 30_000);
 });

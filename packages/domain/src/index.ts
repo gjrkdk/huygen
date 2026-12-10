@@ -1,21 +1,35 @@
 export { createDatabase, roles, type Database, type Role } from "@huygen/db";
+export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
 export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft-invoice";
 export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
 export { deleteDraftInvoiceLine } from "./billing/delete-draft-invoice-line";
-export { getInvoice } from "./billing/get-invoice";
-export { getInvoiceDocument, type InvoiceDocument } from "./billing/get-invoice-document";
-export type { DraftInvoice, Invoice, InvoiceLine, Totals } from "./billing/invoice";
+export { getInvoice, type InvoiceWithDates } from "./billing/get-invoice";
+export { creditInvoice } from "./billing/credit-invoice";
+export { finaliseInvoice } from "./billing/finalise-invoice";
+export type { InvoiceDocument, RenderInvoicePdf } from "./billing/invoice-document";
+export { getInvoicePdf } from "./billing/get-invoice-pdf";
 export {
-  InvoiceIsNotADraft,
+  changeInvoiceNumbering,
+  getInvoiceNumbering,
+  type InvoiceNumberingInput,
+} from "./billing/invoice-numbering";
+export type { CreditedInvoice, CreditNote, DraftInvoice, FinalisedInvoice, InvoiceLine, Totals } from "./billing/invoice";
+export {
+  InvoiceCredited,
+  InvoiceFinalised,
   InvoiceLineNotFound,
+  InvoiceNotCreditable,
   InvoiceNotFound,
   LastInvoiceLine,
   NothingToInvoice,
 } from "./billing/invoice-errors";
+export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
 export { reorderDraftInvoiceLines } from "./billing/reorder-draft-invoice-lines";
+export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
+export { daysBetween } from "./calendar-date";
 export type { IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";
 export {
@@ -28,6 +42,11 @@ export {
   type Identity,
   type SignedIn,
 } from "./identity/identity";
+export {
+  changeInvoiceRounding,
+  getInvoiceRounding,
+  type InvoiceRoundingInput,
+} from "./identity/invoice-rounding";
 export {
   getWorkspaceSettings,
   updateWorkspaceSettings,

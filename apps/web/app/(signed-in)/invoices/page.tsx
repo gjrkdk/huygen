@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
-import { formatMoney, formatPeriod } from "@huygen/api/format";
+import { formatDate, formatMoney, formatPeriod } from "@huygen/api/format";
 import { previousMonth } from "@/lib/period";
 import { CreateDraftInvoiceForm } from "./create-draft-invoice-form";
+
+const statusLabels = { draft: "Draft", finalised: "Finalised", credited: "Credited", credit_note: "Credit note" } as const;
 
 export default async function InvoicesPage() {
   const api = await serverClient();
@@ -30,9 +32,15 @@ export default async function InvoicesPage() {
                 className="flex items-baseline justify-between gap-4 px-4 py-3 text-sm hover:bg-stone-50"
               >
                 <span>
+                  {invoice.number && <span className="font-medium tabular-nums">{invoice.number} · </span>}
                   <span className="font-medium">{invoice.client.name}</span>
                   <span className="text-stone-500"> · {formatPeriod(invoice.period)}</span>
-                  <span className="ml-2 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">Draft</span>
+                  {invoice.invoiceDate && (
+                    <span className="text-stone-500"> · Invoice date {formatDate(invoice.invoiceDate)}</span>
+                  )}
+                  <span className="ml-2 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">
+                    {statusLabels[invoice.status]}
+                  </span>
                 </span>
                 <span className="font-medium tabular-nums">{formatMoney(invoice.total)}</span>
               </Link>

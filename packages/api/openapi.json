@@ -901,13 +901,20 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft"
+              "draft",
+              "finalised",
+              "credited",
+              "credit_note"
             ],
-            "description": "A draft is not final and has no invoice number"
+            "description": "A draft is not final and has no invoice number; a finalised invoice has its number, its dates and its PDF, and can no longer change; a credited invoice is a finalised invoice that a credit note credits in full; a credit note is a finalised document with its own number that credits a finalised invoice"
           },
           "number": {
-            "type": "null",
-            "description": "The invoice number; a draft has none"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The invoice number, given when the invoice is finalised, or the number of a credit note; a draft has none",
+            "example": "2026-0001"
           },
           "client": {
             "type": "object",
@@ -945,6 +952,14 @@
               "to"
             ]
           },
+          "invoiceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chosen or, once finalised, the fixed invoice date; null for a draft without a chosen one",
+            "example": "2026-11-01"
+          },
           "total": {
             "$ref": "#/components/schemas/Money"
           }
@@ -955,6 +970,7 @@
           "number",
           "client",
           "period",
+          "invoiceDate",
           "total"
         ]
       },
@@ -968,13 +984,68 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft"
+              "draft",
+              "finalised",
+              "credited",
+              "credit_note"
             ],
-            "description": "A draft is not final and has no invoice number"
+            "description": "A draft is not final and has no invoice number; a finalised invoice has its number, its dates and its PDF, and can no longer change; a credited invoice is a finalised invoice that a credit note credits in full; a credit note is a finalised document with its own number that credits a finalised invoice"
           },
           "number": {
-            "type": "null",
-            "description": "The invoice number; a draft has none"
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The invoice number, given when the invoice is finalised, or the number of a credit note; a draft has none",
+            "example": "2026-0001"
+          },
+          "creditNote": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "number": {
+                "type": "string",
+                "example": "2026-0002"
+              }
+            },
+            "required": [
+              "id",
+              "number"
+            ],
+            "description": "The credit note that credits this invoice; null unless the invoice is credited"
+          },
+          "creditedInvoice": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "number": {
+                "type": "string",
+                "example": "2026-0001"
+              },
+              "invoiceDate": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-01"
+              }
+            },
+            "required": [
+              "id",
+              "number",
+              "invoiceDate"
+            ],
+            "description": "The invoice this credit note credits; null unless this is a credit note"
           },
           "client": {
             "type": "object",
@@ -1011,6 +1082,51 @@
               "from",
               "to"
             ]
+          },
+          "invoiceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chosen or, once finalised, the fixed invoice date; null for the day the draft is finalised",
+            "example": "2026-11-01"
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chosen or, once finalised, the fixed due date; null when it follows from the payment term",
+            "example": "2026-11-01"
+          },
+          "includesTimeSpecification": {
+            "type": "boolean",
+            "description": "Whether the PDF ends with the time specification of each line"
+          },
+          "paymentTermDays": {
+            "type": "integer",
+            "description": "The client's payment term in days, or else the workspace's",
+            "example": 30
+          },
+          "datesThatApply": {
+            "type": "object",
+            "properties": {
+              "invoiceDate": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-01"
+              },
+              "dueDate": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-12-31"
+              }
+            },
+            "required": [
+              "invoiceDate",
+              "dueDate"
+            ],
+            "description": "The chosen dates, or else today as the invoice date and the invoice date plus the payment term as the due date"
           },
           "lines": {
             "type": "array",
@@ -1026,8 +1142,15 @@
           "id",
           "status",
           "number",
+          "creditNote",
+          "creditedInvoice",
           "client",
           "period",
+          "invoiceDate",
+          "dueDate",
+          "includesTimeSpecification",
+          "paymentTermDays",
+          "datesThatApply",
           "lines",
           "totals"
         ]
@@ -1083,7 +1206,7 @@
           },
           "minutes": {
             "type": "number",
-            "description": "The minutes billed; the total of the line's entries until the line is changed",
+            "description": "The minutes billed: the sum of the billed minutes of the line's entries until the line is changed; negative on a credit note",
             "example": 150
           },
           "rate": {
@@ -1102,7 +1225,7 @@
                 "$ref": "#/components/schemas/Money"
               },
               {
-                "description": "Minutes × rate ÷ 60, rounded half up to the cent"
+                "description": "Minutes × rate ÷ 60, rounded half up to the cent; negative on a credit note"
               }
             ]
           },
@@ -1136,7 +1259,7 @@
             "items": {
               "$ref": "#/components/schemas/InvoicedTimeEntry"
             },
-            "description": "The time entries on the line, as recorded"
+            "description": "The time entries of the line; a credited invoice keeps them, a credit note has none"
           }
         },
         "required": [
@@ -1166,7 +1289,8 @@
           },
           "durationMinutes": {
             "type": "number",
-            "example": 90
+            "description": "The real duration of the entry",
+            "example": 82
           },
           "note": {
             "type": [
@@ -1174,13 +1298,19 @@
               "null"
             ],
             "example": "Kick-off meeting"
+          },
+          "invoicedMinutes": {
+            "type": "number",
+            "description": "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
+            "example": 90
           }
         },
         "required": [
           "id",
           "date",
           "durationMinutes",
-          "note"
+          "note",
+          "invoicedMinutes"
         ]
       },
       "Totals": {
@@ -1260,6 +1390,33 @@
           "from",
           "to"
         ]
+      },
+      "DraftInvoiceChange": {
+        "type": "object",
+        "properties": {
+          "invoiceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A calendar date as YYYY-MM-DD; null clears it, so the draft gets the day it is finalised",
+            "example": "2026-12-01"
+          },
+          "dueDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A calendar date as YYYY-MM-DD; null clears it, so it follows from the payment term",
+            "example": "2026-12-31"
+          },
+          "includesTimeSpecification": {
+            "type": "boolean",
+            "description": "Whether the PDF ends with the time specification of each line",
+            "example": true
+          }
+        },
+        "description": "The fields to change; a field that is left out keeps its value"
       },
       "InvoiceLineChange": {
         "type": "object",
@@ -1524,6 +1681,119 @@
           "country",
           "defaultVatRate",
           "paymentTermDays"
+        ]
+      },
+      "InvoiceRounding": {
+        "type": "object",
+        "properties": {
+          "stepMinutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing",
+            "enum": [
+              6,
+              15,
+              30,
+              null
+            ],
+            "example": 15
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "nearest"
+            ],
+            "description": "Whether to round up to the next step or to the nearest step, where half a step rounds up",
+            "example": "up"
+          }
+        },
+        "required": [
+          "stepMinutes",
+          "direction"
+        ]
+      },
+      "InvoiceRoundingInput": {
+        "type": "object",
+        "properties": {
+          "stepMinutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing",
+            "enum": [
+              6,
+              15,
+              30,
+              null
+            ],
+            "example": 15
+          },
+          "direction": {
+            "type": "string",
+            "description": "Whether to round up to the next step or to the nearest step, where half a step rounds up",
+            "enum": [
+              "up",
+              "nearest"
+            ],
+            "example": "up"
+          }
+        },
+        "required": [
+          "stepMinutes",
+          "direction"
+        ]
+      },
+      "InvoiceNumbering": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit, for one continuous series such as INV-0001; null numbers in a series per year, such as 2026-0001",
+            "example": "INV-"
+          },
+          "nextNumber": {
+            "type": "integer",
+            "description": "The number the next finalised invoice of the series gets",
+            "example": 120
+          },
+          "nextInvoiceNumber": {
+            "type": "string",
+            "description": "The invoice number the next finalised invoice gets, for an invoice date of today",
+            "example": "INV-0120"
+          }
+        },
+        "required": [
+          "prefix",
+          "nextNumber",
+          "nextInvoiceNumber"
+        ]
+      },
+      "InvoiceNumberingInput": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit, for one continuous series such as INV-0001; null numbers in a series per year, such as 2026-0001",
+            "example": "INV-"
+          },
+          "nextNumber": {
+            "type": "number",
+            "description": "The number the next finalised invoice of the series gets, from 1 to 999999999; it must be above every number already used in the series. Left out, the series keeps counting where it is",
+            "example": 120
+          }
+        },
+        "required": [
+          "prefix"
         ]
       },
       "Status": {
@@ -2828,7 +3098,7 @@
     },
     "/v1/invoices": {
       "get": {
-        "summary": "List the invoices of the workspace, newest first, with client, period and total",
+        "summary": "List the invoices of the workspace, newest first, with status, number, client, period, invoice date and total",
         "responses": {
           "200": {
             "description": "The invoices",
@@ -2865,6 +3135,19 @@
       },
       "post": {
         "summary": "Create a draft invoice for a client from every time entry of its projects in the period that is not on an invoice yet; it is not sent",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -2914,7 +3197,7 @@
     },
     "/v1/invoices/{id}": {
       "get": {
-        "summary": "Show an invoice with its lines, the time entries of each line, and the totals",
+        "summary": "Show an invoice with its dates, its lines, the time entries of each line, and the totals",
         "parameters": [
           {
             "schema": {
@@ -2924,6 +3207,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
           }
         ],
         "responses": {
@@ -2956,6 +3250,89 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Set or clear the invoice date and due date of a draft, and choose whether its PDF includes the time specification",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftInvoiceChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The changed draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is finalised and cannot be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       },
@@ -2995,13 +3372,23 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The invoice is finalised and cannot be deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
     },
-    "/v1/invoices/{id}/pdf": {
-      "get": {
-        "summary": "Download an invoice as a PDF in English: seller, client, date, period, lines, VAT and total, marked as a draft, ending with the time specification of each line",
+    "/v1/invoices/{id}/finalise": {
+      "post": {
+        "summary": "Finalise a draft: it gets the next number of the series of its invoice date's year, its invoice date and due date are fixed, and its PDF is made and stored; from then on it cannot be changed or deleted and its time entries stay locked. It is not sent",
         "parameters": [
           {
             "schema": {
@@ -3011,6 +3398,161 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The finalised invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is already finalised",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/credit": {
+      "post": {
+        "summary": "Credit a finalised invoice in full: a credit note is made with the next number of the series of today's year, today as its date, a reference to the invoice and the invoice's lines with negative minutes and amounts, and its PDF is made and stored. The invoice is credited and keeps its lines and the time entries they held, while those entries are freed to be changed and invoiced again. An invoice can be credited once. Nothing is sent",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the credit note's date. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the credit note's date. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The credit note",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is a draft or a credit note, or it is already credited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/pdf": {
+      "get": {
+        "summary": "Download an invoice as a PDF in English: seller, client, invoice number, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, ending with the time specification of each line unless the invoice leaves it out. A draft is made anew and marked as a draft; a finalised invoice is always the exact file stored when it was finalised. A credit note says CREDIT NOTE, names the invoice it credits with its number and date, has no due date and no request to pay, and is always the exact file stored when it was made",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
           }
         ],
         "responses": {
@@ -3044,6 +3586,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -3069,6 +3614,17 @@
             "required": true,
             "name": "lineId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
           }
         ],
         "requestBody": {
@@ -3113,7 +3669,7 @@
             }
           },
           "409": {
-            "description": "The invoice is not a draft",
+            "description": "The invoice is finalised and cannot be changed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3147,6 +3703,17 @@
             "required": true,
             "name": "lineId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
           }
         ],
         "responses": {
@@ -3181,7 +3748,7 @@
             }
           },
           "409": {
-            "description": "The invoice is not a draft, or the line is its last",
+            "description": "The invoice is finalised, or the line is its last",
             "content": {
               "application/json": {
                 "schema": {
@@ -3189,6 +3756,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -3205,6 +3775,17 @@
             "required": true,
             "name": "id",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
           }
         ],
         "requestBody": {
@@ -3249,7 +3830,7 @@
             }
           },
           "409": {
-            "description": "The invoice is not a draft",
+            "description": "The invoice is finalised and cannot be changed",
             "content": {
               "application/json": {
                 "schema": {
@@ -3337,6 +3918,187 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkspaceSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/workspace/invoice-rounding": {
+      "get": {
+        "summary": "Show how the workspace rounds the time entries on a new draft invoice",
+        "responses": {
+          "200": {
+            "description": "The invoice rounding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRounding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Change how the workspace rounds the time entries on a new draft invoice",
+        "description": "Requires the owner or admin role. Each entry is rounded when it is put on a draft; drafts that exist keep their minutes, and the entries keep their real duration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceRoundingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved invoice rounding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRounding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/workspace/invoice-numbering": {
+      "get": {
+        "summary": "Show how the workspace numbers its invoices and the number the next finalised invoice gets",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice numbering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceNumbering"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      },
+      "put": {
+        "summary": "Change how the workspace numbers its invoices",
+        "description": "Requires the owner or admin role. Choose a series per year or one continuous series with a prefix, and optionally the next number of the series that applies today. Numbers already used stay used: the next number must be above them.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceNumberingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved invoice numbering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceNumbering"
                 }
               }
             }

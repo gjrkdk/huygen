@@ -1,7 +1,18 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getWorkspace, getWorkspaceSettings, updateWorkspaceSettings, type Database } from "@huygen/domain";
+import {
+  changeInvoiceNumbering,
+  changeInvoiceRounding,
+  getInvoiceNumbering,
+  getInvoiceRounding,
+  getWorkspace,
+  getWorkspaceSettings,
+  invoiceRoundingDirections,
+  invoiceRoundingSteps,
+  updateWorkspaceSettings,
+  type Database,
+} from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
+import { forbidden, invalidInput, json, paymentTermDays, todayQuery, unauthenticated } from "../schemas";
 
 const Workspace = z
   .object({
@@ -59,6 +70,65 @@ const WorkspaceSettings = z
   })
   .openapi("WorkspaceSettings");
 
+const stepMinutesDescription = "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing";
+const directionDescription = "Whether to round up to the next step or to the nearest step, where half a step rounds up";
+
+const InvoiceRoundingInput = z
+  .object({
+    stepMinutes: z
+      .number({ error: "Choose no rounding or a step of 6, 15 or 30 minutes." })
+      .nullable()
+      .openapi({ description: stepMinutesDescription, enum: [...invoiceRoundingSteps, null], example: 15 }),
+    direction: z
+      .string({ error: "Choose to round up or to the nearest step." })
+      .openapi({ description: directionDescription, enum: [...invoiceRoundingDirections], example: "up" }),
+  })
+  .openapi("InvoiceRoundingInput");
+
+const InvoiceRounding = z
+  .object({
+    stepMinutes: z
+      .number()
+      .nullable()
+      .openapi({ description: stepMinutesDescription, enum: [...invoiceRoundingSteps, null], example: 15 }),
+    direction: z.enum(invoiceRoundingDirections).openapi({ description: directionDescription, example: "up" }),
+  })
+  .openapi("InvoiceRounding");
+
+const prefixDescription =
+  "A prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit, for one continuous series such as INV-0001; null numbers in a series per year, such as 2026-0001";
+const prefixProblem = {
+  error: "Enter a prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit.",
+};
+const nextNumberProblem = { error: "Enter a whole number from 1 to 999999999." };
+
+const InvoiceNumberingInput = z
+  .object({
+    prefix: z.string(prefixProblem).nullable().openapi({ description: prefixDescription, example: "INV-" }),
+    nextNumber: z
+      .number(nextNumberProblem)
+      .optional()
+      .openapi({
+        description:
+          "The number the next finalised invoice of the series gets, from 1 to 999999999; it must be above every number already used in the series. Left out, the series keeps counting where it is",
+        example: 120,
+      }),
+  })
+  .openapi("InvoiceNumberingInput");
+
+const InvoiceNumbering = z
+  .object({
+    prefix: z.string().nullable().openapi({ description: prefixDescription, example: "INV-" }),
+    nextNumber: z.int().openapi({ description: "The number the next finalised invoice of the series gets", example: 120 }),
+    nextInvoiceNumber: z.string().openapi({
+      description: "The invoice number the next finalised invoice gets, for an invoice date of today",
+      example: "INV-0120",
+    }),
+  })
+  .openapi("InvoiceNumbering");
+
+const numberingToday = todayQuery("whose year picks the series when numbering per year");
+
 const showWorkspace = createRoute({
   method: "get",
   path: "/v1/workspace",
@@ -87,6 +157,55 @@ const saveSettings = createRoute({
   },
 });
 
+const showInvoiceRounding = createRoute({
+  method: "get",
+  path: "/v1/workspace/invoice-rounding",
+  summary: "Show how the workspace rounds the time entries on a new draft invoice",
+  responses: { 200: { description: "The invoice rounding", content: json(InvoiceRounding) }, ...unauthenticated },
+});
+
+const saveInvoiceRounding = createRoute({
+  method: "put",
+  path: "/v1/workspace/invoice-rounding",
+  summary: "Change how the workspace rounds the time entries on a new draft invoice",
+  description:
+    "Requires the owner or admin role. Each entry is rounded when it is put on a draft; drafts that exist keep their minutes, and the entries keep their real duration.",
+  request: { body: { content: json(InvoiceRoundingInput), required: true } },
+  responses: {
+    200: { description: "The saved invoice rounding", content: json(InvoiceRounding) },
+    ...invalidInput,
+    ...unauthenticated,
+    ...forbidden,
+  },
+});
+
+const showInvoiceNumbering = createRoute({
+  method: "get",
+  path: "/v1/workspace/invoice-numbering",
+  summary: "Show how the workspace numbers its invoices and the number the next finalised invoice gets",
+  request: { query: numberingToday },
+  responses: {
+    200: { description: "The invoice numbering", content: json(InvoiceNumbering) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const saveInvoiceNumbering = createRoute({
+  method: "put",
+  path: "/v1/workspace/invoice-numbering",
+  summary: "Change how the workspace numbers its invoices",
+  description:
+    "Requires the owner or admin role. Choose a series per year or one continuous series with a prefix, and optionally the next number of the series that applies today. Numbers already used stay used: the next number must be above them.",
+  request: { query: numberingToday, body: { content: json(InvoiceNumberingInput), required: true } },
+  responses: {
+    200: { description: "The saved invoice numbering", content: json(InvoiceNumbering) },
+    ...invalidInput,
+    ...unauthenticated,
+    ...forbidden,
+  },
+});
+
 export function workspaceRoutes(database: Database) {
   return createRouter()
     .openapi(showWorkspace, async (c) => {
@@ -96,5 +215,15 @@ export function workspaceRoutes(database: Database) {
     .openapi(showSettings, async (c) => c.json(await getWorkspaceSettings(database, c.get("actor")), 200))
     .openapi(saveSettings, async (c) =>
       c.json(await updateWorkspaceSettings(database, c.get("actor"), c.req.valid("json")), 200),
+    )
+    .openapi(showInvoiceRounding, async (c) => c.json(await getInvoiceRounding(database, c.get("actor")), 200))
+    .openapi(saveInvoiceRounding, async (c) =>
+      c.json(await changeInvoiceRounding(database, c.get("actor"), c.req.valid("json")), 200),
+    )
+    .openapi(showInvoiceNumbering, async (c) =>
+      c.json(await getInvoiceNumbering(database, c.get("actor"), c.req.valid("query").today), 200),
+    )
+    .openapi(saveInvoiceNumbering, async (c) =>
+      c.json(await changeInvoiceNumbering(database, c.get("actor"), c.req.valid("json"), c.req.valid("query").today), 200),
     );
 }

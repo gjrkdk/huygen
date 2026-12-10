@@ -1,5 +1,6 @@
+import { todayInUtc } from "../calendar-date";
 import { and, asc, clients, desc, eq, inArray, projects, projectTasks, taskRates, tasks, type Transaction } from "@huygen/db";
-import { rateCovering, selectRates, todayInUtc, type ProjectRate, type TaskRate } from "./project-rate";
+import { rateCovering, selectRates, type ProjectRate, type TaskRate } from "./project-rate";
 import { taskColumns, type Task } from "./task";
 
 export const currencies = ["EUR"] as const;

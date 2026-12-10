@@ -23,10 +23,6 @@ export interface ResolvedRate extends ProjectRate {
   taskId: string | null;
 }
 
-export function todayInUtc() {
-  return new Date().toISOString().slice(0, 10);
-}
-
 export function startsOnProblem(startsOn: string) {
   return isCalendarDate(startsOn) ? undefined : "A rate needs a start date, such as 2026-12-04.";
 }
