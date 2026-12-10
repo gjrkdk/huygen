@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import {
   Document,
   Font,
@@ -158,20 +157,6 @@ function shownLine(line: Line) {
   return line.kind === "time" ? line : { ...line, quantity: quantityFromThousandths(line.quantity) };
 }
 
-function recordedOf(line: IdentifiedTimeLine) {
-  return line.original ?? line;
-}
-
-function RecordedWork({ line, children }: { line: IdentifiedTimeLine; children: ReactNode }) {
-  return (
-    <View style={styles.description}>
-      <Text style={styles.strong}>{line.project.name}</Text>
-      {line.task && <Text style={styles.muted}>{line.task.name}</Text>}
-      {children}
-    </View>
-  );
-}
-
 function paymentRequest(invoice: Invoice) {
   const { invoiceDate, dueDate } = invoice.datesThatApply;
   const termDays = daysBetween(invoiceDate, dueDate);
@@ -265,10 +250,10 @@ function TimeSpecification({ lines }: { lines: IdentifiedTimeLine[] }) {
       {lines.map((line) => (
         <View key={line.id} style={styles.specification}>
           <View style={styles.headRow} wrap={false}>
-            <RecordedWork line={line}>
-              <Text style={styles.muted}>{formatMoney(recordedOf(line).rate)} per hour</Text>
-            </RecordedWork>
-            <Text style={[styles.number, styles.strong]}>{formatMinutes(recordedOf(line).minutes)}</Text>
+            <Text style={[styles.description, styles.strong]}>{line.description}</Text>
+            <Text style={[styles.number, styles.strong]}>
+              {formatMinutes(line.entries.reduce((sum, entry) => sum + entry.invoicedMinutes, 0))}
+            </Text>
           </View>
           {line.entries.map((entry) => (
             <View key={entry.id} style={styles.row} wrap={false}>
