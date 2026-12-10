@@ -1,6 +1,10 @@
-import { hc, type ClientRequestOptions } from "hono/client";
+import { hc, type ClientRequestOptions, type InferResponseType } from "hono/client";
 import type { Api } from "./index";
 
 export function createClient(baseUrl: string, options?: ClientRequestOptions) {
   return hc<Api>(baseUrl, options);
 }
+
+type Client = ReturnType<typeof createClient>;
+
+export type InvoiceLine = InferResponseType<Client["v1"]["invoices"][":id"]["$get"], 200>["lines"][number];

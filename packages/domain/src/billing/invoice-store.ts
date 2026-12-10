@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import {
   and,
   asc,
@@ -10,6 +9,7 @@ import {
   invoicePdfs,
   invoices,
   or,
+  sql,
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
@@ -20,16 +20,9 @@ import {
   type InvoicedTimeEntry,
 } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
-import {
-  totalsOf,
-  type CreditedInvoice,
-  type CreditNote,
-  type DraftInvoice,
-  type FinalisedInvoice,
-  type InvoiceLine,
-} from "./invoice";
+import { totalsOf, type CreditNote, type DraftInvoice, type FinalisedInvoice, type Identified, type IdentifiedLine, type Invoice } from "./invoice";
 
-export type Invoice = (DraftInvoice | FinalisedInvoice | CreditedInvoice | CreditNote) & { id: string };
+export type { Invoice };
 
 export type InvoiceStatus = Invoice["status"];
 
@@ -38,54 +31,119 @@ export interface InvoicePdf {
   sha256: string;
 }
 
-export async function saveInvoice(transaction: Transaction, workspaceId: string, invoice: DraftInvoice) {
-  const { invoiceId, lines } = await insertAsDraft(transaction, workspaceId, invoice);
-  for (const { id, line } of lines) {
-    await claimTimeEntries(
-      transaction,
-      workspaceId,
-      id,
-      line.entries,
-    );
-  }
-  return invoiceId;
+const updatedOnConflict = <Column extends { name: string }>(columns: Record<string, Column>) =>
+  Object.fromEntries(Object.entries(columns).map(([key, column]) => [key, sql.raw(`excluded.${column.name}`)]));
+
+export async function saveInvoice(transaction: Transaction, actor: Actor, invoice: Identified<DraftInvoice>) {
+  await removeLinesNoLongerOn(transaction, actor, invoice);
+  await moveLinesAsideToNegativePositions(transaction, actor.workspaceId, invoice.id);
+  await upsertAsDraft(transaction, actor.workspaceId, invoice);
+  await claimEntriesNotYetOnTheirLine(transaction, actor.workspaceId, invoice.lines);
 }
 
-async function insertAsDraft(
+async function upsertAsDraft(
   transaction: Transaction,
   workspaceId: string,
-  invoice: Pick<DraftInvoice | CreditNote, "client" | "period" | "includesTimeSpecification" | "lines">,
-  invoiceId: string = randomUUID(),
+  invoice: Pick<
+    Identified<DraftInvoice> | Identified<CreditNote>,
+    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "lines"
+  >,
 ) {
-  await transaction.insert(invoices).values({
-    workspaceId,
-    id: invoiceId,
-    clientId: invoice.client.id,
-    clientName: invoice.client.name,
-    status: "draft",
-    periodStart: invoice.period.from,
-    periodEnd: invoice.period.to,
-    includesTimeSpecification: invoice.includesTimeSpecification,
-  });
-  const lines = invoice.lines.map((line) => ({ id: randomUUID(), line }));
-  await transaction.insert(invoiceLines).values(
-    lines.map(({ id, line }, position) => ({
+  const invoiceColumns = {
+    clientId: invoices.clientId,
+    clientName: invoices.clientName,
+    status: invoices.status,
+    periodStart: invoices.periodStart,
+    periodEnd: invoices.periodEnd,
+    invoiceDate: invoices.invoiceDate,
+    dueDate: invoices.dueDate,
+    includesTimeSpecification: invoices.includesTimeSpecification,
+  };
+  await transaction
+    .insert(invoices)
+    .values({
       workspaceId,
-      id,
-      invoiceId,
-      position,
-      projectId: line.project.id,
-      projectName: line.project.name,
-      taskId: line.task?.id ?? null,
-      taskName: line.task?.name ?? null,
-      minutes: line.minutes,
-      rateAmount: line.rate.amount,
-      rateCurrency: line.rate.currency,
-      amount: line.amount.amount,
-      vatRateBasisPoints: line.vatRate,
-    })),
+      id: invoice.id,
+      clientId: invoice.client.id,
+      clientName: invoice.client.name,
+      status: "draft",
+      periodStart: invoice.period.from,
+      periodEnd: invoice.period.to,
+      invoiceDate: invoice.invoiceDate,
+      dueDate: invoice.dueDate,
+      includesTimeSpecification: invoice.includesTimeSpecification,
+    })
+    .onConflictDoUpdate({ target: [invoices.workspaceId, invoices.id], set: updatedOnConflict(invoiceColumns) });
+  const lineColumns = {
+    position: invoiceLines.position,
+    description: invoiceLines.description,
+    minutes: invoiceLines.minutes,
+    rateAmount: invoiceLines.rateAmount,
+    rateCurrency: invoiceLines.rateCurrency,
+    amount: invoiceLines.amount,
+    vatRateBasisPoints: invoiceLines.vatRateBasisPoints,
+    originalMinutes: invoiceLines.originalMinutes,
+    originalRateAmount: invoiceLines.originalRateAmount,
+  };
+  await transaction
+    .insert(invoiceLines)
+    .values(invoice.lines.map((line, position) => lineRow(workspaceId, invoice.id, line, position)))
+    .onConflictDoUpdate({ target: [invoiceLines.workspaceId, invoiceLines.id], set: updatedOnConflict(lineColumns) });
+}
+
+function lineRow(workspaceId: string, invoiceId: string, line: IdentifiedLine, position: number) {
+  return {
+    workspaceId,
+    id: line.id,
+    invoiceId,
+    position,
+    description: line.description,
+    projectId: line.project.id,
+    projectName: line.project.name,
+    taskId: line.task?.id ?? null,
+    taskName: line.task?.name ?? null,
+    minutes: line.minutes,
+    rateAmount: line.rate.amount,
+    rateCurrency: line.rate.currency,
+    amount: line.amount.amount,
+    vatRateBasisPoints: line.vatRate,
+    originalMinutes: line.original?.minutes ?? null,
+    originalRateAmount: line.original?.rate.amount ?? null,
+  };
+}
+
+async function removeLinesNoLongerOn(transaction: Transaction, actor: Actor, invoice: Identified<DraftInvoice>) {
+  const lineIds = new Set(invoice.lines.map((line) => line.id));
+  const stored = await transaction
+    .select({ id: invoiceLines.id })
+    .from(invoiceLines)
+    .where(linesOfInvoice(actor.workspaceId, invoice.id));
+  const removed = stored.map((line) => line.id).filter((lineId) => !lineIds.has(lineId));
+  if (removed.length === 0) return;
+  await releaseTimeEntriesAtTheirValidRate(transaction, actor, removed);
+  await transaction
+    .delete(invoiceLines)
+    .where(and(linesOfInvoice(actor.workspaceId, invoice.id), inArray(invoiceLines.id, removed)));
+}
+
+async function moveLinesAsideToNegativePositions(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  await transaction
+    .update(invoiceLines)
+    .set({ position: sql`-1 - ${invoiceLines.position}` })
+    .where(linesOfInvoice(workspaceId, invoiceId));
+}
+
+async function claimEntriesNotYetOnTheirLine(transaction: Transaction, workspaceId: string, lines: IdentifiedLine[]) {
+  const claimed = await timeEntriesOnInvoiceLines(
+    transaction,
+    workspaceId,
+    lines.map((line) => line.id),
   );
-  return { invoiceId, lines };
+  for (const line of lines) {
+    const onLine = new Set((claimed.get(line.id) ?? []).map((entry) => entry.id));
+    const unclaimed = line.entries.filter((entry) => !onLine.has(entry.id));
+    if (unclaimed.length > 0) await claimTimeEntries(transaction, workspaceId, line.id, unclaimed);
+  }
 }
 
 function theInvoice(workspaceId: string, invoiceId: string) {
@@ -150,7 +208,7 @@ export async function removeInvoice(transaction: Transaction, actor: Actor, invo
 export async function saveFinalisedInvoice(
   transaction: Transaction,
   workspaceId: string,
-  invoice: FinalisedInvoice & { id: string },
+  invoice: Identified<FinalisedInvoice>,
   pdf: InvoicePdf,
 ) {
   const { status, number, invoiceDate, dueDate } = invoice;
@@ -164,11 +222,11 @@ export async function saveFinalisedInvoice(
 export async function saveCreditNote(
   transaction: Transaction,
   workspaceId: string,
-  creditNote: CreditNote & { id: string },
+  creditNote: Identified<CreditNote>,
   pdf: InvoicePdf,
 ) {
   const { id, number, invoiceDate, dueDate, creditedInvoice } = creditNote;
-  await insertAsDraft(transaction, workspaceId, creditNote, id);
+  await upsertAsDraft(transaction, workspaceId, creditNote);
   await transaction
     .update(invoices)
     .set({ status: "credit_note", number, invoiceDate, dueDate, creditedInvoiceId: creditedInvoice.id })
@@ -277,14 +335,20 @@ function fixedHeadingOf(row: InvoiceRow | undefined) {
   return { id, number, invoiceDate, dueDate };
 }
 
-function lineOf(row: typeof invoiceLines.$inferSelect): Omit<InvoiceLine, "entries"> {
+function lineOf(row: typeof invoiceLines.$inferSelect): Omit<IdentifiedLine, "entries"> {
   const currency = row.rateCurrency as Money["currency"];
   return {
+    id: row.id,
+    description: row.description,
     project: { id: row.projectId, name: row.projectName },
     task: row.taskId === null ? null : { id: row.taskId, name: row.taskName! },
     minutes: row.minutes,
     rate: { amount: row.rateAmount, currency },
     amount: { amount: row.amount, currency },
     vatRate: row.vatRateBasisPoints,
+    original:
+      row.originalMinutes === null
+        ? null
+        : { minutes: row.originalMinutes, rate: { amount: row.originalRateAmount!, currency } },
   };
 }

@@ -42,8 +42,11 @@ describe("/v1/invoices", () => {
       datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
       lines: [
         {
+          id: expect.any(String),
+          description: "Website",
           project: { id: projectId, name: "Website" },
           task: null,
+          original: null,
           minutes: 60,
           rate: euros(9550),
           amount: euros(9550),

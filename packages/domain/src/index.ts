@@ -1,7 +1,9 @@
 export { createDatabase, roles, type Database, type Role } from "@huygen/db";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
+export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
 export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft-invoice";
 export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
+export { deleteDraftInvoiceLine } from "./billing/delete-draft-invoice-line";
 export { getInvoice, type InvoiceWithDates } from "./billing/get-invoice";
 export { creditInvoice } from "./billing/credit-invoice";
 export { finaliseInvoice } from "./billing/finalise-invoice";
@@ -16,12 +18,15 @@ export type { CreditedInvoice, CreditNote, DraftInvoice, FinalisedInvoice, Invoi
 export {
   InvoiceCredited,
   InvoiceFinalised,
+  InvoiceLineNotFound,
   InvoiceNotCreditable,
   InvoiceNotFound,
+  LastInvoiceLine,
   NothingToInvoice,
 } from "./billing/invoice-errors";
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
+export { reorderDraftInvoiceLines } from "./billing/reorder-draft-invoice-lines";
 export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
 export { daysBetween } from "./calendar-date";

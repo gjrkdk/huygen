@@ -1,13 +1,16 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   changeDraftInvoice,
+  changeDraftInvoiceLine,
   createDraftInvoice,
   creditInvoice,
   deleteDraftInvoice,
+  deleteDraftInvoiceLine,
   finaliseInvoice,
   getInvoice,
   getInvoicePdf,
   listInvoices,
+  reorderDraftInvoiceLines,
   vatRateFromBasisPoints,
   type Database,
   type Invoice as DomainInvoice,
@@ -89,18 +92,25 @@ const InvoicedTimeEntry = z
 
 const InvoiceLine = z
   .object({
+    id: z.uuid(),
+    description: z.string().openapi({ example: "Website, Design" }),
     project: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Website" }) }),
     task: z
       .object({ id: z.uuid(), name: z.string().openapi({ example: "Design" }) })
       .nullable()
       .openapi({ description: "The task of the line's entries; null for entries without a task" }),
     minutes: z.number().openapi({
-      description: "The sum of the billed minutes of the line's entries; negative on a credit note",
+      description:
+        "The minutes billed: the sum of the billed minutes of the line's entries until the line is changed; negative on a credit note",
       example: 150,
     }),
-    rate: Money.openapi({ description: "The hourly rate the entries were recorded at" }),
+    rate: Money.openapi({ description: "The hourly rate billed; the rate the entries were recorded at until the line is changed" }),
     amount: Money.openapi({ description: "Minutes × rate ÷ 60, rounded half up to the cent; negative on a credit note" }),
     vatRate,
+    original: z
+      .object({ minutes: z.number().openapi({ example: 345 }), rate: Money })
+      .nullable()
+      .openapi({ description: "The minutes and rate of the line before it was first changed; null for a line that was never changed" }),
     entries: z.array(InvoicedTimeEntry).openapi({
       description: "The time entries of the line; a credited invoice keeps them, a credit note has none",
     }),
@@ -162,6 +172,33 @@ const InvoiceSummary = z
     total: Money,
   })
   .openapi("InvoiceSummary");
+
+const InvoiceLineChange = z
+  .object({
+    description: z.string().optional().openapi({ example: "Website redesign" }),
+    duration: z
+      .string()
+      .optional()
+      .openapi({ description: "The hours billed, as h:mm or decimal hours, at most 10000", example: "5:20" }),
+    rate: Money.optional().openapi({ description: "The hourly rate billed" }),
+    vatRate: vatRate.optional(),
+  })
+  .openapi("InvoiceLineChange", { description: "The fields to change; a field left out keeps its value" });
+
+const LineOrder = z
+  .object({
+    lineIds: z.array(z.string().openapi({ format: "uuid" })).openapi({ description: "Every line of the draft once, in the new order" }),
+  })
+  .openapi("LineOrder");
+
+const invoiceId = z.string().openapi({ format: "uuid" });
+
+const lineParams = z.object({ id: invoiceId, lineId: z.string().openapi({ format: "uuid" }) });
+
+const draftRefusals = {
+  404: { description: "The workspace has no such invoice, or the invoice has no such line", content: json(Problem) },
+  409: { description: "The invoice is finalised and cannot be changed", content: json(Problem) },
+} as const;
 
 function representationOf(invoice: InvoiceWithDates) {
   return {
@@ -312,6 +349,52 @@ const remove = createRoute({
   },
 });
 
+const changeLine = createRoute({
+  method: "patch",
+  path: "/v1/invoices/{id}/lines/{lineId}",
+  summary:
+    "Change the description, hours, rate or VAT rate of a line of a draft; the amount and totals follow. A changed line keeps its time entries and records the hours and rate it had before its first change",
+  request: {
+    params: lineParams,
+    query: today,
+    body: { content: json(InvoiceLineChange), required: true },
+  },
+  responses: {
+    200: { description: "The draft with the changed line", content: json(Invoice) },
+    ...draftRefusals,
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const deleteLine = createRoute({
+  method: "delete",
+  path: "/v1/invoices/{id}/lines/{lineId}",
+  summary:
+    "Delete a line of a draft; its time entries are no longer on an invoice and can be changed, deleted and put on a new draft. The last line cannot be deleted; delete the draft instead",
+  request: { params: lineParams, query: today },
+  responses: {
+    200: { description: "The draft without the line", content: json(Invoice) },
+    404: draftRefusals[404],
+    409: { description: "The invoice is finalised, or the line is its last", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const orderLines = createRoute({
+  method: "put",
+  path: "/v1/invoices/{id}/line-order",
+  summary: "Put the lines of a draft in a new order, which the app and the PDF keep",
+  request: { params: z.object({ id: invoiceId }), query: today, body: { content: json(LineOrder), required: true } },
+  responses: {
+    200: { description: "The draft with its lines in the new order", content: json(Invoice) },
+    ...draftRefusals,
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
 export function invoiceRoutes(database: Database) {
   return createRouter()
     .openapi(list, async (c) => {
@@ -351,5 +434,22 @@ export function invoiceRoutes(database: Database) {
     .openapi(remove, async (c) => {
       await deleteDraftInvoice(database, c.get("actor"), c.req.valid("param").id);
       return c.body(null, 204);
+    })
+    .openapi(changeLine, async (c) => {
+      const { id, lineId } = c.req.valid("param");
+      const { today } = c.req.valid("query");
+      const invoice = await changeDraftInvoiceLine(database, c.get("actor"), id, lineId, c.req.valid("json"), today);
+      return c.json(representationOf(invoice), 200);
+    })
+    .openapi(deleteLine, async (c) => {
+      const { id, lineId } = c.req.valid("param");
+      const invoice = await deleteDraftInvoiceLine(database, c.get("actor"), id, lineId, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
+    })
+    .openapi(orderLines, async (c) => {
+      const { lineIds } = c.req.valid("json");
+      const { id } = c.req.valid("param");
+      const invoice = await reorderDraftInvoiceLines(database, c.get("actor"), id, lineIds, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
     });
 }

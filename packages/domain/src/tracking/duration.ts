@@ -17,11 +17,16 @@ function signedMinutes(text: string) {
   return undefined;
 }
 
-export function readDuration(text: string): { minutes: number; problem?: undefined } | { minutes?: undefined; problem: string } {
+const withinADayLimit = { atMost: minutesInADay, tooLong: "A duration cannot be longer than 24 hours." };
+
+export function readDuration(
+  text: string,
+  limit = withinADayLimit,
+): { minutes: number; problem?: undefined } | { minutes?: undefined; problem: string } {
   const duration = signedMinutes(text.trim());
   if (!duration) return { problem: "Enter a duration such as 1:30 or 1.5." };
   if (duration.negative || duration.minutes === 0) return { problem: "A duration must be more than zero." };
-  if (duration.minutes > minutesInADay) return { problem: "A duration cannot be longer than 24 hours." };
+  if (duration.minutes > limit.atMost) return { problem: limit.tooLong };
   return { minutes: duration.minutes };
 }
 

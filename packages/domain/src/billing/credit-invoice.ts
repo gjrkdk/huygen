@@ -5,7 +5,7 @@ import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { releaseTimeEntriesAtTheirValidRate } from "../tracking/invoiceable-time";
 import { existingInvoice } from "./get-invoice";
-import { auditValuesOf, creditNoteOf } from "./invoice";
+import { auditValuesOf, creditNoteOf, identified } from "./invoice";
 import { validatedToday } from "./invoice-dates";
 import { documentOf, storedPdfOf, type RenderInvoicePdf } from "./invoice-document";
 import { InvoiceCredited, InvoiceNotCreditable } from "./invoice-errors";
@@ -26,7 +26,7 @@ export function creditInvoice(
     if (invoice.status === "credited") throw new InvoiceCredited();
     if (invoice.status !== "finalised") throw new InvoiceNotCreditable();
     const number = await takeNextInvoiceNumber(transaction, workspaceId, today);
-    const creditNote = { ...creditNoteOf(invoice, number, today), id: randomUUID() };
+    const creditNote = identified(creditNoteOf(invoice, number, today), randomUUID);
     const document = await documentOf(transaction, workspaceId, creditNote, today);
     const pdf = await storedPdfOf(render, document);
     await saveCreditNote(transaction, workspaceId, creditNote, pdf);
