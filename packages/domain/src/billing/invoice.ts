@@ -448,3 +448,7 @@ export function lineAuditValuesOf(line: IdentifiedLine) {
   if (line.kind === "manual") return { lineId, kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate };
   return { lineId, kind, description, minutes: line.minutes, rate: line.rate, amount, vatRate, original: line.original };
 }
+
+export function lineAuditValuesWithEntriesOf(line: IdentifiedLine) {
+  return { ...lineAuditValuesOf(line), timeEntryIds: entriesOf(line).map((entry) => entry.id) };
+}
