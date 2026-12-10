@@ -4,7 +4,7 @@ import { databaseForMigrationTests } from "./migrations";
 const database = databaseForMigrationTests();
 
 it("gives existing lines the standard or zero rated category and existing invoices the standard treatment, leaving stored PDFs untouched", async () => {
-  await database.migrateThrough("0023_time_entry_taken_off");
+  await database.migrateThrough("0024_client_vat_check");
   const { sql } = database;
   const [workspace] = await sql`insert into workspaces default values returning id`;
   const workspaceId = workspace!.id;

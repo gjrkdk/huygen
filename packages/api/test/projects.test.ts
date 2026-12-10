@@ -11,6 +11,7 @@ beforeAll(() => {
   api = createApi({
     databaseUrl: inject("databaseUrl"),
     authSecret: "a-test-secret-that-is-long-enough-for-better-auth",
+    checkVat: async () => ({ outcome: "unavailable" }),
   });
 });
 

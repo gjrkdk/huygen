@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity } from "@huygen/domain";
+import { createDatabase, createIdentity, type CheckVat } from "@huygen/domain";
 import { errorResponse } from "./errors";
 import { clientRoutes } from "./routes/clients";
 import { identityRoutes } from "./routes/identity";
@@ -12,14 +12,16 @@ import { workspaceRoutes } from "./routes/workspace";
 import { createRouter } from "./router";
 import { registerInvalidInput } from "./schemas";
 import { sessionGuard } from "./session-guard";
+import { viesVatChecker } from "./vies";
 
 export interface ApiOptions {
   databaseUrl: string;
   authSecret?: string | undefined;
   baseUrl?: string | undefined;
+  checkVat?: CheckVat | undefined;
 }
 
-export function createApi({ databaseUrl, authSecret, baseUrl }: ApiOptions) {
+export function createApi({ databaseUrl, authSecret, baseUrl, checkVat = viesVatChecker() }: ApiOptions) {
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl });
   const api = createRouter();
@@ -28,7 +30,7 @@ export function createApi({ databaseUrl, authSecret, baseUrl }: ApiOptions) {
   api.use("/v1/*", sessionGuard(identity));
   return api
     .route("/", identityRoutes(identity))
-    .route("/", clientRoutes(database))
+    .route("/", clientRoutes(database, checkVat))
     .route("/", projectRoutes(database))
     .route("/", taskRoutes(database))
     .route("/", timeEntryRoutes(database))

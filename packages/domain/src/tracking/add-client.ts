@@ -1,10 +1,12 @@
 import { clients, inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
+import { checkClientVat } from "./check-client-vat";
 import { validatedClient, type ClientDetails } from "./client";
+import type { CheckVat, VatWarning } from "./vat-check";
 
 export type NewClient = ClientDetails;
 
-export async function addClient(database: Database, actor: Actor, input: NewClient) {
+export async function addClient(database: Database, actor: Actor, input: NewClient, checkVat?: CheckVat) {
   const client = validatedClient(input);
   const [added] = await inWorkspace(database, actor.workspaceId, (transaction) =>
     transaction
@@ -12,5 +14,6 @@ export async function addClient(database: Database, actor: Actor, input: NewClie
       .values({ ...client, workspaceId: actor.workspaceId })
       .returning(),
   );
-  return added!;
+  if (!checkVat) return { ...added!, vatWarning: null as VatWarning | null };
+  return checkClientVat(database, actor, added!.id, checkVat);
 }

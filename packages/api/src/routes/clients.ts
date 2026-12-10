@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addClient, changeClient, listClients, type Database } from "@huygen/domain";
+import { addClient, changeClient, checkClientVat, listClients, type CheckVat, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
 import { Problem, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
 
@@ -16,14 +16,37 @@ const NewClient = z
   })
   .openapi("NewClient");
 
+const VatCheck = z
+  .object({
+    valid: z.boolean(),
+    checkedAt: z.iso.datetime(),
+    consultationNumber: z.string().nullable().openapi({ description: "VIES consultation number, the proof of the check" }),
+    name: z.string().nullable().openapi({ description: "The name VIES returned" }),
+    address: z.string().nullable().openapi({ description: "The address VIES returned" }),
+  })
+  .openapi("VatCheck");
+
 const Client = NewClient.extend({
   id: z.uuid(),
+  vatCheck: VatCheck
+    .nullable()
+    .openapi({
+      description:
+        "The VIES check of the VAT number; null when the client has not been checked, which includes clients in the workspace's own country, outside the EU, or in a workspace without an EU country",
+    }),
   vatNumber: z.string().nullable().openapi({ example: "NL987654321B01" }),
   paymentTermDays: z
     .int()
     .nullable()
     .openapi({ description: "The client's own payment term in days; null to use the workspace's term", example: 14 }),
 }).openapi("Client");
+
+const SavedClient = Client.extend({
+  vatWarning: z.enum(["vat_invalid", "vat_unavailable"]).nullable().openapi({
+    description:
+      "vat_invalid: VIES says the VAT number is not valid. vat_unavailable: VIES could not be reached and nothing was stored. The client is saved either way.",
+  }),
+}).openapi("SavedClient");
 
 const list = createRoute({
   method: "get",
@@ -41,7 +64,7 @@ const add = createRoute({
   summary: "Add a client to the workspace",
   request: { body: { content: json(NewClient), required: true } },
   responses: {
-    201: { description: "The client was added", content: json(Client) },
+    201: { description: "The client was added", content: json(SavedClient) },
     ...invalidInput,
     ...unauthenticated,
   },
@@ -57,29 +80,77 @@ const change = createRoute({
     body: { content: json(NewClient), required: true },
   },
   responses: {
-    200: { description: "The changed client", content: json(Client) },
+    200: { description: "The changed client", content: json(SavedClient) },
     404: { description: "The workspace has no such client", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
   },
 });
 
-function representation({ id, name, street, postalCode, city, country, vatNumber, paymentTermDays }: z.infer<typeof Client>) {
-  return { id, name, street, postalCode, city, country, vatNumber, paymentTermDays };
+const checkVatAgain = createRoute({
+  method: "post",
+  path: "/v1/clients/{id}/vat-check",
+  summary: "Check the client's VAT number in VIES again",
+  description:
+    "Runs the check and stores the result with its consultation number. Does nothing for a client without a VAT number, in the workspace's own country, outside the EU, or in a workspace without an EU country. When VIES is unavailable nothing is stored and the warning says so.",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+  responses: {
+    200: { description: "The client with the result of the check", content: json(SavedClient) },
+    404: { description: "The workspace has no such client", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
+type StoredClient = Awaited<ReturnType<typeof listClients>>[number];
+
+function representation({
+  id,
+  name,
+  street,
+  postalCode,
+  city,
+  country,
+  vatNumber,
+  paymentTermDays,
+  vatValid,
+  vatCheckedAt,
+  vatConsultationNumber,
+  vatRegisteredName,
+  vatRegisteredAddress,
+}: StoredClient) {
+  const vatCheck =
+    vatValid === null || vatCheckedAt === null
+      ? null
+      : {
+          valid: vatValid,
+          checkedAt: vatCheckedAt.toISOString(),
+          consultationNumber: vatConsultationNumber,
+          name: vatRegisteredName,
+          address: vatRegisteredAddress,
+        };
+  return { id, name, street, postalCode, city, country, vatNumber, paymentTermDays, vatCheck };
 }
 
-export function clientRoutes(database: Database) {
+function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" | "vat_unavailable" | null }) {
+  return { ...representation(client), vatWarning: client.vatWarning };
+}
+
+export function clientRoutes(database: Database, checkVat: CheckVat) {
   return createRouter()
     .openapi(list, async (c) => {
       const clients = await listClients(database, c.get("actor"));
       return c.json({ clients: clients.map(representation) }, 200);
     })
     .openapi(add, async (c) => {
-      const client = await addClient(database, c.get("actor"), c.req.valid("json"));
-      return c.json(representation(client), 201);
+      const client = await addClient(database, c.get("actor"), c.req.valid("json"), checkVat);
+      return c.json(savedRepresentation(client), 201);
     })
     .openapi(change, async (c) => {
-      const client = await changeClient(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json"));
-      return c.json(representation(client), 200);
+      const client = await changeClient(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json"), checkVat);
+      return c.json(savedRepresentation(client), 200);
+    })
+    .openapi(checkVatAgain, async (c) => {
+      const client = await checkClientVat(database, c.get("actor"), c.req.valid("param").id, checkVat);
+      return c.json(savedRepresentation(client), 200);
     });
 }

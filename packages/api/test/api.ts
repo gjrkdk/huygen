@@ -13,6 +13,7 @@ export interface Session {
 export const api = createApi({
   databaseUrl: inject("databaseUrl"),
   authSecret: "a-test-secret-that-is-long-enough-for-better-auth",
+  checkVat: async () => ({ outcome: "unavailable" }),
 });
 
 export function uniqueEmail() {

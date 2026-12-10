@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { daysFrom, notADayCount } from "@/lib/days";
 import { useFormProblem } from "@/lib/form-problem";
+import { vatWarningMessages, type VatCheck, type VatWarning } from "./vat-check-panel";
 
 export interface Client {
   id: string;
@@ -15,6 +16,7 @@ export interface Client {
   country: string;
   vatNumber: string | null;
   paymentTermDays: number | null;
+  vatCheck: VatCheck | null;
 }
 
 const fields = [
@@ -48,6 +50,7 @@ export function ClientForm({ client }: { client?: Client }) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
+  const [warning, setWarning] = useState<VatWarning | null>(null);
   const action = client ? "Save client" : "Add client";
   const unexpectedFailure = client ? "The client could not be saved. Try again." : "The client could not be added. Try again.";
 
@@ -58,11 +61,13 @@ export function ClientForm({ client }: { client?: Client }) {
     if (!json) return problem.failField("paymentTermDays", notADayCount);
     setSubmitting(true);
     problem.clear();
+    setWarning(null);
     try {
       const response = client
         ? await browserClient().v1.clients[":id"].$put({ param: { id: client.id }, json })
         : await browserClient().v1.clients.$post({ json });
       if (response.ok) {
+        setWarning((await response.json()).vatWarning);
         if (!client) form.reset();
         router.refresh();
       } else {
@@ -79,6 +84,11 @@ export function ClientForm({ client }: { client?: Client }) {
     <form onSubmit={submit} className="flex flex-col gap-4">
       {!client && <h2 className="text-lg font-semibold tracking-tight">Add a client</h2>}
       {problem.formError}
+      {warning && (
+        <p role="alert" className="text-sm text-amber-800">
+          {vatWarningMessages[warning]}
+        </p>
+      )}
       {fields.map(({ name, label, autoComplete, ...field }) => (
         <div key={name} className="flex flex-col gap-1 text-sm">
           <label className="flex flex-col gap-1 font-medium">

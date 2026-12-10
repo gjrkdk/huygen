@@ -173,8 +173,15 @@
     {
       "idx": 24,
       "version": "7",
-      "when": 1796937086635,
-      "tag": "0024_tax_categories",
+      "when": 1796937163535,
+      "tag": "0024_client_vat_check",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796941234300,
+      "tag": "0025_tax_categories",
       "breakpoints": true
     }
   ]
