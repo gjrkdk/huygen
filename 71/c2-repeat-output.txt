@@ -1,10 +1,10 @@
 [WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
-[WebServer] $ [WebServer] next start --port 3197
+[WebServer] $ next start --port 3197
 
 Running 3 tests using 1 worker
 
-  ✓  1 [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again (10.4s)
-  ✓  2 [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again (7.4s)
-  ✓  3 [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again (7.4s)
+  ✓  1 [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again (15.9s)
+  ✓  2 [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again (18.1s)
+  ✓  3 [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again (19.0s)
 
-  3 passed (32.7s)
+  3 passed (1.0m)

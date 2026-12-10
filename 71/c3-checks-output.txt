@@ -1,12 +1,17 @@
-pnpm --filter @huygen/web typecheck: OK
-eslint apps/web/e2e: OK
-pnpm --filter @huygen/web build: OK
-pnpm --filter @huygen/web test:
-⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
- FAIL  test/no-dashes.test.ts > web app copy > contains no en dash or em dash
- Test Files  1 failed | 1 passed (2)
-      Tests  1 failed | 4 passed (5)
-Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+$ vitest run
 
-offender (PR file, line 93): expect(invoiceText).not.toMatch(/[<en dash><em dash>]/) holds literal U+2013/U+2014
-gh pr checks 84: check skipping (draft PR, CI does not run)
+ RUN  v5.1.2 /home/factory/work/huygen/71/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  17:59:03
+   Duration  1.07s (import 38%, tests 36%, transform 13%, worker 12%)
+
+    Isolate  2 workers spawned · ~435ms startup each (spawn + environment, per file)
+             at least ~435ms faster with isolate: false — reuses workers across files instead of one per file
+
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/48610040769/job/149379563772	
