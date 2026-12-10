@@ -27,7 +27,7 @@ const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
 async function signUp() {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
-  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21" });
+  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 });
   return actor;
 }
 
