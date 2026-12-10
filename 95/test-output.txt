@@ -1,0 +1,18 @@
+=== db
+$ tsc
+ Test Files  5 passed (5)
+      Tests  5 passed (5)
+=== domain
+$ tsc
+ Test Files  30 passed (30)
+      Tests  478 passed (478)
+=== api
+$ tsc
+ Test Files  15 passed (15)
+      Tests  169 passed (169)
+=== web
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+ Test Files  2 passed (2)
+      Tests  5 passed (5)

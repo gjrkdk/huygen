@@ -1,0 +1,16 @@
+{
+  "valid": "VIES check\nResult\nValid\nChecked\n12/10/2026, 9:39:21 PM\nConsultation number\nWAPIAAAAZ1234567\nName\nFAKE GMBH TESTDATA\nAddress\nTeststrasse 1\n10115 Berlin\nCheck again",
+  "invalidWarning": "VIES says this VAT number is not valid. The client is saved.",
+  "invalid": "VIES check\nResult\nInvalid\nChecked\n12/10/2026, 9:39:24 PM\nConsultation number\nNone\nName\nNone returned\nAddress\nNone returned\nCheck again",
+  "unavailableWarning": "VIES could not be reached, so the VAT number was not checked. The client is saved.",
+  "unavailable": "VIES check\n\nNot checked.\n\nCheck again",
+  "changed": "VIES check\nResult\nValid\nChecked\n12/10/2026, 9:39:29 PM\nConsultation number\nWAPIAAAAZ1234567\nName\nFAKE GMBH TESTDATA\nAddress\nTeststrasse 1\n10115 Berlin\nCheck again",
+  "countryChange": "VIES check\nResult\nValid\nChecked\n12/10/2026, 9:39:31 PM\nConsultation number\nWAPIAAAAZ1234567\nName\nFAKE GMBH TESTDATA\nAddress\nTeststrasse 1\n10115 Berlin\nCheck again",
+  "checkAgain": "VIES check\nResult\nValid\nChecked\n12/10/2026, 9:39:34 PM\nConsultation number\nWAPIAAAAZ1234567\nName\nFAKE GMBH TESTDATA\nAddress\nTeststrasse 1\n10115 Berlin\nCheck again",
+  "sameCountry": "VIES check\n\nNot checked.\n\nCheck again",
+  "sameCountryAlerts": 1,
+  "nonEu": "VIES check\n\nNot checked.\n\nCheck again",
+  "nonEuAlerts": 1,
+  "nonEuWorkspace": "VIES check\n\nNot checked.\n\nCheck again",
+  "nonEuWorkspaceAlerts": 1
+}

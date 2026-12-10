@@ -1,0 +1,11 @@
+client.vat_checked|t|f|true
+client.vat_checked|t|f|false
+client.vat_checked|t|f|true
+client.vat_checked|f|t|
+client.vat_checked|t|f|true
+client.vat_checked|t|f|true
+client.vat_checked|t|f|false
+client.vat_checked|t|f|true
+client.vat_checked|f|t|
+client.vat_checked|t|f|true
+client.vat_checked|f|f|true
