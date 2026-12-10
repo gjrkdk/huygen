@@ -1,6 +1,7 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { ClientForm } from "./client-form";
+import { VatCheckPanel } from "./vat-check-panel";
 
 export default async function ClientsPage() {
   const response = await (await serverClient()).v1.clients.$get();
@@ -18,8 +19,9 @@ export default async function ClientsPage() {
             <li key={client.id} className="px-4 py-3 text-sm">
               <details>
                 <summary className="cursor-pointer font-medium">{client.name}</summary>
-                <div className="pt-4">
+                <div className="flex flex-col gap-6 pt-4">
                   <ClientForm client={client} />
+                  <VatCheckPanel clientId={client.id} vatNumber={client.vatNumber} vatCheck={client.vatCheck} />
                 </div>
               </details>
             </li>

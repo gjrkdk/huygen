@@ -169,6 +169,13 @@
       "when": 1796920613696,
       "tag": "0023_time_entry_taken_off",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796937163535,
+      "tag": "0024_client_vat_check",
+      "breakpoints": true
     }
   ]
 }

@@ -61,6 +61,8 @@ export { InvalidInput } from "./invalid-input";
 export { getStatus } from "./system/get-status";
 export { addClient, type NewClient } from "./tracking/add-client";
 export { changeClient } from "./tracking/change-client";
+export { checkClientVat } from "./tracking/check-client-vat";
+export { type CheckVat, type VatCheckRequest, type VatCheckResult, type VatWarning } from "./tracking/vat-check";
 export type { ClientDetails } from "./tracking/client";
 export { ClientNotFound } from "./tracking/client-not-found";
 export { listClients } from "./tracking/list-clients";
