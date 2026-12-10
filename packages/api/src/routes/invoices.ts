@@ -136,7 +136,7 @@ const ManualInvoiceLine = z
     id: z.uuid(),
     kind: z.literal("manual").openapi({ description: "A line the user added, such as a fixed fee, a licence or a discount" }),
     description: z.string().openapi({ example: "Hosting licence" }),
-    quantity: z.string().openapi({
+    quantity: quantity.openapi({
       description: "The quantity, with at most three decimals; negative on a credit note",
       example: "2.5",
     }),
