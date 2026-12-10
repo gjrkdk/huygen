@@ -14,6 +14,8 @@ import {
   quantityFromThousandths,
   reorderDraftInvoiceLines,
   takeTimeEntryOffDraft,
+  taxCategories,
+  taxTreatments,
   vatRateFromBasisPoints,
   type Database,
   type Invoice as DomainInvoice,
@@ -49,7 +51,7 @@ const DraftInvoiceChange = z
 
 const vatRate = z.string().openapi({ description: "A percentage with at most two decimals", example: "21" });
 
-const taxCategory = z.enum(["S", "Z", "E", "AE", "O"]).openapi({
+const taxCategory = z.enum(taxCategories).openapi({
   description:
     "The EN 16931 tax category, which follows from the invoice's tax treatment and the line's rate and is never entered: S standard, Z zero rated, E exempt, AE reverse charge, O outside the scope of tax",
   example: "S",
@@ -57,7 +59,7 @@ const taxCategory = z.enum(["S", "Z", "E", "AE", "O"]).openapi({
 
 const TaxTreatment = z
   .discriminatedUnion("kind", [
-    z.object({ kind: z.enum(["standard", "reverse_charge", "outside_scope"]) }),
+    z.object({ kind: z.enum(taxTreatments).exclude(["exempt"]) }),
     z.object({
       kind: z.literal("exempt"),
       reason: z.string().openapi({ description: "Why the invoice is exempt, as it goes on the invoice" }),
