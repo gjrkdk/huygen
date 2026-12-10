@@ -1,8 +1,21 @@
-Run locally on branch agent/91-tax-category-and-treatment-on-invoices (8fa75fd), packages touched by PR #99 only:
+== @huygen/db
+$ tsc
+ Test Files  6 passed (6)
+      Tests  6 passed (6)
+== @huygen/domain
+$ tsc
+ Test Files  31 passed (31)
+      Tests  485 passed (485)
+== @huygen/api
+$ tsc
+ Test Files  15 passed (15)
+      Tests  169 passed (169)
+== web
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
 
-@huygen/db      typecheck ok   test: 6 files, 6 tests passed (incl. tax-categories-migration.test.ts)
-@huygen/domain  typecheck ok   test: 30 files, 464 tests passed (incl. tax-categories.test.ts, 6 tests)
-@huygen/api     typecheck ok   test: 14 files, 151 tests passed
-openapi.json    regenerated with scripts/write-openapi.ts: no diff against the committed file
-
-Not run: the full suite and e2e (left to CI). `gh pr checks 99`: one check "check", state skipping (PR is a draft); no check is red.
+openapi.json: regenerated at 28603e6, no diff against the committed file
+gh pr checks 99: check pass (5m16s)

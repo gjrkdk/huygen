@@ -1,0 +1,156 @@
+{
+  "id": "e2a42c64-fbe1-48e3-93f7-fefd209746ec",
+  "status": "draft",
+  "number": null,
+  "client": {
+    "id": "e88311d5-d240-47f2-b02e-55aa072fb09d",
+    "name": "Acme"
+  },
+  "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+  },
+  "invoiceDate": null,
+  "dueDate": null,
+  "creditNote": null,
+  "creditedInvoice": null,
+  "includesTimeSpecification": true,
+  "taxTreatment": {
+    "kind": "standard"
+  },
+  "lines": [
+    {
+      "id": "bf707d62-4178-4fe5-8f58-4ef8fd124851",
+      "description": "Website",
+      "amount": {
+        "amount": 19100,
+        "currency": "EUR"
+      },
+      "vatRate": "21",
+      "taxCategory": "S",
+      "kind": "time",
+      "project": {
+        "id": "e00930dc-6f61-4702-b1c1-7fe42074ce7a",
+        "name": "Website"
+      },
+      "task": null,
+      "minutes": 120,
+      "rate": {
+        "amount": 9550,
+        "currency": "EUR"
+      },
+      "original": null,
+      "entries": [
+        {
+          "id": "7c6df09f-7328-4312-bde1-c78c2f53f8c0",
+          "date": "2026-11-03",
+          "note": "Kick-off",
+          "durationMinutes": 120,
+          "invoicedMinutes": 120
+        }
+      ]
+    },
+    {
+      "id": "dcf0d598-4835-4577-bd30-664ce6ee49ab",
+      "description": "Hosting",
+      "amount": {
+        "amount": 5000,
+        "currency": "EUR"
+      },
+      "vatRate": "9",
+      "taxCategory": "S",
+      "kind": "manual",
+      "quantity": "1",
+      "unitPrice": {
+        "amount": 5000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "8fab2e6d-4a19-478d-bb57-b1ce660acd8d",
+      "description": "Licence",
+      "amount": {
+        "amount": 10000,
+        "currency": "EUR"
+      },
+      "vatRate": "0",
+      "taxCategory": "Z",
+      "kind": "manual",
+      "quantity": "1",
+      "unitPrice": {
+        "amount": 10000,
+        "currency": "EUR"
+      }
+    },
+    {
+      "id": "d27f9201-8dd3-4464-88ca-d3ca1ef6cc22",
+      "description": "Support",
+      "amount": {
+        "amount": 5000,
+        "currency": "EUR"
+      },
+      "vatRate": "21",
+      "taxCategory": "S",
+      "kind": "manual",
+      "quantity": "1",
+      "unitPrice": {
+        "amount": 5000,
+        "currency": "EUR"
+      }
+    }
+  ],
+  "totals": {
+    "subtotal": {
+      "amount": 39100,
+      "currency": "EUR"
+    },
+    "vat": [
+      {
+        "category": "S",
+        "rate": "21",
+        "base": {
+          "amount": 24100,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 5061,
+          "currency": "EUR"
+        }
+      },
+      {
+        "category": "S",
+        "rate": "9",
+        "base": {
+          "amount": 5000,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 450,
+          "currency": "EUR"
+        }
+      },
+      {
+        "category": "Z",
+        "rate": "0",
+        "base": {
+          "amount": 10000,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 0,
+          "currency": "EUR"
+        }
+      }
+    ],
+    "total": {
+      "amount": 44611,
+      "currency": "EUR"
+    }
+  },
+  "paymentTermDays": 30,
+  "datesThatApply": {
+    "invoiceDate": "2026-12-10",
+    "dueDate": "2027-01-09"
+  },
+  "laterInvoice": null
+}
