@@ -49,6 +49,26 @@ const DraftInvoiceChange = z
 
 const vatRate = z.string().openapi({ description: "A percentage with at most two decimals", example: "21" });
 
+const taxCategory = z.enum(["S", "Z", "E", "AE", "O"]).openapi({
+  description:
+    "The EN 16931 tax category, which follows from the invoice's tax treatment and the line's rate and is never entered: S standard, Z zero rated, E exempt, AE reverse charge, O outside the scope of tax",
+  example: "S",
+});
+
+const TaxTreatment = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.enum(["standard", "reverse_charge", "outside_scope"]) }),
+    z.object({
+      kind: z.literal("exempt"),
+      reason: z.string().openapi({ description: "Why the invoice is exempt, as it goes on the invoice" }),
+    }),
+  ])
+  .openapi("TaxTreatment", {
+    description:
+      "How tax applies to the whole invoice: standard charges each line's rate, reverse charge leaves the tax to the client, outside scope charges none, and exempt charges none for the reason given; for now every invoice is standard",
+    example: { kind: "standard" },
+  });
+
 const NewDraftInvoice = z
   .object({
     clientId: z.string().openapi({ format: "uuid" }),
@@ -112,6 +132,7 @@ const TimeInvoiceLine = z
     rate: Money.openapi({ description: "The hourly rate billed; the rate the entries were recorded at until the line is changed" }),
     amount: Money.openapi({ description: "Minutes × rate ÷ 60, rounded half up to the cent; negative on a credit note" }),
     vatRate,
+    taxCategory,
     original: z
       .object({ minutes: z.number().openapi({ example: 345 }), rate: Money })
       .nullable()
@@ -146,6 +167,7 @@ const ManualInvoiceLine = z
       description: "Quantity × unit price, rounded half up to the cent; negative for a discount, and negated on a credit note",
     }),
     vatRate,
+    taxCategory,
   })
   .openapi("ManualInvoiceLine");
 
@@ -158,8 +180,9 @@ const Totals = z
     subtotal: Money,
     vat: z.array(
       z.object({
+        category: taxCategory,
         rate: vatRate,
-        base: Money.openapi({ description: "The sum of the lines with this VAT rate" }),
+        base: Money.openapi({ description: "The sum of the lines with this tax category and VAT rate" }),
         amount: Money.openapi({ description: "The VAT over the base, rounded half up to the cent" }),
       }),
     ),
@@ -183,6 +206,7 @@ const Invoice = z
       description: "The chosen or, once finalised, the fixed due date; null when it follows from the payment term",
     }),
     includesTimeSpecification: z.boolean().openapi({ description: "Whether the PDF ends with the time specification of each line" }),
+    taxTreatment: TaxTreatment,
     paymentTermDays: z.int().openapi({ description: "The client's payment term in days, or else the workspace's", example: 30 }),
     datesThatApply: z
       .object({ invoiceDate: date, dueDate: date.openapi({ example: "2026-12-31" }) })

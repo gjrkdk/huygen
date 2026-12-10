@@ -55,6 +55,7 @@ describe("POST /v1/invoices/{id}/lines", () => {
         unitPrice: euros(1999),
         amount: euros(4998),
         vatRate: "21",
+        taxCategory: "S",
       },
       {
         id: expect.any(String),
@@ -64,11 +65,12 @@ describe("POST /v1/invoices/{id}/lines", () => {
         unitPrice: euros(-5000),
         amount: euros(-5000),
         vatRate: "21",
+        taxCategory: "S",
       },
     ]);
     expect(invoice.totals).toEqual({
       subtotal: euros(63250 + 8000 + 4998 - 5000),
-      vat: [{ rate: "21", base: euros(71248), amount: euros(14962) }],
+      vat: [{ category: "S", rate: "21", base: euros(71248), amount: euros(14962) }],
       total: euros(86210),
     });
     expect(await (await get(`/v1/invoices/${draft.id}?today=2026-12-10`, { cookie })).json()).toEqual(invoice);
@@ -186,8 +188,8 @@ describe("/v1/invoices/{id}/lines", () => {
     expect(invoice.totals).toEqual({
       subtotal: euros(58933),
       vat: [
-        { rate: "21", base: euros(8000), amount: euros(1680) },
-        { rate: "9", base: euros(50933), amount: euros(4584) },
+        { category: "S", rate: "21", base: euros(8000), amount: euros(1680) },
+        { category: "S", rate: "9", base: euros(50933), amount: euros(4584) },
       ],
       total: euros(65197),
     });

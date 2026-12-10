@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { UninvoicedTimeEntry } from "../tracking/invoiceable-time";
 import { linesOf, totalsOf } from "./invoice";
+import { standardTreatment } from "./tax";
 
 const noRounding = { stepMinutes: null, direction: "up" } as const;
 
@@ -30,7 +31,7 @@ describe("linesOf", () => {
       entry("w3", website, "2026-11-20", 120, 12000),
     ];
 
-    const lines = linesOf(entries, 2100, noRounding);
+    const lines = linesOf(entries, 2100, noRounding, standardTreatment);
 
     expect(
       lines.map((line) => [line.project.name, line.minutes, line.rate.amount, line.vatRate, line.entries.map((e) => e.id)]),
@@ -50,7 +51,7 @@ describe("linesOf", () => {
       entry("w5", website, "2026-11-06", 20, 12000, review),
     ];
 
-    const lines = linesOf(entries, 2100, noRounding);
+    const lines = linesOf(entries, 2100, noRounding, standardTreatment);
 
     expect(lines.map((line) => [line.task?.name ?? null, line.minutes, line.rate.amount, line.entries.map((e) => e.id)])).toEqual([
       [null, 45, 9550, ["w3"]],
@@ -71,7 +72,7 @@ describe("linesOf", () => {
     [30, 1, 1],
     [20, 1, 0],
   ])("charges %i minutes at %i cents an hour as %i cents, rounded half up", (minutes, rate, cents) => {
-    const [line] = linesOf([entry("e", website, "2026-11-02", minutes, rate)], 2100, noRounding);
+    const [line] = linesOf([entry("e", website, "2026-11-02", minutes, rate)], 2100, noRounding, standardTreatment);
 
     expect(line!.amount).toEqual({ amount: cents, currency: "EUR" });
   });
@@ -80,28 +81,41 @@ describe("linesOf", () => {
 describe("totalsOf", () => {
   const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
-  it("calculates VAT per VAT rate over the sum of the lines with that rate, rounded half up", () => {
+  it("calculates VAT per tax category and rate over the sum of the lines with both, rounded half up", () => {
     const lines = [
-      { amount: euros(1002), vatRate: 2100 },
-      { amount: euros(1950), vatRate: 900 },
-      { amount: euros(1002), vatRate: 2100 },
+      { amount: euros(1002), vatRate: 2100, taxCategory: "S" as const },
+      { amount: euros(1950), vatRate: 900, taxCategory: "S" as const },
+      { amount: euros(1002), vatRate: 2100, taxCategory: "S" as const },
     ];
 
     expect(totalsOf(lines)).toEqual({
       subtotal: euros(3954),
       vat: [
-        { rate: 2100, base: euros(2004), amount: euros(421) },
-        { rate: 900, base: euros(1950), amount: euros(176) },
+        { category: "S", rate: 2100, base: euros(2004), amount: euros(421) },
+        { category: "S", rate: 900, base: euros(1950), amount: euros(176) },
       ],
       total: euros(4551),
     });
   });
 
   it("charges no VAT at a rate of zero", () => {
-    expect(totalsOf([{ amount: euros(12345), vatRate: 0 }])).toEqual({
+    expect(totalsOf([{ amount: euros(12345), vatRate: 0, taxCategory: "Z" }])).toEqual({
       subtotal: euros(12345),
-      vat: [{ rate: 0, base: euros(12345), amount: euros(0) }],
+      vat: [{ category: "Z", rate: 0, base: euros(12345), amount: euros(0) }],
       total: euros(12345),
     });
+  });
+
+  it("keeps lines of different tax categories at the same rate apart", () => {
+    const lines = [
+      { amount: euros(1000), vatRate: 0, taxCategory: "Z" as const },
+      { amount: euros(2000), vatRate: 0, taxCategory: "E" as const },
+      { amount: euros(500), vatRate: 0, taxCategory: "Z" as const },
+    ];
+
+    expect(totalsOf(lines).vat).toEqual([
+      { category: "E", rate: 0, base: euros(2000), amount: euros(0) },
+      { category: "Z", rate: 0, base: euros(1500), amount: euros(0) },
+    ]);
   });
 });

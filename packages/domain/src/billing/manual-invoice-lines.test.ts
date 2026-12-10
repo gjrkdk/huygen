@@ -68,10 +68,11 @@ describe("addDraftInvoiceLine", () => {
       unitPrice: euros(1999),
       amount: euros(4998),
       vatRate: 2100,
+      taxCategory: "S",
     });
     expect(added.totals).toEqual({
       subtotal: euros(8000 + 41250 + 4998),
-      vat: [{ rate: 2100, base: euros(54248), amount: euros(11392) }],
+      vat: [{ category: "S", rate: 2100, base: euros(54248), amount: euros(11392) }],
       total: euros(65640),
     });
     expect(await getInvoice(database, actor, draft.id)).toEqual(added);
@@ -84,12 +85,12 @@ describe("addDraftInvoiceLine", () => {
     await addDraftInvoiceLine(database, actor, draft.id, licence);
     const discounted = await addDraftInvoiceLine(database, actor, draft.id, discount);
 
-    expect(discounted.lines[3]).toMatchObject({ kind: "manual", quantity: 1000, unitPrice: euros(-1000), amount: euros(-1000), vatRate: 900 });
+    expect(discounted.lines[3]).toMatchObject({ kind: "manual", quantity: 1000, unitPrice: euros(-1000), amount: euros(-1000), vatRate: 900, taxCategory: "S" });
     expect(discounted.totals).toEqual({
       subtotal: euros(8000 + 41250 + 6000 - 1000),
       vat: [
-        { rate: 2100, base: euros(49250), amount: euros(10343) },
-        { rate: 900, base: euros(5000), amount: euros(450) },
+        { category: "S", rate: 2100, base: euros(49250), amount: euros(10343) },
+        { category: "S", rate: 900, base: euros(5000), amount: euros(450) },
       ],
       total: euros(54250 + 10343 + 450),
     });
@@ -128,6 +129,7 @@ describe("addDraftInvoiceLine", () => {
         unitPrice: euros(2000),
         amount: euros(6000),
         vatRate: 900,
+        taxCategory: "S",
       },
     });
   });
@@ -198,13 +200,14 @@ describe("a manual line", () => {
       unitPrice: euros(1500),
       amount: euros(5000),
       vatRate: 2100,
+      taxCategory: "S",
     });
     expect(changed.totals.subtotal).toEqual(euros(8000 + 41250 + 5000));
     expect(await getInvoice(database, actor, draft.id)).toEqual(changed);
     expect((await listAuditRecords(database, actor, draft.id)).at(-1)).toMatchObject({
       action: "invoice.line_changed",
-      before: { lineId, kind: "manual", description: "Licence", quantity: 3000, unitPrice: euros(2000), vatRate: 900 },
-      after: { lineId, kind: "manual", description: "Licences", quantity: 3333, unitPrice: euros(1500), vatRate: 2100 },
+      before: { lineId, kind: "manual", description: "Licence", quantity: 3000, unitPrice: euros(2000), vatRate: 900, taxCategory: "S" },
+      after: { lineId, kind: "manual", description: "Licences", quantity: 3333, unitPrice: euros(1500), vatRate: 2100, taxCategory: "S" },
     });
   });
 
@@ -267,6 +270,7 @@ describe("a manual line", () => {
       unitPrice: euros(-1000),
       amount: euros(1000),
       vatRate: 900,
+      taxCategory: "S",
     });
     expect(creditNote.totals.subtotal).toEqual(euros(-(8000 + 41250 - 1000)));
     expect(await getInvoice(database, actor, creditNote.id)).toMatchObject({ lines: creditNote.lines });

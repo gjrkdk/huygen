@@ -38,6 +38,7 @@ describe("/v1/invoices", () => {
       invoiceDate: null,
       dueDate: null,
       includesTimeSpecification: true,
+      taxTreatment: { kind: "standard" },
       paymentTermDays: 30,
       datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
       lines: [
@@ -52,12 +53,13 @@ describe("/v1/invoices", () => {
           rate: euros(9550),
           amount: euros(9550),
           vatRate: "21",
+          taxCategory: "S",
           entries: [{ id: entry.id, date: "2026-11-02", durationMinutes: 60, note: null, invoicedMinutes: 60 }],
         },
       ],
       totals: {
         subtotal: euros(9550),
-        vat: [{ rate: "21", base: euros(9550), amount: euros(2006) }],
+        vat: [{ category: "S", rate: "21", base: euros(9550), amount: euros(2006) }],
         total: euros(11556),
       },
     });
@@ -326,8 +328,9 @@ describe("/v1/invoices/{id}/credit", () => {
       invoiceDate: "2026-12-10",
       creditNote: null,
       creditedInvoice: { id: invoice.id, number: "2026-0001", invoiceDate: "2026-12-01" },
-      lines: [{ minutes: -60, rate: euros(9550), amount: euros(-9550), vatRate: "21", entries: [] }],
-      totals: { subtotal: euros(-9550), vat: [{ rate: "21", base: euros(-9550), amount: euros(-2006) }], total: euros(-11556) },
+      taxTreatment: { kind: "standard" },
+      lines: [{ minutes: -60, rate: euros(9550), amount: euros(-9550), vatRate: "21", taxCategory: "S", entries: [] }],
+      totals: { subtotal: euros(-9550), vat: [{ category: "S", rate: "21", base: euros(-9550), amount: euros(-2006) }], total: euros(-11556) },
     });
     expect(await (await get(`/v1/invoices/${invoice.id}?today=2026-12-10`, { cookie })).json()).toMatchObject({
       status: "credited",
