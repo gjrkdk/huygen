@@ -1,0 +1,22 @@
+--- page 1 ---
+Studio Huygens
+Prinsengracht 2
+1016 GA Amsterdam
+Netherlands
+VAT NL123456789B01
+CREDIT NOTE
+Bill to
+Acme
+Keizersgracht 1
+1015 CJ Amsterdam
+Netherlands
+Credit note number 2026-0002
+Credit note date 9 Dec 2026
+Credits invoice 2026-0001
+Period 1 Nov 2026 to 30 Nov 2026
+Description Quantity Price VAT Amount
+Website redesign -6:00 h €120.00 21% -€720.00
+Subtotal -€720.00
+VAT 21% over -€720.00 -€151.20
+Total -€871.20
+This credit note credits invoice 2026-0001 of 9 Dec 2026 in full.

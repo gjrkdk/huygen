@@ -1,0 +1,28 @@
+--- page 1 ---
+Studio Huygens
+Prinsengracht 2
+1016 GA Amsterdam
+Netherlands
+VAT NL123456789B01
+DRAFT
+Bill to
+Acme
+Keizersgracht 1
+1015 CJ Amsterdam
+Netherlands
+Invoice date 9 Dec 2026
+Due date 23 Dec 2026
+Period 1 Nov 2026 to 30 Nov 2026
+Description Quantity Price VAT Amount
+Website redesign 6:00 h €120.00 21% €720.00
+Subtotal €720.00
+VAT 21% over €720.00 €151.20
+Total €871.20
+Please pay within 14 days, by 23 Dec 2026.
+Payment details
+IBAN NL91 ABNA 0417 1643 00
+--- page 2 ---
+Time specification
+Website redesign 1:45
+3 Nov 2026 Wireframes 0:45
+10 Nov 2026 Design review 1:00

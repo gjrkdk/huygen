@@ -1,9 +1,9 @@
-packages/api (vitest, whole package): Test Files 14 passed (14), Tests 151 passed (151)
-packages/api typecheck: clean; eslint packages/api apps/web/e2e: clean
-apps/web (vitest): Test Files 2 passed (2), Tests 5 passed (5)
-gh pr checks 87: check skipping (CI not run on the draft PR, not red)
-apps/web e2e route.spec.ts (the spec the PR changed): FAILED
-  Expected substring: "Website, Design\n0:01\n9 Dec 2026 Homepage 0:01"
-  Received (specification part): "Time specification\nWebsite, Design 0:01\n9 Dec 2026 Homepage 0:01\nWebsite, Development 1:30\n3 Dec 2026 1:30"
-  The heading and the block total are on one line, not separated by a newline.
-apps/web e2e spec-3-route.spec.ts: passed
+ Test Files  14 passed (14)
+      Tests  151 passed (151)
+
+  × "pnpm recursive exec" failed in /home/factory/work/huygen/86/packages/api
+
+      Tests  5 passed (5)
+packages/api typecheck: clean
+e2e route.spec.ts + spec-3-route.spec.ts (apps/web, playwright): 2 passed
+gh pr checks 87: check skipping (draft PR), not red
