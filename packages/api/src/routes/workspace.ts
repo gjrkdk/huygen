@@ -44,6 +44,9 @@ const WorkspaceSettingsInput = z
       }),
     taxName: z
       .string({ error: "Enter the name of the tax, such as VAT." })
+      .trim()
+      .min(1, "Enter the name of the tax, such as VAT.")
+      .max(30, "Keep the tax name to 30 characters or fewer.")
       .openapi({
         description: "The name of the tax on invoices, such as VAT, BTW, GST or Sales tax; at most 30 characters, must not be blank",
         example: "VAT",

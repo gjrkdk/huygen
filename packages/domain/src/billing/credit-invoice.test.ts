@@ -369,6 +369,7 @@ describe("creditInvoice", () => {
           status: "credit_note",
           number: "2026-0002",
           invoiceDate: "2026-12-10",
+          taxName: "VAT",
           creditedInvoiceId: invoice.id,
           pdfSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
           totals: creditNote.totals,

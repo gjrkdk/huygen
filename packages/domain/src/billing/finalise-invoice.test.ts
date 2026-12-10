@@ -152,6 +152,7 @@ describe("finaliseInvoice", () => {
         number: "2026-0001",
         invoiceDate: "2026-12-10",
         dueDate: "2026-12-24",
+        taxName: "VAT",
         pdfSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
       },
     });

@@ -174,7 +174,7 @@ export function InvoiceLineActions({
           )}
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1 text-stone-600">
-              VAT (%)
+              Tax (%)
               <input
                 name="vatRate"
                 defaultValue={line.vatRate}

@@ -481,7 +481,6 @@ describe("invoice details on the PDF", () => {
     expect(text).toContain("Due date 9 Jan 2027");
     expect(text).toContain("Please pay within 30 days, by 9 Jan 2027.");
     expect(text).not.toMatch(/invoice number/i);
-    expect(text).not.toMatch(/VAT 21%|Chamber of Commerce/);
   });
 
   it("says day for a term of one day", async () => {

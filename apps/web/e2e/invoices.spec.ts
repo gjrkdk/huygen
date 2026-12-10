@@ -153,7 +153,7 @@ test("a user changes, reorders and deletes the lines of a draft invoice", async 
   await form.getByLabel("Description").fill("Website redesign");
   await form.getByLabel("Hours").fill("5:20");
   await form.getByLabel("Rate (EUR)").fill("110");
-  await form.getByLabel("VAT (%)").fill("9");
+  await form.getByLabel("Tax (%)").fill("9");
   await form.getByRole("button", { name: "Save line" }).click();
 
   const changed = page.getByRole("rowgroup", { name: "Website redesign at €110.00" });

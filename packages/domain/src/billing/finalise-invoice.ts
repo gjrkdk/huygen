@@ -34,6 +34,7 @@ export function finaliseInvoice(
         number: invoice.number,
         invoiceDate: invoice.invoiceDate,
         dueDate: invoice.dueDate,
+        taxName: invoice.taxName,
         pdfSha256: pdf.sha256,
       },
     });
