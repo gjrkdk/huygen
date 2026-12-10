@@ -1,0 +1,24 @@
+--- page 1/2
+DRAFT
+Bill to
+Acme
+Keizersgracht 1
+1015 CJ Amsterdam
+Netherlands
+Invoice date 10 Dec 2026
+Due date 9 Jan 2027
+Period 1 Nov 2026 to 30 Nov 2026
+Description Quantity Price VAT Amount
+Licence 2.5 €10.01 21% €25.03
+Website 2:00 h €100.00 21% €200.00
+Discount 1.5 -€20.00 21% -€30.00
+Subtotal €195.03
+VAT 21% over €195.03 €40.96
+Total €235.99
+Please pay within 30 days, by 9 Jan 2027.
+--- page 2/2
+Time specification
+Website
+€100.00 per hour
+2:00
+3 Nov 2026 Kick-off 2:00

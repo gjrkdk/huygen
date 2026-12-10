@@ -1,0 +1,62 @@
+=== @huygen/domain typecheck
+$ tsc
+=== @huygen/domain test
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/65/packages/domain
+
+
+ Test Files  27 passed (27)
+      Tests  442 passed (442)
+   Start at  15:09:30
+   Duration  400.06s (tests 71%, import 29%)
+
+    Isolate  27 workers spawned · ~562ms startup each (spawn + environment, per file)
+             at least ~14.61s faster with isolate: false — reuses workers across files instead of one per file
+
+=== @huygen/api typecheck
+$ tsc
+=== @huygen/api test
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/65/packages/api
+
+
+ Test Files  13 passed (13)
+      Tests  147 passed (147)
+   Start at  15:16:42
+   Duration  116.24s (tests 62%, import 37%, transform 1%)
+
+     Import  121 modules were evaluated 214 times · 39.85s total, 37% of tracked time
+             ~17.32s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+=== @huygen/db typecheck
+$ tsc
+=== @huygen/db test
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/65/packages/db
+
+
+ Test Files  5 passed (5)
+      Tests  5 passed (5)
+   Start at  15:18:49
+   Duration  23.64s (tests 69%, import 31%)
+
+    Isolate  5 workers spawned · ~352ms startup each (spawn + environment, per file)
+             at least ~1.41s faster with isolate: false — reuses workers across files instead of one per file
+
+=== web typecheck
+exit 0
+=== web test (no-dashes etc)
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  15:20:05
+   Duration  1.36s (transform 42%, tests 28%, import 24%, worker 6%)
+
+    Isolate  2 workers spawned · ~438ms startup each (spawn + environment, per file)
+             at least ~438ms faster with isolate: false — reuses workers across files instead of one per file
+
