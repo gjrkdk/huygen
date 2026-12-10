@@ -9,7 +9,7 @@ gh pr checks 77: check skipping (PR is draft; CI runs when it is set ready for r
 Browser run (Playwright headless Chromium, built app on :3197 with temporary Postgres):
 PASS first finalise via UI gives 2026-0001
 PASS invoiceDate=2026-12-10 (today), dueDate=2027-01-09, status=finalised
-PASS two downloads identical bytes, sha256 of the download shown in the video session, filename invoice-2026-0001.pdf
+PASS two downloads identical bytes, sha256 daf2f1bfa21f5740bfea4162a4b829e809a7d843daa89edb48cec903ae4f9513, filename invoice-2026-0001.pdf
 PASS draft PDF has DRAFT (control); finalised PDF has "Invoice number 2026-0001", no DRAFT
 PASS PATCH, DELETE and second finalise on finalised invoice: 409 409 409
 PASS delete of a time entry on the finalised invoice: 409
