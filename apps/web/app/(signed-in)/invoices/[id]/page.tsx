@@ -18,7 +18,7 @@ export default async function InvoicePage({
 }) {
   const { id } = await params;
   const { today } = await searchParams;
-  if (!today) return <LocalTodayRedirect path={`/invoices/${id}`} loading="Loading invoice" />;
+  if (!today) return <LocalTodayRedirect path={`/invoices/${id}`} loadingMessage="Loading invoice" />;
   const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id }, query: { today } });
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();

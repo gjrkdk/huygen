@@ -129,6 +129,16 @@ describe("changeInvoiceNumbering", () => {
     ]);
   });
 
+  it("writes no audit record when nothing changes", async () => {
+    const actor = await signUp();
+    await changeInvoiceNumbering(database, actor, { prefix: "INV-", nextNumber: 8 }, today);
+
+    await changeInvoiceNumbering(database, actor, { prefix: "INV-" }, today);
+    await changeInvoiceNumbering(database, actor, { prefix: "INV-", nextNumber: 8 }, today);
+
+    expect(await listAuditRecords(database, actor, actor.workspaceId)).toHaveLength(1);
+  });
+
   it.each([
     ["", "Enter a prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit."],
     ["2026-", "Enter a prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit."],

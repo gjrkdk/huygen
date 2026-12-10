@@ -106,7 +106,7 @@ function validated(input: InvoiceNumberingInput) {
   rejectInvalid({
     prefix: prefix === null || prefixPattern.test(prefix) ? undefined : prefixProblem,
     nextNumber:
-      nextNumber === undefined || (Number.isInteger(nextNumber) && nextNumber >= 1 && nextNumber <= highestNumber)
+      nextNumber === undefined || (Number.isInteger(nextNumber) && nextNumber >= firstNumber && nextNumber <= highestNumber)
         ? undefined
         : nextNumberProblem,
   });
@@ -131,6 +131,7 @@ export async function changeInvoiceNumbering(
       .onConflictDoUpdate({ target: invoiceNumbering.workspaceId, set: { prefix } });
     if (nextNumber !== undefined) await setNextNumber(transaction, workspaceId, seriesOf(prefix, today), nextNumber);
     const after = await numberingOf(transaction, workspaceId, today);
+    if (before.prefix === after.prefix && before.nextNumber === after.nextNumber) return after;
     await recordAudit(transaction, actor, {
       action: "workspace.invoice_numbering_changed",
       subjectId: workspaceId,

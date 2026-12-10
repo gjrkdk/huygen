@@ -7,7 +7,7 @@ import { SettingsForm } from "./settings-form";
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ today?: string }> }) {
   const { today } = await searchParams;
-  if (!today) return <LocalTodayRedirect path="/settings" loading="Loading settings" />;
+  if (!today) return <LocalTodayRedirect path="/settings" loadingMessage="Loading settings" />;
   const client = await serverClient();
   const [response, rounding, numbering] = await Promise.all([
     client.v1.workspace.settings.$get(),
