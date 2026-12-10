@@ -526,17 +526,19 @@ describe("lines on the invoice PDF", () => {
     );
   }
 
-  it("shows each line's description, and the project name with the task name below it in the time specification", async () => {
+  it("heads each block of the time specification with the description of its line, without an hourly rate", async () => {
     const [first, specification] = await pageTexts(withTasks);
 
     expect(first).toContain("Website, Design");
-    expect(first!.filter((text) => text === "Website")).toHaveLength(1);
-    const heading = specification!.indexOf("Website");
-    expect(specification!.slice(heading, heading + 2)).toEqual(["Website", "Design"]);
+    const heading = specification!.indexOf("Website, Design");
+    expect(heading).toBeGreaterThan(-1);
+    expect(specification).toContain("Website");
+    expect(specification).not.toContain("Design");
+    expect(specification!.some((text) => /per hour/.test(text))).toBe(false);
     expect(specification!.join(" ")).not.toMatch(/[\u2013\u2014]/);
   }, 30_000);
 
-  it("bills a changed line as changed, while the time specification shows its entries as recorded", async () => {
+  it("follows an edited line: its description heads the block and the total is the sum of the entries shown", async () => {
     const changed = {
       ...document,
       invoice: {
@@ -545,9 +547,9 @@ describe("lines on the invoice PDF", () => {
           {
             ...line,
             description: "Website redesign",
-            minutes: 320,
-            rate: { amount: 9900, currency: "EUR" },
-            amount: { amount: 52800, currency: "EUR" },
+            minutes: 360,
+            rate: { amount: 12000, currency: "EUR" },
+            amount: { amount: 72000, currency: "EUR" },
             original: { minutes: 105, rate: { amount: 11000, currency: "EUR" } },
             entries: [
               { id: "e1", date: "2026-11-03", durationMinutes: 45, note: "Wireframes", invoicedMinutes: 45 },
@@ -560,10 +562,11 @@ describe("lines on the invoice PDF", () => {
 
     const [first, specification] = await pageTexts(changed);
 
-    expect(first).toEqual(expect.arrayContaining(["Website redesign", "5:20 h", "€99.00", "€528.00"]));
-    expect(specification).toEqual(expect.arrayContaining(["Website", "€110.00 per hour", "1:45", "0:45", "1:00"]));
-    expect(specification).not.toContain("5:20");
-    expect(specification).not.toContain("€99.00 per hour");
+    expect(first).toEqual(expect.arrayContaining(["Website redesign", "6:00 h", "€120.00", "€720.00"]));
+    expect(specification).toEqual(expect.arrayContaining(["Website redesign", "1:45", "0:45", "1:00"]));
+    expect(specification).not.toContain("Website");
+    expect(specification).not.toContain("6:00");
+    expect(specification!.some((text) => /per hour|€/.test(text))).toBe(false);
   }, 30_000);
 });
 
