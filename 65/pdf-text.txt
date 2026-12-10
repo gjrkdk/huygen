@@ -1,4 +1,4 @@
---- page 1/2
+--- page 1 ---
 DRAFT
 Bill to
 Acme
@@ -9,16 +9,17 @@ Invoice date 10 Dec 2026
 Due date 9 Jan 2027
 Period 1 Nov 2026 to 30 Nov 2026
 Description Quantity Price VAT Amount
+Website 2:30 h €95.50 21% €238.75
 Licence 2.5 €10.01 21% €25.03
-Website 2:00 h €100.00 21% €200.00
 Discount 1.5 -€20.00 21% -€30.00
-Subtotal €195.03
-VAT 21% over €195.03 €40.96
-Total €235.99
+Subtotal €233.78
+VAT 21% over €233.78 €49.09
+Total €282.87
 Please pay within 30 days, by 9 Jan 2027.
---- page 2/2
+
+--- page 2 ---
 Time specification
 Website
-€100.00 per hour
-2:00
-3 Nov 2026 Kick-off 2:00
+€95.50 per hour
+2:30
+3 Nov 2026 Kick-off 2:30

@@ -1,0 +1,5 @@
+invoice.draft_created x1
+invoice.line_added x3
+invoice.line_changed x1
+invoice.line_deleted x1
+invoice.lines_reordered x1

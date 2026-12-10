@@ -1,0 +1,17 @@
+DRAFT TOTALS €238.75 | €50.14 | €288.89
+ADD FORM LABELS: Description | Quantity | Unit price (EUR) | VAT (%)
+VAT default value shown:  / placeholder null
+LICENCE ROW Licence | 2.5 | €10.01 | 21% | €25.03
+FIXED ROW Fixed fee | 1.005 | €1.00 | 9% | €1.01
+FOUR DEC alert: Enter a quantity greater than 0 and at most 1000000, with at most three decimals. | rows named Too precise: 0
+TOTALS after discount: Subtotal | VAT 21% over €243.78 | VAT 9% over €1.01 | Total => €244.79 | €51.19 | €0.09 | €296.07
+DISCOUNT ROW after edit Discount | 1.5 | -€20.00 | 21% | -€30.00
+TOTALS after edit: Subtotal | VAT 21% over €233.78 | VAT 9% over €1.01 | Total => €234.79 | €49.09 | €0.09 | €283.97
+ORDER before:  > Website at €95.50 > Licence at €10.01 > Fixed fee at €1.00 > Discount at -€20.00
+ORDER after move up:  > Website at €95.50 > Licence at €10.01 > Discount at -€20.00 > Fixed fee at €1.00
+ORDER after reload:  > Website at €95.50 > Licence at €10.01 > Discount at -€20.00 > Fixed fee at €1.00
+ORDER after delete:  > Website at €95.50 > Licence at €10.01 > Discount at -€20.00
+TOTALS after delete: €233.78 | €49.09 | €282.87
+PDF pages: 2
+PDF p1: DRAFT Bill to Acme Keizersgracht 1 1015 CJ Amsterdam Netherlands Invoice date 10 Dec 2026 Due date 9 Jan 2027 Period 1 Nov 2026 to 30 Nov 2026 Description Quantity Price VAT Amount Website 2:30 h €95.50 21% €238.75 Licence 2.5 €10.01 21% €25.03 Discount 1.5 -€20.00 21% -€30.00 Subtotal €233.78 VAT 21% over €233.78 €49.09 Total €282.87 Please pay within 30 days, by 9 Jan 2027.
+PDF p2: Time specification Website €95.50 per hour 2:30 3 Nov 2026 Kick-off 2:30
