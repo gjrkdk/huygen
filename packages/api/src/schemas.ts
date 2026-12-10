@@ -56,6 +56,15 @@ export const Task = z
 
 export const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
 
+export function todayQuery(use: string) {
+  return z.object({
+    today: date.optional().openapi({
+      description: `The user's local date, ${use}. When left out, today's date in UTC is used.`,
+      example: "2026-12-10",
+    }),
+  });
+}
+
 export const EntryDetails = z.object({
   projectId: z.string().openapi({ format: "uuid" }),
   taskId: z.string().nullish().openapi({

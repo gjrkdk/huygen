@@ -141,6 +141,13 @@
       "when": 1796872513050,
       "tag": "0019_credit_notes",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796874517610,
+      "tag": "0020_invoice_numbering",
+      "breakpoints": true
     }
   ]
 }

@@ -1670,6 +1670,55 @@
           "direction"
         ]
       },
+      "InvoiceNumbering": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit, for one continuous series such as INV-0001; null numbers in a series per year, such as 2026-0001",
+            "example": "INV-"
+          },
+          "nextNumber": {
+            "type": "integer",
+            "description": "The number the next finalised invoice of the series gets",
+            "example": 120
+          },
+          "nextInvoiceNumber": {
+            "type": "string",
+            "description": "The invoice number the next finalised invoice gets, for an invoice date of today",
+            "example": "INV-0120"
+          }
+        },
+        "required": [
+          "prefix",
+          "nextNumber",
+          "nextInvoiceNumber"
+        ]
+      },
+      "InvoiceNumberingInput": {
+        "type": "object",
+        "properties": {
+          "prefix": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit, for one continuous series such as INV-0001; null numbers in a series per year, such as 2026-0001",
+            "example": "INV-"
+          },
+          "nextNumber": {
+            "type": "number",
+            "description": "The number the next finalised invoice of the series gets, from 1 to 999999999; it must be above every number already used in the series. Left out, the series keeps counting where it is",
+            "example": 120
+          }
+        },
+        "required": [
+          "prefix"
+        ]
+      },
       "Status": {
         "type": "object",
         "properties": {
@@ -3616,6 +3665,111 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InvoiceRounding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/workspace/invoice-numbering": {
+      "get": {
+        "summary": "Show how the workspace numbers its invoices and the number the next finalised invoice gets",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice numbering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceNumbering"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      },
+      "put": {
+        "summary": "Change how the workspace numbers its invoices",
+        "description": "Requires the owner or admin role. Choose a series per year or one continuous series with a prefix, and optionally the next number of the series that applies today. Numbers already used stay used: the next number must be above them.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceNumberingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved invoice numbering",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceNumbering"
                 }
               }
             }

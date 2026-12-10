@@ -61,3 +61,33 @@ test("an admin chooses to round time on invoices to the nearest quarter of an ho
   await expect(page.getByLabel("Round time on invoices")).toHaveValue("15");
   await expect(page.getByLabel("Rounding direction")).toHaveValue("nearest");
 });
+
+test("an admin continues the numbering of a previous tool with a prefix of their own", async ({ page }) => {
+  await page.goto("/sign-up");
+  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL("/time");
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  const year = new Date().getFullYear();
+  await expect(page.getByLabel("Invoice numbers")).toHaveValue("year");
+  await expect(page.getByText(`The next finalised invoice gets number ${year}-0001.`)).toBeVisible();
+
+  await page.getByLabel("Invoice numbers").selectOption({ label: "One series with a prefix of your own" });
+  await page.getByLabel("Prefix").fill("INV 1");
+  await page.getByLabel("Next number").fill("0");
+  await page.getByRole("button", { name: "Save numbering" }).click();
+  await expect(page.getByLabel("Prefix")).toHaveAccessibleDescription(/at least one letter/);
+  await expect(page.getByLabel("Next number")).toHaveAccessibleDescription("Enter a whole number from 1 to 999999999.");
+
+  await page.getByLabel("Prefix").fill("INV-");
+  await page.getByLabel("Next number").fill("214");
+  await page.getByRole("button", { name: "Save numbering" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Numbering saved." })).toBeVisible();
+  await expect(page.getByText("The next finalised invoice gets number INV-0214.")).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByLabel("Invoice numbers")).toHaveValue("prefix");
+  await expect(page.getByLabel("Prefix")).toHaveValue("INV-");
+});

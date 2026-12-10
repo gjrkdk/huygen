@@ -7,6 +7,11 @@ export { creditInvoice } from "./billing/credit-invoice";
 export { finaliseInvoice } from "./billing/finalise-invoice";
 export type { InvoiceDocument, RenderInvoicePdf } from "./billing/invoice-document";
 export { getInvoicePdf } from "./billing/get-invoice-pdf";
+export {
+  changeInvoiceNumbering,
+  getInvoiceNumbering,
+  type InvoiceNumberingInput,
+} from "./billing/invoice-numbering";
 export type { CreditedInvoice, CreditNote, DraftInvoice, FinalisedInvoice, InvoiceLine, Totals } from "./billing/invoice";
 export {
   InvoiceCredited,

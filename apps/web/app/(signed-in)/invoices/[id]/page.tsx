@@ -2,12 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
-import { LocalTodayRedirect } from "./local-today-redirect";
 
 export default async function InvoicePage({
   params,
@@ -18,7 +18,7 @@ export default async function InvoicePage({
 }) {
   const { id } = await params;
   const { today } = await searchParams;
-  if (!today) return <LocalTodayRedirect invoiceId={id} />;
+  if (!today) return <LocalTodayRedirect path={`/invoices/${id}`} loadingMessage="Loading invoice" />;
   const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id }, query: { today } });
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();
