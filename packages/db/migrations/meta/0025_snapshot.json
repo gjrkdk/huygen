@@ -1,5 +1,5 @@
 {
-  "id": "49aa42fb-25c4-49be-a271-15c8d78bf4f1",
+  "id": "624df124-2907-4d1a-a617-b6c964b1dfa8",
   "prevId": "a4fcbc5c-6a7b-4dec-b488-f6b130a33592",
   "version": "7",
   "dialect": "postgresql",
@@ -577,6 +577,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "tax_category": {
+          "name": "tax_category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
         "original_minutes": {
           "name": "original_minutes",
           "type": "integer",
@@ -700,6 +706,14 @@
         "invoice_lines_vat_rate_check": {
           "name": "invoice_lines_vat_rate_check",
           "value": "\"invoice_lines\".\"vat_rate_basis_points\" between 0 and 10000"
+        },
+        "invoice_lines_tax_category_check": {
+          "name": "invoice_lines_tax_category_check",
+          "value": "\"invoice_lines\".\"tax_category\" in ('S', 'Z', 'E', 'AE', 'O')"
+        },
+        "invoice_lines_tax_category_rate_check": {
+          "name": "invoice_lines_tax_category_rate_check",
+          "value": "(\"invoice_lines\".\"tax_category\" = 'S') = (\"invoice_lines\".\"vat_rate_basis_points\" > 0)"
         },
         "invoice_lines_description_check": {
           "name": "invoice_lines_description_check",
@@ -983,15 +997,21 @@
           "notNull": true,
           "default": true
         },
-        "credited_invoice_id": {
-          "name": "credited_invoice_id",
-          "type": "uuid",
+        "tax_treatment": {
+          "name": "tax_treatment",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tax_exemption_reason": {
+          "name": "tax_exemption_reason",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "tax_name": {
-          "name": "tax_name",
-          "type": "text",
+        "credited_invoice_id": {
+          "name": "credited_invoice_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },
@@ -1108,10 +1128,6 @@
           "name": "invoices_finalised_check",
           "value": "(\"invoices\".\"status\" = 'draft') = (\"invoices\".\"number\" is null) and (\"invoices\".\"status\" = 'draft' or (\"invoices\".\"invoice_date\" is not null and \"invoices\".\"due_date\" is not null))"
         },
-        "invoices_tax_name_check": {
-          "name": "invoices_tax_name_check",
-          "value": "\"invoices\".\"status\" = 'draft' or \"invoices\".\"tax_name\" is not null"
-        },
         "invoices_period_check": {
           "name": "invoices_period_check",
           "value": "\"invoices\".\"period_end\" >= \"invoices\".\"period_start\""
@@ -1119,6 +1135,14 @@
         "invoices_credit_note_check": {
           "name": "invoices_credit_note_check",
           "value": "(\"invoices\".\"status\" = 'credit_note') = (\"invoices\".\"credited_invoice_id\" is not null)"
+        },
+        "invoices_tax_treatment_check": {
+          "name": "invoices_tax_treatment_check",
+          "value": "\"invoices\".\"tax_treatment\" in ('standard', 'reverse_charge', 'outside_scope', 'exempt')"
+        },
+        "invoices_tax_exemption_reason_check": {
+          "name": "invoices_tax_exemption_reason_check",
+          "value": "(\"invoices\".\"tax_treatment\" = 'exempt') = (\"invoices\".\"tax_exemption_reason\" is not null and btrim(\"invoices\".\"tax_exemption_reason\") <> '')"
         }
       },
       "isRLSEnabled": false
@@ -2420,21 +2444,14 @@
           "notNull": true,
           "default": 2100
         },
-        "tax_name": {
-          "name": "tax_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'VAT'"
-        },
         "legal_name": {
           "name": "legal_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "company_registration_number": {
-          "name": "company_registration_number",
+        "chamber_of_commerce_number": {
+          "name": "chamber_of_commerce_number",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -2488,10 +2505,6 @@
         "workspaces_country_check": {
           "name": "workspaces_country_check",
           "value": "\"workspaces\".\"country\" ~ '^[A-Z]{2}$'"
-        },
-        "workspaces_tax_name_check": {
-          "name": "workspaces_tax_name_check",
-          "value": "btrim(\"workspaces\".\"tax_name\") <> ''"
         },
         "workspaces_iban_check": {
           "name": "workspaces_iban_check",

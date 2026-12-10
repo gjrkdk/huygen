@@ -59,7 +59,7 @@ describe("takeTimeEntryOffDraft", () => {
     ]);
     expect(after.totals).toEqual({
       subtotal: euros(49250),
-      vat: [{ rate: 2100, base: euros(49250), amount: euros(10343) }],
+      vat: [{ category: "S", rate: 2100, base: euros(49250), amount: euros(10343) }],
       total: euros(59593),
     });
     expect(await getInvoice(database, actor, draft.id)).toEqual(after);
@@ -127,7 +127,7 @@ describe("takeTimeEntryOffDraft", () => {
     await takeTimeEntryOffDraft(database, actor, draft.id, entries[2]!.id);
 
     const records = await listAuditRecords(database, actor, draft.id);
-    const website = { kind: "time", description: "Website", rate: euros(11000), vatRate: 2100, original: null };
+    const website = { kind: "time", description: "Website", rate: euros(11000), vatRate: 2100, taxCategory: "S", original: null };
     expect(records.slice(-2)).toEqual([
       {
         action: "invoice.time_entry_taken_off",
@@ -164,6 +164,7 @@ describe("takeTimeEntryOffDraft", () => {
             rate: euros(8000),
             amount: euros(8000),
             vatRate: 2100,
+            taxCategory: "S",
             original: null,
             timeEntryIds: [entries[2]!.id],
           },

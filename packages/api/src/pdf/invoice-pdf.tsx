@@ -320,7 +320,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
             <Text>{formatMoney(invoice.totals.subtotal)}</Text>
           </View>
           {invoice.totals.vat.map((vat) => (
-            <View key={vat.rate} style={styles.total}>
+            <View key={`${vat.category}-${vat.rate}`} style={styles.total}>
               <Text style={styles.muted}>
                 {invoice.taxName} {vatRateFromBasisPoints(vat.rate)}% over{" "}
                 {formatMoney(vat.base)}

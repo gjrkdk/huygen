@@ -3,6 +3,7 @@ import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
+import { standardTreatment, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
 
 export interface OriginalTimeLine {
   minutes: number;
@@ -13,6 +14,7 @@ interface LineBase {
   description: string;
   amount: Money;
   vatRate: number;
+  taxCategory: TaxCategory;
 }
 
 export interface TimeLine extends LineBase {
@@ -42,7 +44,7 @@ export interface LineChange {
   vatRate?: number;
 }
 
-export type NewManualLine = Omit<ManualLine, "kind" | "amount">;
+export type NewManualLine = Omit<ManualLine, "kind" | "amount" | "taxCategory">;
 
 export type IdentifiedLine = InvoiceLine & { id: string };
 
@@ -53,6 +55,7 @@ export function entriesOf(line: InvoiceLine) {
 }
 
 export interface VatAmount {
+  category: TaxCategory;
   rate: number;
   base: Money;
   amount: Money;
@@ -73,6 +76,7 @@ interface InvoiceContent {
   client: { id: string; name: string };
   period: Period;
   includesTimeSpecification: boolean;
+  taxTreatment: TaxTreatment;
   lines: InvoiceLine[];
   totals: Totals;
 }
@@ -147,6 +151,7 @@ export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: stri
     invoiceDate,
     dueDate: invoiceDate,
     includesTimeSpecification: false,
+    taxTreatment: invoice.taxTreatment,
     lines,
     totals: totalsOf(lines),
     creditNote: null,
@@ -208,7 +213,12 @@ function descriptionOf(project: TimeLine["project"], task: TimeLine["task"]) {
   return task ? `${project.name}, ${task.name}` : project.name;
 }
 
-export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number, rounding: InvoiceRounding): TimeLine[] {
+export function linesOf(
+  entries: UninvoicedTimeEntry[],
+  vatRate: number,
+  rounding: InvoiceRounding,
+  treatment: TaxTreatment,
+): TimeLine[] {
   const lines = new Map<string, Omit<TimeLine, "amount">>();
   for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
     const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
@@ -220,6 +230,7 @@ export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number, roundin
       minutes: 0,
       rate: hourlyRate,
       vatRate,
+      taxCategory: taxCategoryOf(treatment, vatRate),
       original: null,
       entries: [],
     };
@@ -231,17 +242,22 @@ export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number, roundin
   return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));
 }
 
-export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate">[]): Totals {
+function byRateThenCategory(a: Omit<VatAmount, "amount">, b: Omit<VatAmount, "amount">) {
+  return b.rate - a.rate || a.category.localeCompare(b.category);
+}
+
+export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate" | "taxCategory">[]): Totals {
   const currency = lines[0]!.amount.currency;
-  const bases = new Map<number, number>();
-  for (const { amount, vatRate } of lines) bases.set(vatRate, (bases.get(vatRate) ?? 0) + amount.amount);
-  const vat = [...bases]
-    .toSorted(([a], [b]) => b - a)
-    .map(([rate, base]) => ({
-      rate,
-      base: { amount: base, currency },
-      amount: { amount: roundedHalfUp(BigInt(base) * BigInt(rate), basisPointsInWhole), currency },
-    }));
+  const bases = new Map<string, Omit<VatAmount, "amount">>();
+  for (const { amount, vatRate: rate, taxCategory: category } of lines) {
+    const key = `${category}/${rate}`;
+    const base = bases.get(key)?.base.amount ?? 0;
+    bases.set(key, { category, rate, base: { amount: base + amount.amount, currency } });
+  }
+  const vat = [...bases.values()].toSorted(byRateThenCategory).map((group) => ({
+    ...group,
+    amount: { amount: roundedHalfUp(BigInt(group.base.amount) * BigInt(group.rate), basisPointsInWhole), currency },
+  }));
   const subtotal = lines.reduce((sum, { amount }) => sum + amount.amount, 0);
   const vatTotal = vat.reduce((sum, { amount }) => sum + amount.amount, 0);
   return {
@@ -258,7 +274,8 @@ export function draftInvoice(
   vatRate: number,
   rounding: InvoiceRounding,
 ): DraftInvoice {
-  const lines = linesOf(entries, vatRate, rounding);
+  const taxTreatment = standardTreatment;
+  const lines = linesOf(entries, vatRate, rounding, taxTreatment);
   return {
     status: "draft",
     number: null,
@@ -267,6 +284,7 @@ export function draftInvoice(
     invoiceDate: null,
     dueDate: null,
     includesTimeSpecification: true,
+    taxTreatment,
     lines,
     totals: totalsOf(lines),
     creditNote: null,
@@ -295,15 +313,16 @@ function withLines(invoice: IdentifiedDraft, lines: IdentifiedLine[]): Identifie
 
 const largestAmount = 2_147_483_647;
 
-function changedLine(line: IdentifiedLine, change: LineChange): IdentifiedLine {
+function changedLine(line: IdentifiedLine, change: LineChange, treatment: TaxTreatment): IdentifiedLine {
   const { description = line.description, vatRate = line.vatRate } = change;
+  const taxCategory = taxCategoryOf(treatment, vatRate);
   if (line.kind === "manual") {
     rejectInvalid({
       duration: change.minutes === undefined ? undefined : "A manual line has a quantity, not hours.",
       rate: change.rate === undefined ? undefined : "A manual line has a unit price, not an hourly rate.",
     });
     const { quantity = line.quantity, unitPrice = line.unitPrice } = change;
-    return { ...line, description, vatRate, quantity, unitPrice, amount: manualAmountOf(quantity, unitPrice) };
+    return { ...line, description, vatRate, taxCategory, quantity, unitPrice, amount: manualAmountOf(quantity, unitPrice) };
   }
   rejectInvalid({
     quantity: change.quantity === undefined ? undefined : "A time line has hours, not a quantity.",
@@ -314,6 +333,7 @@ function changedLine(line: IdentifiedLine, change: LineChange): IdentifiedLine {
     ...line,
     description,
     vatRate,
+    taxCategory,
     minutes,
     rate,
     amount: amountOf(minutes, rate),
@@ -356,7 +376,7 @@ function rejectOutOfRange(invoice: IdentifiedDraft, line: InvoiceLine) {
 export function withLineChanged(invoice: Invoice, lineId: string, change: LineChange): IdentifiedDraft {
   const draft = editable(invoice);
   const line = lineOn(draft, lineId);
-  const changed = changedLine(line, change);
+  const changed = changedLine(line, change, draft.taxTreatment);
   if (isSameLine(line, changed)) return draft;
   rejectOutOfRange(draft, changed);
   return withLines(
@@ -367,7 +387,12 @@ export function withLineChanged(invoice: Invoice, lineId: string, change: LineCh
 
 export function withLineAdded(invoice: Invoice, line: NewManualLine & { id: string }): IdentifiedDraft {
   const draft = editable(invoice);
-  const added: IdentifiedLine = { ...line, kind: "manual", amount: manualAmountOf(line.quantity, line.unitPrice) };
+  const added: IdentifiedLine = {
+    ...line,
+    kind: "manual",
+    amount: manualAmountOf(line.quantity, line.unitPrice),
+    taxCategory: taxCategoryOf(draft.taxTreatment, line.vatRate),
+  };
   rejectOutOfRange(draft, added);
   return withLines(draft, [...draft.lines, added]);
 }
@@ -424,8 +449,10 @@ export function withLinesInOrder(invoice: Invoice, lineIds: string[]): Identifie
 }
 
 function lineValuesOf(line: InvoiceLine) {
-  const { kind, description, amount, vatRate } = line;
-  if (line.kind === "manual") return { kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate };
+  const { kind, description, amount, vatRate, taxCategory } = line;
+  if (line.kind === "manual") {
+    return { kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate, taxCategory };
+  }
   return {
     kind,
     description,
@@ -435,6 +462,7 @@ function lineValuesOf(line: InvoiceLine) {
     rate: line.rate,
     amount,
     vatRate,
+    taxCategory,
   };
 }
 
@@ -442,6 +470,7 @@ export function auditValuesOf(invoice: InvoiceContent) {
   return {
     clientId: invoice.client.id,
     period: invoice.period,
+    taxTreatment: invoice.taxTreatment,
     lines: invoice.lines.map((line) => ({
       ...lineValuesOf(line),
       timeEntryIds: entriesOf(line).map((entry) => entry.id),
@@ -451,9 +480,11 @@ export function auditValuesOf(invoice: InvoiceContent) {
 }
 
 export function lineAuditValuesOf(line: IdentifiedLine) {
-  const { id: lineId, kind, description, amount, vatRate } = line;
-  if (line.kind === "manual") return { lineId, kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate };
-  return { lineId, kind, description, minutes: line.minutes, rate: line.rate, amount, vatRate, original: line.original };
+  const { id: lineId, kind, description, amount, vatRate, taxCategory } = line;
+  if (line.kind === "manual") {
+    return { lineId, kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate, taxCategory };
+  }
+  return { lineId, kind, description, minutes: line.minutes, rate: line.rate, amount, vatRate, taxCategory, original: line.original };
 }
 
 export function lineAuditValuesWithEntriesOf(line: IdentifiedLine) {

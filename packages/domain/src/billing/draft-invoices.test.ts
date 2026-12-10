@@ -83,6 +83,7 @@ describe("createDraftInvoice", () => {
       invoiceDate: null,
       dueDate: null,
       includesTimeSpecification: true,
+      taxTreatment: { kind: "standard" },
       paymentTermDays: 30,
       datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
       laterInvoice: null,
@@ -98,6 +99,7 @@ describe("createDraftInvoice", () => {
           rate: euros(8000),
           amount: euros(12000),
           vatRate: 2100,
+          taxCategory: "S",
           entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null, invoicedMinutes: 90 }],
         },
         {
@@ -111,6 +113,7 @@ describe("createDraftInvoice", () => {
           rate: euros(9550),
           amount: euros(12733),
           vatRate: 2100,
+          taxCategory: "S",
           entries: [
             { id: first.id, date: "2026-11-01", durationMinutes: 60, note: "Kick-off", invoicedMinutes: 60 },
             { id: second.id, date: "2026-11-15", durationMinutes: 20, note: null, invoicedMinutes: 20 },
@@ -127,12 +130,13 @@ describe("createDraftInvoice", () => {
           rate: euros(12000),
           amount: euros(24000),
           vatRate: 2100,
+          taxCategory: "S",
           entries: [{ id: afterRateChange.id, date: "2026-11-30", durationMinutes: 120, note: "Launch", invoicedMinutes: 120 }],
         },
       ],
       totals: {
         subtotal: euros(48733),
-        vat: [{ rate: 2100, base: euros(48733), amount: euros(10234) }],
+        vat: [{ category: "S", rate: 2100, base: euros(48733), amount: euros(10234) }],
         total: euros(58967),
       },
     });
@@ -290,6 +294,7 @@ describe("creating a draft", () => {
         after: {
           clientId: client.id,
           period: { from: "2026-11-01", to: "2026-11-30" },
+          taxTreatment: { kind: "standard" },
           lines: [
             {
               kind: "time",
@@ -300,12 +305,13 @@ describe("creating a draft", () => {
               rate: euros(9550),
               amount: euros(14325),
               vatRate: 2100,
+              taxCategory: "S",
               timeEntryIds: [entry.id],
             },
           ],
           totals: {
             subtotal: euros(14325),
-            vat: [{ rate: 2100, base: euros(14325), amount: euros(3008) }],
+            vat: [{ category: "S", rate: 2100, base: euros(14325), amount: euros(3008) }],
             total: euros(17333),
           },
         },
@@ -470,6 +476,7 @@ describe("deleting a draft", () => {
         before: {
           clientId: client.id,
           period: { from: "2026-11-01", to: "2026-11-30" },
+          taxTreatment: { kind: "standard" },
           lines: [
             {
               kind: "time",
@@ -480,12 +487,13 @@ describe("deleting a draft", () => {
               rate: euros(9550),
               amount: euros(14325),
               vatRate: 2100,
+              taxCategory: "S",
               timeEntryIds: [entry.id],
             },
           ],
           totals: {
             subtotal: euros(14325),
-            vat: [{ rate: 2100, base: euros(14325), amount: euros(3008) }],
+            vat: [{ category: "S", rate: 2100, base: euros(14325), amount: euros(3008) }],
             total: euros(17333),
           },
         },

@@ -1178,6 +1178,9 @@
             "type": "boolean",
             "description": "Whether the PDF ends with the time specification of each line"
           },
+          "taxTreatment": {
+            "$ref": "#/components/schemas/TaxTreatment"
+          },
           "paymentTermDays": {
             "type": "integer",
             "description": "The client's payment term in days, or else the workspace's",
@@ -1251,6 +1254,7 @@
           "invoiceDate",
           "dueDate",
           "includesTimeSpecification",
+          "taxTreatment",
           "paymentTermDays",
           "datesThatApply",
           "laterInvoice",
@@ -1258,6 +1262,49 @@
           "taxName",
           "totals"
         ]
+      },
+      "TaxTreatment": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "reverse_charge",
+                  "outside_scope"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "exempt"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why the invoice is exempt, as it goes on the invoice"
+              }
+            },
+            "required": [
+              "kind",
+              "reason"
+            ]
+          }
+        ],
+        "description": "How tax applies to the whole invoice: standard charges each line's rate, reverse charge leaves the tax to the client, outside scope charges none, and exempt charges none for the reason given; for now every invoice is standard",
+        "example": {
+          "kind": "standard"
+        }
       },
       "InvoiceLine": {
         "oneOf": [
@@ -1363,6 +1410,18 @@
             "description": "A percentage with at most two decimals",
             "example": "21"
           },
+          "taxCategory": {
+            "type": "string",
+            "enum": [
+              "S",
+              "Z",
+              "E",
+              "AE",
+              "O"
+            ],
+            "description": "The EN 16931 tax category, which follows from the invoice's tax treatment and the line's rate and is never entered: S standard, Z zero rated, E exempt, AE reverse charge, O outside the scope of tax",
+            "example": "S"
+          },
           "original": {
             "type": [
               "object",
@@ -1401,6 +1460,7 @@
           "rate",
           "amount",
           "vatRate",
+          "taxCategory",
           "original",
           "entries"
         ]
@@ -1494,6 +1554,18 @@
             "type": "string",
             "description": "A percentage with at most two decimals",
             "example": "21"
+          },
+          "taxCategory": {
+            "type": "string",
+            "enum": [
+              "S",
+              "Z",
+              "E",
+              "AE",
+              "O"
+            ],
+            "description": "The EN 16931 tax category, which follows from the invoice's tax treatment and the line's rate and is never entered: S standard, Z zero rated, E exempt, AE reverse charge, O outside the scope of tax",
+            "example": "S"
           }
         },
         "required": [
@@ -1503,7 +1575,8 @@
           "quantity",
           "unitPrice",
           "amount",
-          "vatRate"
+          "vatRate",
+          "taxCategory"
         ]
       },
       "Totals": {
@@ -1517,6 +1590,18 @@
             "items": {
               "type": "object",
               "properties": {
+                "category": {
+                  "type": "string",
+                  "enum": [
+                    "S",
+                    "Z",
+                    "E",
+                    "AE",
+                    "O"
+                  ],
+                  "description": "The EN 16931 tax category, which follows from the invoice's tax treatment and the line's rate and is never entered: S standard, Z zero rated, E exempt, AE reverse charge, O outside the scope of tax",
+                  "example": "S"
+                },
                 "rate": {
                   "type": "string",
                   "description": "A percentage with at most two decimals",
@@ -1528,7 +1613,7 @@
                       "$ref": "#/components/schemas/Money"
                     },
                     {
-                      "description": "The sum of the lines with this VAT rate"
+                      "description": "The sum of the lines with this tax category and VAT rate"
                     }
                   ]
                 },
@@ -1544,6 +1629,7 @@
                 }
               },
               "required": [
+                "category",
                 "rate",
                 "base",
                 "amount"

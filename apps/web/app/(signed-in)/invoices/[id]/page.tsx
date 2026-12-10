@@ -131,7 +131,7 @@ export default async function InvoicePage({
         <dt className="text-stone-600">Subtotal</dt>
         <dd className="text-right tabular-nums">{formatMoney(invoice.totals.subtotal)}</dd>
         {invoice.totals.vat.map((vat) => (
-          <div key={vat.rate} className="contents">
+          <div key={`${vat.category}-${vat.rate}`} className="contents">
             <dt className="text-stone-600">
               {invoice.taxName} {vat.rate}% over {formatMoney(vat.base)}
             </dt>

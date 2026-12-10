@@ -91,7 +91,7 @@ describe("creditInvoice", () => {
 
     expect(invoice.totals).toEqual({
       subtotal: { amount: 21877, currency: "EUR" },
-      vat: [{ rate: 2100, base: { amount: 21877, currency: "EUR" }, amount: { amount: 4594, currency: "EUR" } }],
+      vat: [{ category: "S", rate: 2100, base: { amount: 21877, currency: "EUR" }, amount: { amount: 4594, currency: "EUR" } }],
       total: { amount: 26471, currency: "EUR" },
     });
     expect(creditNote).toMatchObject({
@@ -102,11 +102,12 @@ describe("creditInvoice", () => {
       invoiceDate: "2026-12-10",
       dueDate: "2026-12-10",
       includesTimeSpecification: false,
+      taxTreatment: { kind: "standard" },
       creditNote: null,
       creditedInvoice: { id: invoice.id, number: "2026-0001", invoiceDate: "2026-12-01" },
       totals: {
         subtotal: { amount: -21877, currency: "EUR" },
-        vat: [{ rate: 2100, base: { amount: -21877, currency: "EUR" }, amount: { amount: -4594, currency: "EUR" } }],
+        vat: [{ category: "S", rate: 2100, base: { amount: -21877, currency: "EUR" }, amount: { amount: -4594, currency: "EUR" } }],
         total: { amount: -26471, currency: "EUR" },
       },
     });
@@ -121,6 +122,7 @@ describe("creditInvoice", () => {
         rate: line.rate,
         amount: { ...line.amount, amount: -line.amount.amount },
         vatRate: line.vatRate,
+        taxCategory: line.taxCategory,
         original: null,
         entries: [],
       })),
@@ -224,6 +226,7 @@ describe("creditInvoice", () => {
         rate: { amount: 10000, currency: "EUR" },
         amount: { amount: -20000, currency: "EUR" },
         vatRate: 2100,
+        taxCategory: "S",
         original: null,
         entries: [],
       },
@@ -237,6 +240,7 @@ describe("creditInvoice", () => {
         rate: { amount: 8000, currency: "EUR" },
         amount: { amount: -8000, currency: "EUR" },
         vatRate: 2100,
+        taxCategory: "S",
         original: null,
         entries: [],
       },
@@ -245,12 +249,12 @@ describe("creditInvoice", () => {
     expect(creditNote.lines.map(({ id }) => id)).not.toContain(appLine!.id);
     expect(invoice.totals).toEqual({
       subtotal: { amount: 28000, currency: "EUR" },
-      vat: [{ rate: 2100, base: { amount: 28000, currency: "EUR" }, amount: { amount: 5880, currency: "EUR" } }],
+      vat: [{ category: "S", rate: 2100, base: { amount: 28000, currency: "EUR" }, amount: { amount: 5880, currency: "EUR" } }],
       total: { amount: 33880, currency: "EUR" },
     });
     expect(creditNote.totals).toEqual({
       subtotal: { amount: -28000, currency: "EUR" },
-      vat: [{ rate: 2100, base: { amount: -28000, currency: "EUR" }, amount: { amount: -5880, currency: "EUR" } }],
+      vat: [{ category: "S", rate: 2100, base: { amount: -28000, currency: "EUR" }, amount: { amount: -5880, currency: "EUR" } }],
       total: { amount: -33880, currency: "EUR" },
     });
     const original = await getInvoice(database, actor, invoice.id, "2026-12-10");
