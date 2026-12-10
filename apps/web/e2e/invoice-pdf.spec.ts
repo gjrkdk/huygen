@@ -20,8 +20,8 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   await page.getByLabel("Country").fill("NL");
   await page.getByLabel("VAT number").fill("NL123456789B01");
   await page.getByLabel("Default VAT rate (%)").fill("21");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toHaveText("Settings saved.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
 
   await page.getByRole("link", { name: "Clients" }).click();
   await expect(page.getByRole("button", { name: "Add client" })).toBeVisible();

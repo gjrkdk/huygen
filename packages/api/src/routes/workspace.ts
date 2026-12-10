@@ -1,5 +1,14 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getWorkspace, getWorkspaceSettings, updateWorkspaceSettings, type Database } from "@huygen/domain";
+import {
+  changeInvoiceRounding,
+  getInvoiceRounding,
+  getWorkspace,
+  getWorkspaceSettings,
+  invoiceRoundingDirections,
+  invoiceRoundingSteps,
+  updateWorkspaceSettings,
+  type Database,
+} from "@huygen/domain";
 import { createRouter } from "../router";
 import { forbidden, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
 
@@ -59,6 +68,31 @@ const WorkspaceSettings = z
   })
   .openapi("WorkspaceSettings");
 
+const stepMinutesDescription = "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing";
+const directionDescription = "Whether to round up to the next step or to the nearest step, where half a step rounds up";
+
+const InvoiceRoundingInput = z
+  .object({
+    stepMinutes: z
+      .number({ error: "Choose no rounding or a step of 6, 15 or 30 minutes." })
+      .nullable()
+      .openapi({ description: stepMinutesDescription, enum: [...invoiceRoundingSteps, null], example: 15 }),
+    direction: z
+      .string({ error: "Choose to round up or to the nearest step." })
+      .openapi({ description: directionDescription, enum: [...invoiceRoundingDirections], example: "up" }),
+  })
+  .openapi("InvoiceRoundingInput");
+
+const InvoiceRounding = z
+  .object({
+    stepMinutes: z
+      .number()
+      .nullable()
+      .openapi({ description: stepMinutesDescription, enum: [...invoiceRoundingSteps, null], example: 15 }),
+    direction: z.enum(invoiceRoundingDirections).openapi({ description: directionDescription, example: "up" }),
+  })
+  .openapi("InvoiceRounding");
+
 const showWorkspace = createRoute({
   method: "get",
   path: "/v1/workspace",
@@ -87,6 +121,28 @@ const saveSettings = createRoute({
   },
 });
 
+const showInvoiceRounding = createRoute({
+  method: "get",
+  path: "/v1/workspace/invoice-rounding",
+  summary: "Show how the workspace rounds the time entries on a new draft invoice",
+  responses: { 200: { description: "The invoice rounding", content: json(InvoiceRounding) }, ...unauthenticated },
+});
+
+const saveInvoiceRounding = createRoute({
+  method: "put",
+  path: "/v1/workspace/invoice-rounding",
+  summary: "Change how the workspace rounds the time entries on a new draft invoice",
+  description:
+    "Requires the owner or admin role. Each entry is rounded when it is put on a draft; drafts that exist keep their minutes, and the entries keep their real duration.",
+  request: { body: { content: json(InvoiceRoundingInput), required: true } },
+  responses: {
+    200: { description: "The saved invoice rounding", content: json(InvoiceRounding) },
+    ...invalidInput,
+    ...unauthenticated,
+    ...forbidden,
+  },
+});
+
 export function workspaceRoutes(database: Database) {
   return createRouter()
     .openapi(showWorkspace, async (c) => {
@@ -96,5 +152,9 @@ export function workspaceRoutes(database: Database) {
     .openapi(showSettings, async (c) => c.json(await getWorkspaceSettings(database, c.get("actor")), 200))
     .openapi(saveSettings, async (c) =>
       c.json(await updateWorkspaceSettings(database, c.get("actor"), c.req.valid("json")), 200),
+    )
+    .openapi(showInvoiceRounding, async (c) => c.json(await getInvoiceRounding(database, c.get("actor")), 200))
+    .openapi(saveInvoiceRounding, async (c) =>
+      c.json(await changeInvoiceRounding(database, c.get("actor"), c.req.valid("json")), 200),
     );
 }

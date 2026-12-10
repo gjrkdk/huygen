@@ -1075,7 +1075,7 @@
           },
           "minutes": {
             "type": "number",
-            "description": "The total minutes of the line's entries",
+            "description": "The sum of the billed minutes of the line's entries",
             "example": 150
           },
           "rate": {
@@ -1134,7 +1134,8 @@
           },
           "durationMinutes": {
             "type": "number",
-            "example": 90
+            "description": "The real duration of the entry",
+            "example": 82
           },
           "note": {
             "type": [
@@ -1142,13 +1143,19 @@
               "null"
             ],
             "example": "Kick-off meeting"
+          },
+          "invoicedMinutes": {
+            "type": "number",
+            "description": "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
+            "example": 90
           }
         },
         "required": [
           "id",
           "date",
           "durationMinutes",
-          "note"
+          "note",
+          "invoicedMinutes"
         ]
       },
       "Totals": {
@@ -1446,6 +1453,70 @@
           "country",
           "defaultVatRate",
           "paymentTermDays"
+        ]
+      },
+      "InvoiceRounding": {
+        "type": "object",
+        "properties": {
+          "stepMinutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing",
+            "enum": [
+              6,
+              15,
+              30,
+              null
+            ],
+            "example": 15
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "up",
+              "nearest"
+            ],
+            "description": "Whether to round up to the next step or to the nearest step, where half a step rounds up",
+            "example": "up"
+          }
+        },
+        "required": [
+          "stepMinutes",
+          "direction"
+        ]
+      },
+      "InvoiceRoundingInput": {
+        "type": "object",
+        "properties": {
+          "stepMinutes": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing",
+            "enum": [
+              6,
+              15,
+              30,
+              null
+            ],
+            "example": 15
+          },
+          "direction": {
+            "type": "string",
+            "description": "Whether to round up to the next step or to the nearest step, where half a step rounds up",
+            "enum": [
+              "up",
+              "nearest"
+            ],
+            "example": "up"
+          }
+        },
+        "required": [
+          "stepMinutes",
+          "direction"
         ]
       },
       "Status": {
@@ -3043,6 +3114,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkspaceSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/workspace/invoice-rounding": {
+      "get": {
+        "summary": "Show how the workspace rounds the time entries on a new draft invoice",
+        "responses": {
+          "200": {
+            "description": "The invoice rounding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRounding"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "summary": "Change how the workspace rounds the time entries on a new draft invoice",
+        "description": "Requires the owner or admin role. Each entry is rounded when it is put on a draft; drafts that exist keep their minutes, and the entries keep their real duration.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceRoundingInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved invoice rounding",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceRounding"
                 }
               }
             }

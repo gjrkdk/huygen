@@ -89,6 +89,9 @@ export const roles = ["owner", "admin", "member"] as const;
 
 export type Role = (typeof roles)[number];
 
+export const invoiceRoundingSteps = [6, 15, 30] as const;
+export const invoiceRoundingDirections = ["up", "nearest"] as const;
+
 export const workspaces = pgTable(
   "workspaces",
   {
@@ -105,12 +108,21 @@ export const workspaces = pgTable(
     iban: text("iban"),
     bic: text("bic"),
     paymentTermDays: integer("payment_term_days").notNull().default(30),
+    invoiceRoundingStepMinutes: integer("invoice_rounding_step_minutes").$type<(typeof invoiceRoundingSteps)[number]>(),
+    invoiceRoundingDirection: text("invoice_rounding_direction", { enum: invoiceRoundingDirections })
+      .notNull()
+      .default("up"),
     createdAt: createdAt(),
   },
   (table) => [
     check("workspaces_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),
     check("workspaces_iban_check", sql`${table.iban} ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'`),
     check("workspaces_payment_term_days_check", sql`${table.paymentTermDays} between 0 and 365`),
+    check("workspaces_invoice_rounding_step_minutes_check", sql`${table.invoiceRoundingStepMinutes} in (6, 15, 30)`),
+    check(
+      "workspaces_invoice_rounding_direction_check",
+      sql`${table.invoiceRoundingDirection} in ('up', 'nearest')`,
+    ),
     check(
       "workspaces_default_vat_rate_check",
       sql`${table.defaultVatRateBasisPoints} between 0 and 10000`,
@@ -353,7 +365,7 @@ export const invoiceLines = pgTable(
     }),
     check("invoice_lines_task_check", sql`(${table.taskId} is null) = (${table.taskName} is null)`),
     unique("invoice_lines_invoice_position_unique").on(table.workspaceId, table.invoiceId, table.position),
-    check("invoice_lines_minutes_check", sql`${table.minutes} > 0`),
+    check("invoice_lines_minutes_check", sql`${table.minutes} >= 0`),
     check("invoice_lines_rate_amount_check", sql`${table.rateAmount} >= 0`),
     check("invoice_lines_rate_currency_check", sql`${table.rateCurrency} ~ '^[A-Z]{3}$'`),
     check("invoice_lines_amount_check", sql`${table.amount} >= 0`),
@@ -380,6 +392,7 @@ export const timeEntries = pgTable(
     hourlyRateAmount: integer("hourly_rate_amount").notNull(),
     hourlyRateCurrency: text("hourly_rate_currency").notNull(),
     invoiceLineId: uuid("invoice_line_id"),
+    invoicedMinutes: integer("invoiced_minutes"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -415,6 +428,11 @@ export const timeEntries = pgTable(
       "time_entries_minutes_before_run_only_while_running_check",
       sql`${table.minutesBeforeRun} = 0 or ${table.durationMinutes} is null`,
     ),
+    check("time_entries_invoiced_minutes_check", sql`${table.invoicedMinutes} between 0 and 1440`),
+    check(
+      "time_entries_invoiced_minutes_only_on_an_invoice_check",
+      sql`(${table.invoicedMinutes} is null) = (${table.invoiceLineId} is null)`,
+    ),
     check("time_entries_ends_after_start_check", sql`${table.endsAt} > ${table.startsAt}`),
     check(
       "time_entries_running_check",
@@ -443,6 +461,7 @@ export const auditActions = [
   "project.rate_added",
   "project.task_rate_added",
   "workspace.settings_changed",
+  "workspace.invoice_rounding_changed",
   "client.changed",
 ] as const;
 
@@ -467,7 +486,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'client.changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'client.changed')`,
     ),
   ],
 );

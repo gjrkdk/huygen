@@ -1,4 +1,5 @@
 import type { InvoicedTimeEntry, UninvoicedTimeEntry } from "../tracking/invoiceable-time";
+import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 
 export interface InvoiceLine {
@@ -54,13 +55,14 @@ function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
   );
 }
 
-export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number): InvoiceLine[] {
+export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number, rounding: InvoiceRounding): InvoiceLine[] {
   const lines = new Map<string, Omit<InvoiceLine, "amount">>();
   for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
     const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
     const line = lines.get(key) ?? { project, task, minutes: 0, rate: hourlyRate, vatRate, entries: [] };
-    line.minutes += entry.durationMinutes;
-    line.entries.push(entry);
+    const invoicedMinutes = roundedMinutes(entry.durationMinutes, rounding);
+    line.minutes += invoicedMinutes;
+    line.entries.push({ ...entry, invoicedMinutes });
     lines.set(key, line);
   }
   return [...lines.values()].map((line) => ({
@@ -97,8 +99,9 @@ export function draftInvoice(
   period: Period,
   entries: UninvoicedTimeEntry[],
   vatRate: number,
+  rounding: InvoiceRounding,
 ): DraftInvoice {
-  const lines = linesOf(entries, vatRate);
+  const lines = linesOf(entries, vatRate, rounding);
   return { status: "draft", number: null, client, period, lines, totals: totalsOf(lines) };
 }
 
