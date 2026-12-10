@@ -1,5 +1,5 @@
 {
-  "id": "0e89188d-bacf-4141-b7f8-365ba67fcf17",
+  "id": "e9676f48-d8d9-4ded-abf4-c6ebd09505f9",
   "prevId": "bdd9bf8b-188e-4568-b19c-f475bbdbbc72",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'client.changed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'client.changed')"
         }
       },
       "isRLSEnabled": false
@@ -522,7 +522,7 @@
         },
         "invoice_lines_minutes_check": {
           "name": "invoice_lines_minutes_check",
-          "value": "\"invoice_lines\".\"minutes\" > 0"
+          "value": "\"invoice_lines\".\"minutes\" >= 0"
         },
         "invoice_lines_rate_amount_check": {
           "name": "invoice_lines_rate_amount_check",
@@ -589,25 +589,6 @@
           "type": "date",
           "primaryKey": false,
           "notNull": true
-        },
-        "invoice_date": {
-          "name": "invoice_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "due_date": {
-          "name": "due_date",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "includes_time_specification": {
-          "name": "includes_time_specification",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         },
         "created_at": {
           "name": "created_at",
@@ -1542,6 +1523,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "invoiced_minutes": {
+          "name": "invoiced_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1769,6 +1756,14 @@
         "time_entries_minutes_before_run_only_while_running_check": {
           "name": "time_entries_minutes_before_run_only_while_running_check",
           "value": "\"time_entries\".\"minutes_before_run\" = 0 or \"time_entries\".\"duration_minutes\" is null"
+        },
+        "time_entries_invoiced_minutes_check": {
+          "name": "time_entries_invoiced_minutes_check",
+          "value": "\"time_entries\".\"invoiced_minutes\" between 0 and 1440"
+        },
+        "time_entries_invoiced_minutes_only_on_an_invoice_check": {
+          "name": "time_entries_invoiced_minutes_only_on_an_invoice_check",
+          "value": "(\"time_entries\".\"invoiced_minutes\" is null) = (\"time_entries\".\"invoice_line_id\" is null)"
         },
         "time_entries_ends_after_start_check": {
           "name": "time_entries_ends_after_start_check",
@@ -2007,6 +2002,19 @@
           "notNull": true,
           "default": 30
         },
+        "invoice_rounding_step_minutes": {
+          "name": "invoice_rounding_step_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "invoice_rounding_direction": {
+          "name": "invoice_rounding_direction",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'up'"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -2032,6 +2040,14 @@
         "workspaces_payment_term_days_check": {
           "name": "workspaces_payment_term_days_check",
           "value": "\"workspaces\".\"payment_term_days\" between 0 and 365"
+        },
+        "workspaces_invoice_rounding_step_minutes_check": {
+          "name": "workspaces_invoice_rounding_step_minutes_check",
+          "value": "\"workspaces\".\"invoice_rounding_step_minutes\" in (6, 15, 30)"
+        },
+        "workspaces_invoice_rounding_direction_check": {
+          "name": "workspaces_invoice_rounding_direction_check",
+          "value": "\"workspaces\".\"invoice_rounding_direction\" in ('up', 'nearest')"
         },
         "workspaces_default_vat_rate_check": {
           "name": "workspaces_default_vat_rate_check",

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { UninvoicedTimeEntry } from "../tracking/invoiceable-time";
 import { linesOf, totalsOf } from "./invoice";
 
+const noRounding = { stepMinutes: null, direction: "up" } as const;
+
 const website = { id: "website", name: "Website" };
 const app = { id: "app", name: "App" };
 
@@ -28,7 +30,7 @@ describe("linesOf", () => {
       entry("w3", website, "2026-11-20", 120, 12000),
     ];
 
-    const lines = linesOf(entries, 2100);
+    const lines = linesOf(entries, 2100, noRounding);
 
     expect(
       lines.map((line) => [line.project.name, line.minutes, line.rate.amount, line.vatRate, line.entries.map((e) => e.id)]),
@@ -48,7 +50,7 @@ describe("linesOf", () => {
       entry("w5", website, "2026-11-06", 20, 12000, review),
     ];
 
-    const lines = linesOf(entries, 2100);
+    const lines = linesOf(entries, 2100, noRounding);
 
     expect(lines.map((line) => [line.task?.name ?? null, line.minutes, line.rate.amount, line.entries.map((e) => e.id)])).toEqual([
       [null, 45, 9550, ["w3"]],
@@ -69,7 +71,7 @@ describe("linesOf", () => {
     [30, 1, 1],
     [20, 1, 0],
   ])("charges %i minutes at %i cents an hour as %i cents, rounded half up", (minutes, rate, cents) => {
-    const [line] = linesOf([entry("e", website, "2026-11-02", minutes, rate)], 2100);
+    const [line] = linesOf([entry("e", website, "2026-11-02", minutes, rate)], 2100, noRounding);
 
     expect(line!.amount).toEqual({ amount: cents, currency: "EUR" });
   });

@@ -189,7 +189,7 @@ function TimeSpecification({ invoice }: { invoice: Invoice }) {
             <View key={entry.id} style={styles.row} wrap={false}>
               <Text style={styles.date}>{formatDate(entry.date)}</Text>
               <Text style={styles.description}>{entry.note ?? ""}</Text>
-              <Text style={styles.number}>{formatMinutes(entry.durationMinutes)}</Text>
+              <Text style={styles.number}>{formatMinutes(entry.invoicedMinutes)}</Text>
             </View>
           ))}
         </View>

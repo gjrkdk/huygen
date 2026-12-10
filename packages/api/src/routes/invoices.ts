@@ -65,8 +65,12 @@ const InvoicedTimeEntry = z
   .object({
     id: z.uuid(),
     date,
-    durationMinutes: z.number().openapi({ example: 90 }),
+    durationMinutes: z.number().openapi({ description: "The real duration of the entry", example: 82 }),
     note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
+    invoicedMinutes: z.number().openapi({
+      description: "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
+      example: 90,
+    }),
   })
   .openapi("InvoicedTimeEntry");
 
@@ -77,7 +81,7 @@ const InvoiceLine = z
       .object({ id: z.uuid(), name: z.string().openapi({ example: "Design" }) })
       .nullable()
       .openapi({ description: "The task of the line's entries; null for entries without a task" }),
-    minutes: z.number().openapi({ description: "The total minutes of the line's entries", example: 150 }),
+    minutes: z.number().openapi({ description: "The sum of the billed minutes of the line's entries", example: 150 }),
     rate: Money.openapi({ description: "The hourly rate the entries were recorded at" }),
     amount: Money.openapi({ description: "Minutes × rate ÷ 60, rounded half up to the cent" }),
     vatRate,

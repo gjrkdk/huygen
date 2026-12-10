@@ -3,6 +3,7 @@ import { todayInUtc } from "../calendar-date";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
+import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { defaultVatRateOf } from "../identity/workspace-settings";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { findClient } from "../tracking/client";
@@ -46,7 +47,13 @@ export async function createDraftInvoice(database: Database, actor: Actor, input
     if (!client) throw new InvalidInput<keyof NewDraftInvoice>({ clientId: noClient });
     const entries = await uninvoicedTimeEntries(transaction, actor.workspaceId, client.id, period);
     if (entries.length === 0) throw new NothingToInvoice();
-    const draft = draftInvoice(client, period, entries, await defaultVatRateOf(transaction, actor.workspaceId));
+    const draft = draftInvoice(
+      client,
+      period,
+      entries,
+      await defaultVatRateOf(transaction, actor.workspaceId),
+      await invoiceRoundingOf(transaction, actor.workspaceId),
+    );
     const invoiceId = await saveInvoice(transaction, actor.workspaceId, draft);
     await recordAudit(transaction, actor, {
       action: "invoice.draft_created",
