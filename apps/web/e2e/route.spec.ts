@@ -98,8 +98,8 @@ test("a user records time on two tasks with their own rates, changes the project
     "Subtotal €167.00",
     "VAT 21% over €167.00 €35.07",
     "Total €202.07",
-    "Website, Design\n0:01\n9 Dec 2026 Homepage 0:01",
-    "Website, Development\n1:30\n3 Dec 2026 1:30",
+    "Website, Design 0:01\n9 Dec 2026 Homepage 0:01",
+    "Website, Development 1:30\n3 Dec 2026 1:30",
   ]) {
     expect(text).toContain(expected);
   }
