@@ -22,6 +22,10 @@ beforeAll(async () => {
   theirs = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 });
 
+function stored(client: object) {
+  return Object.fromEntries(Object.entries(client).filter(([field]) => field !== "vatWarning"));
+}
+
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
 describe("addClient", () => {
@@ -29,7 +33,7 @@ describe("addClient", () => {
     const client = await addClient(database, ours, acme);
 
     expect(client).toMatchObject({ ...acme, vatNumber: null, paymentTermDays: null, workspaceId: ours.workspaceId });
-    expect(await listClients(database, ours)).toContainEqual(client);
+    expect(await listClients(database, ours)).toContainEqual(stored(client));
   });
 
   it("adds a client with a VAT number and a payment term of its own", async () => {
@@ -87,7 +91,7 @@ describe("changeClient", () => {
     const changed = await changeClient(database, ours, client.id, change);
 
     expect(changed).toMatchObject({ id: client.id, ...change });
-    expect(await listClients(database, ours)).toContainEqual(changed);
+    expect(await listClients(database, ours)).toContainEqual(stored(changed));
   });
 
   it("removes a VAT number and a payment term that are left out", async () => {
@@ -120,7 +124,7 @@ describe("changeClient", () => {
       name: "A client needs a name.",
       paymentTermDays: "Enter a payment term in whole days, from 0 to 365.",
     });
-    expect(await listClients(database, ours)).toContainEqual(client);
+    expect(await listClients(database, ours)).toContainEqual(stored(client));
   });
 
   it("does not change a client of another workspace", async () => {
@@ -128,7 +132,7 @@ describe("changeClient", () => {
 
     await expect(changeClient(database, ours, secret.id, { ...acme, name: "Taken" })).rejects.toThrow(ClientNotFound);
     await expect(changeClient(database, ours, "not-a-uuid", acme)).rejects.toThrow(ClientNotFound);
-    expect(await listClients(database, theirs)).toContainEqual(secret);
+    expect(await listClients(database, theirs)).toContainEqual(stored(secret));
   });
 });
 
@@ -149,6 +153,6 @@ describe("listClients", () => {
     const visible = await listClients(database, ours);
 
     expect(visible.map((client) => client.id)).not.toContain(secret.id);
-    expect(await listClients(database, theirs)).toContainEqual(secret);
+    expect(await listClients(database, theirs)).toContainEqual(stored(secret));
   });
 });

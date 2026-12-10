@@ -136,15 +136,63 @@
               "id": {
                 "type": "string",
                 "format": "uuid"
+              },
+              "vatCheck": {
+                "$ref": "#/components/schemas/VatCheck"
               }
             },
             "required": [
               "vatNumber",
               "paymentTermDays",
-              "id"
+              "id",
+              "vatCheck"
             ]
           }
         ]
+      },
+      "VatCheck": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "consultationNumber": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "VIES consultation number, the proof of the check"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name VIES returned"
+          },
+          "address": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The address VIES returned"
+          }
+        },
+        "required": [
+          "valid",
+          "checkedAt",
+          "consultationNumber",
+          "name",
+          "address"
+        ],
+        "description": "The VIES check of the VAT number; null when the client has not been checked, which includes clients in the workspace's own country, outside the EU, or in a workspace without an EU country"
       },
       "NewClient": {
         "type": "object",
@@ -195,6 +243,33 @@
           "postalCode",
           "city",
           "country"
+        ]
+      },
+      "SavedClient": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Client"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "vatWarning": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "vat_invalid",
+                  "vat_unavailable",
+                  null
+                ],
+                "description": "vat_invalid: VIES says the VAT number is not valid. vat_unavailable: VIES could not be reached and nothing was stored. The client is saved either way."
+              }
+            },
+            "required": [
+              "vatWarning"
+            ]
+          }
         ]
       },
       "Project": {
@@ -2154,7 +2229,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Client"
+                  "$ref": "#/components/schemas/SavedClient"
                 }
               }
             }
@@ -2206,7 +2281,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Client"
+                  "$ref": "#/components/schemas/SavedClient"
                 }
               }
             }
@@ -2233,6 +2308,55 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/clients/{id}/vat-check": {
+      "post": {
+        "summary": "Check the client's VAT number in VIES again",
+        "description": "Runs the check and stores the result with its consultation number. Does nothing for a client without a VAT number, in the workspace's own country, outside the EU, or in a workspace without an EU country. When VIES is unavailable nothing is stored and the warning says so.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The client with the result of the check",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedClient"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

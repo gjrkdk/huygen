@@ -1,14 +1,29 @@
 import { randomUUID } from "node:crypto";
-import { beforeAll, describe, expect, inject, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import type { CheckVat, VatCheckResult } from "@huygen/domain";
 import { createApi, type Api } from "../src/index";
 import { expectInvalidInput } from "./api";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
 let api: Api;
+let viesResult: VatCheckResult = { outcome: "unavailable" };
+let viesRequests: Parameters<CheckVat>[0][] = [];
 
 beforeAll(() => {
-  api = createApi({ databaseUrl: inject("databaseUrl"), authSecret: "a-test-secret-that-is-long-enough-for-better-auth" });
+  api = createApi({
+    databaseUrl: inject("databaseUrl"),
+    authSecret: "a-test-secret-that-is-long-enough-for-better-auth",
+    checkVat: async (request) => {
+      viesRequests.push(request);
+      return viesResult;
+    },
+  });
+});
+
+beforeEach(() => {
+  viesResult = { outcome: "unavailable" };
+  viesRequests = [];
 });
 
 async function signUp() {
@@ -47,10 +62,10 @@ describe("/v1/clients", () => {
     const listed = await api.request("/v1/clients", { headers: { cookie } });
 
     expect(added.status).toBe(201);
-    const client = await added.json();
-    expect(client).toEqual({ id: expect.any(String), ...acme, vatNumber: null, paymentTermDays: null });
+    const client = (await added.json()) as object;
+    expect(client).toEqual({ id: expect.any(String), ...acme, vatNumber: null, paymentTermDays: null, vatCheck: null, vatWarning: null });
     expect(listed.status).toBe(200);
-    expect(await listed.json()).toEqual({ clients: [client] });
+    expect(await listed.json()).toEqual({ clients: [{ ...client, vatWarning: undefined }] });
   });
 
   it("adds a client with a VAT number and a payment term", async () => {
@@ -67,8 +82,8 @@ describe("/v1/clients", () => {
     const response = await changeClient(cookie, id, change);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ id, ...change });
-    expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({ clients: [{ id, ...change }] });
+    expect(await response.json()).toEqual({ id, ...change, vatCheck: null, vatWarning: null });
+    expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({ clients: [{ id, ...change, vatCheck: null }] });
   });
 
   it("refuses a change with a payment term that is not a whole number of days", async () => {
@@ -117,5 +132,100 @@ describe("/v1/clients", () => {
     expect((await api.request("/v1/clients")).status).toBe(401);
     expect((await addClient("", acme)).status).toBe(401);
     expect((await changeClient("", randomUUID(), acme)).status).toBe(401);
+  });
+
+  describe("the VIES check", () => {
+    const berlin = { ...acme, country: "DE", vatNumber: "DE123456789" };
+
+    async function dutchWorkspace() {
+      const cookie = await signUp();
+      await api.request("/v1/workspace/settings", {
+        method: "PUT",
+        headers: { "content-type": "application/json", cookie },
+        body: JSON.stringify({
+          companyName: "Huygen Consulting",
+          country: "NL",
+          vatNumber: "NL123456789B01",
+          defaultVatRate: "21",
+          paymentTermDays: 14,
+        }),
+      });
+      return cookie;
+    }
+
+    function checkAgain(cookie: string, id: string) {
+      return api.request(`/v1/clients/${id}/vat-check`, { method: "POST", headers: { cookie } });
+    }
+
+    it("shows the proof of a valid number on the client", async () => {
+      viesResult = { outcome: "valid", consultationNumber: "WAPIAAAAZ1", name: "ACME GMBH", address: "BERLIN" };
+      const cookie = await dutchWorkspace();
+
+      const response = await addClient(cookie, berlin);
+
+      const expectedCheck = {
+        valid: true,
+        checkedAt: expect.any(String),
+        consultationNumber: "WAPIAAAAZ1",
+        name: "ACME GMBH",
+        address: "BERLIN",
+      };
+      expect(await response.json()).toMatchObject({ vatCheck: expectedCheck, vatWarning: null });
+      expect(viesRequests[0]).toEqual({
+        countryCode: "DE",
+        vatNumber: "123456789",
+        requester: { countryCode: "NL", vatNumber: "123456789B01" },
+      });
+      expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toMatchObject({
+        clients: [{ vatCheck: expectedCheck }],
+      });
+    });
+
+    it("warns about an invalid number and still saves the client", async () => {
+      viesResult = { outcome: "invalid", consultationNumber: "WAPIAAAAZ2", name: null, address: null };
+
+      const response = await addClient(await dutchWorkspace(), berlin);
+
+      expect(response.status).toBe(201);
+      expect(await response.json()).toMatchObject({ vatCheck: { valid: false }, vatWarning: "vat_invalid" });
+    });
+
+    it("warns when VIES is unavailable, stores nothing and still saves the client", async () => {
+      const response = await addClient(await dutchWorkspace(), berlin);
+
+      expect(response.status).toBe(201);
+      expect(await response.json()).toMatchObject({ vatCheck: null, vatWarning: "vat_unavailable" });
+    });
+
+    it("checks a client again on request", async () => {
+      const cookie = await dutchWorkspace();
+      const { id } = (await (await addClient(cookie, berlin)).json()) as { id: string };
+      viesResult = { outcome: "valid", consultationNumber: "WAPIAAAAZ3", name: "ACME GMBH", address: "BERLIN" };
+
+      const response = await checkAgain(cookie, id);
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ id, vatCheck: { valid: true, consultationNumber: "WAPIAAAAZ3" }, vatWarning: null });
+    });
+
+    it("checks again when the VAT number changes", async () => {
+      const cookie = await dutchWorkspace();
+      const { id } = (await (await addClient(cookie, acme)).json()) as { id: string };
+      expect(viesRequests).toEqual([]);
+
+      await changeClient(cookie, id, berlin);
+
+      expect(viesRequests).toHaveLength(1);
+    });
+
+    it("does not check a client of another workspace and refuses a visitor", async () => {
+      const theirs = await dutchWorkspace();
+      const { id } = (await (await addClient(theirs, berlin)).json()) as { id: string };
+      viesRequests = [];
+
+      expect((await checkAgain(await dutchWorkspace(), id)).status).toBe(404);
+      expect((await checkAgain("", id)).status).toBe(401);
+      expect(viesRequests).toEqual([]);
+    });
   });
 });
