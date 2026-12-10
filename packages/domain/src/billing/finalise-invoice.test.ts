@@ -15,7 +15,7 @@ import { changeDraftInvoice } from "./change-draft-invoice";
 import { createDraftInvoice } from "./create-draft-invoice";
 import { deleteDraftInvoice } from "./delete-draft-invoice";
 import { finaliseInvoice } from "./finalise-invoice";
-import type { RenderInvoicePdf } from "./get-invoice-document";
+import type { RenderInvoicePdf } from "./invoice-document";
 import { getInvoice } from "./get-invoice";
 import { getInvoicePdf } from "./get-invoice-pdf";
 import { listInvoices } from "./list-invoices";
@@ -209,15 +209,33 @@ describe("a finalised invoice", () => {
   });
 
   it("cannot be changed or deleted by a direct query as the application role, nor its lines or its PDF", async () => {
-    const { actor, invoice } = await finalisedInvoice();
+    const { actor, projectId, invoice, ...ours } = await finalisedInvoice();
+    const draft = await draftIn({ actor, projectId, ...ours }, "2026-11-04");
+    const newLine = {
+      workspaceId: actor.workspaceId,
+      projectId,
+      projectName: "Website",
+      minutes: 60,
+      rateAmount: 9550,
+      rateCurrency: "EUR",
+      amount: 9550,
+      vatRateBasisPoints: 2100,
+    };
     const attempts = [
       (transaction: Transaction) =>
         transaction.update(invoices).set({ dueDate: "2027-12-31" }).where(eq(invoices.id, invoice.id)),
+      (transaction: Transaction) =>
+        transaction.update(invoices).set({ status: "draft", number: null }).where(eq(invoices.id, invoice.id)),
       (transaction: Transaction) => transaction.delete(invoices).where(eq(invoices.id, invoice.id)),
       (transaction: Transaction) =>
         transaction.update(invoiceLines).set({ amount: 1 }).where(eq(invoiceLines.invoiceId, invoice.id)),
       (transaction: Transaction) =>
         transaction.delete(invoiceLines).where(eq(invoiceLines.invoiceId, invoice.id)),
+      (transaction: Transaction) =>
+        transaction.update(invoiceLines).set({ invoiceId: draft.id, position: 9 }).where(eq(invoiceLines.invoiceId, invoice.id)),
+      (transaction: Transaction) =>
+        transaction.update(invoiceLines).set({ invoiceId: invoice.id, position: 9 }).where(eq(invoiceLines.invoiceId, draft.id)),
+      (transaction: Transaction) => transaction.insert(invoiceLines).values({ ...newLine, invoiceId: invoice.id, position: 9 }),
       (transaction: Transaction) =>
         transaction.update(invoicePdfs).set({ content: new Uint8Array([1]) }).where(eq(invoicePdfs.invoiceId, invoice.id)),
       (transaction: Transaction) =>
@@ -230,6 +248,21 @@ describe("a finalised invoice", () => {
       });
     }
     expect(await getInvoice(database, actor, invoice.id, "2026-12-10")).toEqual(invoice);
+  });
+
+  it("cannot be made by a direct query as the application role without a stored PDF", async () => {
+    const ours = await workspace();
+    const draft = await draftIn(ours);
+
+    await expect(
+      inWorkspace(database, ours.actor.workspaceId, (transaction) =>
+        transaction
+          .update(invoices)
+          .set({ status: "finalised", number: "2026-0099", invoiceDate: "2026-12-10", dueDate: "2026-12-24" })
+          .where(eq(invoices.id, draft.id)),
+      ),
+    ).rejects.toThrow(/has no stored PDF/);
+    expect((await getInvoice(database, ours.actor, draft.id, "2026-12-10")).status).toBe("draft");
   });
 
   it("is listed with its number, client, invoice date, total and status, next to the drafts", async () => {

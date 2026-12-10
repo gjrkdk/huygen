@@ -166,10 +166,11 @@ function LineDescription({
   );
 }
 
-function paymentRequest({ number, datesThatApply: { invoiceDate, dueDate } }: { number: string | null; datesThatApply: Invoice["datesThatApply"] }) {
+function paymentRequest(invoice: Invoice) {
+  const { invoiceDate, dueDate } = invoice.datesThatApply;
   const termDays = daysBetween(invoiceDate, dueDate);
   const within = termDays >= 0 ? `within ${formatDays(termDays)}, ` : "";
-  const quoting = number ? `, quoting invoice number ${number}` : "";
+  const quoting = invoice.status === "finalised" ? `, quoting invoice number ${invoice.number}` : "";
   return `Please pay ${within}by ${formatDate(dueDate)}${quoting}.`;
 }
 
@@ -201,7 +202,9 @@ function TimeSpecification({ invoice }: { invoice: Invoice }) {
 function InvoicePdf({ document: { invoice, seller, client } }: { document: InvoiceDocument }) {
   return (
     <Document
-      title={invoice.number ? `Invoice ${invoice.number} for ${client.name}` : `Draft invoice for ${client.name}`}
+      title={
+        invoice.status === "finalised" ? `Invoice ${invoice.number} for ${client.name}` : `Draft invoice for ${client.name}`
+      }
       language="en"
     >
       <Page size="A4" style={styles.page}>
@@ -215,7 +218,7 @@ function InvoicePdf({ document: { invoice, seller, client } }: { document: Invoi
               seller.vatNumber && `VAT ${seller.vatNumber}`,
             ]}
           />
-          {invoice.number ? (
+          {invoice.status === "finalised" ? (
             <Text style={styles.mark}>INVOICE</Text>
           ) : (
             <Text style={[styles.mark, styles.draft]}>DRAFT</Text>
@@ -230,7 +233,7 @@ function InvoicePdf({ document: { invoice, seller, client } }: { document: Invoi
             />
           </View>
           <View style={styles.facts}>
-            {invoice.number && (
+            {invoice.status === "finalised" && (
               <View style={styles.fact}>
                 <Text style={styles.muted}>Invoice number</Text>
                 <Text>{invoice.number}</Text>

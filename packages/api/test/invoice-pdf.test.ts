@@ -410,7 +410,7 @@ describe("invoice details on the PDF", () => {
   });
 
   it("quotes the invoice number in the payment line once there is one", async () => {
-    const text = await textOfPdf(await renderInvoicePdf(withInvoice({ number: "2026-0001" })));
+    const text = await textOfPdf(await renderInvoicePdf(withInvoice({ status: "finalised", number: "2026-0001" })));
 
     expect(text).toContain("Please pay within 30 days, by 9 Jan 2027, quoting invoice number 2026-0001.");
   });

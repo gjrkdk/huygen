@@ -79,3 +79,18 @@ $$;
 --> statement-breakpoint
 CREATE TRIGGER invoice_pdfs_are_unchangeable BEFORE INSERT OR UPDATE OR DELETE ON "invoice_pdfs"
   FOR EACH ROW EXECUTE FUNCTION refuse_to_change_a_stored_invoice_pdf();
+--> statement-breakpoint
+CREATE FUNCTION refuse_a_finalised_invoice_without_its_pdf() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.status <> 'draft' AND NOT EXISTS (
+    SELECT FROM "invoice_pdfs" WHERE "workspace_id" = NEW.workspace_id AND "invoice_id" = NEW.id
+  ) THEN
+    RAISE EXCEPTION 'Invoice % is finalised but has no stored PDF.', NEW.number USING ERRCODE = 'restrict_violation';
+  END IF;
+  RETURN NULL;
+END
+$$;
+--> statement-breakpoint
+CREATE CONSTRAINT TRIGGER invoices_finalised_have_their_pdf AFTER INSERT OR UPDATE ON "invoices"
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION refuse_a_finalised_invoice_without_its_pdf();

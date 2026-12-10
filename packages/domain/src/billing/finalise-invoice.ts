@@ -4,10 +4,11 @@ import { recordAudit } from "../audit/record-audit";
 import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { existingDraft } from "./get-invoice";
-import { documentOf, type RenderInvoicePdf } from "./get-invoice-document";
+import { finalised } from "./invoice";
 import { validatedToday } from "./invoice-dates";
-import { nextInvoiceNumber } from "./invoice-numbering";
-import { storeFinalisedInvoice, storeInvoicePdf } from "./invoice-store";
+import { documentOf, type RenderInvoicePdf } from "./invoice-document";
+import { takeNextInvoiceNumber } from "./invoice-numbering";
+import { saveFinalisedInvoice } from "./invoice-store";
 
 export function finaliseInvoice(
   database: Database,
@@ -21,19 +22,23 @@ export function finaliseInvoice(
   return inWorkspace(database, workspaceId, async (transaction) => {
     const draft = await existingDraft(transaction, workspaceId, invoiceId);
     const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today);
-    const number = await nextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
-    const fixed = { number, ...dated.datesThatApply };
-    await storeFinalisedInvoice(transaction, workspaceId, draft.id, fixed);
-    const finalised = { ...dated, status: "finalised", ...fixed } as const;
-    const content = await render({ invoice: finalised, seller, client });
+    const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
+    const invoice = finalised(dated, number, dated.datesThatApply);
+    const content = await render({ invoice, seller, client });
     const sha256 = createHash("sha256").update(content).digest("hex");
-    await storeInvoicePdf(transaction, workspaceId, draft.id, { content, sha256 });
+    await saveFinalisedInvoice(transaction, workspaceId, invoice, { content, sha256 });
     await recordAudit(transaction, actor, {
       action: "invoice.finalised",
-      subjectId: draft.id,
+      subjectId: invoice.id,
       before: { status: draft.status, number: draft.number, invoiceDate: draft.invoiceDate, dueDate: draft.dueDate },
-      after: { status: finalised.status, ...fixed, pdfSha256: sha256 },
+      after: {
+        status: invoice.status,
+        number: invoice.number,
+        invoiceDate: invoice.invoiceDate,
+        dueDate: invoice.dueDate,
+        pdfSha256: sha256,
+      },
     });
-    return finalised;
+    return invoice;
   });
 }

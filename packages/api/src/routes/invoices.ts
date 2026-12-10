@@ -9,6 +9,7 @@ import {
   listInvoices,
   vatRateFromBasisPoints,
   type Database,
+  type Invoice as DomainInvoice,
   type InvoiceWithDates,
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
@@ -161,8 +162,10 @@ function representationOf(invoice: InvoiceWithDates) {
   };
 }
 
-function fileNameOf({ number, period }: { number: string | null; period: { from: string; to: string } }) {
-  return number === null ? `draft-invoice-${period.from}-${period.to}.pdf` : `invoice-${number}.pdf`;
+function fileNameOf(invoice: DomainInvoice) {
+  return invoice.status === "finalised"
+    ? `invoice-${invoice.number}.pdf`
+    : `draft-invoice-${invoice.period.from}-${invoice.period.to}.pdf`;
 }
 
 const list = createRoute({

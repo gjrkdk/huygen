@@ -4,9 +4,9 @@ export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft
 export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
 export { getInvoice, type InvoiceWithDates } from "./billing/get-invoice";
 export { finaliseInvoice } from "./billing/finalise-invoice";
-export { getInvoiceDocument, type InvoiceDocument, type RenderInvoicePdf } from "./billing/get-invoice-document";
+export type { InvoiceDocument, RenderInvoicePdf } from "./billing/invoice-document";
 export { getInvoicePdf } from "./billing/get-invoice-pdf";
-export type { DraftInvoice, InvoiceLine, Totals } from "./billing/invoice";
+export type { DraftInvoice, FinalisedInvoice, InvoiceLine, Totals } from "./billing/invoice";
 export { InvoiceFinalised, InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
