@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase, eq, inWorkspace, invoiceLines, invoicePdfs, invoices, type Transaction } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { timeLinesOf } from "../../test/time-lines";
 import { createIdentity, type Actor } from "../identity/identity";
 import { updateWorkspaceSettings } from "../identity/workspace-settings";
 import { addClient } from "../tracking/add-client";
@@ -213,6 +214,7 @@ describe("a finalised invoice", () => {
     const draft = await draftIn({ actor, projectId, ...ours }, "2026-11-04");
     const newLine = {
       workspaceId: actor.workspaceId,
+      kind: "time" as const,
       projectId,
       projectName: "Website",
       description: "Website",
@@ -321,7 +323,7 @@ describe("a finalised invoice", () => {
 
   it("keeps its time entries locked", async () => {
     const { actor, projectId, invoice } = await finalisedInvoice();
-    const [entry] = invoice.lines[0]!.entries;
+    const [entry] = timeLinesOf(invoice)[0]!.entries;
 
     await expect(
       changeTimeEntry(database, actor, entry!.id, { projectId, date: "2026-11-03", duration: "2:00" }),

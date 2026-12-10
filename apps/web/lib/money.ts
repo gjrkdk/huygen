@@ -1,5 +1,7 @@
 export const invalidEuros = "Enter the hourly rate in euros, such as 95.50.";
 
+export const invalidUnitPrice = "Enter the unit price in euros, such as 49.50, or -10.00 for a discount.";
+
 const euros = /^(-?)(\d+)(?:[.,](\d{1,2}))?$/;
 
 export function centsFromEuros(input: string) {

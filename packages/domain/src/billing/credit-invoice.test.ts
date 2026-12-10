@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase, creditedTimeEntries, eq, inWorkspace, invoices, type Transaction } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { timeLinesOf } from "../../test/time-lines";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createIdentity, type Actor } from "../identity/identity";
 import { updateWorkspaceSettings } from "../identity/workspace-settings";
@@ -99,8 +100,9 @@ describe("creditInvoice", () => {
       },
     });
     expect(creditNote.lines).toEqual(
-      invoice.lines.map((line) => ({
+      timeLinesOf(invoice).map((line) => ({
         id: expect.any(String),
+        kind: "time",
         description: line.description,
         project: line.project,
         task: line.task,
@@ -137,7 +139,7 @@ describe("creditInvoice", () => {
   it("frees the original's time entries, so they can be changed and invoiced again", async () => {
     const ours = await workspace();
     const invoice = await finalisedInvoiceIn(ours);
-    const [entry] = invoice.lines.find((line) => line.project.name === "Website")!.entries;
+    const [entry] = timeLinesOf(invoice).find((line) => line.project.name === "Website")!.entries;
     await credit(ours.actor, invoice.id);
 
     await changeTimeEntry(database, ours.actor, entry!.id, {
@@ -153,10 +155,10 @@ describe("creditInvoice", () => {
       "2026-12-10",
     );
 
-    expect(again.lines.flatMap((line) => line.entries.map(({ id, durationMinutes }) => ({ id, durationMinutes }))).toSorted(
+    expect(timeLinesOf(again).flatMap((line) => line.entries.map(({ id, durationMinutes }) => ({ id, durationMinutes }))).toSorted(
       (a, b) => a.id.localeCompare(b.id),
     )).toEqual(
-      invoice.lines
+      timeLinesOf(invoice)
         .flatMap((line) => line.entries)
         .map(({ id, durationMinutes }) => ({ id, durationMinutes: id === entry!.id ? 120 : durationMinutes }))
         .toSorted((a, b) => a.id.localeCompare(b.id)),
@@ -196,13 +198,14 @@ describe("creditInvoice", () => {
 
     const creditNote = await credit(actor, invoice.id);
 
-    expect(invoice.lines.map(({ description, minutes, original }) => ({ description, minutes, original }))).toEqual([
+    expect(timeLinesOf(invoice).map(({ description, minutes, original }) => ({ description, minutes, original }))).toEqual([
       { description: "Website redesign", minutes: 120, original: { minutes: 135, rate: { amount: 9550, currency: "EUR" } } },
       { description: "App", minutes: 60, original: null },
     ]);
     expect(creditNote.lines).toEqual([
       {
         id: expect.any(String),
+        kind: "time",
         description: "Website redesign",
         project: { id: websiteId, name: "Website" },
         task: null,
@@ -215,6 +218,7 @@ describe("creditInvoice", () => {
       },
       {
         id: expect.any(String),
+        kind: "time",
         description: "App",
         project: { id: app.id, name: "App" },
         task: null,
@@ -240,14 +244,14 @@ describe("creditInvoice", () => {
     });
     const original = await getInvoice(database, actor, invoice.id, "2026-12-10");
     expect(original.lines).toEqual(invoice.lines);
-    expect(original.lines.flatMap((line) => line.entries.map(({ id }) => id))).toEqual([kickOff.id, design.id, build.id]);
+    expect(timeLinesOf(original).flatMap((line) => line.entries.map(({ id }) => id))).toEqual([kickOff.id, design.id, build.id]);
     const [credited] = (await listAuditRecords(database, actor, invoice.id)).filter(({ action }) => action === "invoice.credited");
     expect(credited?.after).toMatchObject({ freedTimeEntryIds: [kickOff.id, design.id, build.id] });
     await changeTimeEntry(database, actor, kickOff.id, corrected(websiteId, "2026-11-03"));
     await changeTimeEntry(database, actor, design.id, corrected(websiteId, "2026-11-04"));
     await changeTimeEntry(database, actor, build.id, corrected(app.id, "2026-11-06"));
     const again = await createDraftInvoice(database, actor, { clientId, from: "2026-11-01", to: "2026-11-30" }, "2026-12-10");
-    expect(again.lines.flatMap((line) => line.entries.map(({ id }) => id)).toSorted()).toEqual(
+    expect(timeLinesOf(again).flatMap((line) => line.entries.map(({ id }) => id)).toSorted()).toEqual(
       [kickOff.id, design.id, server.id, build.id].toSorted(),
     );
   });
@@ -338,7 +342,7 @@ describe("creditInvoice", () => {
             invoiceDate: "2026-12-10",
             pdfSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
           },
-          freedTimeEntryIds: invoice.lines.flatMap((line) => line.entries.map((entry) => entry.id)),
+          freedTimeEntryIds: timeLinesOf(invoice).flatMap((line) => line.entries.map((entry) => entry.id)),
         },
       }),
     ]);

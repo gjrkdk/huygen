@@ -356,6 +356,8 @@ export const invoices = pgTable(
   ],
 );
 
+export const invoiceLineKinds = ["time", "manual"] as const;
+
 export const invoiceLines = pgTable(
   "invoice_lines",
   {
@@ -365,12 +367,14 @@ export const invoiceLines = pgTable(
     id: uuid("id").notNull().defaultRandom(),
     invoiceId: uuid("invoice_id").notNull(),
     position: integer("position").notNull(),
+    kind: text("kind", { enum: invoiceLineKinds }).notNull(),
     description: text("description").notNull(),
-    projectId: uuid("project_id").notNull(),
-    projectName: text("project_name").notNull(),
+    projectId: uuid("project_id"),
+    projectName: text("project_name"),
     taskId: uuid("task_id"),
     taskName: text("task_name"),
-    minutes: integer("minutes").notNull(),
+    minutes: integer("minutes"),
+    quantityThousandths: integer("quantity_thousandths"),
     rateAmount: integer("rate_amount").notNull(),
     rateCurrency: text("rate_currency").notNull(),
     amount: integer("amount").notNull(),
@@ -395,7 +399,16 @@ export const invoiceLines = pgTable(
     }),
     check("invoice_lines_task_check", sql`(${table.taskId} is null) = (${table.taskName} is null)`),
     unique("invoice_lines_invoice_position_unique").on(table.workspaceId, table.invoiceId, table.position),
-    check("invoice_lines_rate_amount_check", sql`${table.rateAmount} >= 0`),
+    check("invoice_lines_rate_amount_check", sql`${table.kind} = 'manual' or ${table.rateAmount} >= 0`),
+    check("invoice_lines_kind_check", sql`${table.kind} in ('time', 'manual')`),
+    check(
+      "invoice_lines_time_check",
+      sql`(${table.kind} = 'time') = (${table.projectId} is not null and ${table.projectName} is not null and ${table.minutes} is not null)`,
+    ),
+    check(
+      "invoice_lines_manual_check",
+      sql`(${table.kind} = 'manual') = (${table.quantityThousandths} is not null) and (${table.kind} = 'time' or (${table.taskId} is null and ${table.originalMinutes} is null))`,
+    ),
     check("invoice_lines_rate_currency_check", sql`${table.rateCurrency} ~ '^[A-Z]{3}$'`),
     check("invoice_lines_vat_rate_check", sql`${table.vatRateBasisPoints} between 0 and 10000`),
     check("invoice_lines_description_check", sql`btrim(${table.description}) <> ''`),
@@ -562,6 +575,7 @@ export const auditActions = [
   "invoice.draft_created",
   "invoice.draft_deleted",
   "invoice.draft_changed",
+  "invoice.line_added",
   "invoice.line_changed",
   "invoice.line_deleted",
   "invoice.lines_reordered",
@@ -603,7 +617,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed')`,
     ),
   ],
 );

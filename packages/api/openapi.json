@@ -1156,11 +1156,36 @@
         ]
       },
       "InvoiceLine": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/TimeInvoiceLine"
+          },
+          {
+            "$ref": "#/components/schemas/ManualInvoiceLine"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "kind",
+          "mapping": {
+            "time": "#/components/schemas/TimeInvoiceLine",
+            "manual": "#/components/schemas/ManualInvoiceLine"
+          }
+        },
+        "description": "A time line made from time entries, or a manual line the user added"
+      },
+      "TimeInvoiceLine": {
         "type": "object",
         "properties": {
           "id": {
             "type": "string",
             "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "time"
+            ],
+            "description": "A line made from time entries"
           },
           "description": {
             "type": "string",
@@ -1264,6 +1289,7 @@
         },
         "required": [
           "id",
+          "kind",
           "description",
           "project",
           "task",
@@ -1311,6 +1337,69 @@
           "durationMinutes",
           "note",
           "invoicedMinutes"
+        ]
+      },
+      "ManualInvoiceLine": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "manual"
+            ],
+            "description": "A line the user added, such as a fixed fee, a licence or a discount"
+          },
+          "description": {
+            "type": "string",
+            "example": "Hosting licence"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "The quantity, with at most three decimals; negative on a credit note",
+            "example": "2.5"
+          },
+          "unitPrice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "The price of one unit in cents; a negative unit price makes the line a discount",
+                "example": {
+                  "amount": 4950,
+                  "currency": "EUR"
+                }
+              }
+            ]
+          },
+          "amount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "Quantity × unit price, rounded half up to the cent; negative for a discount, and negated on a credit note"
+              }
+            ]
+          },
+          "vatRate": {
+            "type": "string",
+            "description": "A percentage with at most two decimals",
+            "example": "21"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "description",
+          "quantity",
+          "unitPrice",
+          "amount",
+          "vatRate"
         ]
       },
       "Totals": {
@@ -1418,6 +1507,44 @@
         },
         "description": "The fields to change; a field that is left out keeps its value"
       },
+      "NewInvoiceLine": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "example": "Hosting licence"
+          },
+          "quantity": {
+            "type": "string",
+            "description": "A number greater than 0 and at most 1000000, with at most three decimals",
+            "example": "2.5"
+          },
+          "unitPrice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "The price of one unit in cents; a negative unit price makes the line a discount",
+                "example": {
+                  "amount": 4950,
+                  "currency": "EUR"
+                }
+              }
+            ]
+          },
+          "vatRate": {
+            "type": "string",
+            "description": "A percentage with at most two decimals; the workspace's VAT rate when left out",
+            "example": "21"
+          }
+        },
+        "required": [
+          "description",
+          "quantity",
+          "unitPrice"
+        ]
+      },
       "InvoiceLineChange": {
         "type": "object",
         "properties": {
@@ -1427,7 +1554,7 @@
           },
           "duration": {
             "type": "string",
-            "description": "The hours billed, as h:mm or decimal hours, at most 10000",
+            "description": "The hours billed, as h:mm or decimal hours, at most 10000; for a time line",
             "example": "5:20"
           },
           "rate": {
@@ -1436,7 +1563,26 @@
                 "$ref": "#/components/schemas/Money"
               },
               {
-                "description": "The hourly rate billed"
+                "description": "The hourly rate billed; for a time line"
+              }
+            ]
+          },
+          "quantity": {
+            "type": "string",
+            "description": "The quantity, with at most three decimals; for a manual line",
+            "example": "2.5"
+          },
+          "unitPrice": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "The price of one unit; for a manual line, and negative for a discount",
+                "example": {
+                  "amount": 4950,
+                  "currency": "EUR"
+                }
               }
             ]
           },
@@ -3593,9 +3739,91 @@
         }
       }
     },
+    "/v1/invoices/{id}/lines": {
+      "post": {
+        "summary": "Add a manual line to the end of a draft, such as a fixed fee, a licence or a discount, with a description, a quantity, a unit price and a VAT rate; a negative unit price lowers the subtotal and the VAT of its rate. It is not part of the time specification",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewInvoiceLine"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The draft with the added line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is finalised and cannot be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
     "/v1/invoices/{id}/lines/{lineId}": {
       "patch": {
-        "summary": "Change the description, hours, rate or VAT rate of a line of a draft; the amount and totals follow. A changed line keeps its time entries and records the hours and rate it had before its first change",
+        "summary": "Change the description and VAT rate of a line of a draft, the hours and rate of a time line, or the quantity and unit price of a manual line; the amount and totals follow. A changed time line keeps its time entries and records the hours and rate it had before its first change",
         "parameters": [
           {
             "schema": {

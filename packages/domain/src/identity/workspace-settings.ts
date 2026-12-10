@@ -1,6 +1,6 @@
 import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { vatRateFromBasisPoints, vatRateToBasisPoints } from "../billing/vat-rate";
+import { vatRateFromBasisPoints, vatRateProblem, vatRateToBasisPoints } from "../billing/vat-rate";
 import { InvalidInput } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
 import { countryCodes } from "./country-codes";
@@ -76,7 +76,7 @@ function validated(input: WorkspaceSettingsInput) {
   if (!companyName) fields.companyName = "Enter the company name.";
   if (!knownCountryCodes.has(country)) fields.country = "Choose a country by its two-letter ISO code, such as NL.";
   if (defaultVatRateBasisPoints === undefined) {
-    fields.defaultVatRate = "Enter a VAT rate from 0 to 100, with at most two decimals.";
+    fields.defaultVatRate = vatRateProblem;
   }
   if (iban !== null && !isValidIban(iban)) fields.iban = "Enter a valid IBAN, such as NL91 ABNA 0417 1643 00.";
   if (!isPaymentTerm(input.paymentTermDays)) fields.paymentTermDays = paymentTermProblem;

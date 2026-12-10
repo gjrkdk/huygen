@@ -62,7 +62,7 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
     "DRAFT",
     "Studio Huygens",
     "Acme",
-    "Website 2:30 €95.50 21% €238.75",
+    "Website 2:30 h €95.50 21% €238.75",
     "Subtotal €238.75",
     "VAT 21% over €238.75 €50.14",
     "Total €288.89",

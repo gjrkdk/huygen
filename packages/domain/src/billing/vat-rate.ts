@@ -2,6 +2,8 @@ const vatRatePattern = /^(\d{1,3})(?:\.(\d{1,2}))?$/;
 
 const maximumBasisPoints = 10_000;
 
+export const vatRateProblem = "Enter a VAT rate from 0 to 100, with at most two decimals.";
+
 export function vatRateToBasisPoints(percentage: string) {
   const match = vatRatePattern.exec(percentage.trim());
   if (!match) return undefined;

@@ -9,21 +9,46 @@ export interface OriginalTimeLine {
   rate: Money;
 }
 
-export interface InvoiceLine {
+interface LineBase {
   description: string;
+  amount: Money;
+  vatRate: number;
+}
+
+export interface TimeLine extends LineBase {
+  kind: "time";
   project: { id: string; name: string };
   task: { id: string; name: string } | null;
   minutes: number;
   rate: Money;
-  amount: Money;
-  vatRate: number;
   original: OriginalTimeLine | null;
   entries: InvoicedTimeEntry[];
 }
 
-export type LineChange = Partial<Pick<InvoiceLine, "description" | "minutes" | "rate" | "vatRate">>;
+export interface ManualLine extends LineBase {
+  kind: "manual";
+  quantity: number;
+  unitPrice: Money;
+}
+
+export type InvoiceLine = TimeLine | ManualLine;
+
+export interface LineChange {
+  description?: string;
+  minutes?: number;
+  rate?: Money;
+  quantity?: number;
+  unitPrice?: Money;
+  vatRate?: number;
+}
+
+export type NewManualLine = Omit<ManualLine, "kind" | "amount">;
 
 export type IdentifiedLine = InvoiceLine & { id: string };
+
+export function entriesOf(line: InvoiceLine) {
+  return line.kind === "time" ? line.entries : [];
+}
 
 export interface VatAmount {
   rate: number;
@@ -102,13 +127,11 @@ function negated(value: number) {
 }
 
 export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: string, invoiceDate: string): CreditNote {
-  const lines = invoice.lines.map((line) => ({
-    ...line,
-    minutes: negated(line.minutes),
-    amount: { ...line.amount, amount: negated(line.amount.amount) },
-    original: null,
-    entries: [],
-  }));
+  const lines = invoice.lines.map((line): IdentifiedLine => {
+    const amount = { ...line.amount, amount: negated(line.amount.amount) };
+    if (line.kind === "manual") return { ...line, quantity: negated(line.quantity), amount };
+    return { ...line, minutes: negated(line.minutes), amount, original: null, entries: [] };
+  });
   return {
     status: "credit_note",
     number,
@@ -144,6 +167,7 @@ export type IdentifiedDraft = Identified<DraftInvoice>;
 
 const basisPointsInWhole = 10_000n;
 const minutesInAnHour = 60n;
+const thousandthsInAUnit = 1_000n;
 
 function roundedHalfUp(numerator: bigint, denominator: bigint): number {
   if (numerator < 0n) return -roundedHalfUp(-numerator, denominator);
@@ -164,15 +188,23 @@ export function amountOf(minutes: number, rate: Money): Money {
   return { amount: roundedHalfUp(BigInt(minutes) * BigInt(rate.amount), minutesInAnHour), currency: rate.currency };
 }
 
-function descriptionOf(project: InvoiceLine["project"], task: InvoiceLine["task"]) {
+export function manualAmountOf(quantity: number, unitPrice: Money): Money {
+  return {
+    amount: roundedHalfUp(BigInt(quantity) * BigInt(unitPrice.amount), thousandthsInAUnit),
+    currency: unitPrice.currency,
+  };
+}
+
+function descriptionOf(project: TimeLine["project"], task: TimeLine["task"]) {
   return task ? `${project.name}, ${task.name}` : project.name;
 }
 
-export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number, rounding: InvoiceRounding): InvoiceLine[] {
-  const lines = new Map<string, Omit<InvoiceLine, "amount">>();
+export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number, rounding: InvoiceRounding): TimeLine[] {
+  const lines = new Map<string, Omit<TimeLine, "amount">>();
   for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
     const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
-    const line = lines.get(key) ?? {
+    const line: Omit<TimeLine, "amount"> = lines.get(key) ?? {
+      kind: "time",
       description: descriptionOf(project, task),
       project,
       task,
@@ -255,22 +287,61 @@ function withLines(invoice: IdentifiedDraft, lines: IdentifiedLine[]): Identifie
 const largestAmount = 2_147_483_647;
 
 function changedLine(line: IdentifiedLine, change: LineChange): IdentifiedLine {
-  const changed = { ...line, ...change };
+  const { description = line.description, vatRate = line.vatRate } = change;
+  if (line.kind === "manual") {
+    rejectInvalid({
+      duration: change.minutes === undefined ? undefined : "A manual line has a quantity, not hours.",
+      rate: change.rate === undefined ? undefined : "A manual line has a unit price, not an hourly rate.",
+    });
+    const { quantity = line.quantity, unitPrice = line.unitPrice } = change;
+    return { ...line, description, vatRate, quantity, unitPrice, amount: manualAmountOf(quantity, unitPrice) };
+  }
+  rejectInvalid({
+    quantity: change.quantity === undefined ? undefined : "A time line has hours, not a quantity.",
+    unitPrice: change.unitPrice === undefined ? undefined : "A time line has an hourly rate, not a unit price.",
+  });
+  const { minutes = line.minutes, rate = line.rate } = change;
   return {
-    ...changed,
-    amount: amountOf(changed.minutes, changed.rate),
+    ...line,
+    description,
+    vatRate,
+    minutes,
+    rate,
+    amount: amountOf(minutes, rate),
     original: line.original ?? { minutes: line.minutes, rate: line.rate },
   };
 }
 
+const isSameMoney = (money: Money, other: Money) => money.amount === other.amount && money.currency === other.currency;
+
 function isSameLine(line: InvoiceLine, other: InvoiceLine) {
-  return (
-    line.description === other.description &&
-    line.minutes === other.minutes &&
-    line.rate.amount === other.rate.amount &&
-    line.rate.currency === other.rate.currency &&
-    line.vatRate === other.vatRate
-  );
+  const sameAmount = line.description === other.description && line.vatRate === other.vatRate;
+  if (line.kind === "manual" && other.kind === "manual") {
+    return sameAmount && line.quantity === other.quantity && isSameMoney(line.unitPrice, other.unitPrice);
+  }
+  if (line.kind === "time" && other.kind === "time") {
+    return sameAmount && line.minutes === other.minutes && isSameMoney(line.rate, other.rate);
+  }
+  return false;
+}
+
+const priceOfLine = {
+  time: { field: "rate", tooLarge: "The rate and hours make the amount of this line too large." },
+  manual: { field: "unitPrice", tooLarge: "The unit price and quantity make the amount of this line too large." },
+} as const;
+
+function rejectOutOfRange(invoice: IdentifiedDraft, line: InvoiceLine) {
+  const price = line.kind === "manual" ? line.unitPrice : line.rate;
+  const { field, tooLarge } = priceOfLine[line.kind];
+  const { currency } = invoice.totals.subtotal;
+  rejectInvalid({
+    [field]:
+      price.currency !== currency
+        ? `A line is in the currency of the invoice, ${currency}.`
+        : Math.abs(price.amount) > largestAmount || Math.abs(line.amount.amount) > largestAmount
+          ? tooLarge
+          : undefined,
+  });
 }
 
 export function withLineChanged(invoice: Invoice, lineId: string, change: LineChange): IdentifiedDraft {
@@ -278,16 +349,18 @@ export function withLineChanged(invoice: Invoice, lineId: string, change: LineCh
   const line = lineOn(draft, lineId);
   const changed = changedLine(line, change);
   if (isSameLine(line, changed)) return draft;
-  rejectInvalid({
-    rate:
-      changed.rate.amount > largestAmount || changed.amount.amount > largestAmount
-        ? "The rate and hours make the amount of this line too large."
-        : undefined,
-  });
+  rejectOutOfRange(draft, changed);
   return withLines(
     draft,
     draft.lines.map((candidate) => (candidate.id === lineId ? changed : candidate)),
   );
+}
+
+export function withLineAdded(invoice: Invoice, line: NewManualLine & { id: string }): IdentifiedDraft {
+  const draft = editable(invoice);
+  const added: IdentifiedLine = { ...line, kind: "manual", amount: manualAmountOf(line.quantity, line.unitPrice) };
+  rejectOutOfRange(draft, added);
+  return withLines(draft, [...draft.lines, added]);
 }
 
 export function withoutLine(invoice: Invoice, lineId: string): IdentifiedDraft {
@@ -313,24 +386,35 @@ export function withLinesInOrder(invoice: Invoice, lineIds: string[]): Identifie
   );
 }
 
+function lineValuesOf(line: InvoiceLine) {
+  const { kind, description, amount, vatRate } = line;
+  if (line.kind === "manual") return { kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate };
+  return {
+    kind,
+    description,
+    projectId: line.project.id,
+    taskId: line.task?.id ?? null,
+    minutes: line.minutes,
+    rate: line.rate,
+    amount,
+    vatRate,
+  };
+}
+
 export function auditValuesOf(invoice: InvoiceContent) {
   return {
     clientId: invoice.client.id,
     period: invoice.period,
-    lines: invoice.lines.map(({ description, project, task, minutes, rate, amount, vatRate, entries }) => ({
-      description,
-      projectId: project.id,
-      taskId: task?.id ?? null,
-      minutes,
-      rate,
-      amount,
-      vatRate,
-      timeEntryIds: entries.map((entry) => entry.id),
+    lines: invoice.lines.map((line) => ({
+      ...lineValuesOf(line),
+      timeEntryIds: entriesOf(line).map((entry) => entry.id),
     })),
     totals: invoice.totals,
   };
 }
 
-export function lineAuditValuesOf({ id, description, minutes, rate, amount, vatRate, original }: IdentifiedLine) {
-  return { lineId: id, description, minutes, rate, amount, vatRate, original };
+export function lineAuditValuesOf(line: IdentifiedLine) {
+  const { id: lineId, kind, description, amount, vatRate } = line;
+  if (line.kind === "manual") return { lineId, kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate };
+  return { lineId, kind, description, minutes: line.minutes, rate: line.rate, amount, vatRate, original: line.original };
 }
