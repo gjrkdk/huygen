@@ -340,6 +340,59 @@ describe("the PDF of a finalised invoice", () => {
   });
 });
 
+describe("the PDF of a credit note", () => {
+  it("says CREDIT NOTE, names the credited invoice, shows negative amounts and is the same file at every download", async () => {
+    const { cookie, draft } = await workspaceWithDraft();
+    await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-01`, {}, cookie);
+    const creditNote = (await (await send("POST", `/v1/invoices/${draft.id}/credit?today=2026-12-10`, {}, cookie)).json()) as {
+      id: string;
+    };
+
+    const first = await get(`/v1/invoices/${creditNote.id}/pdf?today=2027-01-20`, { cookie });
+    const second = await get(`/v1/invoices/${creditNote.id}/pdf`, { cookie });
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-disposition")).toBe('attachment; filename="credit-note-2026-0002.pdf"');
+    const bytes = new Uint8Array(await first.arrayBuffer());
+    expect(new Uint8Array(await second.arrayBuffer())).toEqual(bytes);
+    const text = (await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })).text;
+    expect(text).not.toMatch(/[\u2013\u2014]/);
+    for (const expected of [
+      "CREDIT NOTE",
+      "Credit note number 2026-0002",
+      "Credit note date 10 Dec 2026",
+      "Credits invoice 2026-0001",
+      "This credit note credits invoice 2026-0001 of 1 Dec 2026 in full.",
+      "Studio Huygens",
+      "Acme",
+      "Website",
+      "-2:30",
+      "€95.50",
+      "-€238.75",
+      "VAT 21% over -€238.75",
+      "-€50.14",
+      "-€288.89",
+    ]) {
+      expect(text).toContain(expected);
+    }
+    for (const absent of ["DRAFT", "Please pay", "Due date", "Time specification"]) {
+      expect(text).not.toContain(absent);
+    }
+  });
+
+  it("leaves the PDF of the credited invoice unchanged", async () => {
+    const { cookie, draft } = await workspaceWithDraft();
+    await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-01`, {}, cookie);
+    const before = new Uint8Array(await (await get(`/v1/invoices/${draft.id}/pdf`, { cookie })).arrayBuffer());
+
+    await send("POST", `/v1/invoices/${draft.id}/credit?today=2026-12-10`, {}, cookie);
+
+    const after = await get(`/v1/invoices/${draft.id}/pdf`, { cookie });
+    expect(after.headers.get("content-disposition")).toBe('attachment; filename="invoice-2026-0001.pdf"');
+    expect(new Uint8Array(await after.arrayBuffer())).toEqual(before);
+  });
+});
+
 describe("invoice details on the PDF", () => {
   const withoutDetails = {
     ...document,

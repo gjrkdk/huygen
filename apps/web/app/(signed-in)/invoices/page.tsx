@@ -5,7 +5,7 @@ import { formatDate, formatMoney, formatPeriod } from "@huygen/api/format";
 import { previousMonth } from "@/lib/period";
 import { CreateDraftInvoiceForm } from "./create-draft-invoice-form";
 
-const statusLabels = { draft: "Draft", finalised: "Finalised" } as const;
+const statusLabels = { draft: "Draft", finalised: "Finalised", credited: "Credited", credit_note: "Credit note" } as const;
 
 export default async function InvoicesPage() {
   const api = await serverClient();
