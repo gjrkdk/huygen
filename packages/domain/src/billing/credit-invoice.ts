@@ -1,13 +1,13 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { releaseTimeEntriesAtTheirValidRate } from "../tracking/invoiceable-time";
 import { existingInvoice } from "./get-invoice";
-import { creditNoteOf } from "./invoice";
+import { auditValuesOf, creditNoteOf } from "./invoice";
 import { validatedToday } from "./invoice-dates";
-import { documentOf, type RenderInvoicePdf } from "./invoice-document";
+import { documentOf, storedPdfOf, type RenderInvoicePdf } from "./invoice-document";
 import { InvoiceCredited, InvoiceNotCreditable } from "./invoice-errors";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
 import { recordCreditedTimeEntries, saveCreditNote } from "./invoice-store";
@@ -28,9 +28,8 @@ export function creditInvoice(
     const number = await takeNextInvoiceNumber(transaction, workspaceId, today);
     const creditNote = { ...creditNoteOf(invoice, number, today), id: randomUUID() };
     const document = await documentOf(transaction, workspaceId, creditNote, today);
-    const content = await render(document);
-    const sha256 = createHash("sha256").update(content).digest("hex");
-    await saveCreditNote(transaction, workspaceId, creditNote, { content, sha256 });
+    const pdf = await storedPdfOf(render, document);
+    await saveCreditNote(transaction, workspaceId, creditNote, pdf);
     const lineIds = await recordCreditedTimeEntries(transaction, workspaceId, invoice.id);
     await releaseTimeEntriesAtTheirValidRate(transaction, actor, lineIds);
     await recordAudit(transaction, actor, {
@@ -39,8 +38,22 @@ export function creditInvoice(
       before: { status: invoice.status, creditNote: null },
       after: {
         status: "credited",
-        creditNote: { id: creditNote.id, number, invoiceDate: today, pdfSha256: sha256 },
+        creditNote: { id: creditNote.id, number, invoiceDate: today, pdfSha256: pdf.sha256 },
         freedTimeEntryIds: invoice.lines.flatMap((line) => line.entries.map((entry) => entry.id)),
+      },
+    });
+    await recordAudit(transaction, actor, {
+      action: "invoice.credit_note_created",
+      subjectId: creditNote.id,
+      before: null,
+      after: {
+        ...auditValuesOf(creditNote),
+        status: creditNote.status,
+        number,
+        invoiceDate: creditNote.invoiceDate,
+        dueDate: creditNote.dueDate,
+        creditedInvoiceId: invoice.id,
+        pdfSha256: pdf.sha256,
       },
     });
     return document.invoice;

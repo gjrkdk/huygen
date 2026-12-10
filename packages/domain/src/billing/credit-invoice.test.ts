@@ -248,6 +248,20 @@ describe("creditInvoice", () => {
         },
       }),
     ]);
+    expect(await listAuditRecords(database, ours.actor, creditNote.id)).toEqual([
+      expect.objectContaining({
+        action: "invoice.credit_note_created",
+        before: null,
+        after: expect.objectContaining({
+          status: "credit_note",
+          number: "2026-0002",
+          invoiceDate: "2026-12-10",
+          creditedInvoiceId: invoice.id,
+          pdfSha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+          totals: creditNote.totals,
+        }),
+      }),
+    ]);
   });
 
   it("keeps the credit note and the record of the credited entries unchanged, also for a direct query as the application role", async () => {
