@@ -14,17 +14,11 @@ import {
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
-import { Money, Problem, invalidInput, json, unauthenticated } from "../schemas";
+import { Money, Problem, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
 
-const today = z.object({
-  today: date.optional().openapi({
-    description:
-      "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
-    example: "2026-12-10",
-  }),
-});
+const today = todayQuery("which is the invoice date of a draft without a chosen one");
 
 const timeSpecificationProblem = { error: "Choose whether the PDF includes the time specification." };
 

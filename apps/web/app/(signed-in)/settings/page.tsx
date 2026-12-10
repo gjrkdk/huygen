@@ -1,15 +1,18 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { InvoiceNumberingForm } from "./invoice-numbering-form";
 import { InvoiceRoundingForm } from "./invoice-rounding-form";
 import { SettingsForm } from "./settings-form";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ today?: string }> }) {
+  const { today } = await searchParams;
+  if (!today) return <LocalTodayRedirect path="/settings" loading="Loading settings" />;
   const client = await serverClient();
   const [response, rounding, numbering] = await Promise.all([
     client.v1.workspace.settings.$get(),
     client.v1.workspace["invoice-rounding"].$get(),
-    client.v1.workspace["invoice-numbering"].$get({ query: {} }),
+    client.v1.workspace["invoice-numbering"].$get({ query: { today } }),
   ]);
   if (!response.ok || !rounding.ok || !numbering.ok) return redirectToSignIn();
 

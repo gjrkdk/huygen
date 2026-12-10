@@ -12,7 +12,7 @@ import {
   type Database,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { date, forbidden, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
+import { forbidden, invalidInput, json, paymentTermDays, todayQuery, unauthenticated } from "../schemas";
 
 const Workspace = z
   .object({
@@ -127,13 +127,7 @@ const InvoiceNumbering = z
   })
   .openapi("InvoiceNumbering");
 
-const numberingToday = z.object({
-  today: date.optional().openapi({
-    description:
-      "The user's local date, whose year picks the series when numbering per year. When left out, today's date in UTC is used.",
-    example: "2026-12-10",
-  }),
-});
+const numberingToday = todayQuery("whose year picks the series when numbering per year");
 
 const showWorkspace = createRoute({
   method: "get",

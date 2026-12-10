@@ -6,6 +6,7 @@ import { todayInUtc } from "../calendar-date";
 import { rejectInvalid } from "../invalid-input";
 import { validatedToday } from "./invoice-dates";
 
+const firstNumber = 1;
 const numberWidth = 4;
 
 interface Series {
@@ -42,7 +43,7 @@ async function nextNumberOf(transaction: Transaction, workspaceId: string, serie
     .select({ nextNumber: invoiceNumberSeries.nextNumber })
     .from(invoiceNumberSeries)
     .where(theSeries(workspaceId, series));
-  return row?.nextNumber ?? 1;
+  return row?.nextNumber ?? firstNumber;
 }
 
 async function numberingOf(transaction: Transaction, workspaceId: string, today: string) {
@@ -62,7 +63,7 @@ export async function takeNextInvoiceNumber(transaction: Transaction, workspaceI
   const { nextNumber, lastUsedNumber } = invoiceNumberSeries;
   const [taken] = await transaction
     .insert(invoiceNumberSeries)
-    .values({ workspaceId, key: series.key, nextNumber: 2, lastUsedNumber: 1 })
+    .values({ workspaceId, key: series.key, nextNumber: firstNumber + 1, lastUsedNumber: firstNumber })
     .onConflictDoUpdate({
       target: [invoiceNumberSeries.workspaceId, invoiceNumberSeries.key],
       set: { lastUsedNumber: sql`${nextNumber}`, nextNumber: sql`${nextNumber} + 1` },
