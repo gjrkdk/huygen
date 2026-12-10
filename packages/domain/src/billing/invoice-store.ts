@@ -20,6 +20,7 @@ import {
   type InvoicedTimeEntry,
 } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
+import type { TaxTreatment } from "./tax";
 import { entriesOf, totalsOf, type CreditNote, type DraftInvoice, type FinalisedInvoice, type Identified, type IdentifiedLine, type Invoice } from "./invoice";
 
 export type { Invoice };
@@ -46,7 +47,7 @@ async function upsertAsDraft(
   workspaceId: string,
   invoice: Pick<
     Identified<DraftInvoice> | Identified<CreditNote>,
-    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "lines"
+    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "taxTreatment" | "lines"
   >,
 ) {
   const invoiceColumns = {
@@ -58,6 +59,8 @@ async function upsertAsDraft(
     invoiceDate: invoices.invoiceDate,
     dueDate: invoices.dueDate,
     includesTimeSpecification: invoices.includesTimeSpecification,
+    taxTreatment: invoices.taxTreatment,
+    taxExemptionReason: invoices.taxExemptionReason,
   };
   await transaction
     .insert(invoices)
@@ -72,6 +75,7 @@ async function upsertAsDraft(
       invoiceDate: invoice.invoiceDate,
       dueDate: invoice.dueDate,
       includesTimeSpecification: invoice.includesTimeSpecification,
+      ...taxTreatmentRow(invoice.taxTreatment),
     })
     .onConflictDoUpdate({ target: [invoices.workspaceId, invoices.id], set: updatedOnConflict(invoiceColumns) });
   const lineColumns = {
@@ -83,6 +87,7 @@ async function upsertAsDraft(
     rateCurrency: invoiceLines.rateCurrency,
     amount: invoiceLines.amount,
     vatRateBasisPoints: invoiceLines.vatRateBasisPoints,
+    taxCategory: invoiceLines.taxCategory,
     originalMinutes: invoiceLines.originalMinutes,
     originalRateAmount: invoiceLines.originalRateAmount,
   };
@@ -102,6 +107,7 @@ function lineRow(workspaceId: string, invoiceId: string, line: IdentifiedLine, p
     description: line.description,
     amount: line.amount.amount,
     vatRateBasisPoints: line.vatRate,
+    taxCategory: line.taxCategory,
   };
   if (line.kind === "manual") {
     return {
@@ -198,6 +204,7 @@ export async function loadInvoice(
     id: invoice.id,
     ...invoiceOf(invoice, related),
     includesTimeSpecification: invoice.includesTimeSpecification,
+    taxTreatment: taxTreatmentOf(invoice),
     lines,
     totals: totalsOf(lines),
   } satisfies Invoice;
@@ -348,6 +355,16 @@ function fixedHeadingOf(row: InvoiceRow | undefined) {
   return { id, number, invoiceDate, dueDate };
 }
 
+function taxTreatmentRow(treatment: TaxTreatment) {
+  return { taxTreatment: treatment.kind, taxExemptionReason: treatment.kind === "exempt" ? treatment.reason : null };
+}
+
+function taxTreatmentOf({ id, taxTreatment: kind, taxExemptionReason: reason }: InvoiceRow): TaxTreatment {
+  if (kind !== "exempt") return { kind };
+  if (reason === null) throw new Error(`Exempt invoice ${id} has no exemption reason.`);
+  return { kind, reason };
+}
+
 function lineOf(row: typeof invoiceLines.$inferSelect, entries: InvoicedTimeEntry[]): IdentifiedLine {
   const currency = row.rateCurrency as Money["currency"];
   const rate = { amount: row.rateAmount, currency };
@@ -356,6 +373,7 @@ function lineOf(row: typeof invoiceLines.$inferSelect, entries: InvoicedTimeEntr
     description: row.description,
     amount: { amount: row.amount, currency },
     vatRate: row.vatRateBasisPoints,
+    taxCategory: row.taxCategory,
   };
   if (row.kind === "manual") return { ...common, kind: "manual", quantity: row.quantityThousandths!, unitPrice: rate };
   return {

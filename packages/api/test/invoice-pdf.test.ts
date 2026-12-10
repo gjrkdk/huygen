@@ -159,6 +159,7 @@ const document = {
     number: null,
     period: { from: "2026-11-01", to: "2026-11-30" },
     includesTimeSpecification: true,
+    taxTreatment: { kind: "standard" },
     paymentTermDays: 30,
     datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
     lines: [
@@ -172,6 +173,7 @@ const document = {
         rate: { amount: 9550, currency: "EUR" },
         minutes: 150,
         vatRate: 2100,
+        taxCategory: "S",
         amount: { amount: 23875, currency: "EUR" },
         entries: [],
       },

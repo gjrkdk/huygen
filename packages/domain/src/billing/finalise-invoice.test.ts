@@ -223,6 +223,7 @@ describe("a finalised invoice", () => {
       rateCurrency: "EUR",
       amount: 9550,
       vatRateBasisPoints: 2100,
+      taxCategory: "S" as const,
     };
     const attempts = [
       (transaction: Transaction) =>

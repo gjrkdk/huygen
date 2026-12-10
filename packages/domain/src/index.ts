@@ -33,6 +33,7 @@ export { takeTimeEntryOffDraft } from "./billing/take-time-entry-off-draft";
 export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";
 export { quantityFromThousandths } from "./billing/manual-line-values";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
+export { taxCategories, taxTreatments } from "./billing/tax";
 export { daysBetween } from "./calendar-date";
 export type { IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";

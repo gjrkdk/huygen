@@ -316,6 +316,10 @@ const bytes = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Buffer }>(
 
 export const invoiceStatuses = ["draft", "finalised", "credit_note"] as const;
 
+export const taxTreatments = ["standard", "reverse_charge", "outside_scope", "exempt"] as const;
+
+export const taxCategories = ["S", "Z", "E", "AE", "O"] as const;
+
 export const invoices = pgTable(
   "invoices",
   {
@@ -332,6 +336,8 @@ export const invoices = pgTable(
     invoiceDate: date("invoice_date", { mode: "string" }),
     dueDate: date("due_date", { mode: "string" }),
     includesTimeSpecification: boolean("includes_time_specification").notNull().default(true),
+    taxTreatment: text("tax_treatment", { enum: taxTreatments }).notNull(),
+    taxExemptionReason: text("tax_exemption_reason"),
     creditedInvoiceId: uuid("credited_invoice_id"),
     createdAt: createdAt(),
   },
@@ -359,6 +365,14 @@ export const invoices = pgTable(
       "invoices_credit_note_check",
       sql`(${table.status} = 'credit_note') = (${table.creditedInvoiceId} is not null)`,
     ),
+    check(
+      "invoices_tax_treatment_check",
+      sql`${table.taxTreatment} in ('standard', 'reverse_charge', 'outside_scope', 'exempt')`,
+    ),
+    check(
+      "invoices_tax_exemption_reason_check",
+      sql`(${table.taxTreatment} = 'exempt') = (${table.taxExemptionReason} is not null and btrim(${table.taxExemptionReason}) <> '')`,
+    ),
   ],
 );
 
@@ -385,6 +399,7 @@ export const invoiceLines = pgTable(
     rateCurrency: text("rate_currency").notNull(),
     amount: integer("amount").notNull(),
     vatRateBasisPoints: integer("vat_rate_basis_points").notNull(),
+    taxCategory: text("tax_category", { enum: taxCategories }).notNull(),
     originalMinutes: integer("original_minutes"),
     originalRateAmount: integer("original_rate_amount"),
   },
@@ -417,6 +432,11 @@ export const invoiceLines = pgTable(
     ),
     check("invoice_lines_rate_currency_check", sql`${table.rateCurrency} ~ '^[A-Z]{3}$'`),
     check("invoice_lines_vat_rate_check", sql`${table.vatRateBasisPoints} between 0 and 10000`),
+    check("invoice_lines_tax_category_check", sql`${table.taxCategory} in ('S', 'Z', 'E', 'AE', 'O')`),
+    check(
+      "invoice_lines_tax_category_rate_check",
+      sql`(${table.taxCategory} = 'S') = (${table.vatRateBasisPoints} > 0)`,
+    ),
     check("invoice_lines_description_check", sql`btrim(${table.description}) <> ''`),
     check(
       "invoice_lines_original_check",

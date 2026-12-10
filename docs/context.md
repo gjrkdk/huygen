@@ -175,6 +175,10 @@ Workspace ─┬─ Member (rol, standaardtarief)
 - Het tarief wordt bepaald op het moment van registreren en daarna vastgelegd, zodat een latere tariefwijziging oude uren niet verandert.
 - Bedragen worden als integers in centen opgeslagen, niet als floats.
 
+**Begrippen:**
+- **Tax treatment** (belastingbehandeling): hoe belasting op een hele factuur van toepassing is: `standard` (elke regel zijn eigen tarief), `reverse_charge` (verlegd naar de klant), `outside_scope` (buiten de reikwijdte van EU-btw) of `exempt` (vrijgesteld, met een reden op de factuur). Elk concept en elke definitieve factuur slaat er één op; een creditnota neemt die van de gecrediteerde factuur over. Voorlopig is elke factuur `standard`.
+- **Tax category** (belastingcategorie): per factuurregel opgeslagen naast het tarief, met de codes van EN 16931: `S` standaard, `Z` nultarief, `E` vrijgesteld, `AE` verlegd, `O` buiten de reikwijdte. De gebruiker typt hem nooit: hij volgt uit de behandeling van de factuur en het tarief van de regel. Onder `standard` is het `S`, of `Z` bij tarief 0. Belasting wordt berekend per combinatie van categorie en tarief.
+
 **Bounded contexts** (voorstel): Tracking (uren, suggesties), Billing (tarieven, facturen, betalingen), Integrations (import, signalen, betaalproviders), Identity (workspaces, leden).
 
 ---

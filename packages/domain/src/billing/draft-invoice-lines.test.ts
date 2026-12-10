@@ -70,6 +70,7 @@ describe("changeDraftInvoiceLine", () => {
       rate: euros(9550),
       amount: euros(50933),
       vatRate: 900,
+      taxCategory: "S",
       original: { minutes: 345, rate: euros(11000) },
       entries: [
         { id: entries[0]!.id, date: "2026-11-02", durationMinutes: 225, note: "Design", invoicedMinutes: 225 },
@@ -79,8 +80,8 @@ describe("changeDraftInvoiceLine", () => {
     expect(changed.totals).toEqual({
       subtotal: euros(58933),
       vat: [
-        { rate: 2100, base: euros(8000), amount: euros(1680) },
-        { rate: 900, base: euros(50933), amount: euros(4584) },
+        { category: "S", rate: 2100, base: euros(8000), amount: euros(1680) },
+        { category: "S", rate: 900, base: euros(50933), amount: euros(4584) },
       ],
       total: euros(65197),
     });
@@ -192,6 +193,7 @@ describe("changing a line", () => {
         rate: euros(8000),
         amount: euros(8000),
         vatRate: 2100,
+        taxCategory: "S",
         original: null,
       },
       after: {
@@ -202,6 +204,7 @@ describe("changing a line", () => {
         rate: euros(8000),
         amount: euros(8000),
         vatRate: 0,
+        taxCategory: "Z",
         original: { minutes: 60, rate: euros(8000) },
       },
     });
@@ -274,7 +277,7 @@ describe("deleteDraftInvoiceLine", () => {
     expect(remaining.lines).toEqual([appLine]);
     expect(remaining.totals).toEqual({
       subtotal: euros(8000),
-      vat: [{ rate: 2100, base: euros(8000), amount: euros(1680) }],
+      vat: [{ category: "S", rate: 2100, base: euros(8000), amount: euros(1680) }],
       total: euros(9680),
     });
     await changeTimeEntry(database, actor, entries[1]!.id, {
@@ -309,6 +312,7 @@ describe("deleteDraftInvoiceLine", () => {
         rate: euros(8000),
         amount: euros(8000),
         vatRate: 2100,
+        taxCategory: "S",
         original: null,
         timeEntryIds: [entries[2]!.id],
       },

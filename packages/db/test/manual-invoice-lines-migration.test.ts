@@ -46,7 +46,7 @@ it("makes every existing invoice line a time line, also on a finalised invoice, 
     "cannot be changed",
   );
   await expect(
-    sql`insert into invoice_lines (workspace_id, invoice_id, position, kind, description, rate_amount, rate_currency, amount, vat_rate_basis_points)
-        values (${workspaceId}, ${draft!.id}, 1, 'manual', 'Licence', 1000, 'EUR', 1000, 2100)`,
+    sql`insert into invoice_lines (workspace_id, invoice_id, position, kind, description, rate_amount, rate_currency, amount, vat_rate_basis_points, tax_category)
+        values (${workspaceId}, ${draft!.id}, 1, 'manual', 'Licence', 1000, 'EUR', 1000, 2100, 'S')`,
   ).rejects.toThrow("invoice_lines_manual_check");
 });
