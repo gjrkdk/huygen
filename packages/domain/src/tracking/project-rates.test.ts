@@ -12,7 +12,7 @@ import { addProjectRate } from "./add-project-rate";
 import { addTimeEntry } from "./add-time-entry";
 import { listTimeEntries } from "./list-time-entries";
 import { startTimer } from "./start-timer";
-import { todayInUtc } from "./project-rate";
+import { todayInUtc } from "../calendar-date";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);

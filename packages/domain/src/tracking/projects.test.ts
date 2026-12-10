@@ -9,7 +9,7 @@ import { addProject } from "./add-project";
 import { addProjectRate } from "./add-project-rate";
 import { listProjects } from "./list-projects";
 import { ProjectNotFound } from "./project-not-found";
-import { todayInUtc } from "./project-rate";
+import { todayInUtc } from "../calendar-date";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { addTask } from "./add-task";
 import { changeProjectTasks } from "./change-project-tasks";

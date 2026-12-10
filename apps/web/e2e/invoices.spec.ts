@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { addTimeEntry } from "./steps";
+import { addTimeEntry, daysFromToday, shortDate } from "./steps";
 
 async function signUpWithAProject(page: Page) {
   await page.goto("/sign-up");
@@ -123,10 +123,8 @@ test("a user sets the dates of a draft and leaves the time specification out of 
   await page.getByLabel("To").fill("2026-11-30");
   await page.getByRole("button", { name: "Create draft" }).click();
 
-  const today = new Date();
-  const inThirtyDays = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 30);
-  const shortDate = (date: Date) =>
-    new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  const today = daysFromToday(0);
+  const inThirtyDays = daysFromToday(30);
   const form = page.getByRole("form", { name: "Dates and PDF" });
   await expect(form).toContainText(`Invoice date ${shortDate(today)}, due date ${shortDate(inThirtyDays)}`);
   await expect(form.getByText("Leave it empty for 30 days after the invoice date, the payment term.")).toBeVisible();

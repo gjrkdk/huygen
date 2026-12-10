@@ -28,11 +28,11 @@ const timeSpecificationProblem = { error: "Choose whether the PDF includes the t
 
 const DraftInvoiceChange = z
   .object({
-    invoiceDate: z.string().nullish().openapi({
+    invoiceDate: date.nullish().openapi({
       description: "A calendar date as YYYY-MM-DD; null clears it, so the draft gets the day it is finalised",
       example: "2026-12-01",
     }),
-    dueDate: z.string().nullish().openapi({
+    dueDate: date.nullish().openapi({
       description: "A calendar date as YYYY-MM-DD; null clears it, so it follows from the payment term",
       example: "2026-12-31",
     }),

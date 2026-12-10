@@ -15,3 +15,7 @@ export function addDays(date: string, days: number) {
 export function daysBetween(from: string, to: string) {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / dayInMilliseconds);
 }
+
+export function todayInUtc() {
+  return new Date().toISOString().slice(0, 10);
+}

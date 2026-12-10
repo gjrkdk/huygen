@@ -1,5 +1,5 @@
 import { and, eq, inWorkspace, invoices, type Database } from "@huygen/db";
-import { todayInUtc } from "../tracking/project-rate";
+import { todayInUtc } from "../calendar-date";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
@@ -29,7 +29,7 @@ function validated(change: DraftInvoiceChange) {
   return change;
 }
 
-function auditValuesOf({ invoiceDate, dueDate, includesTimeSpecification }: Required<DraftInvoiceChange>) {
+function auditValuesOfDraftChange({ invoiceDate, dueDate, includesTimeSpecification }: Required<DraftInvoiceChange>) {
   return { invoiceDate, dueDate, includesTimeSpecification };
 }
 
@@ -50,6 +50,9 @@ export async function changeDraftInvoice(
       dueDate: change.dueDate === undefined ? before.dueDate : change.dueDate,
       includesTimeSpecification: change.includesTimeSpecification ?? before.includesTimeSpecification,
     };
+    if (Object.entries(after).every(([field, value]) => before[field as keyof typeof after] === value)) {
+      return withDatesThatApply(transaction, actor.workspaceId, before, today);
+    }
     await transaction
       .update(invoices)
       .set(after)
@@ -57,8 +60,8 @@ export async function changeDraftInvoice(
     await recordAudit(transaction, actor, {
       action: "invoice.draft_changed",
       subjectId: before.id,
-      before: auditValuesOf(before),
-      after: auditValuesOf(after),
+      before: auditValuesOfDraftChange(before),
+      after: auditValuesOfDraftChange(after),
     });
     return withDatesThatApply(transaction, actor.workspaceId, { ...before, ...after }, today);
   });

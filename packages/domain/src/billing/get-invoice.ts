@@ -1,5 +1,5 @@
 import { inWorkspace, type Database, type Transaction } from "@huygen/db";
-import { todayInUtc } from "../tracking/project-rate";
+import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "../tracking/project";
 import { partiesAndDatesOf, validatedToday } from "./invoice-dates";

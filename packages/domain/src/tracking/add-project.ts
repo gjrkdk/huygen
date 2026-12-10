@@ -1,7 +1,8 @@
+import { todayInUtc } from "../calendar-date";
 import { and, clients, eq, inWorkspace, projectRates, projects, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { startsOnProblem, todayInUtc } from "./project-rate";
+import { startsOnProblem } from "./project-rate";
 import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 
 export interface NewProject {

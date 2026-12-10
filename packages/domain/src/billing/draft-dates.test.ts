@@ -140,6 +140,15 @@ describe("changeDraftInvoice", () => {
     ]);
   });
 
+  it("writes no audit record when nothing changes", async () => {
+    const { actor, draft } = await workspaceWithDraft();
+
+    await changeDraftInvoice(database, actor, draft.id, {}, "2026-12-10");
+    await changeDraftInvoice(database, actor, draft.id, { invoiceDate: null, includesTimeSpecification: true }, "2026-12-10");
+
+    expect((await listAuditRecords(database, actor, draft.id)).map((record) => record.action)).toEqual(["invoice.draft_created"]);
+  });
+
   it("refuses a date that is not a calendar date, with a message per field", async () => {
     const { actor, draft } = await workspaceWithDraft();
 

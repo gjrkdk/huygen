@@ -1,5 +1,5 @@
 import { inWorkspace, type Database } from "@huygen/db";
-import { todayInUtc } from "../tracking/project-rate";
+import { todayInUtc } from "../calendar-date";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
