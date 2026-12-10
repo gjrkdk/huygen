@@ -10,6 +10,18 @@ export class InvoiceNotFound extends Error {
   }
 }
 
+export class InvoiceLineNotFound extends Error {
+  constructor() {
+    super("The invoice has no such line.");
+  }
+}
+
+export class LastInvoiceLine extends Error {
+  constructor() {
+    super("A draft keeps at least one line. Delete the draft instead.");
+  }
+}
+
 export class InvoiceFinalised extends Error {
   constructor() {
     super("This invoice is finalised and can no longer be changed or deleted.");

@@ -215,6 +215,7 @@ describe("a finalised invoice", () => {
       workspaceId: actor.workspaceId,
       projectId,
       projectName: "Website",
+      description: "Website",
       minutes: 60,
       rateAmount: 9550,
       rateCurrency: "EUR",

@@ -146,20 +146,16 @@ function Address({
   );
 }
 
-function keyOf(line: InvoiceDocument["invoice"]["lines"][number]) {
-  return `${line.project.id}/${line.task?.id ?? ""}/${line.rate.currency}/${line.rate.amount}`;
+type Line = Invoice["lines"][number];
+
+function recordedOf(line: Line) {
+  return line.original ?? line;
 }
 
-function LineDescription({
-  line,
-  children,
-}: {
-  line: InvoiceDocument["invoice"]["lines"][number];
-  children?: ReactNode;
-}) {
+function RecordedWork({ line, children }: { line: Line; children: ReactNode }) {
   return (
     <View style={styles.description}>
-      <Text style={children ? styles.strong : {}}>{line.project.name}</Text>
+      <Text style={styles.strong}>{line.project.name}</Text>
       {line.task && <Text style={styles.muted}>{line.task.name}</Text>}
       {children}
     </View>
@@ -257,12 +253,12 @@ function TimeSpecification({ invoice }: { invoice: Invoice }) {
     <Page size="A4" style={styles.page}>
       <Text style={styles.heading}>Time specification</Text>
       {invoice.lines.map((line) => (
-        <View key={keyOf(line)} style={styles.specification}>
+        <View key={line.id} style={styles.specification}>
           <View style={styles.headRow} wrap={false}>
-            <LineDescription line={line}>
-              <Text style={styles.muted}>{formatMoney(line.rate)} per hour</Text>
-            </LineDescription>
-            <Text style={[styles.number, styles.strong]}>{formatMinutes(line.minutes)}</Text>
+            <RecordedWork line={line}>
+              <Text style={styles.muted}>{formatMoney(recordedOf(line).rate)} per hour</Text>
+            </RecordedWork>
+            <Text style={[styles.number, styles.strong]}>{formatMinutes(recordedOf(line).minutes)}</Text>
           </View>
           {line.entries.map((entry) => (
             <View key={entry.id} style={styles.row} wrap={false}>
@@ -305,15 +301,15 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
           <Facts invoice={invoice} />
         </View>
         <View style={styles.headRow}>
-          <Text style={[styles.description, styles.strong]}>Project</Text>
+          <Text style={[styles.description, styles.strong]}>Description</Text>
           <Text style={[styles.number, styles.strong]}>Hours (h:mm)</Text>
           <Text style={[styles.number, styles.strong]}>Rate</Text>
           <Text style={[styles.number, styles.strong]}>VAT</Text>
           <Text style={[styles.number, styles.strong]}>Amount</Text>
         </View>
         {invoice.lines.map((line) => (
-          <View key={keyOf(line)} style={styles.row} wrap={false}>
-            <LineDescription line={line} />
+          <View key={line.id} style={styles.row} wrap={false}>
+            <Text style={styles.description}>{line.description}</Text>
             <Text style={styles.number}>{formatMinutes(line.minutes)}</Text>
             <Text style={styles.number}>{formatMoney(line.rate)}</Text>
             <Text style={styles.number}>

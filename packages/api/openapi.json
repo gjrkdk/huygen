@@ -1158,6 +1158,14 @@
       "InvoiceLine": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string",
+            "example": "Website, Design"
+          },
           "project": {
             "type": "object",
             "properties": {
@@ -1198,7 +1206,7 @@
           },
           "minutes": {
             "type": "number",
-            "description": "The sum of the billed minutes of the line's entries; negative on a credit note",
+            "description": "The minutes billed: the sum of the billed minutes of the line's entries until the line is changed; negative on a credit note",
             "example": 150
           },
           "rate": {
@@ -1207,7 +1215,7 @@
                 "$ref": "#/components/schemas/Money"
               },
               {
-                "description": "The hourly rate the entries were recorded at"
+                "description": "The hourly rate billed; the rate the entries were recorded at until the line is changed"
               }
             ]
           },
@@ -1226,6 +1234,26 @@
             "description": "A percentage with at most two decimals",
             "example": "21"
           },
+          "original": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "minutes": {
+                "type": "number",
+                "example": 345
+              },
+              "rate": {
+                "$ref": "#/components/schemas/Money"
+              }
+            },
+            "required": [
+              "minutes",
+              "rate"
+            ],
+            "description": "The minutes and rate of the line before it was first changed; null for a line that was never changed"
+          },
           "entries": {
             "type": "array",
             "items": {
@@ -1235,12 +1263,15 @@
           }
         },
         "required": [
+          "id",
+          "description",
           "project",
           "task",
           "minutes",
           "rate",
           "amount",
           "vatRate",
+          "original",
           "entries"
         ]
       },
@@ -1386,6 +1417,52 @@
           }
         },
         "description": "The fields to change; a field that is left out keeps its value"
+      },
+      "InvoiceLineChange": {
+        "type": "object",
+        "properties": {
+          "description": {
+            "type": "string",
+            "example": "Website redesign"
+          },
+          "duration": {
+            "type": "string",
+            "description": "The hours billed, as h:mm or decimal hours, at most 10000",
+            "example": "5:20"
+          },
+          "rate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "The hourly rate billed"
+              }
+            ]
+          },
+          "vatRate": {
+            "type": "string",
+            "description": "A percentage with at most two decimals",
+            "example": "21"
+          }
+        },
+        "description": "The fields to change; a field left out keeps its value"
+      },
+      "LineOrder": {
+        "type": "object",
+        "properties": {
+          "lineIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Every line of the draft once, in the new order"
+          }
+        },
+        "required": [
+          "lineIds"
+        ]
       },
       "Workspace": {
         "type": "object",
@@ -3502,6 +3579,258 @@
           },
           "404": {
             "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/lines/{lineId}": {
+      "patch": {
+        "summary": "Change the description, hours, rate or VAT rate of a line of a draft; the amount and totals follow. A changed line keeps its time entries and records the hours and rate it had before its first change",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "lineId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceLineChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The draft with the changed line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice, or the invoice has no such line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is finalised and cannot be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete a line of a draft; its time entries are no longer on an invoice and can be changed, deleted and put on a new draft. The last line cannot be deleted; delete the draft instead",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "lineId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft without the line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice, or the invoice has no such line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is finalised, or the line is its last",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/line-order": {
+      "put": {
+        "summary": "Put the lines of a draft in a new order, which the app and the PDF keep",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LineOrder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The draft with its lines in the new order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice, or the invoice has no such line",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is finalised and cannot be changed",
             "content": {
               "application/json": {
                 "schema": {

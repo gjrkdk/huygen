@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { inWorkspace, type Database } from "@huygen/db";
 import { todayInUtc } from "../calendar-date";
 import { recordAudit } from "../audit/record-audit";
@@ -10,7 +11,7 @@ import { findClient } from "../tracking/client";
 import { uninvoicedTimeEntries } from "../tracking/invoiceable-time";
 import { isUuid } from "../tracking/project";
 import { withDatesThatApply } from "./get-invoice";
-import { auditValuesOf, draftInvoice } from "./invoice";
+import { auditValuesOf, draftInvoice, identified } from "./invoice";
 import { validatedToday } from "./invoice-dates";
 import { NothingToInvoice } from "./invoice-errors";
 import { loadInvoice, saveInvoice } from "./invoice-store";
@@ -54,13 +55,14 @@ export async function createDraftInvoice(database: Database, actor: Actor, input
       await defaultVatRateOf(transaction, actor.workspaceId),
       await invoiceRoundingOf(transaction, actor.workspaceId),
     );
-    const invoiceId = await saveInvoice(transaction, actor.workspaceId, draft);
+    const invoice = identified(draft, randomUUID);
+    await saveInvoice(transaction, actor, invoice);
     await recordAudit(transaction, actor, {
       action: "invoice.draft_created",
-      subjectId: invoiceId,
+      subjectId: invoice.id,
       before: null,
-      after: auditValuesOf(draft),
+      after: auditValuesOf(invoice),
     });
-    return withDatesThatApply(transaction, actor.workspaceId, (await loadInvoice(transaction, actor.workspaceId, invoiceId))!, today);
+    return withDatesThatApply(transaction, actor.workspaceId, (await loadInvoice(transaction, actor.workspaceId, invoice.id))!, today);
   });
 }
