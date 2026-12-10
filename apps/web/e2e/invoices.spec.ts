@@ -184,8 +184,10 @@ test("a user changes, reorders and deletes the lines of a draft invoice", async 
 test("a user adds a discount line to a draft invoice and changes it", async ({ page }) => {
   await signUpWithAProject(page);
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   await addTimeEntry(page, "2026-11-03", "2:00", "Kick-off");
   await page.getByRole("link", { name: "Invoices" }).click();
+  await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("From").fill("2026-11-01");
   await page.getByLabel("To").fill("2026-11-30");
