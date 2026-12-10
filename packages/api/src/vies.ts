@@ -2,6 +2,7 @@ import type { CheckVat, VatCheckResult } from "@huygen/domain";
 
 const endpoint = "https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number";
 const timeoutMilliseconds = 15_000;
+const answeredErrors = new Set(["VALID", "INVALID", "INVALID_INPUT"]);
 
 interface ViesResponse {
   valid?: boolean;
@@ -33,8 +34,8 @@ export function viesVatChecker(fetchImplementation: typeof fetch = fetch): Check
       if (!response.ok) return { outcome: "unavailable" };
       const body = (await response.json()) as ViesResponse;
       if (body.actionSucceed === false || typeof body.valid !== "boolean") return { outcome: "unavailable" };
-      const unavailable = body.userError !== undefined && body.userError !== "VALID" && body.userError !== "INVALID";
-      if (unavailable && !body.valid && body.userError !== "INVALID_INPUT") return { outcome: "unavailable" };
+      const couldNotAnswer = body.userError !== undefined && !answeredErrors.has(body.userError);
+      if (couldNotAnswer) return { outcome: "unavailable" };
       return {
         outcome: body.valid ? "valid" : "invalid",
         consultationNumber: presentOrNull(body.requestIdentifier),

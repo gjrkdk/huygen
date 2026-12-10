@@ -50,6 +50,17 @@ describe("viesVatChecker", () => {
     expect(await answering(body, status).check(request)).toEqual({ outcome: "unavailable" });
   });
 
+  it.each(["MS_UNAVAILABLE", "TIMEOUT", "SERVER_BUSY", "GLOBAL_MAX_CONCURRENT_REQ", "MS_MAX_CONCURRENT_REQ"])(
+    "is unavailable on the VIES error %s",
+    async (userError) => {
+      expect(await answering({ valid: false, userError }).check(request)).toEqual({ outcome: "unavailable" });
+    },
+  );
+
+  it("treats a number VIES cannot parse as invalid", async () => {
+    expect(await answering({ valid: false, userError: "INVALID_INPUT" }).check(request)).toMatchObject({ outcome: "invalid" });
+  });
+
   it("is unavailable when the call fails", async () => {
     const check = viesVatChecker((async () => {
       throw new Error("offline");
