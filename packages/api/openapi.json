@@ -1144,7 +1144,7 @@
             ],
             "example": "Kick-off meeting"
           },
-          "minutes": {
+          "invoicedMinutes": {
             "type": "number",
             "description": "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
             "example": 90
@@ -1155,7 +1155,7 @@
           "date",
           "durationMinutes",
           "note",
-          "minutes"
+          "invoicedMinutes"
         ]
       },
       "Totals": {
@@ -1459,30 +1459,17 @@
         "type": "object",
         "properties": {
           "stepMinutes": {
-            "anyOf": [
-              {
-                "type": "number",
-                "enum": [
-                  6
-                ]
-              },
-              {
-                "type": "number",
-                "enum": [
-                  15
-                ]
-              },
-              {
-                "type": "number",
-                "enum": [
-                  30
-                ]
-              },
-              {
-                "type": "null"
-              }
+            "type": [
+              "number",
+              "null"
             ],
             "description": "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing",
+            "enum": [
+              6,
+              15,
+              30,
+              null
+            ],
             "example": 15
           },
           "direction": {

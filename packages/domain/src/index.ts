@@ -7,7 +7,7 @@ export type { DraftInvoice, InvoiceLine, Totals } from "./billing/invoice";
 export { InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";
 export type { Invoice } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
-export type { InvoiceRounding } from "./billing/rounding";
+export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
 export type { IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";

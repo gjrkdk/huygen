@@ -28,7 +28,7 @@ describe("/v1/workspace/invoice-rounding", () => {
     expect(await saved.json()).toEqual({ stepMinutes: 15, direction: "nearest" });
     expect(await (await get("/v1/workspace/invoice-rounding", { cookie })).json()).toEqual({ stepMinutes: 15, direction: "nearest" });
     expect(await draft.json()).toMatchObject({
-      lines: [{ minutes: 0, amount: { amount: 0, currency: "EUR" }, entries: [{ durationMinutes: 7, minutes: 0 }] }],
+      lines: [{ minutes: 0, amount: { amount: 0, currency: "EUR" }, entries: [{ durationMinutes: 7, invoicedMinutes: 0 }] }],
     });
   });
 

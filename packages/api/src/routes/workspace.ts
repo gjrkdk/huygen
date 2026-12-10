@@ -4,6 +4,8 @@ import {
   getInvoiceRounding,
   getWorkspace,
   getWorkspaceSettings,
+  invoiceRoundingDirections,
+  invoiceRoundingSteps,
   updateWorkspaceSettings,
   type Database,
 } from "@huygen/domain";
@@ -66,25 +68,28 @@ const WorkspaceSettings = z
   })
   .openapi("WorkspaceSettings");
 
-const stepMinutes = "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing";
-const direction = "Whether to round up to the next step or to the nearest step, where half a step rounds up";
+const stepMinutesDescription = "The step in minutes to round each time entry to on a new draft invoice: 6, 15 or 30; null rounds nothing";
+const directionDescription = "Whether to round up to the next step or to the nearest step, where half a step rounds up";
 
 const InvoiceRoundingInput = z
   .object({
     stepMinutes: z
       .number({ error: "Choose no rounding or a step of 6, 15 or 30 minutes." })
       .nullable()
-      .openapi({ description: stepMinutes, enum: [6, 15, 30, null], example: 15 }),
+      .openapi({ description: stepMinutesDescription, enum: [...invoiceRoundingSteps, null], example: 15 }),
     direction: z
       .string({ error: "Choose to round up or to the nearest step." })
-      .openapi({ description: direction, enum: ["up", "nearest"], example: "up" }),
+      .openapi({ description: directionDescription, enum: [...invoiceRoundingDirections], example: "up" }),
   })
   .openapi("InvoiceRoundingInput");
 
 const InvoiceRounding = z
   .object({
-    stepMinutes: z.union([z.literal(6), z.literal(15), z.literal(30)]).nullable().openapi({ description: stepMinutes, example: 15 }),
-    direction: z.enum(["up", "nearest"]).openapi({ description: direction, example: "up" }),
+    stepMinutes: z
+      .number()
+      .nullable()
+      .openapi({ description: stepMinutesDescription, enum: [...invoiceRoundingSteps, null], example: 15 }),
+    direction: z.enum(invoiceRoundingDirections).openapi({ description: directionDescription, example: "up" }),
   })
   .openapi("InvoiceRounding");
 

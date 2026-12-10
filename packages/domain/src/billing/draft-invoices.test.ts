@@ -84,7 +84,7 @@ describe("createDraftInvoice", () => {
           rate: euros(8000),
           amount: euros(12000),
           vatRate: 2100,
-          entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null, minutes: 90 }],
+          entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null, invoicedMinutes: 90 }],
         },
         {
           project: { id: website.id, name: "Website" },
@@ -94,8 +94,8 @@ describe("createDraftInvoice", () => {
           amount: euros(12733),
           vatRate: 2100,
           entries: [
-            { id: first.id, date: "2026-11-01", durationMinutes: 60, note: "Kick-off", minutes: 60 },
-            { id: second.id, date: "2026-11-15", durationMinutes: 20, note: null, minutes: 20 },
+            { id: first.id, date: "2026-11-01", durationMinutes: 60, note: "Kick-off", invoicedMinutes: 60 },
+            { id: second.id, date: "2026-11-15", durationMinutes: 20, note: null, invoicedMinutes: 20 },
           ],
         },
         {
@@ -105,7 +105,7 @@ describe("createDraftInvoice", () => {
           rate: euros(12000),
           amount: euros(24000),
           vatRate: 2100,
-          entries: [{ id: afterRateChange.id, date: "2026-11-30", durationMinutes: 120, note: "Launch", minutes: 120 }],
+          entries: [{ id: afterRateChange.id, date: "2026-11-30", durationMinutes: 120, note: "Launch", invoicedMinutes: 120 }],
         },
       ],
       totals: {
@@ -217,7 +217,7 @@ describe("an entry on a draft", () => {
         .select({ id: invoiceLines.id })
         .from(invoiceLines)
         .where(eq(invoiceLines.invoiceId, december.id));
-      await claimTimeEntries(transaction, actor.workspaceId, decemberLine!.id, [{ id: entry.id, minutes: 60 }]);
+      await claimTimeEntries(transaction, actor.workspaceId, decemberLine!.id, [{ id: entry.id, invoicedMinutes: 60 }]);
     });
 
     await expect(claimingAgain).rejects.toThrow(TimeEntryOnInvoice);

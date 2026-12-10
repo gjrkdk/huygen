@@ -369,7 +369,7 @@ describe("invoice details on the PDF", () => {
 });
 
 describe("lines on the invoice PDF", () => {
-  const entry = (id: string, note: string) => ({ id, date: "2026-11-03", durationMinutes: 60, note, minutes: 60 });
+  const entry = (id: string, note: string) => ({ id, date: "2026-11-03", durationMinutes: 60, note, invoicedMinutes: 60 });
   const withTasks = {
     ...document,
     invoice: {
@@ -408,7 +408,7 @@ describe("the time specification on the invoice PDF", () => {
           {
             ...document.invoice.lines[0]!,
             minutes: 15,
-            entries: [{ id: "e", date: "2026-11-03", durationMinutes: 7, note: "Call", minutes: 15 }],
+            entries: [{ id: "e", date: "2026-11-03", durationMinutes: 7, note: "Call", invoicedMinutes: 15 }],
           },
         ],
       },

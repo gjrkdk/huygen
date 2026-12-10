@@ -39,7 +39,7 @@ const InvoicedTimeEntry = z
     date,
     durationMinutes: z.number().openapi({ description: "The real duration of the entry", example: 82 }),
     note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
-    minutes: z.number().openapi({
+    invoicedMinutes: z.number().openapi({
       description: "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
       example: 90,
     }),

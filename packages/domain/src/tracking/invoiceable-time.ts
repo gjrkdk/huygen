@@ -30,7 +30,7 @@ export interface UninvoicedTimeEntry {
   hourlyRate: Money;
 }
 
-export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note"> & { minutes: number };
+export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note"> & { invoicedMinutes: number };
 
 export async function uninvoicedTimeEntries(
   transaction: Transaction,
@@ -81,15 +81,25 @@ export async function claimTimeEntries(
   transaction: Transaction,
   workspaceId: string,
   invoiceLineId: string,
-  entries: Pick<InvoicedTimeEntry, "id" | "minutes">[],
+  entries: Pick<InvoicedTimeEntry, "id" | "invoicedMinutes">[],
 ) {
-  for (const { id, minutes } of entries) {
+  const entryIdsByMinutes = new Map<number, string[]>();
+  for (const { id, invoicedMinutes } of entries) {
+    entryIdsByMinutes.set(invoicedMinutes, [...(entryIdsByMinutes.get(invoicedMinutes) ?? []), id]);
+  }
+  for (const [invoicedMinutes, entryIds] of entryIdsByMinutes) {
     const claimed = await transaction
       .update(timeEntries)
-      .set({ invoiceLineId, invoicedMinutes: minutes })
-      .where(and(eq(timeEntries.workspaceId, workspaceId), eq(timeEntries.id, id), isNull(timeEntries.invoiceLineId)))
+      .set({ invoiceLineId, invoicedMinutes })
+      .where(
+        and(
+          eq(timeEntries.workspaceId, workspaceId),
+          inArray(timeEntries.id, entryIds),
+          isNull(timeEntries.invoiceLineId),
+        ),
+      )
       .returning({ id: timeEntries.id });
-    if (claimed.length === 0) throw new TimeEntryOnInvoice();
+    if (claimed.length !== new Set(entryIds).size) throw new TimeEntryOnInvoice();
   }
 }
 
@@ -105,14 +115,14 @@ export async function timeEntriesOnInvoiceLines(
       date: timeEntries.date,
       durationMinutes: timeEntries.durationMinutes,
       note: timeEntries.note,
-      minutes: timeEntries.invoicedMinutes,
+      invoicedMinutes: timeEntries.invoicedMinutes,
     })
     .from(timeEntries)
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, durationMinutes, minutes, ...entry } of rows) {
-    const invoiced = { ...entry, durationMinutes: durationMinutes!, minutes: minutes! };
+  for (const { invoiceLineId, durationMinutes, invoicedMinutes, ...entry } of rows) {
+    const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes! };
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }
   return entriesByLine;

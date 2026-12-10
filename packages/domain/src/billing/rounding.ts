@@ -1,17 +1,17 @@
-import { invoiceRoundingDirections } from "@huygen/db";
+import { invoiceRoundingDirections, invoiceRoundingSteps } from "@huygen/db";
 
-const roundingSteps = [6, 15, 30] as const;
+export { invoiceRoundingDirections, invoiceRoundingSteps };
 
 export interface InvoiceRounding {
-  stepMinutes: (typeof roundingSteps)[number] | null;
+  stepMinutes: (typeof invoiceRoundingSteps)[number] | null;
   direction: (typeof invoiceRoundingDirections)[number];
 }
 
-export function isRoundingStep(minutes: number | null) {
-  return minutes === null || roundingSteps.some((step) => step === minutes);
+export function isRoundingStep(minutes: number | null): minutes is InvoiceRounding["stepMinutes"] {
+  return minutes === null || invoiceRoundingSteps.some((step) => step === minutes);
 }
 
-export function isRoundingDirection(direction: string) {
+export function isRoundingDirection(direction: string): direction is InvoiceRounding["direction"] {
   return invoiceRoundingDirections.some((known) => known === direction);
 }
 

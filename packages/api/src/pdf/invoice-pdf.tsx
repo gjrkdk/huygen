@@ -274,7 +274,7 @@ function InvoicePdf({
                 <Text style={styles.date}>{formatDate(entry.date)}</Text>
                 <Text style={styles.description}>{entry.note ?? ""}</Text>
                 <Text style={styles.number}>
-                  {formatMinutes(entry.minutes)}
+                  {formatMinutes(entry.invoicedMinutes)}
                 </Text>
               </View>
             ))}

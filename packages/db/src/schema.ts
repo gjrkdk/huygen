@@ -89,6 +89,7 @@ export const roles = ["owner", "admin", "member"] as const;
 
 export type Role = (typeof roles)[number];
 
+export const invoiceRoundingSteps = [6, 15, 30] as const;
 export const invoiceRoundingDirections = ["up", "nearest"] as const;
 
 export const workspaces = pgTable(
@@ -107,7 +108,7 @@ export const workspaces = pgTable(
     iban: text("iban"),
     bic: text("bic"),
     paymentTermDays: integer("payment_term_days").notNull().default(30),
-    invoiceRoundingStepMinutes: integer("invoice_rounding_step_minutes"),
+    invoiceRoundingStepMinutes: integer("invoice_rounding_step_minutes").$type<(typeof invoiceRoundingSteps)[number]>(),
     invoiceRoundingDirection: text("invoice_rounding_direction", { enum: invoiceRoundingDirections })
       .notNull()
       .default("up"),

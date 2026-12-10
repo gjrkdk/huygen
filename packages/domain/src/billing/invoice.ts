@@ -60,9 +60,9 @@ export function linesOf(entries: UninvoicedTimeEntry[], vatRate: number, roundin
   for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
     const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
     const line = lines.get(key) ?? { project, task, minutes: 0, rate: hourlyRate, vatRate, entries: [] };
-    const minutes = roundedMinutes(entry.durationMinutes, rounding);
-    line.minutes += minutes;
-    line.entries.push({ ...entry, minutes });
+    const invoicedMinutes = roundedMinutes(entry.durationMinutes, rounding);
+    line.minutes += invoicedMinutes;
+    line.entries.push({ ...entry, invoicedMinutes });
     lines.set(key, line);
   }
   return [...lines.values()].map((line) => ({

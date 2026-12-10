@@ -56,7 +56,7 @@ describe("a draft in a workspace that rounds", () => {
 
     const [line] = draft.lines;
     const sum = rounded.reduce<number>((total, minutes) => total + minutes, 0);
-    expect(line!.entries.map((entry) => entry.minutes)).toEqual(rounded);
+    expect(line!.entries.map((entry) => entry.invoicedMinutes)).toEqual(rounded);
     expect(line!.minutes).toBe(sum);
     expect(line!.amount).toEqual({ amount: sum * 100, currency: "EUR" });
   });
@@ -66,7 +66,7 @@ describe("a draft in a workspace that rounds", () => {
 
     const draft = await draftOf(actor, clientId);
 
-    expect(draft.lines[0]!.entries[0]).toMatchObject({ durationMinutes: 7, minutes: 15 });
+    expect(draft.lines[0]!.entries[0]).toMatchObject({ durationMinutes: 7, invoicedMinutes: 15 });
     expect((await listTimeEntries(database, actor))[0]!.entries[0]).toMatchObject({ durationMinutes: 7, onInvoice: true });
     expect((await getWeek(database, actor, "2026-11-01")).totalMinutes).toBe(7);
   });
@@ -88,6 +88,6 @@ describe("a draft in a workspace that rounds", () => {
 
     const draft = await draftOf(actor, clientId);
 
-    expect(draft.lines[0]!.entries.map((entry) => entry.minutes)).toEqual([12]);
+    expect(draft.lines[0]!.entries.map((entry) => entry.invoicedMinutes)).toEqual([12]);
   });
 });
