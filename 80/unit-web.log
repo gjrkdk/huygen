@@ -1,0 +1,13 @@
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/80/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  16:05:39
+   Duration  2.19s (transform 53%, import 25%, tests 15%, worker 7%)
+
+    Isolate  2 workers spawned · ~735ms startup each (spawn + environment, per file)
+             at least ~735ms faster with isolate: false — reuses workers across files instead of one per file
+

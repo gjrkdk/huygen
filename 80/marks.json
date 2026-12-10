@@ -1,0 +1,39 @@
+{
+  "email": "(random verifier address)",
+  "marks": [
+    {
+      "name": "c1-start",
+      "t": 0.216
+    },
+    {
+      "name": "c1-after-click-sign-up",
+      "t": 1.606
+    },
+    {
+      "name": "c1-end",
+      "t": 2.95
+    },
+    {
+      "name": "c2-start",
+      "t": 2.95
+    },
+    {
+      "name": "c2-before-projects-tasks",
+      "t": 5.127
+    },
+    {
+      "name": "c2-end",
+      "t": 5.909
+    }
+  ],
+  "results": [
+    {
+      "id": "c1",
+      "ok": true
+    },
+    {
+      "id": "c2",
+      "ok": true
+    }
+  ]
+}

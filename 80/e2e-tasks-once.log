@@ -1,0 +1,12 @@
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ next start --port 3197
+
+Running 4 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/tasks.spec.ts:5:1 › a user keeps tasks, chooses them for a project and records time on one (21.1s)
+  ✓  2 [chromium] › e2e/tasks.spec.ts:56:1 › a user archives a task in use, which entries keep, and deletes a task no entry uses (19.1s)
+  ✓  3 [chromium] › e2e/tasks.spec.ts:120:1 › a user gives a task on a project its own rate from a date in the past, which its entries from that date on get (14.2s)
+  ✓  4 [chromium] › e2e/tasks.spec.ts:159:1 › a user sees 'Not billable' instead of the rate on time for a task that is not billable, and the rate again once it is billable (18.5s)
+
+  4 passed (1.5m)
+EXIT 0
