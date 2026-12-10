@@ -1,0 +1,22 @@
+=== @huygen/db typecheck + test
+$ tsc
+ Test Files  3 passed (3)
+      Tests  3 passed (3)
+=== @huygen/domain typecheck + test
+$ tsc
+ Test Files  25 passed (25)
+      Tests  414 passed (414)
+=== @huygen/api typecheck + test
+$ tsc
+ Test Files  12 passed (12)
+      Tests  133 passed (133)
+=== @huygen/web typecheck + test
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+=== lint
+lint exit 0
+=== openapi up to date
+(empty = unchanged)

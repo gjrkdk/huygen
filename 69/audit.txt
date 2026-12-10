@@ -1,0 +1,7 @@
+workspace.invoice_numbering_changed|{"prefix": null, "nextNumber": 2, "nextInvoiceNumber": "2026-0002"}|{"prefix": null, "nextNumber": 41, "nextInvoiceNumber": "2026-0041"}
+workspace.invoice_numbering_changed|{"prefix": null, "nextNumber": 41, "nextInvoiceNumber": "2026-0041"}|{"prefix": null, "nextNumber": 10, "nextInvoiceNumber": "2026-0010"}
+workspace.invoice_numbering_changed|{"prefix": null, "nextNumber": 10, "nextInvoiceNumber": "2026-0010"}|{"prefix": "INV-", "nextNumber": 214, "nextInvoiceNumber": "INV-0214"}
+workspace.invoice_numbering_changed|{"prefix": null, "nextNumber": 1, "nextInvoiceNumber": "2026-0001"}|{"prefix": null, "nextNumber": 41, "nextInvoiceNumber": "2026-0041"}
+workspace.invoice_numbering_changed|{"prefix": null, "nextNumber": 41, "nextInvoiceNumber": "2026-0041"}|{"prefix": null, "nextNumber": 50, "nextInvoiceNumber": "2026-0050"}
+workspace.invoice_numbering_changed|{"prefix": null, "nextNumber": 1, "nextInvoiceNumber": "2026-0001"}|{"prefix": null, "nextNumber": 41, "nextInvoiceNumber": "2026-0041"}
+workspace.invoice_numbering_changed|{"prefix": null, "nextNumber": 42, "nextInvoiceNumber": "2026-0042"}|{"prefix": "INV-", "nextNumber": 214, "nextInvoiceNumber": "INV-0214"}

@@ -1,0 +1,11 @@
+default value: year
+next text visible: true
+after set 41: The next finalised invoice gets number 2026-0041.
+finalised: Invoice 2026-0041 for Acme
+after finalise: The next finalised invoice gets number 2026-0042.
+refusal at used (41): Invoice 2026-0041 is already used. Choose a next number above 41.
+refusal below (10): Invoice 2026-0041 is already used. Choose a next number above 41.
+prefix next: The next finalised invoice gets number INV-0214.
+finalised: Invoice INV-0214 for Acme
+prefix refusal (214): Invoice INV-0214 is already used. Choose a next number above 214.
+api: {"get":200,"gj":{"prefix":"INV-","nextNumber":215,"nextInvoiceNumber":"INV-0215"},"put":422,"pj":{"error":"Some fields are not filled in correctly.","fields":{"nextNumber":"Invoice INV-0214 is already used. Choose a next number above 214."}}}
