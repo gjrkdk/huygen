@@ -1,5 +1,5 @@
 {
-  "id": "55bc41fa-791c-42e0-a775-a34c3f1e9ad9",
+  "id": "6ab9f0ab-e431-42b1-b92a-cf8a37658e10",
   "prevId": "5866c385-ff99-44a9-86ee-5164e031b330",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.finalised', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'client.changed')"
         }
       },
       "isRLSEnabled": false
@@ -347,6 +347,99 @@
           "value": "btrim(\"clients\".\"name\") <> ''"
         }
       },
+      "isRLSEnabled": false
+    },
+    "public.credited_time_entries": {
+      "name": "credited_time_entries",
+      "schema": "",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "invoice_line_id": {
+          "name": "invoice_line_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "time_entry_id": {
+          "name": "time_entry_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "date": {
+          "name": "date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "duration_minutes": {
+          "name": "duration_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "invoiced_minutes": {
+          "name": "invoiced_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "credited_time_entries_workspace_id_workspaces_id_fk": {
+          "name": "credited_time_entries_workspace_id_workspaces_id_fk",
+          "tableFrom": "credited_time_entries",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "credited_time_entries_workspace_id_invoice_line_id_invoice_lines_workspace_id_id_fk": {
+          "name": "credited_time_entries_workspace_id_invoice_line_id_invoice_lines_workspace_id_id_fk",
+          "tableFrom": "credited_time_entries",
+          "tableTo": "invoice_lines",
+          "columnsFrom": [
+            "workspace_id",
+            "invoice_line_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "credited_time_entries_workspace_id_invoice_line_id_time_entry_id_pk": {
+          "name": "credited_time_entries_workspace_id_invoice_line_id_time_entry_id_pk",
+          "columns": [
+            "workspace_id",
+            "invoice_line_id",
+            "time_entry_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "public.invoice_lines": {
@@ -520,10 +613,6 @@
           "name": "invoice_lines_task_check",
           "value": "(\"invoice_lines\".\"task_id\" is null) = (\"invoice_lines\".\"task_name\" is null)"
         },
-        "invoice_lines_minutes_check": {
-          "name": "invoice_lines_minutes_check",
-          "value": "\"invoice_lines\".\"minutes\" >= 0"
-        },
         "invoice_lines_rate_amount_check": {
           "name": "invoice_lines_rate_amount_check",
           "value": "\"invoice_lines\".\"rate_amount\" >= 0"
@@ -531,10 +620,6 @@
         "invoice_lines_rate_currency_check": {
           "name": "invoice_lines_rate_currency_check",
           "value": "\"invoice_lines\".\"rate_currency\" ~ '^[A-Z]{3}$'"
-        },
-        "invoice_lines_amount_check": {
-          "name": "invoice_lines_amount_check",
-          "value": "\"invoice_lines\".\"amount\" >= 0"
         },
         "invoice_lines_vat_rate_check": {
           "name": "invoice_lines_vat_rate_check",
@@ -564,13 +649,6 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true
-        },
-        "last_used_number": {
-          "name": "last_used_number",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
         }
       },
       "indexes": {},
@@ -603,55 +681,7 @@
       "checkConstraints": {
         "invoice_number_series_next_number_check": {
           "name": "invoice_number_series_next_number_check",
-          "value": "\"invoice_number_series\".\"next_number\" > \"invoice_number_series\".\"last_used_number\""
-        },
-        "invoice_number_series_last_used_number_check": {
-          "name": "invoice_number_series_last_used_number_check",
-          "value": "\"invoice_number_series\".\"last_used_number\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.invoice_numbering": {
-      "name": "invoice_numbering",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "prefix": {
-          "name": "prefix",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "invoice_numbering_workspace_id_workspaces_id_fk": {
-          "name": "invoice_numbering_workspace_id_workspaces_id_fk",
-          "tableFrom": "invoice_numbering",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "invoice_numbering_prefix_check": {
-          "name": "invoice_numbering_prefix_check",
-          "value": "\"invoice_numbering\".\"prefix\" ~ '^[A-Za-z0-9./_-]{0,19}[A-Za-z./_-]$' and \"invoice_numbering\".\"prefix\" ~ '[A-Za-z]'"
+          "value": "\"invoice_number_series\".\"next_number\" >= 1"
         }
       },
       "isRLSEnabled": false
@@ -814,6 +844,12 @@
           "notNull": true,
           "default": true
         },
+        "credited_invoice_id": {
+          "name": "credited_invoice_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -873,6 +909,21 @@
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
+        },
+        "invoices_credited_invoice_fk": {
+          "name": "invoices_credited_invoice_fk",
+          "tableFrom": "invoices",
+          "tableTo": "invoices",
+          "columnsFrom": [
+            "workspace_id",
+            "credited_invoice_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -892,13 +943,21 @@
             "workspace_id",
             "number"
           ]
+        },
+        "invoices_credited_once_unique": {
+          "name": "invoices_credited_once_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "workspace_id",
+            "credited_invoice_id"
+          ]
         }
       },
       "policies": {},
       "checkConstraints": {
         "invoices_status_check": {
           "name": "invoices_status_check",
-          "value": "\"invoices\".\"status\" in ('draft', 'finalised')"
+          "value": "\"invoices\".\"status\" in ('draft', 'finalised', 'credit_note')"
         },
         "invoices_finalised_check": {
           "name": "invoices_finalised_check",
@@ -907,6 +966,10 @@
         "invoices_period_check": {
           "name": "invoices_period_check",
           "value": "\"invoices\".\"period_end\" >= \"invoices\".\"period_start\""
+        },
+        "invoices_credit_note_check": {
+          "name": "invoices_credit_note_check",
+          "value": "(\"invoices\".\"status\" = 'credit_note') = (\"invoices\".\"credited_invoice_id\" is not null)"
         }
       },
       "isRLSEnabled": false

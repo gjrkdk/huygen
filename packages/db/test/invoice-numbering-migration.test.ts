@@ -45,7 +45,7 @@ async function migrateWithFolder(folder: string) {
 }
 
 it("counts the numbers a series already gave out as used", async () => {
-  await migrateWithFolder(await migrationsThrough("0018_finalised_invoices"));
+  await migrateWithFolder(await migrationsThrough("0019_credit_notes"));
   const [workspace] = await sql`insert into workspaces default values returning id`;
   await sql`insert into invoice_number_series (workspace_id, key, next_number) values (${workspace!.id}, '2026', 4)`;
 

@@ -7,7 +7,9 @@ export function formatMoney({ amount, currency }: { amount: number; currency: st
 }
 
 export function formatMinutes(minutes: number) {
-  return `${Math.trunc(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+  const sign = minutes < 0 ? "-" : "";
+  const absolute = Math.abs(minutes);
+  return `${sign}${Math.trunc(absolute / 60)}:${String(absolute % 60).padStart(2, "0")}`;
 }
 
 export function formatDate(date: string | Date) {

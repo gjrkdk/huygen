@@ -4,6 +4,7 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
+import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
@@ -23,6 +24,13 @@ export default async function InvoicePage({
   if (!response.ok) return redirectToSignIn();
   const invoice = await response.json();
   const isDraft = invoice.status === "draft";
+  const title = {
+    draft: "Draft invoice",
+    finalised: `Invoice ${invoice.number}`,
+    credited: `Invoice ${invoice.number}`,
+    credit_note: `Credit note ${invoice.number}`,
+  }[invoice.status];
+  const dates = `Invoice date ${formatDate(invoice.datesThatApply.invoiceDate)}, due date ${formatDate(invoice.datesThatApply.dueDate)}.`;
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
@@ -31,13 +39,31 @@ export default async function InvoicePage({
           ← Invoices
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">
-          {isDraft ? "Draft invoice" : `Invoice ${invoice.number}`} for {invoice.client.name}
+          {title} for {invoice.client.name}
         </h1>
         <p className="text-sm text-stone-600">
           {formatPeriod(invoice.period)} ·{" "}
-          {isDraft
-            ? "No invoice number yet; a draft gets one when it is finalised."
-            : `Finalised. Invoice date ${formatDate(invoice.datesThatApply.invoiceDate)}, due date ${formatDate(invoice.datesThatApply.dueDate)}.`}
+          {invoice.status === "draft" && "No invoice number yet; a draft gets one when it is finalised."}
+          {invoice.status === "finalised" && `Finalised. ${dates}`}
+          {invoice.creditNote && (
+            <>
+              Credited by{" "}
+              <Link href={`/invoices/${invoice.creditNote.id}`} className="font-medium text-stone-900 underline">
+                credit note {invoice.creditNote.number}
+              </Link>
+              . {dates}
+            </>
+          )}
+          {invoice.creditedInvoice && (
+            <>
+              Credits{" "}
+              <Link href={`/invoices/${invoice.creditedInvoice.id}`} className="font-medium text-stone-900 underline">
+                invoice {invoice.creditedInvoice.number}
+              </Link>{" "}
+              of {formatDate(invoice.creditedInvoice.invoiceDate)} in full. Credit note date{" "}
+              {formatDate(invoice.datesThatApply.invoiceDate)}.
+            </>
+          )}
         </p>
       </div>
       <a
@@ -112,6 +138,7 @@ export default async function InvoicePage({
           <DeleteDraftInvoice invoiceId={invoice.id} />
         </>
       )}
+      {invoice.status === "finalised" && invoice.number && <CreditInvoice invoiceId={invoice.id} number={invoice.number} />}
     </main>
   );
 }

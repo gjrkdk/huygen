@@ -170,8 +170,86 @@ function paymentRequest(invoice: Invoice) {
   const { invoiceDate, dueDate } = invoice.datesThatApply;
   const termDays = daysBetween(invoiceDate, dueDate);
   const within = termDays >= 0 ? `within ${formatDays(termDays)}, ` : "";
-  const quoting = invoice.status === "finalised" ? `, quoting invoice number ${invoice.number}` : "";
+  const quoting = invoice.number === null ? "" : `, quoting invoice number ${invoice.number}`;
   return `Please pay ${within}by ${formatDate(dueDate)}${quoting}.`;
+}
+
+function titleOf({ invoice, client }: InvoiceDocument) {
+  switch (invoice.status) {
+    case "draft":
+      return `Draft invoice for ${client.name}`;
+    case "credit_note":
+      return `Credit note ${invoice.number} for ${client.name}`;
+    default:
+      return `Invoice ${invoice.number} for ${client.name}`;
+  }
+}
+
+function Mark({ invoice }: { invoice: Invoice }) {
+  switch (invoice.status) {
+    case "draft":
+      return <Text style={[styles.mark, styles.draft]}>DRAFT</Text>;
+    case "credit_note":
+      return <Text style={styles.mark}>CREDIT NOTE</Text>;
+    default:
+      return <Text style={styles.mark}>INVOICE</Text>;
+  }
+}
+
+function Fact({ label, children }: { label: string; children: string }) {
+  return (
+    <View style={styles.fact}>
+      <Text style={styles.muted}>{label}</Text>
+      <Text>{children}</Text>
+    </View>
+  );
+}
+
+function Facts({ invoice }: { invoice: Invoice }) {
+  const { invoiceDate, dueDate } = invoice.datesThatApply;
+  if (invoice.status === "credit_note") {
+    return (
+      <View style={styles.facts}>
+        <Fact label="Credit note number">{invoice.number}</Fact>
+        <Fact label="Credit note date">{formatDate(invoiceDate)}</Fact>
+        <Fact label="Credits invoice">{invoice.creditedInvoice.number}</Fact>
+        <Fact label="Period">{formatPeriod(invoice.period)}</Fact>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.facts}>
+      {invoice.number !== null && <Fact label="Invoice number">{invoice.number}</Fact>}
+      <Fact label="Invoice date">{formatDate(invoiceDate)}</Fact>
+      <Fact label="Due date">{formatDate(dueDate)}</Fact>
+      <Fact label="Period">{formatPeriod(invoice.period)}</Fact>
+    </View>
+  );
+}
+
+function Closing({ invoice, seller }: Pick<InvoiceDocument, "invoice" | "seller">) {
+  if (invoice.status === "credit_note") {
+    const credited = invoice.creditedInvoice;
+    return (
+      <View style={styles.payment} wrap={false}>
+        <Text>
+          This credit note credits invoice {credited.number} of {formatDate(credited.invoiceDate)} in full.
+        </Text>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.payment} wrap={false}>
+      <Text>{paymentRequest(invoice)}</Text>
+      {(seller.iban || seller.bic) && (
+        <View style={styles.paymentDetails}>
+          <Text style={styles.strong}>Payment details</Text>
+          {seller.iban && <Text>IBAN {formatIban(seller.iban)}</Text>}
+          {seller.bic && <Text>BIC {seller.bic}</Text>}
+        </View>
+      )}
+    </View>
+  );
 }
 
 function TimeSpecification({ invoice }: { invoice: Invoice }) {
@@ -199,14 +277,10 @@ function TimeSpecification({ invoice }: { invoice: Invoice }) {
   );
 }
 
-function InvoicePdf({ document: { invoice, seller, client } }: { document: InvoiceDocument }) {
+function InvoicePdf({ document }: { document: InvoiceDocument }) {
+  const { invoice, seller, client } = document;
   return (
-    <Document
-      title={
-        invoice.status === "finalised" ? `Invoice ${invoice.number} for ${client.name}` : `Draft invoice for ${client.name}`
-      }
-      language="en"
-    >
+    <Document title={titleOf(document)} language="en">
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Address
@@ -218,11 +292,7 @@ function InvoicePdf({ document: { invoice, seller, client } }: { document: Invoi
               seller.vatNumber && `VAT ${seller.vatNumber}`,
             ]}
           />
-          {invoice.status === "finalised" ? (
-            <Text style={styles.mark}>INVOICE</Text>
-          ) : (
-            <Text style={[styles.mark, styles.draft]}>DRAFT</Text>
-          )}
+          <Mark invoice={invoice} />
         </View>
         <View style={styles.parties}>
           <View>
@@ -232,26 +302,7 @@ function InvoicePdf({ document: { invoice, seller, client } }: { document: Invoi
               extra={[client.vatNumber && `VAT ${client.vatNumber}`]}
             />
           </View>
-          <View style={styles.facts}>
-            {invoice.status === "finalised" && (
-              <View style={styles.fact}>
-                <Text style={styles.muted}>Invoice number</Text>
-                <Text>{invoice.number}</Text>
-              </View>
-            )}
-            <View style={styles.fact}>
-              <Text style={styles.muted}>Invoice date</Text>
-              <Text>{formatDate(invoice.datesThatApply.invoiceDate)}</Text>
-            </View>
-            <View style={styles.fact}>
-              <Text style={styles.muted}>Due date</Text>
-              <Text>{formatDate(invoice.datesThatApply.dueDate)}</Text>
-            </View>
-            <View style={styles.fact}>
-              <Text style={styles.muted}>Period</Text>
-              <Text>{formatPeriod(invoice.period)}</Text>
-            </View>
-          </View>
+          <Facts invoice={invoice} />
         </View>
         <View style={styles.headRow}>
           <Text style={[styles.description, styles.strong]}>Project</Text>
@@ -292,16 +343,7 @@ function InvoicePdf({ document: { invoice, seller, client } }: { document: Invoi
             </Text>
           </View>
         </View>
-        <View style={styles.payment} wrap={false}>
-          <Text>{paymentRequest(invoice)}</Text>
-          {(seller.iban || seller.bic) && (
-            <View style={styles.paymentDetails}>
-              <Text style={styles.strong}>Payment details</Text>
-              {seller.iban && <Text>IBAN {formatIban(seller.iban)}</Text>}
-              {seller.bic && <Text>BIC {seller.bic}</Text>}
-            </View>
-          )}
-        </View>
+        <Closing invoice={invoice} seller={seller} />
       </Page>
       {invoice.includesTimeSpecification && <TimeSpecification invoice={invoice} />}
     </Document>

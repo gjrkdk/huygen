@@ -74,6 +74,8 @@ describe("createDraftInvoice", () => {
       id: expect.any(String),
       status: "draft",
       number: null,
+      creditNote: null,
+      creditedInvoice: null,
       client: { id: client.id, name: "Acme" },
       period: { from: "2026-11-01", to: "2026-11-30" },
       invoiceDate: null,
