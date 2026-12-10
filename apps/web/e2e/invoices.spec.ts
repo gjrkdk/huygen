@@ -81,6 +81,7 @@ test("a user makes a draft invoice from uninvoiced time, sees it and can no long
   await expect(invoices.getByRole("listitem")).toHaveCount(1);
 
   await page.getByRole("link", { name: "Time", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const kickOff = page.getByRole("listitem").filter({ hasText: "Kick-off" });
   await expect(kickOff).toContainText("On an invoice; it can no longer be changed or deleted.");
   await expect(kickOff.getByRole("button")).toHaveCount(0);
@@ -113,6 +114,7 @@ test("a user deletes a draft invoice after confirming, and its time entries are 
   await expect(page).toHaveURL(/\/invoices$/);
   await expect(page.getByText("No invoices yet.")).toBeVisible();
   await page.getByRole("link", { name: "Time", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const kickOff = page.getByRole("listitem").filter({ hasText: "Kick-off" });
   await expect(kickOff).not.toContainText("On an invoice");
   await expect(kickOff.getByRole("button", { name: "Edit" })).toBeVisible();

@@ -26,6 +26,7 @@ test("a user keeps tasks, chooses them for a project and records time on one", a
   await expect(meeting).toContainText("Not billable");
 
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   const websiteTasks = page.getByRole("group", { name: "Tasks on Website" });
   await websiteTasks.getByLabel("Design").check();
   await websiteTasks.getByLabel("Meetings").check();
@@ -60,6 +61,7 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
   await addTask(page, "Design");
   await addTask(page, "Typo");
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   const websiteTasks = page.getByRole("group", { name: "Tasks on Website" });
   await websiteTasks.getByLabel("Design").check();
   await websiteTasks.getByRole("button", { name: "Save tasks" }).click();
@@ -76,6 +78,7 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
   await expect(page.getByRole("listitem").filter({ hasText: "Homepage" })).toContainText("Design");
 
   await page.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
   const active = page.getByRole("list", { name: "Tasks", exact: true });
   const design = active.getByRole("listitem").filter({ hasText: "Design" });
   await design.getByRole("button", { name: "Delete" }).click();
@@ -101,6 +104,7 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
   ]);
 
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
   await expect(addForm.getByLabel("Task").locator("option")).toHaveText(["No task"]);
   const homepage = page.getByRole("listitem").filter({ hasText: "Homepage" });
@@ -113,6 +117,7 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
   await expect(homepage).toContainText("Design");
 
   await page.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
   await archived.getByRole("listitem").filter({ hasText: "Design" }).getByRole("button", { name: "Unarchive" }).click();
   await expect(active.getByRole("listitem").filter({ hasText: "Design" })).toBeVisible();
 });
@@ -125,6 +130,7 @@ test("a user gives a task on a project its own rate from a date in the past, whi
   await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
   await addTask(page, "Design");
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   const websiteTasks = page.getByRole("group", { name: "Tasks on Website" });
   await websiteTasks.getByLabel("Design").check();
   await websiteTasks.getByRole("button", { name: "Save tasks" }).click();
@@ -171,6 +177,7 @@ test("a user sees 'Not billable' instead of the rate on time for a task that is 
   await expect(meetingTask).toContainText("Not billable");
 
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   const websiteTasks = page.getByRole("group", { name: "Tasks on Website" });
   await websiteTasks.getByLabel("Design").check();
   await websiteTasks.getByLabel("Meeting").check();

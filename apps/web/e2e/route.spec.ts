@@ -16,6 +16,7 @@ test("a user records time on two tasks with their own rates, changes the project
   await addTask(page, "Development");
 
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   const websiteTasks = page.getByRole("group", { name: "Tasks on Website" });
   await websiteTasks.getByLabel("Design").check();
   await websiteTasks.getByLabel("Development").check();
