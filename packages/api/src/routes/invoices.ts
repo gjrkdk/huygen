@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  addDraftInvoiceLine,
   changeDraftInvoice,
   changeDraftInvoiceLine,
   createDraftInvoice,
@@ -10,10 +11,12 @@ import {
   getInvoice,
   getInvoicePdf,
   listInvoices,
+  quantityFromThousandths,
   reorderDraftInvoiceLines,
   vatRateFromBasisPoints,
   type Database,
   type Invoice as DomainInvoice,
+  type InvoiceLine as DomainInvoiceLine,
   type InvoiceWithDates,
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
@@ -90,9 +93,10 @@ const InvoicedTimeEntry = z
   })
   .openapi("InvoicedTimeEntry");
 
-const InvoiceLine = z
+const TimeInvoiceLine = z
   .object({
     id: z.uuid(),
+    kind: z.literal("time").openapi({ description: "A line made from time entries" }),
     description: z.string().openapi({ example: "Website, Design" }),
     project: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Website" }) }),
     task: z
@@ -115,7 +119,38 @@ const InvoiceLine = z
       description: "The time entries of the line; a credited invoice keeps them, a credit note has none",
     }),
   })
-  .openapi("InvoiceLine");
+  .openapi("TimeInvoiceLine");
+
+const quantity = z.string().openapi({
+  description: "A number greater than 0 and at most 1000000, with at most three decimals",
+  example: "2.5",
+});
+
+const unitPrice = Money.openapi({
+  description: "The price of one unit in cents; a negative unit price makes the line a discount",
+  example: { amount: 4950, currency: "EUR" },
+});
+
+const ManualInvoiceLine = z
+  .object({
+    id: z.uuid(),
+    kind: z.literal("manual").openapi({ description: "A line the user added, such as a fixed fee, a licence or a discount" }),
+    description: z.string().openapi({ example: "Hosting licence" }),
+    quantity: z.string().openapi({
+      description: "The quantity, with at most three decimals; negative on a credit note",
+      example: "2.5",
+    }),
+    unitPrice,
+    amount: Money.openapi({
+      description: "Quantity × unit price, rounded half up to the cent; negative for a discount, and negated on a credit note",
+    }),
+    vatRate,
+  })
+  .openapi("ManualInvoiceLine");
+
+const InvoiceLine = z
+  .discriminatedUnion("kind", [TimeInvoiceLine, ManualInvoiceLine])
+  .openapi("InvoiceLine", { description: "A time line made from time entries, or a manual line the user added" });
 
 const Totals = z
   .object({
@@ -173,14 +208,25 @@ const InvoiceSummary = z
   })
   .openapi("InvoiceSummary");
 
+const NewInvoiceLine = z
+  .object({
+    description: z.string().openapi({ example: "Hosting licence" }),
+    quantity,
+    unitPrice,
+    vatRate: vatRate.optional().openapi({ description: "A percentage with at most two decimals; the workspace's VAT rate when left out" }),
+  })
+  .openapi("NewInvoiceLine");
+
 const InvoiceLineChange = z
   .object({
     description: z.string().optional().openapi({ example: "Website redesign" }),
     duration: z
       .string()
       .optional()
-      .openapi({ description: "The hours billed, as h:mm or decimal hours, at most 10000", example: "5:20" }),
-    rate: Money.optional().openapi({ description: "The hourly rate billed" }),
+      .openapi({ description: "The hours billed, as h:mm or decimal hours, at most 10000; for a time line", example: "5:20" }),
+    rate: Money.optional().openapi({ description: "The hourly rate billed; for a time line" }),
+    quantity: quantity.optional().openapi({ description: "The quantity, with at most three decimals; for a manual line" }),
+    unitPrice: unitPrice.optional().openapi({ description: "The price of one unit; for a manual line, and negative for a discount" }),
     vatRate: vatRate.optional(),
   })
   .openapi("InvoiceLineChange", { description: "The fields to change; a field left out keeps its value" });
@@ -200,10 +246,16 @@ const draftRefusals = {
   409: { description: "The invoice is finalised and cannot be changed", content: json(Problem) },
 } as const;
 
+function lineRepresentationOf(line: DomainInvoiceLine & { id: string }) {
+  const vatRate = vatRateFromBasisPoints(line.vatRate);
+  if (line.kind === "manual") return { ...line, quantity: quantityFromThousandths(line.quantity), vatRate };
+  return { ...line, vatRate };
+}
+
 function representationOf(invoice: InvoiceWithDates) {
   return {
     ...invoice,
-    lines: invoice.lines.map((line) => ({ ...line, vatRate: vatRateFromBasisPoints(line.vatRate) })),
+    lines: invoice.lines.map(lineRepresentationOf),
     totals: {
       ...invoice.totals,
       vat: invoice.totals.vat.map((vat) => ({ ...vat, rate: vatRateFromBasisPoints(vat.rate) })),
@@ -349,11 +401,26 @@ const remove = createRoute({
   },
 });
 
+const addLine = createRoute({
+  method: "post",
+  path: "/v1/invoices/{id}/lines",
+  summary:
+    "Add a manual line to the end of a draft, such as a fixed fee, a licence or a discount, with a description, a quantity, a unit price and a VAT rate; a negative unit price lowers the subtotal and the VAT of its rate. It is not part of the time specification",
+  request: { params: z.object({ id: invoiceId }), query: today, body: { content: json(NewInvoiceLine), required: true } },
+  responses: {
+    201: { description: "The draft with the added line", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: { description: "The invoice is finalised and cannot be changed", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
 const changeLine = createRoute({
   method: "patch",
   path: "/v1/invoices/{id}/lines/{lineId}",
   summary:
-    "Change the description, hours, rate or VAT rate of a line of a draft; the amount and totals follow. A changed line keeps its time entries and records the hours and rate it had before its first change",
+    "Change the description and VAT rate of a line of a draft, the hours and rate of a time line, or the quantity and unit price of a manual line; the amount and totals follow. A changed time line keeps its time entries and records the hours and rate it had before its first change",
   request: {
     params: lineParams,
     query: today,
@@ -434,6 +501,11 @@ export function invoiceRoutes(database: Database) {
     .openapi(remove, async (c) => {
       await deleteDraftInvoice(database, c.get("actor"), c.req.valid("param").id);
       return c.body(null, 204);
+    })
+    .openapi(addLine, async (c) => {
+      const { id } = c.req.valid("param");
+      const invoice = await addDraftInvoiceLine(database, c.get("actor"), id, c.req.valid("json"), c.req.valid("query").today);
+      return c.json(representationOf(invoice), 201);
     })
     .openapi(changeLine, async (c) => {
       const { id, lineId } = c.req.valid("param");

@@ -4,7 +4,7 @@ import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { existingDraft, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
-import { lineAuditValuesOf, lineOn, withoutLine } from "./invoice";
+import { entriesOf, lineAuditValuesOf, lineOn, withoutLine } from "./invoice";
 import { saveInvoice } from "./invoice-store";
 
 export async function deleteDraftInvoiceLine(
@@ -23,7 +23,7 @@ export async function deleteDraftInvoiceLine(
     await recordAudit(transaction, actor, {
       action: "invoice.line_deleted",
       subjectId: after.id,
-      before: { ...lineAuditValuesOf(line), timeEntryIds: line.entries.map((entry) => entry.id) },
+      before: { ...lineAuditValuesOf(line), timeEntryIds: entriesOf(line).map((entry) => entry.id) },
       after: null,
     });
     return withDatesThatApply(transaction, actor.workspaceId, after, today);

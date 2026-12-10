@@ -43,6 +43,7 @@ describe("/v1/invoices", () => {
       lines: [
         {
           id: expect.any(String),
+          kind: "time",
           description: "Website",
           project: { id: projectId, name: "Website" },
           task: null,

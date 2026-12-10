@@ -5,7 +5,7 @@ import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { releaseTimeEntriesAtTheirValidRate } from "../tracking/invoiceable-time";
 import { existingInvoice } from "./get-invoice";
-import { auditValuesOf, creditNoteOf, identified } from "./invoice";
+import { auditValuesOf, creditNoteOf, entriesOf, identified } from "./invoice";
 import { validatedToday } from "./invoice-dates";
 import { documentOf, storedPdfOf, type RenderInvoicePdf } from "./invoice-document";
 import { InvoiceCredited, InvoiceNotCreditable } from "./invoice-errors";
@@ -39,7 +39,7 @@ export function creditInvoice(
       after: {
         status: "credited",
         creditNote: { id: creditNote.id, number, invoiceDate: today, pdfSha256: pdf.sha256 },
-        freedTimeEntryIds: invoice.lines.flatMap((line) => line.entries.map((entry) => entry.id)),
+        freedTimeEntryIds: invoice.lines.flatMap((line) => entriesOf(line).map((entry) => entry.id)),
       },
     });
     await recordAudit(transaction, actor, {

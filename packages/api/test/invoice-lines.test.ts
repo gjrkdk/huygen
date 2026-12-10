@@ -25,6 +25,141 @@ async function draftWithTwoLines(cookie: string) {
   return { draft, appLine: draft.lines[0], websiteLine: draft.lines[1] };
 }
 
+describe("POST /v1/invoices/{id}/lines", () => {
+  it("adds a manual line with a quantity with decimals, the workspace VAT rate by default, and a discount line", async () => {
+    const { cookie } = await signUp();
+    const { draft } = await draftWithTwoLines(cookie);
+
+    const licence = await send(
+      "POST",
+      `/v1/invoices/${draft.id}/lines?today=2026-12-10`,
+      { description: "Licence", quantity: "2.5", unitPrice: euros(1999) },
+      cookie,
+    );
+    const discounted = await send(
+      "POST",
+      `/v1/invoices/${draft.id}/lines?today=2026-12-10`,
+      { description: "Discount", quantity: "1", unitPrice: euros(-5000), vatRate: "21" },
+      cookie,
+    );
+
+    expect(licence.status).toBe(201);
+    expect(discounted.status).toBe(201);
+    const invoice = (await discounted.json()) as { lines: Line[]; totals: unknown };
+    expect(invoice.lines.slice(2)).toEqual([
+      {
+        id: expect.any(String),
+        kind: "manual",
+        description: "Licence",
+        quantity: "2.5",
+        unitPrice: euros(1999),
+        amount: euros(4998),
+        vatRate: "21",
+      },
+      {
+        id: expect.any(String),
+        kind: "manual",
+        description: "Discount",
+        quantity: "1",
+        unitPrice: euros(-5000),
+        amount: euros(-5000),
+        vatRate: "21",
+      },
+    ]);
+    expect(invoice.totals).toEqual({
+      subtotal: euros(63250 + 8000 + 4998 - 5000),
+      vat: [{ rate: "21", base: euros(71248), amount: euros(14962) }],
+      total: euros(86210),
+    });
+    expect(await (await get(`/v1/invoices/${draft.id}?today=2026-12-10`, { cookie })).json()).toEqual(invoice);
+  });
+
+  it("changes the quantity and unit price of a manual line", async () => {
+    const { cookie } = await signUp();
+    const { draft } = await draftWithTwoLines(cookie);
+    const added = (await (
+      await send("POST", `/v1/invoices/${draft.id}/lines`, { description: "Licence", quantity: "1", unitPrice: euros(1000) }, cookie)
+    ).json()) as { lines: Line[] };
+
+    const changed = await send(
+      "PATCH",
+      `/v1/invoices/${draft.id}/lines/${added.lines[2]!.id}`,
+      { quantity: "0.125", unitPrice: euros(1004) },
+      cookie,
+    );
+
+    expect(changed.status).toBe(200);
+    expect(((await changed.json()) as { lines: Line[] }).lines[2]).toMatchObject({ quantity: "0.125", amount: euros(126) });
+  });
+
+  it("refuses an invalid line with a message per field", async () => {
+    const { cookie } = await signUp();
+    const { draft } = await draftWithTwoLines(cookie);
+
+    const added = await send(
+      "POST",
+      `/v1/invoices/${draft.id}/lines`,
+      { description: " ", quantity: "1.2345", unitPrice: euros(1), vatRate: "x" },
+      cookie,
+    );
+
+    await expectInvalidInput(added, {
+      description: "Enter a description.",
+      quantity: "Enter a quantity greater than 0 and at most 1000000, with at most three decimals.",
+      vatRate: "Enter a VAT rate from 0 to 100, with at most two decimals.",
+    });
+  });
+
+  it("refuses to add a line to a finalised invoice or to the draft of another workspace", async () => {
+    const { cookie } = await signUp();
+    const stranger = await signUp();
+    const { draft } = await draftWithTwoLines(cookie);
+    const line = { description: "Licence", quantity: "1", unitPrice: euros(1000) };
+
+    const theirs = await send("POST", `/v1/invoices/${draft.id}/lines`, line, stranger.cookie);
+    await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+    const finalised = await send("POST", `/v1/invoices/${draft.id}/lines`, line, cookie);
+
+    expect(theirs.status).toBe(404);
+    expect(finalised.status).toBe(409);
+    expect((await send("POST", `/v1/invoices/${draft.id}/lines`, line)).status).toBe(401);
+  });
+
+  it("shows a manual line in the PDF but not in the time specification", async () => {
+    const { cookie } = await signUp();
+    const { draft } = await draftWithTwoLines(cookie);
+    await send(
+      "POST",
+      `/v1/invoices/${draft.id}/lines`,
+      { description: "Hosting licence", quantity: "2.5", unitPrice: euros(-1999) },
+      cookie,
+    );
+
+    const response = await get(`/v1/invoices/${draft.id}/pdf?today=2026-12-10`, { cookie });
+
+    const { text } = await extractText(await getDocumentProxy(new Uint8Array(await response.arrayBuffer())), { mergePages: true });
+    const specification = text.indexOf("Time specification");
+    expect(text.indexOf("Hosting licence")).toBeGreaterThan(-1);
+    expect(text.indexOf("Hosting licence")).toBeLessThan(specification);
+    expect(text.slice(specification)).not.toContain("Hosting licence");
+    for (const expected of ["2.5", "-€19.99", "-€49.98"]) expect(text).toContain(expected);
+  });
+
+  it("leaves out the time specification when a draft has only manual lines", async () => {
+    const { cookie } = await signUp();
+    const { draft, appLine, websiteLine } = await draftWithTwoLines(cookie);
+    await send("POST", `/v1/invoices/${draft.id}/lines`, { description: "Fixed fee", quantity: "1", unitPrice: euros(50000) }, cookie);
+    await send("DELETE", `/v1/invoices/${draft.id}/lines/${appLine.id}`, undefined, cookie);
+    await send("DELETE", `/v1/invoices/${draft.id}/lines/${websiteLine.id}`, undefined, cookie);
+
+    const response = await get(`/v1/invoices/${draft.id}/pdf?today=2026-12-10`, { cookie });
+
+    const { text } = await extractText(await getDocumentProxy(new Uint8Array(await response.arrayBuffer())), { mergePages: true });
+    expect(text).toContain("Fixed fee");
+    expect(text).not.toContain("Time specification");
+  });
+});
+
 describe("/v1/invoices/{id}/lines", () => {
   it("changes a line of a draft, which then shows its original hours and rate", async () => {
     const { cookie } = await signUp();
@@ -108,8 +243,8 @@ describe("/v1/invoices/{id}/lines", () => {
     await expectInvalidInput(incomplete, { lineIds: "Give every line of the draft once, in the new order." });
     const pdf = await getDocumentProxy(new Uint8Array(await (await get(`/v1/invoices/${draft.id}/pdf`, { cookie })).arrayBuffer()));
     const { text } = await extractText(pdf, { mergePages: true });
-    const websiteRow = text.indexOf("Website 5:45 €110.00");
-    const appRow = text.indexOf("App 1:00 €80.00");
+    const websiteRow = text.indexOf("Website 5:45 h €110.00");
+    const appRow = text.indexOf("App 1:00 h €80.00");
     expect(websiteRow).toBeGreaterThanOrEqual(0);
     expect(appRow).toBeGreaterThan(websiteRow);
   });
