@@ -8,7 +8,7 @@ import { rejectInvalid } from "../invalid-input";
 import type { Money } from "../tracking/project";
 import { existingDraft, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
-import { lineAuditValuesOf, lineOn, withLineAdded } from "./invoice";
+import { lineAuditValuesOf, lineOn, vatRateUnder, withLineAdded } from "./invoice";
 import { saveInvoice } from "./invoice-store";
 import { quantityProblem, quantityToThousandths, unitPriceProblem } from "./manual-line-values";
 import { vatRateProblem, vatRateToBasisPoints } from "./vat-rate";
@@ -49,7 +49,7 @@ export async function addDraftInvoiceLine(
     const after = withLineAdded(before, {
       id,
       ...values,
-      vatRate: vatRate ?? (before.taxTreatment.kind === "standard" ? await defaultVatRateOf(transaction, actor.workspaceId) : 0),
+      vatRate: vatRate ?? vatRateUnder(before.taxTreatment, await defaultVatRateOf(transaction, actor.workspaceId)),
     });
     await saveInvoice(transaction, actor, after);
     await recordAudit(transaction, actor, {

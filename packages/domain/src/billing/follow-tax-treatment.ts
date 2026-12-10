@@ -4,22 +4,26 @@ import type { Actor } from "../identity/identity";
 import { defaultVatRateOf } from "../identity/workspace-settings";
 import { taxTreatmentOfClient } from "../tracking/client";
 import { existingDraft } from "./get-invoice";
-import { taxAuditValuesOf, withTaxTreatment } from "./invoice";
+import { taxAuditValuesOf, withTaxTreatment, type IdentifiedDraft } from "./invoice";
 import { draftIdsOf, saveInvoice } from "./invoice-store";
 
-export async function draftsFollowTheirClientsTaxTreatment(transaction: Transaction, actor: Actor, clientId?: string) {
+export async function draftFollowingItsClient(transaction: Transaction, actor: Actor, draft: IdentifiedDraft) {
   const { workspaceId } = actor;
-  const standardRate = await defaultVatRateOf(transaction, workspaceId);
-  for (const draftId of await draftIdsOf(transaction, workspaceId, clientId)) {
-    const before = await existingDraft(transaction, workspaceId, draftId);
-    const after = withTaxTreatment(before, await taxTreatmentOfClient(transaction, workspaceId, before.client.id), standardRate);
-    if (after === before) continue;
-    await saveInvoice(transaction, actor, after);
-    await recordAudit(transaction, actor, {
-      action: "invoice.tax_treatment_changed",
-      subjectId: after.id,
-      before: taxAuditValuesOf(before),
-      after: taxAuditValuesOf(after),
-    });
+  const treatment = await taxTreatmentOfClient(transaction, workspaceId, draft.client.id);
+  const followed = withTaxTreatment(draft, treatment, await defaultVatRateOf(transaction, workspaceId));
+  if (followed === draft) return draft;
+  await saveInvoice(transaction, actor, followed);
+  await recordAudit(transaction, actor, {
+    action: "invoice.tax_treatment_changed",
+    subjectId: followed.id,
+    before: taxAuditValuesOf(draft),
+    after: taxAuditValuesOf(followed),
+  });
+  return followed;
+}
+
+export async function draftsFollowTheirClientsTaxTreatment(transaction: Transaction, actor: Actor, clientId?: string) {
+  for (const draftId of await draftIdsOf(transaction, actor.workspaceId, clientId)) {
+    await draftFollowingItsClient(transaction, actor, await existingDraft(transaction, actor.workspaceId, draftId));
   }
 }

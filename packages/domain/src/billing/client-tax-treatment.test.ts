@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase } from "@huygen/db";
+import { closeDatabase, createDatabase, eq, inWorkspace, invoiceLines, invoices } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
 import { createIdentity } from "../identity/identity";
@@ -132,6 +132,21 @@ describe("a draft following its client's tax treatment", () => {
     const outsideScope = await getInvoice(database, actor, later.id);
     expect(outsideScope.taxTreatment).toEqual({ kind: "outside_scope" });
     expect(outsideScope.lines.map(({ vatRate, taxCategory }) => [vatRate, taxCategory])).toEqual([[0, "O"]]);
+  });
+
+  it("takes its client's treatment when it is finalised, also when it was stored before treatments were suggested", async () => {
+    const actor = await signUp();
+    const { draft } = await draftFor(actor, berlin);
+    await inWorkspace(database, actor.workspaceId, async (transaction) => {
+      await transaction.update(invoices).set({ taxTreatment: "standard" }).where(eq(invoices.id, draft.id));
+      await transaction.update(invoiceLines).set({ vatRateBasisPoints: 2100, taxCategory: "S" }).where(eq(invoiceLines.invoiceId, draft.id));
+    });
+
+    const invoice = await finaliseInvoice(database, actor, draft.id, render, "2026-12-01");
+
+    expect(invoice.taxTreatment).toEqual({ kind: "reverse_charge" });
+    expect(invoice.lines[0]).toMatchObject({ vatRate: 0, taxCategory: "AE" });
+    expect(invoice.totals.total).toEqual(euros(20000));
   });
 
   it("follows a change of the workspace's country", async () => {

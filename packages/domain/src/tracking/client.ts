@@ -1,6 +1,7 @@
-import { and, clients, eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
+import { and, clients, eq, inWorkspace, type Database, type Transaction } from "@huygen/db";
 import { suggestedTaxTreatment } from "../billing/tax";
 import type { Actor } from "../identity/identity";
+import { sellerDetailsOf } from "../identity/workspace-settings";
 import { rejectInvalid } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
 
@@ -67,11 +68,7 @@ export async function clientDetailsOf(transaction: Transaction, workspaceId: str
 }
 
 export async function workspaceCountryOf(transaction: Transaction, workspaceId: string) {
-  const [workspace] = await transaction
-    .select({ country: workspaces.country })
-    .from(workspaces)
-    .where(eq(workspaces.id, workspaceId));
-  return workspace!.country;
+  return (await sellerDetailsOf(transaction, workspaceId)).country;
 }
 
 export function suggestedTaxTreatmentOf(workspaceCountry: string | null, client: { country: string; vatNumber: string | null }) {

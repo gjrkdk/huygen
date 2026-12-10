@@ -260,7 +260,7 @@ export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate" | "taxCat
   };
 }
 
-function vatRateUnder(treatment: TaxTreatment, standardRate: number) {
+export function vatRateUnder(treatment: TaxTreatment, standardRate: number) {
   return treatment.kind === "standard" ? standardRate : 0;
 }
 
@@ -294,7 +294,8 @@ export function identified<Content extends InvoiceContent>(content: Content, new
 }
 
 function isSameTreatment(treatment: TaxTreatment, other: TaxTreatment) {
-  return treatment.kind === other.kind && (treatment.kind !== "exempt" || other.kind !== "exempt" || treatment.reason === other.reason);
+  if (treatment.kind === "exempt" && other.kind === "exempt") return treatment.reason === other.reason;
+  return treatment.kind === other.kind;
 }
 
 export function withTaxTreatment(invoice: Invoice, treatment: TaxTreatment, standardRate: number): IdentifiedDraft {
