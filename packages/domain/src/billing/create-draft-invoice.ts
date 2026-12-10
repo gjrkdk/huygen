@@ -1,4 +1,5 @@
 import { inWorkspace, type Database } from "@huygen/db";
+import { todayInUtc } from "../calendar-date";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
@@ -8,7 +9,9 @@ import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { findClient } from "../tracking/client";
 import { uninvoicedTimeEntries } from "../tracking/invoiceable-time";
 import { isUuid } from "../tracking/project";
+import { withDatesThatApply } from "./get-invoice";
 import { auditValuesOf, draftInvoice } from "./invoice";
+import { validatedToday } from "./invoice-dates";
 import { NothingToInvoice } from "./invoice-errors";
 import { loadInvoice, saveInvoice } from "./invoice-store";
 
@@ -35,8 +38,9 @@ function validated({ clientId, from, to }: NewDraftInvoice) {
   return { clientId, period: { from, to } };
 }
 
-export async function createDraftInvoice(database: Database, actor: Actor, input: NewDraftInvoice) {
+export async function createDraftInvoice(database: Database, actor: Actor, input: NewDraftInvoice, today = todayInUtc()) {
   const { clientId, period } = validated(input);
+  validatedToday(today);
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const client = await findClient(transaction, actor.workspaceId, clientId);
@@ -57,6 +61,6 @@ export async function createDraftInvoice(database: Database, actor: Actor, input
       before: null,
       after: auditValuesOf(draft),
     });
-    return (await loadInvoice(transaction, actor.workspaceId, invoiceId))!;
+    return withDatesThatApply(transaction, actor.workspaceId, (await loadInvoice(transaction, actor.workspaceId, invoiceId))!, today);
   });
 }

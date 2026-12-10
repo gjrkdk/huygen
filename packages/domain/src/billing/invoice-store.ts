@@ -75,7 +75,15 @@ export async function loadInvoice(
     rows.map((row) => row.id),
   );
   const lines = rows.map((row) => ({ ...lineOf(row), entries: entries.get(row.id) ?? [] }));
-  return { id: invoice.id, ...invoiceOf(invoice), lines, totals: totalsOf(lines) } satisfies Invoice;
+  return {
+    id: invoice.id,
+    ...invoiceOf(invoice),
+    invoiceDate: invoice.invoiceDate,
+    dueDate: invoice.dueDate,
+    includesTimeSpecification: invoice.includesTimeSpecification,
+    lines,
+    totals: totalsOf(lines),
+  } satisfies Invoice;
 }
 
 export async function removeInvoice(transaction: Transaction, actor: Actor, invoiceId: string) {

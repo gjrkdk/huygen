@@ -34,6 +34,9 @@ export interface DraftInvoice {
   number: null;
   client: { id: string; name: string };
   period: Period;
+  invoiceDate: string | null;
+  dueDate: string | null;
+  includesTimeSpecification: boolean;
   lines: InvoiceLine[];
   totals: Totals;
 }
@@ -102,7 +105,17 @@ export function draftInvoice(
   rounding: InvoiceRounding,
 ): DraftInvoice {
   const lines = linesOf(entries, vatRate, rounding);
-  return { status: "draft", number: null, client, period, lines, totals: totalsOf(lines) };
+  return {
+    status: "draft",
+    number: null,
+    client,
+    period,
+    invoiceDate: null,
+    dueDate: null,
+    includesTimeSpecification: true,
+    lines,
+    totals: totalsOf(lines),
+  };
 }
 
 export function auditValuesOf(invoice: DraftInvoice) {

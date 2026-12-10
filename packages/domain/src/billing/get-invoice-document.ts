@@ -1,16 +1,21 @@
 import { inWorkspace, type Database } from "@huygen/db";
+import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
-import { sellerDetailsOf } from "../identity/workspace-settings";
-import { clientDetailsOf } from "../tracking/client";
 import { existingInvoice } from "./get-invoice";
+import { partiesAndDatesOf, validatedToday } from "./invoice-dates";
 
 export type InvoiceDocument = Awaited<ReturnType<typeof getInvoiceDocument>>;
 
-export function getInvoiceDocument(database: Database, actor: Actor, invoiceId: string) {
+export function getInvoiceDocument(database: Database, actor: Actor, invoiceId: string, today = todayInUtc()) {
+  validatedToday(today);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const invoice = await existingInvoice(transaction, actor.workspaceId, invoiceId);
-    const seller = await sellerDetailsOf(transaction, actor.workspaceId);
-    const client = await clientDetailsOf(transaction, actor.workspaceId, invoice.client.id);
-    return { invoice, seller, client, paymentTermDays: client.paymentTermDays ?? seller.paymentTermDays };
+    const { seller, client, paymentTermDays, datesThatApply } = await partiesAndDatesOf(
+      transaction,
+      actor.workspaceId,
+      invoice,
+      today,
+    );
+    return { invoice: { ...invoice, paymentTermDays, datesThatApply }, seller, client };
   });
 }

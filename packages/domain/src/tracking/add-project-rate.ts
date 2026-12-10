@@ -1,3 +1,4 @@
+import { todayInUtc } from "../calendar-date";
 import {
   and,
   asc,
@@ -14,7 +15,7 @@ import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
-import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem, todayInUtc } from "./project-rate";
+import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem } from "./project-rate";
 import { giveEntriesTheRate } from "./time-entry";
 
 export interface NewProjectRate {

@@ -43,3 +43,12 @@ export async function addTask(page: Page, name: string) {
   await addTask.getByRole("button", { name: "Add task" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: name })).toBeVisible();
 }
+
+export function shortDate(date: Date) {
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(date);
+}
+
+export function daysFromToday(days: number) {
+  const today = new Date();
+  return new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+}

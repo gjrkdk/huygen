@@ -4,10 +4,20 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
+import { DraftDatesForm } from "./draft-dates-form";
+import { LocalTodayRedirect } from "./local-today-redirect";
 
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoicePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ today?: string }>;
+}) {
   const { id } = await params;
-  const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id } });
+  const { today } = await searchParams;
+  if (!today) return <LocalTodayRedirect invoiceId={id} />;
+  const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id }, query: { today } });
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();
   const invoice = await response.json();
@@ -24,7 +34,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         </p>
       </div>
       <a
-        href={`/v1/invoices/${invoice.id}/pdf`}
+        href={`/v1/invoices/${invoice.id}/pdf?today=${today}`}
         download
         className="self-start rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700"
       >
@@ -88,6 +98,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           {formatMoney(invoice.totals.total)}
         </dd>
       </dl>
+      <DraftDatesForm draft={invoice} today={today} />
       <DeleteDraftInvoice invoiceId={invoice.id} />
     </main>
   );

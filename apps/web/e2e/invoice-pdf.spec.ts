@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { addTimeEntry } from "./steps";
+import { addTimeEntry, daysFromToday, shortDate } from "./steps";
 import { extractText, getDocumentProxy } from "unpdf";
 
 test("a user signs up, records time, makes a draft invoice and downloads it as a PDF", async ({ page }) => {
@@ -71,4 +71,7 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   ]) {
     expect(text).toContain(expected);
   }
+
+  expect(text).toContain(`Invoice date ${shortDate(daysFromToday(0))}`);
+  expect(text).toContain(`Please pay within 30 days, by ${shortDate(daysFromToday(30))}.`);
 });
