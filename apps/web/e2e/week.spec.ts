@@ -35,6 +35,7 @@ test("a user fills a cell of the week view, changes it, and opens a day whose ce
   await expect(thursday).toHaveValue("2:30");
 
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const thirdOfDecember = page.getByRole("region", { name: "Thursday 3 December 2026" });
   await expect(thirdOfDecember.getByText("Total 2:30")).toBeVisible();
   await addTimeEntry(page, "2026-12-03", "1:00", "Standup");
@@ -82,6 +83,7 @@ test.describe("in the Netherlands", () => {
     await page.clock.setFixedTime("2026-12-06T23:30:00Z");
     await signUpWithProject(page, `${randomUUID()}@example.com`);
     await page.getByRole("link", { name: "Time" }).click();
+    await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Week view" }).click();
 
     await expect(page).toHaveURL("/time/week?date=2026-12-07");

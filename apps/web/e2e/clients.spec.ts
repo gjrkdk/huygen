@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 
 test("a user adds a client and sees it in the list", async ({ page }) => {
   await page.goto("/sign-up");
+  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill("correct horse battery");
   await page.getByRole("button", { name: "Sign up" }).click();

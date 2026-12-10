@@ -21,6 +21,7 @@ export async function signUpWithProject(page: Page, email: string) {
   await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Clients" }).click();
+  await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
   await page.getByLabel("Name").fill("Acme");
   await page.getByLabel("Street").fill("Keizersgracht 1");
   await page.getByLabel("Postal code").fill("1015 CJ");
@@ -30,6 +31,7 @@ export async function signUpWithProject(page: Page, email: string) {
   await expect(page.getByRole("listitem").filter({ hasText: "Acme" })).toBeVisible();
 
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("Name", { exact: true }).fill("Website");
   await page.getByLabel("Hourly rate (EUR)").fill("95.50");
