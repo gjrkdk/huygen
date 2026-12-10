@@ -16,6 +16,7 @@ import { claimTimeEntries } from "../tracking/invoiceable-time";
 import { listTimeEntries } from "../tracking/list-time-entries";
 import { TimeEntryOnInvoice } from "../tracking/time-entry-on-invoice";
 import { startTimer } from "../tracking/start-timer";
+import { timeLinesOf } from "../../test/time-lines";
 import { invalidFieldsOf } from "../../test/invalid-input";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createDraftInvoice } from "./create-draft-invoice";
@@ -86,6 +87,7 @@ describe("createDraftInvoice", () => {
       lines: [
         {
           id: expect.any(String),
+          kind: "time",
           description: "App",
           project: { id: app.id, name: "App" },
           task: null,
@@ -98,6 +100,7 @@ describe("createDraftInvoice", () => {
         },
         {
           id: expect.any(String),
+          kind: "time",
           description: "Website",
           project: { id: website.id, name: "Website" },
           task: null,
@@ -113,6 +116,7 @@ describe("createDraftInvoice", () => {
         },
         {
           id: expect.any(String),
+          kind: "time",
           description: "Website",
           project: { id: website.id, name: "Website" },
           task: null,
@@ -151,11 +155,11 @@ describe("createDraftInvoice with tasks", () => {
 
     const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" }, "2026-12-10");
 
-    expect(draft.lines.map((line) => [line.task, line.minutes, line.entries.map((entry) => entry.id)])).toEqual([
+    expect(timeLinesOf(draft).map((line) => [line.task, line.minutes, line.entries.map((entry) => entry.id)])).toEqual([
       [null, 60, [withoutTask.id]],
       [{ id: design.id, name: "Design" }, 120, [onDesign.id]],
     ]);
-    expect((await getInvoice(database, actor, draft.id, "2026-12-10")).lines.map((line) => line.task?.name ?? null)).toEqual([null, "Design"]);
+    expect(timeLinesOf(await getInvoice(database, actor, draft.id, "2026-12-10")).map((line) => line.task?.name ?? null)).toEqual([null, "Design"]);
   });
 
   it("does not count time on a task that is not billable as uninvoiced time", async () => {
@@ -182,8 +186,8 @@ describe("an entry on a draft", () => {
 
     const draft = await createDraftInvoice(database, actor, november, "2026-12-10");
 
-    expect(draft.lines.flatMap((line) => line.entries.map((entry) => entry.id))).toEqual([later.id]);
-    expect(draft.lines.flatMap((line) => line.entries.map((entry) => entry.id))).not.toContain(claimed.id);
+    expect(timeLinesOf(draft).flatMap((line) => line.entries.map((entry) => entry.id))).toEqual([later.id]);
+    expect(timeLinesOf(draft).flatMap((line) => line.entries.map((entry) => entry.id))).not.toContain(claimed.id);
   });
 
   it("leaves nothing to invoice, so no second draft is made for the same time", async () => {
@@ -212,7 +216,7 @@ describe("an entry on a draft", () => {
     const made = outcomes.filter((outcome) => outcome.status === "fulfilled");
     const refused = outcomes.filter((outcome) => outcome.status === "rejected");
     expect(made).toHaveLength(1);
-    expect(made[0]!.value.lines[0]!.entries.map((onLine) => onLine.id)).toEqual([entry.id]);
+    expect(timeLinesOf(made[0]!.value)[0]!.entries.map((onLine) => onLine.id)).toEqual([entry.id]);
     expect(refused.map((outcome) => outcome.reason)).toEqual([expect.any(NothingToInvoice)]);
   });
 
@@ -259,7 +263,7 @@ describe("a running entry", () => {
 
     const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" }, "2026-12-10");
 
-    expect(draft.lines.flatMap((line) => line.entries.map((entry) => entry.id))).toEqual([stopped.id]);
+    expect(timeLinesOf(draft).flatMap((line) => line.entries.map((entry) => entry.id))).toEqual([stopped.id]);
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toContainEqual(
       expect.objectContaining({ id: running.id, onInvoice: false, durationMinutes: null }),
     );
@@ -286,6 +290,7 @@ describe("creating a draft", () => {
           period: { from: "2026-11-01", to: "2026-11-30" },
           lines: [
             {
+              kind: "time",
               description: "Website",
               projectId: project.id,
               taskId: null,
@@ -388,7 +393,7 @@ describe("deleteDraftInvoice", () => {
     expect(await listInvoices(database, actor)).toEqual([]);
     await expect(getInvoice(database, actor, draft.id, "2026-12-10")).rejects.toThrow(new InvoiceNotFound());
     const again = await createDraftInvoice(database, actor, november, "2026-12-10");
-    expect(again.lines.flatMap((line) => line.entries.map((onLine) => onLine.id))).toEqual([entry.id]);
+    expect(timeLinesOf(again).flatMap((line) => line.entries.map((onLine) => onLine.id))).toEqual([entry.id]);
   });
 
   it.each(["", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])("does not find the invoice %j", async (id) => {
@@ -454,6 +459,7 @@ describe("deleting a draft", () => {
           period: { from: "2026-11-01", to: "2026-11-30" },
           lines: [
             {
+              kind: "time",
               description: "Website",
               projectId: project.id,
               taskId: null,

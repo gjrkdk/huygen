@@ -9,12 +9,15 @@ import { existingDraft, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
 import { lineAuditValuesOf, lineOn, withLineChanged, type LineChange } from "./invoice";
 import { saveInvoice } from "./invoice-store";
-import { vatRateToBasisPoints } from "./vat-rate";
+import { quantityProblem, quantityToThousandths, unitPriceProblem } from "./manual-line-values";
+import { vatRateProblem, vatRateToBasisPoints } from "./vat-rate";
 
 export interface InvoiceLineChange {
   description?: string | undefined;
   duration?: string | undefined;
   rate?: Money | undefined;
+  quantity?: string | undefined;
+  unitPrice?: Money | undefined;
   vatRate?: string | undefined;
 }
 
@@ -23,20 +26,22 @@ const lineDurationLimit = { atMost: 10_000 * 60, tooLong: "A line cannot have mo
 function validated(change: InvoiceLineChange): LineChange {
   const description = change.description?.trim();
   const duration = change.duration === undefined ? undefined : readDuration(change.duration, lineDurationLimit);
+  const quantity = change.quantity === undefined ? undefined : quantityToThousandths(change.quantity);
   const vatRate = change.vatRate === undefined ? undefined : vatRateToBasisPoints(change.vatRate);
   rejectInvalid<keyof InvoiceLineChange>({
     description: description === "" ? "Enter a description." : undefined,
     duration: duration?.problem,
     rate: change.rate && hourlyRateProblem(change.rate),
-    vatRate:
-      change.vatRate !== undefined && vatRate === undefined
-        ? "Enter a VAT rate from 0 to 100, with at most two decimals."
-        : undefined,
+    quantity: change.quantity !== undefined && quantity === undefined ? quantityProblem : undefined,
+    unitPrice: change.unitPrice && unitPriceProblem(change.unitPrice),
+    vatRate: change.vatRate !== undefined && vatRate === undefined ? vatRateProblem : undefined,
   });
   return {
     ...(description !== undefined && { description }),
     ...(duration?.minutes !== undefined && { minutes: duration.minutes }),
     ...(change.rate !== undefined && { rate: change.rate }),
+    ...(quantity !== undefined && { quantity }),
+    ...(change.unitPrice !== undefined && { unitPrice: change.unitPrice }),
     ...(vatRate !== undefined && { vatRate }),
   };
 }

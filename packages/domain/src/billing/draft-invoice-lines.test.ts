@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { timeLinesOf } from "../../test/time-lines";
 import { invalidFieldsOf } from "../../test/invalid-input";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createIdentity, type Actor } from "../identity/identity";
@@ -43,7 +44,7 @@ async function draftWithTwoLines(actor: Actor) {
     await addTimeEntry(database, actor, { projectId: app.id, date: "2026-11-04", duration: "1:00" }),
   ];
   const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
-  const [app_, website_] = draft.lines;
+  const [app_, website_] = timeLinesOf(draft);
   return { draft, appLine: app_!, websiteLine: website_!, entries };
 }
 
@@ -61,6 +62,7 @@ describe("changeDraftInvoiceLine", () => {
 
     expect(changed.lines[1]).toEqual({
       id: websiteLine.id,
+      kind: "time",
       description: "Website redesign",
       project: websiteLine.project,
       task: null,
@@ -116,7 +118,7 @@ describe("a changed time line", () => {
     await changeDraftInvoiceLine(database, actor, draft.id, websiteLine.id, { description: "Website redesign" });
     const changed = await changeDraftInvoiceLine(database, actor, draft.id, appLine.id, { vatRate: "9" });
 
-    expect(changed.lines.map(({ description, minutes, rate, amount, vatRate, original }) => ({
+    expect(timeLinesOf(changed).map(({ description, minutes, rate, amount, vatRate, original }) => ({
       description,
       minutes,
       rate,
@@ -165,7 +167,7 @@ describe("a changed time line", () => {
       vatRate: "21",
     });
 
-    expect(unchanged.lines[1]!.original).toBeNull();
+    expect(timeLinesOf(unchanged)[1]!.original).toBeNull();
     expect(await listAuditRecords(database, actor, draft.id)).toHaveLength(1);
   });
 });
@@ -184,6 +186,7 @@ describe("changing a line", () => {
       subjectId: draft.id,
       before: {
         lineId: appLine.id,
+        kind: "time",
         description: "App",
         minutes: 60,
         rate: euros(8000),
@@ -193,6 +196,7 @@ describe("changing a line", () => {
       },
       after: {
         lineId: appLine.id,
+        kind: "time",
         description: "App support",
         minutes: 60,
         rate: euros(8000),
@@ -283,7 +287,7 @@ describe("deleteDraftInvoiceLine", () => {
       from: "2026-11-01",
       to: "2026-11-30",
     });
-    expect(next.lines.map((line) => [line.description, line.minutes])).toEqual([["Website", 375]]);
+    expect(timeLinesOf(next).map((line) => [line.description, line.minutes])).toEqual([["Website", 375]]);
   });
 
   it("is written to the audit log with the line and its entries", async () => {
@@ -299,6 +303,7 @@ describe("deleteDraftInvoiceLine", () => {
       subjectId: draft.id,
       before: {
         lineId: appLine.id,
+        kind: "time",
         description: "App",
         minutes: 60,
         rate: euros(8000),
@@ -395,7 +400,7 @@ describe("the lines of a finalised invoice", () => {
     await reorderDraftInvoiceLines(database, actor, draft.id, [websiteLine.id, appLine.id]);
     const finalised = await finaliseInvoice(database, actor, draft.id, render, "2026-12-01");
 
-    expect(finalised.lines.map(({ id, description, minutes, original }) => ({ id, description, minutes, original }))).toEqual([
+    expect(timeLinesOf(finalised).map(({ id, description, minutes, original }) => ({ id, description, minutes, original }))).toEqual([
       { id: websiteLine.id, description: "Website redesign", minutes: 320, original: { minutes: 345, rate: euros(11000) } },
       { id: appLine.id, description: "App", minutes: 60, original: null },
     ]);

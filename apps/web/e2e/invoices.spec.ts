@@ -59,7 +59,7 @@ test("a user makes a draft invoice from uninvoiced time, sees it and can no long
   await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
   await expect(page.getByText("No invoice number yet")).toBeVisible();
   const line = page.getByRole("rowgroup", { name: "Website at €95.50" });
-  await expect(line.getByRole("row").first().getByRole("cell")).toHaveText(["Website", "2:30", "€95.50", "21%", "€238.75"]);
+  await expect(line.getByRole("row").first().getByRole("cell")).toHaveText(["Website", "2:30 h", "€95.50", "21%", "€238.75"]);
   await expect(line.getByRole("row").filter({ hasText: "3 Nov 2026 · Kick-off" })).toContainText("1:30");
   await expect(line.getByRole("row").filter({ hasText: "10 Nov 2026 · Design review" })).toContainText("1:00");
   await expect(page.getByText("Standup")).toHaveCount(0);
@@ -159,7 +159,7 @@ test("a user changes, reorders and deletes the lines of a draft invoice", async 
   const changed = page.getByRole("rowgroup", { name: "Website redesign at €110.00" });
   await expect(changed.getByRole("row").first().getByRole("cell")).toHaveText([
     "Website redesignedited, was 5:45 at €95.50",
-    "5:20",
+    "5:20 h",
     "€110.00",
     "9%",
     "€586.67",
@@ -179,6 +179,36 @@ test("a user changes, reorders and deletes the lines of a draft invoice", async 
   await expect(changed.getByRole("button", { name: "Delete line" })).toHaveCount(0);
   await page.getByRole("link", { name: "Time", exact: true }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Release" }).getByRole("button", { name: "Edit" })).toBeVisible();
+});
+
+test("a user adds a discount line to a draft invoice and changes it", async ({ page }) => {
+  await signUpWithAProject(page);
+  await page.getByRole("link", { name: "Time" }).click();
+  await addTimeEntry(page, "2026-11-03", "2:00", "Kick-off");
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+
+  const addLine = page.getByRole("form", { name: "Add a line" });
+  await addLine.getByLabel("Description").fill("Discount");
+  await addLine.getByLabel("Quantity").fill("1");
+  await addLine.getByLabel("Unit price (EUR)").fill("-20");
+  await addLine.getByRole("button", { name: "Add line" }).click();
+
+  const discount = page.getByRole("rowgroup", { name: "Discount at -€20.00" });
+  await expect(discount.getByRole("row").first().getByRole("cell")).toHaveText(["Discount", "1", "-€20.00", "21%", "-€20.00"]);
+  await expect(page.getByRole("definition")).toHaveText(["€171.00", "€35.91", "€206.91"]);
+
+  await discount.getByRole("button", { name: "Edit line" }).click();
+  const form = page.getByRole("form", { name: "Change Discount" });
+  await form.getByLabel("Quantity").fill("1.5");
+  await form.getByRole("button", { name: "Save line" }).click();
+  const changed = page.getByRole("rowgroup", { name: "Discount at -€20.00" });
+  await expect(changed.getByRole("row").first().getByRole("cell")).toHaveText(["Discount", "1.5", "-€20.00", "21%", "-€30.00"]);
+  await expect(page.getByRole("definition")).toHaveText(["€161.00", "€33.81", "€194.81"]);
 });
 
 test("a user sets the dates of a draft and leaves the time specification out of its PDF", async ({ page }) => {

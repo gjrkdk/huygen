@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { timeLinesOf } from "../../test/time-lines";
 import { createIdentity, type Actor } from "../identity/identity";
 import { changeInvoiceRounding } from "../identity/invoice-rounding";
 import { addClient } from "../tracking/add-client";
@@ -54,7 +55,7 @@ describe("a draft in a workspace that rounds", () => {
 
     const draft = await draftOf(actor, clientId);
 
-    const [line] = draft.lines;
+    const [line] = timeLinesOf(draft);
     const sum = rounded.reduce<number>((total, minutes) => total + minutes, 0);
     expect(line!.entries.map((entry) => entry.invoicedMinutes)).toEqual(rounded);
     expect(line!.minutes).toBe(sum);
@@ -66,7 +67,7 @@ describe("a draft in a workspace that rounds", () => {
 
     const draft = await draftOf(actor, clientId);
 
-    expect(draft.lines[0]!.entries[0]).toMatchObject({ durationMinutes: 7, invoicedMinutes: 15 });
+    expect(timeLinesOf(draft)[0]!.entries[0]).toMatchObject({ durationMinutes: 7, invoicedMinutes: 15 });
     expect((await listTimeEntries(database, actor))[0]!.entries[0]).toMatchObject({ durationMinutes: 7, onInvoice: true });
     expect((await getWeek(database, actor, "2026-11-01")).totalMinutes).toBe(7);
   });
@@ -78,7 +79,7 @@ describe("a draft in a workspace that rounds", () => {
     await changeInvoiceRounding(database, actor, { stepMinutes: 6, direction: "nearest" });
 
     expect(await getInvoice(database, actor, draft.id)).toEqual(draft);
-    expect(draft.lines[0]!.minutes).toBe(90);
+    expect(timeLinesOf(draft)[0]!.minutes).toBe(90);
   });
 
   it("frees its entries when deleted, so a new draft rounds them by the rounding of that moment", async () => {
@@ -88,6 +89,6 @@ describe("a draft in a workspace that rounds", () => {
 
     const draft = await draftOf(actor, clientId);
 
-    expect(draft.lines[0]!.entries.map((entry) => entry.invoicedMinutes)).toEqual([12]);
+    expect(timeLinesOf(draft)[0]!.entries.map((entry) => entry.invoicedMinutes)).toEqual([12]);
   });
 });

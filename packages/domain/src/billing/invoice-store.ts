@@ -20,7 +20,7 @@ import {
   type InvoicedTimeEntry,
 } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
-import { totalsOf, type CreditNote, type DraftInvoice, type FinalisedInvoice, type Identified, type IdentifiedLine, type Invoice } from "./invoice";
+import { entriesOf, totalsOf, type CreditNote, type DraftInvoice, type FinalisedInvoice, type Identified, type IdentifiedLine, type Invoice } from "./invoice";
 
 export type { Invoice };
 
@@ -78,6 +78,7 @@ async function upsertAsDraft(
     position: invoiceLines.position,
     description: invoiceLines.description,
     minutes: invoiceLines.minutes,
+    quantityThousandths: invoiceLines.quantityThousandths,
     rateAmount: invoiceLines.rateAmount,
     rateCurrency: invoiceLines.rateCurrency,
     amount: invoiceLines.amount,
@@ -92,12 +93,26 @@ async function upsertAsDraft(
 }
 
 function lineRow(workspaceId: string, invoiceId: string, line: IdentifiedLine, position: number) {
-  return {
+  const common = {
     workspaceId,
     id: line.id,
     invoiceId,
     position,
+    kind: line.kind,
     description: line.description,
+    amount: line.amount.amount,
+    vatRateBasisPoints: line.vatRate,
+  };
+  if (line.kind === "manual") {
+    return {
+      ...common,
+      quantityThousandths: line.quantity,
+      rateAmount: line.unitPrice.amount,
+      rateCurrency: line.unitPrice.currency,
+    };
+  }
+  return {
+    ...common,
     projectId: line.project.id,
     projectName: line.project.name,
     taskId: line.task?.id ?? null,
@@ -105,8 +120,6 @@ function lineRow(workspaceId: string, invoiceId: string, line: IdentifiedLine, p
     minutes: line.minutes,
     rateAmount: line.rate.amount,
     rateCurrency: line.rate.currency,
-    amount: line.amount.amount,
-    vatRateBasisPoints: line.vatRate,
     originalMinutes: line.original?.minutes ?? null,
     originalRateAmount: line.original?.rate.amount ?? null,
   };
@@ -141,7 +154,7 @@ async function claimEntriesNotYetOnTheirLine(transaction: Transaction, workspace
   );
   for (const line of lines) {
     const onLine = new Set((claimed.get(line.id) ?? []).map((entry) => entry.id));
-    const unclaimed = line.entries.filter((entry) => !onLine.has(entry.id));
+    const unclaimed = entriesOf(line).filter((entry) => !onLine.has(entry.id));
     if (unclaimed.length > 0) await claimTimeEntries(transaction, workspaceId, line.id, unclaimed);
   }
 }
@@ -171,7 +184,7 @@ export async function loadInvoice(
   const lineIds = rows.map((row) => row.id);
   const entries = await timeEntriesOnInvoiceLines(transaction, workspaceId, lineIds);
   const credited = await creditedTimeEntriesOf(transaction, workspaceId, lineIds);
-  const lines = rows.map((row) => ({ ...lineOf(row), entries: entries.get(row.id) ?? credited.get(row.id) ?? [] }));
+  const lines = rows.map((row) => lineOf(row, entries.get(row.id) ?? credited.get(row.id) ?? []));
   const related = await transaction
     .select()
     .from(invoices)
@@ -285,7 +298,7 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
       client,
       period,
       invoiceDate,
-      total: totalsOf(lines.filter((line) => line.invoiceId === row.id).map(lineOf)).total,
+      total: totalsOf(lines.filter((line) => line.invoiceId === row.id).map((line) => lineOf(line, []))).total,
     };
   });
 }
@@ -335,20 +348,27 @@ function fixedHeadingOf(row: InvoiceRow | undefined) {
   return { id, number, invoiceDate, dueDate };
 }
 
-function lineOf(row: typeof invoiceLines.$inferSelect): Omit<IdentifiedLine, "entries"> {
+function lineOf(row: typeof invoiceLines.$inferSelect, entries: InvoicedTimeEntry[]): IdentifiedLine {
   const currency = row.rateCurrency as Money["currency"];
-  return {
+  const rate = { amount: row.rateAmount, currency };
+  const common = {
     id: row.id,
     description: row.description,
-    project: { id: row.projectId, name: row.projectName },
-    task: row.taskId === null ? null : { id: row.taskId, name: row.taskName! },
-    minutes: row.minutes,
-    rate: { amount: row.rateAmount, currency },
     amount: { amount: row.amount, currency },
     vatRate: row.vatRateBasisPoints,
+  };
+  if (row.kind === "manual") return { ...common, kind: "manual", quantity: row.quantityThousandths!, unitPrice: rate };
+  return {
+    ...common,
+    kind: "time",
+    project: { id: row.projectId!, name: row.projectName! },
+    task: row.taskId === null ? null : { id: row.taskId, name: row.taskName! },
+    minutes: row.minutes!,
+    rate,
     original:
       row.originalMinutes === null
         ? null
         : { minutes: row.originalMinutes, rate: { amount: row.originalRateAmount!, currency } },
+    entries,
   };
 }

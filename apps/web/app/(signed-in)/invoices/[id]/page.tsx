@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
-import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
+import { formatDate, formatLinePrice, formatLineQuantity, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
+import { AddInvoiceLineForm } from "./add-invoice-line-form";
 import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
@@ -79,8 +80,8 @@ export default async function InvoicePage({
         <thead className="border-b border-stone-300 text-stone-600">
           <tr>
             <th className="py-2 font-medium">Description</th>
-            <th className="py-2 text-right font-medium">Hours</th>
-            <th className="py-2 text-right font-medium">Rate</th>
+            <th className="py-2 text-right font-medium">Quantity</th>
+            <th className="py-2 text-right font-medium">Price</th>
             <th className="py-2 text-right font-medium">VAT</th>
             <th className="py-2 text-right font-medium">Amount</th>
           </tr>
@@ -88,24 +89,24 @@ export default async function InvoicePage({
         {invoice.lines.map((line) => (
           <tbody
             key={line.id}
-            aria-label={`${line.description} at ${formatMoney(line.rate)}`}
+            aria-label={`${line.description} at ${formatLinePrice(line)}`}
             className="border-b border-stone-200"
           >
             <tr>
               <td className="pt-3">
                 <div className="font-medium">{line.description}</div>
-                {line.original && (
+                {line.kind === "time" && line.original && (
                   <div className="text-stone-600">
                     edited, was {formatMinutes(line.original.minutes)} at {formatMoney(line.original.rate)}
                   </div>
                 )}
               </td>
-              <td className="pt-3 text-right tabular-nums">{formatMinutes(line.minutes)}</td>
-              <td className="pt-3 text-right tabular-nums">{formatMoney(line.rate)}</td>
+              <td className="pt-3 text-right tabular-nums">{formatLineQuantity(line)}</td>
+              <td className="pt-3 text-right tabular-nums">{formatLinePrice(line)}</td>
               <td className="pt-3 text-right tabular-nums">{line.vatRate}%</td>
               <td className="pt-3 text-right font-medium tabular-nums">{formatMoney(line.amount)}</td>
             </tr>
-            {line.entries.map((entry) => (
+            {line.kind === "time" && line.entries.map((entry) => (
               <tr key={entry.id} className="text-stone-500">
                 <td className="py-1 pl-4">
                   {formatDate(entry.date)}
@@ -141,6 +142,7 @@ export default async function InvoicePage({
       </dl>
       {isDraft && (
         <>
+          <AddInvoiceLineForm invoiceId={invoice.id} today={today} />
           <DraftDatesForm draft={invoice} today={today} />
           <FinaliseDraftInvoice invoiceId={invoice.id} datesThatApply={invoice.datesThatApply} />
           <DeleteDraftInvoice invoiceId={invoice.id} />

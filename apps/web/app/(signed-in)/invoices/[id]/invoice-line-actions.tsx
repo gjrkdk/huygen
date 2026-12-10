@@ -6,11 +6,9 @@ import type { InvoiceLine } from "@huygen/api/client";
 import { formatMinutes } from "@huygen/api/format";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-import { centsFromEuros, eurosFromCents, invalidEuros } from "@/lib/money";
+import { centsFromEuros, eurosFromCents, invalidEuros, invalidUnitPrice } from "@/lib/money";
 
-type Line = Pick<InvoiceLine, "id" | "description" | "minutes" | "rate" | "vatRate">;
-
-const fieldNames = ["description", "duration", "rate", "vatRate"] as const;
+const fieldNames = ["description", "duration", "rate", "quantity", "unitPrice", "vatRate"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium hover:bg-stone-100 disabled:opacity-60";
@@ -29,7 +27,7 @@ export function InvoiceLineActions({
   today,
 }: {
   invoiceId: string;
-  line: Line;
+  line: InvoiceLine;
   lineIds: string[];
   today: string;
 }) {
@@ -61,17 +59,22 @@ export function InvoiceLineActions({
     }
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
+  function changeOf(data: FormData) {
+    const common = { description: String(data.get("description")), vatRate: String(data.get("vatRate")) };
+    if (line.kind === "manual") {
+      const amount = centsFromEuros(String(data.get("unitPrice")));
+      if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice);
+      return { ...common, quantity: String(data.get("quantity")), unitPrice: { amount, currency: line.unitPrice.currency } };
+    }
     const amount = centsFromEuros(String(data.get("rate")));
     if (amount === undefined) return problem.failField("rate", invalidEuros);
-    const json = {
-      description: String(data.get("description")),
-      duration: String(data.get("duration")),
-      rate: { amount, currency: line.rate.currency },
-      vatRate: String(data.get("vatRate")),
-    };
+    return { ...common, duration: String(data.get("duration")), rate: { amount, currency: line.rate.currency } };
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const json = changeOf(new FormData(event.currentTarget));
+    if (!json) return;
     return send(
       () => browserClient().v1.invoices[":id"].lines[":lineId"].$patch({ param, query, json }),
       "The line could not be changed. Try again.",
@@ -114,30 +117,61 @@ export function InvoiceLineActions({
             </label>
             {problem.fieldError("description")}
           </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex flex-col gap-1 text-stone-600">
-              Hours
-              <input
-                name="duration"
-                defaultValue={formatMinutes(line.minutes)}
-                {...problem.describedBy("duration")}
-                className={`${inputClass} w-24`}
-              />
-            </label>
-            {problem.fieldError("duration")}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label className="flex flex-col gap-1 text-stone-600">
-              Rate (EUR)
-              <input
-                name="rate"
-                defaultValue={eurosFromCents(line.rate.amount)}
-                {...problem.describedBy("rate")}
-                className={`${inputClass} w-28`}
-              />
-            </label>
-            {problem.fieldError("rate")}
-          </div>
+          {line.kind === "manual" ? (
+            <>
+              <div className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 text-stone-600">
+                  Quantity
+                  <input
+                    name="quantity"
+                    defaultValue={line.quantity}
+                    {...problem.describedBy("quantity")}
+                    className={`${inputClass} w-24`}
+                  />
+                </label>
+                {problem.fieldError("quantity")}
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 text-stone-600">
+                  Unit price (EUR)
+                  <input
+                    name="unitPrice"
+                    defaultValue={eurosFromCents(line.unitPrice.amount)}
+                    {...problem.describedBy("unitPrice")}
+                    className={`${inputClass} w-28`}
+                  />
+                </label>
+                {problem.fieldError("unitPrice")}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 text-stone-600">
+                  Hours
+                  <input
+                    name="duration"
+                    defaultValue={formatMinutes(line.minutes)}
+                    {...problem.describedBy("duration")}
+                    className={`${inputClass} w-24`}
+                  />
+                </label>
+                {problem.fieldError("duration")}
+              </div>
+              <div className="flex flex-col gap-1">
+                <label className="flex flex-col gap-1 text-stone-600">
+                  Rate (EUR)
+                  <input
+                    name="rate"
+                    defaultValue={eurosFromCents(line.rate.amount)}
+                    {...problem.describedBy("rate")}
+                    className={`${inputClass} w-28`}
+                  />
+                </label>
+                {problem.fieldError("rate")}
+              </div>
+            </>
+          )}
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1 text-stone-600">
               VAT (%)
@@ -160,8 +194,9 @@ export function InvoiceLineActions({
       ) : confirmingDelete ? (
         <div className="flex flex-col gap-2">
           <p className="text-stone-600">
-            Delete this line? Its time entries are no longer on an invoice: they can be changed, deleted and put on a new
-            draft.
+            {line.kind === "time"
+              ? "Delete this line? Its time entries are no longer on an invoice: they can be changed, deleted and put on a new draft."
+              : "Delete this line?"}
           </p>
           <div className="flex gap-2">
             <button

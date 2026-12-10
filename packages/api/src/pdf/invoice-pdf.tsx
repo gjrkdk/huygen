@@ -8,12 +8,14 @@ import {
   View,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import { daysBetween, vatRateFromBasisPoints, type InvoiceDocument } from "@huygen/domain";
+import { daysBetween, quantityFromThousandths, vatRateFromBasisPoints, type InvoiceDocument, type TimeLine } from "@huygen/domain";
 import {
   formatCountry,
   formatDate,
   formatDays,
   formatIban,
+  formatLinePrice,
+  formatLineQuantity,
   formatMinutes,
   formatMoney,
   formatPeriod,
@@ -148,11 +150,19 @@ function Address({
 
 type Line = Invoice["lines"][number];
 
-function recordedOf(line: Line) {
+type IdentifiedTimeLine = Extract<Line, TimeLine>;
+
+const isTimeLine = (line: Line): line is IdentifiedTimeLine => line.kind === "time";
+
+function shownLine(line: Line) {
+  return line.kind === "time" ? line : { ...line, quantity: quantityFromThousandths(line.quantity) };
+}
+
+function recordedOf(line: IdentifiedTimeLine) {
   return line.original ?? line;
 }
 
-function RecordedWork({ line, children }: { line: Line; children: ReactNode }) {
+function RecordedWork({ line, children }: { line: IdentifiedTimeLine; children: ReactNode }) {
   return (
     <View style={styles.description}>
       <Text style={styles.strong}>{line.project.name}</Text>
@@ -248,11 +258,11 @@ function Closing({ invoice, seller }: Pick<InvoiceDocument, "invoice" | "seller"
   );
 }
 
-function TimeSpecification({ invoice }: { invoice: Invoice }) {
+function TimeSpecification({ lines }: { lines: IdentifiedTimeLine[] }) {
   return (
     <Page size="A4" style={styles.page}>
       <Text style={styles.heading}>Time specification</Text>
-      {invoice.lines.map((line) => (
+      {lines.map((line) => (
         <View key={line.id} style={styles.specification}>
           <View style={styles.headRow} wrap={false}>
             <RecordedWork line={line}>
@@ -275,6 +285,7 @@ function TimeSpecification({ invoice }: { invoice: Invoice }) {
 
 function InvoicePdf({ document }: { document: InvoiceDocument }) {
   const { invoice, seller, client } = document;
+  const timeLines = invoice.lines.filter(isTimeLine);
   return (
     <Document title={titleOf(document)} language="en">
       <Page size="A4" style={styles.page}>
@@ -302,16 +313,16 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
         </View>
         <View style={styles.headRow}>
           <Text style={[styles.description, styles.strong]}>Description</Text>
-          <Text style={[styles.number, styles.strong]}>Hours (h:mm)</Text>
-          <Text style={[styles.number, styles.strong]}>Rate</Text>
+          <Text style={[styles.number, styles.strong]}>Quantity</Text>
+          <Text style={[styles.number, styles.strong]}>Price</Text>
           <Text style={[styles.number, styles.strong]}>VAT</Text>
           <Text style={[styles.number, styles.strong]}>Amount</Text>
         </View>
         {invoice.lines.map((line) => (
           <View key={line.id} style={styles.row} wrap={false}>
             <Text style={styles.description}>{line.description}</Text>
-            <Text style={styles.number}>{formatMinutes(line.minutes)}</Text>
-            <Text style={styles.number}>{formatMoney(line.rate)}</Text>
+            <Text style={styles.number}>{formatLineQuantity(shownLine(line))}</Text>
+            <Text style={styles.number}>{formatLinePrice(shownLine(line))}</Text>
             <Text style={styles.number}>
               {vatRateFromBasisPoints(line.vatRate)}%
             </Text>
@@ -341,7 +352,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
         </View>
         <Closing invoice={invoice} seller={seller} />
       </Page>
-      {invoice.includesTimeSpecification && <TimeSpecification invoice={invoice} />}
+      {invoice.includesTimeSpecification && timeLines.length > 0 && <TimeSpecification lines={timeLines} />}
     </Document>
   );
 }

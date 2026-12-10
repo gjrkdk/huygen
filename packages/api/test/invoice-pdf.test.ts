@@ -164,6 +164,7 @@ const document = {
     lines: [
       {
         id: "l1",
+        kind: "time" as const,
         description: "Website",
         project: { id: "p", name: "Website" },
         task: null,
@@ -505,6 +506,7 @@ describe("lines on the invoice PDF", () => {
         {
           ...line,
           id: "l1",
+          kind: "time" as const,
           description: "Website, Design",
           task: { id: "t", name: "Design" },
           entries: [entry("e1", "Wireframes")],
@@ -558,7 +560,7 @@ describe("lines on the invoice PDF", () => {
 
     const [first, specification] = await pageTexts(changed);
 
-    expect(first).toEqual(expect.arrayContaining(["Website redesign", "5:20", "€99.00", "€528.00"]));
+    expect(first).toEqual(expect.arrayContaining(["Website redesign", "5:20 h", "€99.00", "€528.00"]));
     expect(specification).toEqual(expect.arrayContaining(["Website", "€110.00 per hour", "1:45", "0:45", "1:00"]));
     expect(specification).not.toContain("5:20");
     expect(specification).not.toContain("€99.00 per hour");

@@ -1,0 +1,13 @@
+ALTER TABLE "audit_records" DROP CONSTRAINT "audit_records_action_check";--> statement-breakpoint
+ALTER TABLE "invoice_lines" DROP CONSTRAINT "invoice_lines_rate_amount_check";--> statement-breakpoint
+ALTER TABLE "invoice_lines" ALTER COLUMN "project_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "invoice_lines" ALTER COLUMN "project_name" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "invoice_lines" ALTER COLUMN "minutes" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "invoice_lines" ADD COLUMN "kind" text DEFAULT 'time' NOT NULL;--> statement-breakpoint
+ALTER TABLE "invoice_lines" ALTER COLUMN "kind" DROP DEFAULT;--> statement-breakpoint
+ALTER TABLE "invoice_lines" ADD COLUMN "quantity_thousandths" integer;--> statement-breakpoint
+ALTER TABLE "audit_records" ADD CONSTRAINT "audit_records_action_check" CHECK ("audit_records"."action" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed'));--> statement-breakpoint
+ALTER TABLE "invoice_lines" ADD CONSTRAINT "invoice_lines_kind_check" CHECK ("invoice_lines"."kind" in ('time', 'manual'));--> statement-breakpoint
+ALTER TABLE "invoice_lines" ADD CONSTRAINT "invoice_lines_time_check" CHECK (("invoice_lines"."kind" = 'time') = ("invoice_lines"."project_id" is not null and "invoice_lines"."project_name" is not null and "invoice_lines"."minutes" is not null));--> statement-breakpoint
+ALTER TABLE "invoice_lines" ADD CONSTRAINT "invoice_lines_manual_check" CHECK (("invoice_lines"."kind" = 'manual') = ("invoice_lines"."quantity_thousandths" is not null) and ("invoice_lines"."kind" = 'time' or ("invoice_lines"."task_id" is null and "invoice_lines"."original_minutes" is null)));--> statement-breakpoint
+ALTER TABLE "invoice_lines" ADD CONSTRAINT "invoice_lines_rate_amount_check" CHECK ("invoice_lines"."kind" = 'manual' or "invoice_lines"."rate_amount" >= 0);

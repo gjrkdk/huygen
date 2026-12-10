@@ -12,6 +12,18 @@ export function formatMinutes(minutes: number) {
   return `${sign}${Math.trunc(absolute / 60)}:${String(absolute % 60).padStart(2, "0")}`;
 }
 
+type FormattedLine =
+  | { kind: "time"; minutes: number; rate: { amount: number; currency: string } }
+  | { kind: "manual"; quantity: string; unitPrice: { amount: number; currency: string } };
+
+export function formatLineQuantity(line: FormattedLine) {
+  return line.kind === "time" ? `${formatMinutes(line.minutes)} h` : line.quantity;
+}
+
+export function formatLinePrice(line: FormattedLine) {
+  return formatMoney(line.kind === "time" ? line.rate : line.unitPrice);
+}
+
 export function formatDate(date: string | Date) {
   return dateFormat.format(typeof date === "string" ? new Date(`${date}T00:00:00Z`) : date);
 }
