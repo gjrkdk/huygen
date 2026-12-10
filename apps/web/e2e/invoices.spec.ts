@@ -45,6 +45,7 @@ test("a user makes a draft invoice from uninvoiced time, sees it and can no long
   await addTimeEntry(page, "2026-12-01", "0:30", "Standup");
 
   await page.getByRole("link", { name: "Invoices" }).click();
+  await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
   await expect(page.getByText("No invoices yet.")).toBeVisible();
   const today = new Date();
   await expect(page.getByLabel("From")).toHaveValue(isoDate(new Date(today.getFullYear(), today.getMonth() - 1, 1)));
@@ -126,6 +127,7 @@ test("a user changes, reorders and deletes the lines of a draft invoice", async 
   await page.getByRole("button", { name: "Add project" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "App · Acme" })).toBeVisible();
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   await addTimeEntry(page, "2026-11-03", "5:45", "Kick-off");
   const addForm = page.getByRole("form", { name: "Add a time entry" });
   await addForm.getByLabel("Project").selectOption({ label: "App · Acme" });
@@ -135,6 +137,7 @@ test("a user changes, reorders and deletes the lines of a draft invoice", async 
   await addForm.getByRole("button", { name: "Add entry" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Release" })).toBeVisible();
   await page.getByRole("link", { name: "Invoices" }).click();
+  await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("From").fill("2026-11-01");
   await page.getByLabel("To").fill("2026-11-30");
