@@ -1,0 +1,19 @@
+{
+ "results": {
+  "ac2-empty-series": "pass",
+  "ac1-warning-empty-date": "pass",
+  "ac2-equal-date": "pass",
+  "ac2-later-date": "pass",
+  "ac3-credit-note": "pass",
+  "ac4-prefix-series": "pass",
+  "ac5-api-unchanged": "pass"
+ },
+ "marks": {
+  "ac1-start": 8.586,
+  "ac1-end": 8.861,
+  "ac3-start": 14.168,
+  "ac3-end": 14.496,
+  "ac4-start": 17.744,
+  "ac4-end": 18.058
+ }
+}
