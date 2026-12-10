@@ -39,3 +39,9 @@ export class InvoiceCredited extends Error {
     super("This invoice is already credited.");
   }
 }
+
+export class TimeEntryNotOnInvoice extends Error {
+  constructor() {
+    super("This time entry is not on the invoice.");
+  }
+}

@@ -13,6 +13,7 @@ import {
   listInvoices,
   quantityFromThousandths,
   reorderDraftInvoiceLines,
+  takeTimeEntryOffDraft,
   vatRateFromBasisPoints,
   type Database,
   type Invoice as DomainInvoice,
@@ -449,6 +450,24 @@ const deleteLine = createRoute({
   },
 });
 
+const takeTimeEntryOff = createRoute({
+  method: "delete",
+  path: "/v1/invoices/{id}/time-entries/{timeEntryId}",
+  summary:
+    "Take a time entry off a draft; it is no longer on an invoice and can be changed, deleted and put on a new draft. A line that was never changed recalculates its hours and amount, and goes when its last entry does; a changed line keeps its values",
+  request: { params: z.object({ id: invoiceId, timeEntryId: z.string().openapi({ format: "uuid" }) }), query: today },
+  responses: {
+    200: { description: "The draft without the time entry", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice, or the time entry is not on it", content: json(Problem) },
+    409: {
+      description: "The invoice is finalised, or the entry is the last of the last line",
+      content: json(Problem),
+    },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
 const orderLines = createRoute({
   method: "put",
   path: "/v1/invoices/{id}/line-order",
@@ -516,6 +535,11 @@ export function invoiceRoutes(database: Database) {
     .openapi(deleteLine, async (c) => {
       const { id, lineId } = c.req.valid("param");
       const invoice = await deleteDraftInvoiceLine(database, c.get("actor"), id, lineId, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
+    })
+    .openapi(takeTimeEntryOff, async (c) => {
+      const { id, timeEntryId } = c.req.valid("param");
+      const invoice = await takeTimeEntryOffDraft(database, c.get("actor"), id, timeEntryId, c.req.valid("query").today);
       return c.json(representationOf(invoice), 200);
     })
     .openapi(orderLines, async (c) => {

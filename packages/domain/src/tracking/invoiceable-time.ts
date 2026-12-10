@@ -12,6 +12,7 @@ import {
   projects,
   tasks,
   timeEntries,
+  type SQL,
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
@@ -128,8 +129,16 @@ export async function timeEntriesOnInvoiceLines(
   return entriesByLine;
 }
 
-export async function releaseTimeEntriesAtTheirValidRate(transaction: Transaction, actor: Actor, invoiceLineIds: string[]) {
-  const onTheLines = and(eq(timeEntries.workspaceId, actor.workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds));
+export function releaseTimeEntriesAtTheirValidRate(transaction: Transaction, actor: Actor, invoiceLineIds: string[]) {
+  return releaseAtTheirValidRate(transaction, actor, inArray(timeEntries.invoiceLineId, invoiceLineIds));
+}
+
+export function releaseTimeEntryAtItsValidRate(transaction: Transaction, actor: Actor, timeEntryId: string) {
+  return releaseAtTheirValidRate(transaction, actor, and(eq(timeEntries.id, timeEntryId), isNotNull(timeEntries.invoiceLineId)));
+}
+
+async function releaseAtTheirValidRate(transaction: Transaction, actor: Actor, entries: SQL | undefined) {
+  const onTheLines = and(eq(timeEntries.workspaceId, actor.workspaceId), entries);
   const projectIds = [
     ...new Set(
       (await transaction.select({ projectId: timeEntries.projectId }).from(timeEntries).where(onTheLines)).map(

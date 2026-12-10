@@ -10,6 +10,7 @@ import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { InvoiceLineActions } from "./invoice-line-actions";
+import { TakeTimeEntryOff } from "./take-time-entry-off";
 
 export default async function InvoicePage({
   params,
@@ -113,7 +114,9 @@ export default async function InvoicePage({
                   {entry.note && ` · ${entry.note}`}
                 </td>
                 <td className="py-1 text-right tabular-nums">{formatMinutes(entry.invoicedMinutes)}</td>
-                <td colSpan={3} />
+                <td colSpan={3} className="py-1 text-right">
+                  {isDraft && <TakeTimeEntryOff invoiceId={invoice.id} timeEntryId={entry.id} today={today} />}
+                </td>
               </tr>
             ))}
             <tr>
