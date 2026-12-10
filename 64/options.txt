@@ -1,0 +1,2 @@
+steps: Off | To 6 minutes | To 15 minutes | To 30 minutes
+directions: Up | To the nearest step

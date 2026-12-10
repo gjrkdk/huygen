@@ -1,0 +1,38 @@
+[
+ {
+  "action": "workspace.invoice_rounding_changed",
+  "before": {
+   "direction": "up",
+   "stepMinutes": 30
+  },
+  "after": {
+   "direction": "up",
+   "stepMinutes": 6
+  },
+  "occurred_at": "2026-12-10T00:40:34.223Z"
+ },
+ {
+  "action": "workspace.invoice_rounding_changed",
+  "before": {
+   "direction": "nearest",
+   "stepMinutes": 15
+  },
+  "after": {
+   "direction": "up",
+   "stepMinutes": 30
+  },
+  "occurred_at": "2026-12-10T00:40:27.718Z"
+ },
+ {
+  "action": "workspace.invoice_rounding_changed",
+  "before": {
+   "direction": "up",
+   "stepMinutes": null
+  },
+  "after": {
+   "direction": "nearest",
+   "stepMinutes": 15
+  },
+  "occurred_at": "2026-12-10T00:39:25.026Z"
+ }
+]

@@ -1,0 +1,23 @@
+default step: off
+
+step options: 
+
+direction options: 
+
+after reload: 15/nearest
+
+draft1 rows: Project Hours Rate VAT Amount || Website 1:15 €60.00 21% €75.00 || 2 Nov 2026 · Seven 0:00  || 3 Nov 2026 · Eight 0:15  || 4 Nov 2026 · TwentyTwo 0:15  || 5 Nov 2026 · Forty 0:45  || 
+
+draft1 totals: €75.00, €15.75, €90.75
+
+time page text: Time Week view Timer Project Website · Acme Task No task Note Start timer Add a time entry Project Website · Acme Task No task Date Duration Note Add entry Thursday 5 November 2026 Total 0:40 Website · Acme Forty €60.00 per hour 0:40 On an invoice; it can no longer be changed or deleted. Wednesday 4 November 2026 Total 0:22 Website · Acme TwentyTwo €60.00 per hour 0:22 On an invoice; it can no longer be changed or deleted. Tuesday 3 November 2026 Total 0:08 Website · Acme Eight €60.00 per hour 0:08 On an invoice; it can no longer be changed or deleted. Monday 2 November 2026 Total 0:07 Website · Acme Seven €60.00 per hour 0:07 On an invoice; it can no longer be changed or deleted.
+
+draft1 after change rows: Project Hours Rate VAT Amount || Website 1:15 €60.00 21% €75.00 || 2 Nov 2026 · Seven 0:00  || 3 Nov 2026 · Eight 0:15  || 4 Nov 2026 · TwentyTwo 0:15  || 5 Nov 2026 · Forty 0:45  || 
+
+GET /v1/workspace/invoice-rounding: 200 {"stepMinutes":30,"direction":"up"}
+
+PUT valid: 200 {"stepMinutes":6,"direction":"up"}
+
+PUT invalid: 422 {"error":"Some fields are not filled in correctly.","fields":{"stepMinutes":"Choose no rounding or a step of 6, 15 or 30 minutes.","direction":"Choose to round up or to the nearest step."}}
+
+GET invoice entries: {"id":"85dec348-f2eb-4ab2-8a5e-1d56ee6b0ace","status":"draft","number":null,"client":{"id":"8fd2928f-c435-45c6-8b50-fb58db8366c5","name":"Acme"},"period":{"from":"2026-11-01","to":"2026-11-30"},"lines":[{"project":{"id":"0b79e540-5944-4fb6-b272-d42191b3a8ad","name":"Website"},"task":null,"minutes":75,"rate":{"amount":6000,"currency":"EUR"},"amount":{"amount":7500,"currency":"EUR"},"vatRate":"21","entries":[{"id":"cf6ddefd-e90b-4c40-999c-4eb21760370c","date":"2026-11-02","note":"Seven","durationMinutes":7,"invoicedMinutes":0},{"id":"88d5f6ad-e8cb-480a-a3a1-5a47cbf97a77","date":"2026-11-03","note":"Eight","durationMinutes":8,"invoicedMinutes":15},{"id":"301bd01f-9972-47ec-9935-168f689bedbf","date":"2026-11-04","note":"TwentyTwo","durationMinutes":22,"invoicedMinutes":15},{"id":"446b32d0-3eef-4490-ae9a-34fe6687ff06","date":"2026-11-05","note":"Forty","durationMinutes":40,"invoicedMinutes":45}]}],"totals":{"subtotal":{"amount":7500,"currency":"EUR"},"vat":[{"rate":"21","base":{"amount":7500,"currency":"EUR"},"amount":{"amount":1575,"currency":"EUR"}}],"total":{"amount":9075,"currency":"EUR"}}}
