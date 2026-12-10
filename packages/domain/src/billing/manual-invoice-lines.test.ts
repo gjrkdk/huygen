@@ -150,7 +150,7 @@ describe("addDraftInvoiceLine", () => {
       description: "Enter a description.",
       quantity,
       unitPrice: "A unit price is a whole number of cents.",
-      vatRate: "Enter a VAT rate from 0 to 100, with at most two decimals.",
+      vatRate: "Enter a tax rate from 0 to 100, with at most two decimals.",
     });
     for (const wrong of ["1.2345", "-1", "abc", "1000000.001"]) {
       expect(await invalidFieldsOf(addDraftInvoiceLine(database, actor, draft.id, { ...licence, quantity: wrong }))).toEqual({

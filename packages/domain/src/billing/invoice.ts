@@ -105,19 +105,23 @@ export interface FixedDates {
   dueDate: string;
 }
 
-export interface FinalisedInvoice extends InvoiceContent, FixedDates, NoCredit {
+export interface FixedTaxName {
+  taxName: string;
+}
+
+export interface FinalisedInvoice extends InvoiceContent, FixedDates, FixedTaxName, NoCredit {
   status: "finalised";
   number: string;
 }
 
-export interface CreditedInvoice extends InvoiceContent, FixedDates {
+export interface CreditedInvoice extends InvoiceContent, FixedDates, FixedTaxName {
   status: "credited";
   number: string;
   creditNote: CreditNoteReference;
   creditedInvoice: null;
 }
 
-export interface CreditNote extends InvoiceContent, FixedDates {
+export interface CreditNote extends InvoiceContent, FixedDates, FixedTaxName {
   status: "credit_note";
   number: string;
   creditNote: null;
@@ -137,6 +141,7 @@ export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: stri
   return {
     status: "credit_note",
     number,
+    taxName: invoice.taxName,
     client: invoice.client,
     period: invoice.period,
     invoiceDate,
@@ -152,9 +157,11 @@ export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: stri
 export function finalised<Draft extends DraftInvoice>(
   draft: Draft,
   number: string,
-  dates: FixedDates,
-): Omit<Draft, keyof FixedDates | "status" | "number"> & Pick<FinalisedInvoice, keyof FixedDates | "status" | "number"> {
-  return { ...draft, status: "finalised", number, invoiceDate: dates.invoiceDate, dueDate: dates.dueDate };
+  fixed: FixedDates & FixedTaxName,
+): Omit<Draft, keyof FixedDates | keyof FixedTaxName | "status" | "number"> &
+  Pick<FinalisedInvoice, keyof FixedDates | keyof FixedTaxName | "status" | "number"> {
+  const { invoiceDate, dueDate, taxName } = fixed;
+  return { ...draft, status: "finalised", number, invoiceDate, dueDate, taxName };
 }
 
 export type Identified<Content extends InvoiceContent> = Omit<Content, "lines"> & { id: string; lines: IdentifiedLine[] };

@@ -224,7 +224,7 @@ describe("changing a line", () => {
       description: "Enter a description.",
       duration: "A duration must be more than zero.",
       rate: "An hourly rate cannot be negative.",
-      vatRate: "Enter a VAT rate from 0 to 100, with at most two decimals.",
+      vatRate: "Enter a tax rate from 0 to 100, with at most two decimals.",
     });
     expect(
       await invalidFieldsOf(

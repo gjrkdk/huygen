@@ -22,7 +22,7 @@ export function finaliseInvoice(
     const draft = await existingDraft(transaction, workspaceId, invoiceId);
     const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today);
     const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
-    const invoice = finalised(dated, number, dated.datesThatApply);
+    const invoice = finalised(dated, number, { ...dated.datesThatApply, taxName: dated.taxName });
     const pdf = await storedPdfOf(render, { invoice, seller, client });
     await saveFinalisedInvoice(transaction, workspaceId, invoice, pdf);
     await recordAudit(transaction, actor, {

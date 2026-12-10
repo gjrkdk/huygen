@@ -1233,7 +1233,7 @@
           },
           "taxName": {
             "type": "string",
-            "description": "The name of the workspace's tax, used in the totals",
+            "description": "The name of the tax used in the totals: the workspace's tax name for a draft, and the one fixed at finalising for an invoice or credit note",
             "example": "VAT"
           },
           "totals": {

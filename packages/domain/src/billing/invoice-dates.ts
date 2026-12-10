@@ -24,5 +24,6 @@ export async function partiesAndDatesOf(transaction: Transaction, workspaceId: s
   const seller = await sellerDetailsOf(transaction, workspaceId);
   const client = await clientDetailsOf(transaction, workspaceId, invoice.client.id);
   const paymentTermDays = client.paymentTermDays ?? seller.paymentTermDays;
-  return { seller, client, paymentTermDays, datesThatApply: datesThatApply(invoice, paymentTermDays, today) };
+  const taxName = invoice.status === "draft" ? seller.taxName : invoice.taxName;
+  return { seller, client, taxName, paymentTermDays, datesThatApply: datesThatApply(invoice, paymentTermDays, today) };
 }

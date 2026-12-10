@@ -1,5 +1,5 @@
 {
-  "id": "4998bb21-c171-4cd8-8f26-6844cf6703e7",
+  "id": "49aa42fb-25c4-49be-a271-15c8d78bf4f1",
   "prevId": "a4fcbc5c-6a7b-4dec-b488-f6b130a33592",
   "version": "7",
   "dialect": "postgresql",
@@ -989,6 +989,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "tax_name": {
+          "name": "tax_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1101,6 +1107,10 @@
         "invoices_finalised_check": {
           "name": "invoices_finalised_check",
           "value": "(\"invoices\".\"status\" = 'draft') = (\"invoices\".\"number\" is null) and (\"invoices\".\"status\" = 'draft' or (\"invoices\".\"invoice_date\" is not null and \"invoices\".\"due_date\" is not null))"
+        },
+        "invoices_tax_name_check": {
+          "name": "invoices_tax_name_check",
+          "value": "\"invoices\".\"status\" = 'draft' or \"invoices\".\"tax_name\" is not null"
         },
         "invoices_period_check": {
           "name": "invoices_period_check",

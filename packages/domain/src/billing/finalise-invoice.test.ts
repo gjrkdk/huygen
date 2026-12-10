@@ -261,7 +261,7 @@ describe("a finalised invoice", () => {
       inWorkspace(database, ours.actor.workspaceId, (transaction) =>
         transaction
           .update(invoices)
-          .set({ status: "finalised", number: "2026-0099", invoiceDate: "2026-12-10", dueDate: "2026-12-24" })
+          .set({ status: "finalised", number: "2026-0099", invoiceDate: "2026-12-10", dueDate: "2026-12-24", taxName: "VAT" })
           .where(eq(invoices.id, draft.id)),
       ),
     ).rejects.toThrow(/has no stored PDF/);
@@ -306,6 +306,15 @@ describe("a finalised invoice", () => {
     expect(second.content).toEqual(first.content);
     expect(createHash("sha256").update(first.content).digest("hex")).toBe((record!.after as { pdfSha256: string }).pdfSha256);
     expect(first.invoice).toMatchObject({ status: "finalised", number: "2026-0001" });
+  });
+
+  it("keeps the tax name it was finalised with when the workspace's tax name changes later", async () => {
+    const { actor, invoice } = await finalisedInvoice();
+
+    await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "BTW", paymentTermDays: 30 });
+
+    expect(invoice.taxName).toBe("VAT");
+    expect((await getInvoice(database, actor, invoice.id, "2027-01-15")).taxName).toBe("VAT");
   });
 
   it("keeps the PDF made at finalising when the tax name and the company details change later", async () => {

@@ -72,6 +72,17 @@ function credit(actor: Actor, invoiceId: string, today = "2026-12-10") {
 }
 
 describe("creditInvoice", () => {
+  it("gives the credit note the tax name of the invoice it credits, also after the workspace's tax name changed", async () => {
+    const ours = await workspace();
+    const invoice = await finalisedInvoiceIn(ours);
+    await updateWorkspaceSettings(database, ours.actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "BTW", paymentTermDays: 30 });
+
+    const creditNote = await credit(ours.actor, invoice.id);
+
+    expect(creditNote.taxName).toBe("VAT");
+    expect((await getInvoice(database, ours.actor, creditNote.id, "2026-12-10")).taxName).toBe("VAT");
+  });
+
   it("makes a finalised credit note with the next number, today's date and every line negated", async () => {
     const ours = await workspace();
     const invoice = await finalisedInvoiceIn(ours);

@@ -224,10 +224,10 @@ export async function saveFinalisedInvoice(
   invoice: Identified<FinalisedInvoice>,
   pdf: InvoicePdf,
 ) {
-  const { status, number, invoiceDate, dueDate } = invoice;
+  const { status, number, invoiceDate, dueDate, taxName } = invoice;
   await transaction
     .update(invoices)
-    .set({ status, number, invoiceDate, dueDate })
+    .set({ status, number, invoiceDate, dueDate, taxName })
     .where(theInvoice(workspaceId, invoice.id));
   await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId: invoice.id, ...pdf });
 }
@@ -238,11 +238,11 @@ export async function saveCreditNote(
   creditNote: Identified<CreditNote>,
   pdf: InvoicePdf,
 ) {
-  const { id, number, invoiceDate, dueDate, creditedInvoice } = creditNote;
+  const { id, number, invoiceDate, dueDate, taxName, creditedInvoice } = creditNote;
   await upsertAsDraft(transaction, workspaceId, creditNote);
   await transaction
     .update(invoices)
-    .set({ status: "credit_note", number, invoiceDate, dueDate, creditedInvoiceId: creditedInvoice.id })
+    .set({ status: "credit_note", number, invoiceDate, dueDate, taxName, creditedInvoiceId: creditedInvoice.id })
     .where(theInvoice(workspaceId, id));
   await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId: id, ...pdf });
 }
@@ -303,9 +303,18 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
   });
 }
 
-type InvoiceHeading = "status" | "number" | "client" | "period" | "invoiceDate" | "dueDate" | "creditNote" | "creditedInvoice";
+type InvoiceHeading =
+  | "status"
+  | "number"
+  | "taxName"
+  | "client"
+  | "period"
+  | "invoiceDate"
+  | "dueDate"
+  | "creditNote"
+  | "creditedInvoice";
 
-type HeadingOf<Shown> = Shown extends Invoice ? Pick<Shown, InvoiceHeading> : never;
+type HeadingOf<Shown> = Shown extends Invoice ? Pick<Shown, InvoiceHeading & keyof Shown> : never;
 
 type InvoiceRow = typeof invoices.$inferSelect;
 
@@ -314,10 +323,11 @@ function invoiceOf(row: InvoiceRow, related: InvoiceRow[]): HeadingOf<Invoice> {
   const period = { from: row.periodStart, to: row.periodEnd };
   const noCredit = { creditNote: null, creditedInvoice: null };
   if (row.status === "draft") {
-    return { status: row.status, number: null, client, period, invoiceDate: row.invoiceDate, dueDate: row.dueDate, ...noCredit };
+    const { invoiceDate, dueDate } = row;
+    return { status: row.status, number: null, client, period, invoiceDate, dueDate, ...noCredit };
   }
-  const { number, invoiceDate, dueDate } = fixedHeadingOf(row);
-  const heading = { number, client, period, invoiceDate, dueDate };
+  const { number, invoiceDate, dueDate, taxName } = fixedHeadingOf(row);
+  const heading = { number, taxName, client, period, invoiceDate, dueDate };
   if (row.status === "credit_note") {
     const credited = fixedHeadingOf(related.find((other) => other.id === row.creditedInvoiceId));
     return {
@@ -341,11 +351,11 @@ function invoiceOf(row: InvoiceRow, related: InvoiceRow[]): HeadingOf<Invoice> {
 
 function fixedHeadingOf(row: InvoiceRow | undefined) {
   if (!row) throw new Error("A credit note refers to an invoice that cannot be found.");
-  const { id, number, invoiceDate, dueDate } = row;
-  if (number === null || invoiceDate === null || dueDate === null) {
-    throw new Error(`Finalised invoice ${id} has no number or no fixed dates.`);
+  const { id, number, invoiceDate, dueDate, taxName } = row;
+  if (number === null || invoiceDate === null || dueDate === null || taxName === null) {
+    throw new Error(`Finalised invoice ${id} has no number, no fixed dates or no tax name.`);
   }
-  return { id, number, invoiceDate, dueDate };
+  return { id, number, invoiceDate, dueDate, taxName };
 }
 
 function lineOf(row: typeof invoiceLines.$inferSelect, entries: InvoicedTimeEntry[]): IdentifiedLine {

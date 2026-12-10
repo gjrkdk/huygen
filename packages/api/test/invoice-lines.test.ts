@@ -106,7 +106,7 @@ describe("POST /v1/invoices/{id}/lines", () => {
     await expectInvalidInput(added, {
       description: "Enter a description.",
       quantity: "Enter a quantity greater than 0 and at most 1000000, with at most three decimals.",
-      vatRate: "Enter a VAT rate from 0 to 100, with at most two decimals.",
+      vatRate: "Enter a tax rate from 0 to 100, with at most two decimals.",
     });
   });
 
@@ -208,7 +208,7 @@ describe("/v1/invoices/{id}/lines", () => {
     await expectInvalidInput(changed, {
       description: "Enter a description.",
       duration: "Enter a duration such as 1:30 or 1.5.",
-      vatRate: "Enter a VAT rate from 0 to 100, with at most two decimals.",
+      vatRate: "Enter a tax rate from 0 to 100, with at most two decimals.",
     });
   });
 

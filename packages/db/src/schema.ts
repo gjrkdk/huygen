@@ -335,6 +335,7 @@ export const invoices = pgTable(
     dueDate: date("due_date", { mode: "string" }),
     includesTimeSpecification: boolean("includes_time_specification").notNull().default(true),
     creditedInvoiceId: uuid("credited_invoice_id"),
+    taxName: text("tax_name"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -356,6 +357,7 @@ export const invoices = pgTable(
       "invoices_finalised_check",
       sql`(${table.status} = 'draft') = (${table.number} is null) and (${table.status} = 'draft' or (${table.invoiceDate} is not null and ${table.dueDate} is not null))`,
     ),
+    check("invoices_tax_name_check", sql`${table.status} = 'draft' or ${table.taxName} is not null`),
     check("invoices_period_check", sql`${table.periodEnd} >= ${table.periodStart}`),
     check(
       "invoices_credit_note_check",
