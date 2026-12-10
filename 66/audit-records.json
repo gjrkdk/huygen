@@ -1,0 +1,144 @@
+[
+  {
+    "action": "invoice.time_entry_taken_off",
+    "subject_id": "3b65ea20-4548-486f-886d-e3c10ce74f9c",
+    "before": {
+      "line": {
+        "kind": "time",
+        "rate": {
+          "amount": 9550,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 28650,
+          "currency": "EUR"
+        },
+        "lineId": "a34a0848-0de4-419d-ac83-b0cc705bab9e",
+        "minutes": 180,
+        "vatRate": 2100,
+        "original": null,
+        "description": "Website",
+        "timeEntryIds": [
+          "f803ed97-6755-40aa-aaeb-0c4218549339",
+          "1ef87560-76ee-4893-a0aa-d8c0fa6cfe94",
+          "d117d6d5-e164-4127-8454-84b6cfeea0c8"
+        ]
+      },
+      "timeEntryId": "1ef87560-76ee-4893-a0aa-d8c0fa6cfe94"
+    },
+    "after": {
+      "line": {
+        "kind": "time",
+        "rate": {
+          "amount": 9550,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 19100,
+          "currency": "EUR"
+        },
+        "lineId": "a34a0848-0de4-419d-ac83-b0cc705bab9e",
+        "minutes": 120,
+        "vatRate": 2100,
+        "original": null,
+        "description": "Website",
+        "timeEntryIds": [
+          "f803ed97-6755-40aa-aaeb-0c4218549339",
+          "d117d6d5-e164-4127-8454-84b6cfeea0c8"
+        ]
+      },
+      "timeEntryId": "1ef87560-76ee-4893-a0aa-d8c0fa6cfe94"
+    }
+  },
+  {
+    "action": "invoice.time_entry_taken_off",
+    "subject_id": "3b65ea20-4548-486f-886d-e3c10ce74f9c",
+    "before": {
+      "line": {
+        "kind": "time",
+        "rate": {
+          "amount": 6000,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 18000,
+          "currency": "EUR"
+        },
+        "lineId": "383dd786-2eff-41b5-a34d-468a422867c4",
+        "minutes": 180,
+        "vatRate": 2100,
+        "original": {
+          "rate": {
+            "amount": 6000,
+            "currency": "EUR"
+          },
+          "minutes": 120
+        },
+        "description": "Support",
+        "timeEntryIds": [
+          "3e8f3557-0178-42ac-9fe4-84a6eb3c800d",
+          "4b5fe2ec-5863-42a9-8c7e-8af96ac7c3de"
+        ]
+      },
+      "timeEntryId": "3e8f3557-0178-42ac-9fe4-84a6eb3c800d"
+    },
+    "after": {
+      "line": {
+        "kind": "time",
+        "rate": {
+          "amount": 6000,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 18000,
+          "currency": "EUR"
+        },
+        "lineId": "383dd786-2eff-41b5-a34d-468a422867c4",
+        "minutes": 180,
+        "vatRate": 2100,
+        "original": {
+          "rate": {
+            "amount": 6000,
+            "currency": "EUR"
+          },
+          "minutes": 120
+        },
+        "description": "Support",
+        "timeEntryIds": [
+          "4b5fe2ec-5863-42a9-8c7e-8af96ac7c3de"
+        ]
+      },
+      "timeEntryId": "3e8f3557-0178-42ac-9fe4-84a6eb3c800d"
+    }
+  },
+  {
+    "action": "invoice.time_entry_taken_off",
+    "subject_id": "3b65ea20-4548-486f-886d-e3c10ce74f9c",
+    "before": {
+      "line": {
+        "kind": "time",
+        "rate": {
+          "amount": 8000,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 8000,
+          "currency": "EUR"
+        },
+        "lineId": "3f016fc8-ac99-4531-ba56-b029e77908e6",
+        "minutes": 60,
+        "vatRate": 2100,
+        "original": null,
+        "description": "App",
+        "timeEntryIds": [
+          "84d3b064-dc3e-4482-9803-b7b997077c40"
+        ]
+      },
+      "timeEntryId": "84d3b064-dc3e-4482-9803-b7b997077c40"
+    },
+    "after": {
+      "line": null,
+      "timeEntryId": "84d3b064-dc3e-4482-9803-b7b997077c40"
+    }
+  }
+]

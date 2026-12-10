@@ -1,0 +1,21 @@
+{
+  "results": {
+    "unchangedRecalculates": "2:00 h, €191.00 (was 3:00 h, €286.50)",
+    "notOnDraft": 404,
+    "unknownEntry": 404,
+    "unknownInvoice": 404,
+    "finalised": 409,
+    "noSession": 401,
+    "auditRecords": 3,
+    "openapiServed": 404
+  },
+  "log": [
+    "entry of another draft: 404 {\"error\":\"This time entry is not on the invoice.\"}",
+    "unknown entry: 404 {\"error\":\"This time entry is not on the invoice.\"}",
+    "unknown invoice: 404 {\"error\":\"There is no such invoice.\"}",
+    "finalised invoice: 409 {\"error\":\"This invoice is finalised and can no longer be changed or deleted.\"}",
+    "no session: 401",
+    "audit records: 3",
+    "openapi endpoint: 404"
+  ]
+}
