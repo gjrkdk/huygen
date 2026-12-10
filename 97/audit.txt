@@ -1,0 +1,4 @@
+workspace.settings_changed|VAT|BTW
+workspace.settings_changed|VAT|BTW
+workspace.settings_changed|VAT|BTW
+workspace.settings_changed|BTW|Sales tax

@@ -1,0 +1,42 @@
+== db
+ Test Files  7 passed (7)
+      Tests  7 passed (7)
+   Start at  22:50:16
+   Duration  30.95s (tests 70%, import 29%)
+
+    Isolate  7 workers spawned · ~262ms startup each (spawn + environment, per file)
+             at least ~1.57s faster with isolate: false — reuses workers across files instead of one per file
+
+== domain
+ Test Files  30 passed (30)
+      Tests  487 passed (487)
+   Start at  22:50:50
+   Duration  461.69s (tests 69%, import 30%)
+
+    Isolate  30 workers spawned · ~597ms startup each (spawn + environment, per file)
+             at least ~17.32s faster with isolate: false — reuses workers across files instead of one per file
+
+== api
+      Tests  175 passed (175)
+   Start at  22:58:32
+   Duration  64.98s (tests 63%, import 36%, transform 1%)
+
+     Import  127 modules were evaluated 224 times · 21.87s total, 36% of tracked time
+             ~9.47s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+== typecheck db
+$ tsc
+== typecheck domain
+$ tsc
+== typecheck api
+$ tsc
+== typecheck web
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+== web test
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+== pr checks
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/48665274540/job/149576638249	
