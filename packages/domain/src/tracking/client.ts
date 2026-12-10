@@ -1,4 +1,6 @@
-import { and, clients, eq, type Transaction } from "@huygen/db";
+import { and, clients, eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
+import { suggestedTaxTreatment } from "../billing/tax";
+import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
 
@@ -62,4 +64,32 @@ export async function clientDetailsOf(transaction: Transaction, workspaceId: str
     .from(clients)
     .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
   return client!;
+}
+
+export async function workspaceCountryOf(transaction: Transaction, workspaceId: string) {
+  const [workspace] = await transaction
+    .select({ country: workspaces.country })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return workspace!.country;
+}
+
+export function suggestedTaxTreatmentOf(workspaceCountry: string | null, client: { country: string; vatNumber: string | null }) {
+  return suggestedTaxTreatment({ workspaceCountry, clientCountry: client.country, hasVatNumber: client.vatNumber !== null });
+}
+
+export async function withSuggestedTaxTreatment<Client extends { country: string; vatNumber: string | null }>(
+  database: Database,
+  actor: Actor,
+  client: Client,
+) {
+  const workspaceCountry = await inWorkspace(database, actor.workspaceId, (transaction) =>
+    workspaceCountryOf(transaction, actor.workspaceId),
+  );
+  return { ...client, suggestedTaxTreatment: suggestedTaxTreatmentOf(workspaceCountry, client) };
+}
+
+export async function taxTreatmentOfClient(transaction: Transaction, workspaceId: string, clientId: string) {
+  const { country, vatNumber } = await clientDetailsOf(transaction, workspaceId, clientId);
+  return suggestedTaxTreatmentOf(await workspaceCountryOf(transaction, workspaceId), { country, vatNumber });
 }

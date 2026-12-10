@@ -15,7 +15,6 @@ import {
   reorderDraftInvoiceLines,
   takeTimeEntryOffDraft,
   taxCategories,
-  taxTreatments,
   vatRateFromBasisPoints,
   type Database,
   type Invoice as DomainInvoice,
@@ -24,7 +23,7 @@ import {
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
-import { Money, Problem, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
+import { Money, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
 
@@ -56,20 +55,6 @@ const taxCategory = z.enum(taxCategories).openapi({
     "The EN 16931 tax category, which follows from the invoice's tax treatment and the line's rate and is never entered: S standard, Z zero rated, E exempt, AE reverse charge, O outside the scope of tax",
   example: "S",
 });
-
-const TaxTreatment = z
-  .discriminatedUnion("kind", [
-    z.object({ kind: z.enum(taxTreatments).exclude(["exempt"]) }),
-    z.object({
-      kind: z.literal("exempt"),
-      reason: z.string().openapi({ description: "Why the invoice is exempt, as it goes on the invoice" }),
-    }),
-  ])
-  .openapi("TaxTreatment", {
-    description:
-      "How tax applies to the whole invoice: standard charges each line's rate, reverse charge leaves the tax to the client, outside scope charges none, and exempt charges none for the reason given; for now every invoice is standard",
-    example: { kind: "standard" },
-  });
 
 const NewDraftInvoice = z
   .object({
@@ -208,7 +193,20 @@ const Invoice = z
       description: "The chosen or, once finalised, the fixed due date; null when it follows from the payment term",
     }),
     includesTimeSpecification: z.boolean().openapi({ description: "Whether the PDF ends with the time specification of each line" }),
-    taxTreatment: TaxTreatment,
+    taxTreatment: TaxTreatment.openapi({
+      description:
+        "How tax applies to the whole invoice. A draft takes its client's treatment when it is created and follows it while it is a draft; finalising fixes it",
+    }),
+    taxMention: z.string().nullable().openapi({
+      description: "The mention the invoice carries for its tax treatment; null under standard treatment",
+      example: "Reverse charge",
+    }),
+    vatNumbers: z
+      .object({
+        seller: z.string().nullable().openapi({ example: "NL123456789B01" }),
+        client: z.string().nullable().openapi({ example: "BE0123456789" }),
+      })
+      .openapi({ description: "The VAT numbers of the workspace and of the client, as they are now; null when not filled in" }),
     paymentTermDays: z.int().openapi({ description: "The client's payment term in days, or else the workspace's", example: 30 }),
     datesThatApply: z
       .object({ invoiceDate: date, dueDate: date.openapi({ example: "2026-12-31" }) })
@@ -247,7 +245,10 @@ const NewInvoiceLine = z
     description: z.string().openapi({ example: "Hosting licence" }),
     quantity,
     unitPrice,
-    vatRate: vatRate.optional().openapi({ description: "A percentage with at most two decimals; the workspace's VAT rate when left out" }),
+    vatRate: vatRate.optional().openapi({
+      description:
+        "A percentage with at most two decimals; the workspace's VAT rate when left out. Under any tax treatment but standard every line has rate 0, which cannot be changed",
+    }),
   })
   .openapi("NewInvoiceLine");
 
@@ -261,7 +262,9 @@ const InvoiceLineChange = z
     rate: Money.optional().openapi({ description: "The hourly rate billed; for a time line" }),
     quantity: quantity.optional().openapi({ description: "The quantity, with at most three decimals; for a manual line" }),
     unitPrice: unitPrice.optional().openapi({ description: "The price of one unit; for a manual line, and negative for a discount" }),
-    vatRate: vatRate.optional(),
+    vatRate: vatRate.optional().openapi({
+      description: "A percentage with at most two decimals. Under any tax treatment but standard every line has rate 0, which cannot be changed",
+    }),
   })
   .openapi("InvoiceLineChange", { description: "The fields to change; a field left out keeps its value" });
 

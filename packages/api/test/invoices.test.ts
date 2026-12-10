@@ -39,6 +39,8 @@ describe("/v1/invoices", () => {
       dueDate: null,
       includesTimeSpecification: true,
       taxTreatment: { kind: "standard" },
+      taxMention: null,
+      vatNumbers: { seller: null, client: null },
       paymentTermDays: 30,
       datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
       laterInvoice: null,
@@ -378,5 +380,66 @@ describe("/v1/invoices/{id}/credit", () => {
       today: expect.any(String),
     });
     expect(await (await get(`/v1/invoices/${invoice.id}`, { cookie })).json()).toMatchObject({ status: "finalised" });
+  });
+});
+
+describe("the tax treatment of a draft", () => {
+  async function reverseChargeDraft() {
+    const { cookie } = await signUp();
+    await send(
+      "PUT",
+      "/v1/workspace/settings",
+      { companyName: "Studio", country: "NL", vatNumber: "NL123456789B01", defaultVatRate: "21", paymentTermDays: 30 },
+      cookie,
+    );
+    const berlin = { ...acme, name: "Berlin GmbH", city: "Berlin", country: "DE", vatNumber: "DE123456789" };
+    const client = (await (await send("POST", "/v1/clients", berlin, cookie)).json()) as { id: string };
+    const project = (await (
+      await send("POST", "/v1/projects", { clientId: client.id, name: "Website", hourlyRate: euros(9550) }, cookie)
+    ).json()) as { id: string };
+    await log(cookie, project.id, "2026-11-02", "1:00");
+    const draft = (await (
+      await send("POST", "/v1/invoices?today=2026-12-10", { clientId: client.id, from: "2026-11-01", to: "2026-11-30" }, cookie)
+    ).json()) as { id: string; lines: { id: string }[] };
+    return { cookie, berlin, clientId: client.id, draft };
+  }
+
+  it("takes reverse charge from a client in another EU country with a VAT number, with the mention and both VAT numbers", async () => {
+    const { draft } = await reverseChargeDraft();
+
+    expect(draft).toMatchObject({
+      taxTreatment: { kind: "reverse_charge" },
+      taxMention: "Reverse charge",
+      vatNumbers: { seller: "NL123456789B01", client: "DE123456789" },
+      lines: [{ vatRate: "0", taxCategory: "AE" }],
+      totals: { vat: [{ category: "AE", rate: "0", base: euros(9550), amount: euros(0) }], total: euros(9550) },
+    });
+  });
+
+  it("refuses a change of a line's rate", async () => {
+    const { cookie, draft } = await reverseChargeDraft();
+
+    const response = await send("PATCH", `/v1/invoices/${draft.id}/lines/${draft.lines[0]!.id}`, { vatRate: "21" }, cookie);
+
+    await expectInvalidInput(response, {
+      vatRate: "Every line has no tax under reverse charge, so its rate cannot be changed.",
+    });
+  });
+
+  it("follows its client to standard, and back", async () => {
+    const { cookie, berlin, clientId, draft } = await reverseChargeDraft();
+
+    await send("PUT", `/v1/clients/${clientId}`, { ...berlin, vatNumber: null }, cookie);
+    expect(await (await get(`/v1/invoices/${draft.id}?today=2026-12-10`, { cookie })).json()).toMatchObject({
+      taxTreatment: { kind: "standard" },
+      taxMention: null,
+      lines: [{ vatRate: "21", taxCategory: "S" }],
+    });
+
+    await send("PUT", `/v1/clients/${clientId}`, berlin, cookie);
+    expect(await (await get(`/v1/invoices/${draft.id}?today=2026-12-10`, { cookie })).json()).toMatchObject({
+      taxTreatment: { kind: "reverse_charge" },
+      lines: [{ vatRate: "0", taxCategory: "AE" }],
+    });
   });
 });

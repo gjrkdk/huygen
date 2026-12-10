@@ -49,7 +49,7 @@ export async function addDraftInvoiceLine(
     const after = withLineAdded(before, {
       id,
       ...values,
-      vatRate: vatRate ?? (await defaultVatRateOf(transaction, actor.workspaceId)),
+      vatRate: vatRate ?? (before.taxTreatment.kind === "standard" ? await defaultVatRateOf(transaction, actor.workspaceId) : 0),
     });
     await saveInvoice(transaction, actor, after);
     await recordAudit(transaction, actor, {

@@ -7,7 +7,17 @@ import { api, get, send, signUp } from "./api";
 
 const november = { from: "2026-11-01", to: "2026-11-30" };
 
-async function workspaceWithDraft() {
+const brussels = {
+  name: "Acme",
+  street: "Rue Neuve 1",
+  postalCode: "1000",
+  city: "Brussels",
+  country: "BE",
+  vatNumber: "BE0123456789",
+  paymentTermDays: 14,
+};
+
+async function workspaceWithDraft(client: { country?: string; vatNumber: string | null } = { vatNumber: null }) {
   const { cookie } = await signUp();
   await send(
     "PUT",
@@ -28,28 +38,15 @@ async function workspaceWithDraft() {
     },
     cookie,
   );
-  const client = (await (
-    await send(
-      "POST",
-      "/v1/clients",
-      {
-        name: "Acme",
-        street: "Rue Neuve 1",
-        postalCode: "1000",
-        city: "Brussels",
-        country: "BE",
-        vatNumber: "BE0123456789",
-        paymentTermDays: 14,
-      },
-      cookie,
-    )
+  const added = (await (
+    await send("POST", "/v1/clients", { ...brussels, ...client }, cookie)
   ).json()) as { id: string };
   const project = (await (
     await send(
       "POST",
       "/v1/projects",
       {
-        clientId: client.id,
+        clientId: added.id,
         name: "Website",
         hourlyRate: { amount: 9550, currency: "EUR" },
       },
@@ -71,7 +68,7 @@ async function workspaceWithDraft() {
     await send(
       "POST",
       "/v1/invoices",
-      { clientId: client.id, ...november },
+      { clientId: added.id, ...november },
       cookie,
     )
   ).json()) as {
@@ -235,6 +232,25 @@ describe("amounts on the invoice PDF", () => {
   });
 });
 
+describe("the PDF of an invoice without tax", () => {
+  it.each([
+    ["reverse charge", { vatNumber: "BE0123456789" }, "Reverse charge", "VAT BE0123456789"],
+    ["outside the scope of EU VAT", { country: "US", vatNumber: "98-7654321" }, "Outside the scope of EU VAT", "VAT 98-7654321"],
+  ])("shows %s with no tax, the mention in the totals and both VAT numbers", async (_, client, mention, clientVatNumber) => {
+    const { cookie, draft } = await workspaceWithDraft(client);
+    const finalised = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+    expect(finalised.status).toBe(200);
+
+    const text = await textOf(await get(`/v1/invoices/${draft.id}/pdf`, { cookie }));
+
+    for (const expected of ["VAT NL123456789B01", clientVatNumber, "0%", `${mention} €0.00`, "Total €238.75"]) {
+      expect(text).toContain(expected);
+    }
+    expect(text).not.toContain("21%");
+    expect(text).not.toMatch(/VAT 0% over/);
+  });
+});
+
 describe("/v1/invoices/{id}/pdf", () => {
   it("renders the draft as a PDF with seller, client, lines, totals and a time specification", async () => {
     const { cookie, draft } = await workspaceWithDraft();
@@ -270,7 +286,6 @@ describe("/v1/invoices/{id}/pdf", () => {
       "€288.89",
       "Huygens Holding B.V.",
       "Chamber of Commerce 12345678",
-      "VAT BE0123456789",
       "Invoice date 10 Dec 2026",
       "Due date 24 Dec 2026",
       "Please pay within 14 days, by 24 Dec 2026.",

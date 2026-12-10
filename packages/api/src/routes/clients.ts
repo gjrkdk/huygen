@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addClient, changeClient, checkClientVat, listClients, type CheckVat, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Problem, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
+import { Problem, TaxTreatment, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
 
 const NewClient = z
   .object({
@@ -39,6 +39,10 @@ const Client = NewClient.extend({
     .int()
     .nullable()
     .openapi({ description: "The client's own payment term in days; null to use the workspace's term", example: 14 }),
+  suggestedTaxTreatment: TaxTreatment.openapi({
+    description:
+      "The tax treatment Huygen suggests from the workspace's country, the client's country and whether the client has a VAT number: standard in the workspace's own country, reverse charge in another EU country with a VAT number, standard there without one, and outside scope outside the EU. Always standard when the workspace has no country or one outside the EU. Drafts of the client follow it",
+  }),
 }).openapi("Client");
 
 const SavedClient = Client.extend({
@@ -117,6 +121,7 @@ function representation({
   vatConsultationNumber,
   vatRegisteredName,
   vatRegisteredAddress,
+  suggestedTaxTreatment,
 }: StoredClient) {
   const vatCheck =
     vatValid === null || vatCheckedAt === null
@@ -128,7 +133,7 @@ function representation({
           name: vatRegisteredName,
           address: vatRegisteredAddress,
         };
-  return { id, name, street, postalCode, city, country, vatNumber, paymentTermDays, vatCheck };
+  return { id, name, street, postalCode, city, country, vatNumber, paymentTermDays, vatCheck, suggestedTaxTreatment };
 }
 
 function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" | "vat_unavailable" | null }) {

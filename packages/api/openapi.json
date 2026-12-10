@@ -139,13 +139,17 @@
               },
               "vatCheck": {
                 "$ref": "#/components/schemas/VatCheck"
+              },
+              "suggestedTaxTreatment": {
+                "$ref": "#/components/schemas/TaxTreatment"
               }
             },
             "required": [
               "vatNumber",
               "paymentTermDays",
               "id",
-              "vatCheck"
+              "vatCheck",
+              "suggestedTaxTreatment"
             ]
           }
         ]
@@ -193,6 +197,49 @@
           "address"
         ],
         "description": "The VIES check of the VAT number; null when the client has not been checked, which includes clients in the workspace's own country, outside the EU, or in a workspace without an EU country"
+      },
+      "TaxTreatment": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "standard",
+                  "reverse_charge",
+                  "outside_scope"
+                ]
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "exempt"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why the invoice is exempt, as it goes on the invoice"
+              }
+            },
+            "required": [
+              "kind",
+              "reason"
+            ]
+          }
+        ],
+        "description": "The tax treatment Huygen suggests from the workspace's country, the client's country and whether the client has a VAT number: standard in the workspace's own country, reverse charge in another EU country with a VAT number, standard there without one, and outside scope outside the EU. Always standard when the workspace has no country or one outside the EU. Drafts of the client follow it",
+        "example": {
+          "kind": "reverse_charge"
+        }
       },
       "NewClient": {
         "type": "object",
@@ -1179,7 +1226,46 @@
             "description": "Whether the PDF ends with the time specification of each line"
           },
           "taxTreatment": {
-            "$ref": "#/components/schemas/TaxTreatment"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaxTreatment"
+              },
+              {
+                "description": "How tax applies to the whole invoice. A draft takes its client's treatment when it is created and follows it while it is a draft; finalising fixes it"
+              }
+            ]
+          },
+          "taxMention": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The mention the invoice carries for its tax treatment; null under standard treatment",
+            "example": "Reverse charge"
+          },
+          "vatNumbers": {
+            "type": "object",
+            "properties": {
+              "seller": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "example": "NL123456789B01"
+              },
+              "client": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "example": "BE0123456789"
+              }
+            },
+            "required": [
+              "seller",
+              "client"
+            ],
+            "description": "The VAT numbers of the workspace and of the client, as they are now; null when not filled in"
           },
           "paymentTermDays": {
             "type": "integer",
@@ -1250,55 +1336,14 @@
           "dueDate",
           "includesTimeSpecification",
           "taxTreatment",
+          "taxMention",
+          "vatNumbers",
           "paymentTermDays",
           "datesThatApply",
           "laterInvoice",
           "lines",
           "totals"
         ]
-      },
-      "TaxTreatment": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "standard",
-                  "reverse_charge",
-                  "outside_scope"
-                ]
-              }
-            },
-            "required": [
-              "kind"
-            ]
-          },
-          {
-            "type": "object",
-            "properties": {
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "exempt"
-                ]
-              },
-              "reason": {
-                "type": "string",
-                "description": "Why the invoice is exempt, as it goes on the invoice"
-              }
-            },
-            "required": [
-              "kind",
-              "reason"
-            ]
-          }
-        ],
-        "description": "How tax applies to the whole invoice: standard charges each line's rate, reverse charge leaves the tax to the client, outside scope charges none, and exempt charges none for the reason given; for now every invoice is standard",
-        "example": {
-          "kind": "standard"
-        }
       },
       "InvoiceLine": {
         "oneOf": [
@@ -1719,7 +1764,7 @@
           },
           "vatRate": {
             "type": "string",
-            "description": "A percentage with at most two decimals; the workspace's VAT rate when left out",
+            "description": "A percentage with at most two decimals; the workspace's VAT rate when left out. Under any tax treatment but standard every line has rate 0, which cannot be changed",
             "example": "21"
           }
         },
@@ -1772,7 +1817,7 @@
           },
           "vatRate": {
             "type": "string",
-            "description": "A percentage with at most two decimals",
+            "description": "A percentage with at most two decimals. Under any tax treatment but standard every line has rate 0, which cannot be changed",
             "example": "21"
           }
         },

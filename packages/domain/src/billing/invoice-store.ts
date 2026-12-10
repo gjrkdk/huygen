@@ -390,3 +390,17 @@ function lineOf(row: typeof invoiceLines.$inferSelect, entries: InvoicedTimeEntr
     entries,
   };
 }
+
+export async function draftIdsOf(transaction: Transaction, workspaceId: string, clientId?: string) {
+  const rows = await transaction
+    .select({ id: invoices.id })
+    .from(invoices)
+    .where(
+      and(
+        eq(invoices.workspaceId, workspaceId),
+        eq(invoices.status, "draft"),
+        clientId === undefined ? undefined : eq(invoices.clientId, clientId),
+      ),
+    );
+  return rows.map((row) => row.id);
+}

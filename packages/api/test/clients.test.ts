@@ -54,6 +54,32 @@ function changeClient(cookie: string, id: string, body: unknown) {
   });
 }
 
+describe("the suggested tax treatment of a client", () => {
+  it("is shown on each client and follows the client's country and VAT number", async () => {
+    const cookie = await signUp();
+    await api.request("/v1/workspace/settings", {
+      method: "PUT",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 }),
+    });
+
+    const berlin = (await (await addClient(cookie, { ...acme, country: "DE", vatNumber: "DE123456789" })).json()) as { id: string };
+    await addClient(cookie, { ...acme, name: "Amsterdam B.V." });
+    await addClient(cookie, { ...acme, name: "New York Inc.", country: "US" });
+
+    const { clients } = (await (await api.request("/v1/clients", { headers: { cookie } })).json()) as {
+      clients: { name: string; suggestedTaxTreatment: unknown }[];
+    };
+    expect(clients.map(({ name, suggestedTaxTreatment }) => [name, suggestedTaxTreatment])).toEqual([
+      ["Acme", { kind: "reverse_charge" }],
+      ["Amsterdam B.V.", { kind: "standard" }],
+      ["New York Inc.", { kind: "outside_scope" }],
+    ]);
+    const changed = await changeClient(cookie, berlin.id, { ...acme, country: "DE" });
+    expect(await changed.json()).toMatchObject({ suggestedTaxTreatment: { kind: "standard" } });
+  });
+});
+
 describe("/v1/clients", () => {
   it("adds a client and lists it", async () => {
     const cookie = await signUp();
@@ -63,7 +89,15 @@ describe("/v1/clients", () => {
 
     expect(added.status).toBe(201);
     const client = (await added.json()) as object;
-    expect(client).toEqual({ id: expect.any(String), ...acme, vatNumber: null, paymentTermDays: null, vatCheck: null, vatWarning: null });
+    expect(client).toEqual({
+      id: expect.any(String),
+      ...acme,
+      vatNumber: null,
+      paymentTermDays: null,
+      vatCheck: null,
+      suggestedTaxTreatment: { kind: "standard" },
+      vatWarning: null,
+    });
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual({ clients: [{ ...client, vatWarning: undefined }] });
   });
@@ -82,8 +116,11 @@ describe("/v1/clients", () => {
     const response = await changeClient(cookie, id, change);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ id, ...change, vatCheck: null, vatWarning: null });
-    expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({ clients: [{ id, ...change, vatCheck: null }] });
+    const standard = { kind: "standard" };
+    expect(await response.json()).toEqual({ id, ...change, vatCheck: null, suggestedTaxTreatment: standard, vatWarning: null });
+    expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({
+      clients: [{ id, ...change, vatCheck: null, suggestedTaxTreatment: standard }],
+    });
   });
 
   it("refuses a change with a payment term that is not a whole number of days", async () => {

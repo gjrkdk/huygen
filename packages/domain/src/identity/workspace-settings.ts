@@ -1,5 +1,6 @@
 import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { draftsFollowTheirClientsTaxTreatment } from "../billing/follow-tax-treatment";
 import { vatRateFromBasisPoints, vatRateProblem, vatRateToBasisPoints } from "../billing/vat-rate";
 import { InvalidInput } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
@@ -127,6 +128,7 @@ export async function updateWorkspaceSettings(database: Database, actor: Actor, 
       before: settingsOf(before!),
       after: settings,
     });
+    if (before!.country !== settings.country) await draftsFollowTheirClientsTaxTreatment(transaction, actor);
     return settings;
   });
 }
