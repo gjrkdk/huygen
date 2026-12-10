@@ -9,15 +9,19 @@ import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { changeTimeEntry } from "../tracking/change-time-entry";
+import { TimeEntryOnInvoice } from "../tracking/time-entry-on-invoice";
+import { changeDraftInvoiceLine } from "./change-draft-invoice-line";
 import { createDraftInvoice } from "./create-draft-invoice";
 import { creditInvoice } from "./credit-invoice";
 import { deleteDraftInvoice } from "./delete-draft-invoice";
+import { deleteDraftInvoiceLine } from "./delete-draft-invoice-line";
 import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoice } from "./get-invoice";
 import { getInvoicePdf } from "./get-invoice-pdf";
 import type { RenderInvoicePdf } from "./invoice-document";
 import { InvoiceCredited, InvoiceFinalised, InvoiceNotCreditable, InvoiceNotFound } from "./invoice-errors";
 import { listInvoices } from "./list-invoices";
+import { reorderDraftInvoiceLines } from "./reorder-draft-invoice-lines";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -160,6 +164,92 @@ describe("creditInvoice", () => {
     const original = await getInvoice(database, ours.actor, invoice.id, "2026-12-10");
     expect(original.lines).toEqual(invoice.lines);
     expect((await finaliseInvoice(database, ours.actor, again.id, renderedAs, "2026-12-10")).number).toBe("2026-0003");
+  });
+
+  it("credits the lines as changed, reordered and deleted on the draft, and frees only the entries the invoice still lists", async () => {
+    const ours = await workspace();
+    const { actor, clientId, websiteId, hostingId } = ours;
+    const app = await addProject(database, actor, { clientId, name: "App", hourlyRate: { amount: 8000, currency: "EUR" } });
+    const kickOff = await addTimeEntry(database, actor, { projectId: websiteId, date: "2026-11-03", duration: "1:30" });
+    const design = await addTimeEntry(database, actor, { projectId: websiteId, date: "2026-11-04", duration: "0:45" });
+    const server = await addTimeEntry(database, actor, { projectId: hostingId, date: "2026-11-05", duration: "0:07" });
+    const build = await addTimeEntry(database, actor, { projectId: app.id, date: "2026-11-06", duration: "1:00" });
+    const draft = await createDraftInvoice(database, actor, { clientId, from: "2026-11-01", to: "2026-11-30" }, "2026-12-01");
+    const [appLine, hostingLine, websiteLine] = draft.lines;
+    const corrected = (projectId: string, date: string) => ({ projectId, date, duration: "0:30", note: "Corrected" });
+
+    await changeDraftInvoiceLine(
+      database,
+      actor,
+      draft.id,
+      websiteLine!.id,
+      { description: "Website redesign", duration: "2:00", rate: { amount: 10000, currency: "EUR" } },
+      "2026-12-01",
+    );
+    await deleteDraftInvoiceLine(database, actor, draft.id, hostingLine!.id, "2026-12-01");
+    await reorderDraftInvoiceLines(database, actor, draft.id, [websiteLine!.id, appLine!.id], "2026-12-01");
+    await changeTimeEntry(database, actor, server.id, corrected(hostingId, "2026-11-05"));
+    const invoice = await finaliseInvoice(database, actor, draft.id, renderedAs, "2026-12-01");
+    await expect(changeTimeEntry(database, actor, kickOff.id, corrected(websiteId, "2026-11-03"))).rejects.toThrow(
+      TimeEntryOnInvoice,
+    );
+
+    const creditNote = await credit(actor, invoice.id);
+
+    expect(invoice.lines.map(({ description, minutes, original }) => ({ description, minutes, original }))).toEqual([
+      { description: "Website redesign", minutes: 120, original: { minutes: 135, rate: { amount: 9550, currency: "EUR" } } },
+      { description: "App", minutes: 60, original: null },
+    ]);
+    expect(creditNote.lines).toEqual([
+      {
+        id: expect.any(String),
+        description: "Website redesign",
+        project: { id: websiteId, name: "Website" },
+        task: null,
+        minutes: -120,
+        rate: { amount: 10000, currency: "EUR" },
+        amount: { amount: -20000, currency: "EUR" },
+        vatRate: 2100,
+        original: null,
+        entries: [],
+      },
+      {
+        id: expect.any(String),
+        description: "App",
+        project: { id: app.id, name: "App" },
+        task: null,
+        minutes: -60,
+        rate: { amount: 8000, currency: "EUR" },
+        amount: { amount: -8000, currency: "EUR" },
+        vatRate: 2100,
+        original: null,
+        entries: [],
+      },
+    ]);
+    expect(creditNote.lines.map(({ id }) => id)).not.toContain(websiteLine!.id);
+    expect(creditNote.lines.map(({ id }) => id)).not.toContain(appLine!.id);
+    expect(invoice.totals).toEqual({
+      subtotal: { amount: 28000, currency: "EUR" },
+      vat: [{ rate: 2100, base: { amount: 28000, currency: "EUR" }, amount: { amount: 5880, currency: "EUR" } }],
+      total: { amount: 33880, currency: "EUR" },
+    });
+    expect(creditNote.totals).toEqual({
+      subtotal: { amount: -28000, currency: "EUR" },
+      vat: [{ rate: 2100, base: { amount: -28000, currency: "EUR" }, amount: { amount: -5880, currency: "EUR" } }],
+      total: { amount: -33880, currency: "EUR" },
+    });
+    const original = await getInvoice(database, actor, invoice.id, "2026-12-10");
+    expect(original.lines).toEqual(invoice.lines);
+    expect(original.lines.flatMap((line) => line.entries.map(({ id }) => id))).toEqual([kickOff.id, design.id, build.id]);
+    const [credited] = (await listAuditRecords(database, actor, invoice.id)).filter(({ action }) => action === "invoice.credited");
+    expect(credited?.after).toMatchObject({ freedTimeEntryIds: [kickOff.id, design.id, build.id] });
+    await changeTimeEntry(database, actor, kickOff.id, corrected(websiteId, "2026-11-03"));
+    await changeTimeEntry(database, actor, design.id, corrected(websiteId, "2026-11-04"));
+    await changeTimeEntry(database, actor, build.id, corrected(app.id, "2026-11-06"));
+    const again = await createDraftInvoice(database, actor, { clientId, from: "2026-11-01", to: "2026-11-30" }, "2026-12-10");
+    expect(again.lines.flatMap((line) => line.entries.map(({ id }) => id)).toSorted()).toEqual(
+      [kickOff.id, design.id, server.id, build.id].toSorted(),
+    );
   });
 
   it("credits an invoice once, also when it is credited twice at the same time", async () => {
