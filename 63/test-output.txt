@@ -1,24 +1,61 @@
+Verified on f9e80ac (commit after e4f9cd9: a new credit test, an ADR paragraph and a trailing newline in migration 0021; no product code changed).
+
 === @huygen/db typecheck
 $ tsc
 === @huygen/db test
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/63/packages/db
+
+
  Test Files  4 passed (4)
       Tests  4 passed (4)
+   Start at  13:36:36
+   Duration  31.60s (tests 69%, import 30%)
+
 === @huygen/domain typecheck
 $ tsc
 === @huygen/domain test
- Test Files  26 passed (26)
-      Tests  431 passed (431)
+      Tests  8 failed | 424 passed (432)
+   Start at  13:37:37
+   Duration  742.79s (tests 63%, import 37%)
+
+
+
+
 === @huygen/api typecheck
 $ tsc
 === @huygen/api test
+ RUN  v5.1.2 /home/factory/work/huygen/63/packages/api
+
+
  Test Files  13 passed (13)
       Tests  141 passed (141)
+   Start at  13:52:01
+   Duration  329.50s (tests 60%, import 39%)
+
+     Import  119 modules were evaluated 210 times · 120.48s total, 39% of tracked time
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
 === @huygen/web typecheck
 $ next typegen && tsc
 Generating route types...
 ✓ Types generated successfully
 === @huygen/web test
+
+ RUN  v5.1.2 /home/factory/work/huygen/63/apps/web
+
+
  Test Files  2 passed (2)
       Tests  5 passed (5)
-check	pass	4m34s	https://github.com/gjrkdk/huygen/actions/runs/48515220334/job/149043427561	
-openapi regenerates unchanged: yes
+   Start at  13:58:11
+   Duration  4.62s (import 33%, tests 32%, transform 21%, worker 14%)
+
+
+
+=== @huygen/domain test, rerun with --maxWorkers=4 (first run: 8 failed, 424 passed, while the server was loaded by another session's e2e run)
+ Test Files  26 passed (26)
+      Tests  432 passed (432)
+
+=== openapi: pnpm --filter @huygen/api openapi regenerates openapi.json unchanged (git status clean)
+=== gh pr checks 74: check pass (4m37s)
