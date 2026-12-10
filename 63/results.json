@@ -1,0 +1,13 @@
+{
+  "1-edit-line-and-totals": "geslaagd",
+  "2-original-note-no-dash": "geslaagd",
+  "3-entries-locked-and-specification": "geslaagd",
+  "5-reorder-app-and-pdf": "geslaagd",
+  "4-delete-frees-entries": "geslaagd",
+  "apiStatus": {
+    "zeroHours": 422,
+    "deleteLast": 409,
+    "unknownInvoice": 404
+  },
+  "api-errors-and-422": "geslaagd"
+}
