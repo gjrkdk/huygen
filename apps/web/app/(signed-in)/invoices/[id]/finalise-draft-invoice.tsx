@@ -14,9 +14,11 @@ const buttonClass = "rounded-md border border-stone-300 px-3 py-2 text-sm font-m
 export function FinaliseDraftInvoice({
   invoiceId,
   datesThatApply,
+  laterInvoice,
 }: {
   invoiceId: string;
   datesThatApply: { invoiceDate: string; dueDate: string };
+  laterInvoice: { number: string; invoiceDate: string } | null;
 }) {
   const router = useRouter();
   const problem = useFormProblem([]);
@@ -53,6 +55,12 @@ export function FinaliseDraftInvoice({
             Finalise this draft? It gets the next invoice number, invoice date {formatDate(datesThatApply.invoiceDate)} and
             due date {formatDate(datesThatApply.dueDate)}. After that it can no longer be changed or deleted.
           </p>
+          {laterInvoice && (
+            <p className="text-sm text-amber-800">
+              Invoice {laterInvoice.number} of {formatDate(laterInvoice.invoiceDate)} has a later date than this one. You can
+              still finalise.
+            </p>
+          )}
           <div className="flex gap-2">
             <button
               type="button"

@@ -2,6 +2,7 @@ import { inWorkspace, type Database, type Transaction } from "@huygen/db";
 import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "../tracking/project";
+import { lastInvoiceOfSeries } from "./invoice-numbering";
 import { partiesAndDatesOf, validatedToday } from "./invoice-dates";
 import { InvoiceFinalised, InvoiceNotFound } from "./invoice-errors";
 import { loadInvoice, type Invoice } from "./invoice-store";
@@ -27,7 +28,13 @@ export async function existingDraft(transaction: Transaction, workspaceId: strin
 
 export async function withDatesThatApply(transaction: Transaction, workspaceId: string, invoice: Invoice, today: string) {
   const { paymentTermDays, datesThatApply } = await partiesAndDatesOf(transaction, workspaceId, invoice, today);
-  return { ...invoice, paymentTermDays, datesThatApply };
+  const laterInvoice = invoice.status === "draft" ? await laterInvoiceThan(transaction, workspaceId, datesThatApply.invoiceDate) : null;
+  return { ...invoice, paymentTermDays, datesThatApply, laterInvoice };
+}
+
+async function laterInvoiceThan(transaction: Transaction, workspaceId: string, invoiceDate: string) {
+  const last = await lastInvoiceOfSeries(transaction, workspaceId, invoiceDate);
+  return last && last.invoiceDate > invoiceDate ? last : null;
 }
 
 export function getInvoice(database: Database, actor: Actor, invoiceId: string, today = todayInUtc()) {

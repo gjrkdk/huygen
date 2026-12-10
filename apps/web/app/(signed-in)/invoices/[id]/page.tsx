@@ -147,7 +147,7 @@ export default async function InvoicePage({
         <>
           <AddInvoiceLineForm invoiceId={invoice.id} today={today} />
           <DraftDatesForm draft={invoice} today={today} />
-          <FinaliseDraftInvoice invoiceId={invoice.id} datesThatApply={invoice.datesThatApply} />
+          <FinaliseDraftInvoice invoiceId={invoice.id} datesThatApply={invoice.datesThatApply} laterInvoice={invoice.laterInvoice} />
           <DeleteDraftInvoice invoiceId={invoice.id} />
         </>
       )}

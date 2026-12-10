@@ -85,6 +85,7 @@ describe("createDraftInvoice", () => {
       taxTreatment: { kind: "standard" },
       paymentTermDays: 30,
       datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
+      laterInvoice: null,
       lines: [
         {
           id: expect.any(String),

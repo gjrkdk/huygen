@@ -251,7 +251,7 @@ describe("a finalised invoice", () => {
         cause: { message: expect.stringMatching(/cannot/) },
       });
     }
-    expect(await getInvoice(database, actor, invoice.id, "2026-12-10")).toEqual(invoice);
+    expect(await getInvoice(database, actor, invoice.id, "2026-12-10")).toEqual({ ...invoice, laterInvoice: null });
   });
 
   it("cannot be made by a direct query as the application role without a stored PDF", async () => {

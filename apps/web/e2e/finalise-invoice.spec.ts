@@ -45,3 +45,39 @@ test("a user finalises a draft, which gets a number and keeps the same PDF", asy
   await expect(invoice).toContainText("Finalised");
   await expect(invoice).toContainText("€173.33");
 });
+
+test("a user is warned that an earlier dated draft gets a later number, and can still finalise it", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
+  await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
+  await addTimeEntry(page, "2026-11-04", "1:00", "Follow-up");
+  const year = new Date().getFullYear();
+
+  async function createDraft(day: string, invoiceDate: string) {
+    await page.getByRole("link", { name: "Invoices", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
+    await page.getByLabel("Client").selectOption({ label: "Acme" });
+    await page.getByLabel("From").fill(day);
+    await page.getByLabel("To").fill(day);
+    await page.getByRole("button", { name: "Create draft" }).click();
+    const form = page.getByRole("form", { name: "Dates and PDF" });
+    await form.getByLabel("Invoice date").fill(invoiceDate);
+    await form.getByRole("button", { name: "Save dates" }).click();
+    await expect(form.getByRole("status")).toHaveText("Saved");
+  }
+
+  await createDraft("2026-11-03", `${year}-12-31`);
+  await page.getByRole("button", { name: "Finalise", exact: true }).click();
+  await expect(page.getByText("has a later date than this one")).toHaveCount(0);
+  await page.getByRole("button", { name: "Yes, finalise" }).click();
+  await expect(page.getByRole("heading", { name: `Invoice ${year}-0001 for Acme` })).toBeVisible();
+
+  await createDraft("2026-11-04", `${year}-12-30`);
+  await page.getByRole("button", { name: "Finalise", exact: true }).click();
+  await expect(
+    page.getByText(`Invoice ${year}-0001 of 31 Dec ${year} has a later date than this one. You can still finalise.`),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Yes, finalise" }).click();
+  await expect(page.getByRole("heading", { name: `Invoice ${year}-0002 for Acme` })).toBeVisible();
+});

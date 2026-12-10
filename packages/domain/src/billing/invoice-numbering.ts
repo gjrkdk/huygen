@@ -1,4 +1,4 @@
-import { and, eq, inWorkspace, invoiceNumbering, invoiceNumberSeries, sql, type Database, type Transaction } from "@huygen/db";
+import { and, eq, inWorkspace, invoiceNumbering, invoices, invoiceNumberSeries, sql, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { Forbidden, type Actor } from "../identity/identity";
 import { roleAllows } from "../identity/roles";
@@ -70,6 +70,23 @@ export async function takeNextInvoiceNumber(transaction: Transaction, workspaceI
     })
     .returning({ number: lastUsedNumber });
   return series.numbered(taken!.number);
+}
+
+export async function lastInvoiceOfSeries(transaction: Transaction, workspaceId: string, invoiceDate: string) {
+  const series = seriesOf(await prefixOf(transaction, workspaceId), invoiceDate);
+  const [used] = await transaction
+    .select({ lastUsedNumber: invoiceNumberSeries.lastUsedNumber })
+    .from(invoiceNumberSeries)
+    .where(theSeries(workspaceId, series));
+  if (!used || used.lastUsedNumber < firstNumber) return undefined;
+  const number = series.numbered(used.lastUsedNumber);
+  const [last] = await transaction
+    .select({ number: invoices.number, invoiceDate: invoices.invoiceDate })
+    .from(invoices)
+    .where(and(eq(invoices.workspaceId, workspaceId), eq(invoices.number, number)));
+  return last && last.number !== null && last.invoiceDate !== null
+    ? { number: last.number, invoiceDate: last.invoiceDate }
+    : undefined;
 }
 
 async function setNextNumber(transaction: Transaction, workspaceId: string, series: Series, nextNumber: number) {
