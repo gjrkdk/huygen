@@ -2,6 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import {
   changeDraftInvoice,
   createDraftInvoice,
+  creditInvoice,
   deleteDraftInvoice,
   finaliseInvoice,
   getInvoice,
@@ -55,15 +56,25 @@ const NewDraftInvoice = z
   })
   .openapi("NewDraftInvoice");
 
-const status = z.enum(["draft", "finalised"]).openapi({
+const status = z.enum(["draft", "finalised", "credited", "credit_note"]).openapi({
   description:
-    "A draft is not final and has no invoice number; a finalised invoice has its number, its dates and its PDF, and can no longer change",
+    "A draft is not final and has no invoice number; a finalised invoice has its number, its dates and its PDF, and can no longer change; a credited invoice is a finalised invoice that a credit note credits in full; a credit note is a finalised document with its own number that credits a finalised invoice",
 });
 
-const number = z
-  .string()
+const number = z.string().nullable().openapi({
+  description: "The invoice number, given when the invoice is finalised, or the number of a credit note; a draft has none",
+  example: "2026-0001",
+});
+
+const creditNote = z
+  .object({ id: z.uuid(), number: z.string().openapi({ example: "2026-0002" }) })
   .nullable()
-  .openapi({ description: "The invoice number, given when the invoice is finalised; a draft has none", example: "2026-0001" });
+  .openapi({ description: "The credit note that credits this invoice; null unless the invoice is credited" });
+
+const creditedInvoice = z
+  .object({ id: z.uuid(), number: z.string().openapi({ example: "2026-0001" }), invoiceDate: date })
+  .nullable()
+  .openapi({ description: "The invoice this credit note credits; null unless this is a credit note" });
 
 const client = z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) });
 
@@ -89,11 +100,16 @@ const InvoiceLine = z
       .object({ id: z.uuid(), name: z.string().openapi({ example: "Design" }) })
       .nullable()
       .openapi({ description: "The task of the line's entries; null for entries without a task" }),
-    minutes: z.number().openapi({ description: "The sum of the billed minutes of the line's entries", example: 150 }),
+    minutes: z.number().openapi({
+      description: "The sum of the billed minutes of the line's entries; negative on a credit note",
+      example: 150,
+    }),
     rate: Money.openapi({ description: "The hourly rate the entries were recorded at" }),
-    amount: Money.openapi({ description: "Minutes × rate ÷ 60, rounded half up to the cent" }),
+    amount: Money.openapi({ description: "Minutes × rate ÷ 60, rounded half up to the cent; negative on a credit note" }),
     vatRate,
-    entries: z.array(InvoicedTimeEntry),
+    entries: z.array(InvoicedTimeEntry).openapi({
+      description: "The time entries of the line; a credited invoice keeps them, a credit note has none",
+    }),
   })
   .openapi("InvoiceLine");
 
@@ -116,6 +132,8 @@ const Invoice = z
     id: z.uuid(),
     status,
     number,
+    creditNote,
+    creditedInvoice,
     client,
     period,
     invoiceDate: date.nullable().openapi({
@@ -163,9 +181,14 @@ function representationOf(invoice: InvoiceWithDates) {
 }
 
 function fileNameOf(invoice: DomainInvoice) {
-  return invoice.status === "finalised"
-    ? `invoice-${invoice.number}.pdf`
-    : `draft-invoice-${invoice.period.from}-${invoice.period.to}.pdf`;
+  switch (invoice.status) {
+    case "draft":
+      return `draft-invoice-${invoice.period.from}-${invoice.period.to}.pdf`;
+    case "credit_note":
+      return `credit-note-${invoice.number}.pdf`;
+    default:
+      return `invoice-${invoice.number}.pdf`;
+  }
 }
 
 const list = createRoute({
@@ -238,11 +261,37 @@ const finalise = createRoute({
   },
 });
 
+const credit = createRoute({
+  method: "post",
+  path: "/v1/invoices/{id}/credit",
+  summary:
+    "Credit a finalised invoice in full: a credit note is made with the next number of the series of today's year, today as its date, a reference to the invoice and the invoice's lines with negative minutes and amounts, and its PDF is made and stored. The invoice is credited and keeps its lines and the time entries they held, while those entries are freed to be changed and invoiced again. An invoice can be credited once. Nothing is sent",
+  request: {
+    params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
+    query: z.object({
+      today: date.optional().openapi({
+        description: "The user's local date, which is the credit note's date. When left out, today's date in UTC is used.",
+        example: "2026-12-10",
+      }),
+    }),
+  },
+  responses: {
+    201: { description: "The credit note", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: {
+      description: "The invoice is a draft or a credit note, or it is already credited",
+      content: json(Problem),
+    },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
 const pdf = createRoute({
   method: "get",
   path: "/v1/invoices/{id}/pdf",
   summary:
-    "Download an invoice as a PDF in English: seller, client, invoice number, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, ending with the time specification of each line unless the invoice leaves it out. A draft is made anew and marked as a draft; a finalised invoice is always the exact file stored when it was finalised",
+    "Download an invoice as a PDF in English: seller, client, invoice number, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, ending with the time specification of each line unless the invoice leaves it out. A draft is made anew and marked as a draft; a finalised invoice is always the exact file stored when it was finalised. A credit note says CREDIT NOTE, names the invoice it credits with its number and date, has no due date and no request to pay, and is always the exact file stored when it was made",
   request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
   responses: {
     200: {
@@ -291,6 +340,11 @@ export function invoiceRoutes(database: Database) {
       const { id } = c.req.valid("param");
       const invoice = await finaliseInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
       return c.json(representationOf(invoice), 200);
+    })
+    .openapi(credit, async (c) => {
+      const { id } = c.req.valid("param");
+      const creditNote = await creditInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
+      return c.json(representationOf(creditNote), 201);
     })
     .openapi(pdf, async (c) => {
       const { id } = c.req.valid("param");

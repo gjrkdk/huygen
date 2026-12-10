@@ -3,11 +3,18 @@ export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-dr
 export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft-invoice";
 export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
 export { getInvoice, type InvoiceWithDates } from "./billing/get-invoice";
+export { creditInvoice } from "./billing/credit-invoice";
 export { finaliseInvoice } from "./billing/finalise-invoice";
 export type { InvoiceDocument, RenderInvoicePdf } from "./billing/invoice-document";
 export { getInvoicePdf } from "./billing/get-invoice-pdf";
-export type { DraftInvoice, FinalisedInvoice, InvoiceLine, Totals } from "./billing/invoice";
-export { InvoiceFinalised, InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";
+export type { CreditedInvoice, CreditNote, DraftInvoice, FinalisedInvoice, InvoiceLine, Totals } from "./billing/invoice";
+export {
+  InvoiceCredited,
+  InvoiceFinalised,
+  InvoiceNotCreditable,
+  InvoiceNotFound,
+  NothingToInvoice,
+} from "./billing/invoice-errors";
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
 export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";

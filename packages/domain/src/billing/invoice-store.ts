@@ -1,13 +1,37 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, invoiceLines, invoicePdfs, invoices, type Transaction } from "@huygen/db";
+import {
+  and,
+  asc,
+  creditedTimeEntries,
+  desc,
+  eq,
+  inArray,
+  invoiceLines,
+  invoicePdfs,
+  invoices,
+  or,
+  type Transaction,
+} from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { claimTimeEntries, releaseTimeEntriesAtTheirValidRate, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
+import {
+  claimTimeEntries,
+  releaseTimeEntriesAtTheirValidRate,
+  timeEntriesOnInvoiceLines,
+  type InvoicedTimeEntry,
+} from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
-import { totalsOf, type DraftInvoice, type FinalisedInvoice, type InvoiceLine } from "./invoice";
+import {
+  totalsOf,
+  type CreditedInvoice,
+  type CreditNote,
+  type DraftInvoice,
+  type FinalisedInvoice,
+  type InvoiceLine,
+} from "./invoice";
 
-export type InvoiceStatus = (typeof invoices.$inferSelect)["status"];
+export type Invoice = (DraftInvoice | FinalisedInvoice | CreditedInvoice | CreditNote) & { id: string };
 
-export type Invoice = (DraftInvoice | FinalisedInvoice) & { id: string };
+export type InvoiceStatus = Invoice["status"];
 
 export interface InvoicePdf {
   content: Uint8Array<ArrayBuffer>;
@@ -15,15 +39,33 @@ export interface InvoicePdf {
 }
 
 export async function saveInvoice(transaction: Transaction, workspaceId: string, invoice: DraftInvoice) {
-  const invoiceId = randomUUID();
+  const { invoiceId, lines } = await insertAsDraft(transaction, workspaceId, invoice);
+  for (const { id, line } of lines) {
+    await claimTimeEntries(
+      transaction,
+      workspaceId,
+      id,
+      line.entries,
+    );
+  }
+  return invoiceId;
+}
+
+async function insertAsDraft(
+  transaction: Transaction,
+  workspaceId: string,
+  invoice: Pick<DraftInvoice | CreditNote, "client" | "period" | "includesTimeSpecification" | "lines">,
+  invoiceId: string = randomUUID(),
+) {
   await transaction.insert(invoices).values({
     workspaceId,
     id: invoiceId,
     clientId: invoice.client.id,
     clientName: invoice.client.name,
-    status: invoice.status,
+    status: "draft",
     periodStart: invoice.period.from,
     periodEnd: invoice.period.to,
+    includesTimeSpecification: invoice.includesTimeSpecification,
   });
   const lines = invoice.lines.map((line) => ({ id: randomUUID(), line }));
   await transaction.insert(invoiceLines).values(
@@ -43,15 +85,7 @@ export async function saveInvoice(transaction: Transaction, workspaceId: string,
       vatRateBasisPoints: line.vatRate,
     })),
   );
-  for (const { id, line } of lines) {
-    await claimTimeEntries(
-      transaction,
-      workspaceId,
-      id,
-      line.entries,
-    );
-  }
-  return invoiceId;
+  return { invoiceId, lines };
 }
 
 function theInvoice(workspaceId: string, invoiceId: string) {
@@ -76,15 +110,22 @@ export async function loadInvoice(
     .from(invoiceLines)
     .where(linesOfInvoice(workspaceId, invoiceId))
     .orderBy(asc(invoiceLines.position));
-  const entries = await timeEntriesOnInvoiceLines(
-    transaction,
-    workspaceId,
-    rows.map((row) => row.id),
-  );
-  const lines = rows.map((row) => ({ ...lineOf(row), entries: entries.get(row.id) ?? [] }));
+  const lineIds = rows.map((row) => row.id);
+  const entries = await timeEntriesOnInvoiceLines(transaction, workspaceId, lineIds);
+  const credited = await creditedTimeEntriesOf(transaction, workspaceId, lineIds);
+  const lines = rows.map((row) => ({ ...lineOf(row), entries: entries.get(row.id) ?? credited.get(row.id) ?? [] }));
+  const related = await transaction
+    .select()
+    .from(invoices)
+    .where(
+      and(
+        eq(invoices.workspaceId, workspaceId),
+        or(eq(invoices.creditedInvoiceId, invoice.id), eq(invoices.id, invoice.creditedInvoiceId ?? invoice.id)),
+      ),
+    );
   return {
     id: invoice.id,
-    ...invoiceOf(invoice),
+    ...invoiceOf(invoice, related),
     includesTimeSpecification: invoice.includesTimeSpecification,
     lines,
     totals: totalsOf(lines),
@@ -120,6 +161,47 @@ export async function saveFinalisedInvoice(
   await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId: invoice.id, ...pdf });
 }
 
+export async function saveCreditNote(
+  transaction: Transaction,
+  workspaceId: string,
+  creditNote: CreditNote & { id: string },
+  pdf: InvoicePdf,
+) {
+  const { id, number, invoiceDate, dueDate, creditedInvoice } = creditNote;
+  await insertAsDraft(transaction, workspaceId, creditNote, id);
+  await transaction
+    .update(invoices)
+    .set({ status: "credit_note", number, invoiceDate, dueDate, creditedInvoiceId: creditedInvoice.id })
+    .where(theInvoice(workspaceId, id));
+  await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId: id, ...pdf });
+}
+
+export async function recordCreditedTimeEntries(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  const lineIds = (
+    await transaction.select({ id: invoiceLines.id }).from(invoiceLines).where(linesOfInvoice(workspaceId, invoiceId))
+  ).map((line) => line.id);
+  const entriesByLine = await timeEntriesOnInvoiceLines(transaction, workspaceId, lineIds);
+  const records = [...entriesByLine].flatMap(([invoiceLineId, entries]) =>
+    entries.map(({ id, ...entry }) => ({ workspaceId, invoiceLineId, timeEntryId: id, ...entry })),
+  );
+  if (records.length > 0) await transaction.insert(creditedTimeEntries).values(records);
+  return lineIds;
+}
+
+async function creditedTimeEntriesOf(transaction: Transaction, workspaceId: string, invoiceLineIds: string[]) {
+  const rows = await transaction
+    .select()
+    .from(creditedTimeEntries)
+    .where(and(eq(creditedTimeEntries.workspaceId, workspaceId), inArray(creditedTimeEntries.invoiceLineId, invoiceLineIds)))
+    .orderBy(asc(creditedTimeEntries.date), asc(creditedTimeEntries.timeEntryId));
+  const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
+  for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes } of rows) {
+    const entry = { id: timeEntryId, date, durationMinutes, note, invoicedMinutes };
+    entriesByLine.set(invoiceLineId, [...(entriesByLine.get(invoiceLineId) ?? []), entry]);
+  }
+  return entriesByLine;
+}
+
 export async function loadInvoicePdf(transaction: Transaction, workspaceId: string, invoiceId: string) {
   const [stored] = await transaction
     .select({ content: invoicePdfs.content })
@@ -137,7 +219,7 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
     .orderBy(desc(invoices.createdAt));
   const lines = await transaction.select().from(invoiceLines).where(eq(invoiceLines.workspaceId, workspaceId));
   return rows.map((row) => {
-    const { status, number, client, period, invoiceDate } = invoiceOf(row);
+    const { status, number, client, period, invoiceDate } = invoiceOf(row, rows);
     return {
       id: row.id,
       status,
@@ -150,19 +232,49 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
   });
 }
 
-type InvoiceHeading = "status" | "number" | "client" | "period" | "invoiceDate" | "dueDate";
+type InvoiceHeading = "status" | "number" | "client" | "period" | "invoiceDate" | "dueDate" | "creditNote" | "creditedInvoice";
 
-function invoiceOf(row: typeof invoices.$inferSelect): Pick<DraftInvoice, InvoiceHeading> | Pick<FinalisedInvoice, InvoiceHeading> {
+type HeadingOf<Shown> = Shown extends Invoice ? Pick<Shown, InvoiceHeading> : never;
+
+type InvoiceRow = typeof invoices.$inferSelect;
+
+function invoiceOf(row: InvoiceRow, related: InvoiceRow[]): HeadingOf<Invoice> {
   const client = { id: row.clientId, name: row.clientName };
   const period = { from: row.periodStart, to: row.periodEnd };
+  const noCredit = { creditNote: null, creditedInvoice: null };
   if (row.status === "draft") {
-    return { status: row.status, number: null, client, period, invoiceDate: row.invoiceDate, dueDate: row.dueDate };
+    return { status: row.status, number: null, client, period, invoiceDate: row.invoiceDate, dueDate: row.dueDate, ...noCredit };
   }
-  const { number, invoiceDate, dueDate } = row;
+  const { number, invoiceDate, dueDate } = fixedHeadingOf(row);
+  const heading = { number, client, period, invoiceDate, dueDate };
+  if (row.status === "credit_note") {
+    const credited = fixedHeadingOf(related.find((other) => other.id === row.creditedInvoiceId));
+    return {
+      status: "credit_note",
+      ...heading,
+      creditNote: null,
+      creditedInvoice: { id: credited.id, number: credited.number, invoiceDate: credited.invoiceDate },
+    };
+  }
+  const creditNote = related.find((other) => other.creditedInvoiceId === row.id);
+  if (creditNote) {
+    return {
+      status: "credited",
+      ...heading,
+      creditNote: { id: creditNote.id, number: fixedHeadingOf(creditNote).number },
+      creditedInvoice: null,
+    };
+  }
+  return { status: "finalised", ...heading, ...noCredit };
+}
+
+function fixedHeadingOf(row: InvoiceRow | undefined) {
+  if (!row) throw new Error("A credit note refers to an invoice that cannot be found.");
+  const { id, number, invoiceDate, dueDate } = row;
   if (number === null || invoiceDate === null || dueDate === null) {
-    throw new Error(`Finalised invoice ${row.id} has no number or no fixed dates.`);
+    throw new Error(`Finalised invoice ${id} has no number or no fixed dates.`);
   }
-  return { status: row.status, number, client, period, invoiceDate, dueDate };
+  return { id, number, invoiceDate, dueDate };
 }
 
 function lineOf(row: typeof invoiceLines.$inferSelect): Omit<InvoiceLine, "entries"> {

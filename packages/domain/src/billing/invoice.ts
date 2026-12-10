@@ -37,7 +37,23 @@ interface InvoiceContent {
   totals: Totals;
 }
 
-export interface DraftInvoice extends InvoiceContent {
+export interface CreditNoteReference {
+  id: string;
+  number: string;
+}
+
+export interface CreditedInvoiceReference {
+  id: string;
+  number: string;
+  invoiceDate: string;
+}
+
+interface NoCredit {
+  creditNote: null;
+  creditedInvoice: null;
+}
+
+export interface DraftInvoice extends InvoiceContent, NoCredit {
   status: "draft";
   number: null;
   invoiceDate: string | null;
@@ -49,9 +65,49 @@ export interface FixedDates {
   dueDate: string;
 }
 
-export interface FinalisedInvoice extends InvoiceContent, FixedDates {
+export interface FinalisedInvoice extends InvoiceContent, FixedDates, NoCredit {
   status: "finalised";
   number: string;
+}
+
+export interface CreditedInvoice extends InvoiceContent, FixedDates {
+  status: "credited";
+  number: string;
+  creditNote: CreditNoteReference;
+  creditedInvoice: null;
+}
+
+export interface CreditNote extends InvoiceContent, FixedDates {
+  status: "credit_note";
+  number: string;
+  creditNote: null;
+  creditedInvoice: CreditedInvoiceReference;
+}
+
+function negated(value: number) {
+  return 0 - value;
+}
+
+export function creditNoteOf(invoice: FinalisedInvoice & { id: string }, number: string, invoiceDate: string): CreditNote {
+  const lines = invoice.lines.map((line) => ({
+    ...line,
+    minutes: negated(line.minutes),
+    amount: { ...line.amount, amount: negated(line.amount.amount) },
+    entries: [],
+  }));
+  return {
+    status: "credit_note",
+    number,
+    client: invoice.client,
+    period: invoice.period,
+    invoiceDate,
+    dueDate: invoiceDate,
+    includesTimeSpecification: false,
+    lines,
+    totals: totalsOf(lines),
+    creditNote: null,
+    creditedInvoice: { id: invoice.id, number: invoice.number, invoiceDate: invoice.invoiceDate },
+  };
 }
 
 export function finalised<Draft extends DraftInvoice>(
@@ -65,7 +121,8 @@ export function finalised<Draft extends DraftInvoice>(
 const basisPointsInWhole = 10_000n;
 const minutesInAnHour = 60n;
 
-function roundedHalfUp(numerator: bigint, denominator: bigint) {
+function roundedHalfUp(numerator: bigint, denominator: bigint): number {
+  if (numerator < 0n) return -roundedHalfUp(-numerator, denominator);
   return Number((2n * numerator + denominator) / (2n * denominator));
 }
 
@@ -136,6 +193,8 @@ export function draftInvoice(
     includesTimeSpecification: true,
     lines,
     totals: totalsOf(lines),
+    creditNote: null,
+    creditedInvoice: null,
   };
 }
 

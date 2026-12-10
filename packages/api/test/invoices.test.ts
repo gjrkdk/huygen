@@ -31,6 +31,8 @@ describe("/v1/invoices", () => {
       id: expect.any(String),
       status: "draft",
       number: null,
+      creditNote: null,
+      creditedInvoice: null,
       client: { id: clientId, name: "Acme" },
       period: { from: "2026-11-01", to: "2026-11-30" },
       invoiceDate: null,
@@ -230,6 +232,7 @@ describe("/v1/invoices", () => {
     expect((await api.request(`/v1/invoices/${randomUUID()}`)).status).toBe(401);
     expect((await send("DELETE", `/v1/invoices/${randomUUID()}`, undefined)).status).toBe(401);
     expect((await send("POST", `/v1/invoices/${randomUUID()}/finalise`, {})).status).toBe(401);
+    expect((await send("POST", `/v1/invoices/${randomUUID()}/credit`, {})).status).toBe(401);
   });
 });
 
@@ -291,5 +294,81 @@ describe("/v1/invoices/{id}/finalise", () => {
       today: expect.any(String),
     });
     expect(await (await get(`/v1/invoices/${draft.id}`, { cookie })).json()).toMatchObject({ status: "draft", number: null });
+  });
+});
+
+describe("/v1/invoices/{id}/credit", () => {
+  async function finalisedInvoiceOf(cookie: string) {
+    const { clientId, projectId } = await clientWithProject(cookie);
+    const entry = await log(cookie, projectId, "2026-11-02", "1:00");
+    const draft = (await (
+      await send("POST", "/v1/invoices?today=2026-12-01", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie)
+    ).json()) as { id: string };
+    await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-01`, {}, cookie);
+    return { clientId, entry, invoice: draft };
+  }
+
+  it("makes a credit note with the next number and negated lines, and marks the original as credited", async () => {
+    const { cookie } = await signUp();
+    const { clientId, entry, invoice } = await finalisedInvoiceOf(cookie);
+
+    const response = await send("POST", `/v1/invoices/${invoice.id}/credit?today=2026-12-10`, {}, cookie);
+
+    expect(response.status).toBe(201);
+    const creditNote = (await response.json()) as { id: string };
+    expect(creditNote).toMatchObject({
+      status: "credit_note",
+      number: "2026-0002",
+      invoiceDate: "2026-12-10",
+      creditNote: null,
+      creditedInvoice: { id: invoice.id, number: "2026-0001", invoiceDate: "2026-12-01" },
+      lines: [{ minutes: -60, rate: euros(9550), amount: euros(-9550), vatRate: "21", entries: [] }],
+      totals: { subtotal: euros(-9550), vat: [{ rate: "21", base: euros(-9550), amount: euros(-2006) }], total: euros(-11556) },
+    });
+    expect(await (await get(`/v1/invoices/${invoice.id}?today=2026-12-10`, { cookie })).json()).toMatchObject({
+      status: "credited",
+      creditNote: { id: creditNote.id, number: "2026-0002" },
+      creditedInvoice: null,
+      lines: [{ entries: [{ id: entry.id }] }],
+    });
+    expect(await (await get("/v1/invoices", { cookie })).json()).toMatchObject({
+      invoices: [
+        { id: creditNote.id, status: "credit_note", number: "2026-0002", total: euros(-11556) },
+        { id: invoice.id, status: "credited", number: "2026-0001", total: euros(11556) },
+      ],
+    });
+    const again = await send("POST", "/v1/invoices?today=2026-12-10", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie);
+    expect(again.status).toBe(201);
+    expect(await again.json()).toMatchObject({ lines: [{ entries: [{ id: entry.id }] }] });
+  });
+
+  it("refuses to credit an invoice twice, a draft or a credit note", async () => {
+    const { cookie } = await signUp();
+    const { clientId, invoice } = await finalisedInvoiceOf(cookie);
+    const creditNote = (await (await send("POST", `/v1/invoices/${invoice.id}/credit`, {}, cookie)).json()) as { id: string };
+    const draft = (await (
+      await send("POST", "/v1/invoices", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie)
+    ).json()) as { id: string };
+
+    const twice = await send("POST", `/v1/invoices/${invoice.id}/credit`, {}, cookie);
+    expect(twice.status).toBe(409);
+    expect(await twice.json()).toEqual({ error: "This invoice is already credited." });
+    for (const id of [draft.id, creditNote.id]) {
+      const response = await send("POST", `/v1/invoices/${id}/credit`, {}, cookie);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: "Only a finalised invoice can be credited; a draft or a credit note cannot." });
+    }
+  });
+
+  it("does not credit the invoice of another workspace and refuses a today that is not a date", async () => {
+    const { cookie } = await signUp();
+    const { invoice } = await finalisedInvoiceOf(cookie);
+    const stranger = await signUp();
+
+    expect((await send("POST", `/v1/invoices/${invoice.id}/credit`, {}, stranger.cookie)).status).toBe(404);
+    await expectInvalidInput(await send("POST", `/v1/invoices/${invoice.id}/credit?today=soon`, {}, cookie), {
+      today: expect.any(String),
+    });
+    expect(await (await get(`/v1/invoices/${invoice.id}`, { cookie })).json()).toMatchObject({ status: "finalised" });
   });
 });
