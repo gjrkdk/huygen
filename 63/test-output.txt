@@ -1,33 +1,24 @@
- RUN  v5.1.2 /home/factory/work/huygen/63/packages/db
-
-
- Test Files  2 passed (2)
-      Tests  2 passed (2)
-   Start at  00:16:49
-   Duration  5.84s (tests 76%, import 23%)
-
- Test Files  20 passed (20)
-      Tests  353 passed (353)
-   Start at  00:16:56
-   Duration  304.96s (tests 69%, import 30%)
-
-    Isolate  20 workers spawned · ~639ms startup each (spawn + environment, per file)
-             at least ~12.14s faster with isolate: false — reuses workers across files instead of one per file
-
-      Tests  117 passed (117)
-   Start at  00:22:04
-   Duration  107.81s (tests 59%, import 40%, transform 1%)
-
-     Import  110 modules were evaluated 194 times · 38.76s total, 40% of tracked time
-             ~16.78s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
+=== @huygen/db typecheck
+$ tsc
+=== @huygen/db test
+ Test Files  4 passed (4)
+      Tests  4 passed (4)
+=== @huygen/domain typecheck
+$ tsc
+=== @huygen/domain test
+ Test Files  26 passed (26)
+      Tests  431 passed (431)
+=== @huygen/api typecheck
+$ tsc
+=== @huygen/api test
+ Test Files  13 passed (13)
+      Tests  141 passed (141)
+=== @huygen/web typecheck
 $ next typegen && tsc
 Generating route types...
 ✓ Types generated successfully
-   Start at  00:24:26
-   Duration  788ms (import 39%, tests 36%, transform 13%, worker 12%)
-
-    Isolate  2 workers spawned · ~311ms startup each (spawn + environment, per file)
-             at least ~311ms faster with isolate: false — reuses workers across files instead of one per file
-
+=== @huygen/web test
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+check	pass	4m34s	https://github.com/gjrkdk/huygen/actions/runs/48515220334/job/149043427561	
+openapi regenerates unchanged: yes

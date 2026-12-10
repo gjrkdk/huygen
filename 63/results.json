@@ -1,13 +1,90 @@
 {
-  "1-edit-line-and-totals": "geslaagd",
-  "2-original-note-no-dash": "geslaagd",
-  "3-entries-locked-and-specification": "geslaagd",
-  "5-reorder-app-and-pdf": "geslaagd",
-  "4-delete-frees-entries": "geslaagd",
-  "apiStatus": {
-    "zeroHours": 422,
-    "deleteLast": 409,
-    "unknownInvoice": 404
+ "results": {
+  "c1_cells": [
+   "Website redesign\nedited, was 5:45 at €110.00",
+   "5:20",
+   "€120.00",
+   "9%",
+   "€640.00"
+  ],
+  "c1_totals": {
+   "terms": [
+    "Subtotal",
+    "VAT 21% over €80.00",
+    "VAT 9% over €640.00",
+    "Total"
+   ],
+   "defs": [
+    "€720.00",
+    "€16.80",
+    "€57.60",
+    "€794.40"
+   ]
   },
-  "api-errors-and-422": "geslaagd"
+  "c2_has_note": true,
+  "c2_dashes": false,
+  "c3_spec_row": "3 Nov 2026 · Kick-off\t5:45\t",
+  "c3_time_page": {
+   "text": "Website · Acme\nKick-off\n€110.00 per hour\n5:45\n\nOn an invoice; it can no longer be changed or deleted.",
+   "edit": 0,
+   "del": 0
+  },
+  "c5_order_before": [
+   "App",
+   "Website redesign"
+  ],
+  "c5_order_after_move": [
+   "Website redesign",
+   "App"
+  ],
+  "c5_order_after_reload": [
+   "Website redesign",
+   "App"
+  ],
+  "c5_pdf_website_first": {
+   "status": 200,
+   "websiteIdx": 184,
+   "appIdx": 225
+  },
+  "c5_order_after_move_down": [
+   "App",
+   "Website redesign"
+  ],
+  "c5_pdf_app_first": {
+   "websiteIdx": 211,
+   "appIdx": 184
+  },
+  "c5_pdf_text_has_edited_desc": true,
+  "c5_pdf_timespec": true,
+  "c4_delete_button_on_last_line": 0,
+  "c4_release": {
+   "edit": 1,
+   "del": 1
+  },
+  "api_line_shape": [
+   "id",
+   "description",
+   "project",
+   "task",
+   "minutes",
+   "rate",
+   "amount",
+   "vatRate",
+   "original",
+   "entries"
+  ],
+  "api_delete_last_line": 409,
+  "api_zero_hours": 422,
+  "api_unknown_invoice": 404,
+  "api_unknown_line": 404,
+  "api_noop_patch": 200,
+  "api_finalise": 200,
+  "api_finalised_patch_delete_put": [
+   409,
+   409,
+   409
+  ]
+ },
+ "invoiceId": "e2d64bf3-34f4-4444-99a8-506410ea422e",
+ "id2": "78ce3450-6d43-4e40-83bb-476addecd026"
 }

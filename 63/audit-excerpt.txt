@@ -1,65 +1,22 @@
-invoice.line_deleted|{
-    "rate": {
-        "amount": 8000,
-        "currency": "EUR"
-    },
-    "amount": {
-        "amount": 24000,
-        "currency": "EUR"
-    },
-    "lineId": "cb23cc87-e525-40ca-a29f-5edf5499b719",
-    "minutes": 180,
-    "vatRate": 2100,
-    "original": null,
-    "description": "App",
-    "timeEntryIds": [
-        "137a92d4-4c73-4c35-a3eb-8a4c336689d9",
-        "2f4e7c5d-a2c1-4bcc-b370-8ded733496c6"
-    ]
-}|
-invoice.lines_reordered|{
-    "lineIds": [
-        "cb23cc87-e525-40ca-a29f-5edf5499b719",
-        "fb1f4a4d-68cd-4393-b3d2-1183f5307f57"
-    ]
-}|{
-    "lineIds": [
-        "fb1f4a4d-68cd-4393-b3d2-1183f5307f57",
-        "cb23cc87-e525-40ca-a29f-5edf5499b719"
-    ]
-}
-invoice.line_changed|{
-    "rate": {
-        "amount": 9550,
-        "currency": "EUR"
-    },
-    "amount": {
-        "amount": 54913,
-        "currency": "EUR"
-    },
-    "lineId": "fb1f4a4d-68cd-4393-b3d2-1183f5307f57",
-    "minutes": 345,
-    "vatRate": 2100,
-    "original": null,
-    "description": "Website"
-}|{
-    "rate": {
-        "amount": 11000,
-        "currency": "EUR"
-    },
-    "amount": {
-        "amount": 58667,
-        "currency": "EUR"
-    },
-    "lineId": "fb1f4a4d-68cd-4393-b3d2-1183f5307f57",
-    "minutes": 320,
-    "vatRate": 900,
-    "original": {
-        "rate": {
-            "amount": 9550,
-            "currency": "EUR"
-        },
-        "minutes": 345
-    },
-    "description": "Website redesign"
-}
+         action          |                                                                              before                                                                              |                                                                              after                                                                               
+-------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ invoice.line_changed    | {"rate": {"amount": 11000, "currency": "EUR"}, "amount": {"amount": 63250, "currency": "EUR"}, "lineId": "96a387d0-cf35-4758-9c0b-e24e19f6e88e", "minutes": 345, | {"rate": {"amount": 12000, "currency": "EUR"}, "amount": {"amount": 64000, "currency": "EUR"}, "lineId": "96a387d0-cf35-4758-9c0b-e24e19f6e88e", "minutes": 320,
+ invoice.lines_reordered | {"lineIds": ["070a1c39-645d-440a-b709-f30a37c3dc80", "96a387d0-cf35-4758-9c0b-e24e19f6e88e"]}                                                                    | {"lineIds": ["96a387d0-cf35-4758-9c0b-e24e19f6e88e", "070a1c39-645d-440a-b709-f30a37c3dc80"]}
+ invoice.line_changed    | {"rate": {"amount": 11000, "currency": "EUR"}, "amount": {"amount": 63250, "currency": "EUR"}, "lineId": "a20de66c-2917-4a37-b374-80b988810e31", "minutes": 345, | {"rate": {"amount": 12000, "currency": "EUR"}, "amount": {"amount": 64000, "currency": "EUR"}, "lineId": "a20de66c-2917-4a37-b374-80b988810e31", "minutes": 320,
+ invoice.lines_reordered | {"lineIds": ["18f2e0a9-2c09-494c-91c3-27779adf289c", "a20de66c-2917-4a37-b374-80b988810e31"]}                                                                    | {"lineIds": ["a20de66c-2917-4a37-b374-80b988810e31", "18f2e0a9-2c09-494c-91c3-27779adf289c"]}
+ invoice.line_changed    | {"rate": {"amount": 11000, "currency": "EUR"}, "amount": {"amount": 63250, "currency": "EUR"}, "lineId": "3dd713a5-0612-46ac-8e8c-cfd10a246f53", "minutes": 345, | {"rate": {"amount": 12000, "currency": "EUR"}, "amount": {"amount": 64000, "currency": "EUR"}, "lineId": "3dd713a5-0612-46ac-8e8c-cfd10a246f53", "minutes": 320,
+ invoice.lines_reordered | {"lineIds": ["b9b75bd7-cec1-4fc1-bb83-e701e101b2f8", "3dd713a5-0612-46ac-8e8c-cfd10a246f53"]}                                                                    | {"lineIds": ["3dd713a5-0612-46ac-8e8c-cfd10a246f53", "b9b75bd7-cec1-4fc1-bb83-e701e101b2f8"]}
+ invoice.line_changed    | {"rate": {"amount": 11000, "currency": "EUR"}, "amount": {"amount": 63250, "currency": "EUR"}, "lineId": "4a4c244f-ec7d-4cc9-a344-36cb2b0827a6", "minutes": 345, | {"rate": {"amount": 12000, "currency": "EUR"}, "amount": {"amount": 64000, "currency": "EUR"}, "lineId": "4a4c244f-ec7d-4cc9-a344-36cb2b0827a6", "minutes": 320,
+ invoice.lines_reordered | {"lineIds": ["4d75962e-ec75-4141-9d04-42e9bceb11a9", "4a4c244f-ec7d-4cc9-a344-36cb2b0827a6"]}                                                                    | {"lineIds": ["4a4c244f-ec7d-4cc9-a344-36cb2b0827a6", "4d75962e-ec75-4141-9d04-42e9bceb11a9"]}
+ invoice.line_changed    | {"rate": {"amount": 11000, "currency": "EUR"}, "amount": {"amount": 63250, "currency": "EUR"}, "lineId": "59f5df7f-c54a-4631-b6f6-7551d6ef2350", "minutes": 345, | {"rate": {"amount": 12000, "currency": "EUR"}, "amount": {"amount": 64000, "currency": "EUR"}, "lineId": "59f5df7f-c54a-4631-b6f6-7551d6ef2350", "minutes": 320,
+ invoice.lines_reordered | {"lineIds": ["a05b5b19-b0eb-442d-a9bd-5f2cbdfdaa68", "59f5df7f-c54a-4631-b6f6-7551d6ef2350"]}                                                                    | {"lineIds": ["59f5df7f-c54a-4631-b6f6-7551d6ef2350", "a05b5b19-b0eb-442d-a9bd-5f2cbdfdaa68"]}
+ invoice.line_changed    | {"rate": {"amount": 11000, "currency": "EUR"}, "amount": {"amount": 63250, "currency": "EUR"}, "lineId": "45e532b0-3e17-4664-bf1d-84f1b8dd7070", "minutes": 345, | {"rate": {"amount": 12000, "currency": "EUR"}, "amount": {"amount": 64000, "currency": "EUR"}, "lineId": "45e532b0-3e17-4664-bf1d-84f1b8dd7070", "minutes": 320,
+ invoice.lines_reordered | {"lineIds": ["da83ff6f-71cd-46e0-897c-3d2f929e20a3", "45e532b0-3e17-4664-bf1d-84f1b8dd7070"]}                                                                    | {"lineIds": ["45e532b0-3e17-4664-bf1d-84f1b8dd7070", "da83ff6f-71cd-46e0-897c-3d2f929e20a3"]}
+ invoice.lines_reordered | {"lineIds": ["45e532b0-3e17-4664-bf1d-84f1b8dd7070", "da83ff6f-71cd-46e0-897c-3d2f929e20a3"]}                                                                    | {"lineIds": ["da83ff6f-71cd-46e0-897c-3d2f929e20a3", "45e532b0-3e17-4664-bf1d-84f1b8dd7070"]}
+ invoice.line_deleted    | {"rate": {"amount": 8000, "currency": "EUR"}, "amount": {"amount": 8000, "currency": "EUR"}, "lineId": "da83ff6f-71cd-46e0-897c-3d2f929e20a3", "minutes": 60, "v | 
+ invoice.line_changed    | {"rate": {"amount": 11000, "currency": "EUR"}, "amount": {"amount": 63250, "currency": "EUR"}, "lineId": "8c96bbf7-e041-4fa8-99fa-86527fe8daf6", "minutes": 345, | {"rate": {"amount": 12000, "currency": "EUR"}, "amount": {"amount": 64000, "currency": "EUR"}, "lineId": "8c96bbf7-e041-4fa8-99fa-86527fe8daf6", "minutes": 320,
+ invoice.lines_reordered | {"lineIds": ["8c09412c-6b8c-49fd-be34-0d36e0d53430", "8c96bbf7-e041-4fa8-99fa-86527fe8daf6"]}                                                                    | {"lineIds": ["8c96bbf7-e041-4fa8-99fa-86527fe8daf6", "8c09412c-6b8c-49fd-be34-0d36e0d53430"]}
+ invoice.lines_reordered | {"lineIds": ["8c96bbf7-e041-4fa8-99fa-86527fe8daf6", "8c09412c-6b8c-49fd-be34-0d36e0d53430"]}                                                                    | {"lineIds": ["8c09412c-6b8c-49fd-be34-0d36e0d53430", "8c96bbf7-e041-4fa8-99fa-86527fe8daf6"]}
+ invoice.line_deleted    | {"rate": {"amount": 8000, "currency": "EUR"}, "amount": {"amount": 8000, "currency": "EUR"}, "lineId": "8c09412c-6b8c-49fd-be34-0d36e0d53430", "minutes": 60, "v | 
+(18 rows)
+

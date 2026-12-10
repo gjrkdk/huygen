@@ -1,0 +1,26 @@
+DRAFT
+Bill to
+Acme
+Keizersgracht 1
+1015 CJ Amsterdam
+Netherlands
+Invoice date 10 Dec 2026
+Due date 9 Jan 2027
+Period 1 Nov 2026 to 30 Nov 2026
+Description Hours (h:mm) Rate VAT Amount
+App 1:00 €80.00 21% €80.00
+Website redesign 5:20 €120.00 9% €640.00
+Subtotal €720.00
+VAT 21% over €80.00 €16.80
+VAT 9% over €640.00 €57.60
+Total €794.40
+Please pay within 30 days, by 9 Jan 2027.
+Time specification
+App
+€80.00 per hour
+1:00
+4 Nov 2026 Release 1:00
+Website
+€110.00 per hour
+5:45
+3 Nov 2026 Kick-off 5:45
