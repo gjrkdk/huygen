@@ -397,10 +397,28 @@ export const invoiceNumberSeries = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     key: text("key").notNull(),
     nextNumber: integer("next_number").notNull(),
+    lastUsedNumber: integer("last_used_number").notNull().default(0),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.key] }),
-    check("invoice_number_series_next_number_check", sql`${table.nextNumber} >= 1`),
+    check("invoice_number_series_next_number_check", sql`${table.nextNumber} > ${table.lastUsedNumber}`),
+    check("invoice_number_series_last_used_number_check", sql`${table.lastUsedNumber} >= 0`),
+  ],
+);
+
+export const invoiceNumbering = pgTable(
+  "invoice_numbering",
+  {
+    workspaceId: uuid("workspace_id")
+      .primaryKey()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    prefix: text("prefix"),
+  },
+  (table) => [
+    check(
+      "invoice_numbering_prefix_check",
+      sql`${table.prefix} ~ '^[A-Za-z0-9./_-]{0,19}[A-Za-z./_-]$' and ${table.prefix} ~ '[A-Za-z]'`,
+    ),
   ],
 );
 
@@ -516,6 +534,7 @@ export const auditActions = [
   "project.task_rate_added",
   "workspace.settings_changed",
   "workspace.invoice_rounding_changed",
+  "workspace.invoice_numbering_changed",
   "client.changed",
 ] as const;
 
@@ -540,7 +559,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.finalised', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'client.changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.finalised', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed')`,
     ),
   ],
 );

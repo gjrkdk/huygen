@@ -6,6 +6,11 @@ export { getInvoice, type InvoiceWithDates } from "./billing/get-invoice";
 export { finaliseInvoice } from "./billing/finalise-invoice";
 export type { InvoiceDocument, RenderInvoicePdf } from "./billing/invoice-document";
 export { getInvoicePdf } from "./billing/get-invoice-pdf";
+export {
+  changeInvoiceNumbering,
+  getInvoiceNumbering,
+  type InvoiceNumberingInput,
+} from "./billing/invoice-numbering";
 export type { DraftInvoice, FinalisedInvoice, InvoiceLine, Totals } from "./billing/invoice";
 export { InvoiceFinalised, InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";

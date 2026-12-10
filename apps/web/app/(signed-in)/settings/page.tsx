@@ -1,15 +1,17 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { InvoiceNumberingForm } from "./invoice-numbering-form";
 import { InvoiceRoundingForm } from "./invoice-rounding-form";
 import { SettingsForm } from "./settings-form";
 
 export default async function SettingsPage() {
   const client = await serverClient();
-  const [response, rounding] = await Promise.all([
+  const [response, rounding, numbering] = await Promise.all([
     client.v1.workspace.settings.$get(),
     client.v1.workspace["invoice-rounding"].$get(),
+    client.v1.workspace["invoice-numbering"].$get({ query: {} }),
   ]);
-  if (!response.ok || !rounding.ok) return redirectToSignIn();
+  if (!response.ok || !rounding.ok || !numbering.ok) return redirectToSignIn();
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-12">
@@ -18,6 +20,7 @@ export default async function SettingsPage() {
         <p className="text-sm text-stone-600">These details appear on your invoices.</p>
       </div>
       <SettingsForm settings={await response.json()} />
+      <InvoiceNumberingForm numbering={await numbering.json()} />
       <InvoiceRoundingForm rounding={await rounding.json()} />
     </main>
   );
