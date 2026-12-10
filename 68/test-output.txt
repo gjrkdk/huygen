@@ -1,0 +1,20 @@
+Packages touched by PR #77, run locally on branch agent/68-finalise-a-draft-invoice (full suite not run):
+@huygen/domain: Test Files 23 passed (23), Tests 384 passed (384)
+@huygen/api:    Tests 124 passed (124)
+@huygen/db:     Test Files 2 passed (2), Tests 2 passed (2)
+@huygen/web:    build succeeded
+
+gh pr checks 77: check skipping (PR is draft; CI runs when it is set ready for review). Not red.
+
+Browser run (Playwright headless Chromium, built app on :3197 with temporary Postgres):
+PASS first finalise via UI gives 2026-0001
+PASS invoiceDate=2026-12-10 (today), dueDate=2027-01-09, status=finalised
+PASS two downloads identical bytes, sha256 of the download shown in the video session, filename invoice-2026-0001.pdf
+PASS draft PDF has DRAFT (control); finalised PDF has "Invoice number 2026-0001", no DRAFT
+PASS PATCH, DELETE and second finalise on finalised invoice: 409 409 409
+PASS delete of a time entry on the finalised invoice: 409
+PASS two concurrent finalise requests: 200,200 -> 2026-0002, 2026-0003
+PASS list shows number, client, period, invoice date, total, status Finalised
+
+Domain tests (finalise-invoice.test.ts, passed) cover: concurrent finalisation without gap, rollback on failed render, audit record, direct UPDATE/DELETE as huygen_app on invoice, lines and PDF refused, finalised invoice without PDF refused, time entries stay locked.
+packages/api openapi.json contains /v1/invoices/{id}/finalise; api openapi test passed.
