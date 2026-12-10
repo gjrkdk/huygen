@@ -1,0 +1,8 @@
+C1/C3 default: scheme=year, text shows 2026-0001
+C1/C3 prefix saved: next INV-0001
+C2 next number set: INV-0214
+Finalised invoice got INV-0214
+C2 refused 214: described-by text="Invoice INV-0214 is already used. Choose a next number above 214." | saved visible=false
+C2 refused 100: described-by text="Invoice INV-0214 is already used. Choose a next number above 214." | saved visible=false
+After refusals next number still INV-0215
+Switch back to year: 2026-0001

@@ -1,0 +1,64 @@
+$ tsc
+$ tsc
+$ tsc
+Scope: 3 of 6 workspace projects
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/69/packages/db
+
+
+ Test Files  3 passed (3)
+      Tests  3 passed (3)
+   Start at  03:26:13
+   Duration  13.01s (tests 69%, import 30%)
+
+    Isolate  3 workers spawned · ~346ms startup each (spawn + environment, per file)
+             at least ~691ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/69/packages/domain
+
+
+ Test Files  24 passed (24)
+      Tests  403 passed (403)
+   Start at  03:26:27
+   Duration  268.14s (tests 72%, import 27%)
+
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/69/packages/api
+
+
+ Test Files  12 passed (12)
+      Tests  128 passed (128)
+   Start at  03:30:56
+   Duration  98.19s (tests 57%, import 42%, transform 1%)
+
+     Import  114 modules were evaluated 201 times · 38.27s total, 42% of tracked time
+             ~16.57s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+--- web typecheck+test
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/69/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
+   Start at  03:32:53
+   Duration  1.44s (import 36%, transform 27%, tests 27%, worker 9%, environment 2%)
+
+    Isolate  2 workers spawned · ~526ms startup each (spawn + environment, per file)
+             at least ~526ms faster with isolate: false — reuses workers across files instead of one per file
+
+--- eslint
+eslint exit 0
+--- openapi regenerate
+$ pnpm --filter @huygen/api openapi
+$ tsx scripts/write-openapi.ts
+Wrote /home/factory/work/huygen/69/packages/api/openapi.json

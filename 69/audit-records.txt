@@ -1,0 +1,42 @@
+{
+    "after": {
+        "prefix": null,
+        "nextNumber": 1,
+        "nextInvoiceNumber": "2026-0001"
+    },
+    "action": "workspace.invoice_numbering_changed",
+    "before": {
+        "prefix": "INV-",
+        "nextNumber": 215,
+        "nextInvoiceNumber": "INV-0215"
+    },
+    "occurred_at": "2026-12-10T03:24:27.270589+00:00"
+}
+{
+    "after": {
+        "prefix": "INV-",
+        "nextNumber": 214,
+        "nextInvoiceNumber": "INV-0214"
+    },
+    "action": "workspace.invoice_numbering_changed",
+    "before": {
+        "prefix": "INV-",
+        "nextNumber": 1,
+        "nextInvoiceNumber": "INV-0001"
+    },
+    "occurred_at": "2026-12-10T03:23:58.810629+00:00"
+}
+{
+    "after": {
+        "prefix": "INV-",
+        "nextNumber": 214,
+        "nextInvoiceNumber": "INV-0214"
+    },
+    "action": "workspace.invoice_numbering_changed",
+    "before": {
+        "prefix": "INV-",
+        "nextNumber": 1,
+        "nextInvoiceNumber": "INV-0001"
+    },
+    "occurred_at": "2026-12-10T03:23:20.325595+00:00"
+}
