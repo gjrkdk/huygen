@@ -2,7 +2,7 @@ import type { InvoicedTimeEntry, UninvoicedTimeEntry } from "../tracking/invoice
 import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine } from "./invoice-errors";
+import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
 
 export interface OriginalTimeLine {
   minutes: number;
@@ -45,6 +45,8 @@ export interface LineChange {
 export type NewManualLine = Omit<ManualLine, "kind" | "amount">;
 
 export type IdentifiedLine = InvoiceLine & { id: string };
+
+type IdentifiedTimeLine = TimeLine & { id: string };
 
 export function entriesOf(line: InvoiceLine) {
   return line.kind === "time" ? line.entries : [];
@@ -370,6 +372,34 @@ export function withoutLine(invoice: Invoice, lineId: string): IdentifiedDraft {
   return withLines(
     draft,
     draft.lines.filter((candidate) => candidate !== line),
+  );
+}
+
+export function lineWithTimeEntry(invoice: Invoice, timeEntryId: string) {
+  const line = invoice.lines.find(
+    (candidate): candidate is IdentifiedTimeLine =>
+      candidate.kind === "time" && candidate.entries.some((entry) => entry.id === timeEntryId),
+  );
+  if (!line) throw new TimeEntryNotOnInvoice();
+  return line;
+}
+
+function withoutEntry(line: IdentifiedTimeLine, timeEntryId: string): IdentifiedTimeLine | null {
+  const entries = line.entries.filter((entry) => entry.id !== timeEntryId);
+  if (line.original) return { ...line, entries };
+  if (entries.length === 0) return null;
+  const minutes = entries.reduce((sum, entry) => sum + entry.invoicedMinutes, 0);
+  return { ...line, entries, minutes, amount: amountOf(minutes, line.rate) };
+}
+
+export function withTimeEntryTakenOff(invoice: Invoice, timeEntryId: string): IdentifiedDraft {
+  const draft = editable(invoice);
+  const line = lineWithTimeEntry(draft, timeEntryId);
+  const remaining = withoutEntry(line, timeEntryId);
+  if (!remaining) return withoutLine(draft, line.id);
+  return withLines(
+    draft,
+    draft.lines.map((candidate) => (candidate === line ? remaining : candidate)),
   );
 }
 

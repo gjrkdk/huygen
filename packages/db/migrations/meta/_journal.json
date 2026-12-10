@@ -162,6 +162,13 @@
       "when": 1796912202673,
       "tag": "0022_manual_invoice_lines",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796920613696,
+      "tag": "0023_time_entry_taken_off",
+      "breakpoints": true
     }
   ]
 }

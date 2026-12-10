@@ -24,10 +24,12 @@ export {
   InvoiceNotFound,
   LastInvoiceLine,
   NothingToInvoice,
+  TimeEntryNotOnInvoice,
 } from "./billing/invoice-errors";
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
 export { reorderDraftInvoiceLines } from "./billing/reorder-draft-invoice-lines";
+export { takeTimeEntryOffDraft } from "./billing/take-time-entry-off-draft";
 export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";
 export { quantityFromThousandths } from "./billing/manual-line-values";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
