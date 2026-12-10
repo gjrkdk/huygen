@@ -34,9 +34,10 @@ export default async function InvoicePage({
           {isDraft ? "Draft invoice" : `Invoice ${invoice.number}`} for {invoice.client.name}
         </h1>
         <p className="text-sm text-stone-600">
+          {formatPeriod(invoice.period)} ·{" "}
           {isDraft
-            ? `${formatPeriod(invoice.period)} · No invoice number yet; a draft gets one when it is finalised.`
-            : `${formatPeriod(invoice.period)} · Finalised. Invoice date ${formatDate(invoice.datesThatApply.invoiceDate)}, due date ${formatDate(invoice.datesThatApply.dueDate)}.`}
+            ? "No invoice number yet; a draft gets one when it is finalised."
+            : `Finalised. Invoice date ${formatDate(invoice.datesThatApply.invoiceDate)}, due date ${formatDate(invoice.datesThatApply.dueDate)}.`}
         </p>
       </div>
       <a

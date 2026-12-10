@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, invoiceLines, invoices, type Transaction } from "@huygen/db";
+import { and, asc, desc, eq, invoiceLines, invoicePdfs, invoices, type Transaction } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { claimTimeEntries, releaseTimeEntriesAtTheirValidRate, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
@@ -101,6 +101,42 @@ export async function removeInvoice(transaction: Transaction, actor: Actor, invo
   );
   await transaction.delete(invoiceLines).where(linesOfInvoice(workspaceId, invoiceId));
   await transaction.delete(invoices).where(theInvoice(workspaceId, invoiceId));
+}
+
+export interface FixedInvoice {
+  number: string;
+  invoiceDate: string;
+  dueDate: string;
+}
+
+export async function storeFinalisedInvoice(
+  transaction: Transaction,
+  workspaceId: string,
+  invoiceId: string,
+  fixed: FixedInvoice,
+) {
+  await transaction
+    .update(invoices)
+    .set({ status: "finalised", ...fixed })
+    .where(theInvoice(workspaceId, invoiceId));
+}
+
+export async function storeInvoicePdf(
+  transaction: Transaction,
+  workspaceId: string,
+  invoiceId: string,
+  pdf: { content: Uint8Array<ArrayBuffer>; sha256: string },
+) {
+  await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId, ...pdf });
+}
+
+export async function loadInvoicePdf(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  const [stored] = await transaction
+    .select({ content: invoicePdfs.content })
+    .from(invoicePdfs)
+    .where(and(eq(invoicePdfs.workspaceId, workspaceId), eq(invoicePdfs.invoiceId, invoiceId)));
+  if (!stored) throw new Error(`Finalised invoice ${invoiceId} has no stored PDF.`);
+  return stored.content;
 }
 
 export async function loadInvoiceSummaries(transaction: Transaction, workspaceId: string) {

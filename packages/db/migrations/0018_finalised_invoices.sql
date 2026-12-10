@@ -30,46 +30,52 @@ SELECT isolate_by_workspace('invoice_number_series');
 --> statement-breakpoint
 SELECT isolate_by_workspace('invoice_pdfs');
 --> statement-breakpoint
-CREATE FUNCTION refuse_to_change_a_final_invoice() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION refuse_to_change_a_finalised_invoice() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF OLD.status <> 'draft' THEN
-    RAISE EXCEPTION 'Invoice % is final and cannot be changed or deleted.', OLD.number USING ERRCODE = 'restrict_violation';
+    RAISE EXCEPTION 'Invoice % is finalised and cannot be changed or deleted.', OLD.number USING ERRCODE = 'restrict_violation';
   END IF;
   RETURN CASE TG_OP WHEN 'DELETE' THEN OLD ELSE NEW END;
 END
 $$;
 --> statement-breakpoint
-CREATE TRIGGER invoices_final_is_unchangeable BEFORE UPDATE OR DELETE ON "invoices"
-  FOR EACH ROW EXECUTE FUNCTION refuse_to_change_a_final_invoice();
+CREATE TRIGGER invoices_finalised_are_unchangeable BEFORE UPDATE OR DELETE ON "invoices"
+  FOR EACH ROW EXECUTE FUNCTION refuse_to_change_a_finalised_invoice();
 --> statement-breakpoint
-CREATE FUNCTION is_final_invoice(workspace uuid, invoice uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+CREATE FUNCTION is_finalised_invoice(workspace uuid, invoice uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
   SELECT EXISTS (SELECT FROM "invoices" WHERE "workspace_id" = workspace AND "id" = invoice AND "status" <> 'draft')
 $$;
 --> statement-breakpoint
-CREATE FUNCTION refuse_to_change_the_lines_of_a_final_invoice() RETURNS trigger LANGUAGE plpgsql AS $$
+CREATE FUNCTION refuse_to_change_the_lines_of_a_finalised_invoice() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
   IF TG_OP <> 'INSERT' THEN
-    IF is_final_invoice(OLD.workspace_id, OLD.invoice_id) THEN
-      RAISE EXCEPTION 'The lines of a final invoice cannot be changed or deleted.' USING ERRCODE = 'restrict_violation';
+    IF is_finalised_invoice(OLD.workspace_id, OLD.invoice_id) THEN
+      RAISE EXCEPTION 'The lines of a finalised invoice cannot be changed or deleted.' USING ERRCODE = 'restrict_violation';
     END IF;
   END IF;
   IF TG_OP <> 'DELETE' THEN
-    IF is_final_invoice(NEW.workspace_id, NEW.invoice_id) THEN
-      RAISE EXCEPTION 'A final invoice cannot get new lines.' USING ERRCODE = 'restrict_violation';
+    IF is_finalised_invoice(NEW.workspace_id, NEW.invoice_id) THEN
+      RAISE EXCEPTION 'A finalised invoice cannot get new lines.' USING ERRCODE = 'restrict_violation';
     END IF;
   END IF;
   RETURN CASE TG_OP WHEN 'DELETE' THEN OLD ELSE NEW END;
 END
 $$;
 --> statement-breakpoint
-CREATE TRIGGER invoice_lines_of_final_invoice_are_unchangeable BEFORE INSERT OR UPDATE OR DELETE ON "invoice_lines"
-  FOR EACH ROW EXECUTE FUNCTION refuse_to_change_the_lines_of_a_final_invoice();
+CREATE TRIGGER invoice_lines_of_finalised_invoices_are_unchangeable BEFORE INSERT OR UPDATE OR DELETE ON "invoice_lines"
+  FOR EACH ROW EXECUTE FUNCTION refuse_to_change_the_lines_of_a_finalised_invoice();
 --> statement-breakpoint
 CREATE FUNCTION refuse_to_change_a_stored_invoice_pdf() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
+  IF TG_OP = 'INSERT' THEN
+    IF NOT is_finalised_invoice(NEW.workspace_id, NEW.invoice_id) THEN
+      RAISE EXCEPTION 'Only a finalised invoice has a stored PDF; a draft cannot get one.' USING ERRCODE = 'restrict_violation';
+    END IF;
+    RETURN NEW;
+  END IF;
   RAISE EXCEPTION 'The stored PDF of an invoice cannot be changed or deleted.' USING ERRCODE = 'restrict_violation';
 END
 $$;
 --> statement-breakpoint
-CREATE TRIGGER invoice_pdfs_are_unchangeable BEFORE UPDATE OR DELETE ON "invoice_pdfs"
+CREATE TRIGGER invoice_pdfs_are_unchangeable BEFORE INSERT OR UPDATE OR DELETE ON "invoice_pdfs"
   FOR EACH ROW EXECUTE FUNCTION refuse_to_change_a_stored_invoice_pdf();

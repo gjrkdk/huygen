@@ -272,6 +272,19 @@ describe("a finalised invoice", () => {
     expect(first.invoice).toMatchObject({ status: "finalised", number: "2026-0001" });
   });
 
+  it("is the only kind of invoice that can get a stored PDF, also by a direct query as the application role", async () => {
+    const ours = await workspace();
+    const draft = await draftIn(ours);
+
+    await expect(
+      inWorkspace(database, ours.actor.workspaceId, (transaction) =>
+        transaction
+          .insert(invoicePdfs)
+          .values({ workspaceId: ours.actor.workspaceId, invoiceId: draft.id, content: new Uint8Array([1]), sha256: "0".repeat(64) }),
+      ),
+    ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/a draft cannot get one/) } });
+  });
+
   it("keeps its time entries locked", async () => {
     const { actor, projectId, invoice } = await finalisedInvoice();
     const [entry] = invoice.lines[0]!.entries;
