@@ -5,7 +5,9 @@ import { claimTimeEntries, releaseTimeEntriesAtTheirValidRate, timeEntriesOnInvo
 import type { Money } from "../tracking/project";
 import { totalsOf, type DraftInvoice, type InvoiceLine } from "./invoice";
 
-export type Invoice = DraftInvoice & { id: string };
+export type InvoiceStatus = (typeof invoices.$inferSelect)["status"];
+
+export type Invoice = Omit<DraftInvoice, "status" | "number"> & { id: string; status: InvoiceStatus; number: string | null };
 
 export async function saveInvoice(transaction: Transaction, workspaceId: string, invoice: DraftInvoice) {
   const invoiceId = randomUUID();
@@ -111,6 +113,7 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
   return rows.map((row) => ({
     id: row.id,
     ...invoiceOf(row),
+    invoiceDate: row.invoiceDate,
     total: totalsOf(lines.filter((line) => line.invoiceId === row.id).map(lineOf)).total,
   }));
 }
@@ -118,7 +121,7 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
 function invoiceOf(row: typeof invoices.$inferSelect) {
   return {
     status: row.status,
-    number: null,
+    number: row.number,
     client: { id: row.clientId, name: row.clientName },
     period: { from: row.periodStart, to: row.periodEnd },
   } as const;

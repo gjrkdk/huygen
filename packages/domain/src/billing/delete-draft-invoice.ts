@@ -1,17 +1,13 @@
 import { inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
-import { isUuid } from "../tracking/project";
+import { existingDraft } from "./get-invoice";
 import { auditValuesOf } from "./invoice";
-import { InvoiceNotFound } from "./invoice-errors";
-import { loadInvoice, removeInvoice } from "./invoice-store";
+import { removeInvoice } from "./invoice-store";
 
 export async function deleteDraftInvoice(database: Database, actor: Actor, invoiceId: string) {
-  if (!isUuid(invoiceId)) throw new InvoiceNotFound();
-
   await inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const invoice = await loadInvoice(transaction, actor.workspaceId, invoiceId, { forUpdate: true });
-    if (!invoice) throw new InvoiceNotFound();
+    const invoice = await existingDraft(transaction, actor.workspaceId, invoiceId);
     await removeInvoice(transaction, actor, invoice.id);
     await recordAudit(transaction, actor, {
       action: "invoice.draft_deleted",

@@ -3,10 +3,12 @@ export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-dr
 export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft-invoice";
 export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
 export { getInvoice, type InvoiceWithDates } from "./billing/get-invoice";
-export { getInvoiceDocument, type InvoiceDocument } from "./billing/get-invoice-document";
+export { finaliseInvoice } from "./billing/finalise-invoice";
+export { getInvoiceDocument, type InvoiceDocument, type RenderInvoicePdf } from "./billing/get-invoice-document";
+export { getInvoicePdf } from "./billing/get-invoice-pdf";
 export type { DraftInvoice, InvoiceLine, Totals } from "./billing/invoice";
-export { InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";
-export type { Invoice } from "./billing/invoice-store";
+export { InvoiceFinalised, InvoiceNotFound, NothingToInvoice } from "./billing/invoice-errors";
+export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
 export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";

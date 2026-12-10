@@ -307,6 +307,39 @@ describe("/v1/invoices/{id}/pdf", () => {
   });
 });
 
+describe("the PDF of a finalised invoice", () => {
+  it("is made once at finalising, shows the number and no DRAFT mark, and is the same file at every download", async () => {
+    const { cookie, draft } = await workspaceWithDraft();
+    const finalised = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+    expect(finalised.status).toBe(200);
+
+    const first = await get(`/v1/invoices/${draft.id}/pdf?today=2027-01-20`, { cookie });
+    const second = await get(`/v1/invoices/${draft.id}/pdf`, { cookie });
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get("content-type")).toBe("application/pdf");
+    expect(first.headers.get("content-disposition")).toBe('attachment; filename="invoice-2026-0001.pdf"');
+    const bytes = new Uint8Array(await first.arrayBuffer());
+    expect(new Uint8Array(await second.arrayBuffer())).toEqual(bytes);
+    const text = (await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })).text;
+    expect(text).not.toMatch(/[\u2013\u2014]/);
+    expect(text).not.toContain("DRAFT");
+    for (const expected of [
+      "INVOICE",
+      "Invoice number 2026-0001",
+      "Invoice date 10 Dec 2026",
+      "Due date 24 Dec 2026",
+      "Studio Huygens",
+      "Acme",
+      "€288.89",
+      "Please pay within 14 days, by 24 Dec 2026, quoting invoice number 2026-0001.",
+      "IBAN NL91 ABNA 0417 1643 00",
+    ]) {
+      expect(text).toContain(expected);
+    }
+  });
+});
+
 describe("invoice details on the PDF", () => {
   const withoutDetails = {
     ...document,

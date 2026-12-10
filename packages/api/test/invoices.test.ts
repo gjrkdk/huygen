@@ -66,6 +66,7 @@ describe("/v1/invoices", () => {
           number: null,
           client: { id: clientId, name: "Acme" },
           period: { from: "2026-11-01", to: "2026-11-30" },
+          invoiceDate: null,
           total: euros(11556),
         },
       ],
@@ -228,5 +229,67 @@ describe("/v1/invoices", () => {
     expect((await send("POST", "/v1/invoices", {})).status).toBe(401);
     expect((await api.request(`/v1/invoices/${randomUUID()}`)).status).toBe(401);
     expect((await send("DELETE", `/v1/invoices/${randomUUID()}`, undefined)).status).toBe(401);
+    expect((await send("POST", `/v1/invoices/${randomUUID()}/finalise`, {})).status).toBe(401);
+  });
+});
+
+describe("/v1/invoices/{id}/finalise", () => {
+  async function draftOf(cookie: string) {
+    const { clientId, projectId } = await clientWithProject(cookie);
+    const entry = await log(cookie, projectId, "2026-11-02", "1:00");
+    const draft = (await (
+      await send("POST", "/v1/invoices?today=2026-12-10", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie)
+    ).json()) as { id: string };
+    return { draft, entry, projectId };
+  }
+
+  it("gives the draft the next number of the year and fixes its dates, after which it is listed as finalised", async () => {
+    const { cookie } = await signUp();
+    const { draft } = await draftOf(cookie);
+
+    const response = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id: draft.id,
+      status: "finalised",
+      number: "2026-0001",
+      invoiceDate: "2026-12-10",
+      dueDate: "2027-01-09",
+      datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
+    });
+    expect(await (await get("/v1/invoices", { cookie })).json()).toMatchObject({
+      invoices: [{ id: draft.id, status: "finalised", number: "2026-0001", invoiceDate: "2026-12-10", total: euros(11556) }],
+    });
+  });
+
+  it("refuses to finalise, change or delete a finalised invoice, or to change its time entries", async () => {
+    const { cookie } = await signUp();
+    const { draft, entry, projectId } = await draftOf(cookie);
+    await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+
+    const refusal = { error: "This invoice is finalised and can no longer be changed or deleted." };
+    for (const response of [
+      await send("POST", `/v1/invoices/${draft.id}/finalise`, {}, cookie),
+      await send("PATCH", `/v1/invoices/${draft.id}`, { includesTimeSpecification: false }, cookie),
+      await send("DELETE", `/v1/invoices/${draft.id}`, undefined, cookie),
+    ]) {
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual(refusal);
+    }
+    expect((await send("PUT", `/v1/time-entries/${entry.id}`, { projectId, date: "2026-11-02", duration: "2" }, cookie)).status).toBe(409);
+  });
+
+  it("does not finalise the draft of another workspace and refuses a today that is not a date", async () => {
+    const { cookie } = await signUp();
+    const { draft } = await draftOf(cookie);
+    const stranger = await signUp();
+
+    const theirs = await send("POST", `/v1/invoices/${draft.id}/finalise`, {}, stranger.cookie);
+    expect(theirs.status).toBe(404);
+    await expectInvalidInput(await send("POST", `/v1/invoices/${draft.id}/finalise?today=soon`, {}, cookie), {
+      today: expect.any(String),
+    });
+    expect(await (await get(`/v1/invoices/${draft.id}`, { cookie })).json()).toMatchObject({ status: "draft", number: null });
   });
 });

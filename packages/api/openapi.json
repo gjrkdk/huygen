@@ -901,80 +901,18 @@
           "status": {
             "type": "string",
             "enum": [
-              "draft"
+              "draft",
+              "finalised"
             ],
-            "description": "A draft is not final and has no invoice number"
+            "description": "A draft is not final and has no invoice number; a finalised invoice has its number, its dates and its PDF, and can no longer change"
           },
           "number": {
-            "type": "null",
-            "description": "The invoice number; a draft has none"
-          },
-          "client": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "format": "uuid"
-              },
-              "name": {
-                "type": "string",
-                "example": "Acme"
-              }
-            },
-            "required": [
-              "id",
-              "name"
-            ]
-          },
-          "period": {
-            "type": "object",
-            "properties": {
-              "from": {
-                "type": "string",
-                "description": "A calendar date as YYYY-MM-DD",
-                "example": "2026-11-01"
-              },
-              "to": {
-                "type": "string",
-                "description": "A calendar date as YYYY-MM-DD",
-                "example": "2026-11-30"
-              }
-            },
-            "required": [
-              "from",
-              "to"
-            ]
-          },
-          "total": {
-            "$ref": "#/components/schemas/Money"
-          }
-        },
-        "required": [
-          "id",
-          "status",
-          "number",
-          "client",
-          "period",
-          "total"
-        ]
-      },
-      "Invoice": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "draft"
+            "type": [
+              "string",
+              "null"
             ],
-            "description": "A draft is not final and has no invoice number"
-          },
-          "number": {
-            "type": "null",
-            "description": "The invoice number; a draft has none"
+            "description": "The invoice number, given when the invoice is finalised; a draft has none",
+            "example": "2026-0001"
           },
           "client": {
             "type": "object",
@@ -1017,7 +955,88 @@
               "string",
               "null"
             ],
-            "description": "The chosen invoice date; null for the day the draft is finalised",
+            "description": "The chosen or, once finalised, the fixed invoice date; null for a draft without a chosen one",
+            "example": "2026-11-01"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Money"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "number",
+          "client",
+          "period",
+          "invoiceDate",
+          "total"
+        ]
+      },
+      "Invoice": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "finalised"
+            ],
+            "description": "A draft is not final and has no invoice number; a finalised invoice has its number, its dates and its PDF, and can no longer change"
+          },
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The invoice number, given when the invoice is finalised; a draft has none",
+            "example": "2026-0001"
+          },
+          "client": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Acme"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "period": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-01"
+              },
+              "to": {
+                "type": "string",
+                "description": "A calendar date as YYYY-MM-DD",
+                "example": "2026-11-30"
+              }
+            },
+            "required": [
+              "from",
+              "to"
+            ]
+          },
+          "invoiceDate": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The chosen or, once finalised, the fixed invoice date; null for the day the draft is finalised",
             "example": "2026-11-01"
           },
           "dueDate": {
@@ -1025,7 +1044,7 @@
               "string",
               "null"
             ],
-            "description": "The chosen due date; null when it follows from the payment term",
+            "description": "The chosen or, once finalised, the fixed due date; null when it follows from the payment term",
             "example": "2026-11-01"
           },
           "includesTimeSpecification": {
@@ -2898,7 +2917,7 @@
     },
     "/v1/invoices": {
       "get": {
-        "summary": "List the invoices of the workspace, newest first, with client, period and total",
+        "summary": "List the invoices of the workspace, newest first, with status, number, client, period, invoice date and total",
         "responses": {
           "200": {
             "description": "The invoices",
@@ -3121,6 +3140,16 @@
               }
             }
           },
+          "409": {
+            "description": "The invoice is finalised and cannot be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -3162,13 +3191,95 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The invoice is finalised and cannot be deleted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/finalise": {
+      "post": {
+        "summary": "Finalise a draft: it gets the next number of the series of its invoice date's year, its invoice date and due date are fixed, and its PDF is made and stored; from then on it cannot be changed or deleted and its time entries stay locked. It is not sent",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The finalised invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is already finalised",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
     },
     "/v1/invoices/{id}/pdf": {
       "get": {
-        "summary": "Download an invoice as a PDF in English: seller, client, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, marked as a draft, ending with the time specification of each line unless the draft leaves it out",
+        "summary": "Download an invoice as a PDF in English: seller, client, invoice number, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, ending with the time specification of each line unless the invoice leaves it out. A draft is made anew and marked as a draft; a finalised invoice is always the exact file stored when it was finalised",
         "parameters": [
           {
             "schema": {

@@ -3,8 +3,9 @@ import {
   changeDraftInvoice,
   createDraftInvoice,
   deleteDraftInvoice,
+  finaliseInvoice,
   getInvoice,
-  getInvoiceDocument,
+  getInvoicePdf,
   listInvoices,
   vatRateFromBasisPoints,
   type Database,
@@ -53,9 +54,15 @@ const NewDraftInvoice = z
   })
   .openapi("NewDraftInvoice");
 
-const status = z.enum(["draft"]).openapi({ description: "A draft is not final and has no invoice number" });
+const status = z.enum(["draft", "finalised"]).openapi({
+  description:
+    "A draft is not final and has no invoice number; a finalised invoice has its number, its dates and its PDF, and can no longer change",
+});
 
-const number = z.null().openapi({ description: "The invoice number; a draft has none" });
+const number = z
+  .string()
+  .nullable()
+  .openapi({ description: "The invoice number, given when the invoice is finalised; a draft has none", example: "2026-0001" });
 
 const client = z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) });
 
@@ -110,8 +117,12 @@ const Invoice = z
     number,
     client,
     period,
-    invoiceDate: date.nullable().openapi({ description: "The chosen invoice date; null for the day the draft is finalised" }),
-    dueDate: date.nullable().openapi({ description: "The chosen due date; null when it follows from the payment term" }),
+    invoiceDate: date.nullable().openapi({
+      description: "The chosen or, once finalised, the fixed invoice date; null for the day the draft is finalised",
+    }),
+    dueDate: date.nullable().openapi({
+      description: "The chosen or, once finalised, the fixed due date; null when it follows from the payment term",
+    }),
     includesTimeSpecification: z.boolean().openapi({ description: "Whether the PDF ends with the time specification of each line" }),
     paymentTermDays: z.int().openapi({ description: "The client's payment term in days, or else the workspace's", example: 30 }),
     datesThatApply: z
@@ -126,7 +137,17 @@ const Invoice = z
   .openapi("Invoice");
 
 const InvoiceSummary = z
-  .object({ id: z.uuid(), status, number, client, period, total: Money })
+  .object({
+    id: z.uuid(),
+    status,
+    number,
+    client,
+    period,
+    invoiceDate: date.nullable().openapi({
+      description: "The chosen or, once finalised, the fixed invoice date; null for a draft without a chosen one",
+    }),
+    total: Money,
+  })
   .openapi("InvoiceSummary");
 
 function representationOf(invoice: InvoiceWithDates) {
@@ -140,10 +161,14 @@ function representationOf(invoice: InvoiceWithDates) {
   };
 }
 
+function fileNameOf({ number, period }: { number: string | null; period: { from: string; to: string } }) {
+  return number === null ? `draft-invoice-${period.from}-${period.to}.pdf` : `invoice-${number}.pdf`;
+}
+
 const list = createRoute({
   method: "get",
   path: "/v1/invoices",
-  summary: "List the invoices of the workspace, newest first, with client, period and total",
+  summary: "List the invoices of the workspace, newest first, with status, number, client, period, invoice date and total",
   responses: {
     200: { description: "The invoices", content: json(z.object({ invoices: z.array(InvoiceSummary) })) },
     ...unauthenticated,
@@ -189,6 +214,22 @@ const change = createRoute({
   responses: {
     200: { description: "The changed draft", content: json(Invoice) },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: { description: "The invoice is finalised and cannot be changed", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const finalise = createRoute({
+  method: "post",
+  path: "/v1/invoices/{id}/finalise",
+  summary:
+    "Finalise a draft: it gets the next number of the series of its invoice date's year, its invoice date and due date are fixed, and its PDF is made and stored; from then on it cannot be changed or deleted and its time entries stay locked. It is not sent",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
+  responses: {
+    200: { description: "The finalised invoice", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: { description: "The invoice is already finalised", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
   },
@@ -198,7 +239,7 @@ const pdf = createRoute({
   method: "get",
   path: "/v1/invoices/{id}/pdf",
   summary:
-    "Download an invoice as a PDF in English: seller, client, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, marked as a draft, ending with the time specification of each line unless the draft leaves it out",
+    "Download an invoice as a PDF in English: seller, client, invoice number, invoice date, due date, period, lines, VAT, total and a request to pay by the due date, ending with the time specification of each line unless the invoice leaves it out. A draft is made anew and marked as a draft; a finalised invoice is always the exact file stored when it was finalised",
   request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
   responses: {
     200: {
@@ -220,6 +261,7 @@ const remove = createRoute({
   responses: {
     204: { description: "The draft was deleted" },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: { description: "The invoice is finalised and cannot be deleted", content: json(Problem) },
     ...unauthenticated,
   },
 });
@@ -242,13 +284,17 @@ export function invoiceRoutes(database: Database) {
       const draft = await changeDraftInvoice(database, c.get("actor"), id, c.req.valid("json"), c.req.valid("query").today);
       return c.json(representationOf(draft), 200);
     })
+    .openapi(finalise, async (c) => {
+      const { id } = c.req.valid("param");
+      const invoice = await finaliseInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
+    })
     .openapi(pdf, async (c) => {
       const { id } = c.req.valid("param");
-      const document = await getInvoiceDocument(database, c.get("actor"), id, c.req.valid("query").today);
-      const { from, to } = document.invoice.period;
-      return c.body(await renderInvoicePdf(document), 200, {
+      const { invoice, content } = await getInvoicePdf(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
+      return c.body(content, 200, {
         "content-type": "application/pdf",
-        "content-disposition": `attachment; filename="draft-invoice-${from}-${to}.pdf"`,
+        "content-disposition": `attachment; filename="${fileNameOf(invoice)}"`,
       });
     })
     .openapi(remove, async (c) => {

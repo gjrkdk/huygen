@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   foreignKey,
   index,
@@ -301,7 +302,13 @@ export const taskRates = pgTable(
   ],
 );
 
-export const invoiceStatuses = ["draft"] as const;
+const bytes = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Buffer }>({
+  dataType: () => "bytea",
+  toDriver: (value) => Buffer.from(value),
+  fromDriver: (value) => new Uint8Array(value),
+});
+
+export const invoiceStatuses = ["draft", "finalised"] as const;
 
 export const invoices = pgTable(
   "invoices",
@@ -313,6 +320,7 @@ export const invoices = pgTable(
     clientId: uuid("client_id").notNull(),
     clientName: text("client_name").notNull(),
     status: text("status", { enum: invoiceStatuses }).notNull(),
+    number: text("number"),
     periodStart: date("period_start", { mode: "string" }).notNull(),
     periodEnd: date("period_end", { mode: "string" }).notNull(),
     invoiceDate: date("invoice_date", { mode: "string" }),
@@ -327,7 +335,12 @@ export const invoices = pgTable(
       foreignColumns: [clients.workspaceId, clients.id],
     }),
     index("invoices_workspace_id_client_id_index").on(table.workspaceId, table.clientId),
-    check("invoices_status_check", sql`${table.status} in ('draft')`),
+    unique("invoices_number_unique").on(table.workspaceId, table.number),
+    check("invoices_status_check", sql`${table.status} in ('draft', 'finalised')`),
+    check(
+      "invoices_finalised_check",
+      sql`(${table.status} = 'draft') = (${table.number} is null) and (${table.status} = 'draft' or (${table.invoiceDate} is not null and ${table.dueDate} is not null))`,
+    ),
     check("invoices_period_check", sql`${table.periodEnd} >= ${table.periodStart}`),
   ],
 );
@@ -373,6 +386,42 @@ export const invoiceLines = pgTable(
     check("invoice_lines_rate_currency_check", sql`${table.rateCurrency} ~ '^[A-Z]{3}$'`),
     check("invoice_lines_amount_check", sql`${table.amount} >= 0`),
     check("invoice_lines_vat_rate_check", sql`${table.vatRateBasisPoints} between 0 and 10000`),
+  ],
+);
+
+export const invoiceNumberSeries = pgTable(
+  "invoice_number_series",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    nextNumber: integer("next_number").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.key] }),
+    check("invoice_number_series_next_number_check", sql`${table.nextNumber} >= 1`),
+  ],
+);
+
+export const invoicePdfs = pgTable(
+  "invoice_pdfs",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    invoiceId: uuid("invoice_id").notNull(),
+    content: bytes("content").notNull(),
+    sha256: text("sha256").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.invoiceId] }),
+    foreignKey({
+      columns: [table.workspaceId, table.invoiceId],
+      foreignColumns: [invoices.workspaceId, invoices.id],
+    }),
+    check("invoice_pdfs_sha256_check", sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
   ],
 );
 
@@ -456,6 +505,7 @@ export const auditActions = [
   "invoice.draft_created",
   "invoice.draft_deleted",
   "invoice.draft_changed",
+  "invoice.finalised",
   "task.added",
   "task.changed",
   "task.archived",
@@ -490,7 +540,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'client.changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.finalised', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'client.changed')`,
     ),
   ],
 );

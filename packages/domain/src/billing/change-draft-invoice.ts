@@ -4,7 +4,7 @@ import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
-import { existingInvoice, withDatesThatApply } from "./get-invoice";
+import { existingDraft, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
 
 export interface DraftInvoiceChange {
@@ -44,7 +44,7 @@ export async function changeDraftInvoice(
   validatedToday(today);
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const before = await existingInvoice(transaction, actor.workspaceId, invoiceId, { forUpdate: true });
+    const before = await existingDraft(transaction, actor.workspaceId, invoiceId);
     const after = {
       invoiceDate: change.invoiceDate === undefined ? before.invoiceDate : change.invoiceDate,
       dueDate: change.dueDate === undefined ? before.dueDate : change.dueDate,

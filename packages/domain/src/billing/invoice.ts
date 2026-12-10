@@ -118,7 +118,7 @@ export function draftInvoice(
   };
 }
 
-export function auditValuesOf(invoice: DraftInvoice) {
+export function auditValuesOf(invoice: Pick<DraftInvoice, "client" | "period" | "lines" | "totals">) {
   return {
     clientId: invoice.client.id,
     period: invoice.period,

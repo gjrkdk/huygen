@@ -3,7 +3,7 @@ import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "../tracking/project";
 import { partiesAndDatesOf, validatedToday } from "./invoice-dates";
-import { InvoiceNotFound } from "./invoice-errors";
+import { InvoiceFinalised, InvoiceNotFound } from "./invoice-errors";
 import { loadInvoice, type Invoice } from "./invoice-store";
 
 export type InvoiceWithDates = Awaited<ReturnType<typeof withDatesThatApply>>;
@@ -16,6 +16,12 @@ export async function existingInvoice(
 ) {
   const invoice = isUuid(invoiceId) ? await loadInvoice(transaction, workspaceId, invoiceId, { forUpdate }) : undefined;
   if (!invoice) throw new InvoiceNotFound();
+  return invoice;
+}
+
+export async function existingDraft(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  const invoice = await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true });
+  if (invoice.status !== "draft") throw new InvoiceFinalised();
   return invoice;
 }
 
