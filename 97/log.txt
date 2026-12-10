@@ -1,0 +1,13 @@
+AC1 default tax name: VAT
+AC3 label "Default tax rate (%)" visible: true; old label count: 0
+AC4 label "Company registration number" visible: true; old label count: 0
+AC1 tax name after save+reload: BTW; registration number: 12345678
+AC2 draft totals line(s): ["BTW 21% over €238.75"]
+AC2 draft PDF contains "BTW 21% over €238.75": true; Belgium: true; "Company registration number 12345678": true; Chamber of Commerce: false
+AC2 finalised invoice page totals: ["BTW 21% over €238.75"]
+AC2 finalised PDF contains BTW line: true
+AC6 finalised invoice page after rename: ["BTW 21% over €238.75"]
+AC6 stored PDF byte-identical after tax name/company changes: true; still BTW: true; still old company: true
+AC2 new draft after rename: ["Sales tax 21% over €191.00"]
+AC5 JP draft PDF: Japan: true; "Sales tax 21% over €190.00"-like: true; "Company registration number 99999999": true
+AC7 API GET settings keys: taxName=Sales tax, companyRegistrationNumber=99999999, chamberOfCommerceNumber=undefined

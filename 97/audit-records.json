@@ -1,0 +1,38 @@
+[
+ {
+  "action": "workspace.settings_changed",
+  "b": "VAT",
+  "a": "BTW",
+  "occurred_at": "2026-12-10T23:29:04.923Z"
+ },
+ {
+  "action": "workspace.settings_changed",
+  "b": "VAT",
+  "a": "BTW",
+  "occurred_at": "2026-12-10T23:29:35.091Z"
+ },
+ {
+  "action": "workspace.settings_changed",
+  "b": "VAT",
+  "a": "BTW",
+  "occurred_at": "2026-12-10T23:30:13.583Z"
+ },
+ {
+  "action": "workspace.settings_changed",
+  "b": "BTW",
+  "a": "Sales tax",
+  "occurred_at": "2026-12-10T23:30:46.943Z"
+ },
+ {
+  "action": "workspace.settings_changed",
+  "b": "VAT",
+  "a": "BTW",
+  "occurred_at": "2026-12-10T23:31:07.631Z"
+ },
+ {
+  "action": "workspace.settings_changed",
+  "b": "BTW",
+  "a": "Sales tax",
+  "occurred_at": "2026-12-10T23:31:38.254Z"
+ }
+]

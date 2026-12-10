@@ -1,0 +1,48 @@
+== @huygen/db test
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/97/packages/db
+
+
+ Test Files  8 passed (8)
+      Tests  8 passed (8)
+   Start at  23:26:58
+   Duration  37.86s (tests 71%, import 29%)
+
+
+== @huygen/db typecheck
+$ tsc
+== @huygen/domain test
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/97/packages/domain
+
+
+ Test Files  31 passed (31)
+      Tests  494 passed (494)
+   Start at  23:27:47
+   Duration  490.45s (tests 70%, import 30%)
+
+
+== @huygen/domain typecheck
+$ tsc
+== @huygen/api test
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/97/packages/api
+
+
+ Test Files  15 passed (15)
+      Tests  175 passed (175)
+   Start at  23:36:16
+   Duration  74.94s (tests 65%, import 34%, transform 1%)
+
+     Import  128 modules were evaluated 226 times · 24.16s total, 34% of tracked time
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+== @huygen/api typecheck
+$ tsc
+== web typecheck
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
