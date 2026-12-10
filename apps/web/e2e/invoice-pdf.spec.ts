@@ -13,6 +13,7 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Settings" }).click();
+  await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
   await page.getByLabel("Company name").fill("Studio Huygens");
   await page.getByLabel("Street").fill("Prinsengracht 2");
   await page.getByLabel("Postal code").fill("1016 GA");
@@ -34,6 +35,7 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   await expect(page.getByRole("listitem").filter({ hasText: "Acme" })).toBeVisible();
 
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("Name", { exact: true }).fill("Website");
   await page.getByLabel("Hourly rate (EUR)").fill("95.50");
@@ -41,10 +43,12 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toBeVisible();
 
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
   await addTimeEntry(page, "2026-11-10", "1:00", "Design review");
 
   await page.getByRole("link", { name: "Invoices" }).click();
+  await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("From").fill("2026-11-01");
   await page.getByLabel("To").fill("2026-11-30");

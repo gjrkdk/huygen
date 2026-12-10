@@ -12,6 +12,7 @@ test("a user starts a timer, sees it run after a reload and in another session, 
   const email = `${randomUUID()}@example.com`;
   await signUpWithProject(page, email);
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
 
   const startForm = page.getByRole("form", { name: "Start a timer" });
   await startForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
@@ -51,6 +52,7 @@ test("a user starts a timer, sees it run after a reload and in another session, 
 test("a user resumes an entry of today, changes its note while it runs, and its minutes add up", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const startForm = page.getByRole("form", { name: "Start a timer" });
   await startForm.getByLabel("Note").fill("Kick-off");
   await startForm.getByRole("button", { name: "Start timer" }).click();

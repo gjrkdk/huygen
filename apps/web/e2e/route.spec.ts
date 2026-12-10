@@ -11,6 +11,7 @@ test("a user records time on two tasks with their own rates, changes the project
   await signUpWithProject(page, `${randomUUID()}@example.com`);
 
   await page.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
   await addTask(page, "Design");
   await addTask(page, "Development");
 
@@ -37,6 +38,7 @@ test("a user records time on two tasks with their own rates, changes the project
   }
 
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const startForm = page.getByRole("form", { name: "Start a timer" });
   await startForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
   await startForm.getByLabel("Task").selectOption({ label: "Design" });
@@ -66,6 +68,7 @@ test("a user records time on two tasks with their own rates, changes the project
   );
 
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await page.getByLabel("New hourly rate for Website (EUR)").fill("110");
   await page.getByLabel("New rate for Website applies to").selectOption({ label: "the whole project" });
   await page.getByLabel("New rate for Website starts on").fill("2026-11-01");
@@ -75,6 +78,7 @@ test("a user records time on two tasks with their own rates, changes the project
   );
 
   await page.getByRole("link", { name: "Invoices" }).click();
+  await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
   const draftForm = page.getByRole("form", { name: "Create a draft invoice" });
   await draftForm.getByLabel("Client").selectOption({ label: "Acme" });
   await draftForm.getByLabel("From").fill("2026-11-30");

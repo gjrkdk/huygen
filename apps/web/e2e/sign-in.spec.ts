@@ -100,6 +100,8 @@ test("signing up returns to the page that was asked for", async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in\?next=/);
 
   await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page).toHaveURL(/\/sign-up\?next=%2Fprojects%3Fclient%3Dacme$/);
+  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
   await fillCredentials(page, `${randomUUID()}@example.com`);
   await page.getByRole("button", { name: "Sign up" }).click();
 

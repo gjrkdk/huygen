@@ -15,6 +15,7 @@ test("a user adds a project for a client and gives it new rates with a start dat
   await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Clients" }).click();
+  await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
   await page.getByLabel("Name").fill("Acme");
   await page.getByLabel("Street").fill("Keizersgracht 1");
   await page.getByLabel("Postal code").fill("1015 CJ");

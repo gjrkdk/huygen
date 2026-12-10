@@ -33,6 +33,7 @@ test("a user keeps tasks, chooses them for a project and records time on one", a
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Tasks: Design, Meetings");
 
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const addForm = page.getByRole("form", { name: "Add a time entry" });
   await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
   await expect(addForm.getByLabel("Task").locator("option")).toHaveText(["No task", "Design", "Meetings"]);
@@ -55,6 +56,7 @@ test("a user keeps tasks, chooses them for a project and records time on one", a
 test("a user archives a task in use, which entries keep, and deletes a task no entry uses", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
   await page.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
   await addTask(page, "Design");
   await addTask(page, "Typo");
   await page.getByRole("link", { name: "Projects" }).click();
@@ -63,6 +65,7 @@ test("a user archives a task in use, which entries keep, and deletes a task no e
   await websiteTasks.getByRole("button", { name: "Save tasks" }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Tasks: Design");
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const addForm = page.getByRole("form", { name: "Add a time entry" });
   await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
   await addForm.getByLabel("Task").selectOption({ label: "Design" });
@@ -119,6 +122,7 @@ test("a user gives a task on a project its own rate from a date in the past, whi
 }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
   await page.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
   await addTask(page, "Design");
   await page.getByRole("link", { name: "Projects" }).click();
   const websiteTasks = page.getByRole("group", { name: "Tasks on Website" });
@@ -127,6 +131,7 @@ test("a user gives a task on a project its own rate from a date in the past, whi
   await expect(page.getByRole("listitem").filter({ hasText: "Website" }).first()).toContainText("Tasks: Design");
 
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const addForm = page.getByRole("form", { name: "Add a time entry" });
   await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
   await addForm.getByLabel("Task").selectOption({ label: "Design" });
@@ -137,6 +142,7 @@ test("a user gives a task on a project its own rate from a date in the past, whi
   await expect(page.getByRole("listitem").filter({ hasText: "Wireframes" })).toContainText("€95.50");
 
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await page.getByLabel("New hourly rate for Website (EUR)").fill("120");
   await page.getByLabel("New rate for Website applies to").selectOption({ label: "Design" });
   await page.getByLabel("New rate for Website starts on").fill("2026-11-01");
@@ -155,6 +161,7 @@ test("a user sees 'Not billable' instead of the rate on time for a task that is 
 }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
   await page.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
   await addTask(page, "Design");
   await addTask(page, "Meeting");
   const meetingTask = page.getByRole("listitem").filter({ hasText: "Meeting" });
@@ -171,6 +178,7 @@ test("a user sees 'Not billable' instead of the rate on time for a task that is 
   await expect(page.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Tasks: Design, Meeting");
 
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   const addForm = page.getByRole("form", { name: "Add a time entry" });
   for (const [task, note] of [
     ["Design", "Homepage"],
@@ -193,6 +201,7 @@ test("a user sees 'Not billable' instead of the rate on time for a task that is 
   await expect(entry("Standup")).not.toContainText("per hour");
 
   await page.getByRole("link", { name: "Tasks" }).click();
+  await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
   const meeting = page.getByRole("listitem").filter({ hasText: "Meeting" });
   await meeting.getByRole("button", { name: "Edit" }).click();
   await meeting.getByLabel("Billable").check();

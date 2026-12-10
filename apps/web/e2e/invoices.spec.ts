@@ -11,6 +11,7 @@ async function signUpWithAProject(page: Page) {
   await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Clients" }).click();
+  await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
   await page.getByLabel("Name").fill("Acme");
   await page.getByLabel("Street").fill("Keizersgracht 1");
   await page.getByLabel("Postal code").fill("1015 CJ");
@@ -20,6 +21,7 @@ async function signUpWithAProject(page: Page) {
   await expect(page.getByRole("listitem").filter({ hasText: "Acme" })).toBeVisible();
 
   await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("Name", { exact: true }).fill("Website");
   await page.getByLabel("Hourly rate (EUR)").fill("95.50");
@@ -37,6 +39,7 @@ test("a user makes a draft invoice from uninvoiced time, sees it and can no long
   await signUpWithAProject(page);
 
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
   await addTimeEntry(page, "2026-11-10", "1:00", "Design review");
   await addTimeEntry(page, "2026-12-01", "0:30", "Standup");
@@ -88,8 +91,10 @@ test("a user makes a draft invoice from uninvoiced time, sees it and can no long
 test("a user deletes a draft invoice after confirming, and its time entries are free again", async ({ page }) => {
   await signUpWithAProject(page);
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
   await page.getByRole("link", { name: "Invoices" }).click();
+  await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("From").fill("2026-11-01");
   await page.getByLabel("To").fill("2026-11-30");
@@ -116,8 +121,10 @@ test("a user deletes a draft invoice after confirming, and its time entries are 
 test("a user sets the dates of a draft and leaves the time specification out of its PDF", async ({ page }) => {
   await signUpWithAProject(page);
   await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
   await page.getByRole("link", { name: "Invoices" }).click();
+  await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
   await page.getByLabel("From").fill("2026-11-01");
   await page.getByLabel("To").fill("2026-11-30");
