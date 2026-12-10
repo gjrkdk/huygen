@@ -75,8 +75,7 @@ async function upsertAsDraft(
       invoiceDate: invoice.invoiceDate,
       dueDate: invoice.dueDate,
       includesTimeSpecification: invoice.includesTimeSpecification,
-      taxTreatment: invoice.taxTreatment.kind,
-      taxExemptionReason: invoice.taxTreatment.kind === "exempt" ? invoice.taxTreatment.reason : null,
+      ...taxTreatmentRow(invoice.taxTreatment),
     })
     .onConflictDoUpdate({ target: [invoices.workspaceId, invoices.id], set: updatedOnConflict(invoiceColumns) });
   const lineColumns = {
@@ -354,6 +353,10 @@ function fixedHeadingOf(row: InvoiceRow | undefined) {
     throw new Error(`Finalised invoice ${id} has no number or no fixed dates.`);
   }
   return { id, number, invoiceDate, dueDate };
+}
+
+function taxTreatmentRow(treatment: TaxTreatment) {
+  return { taxTreatment: treatment.kind, taxExemptionReason: treatment.kind === "exempt" ? treatment.reason : null };
 }
 
 function taxTreatmentOf({ id, taxTreatment: kind, taxExemptionReason: reason }: InvoiceRow): TaxTreatment {

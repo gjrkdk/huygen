@@ -301,21 +301,21 @@ export function lineOn(invoice: Invoice, lineId: string) {
 }
 
 function withLines(invoice: IdentifiedDraft, lines: IdentifiedLine[]): IdentifiedDraft {
-  const categorised = lines.map((line) => ({ ...line, taxCategory: taxCategoryOf(invoice.taxTreatment, line.vatRate) }));
-  return { ...invoice, lines: categorised, totals: totalsOf(categorised) };
+  return { ...invoice, lines, totals: totalsOf(lines) };
 }
 
 const largestAmount = 2_147_483_647;
 
-function changedLine(line: IdentifiedLine, change: LineChange): IdentifiedLine {
+function changedLine(line: IdentifiedLine, change: LineChange, treatment: TaxTreatment): IdentifiedLine {
   const { description = line.description, vatRate = line.vatRate } = change;
+  const taxCategory = taxCategoryOf(treatment, vatRate);
   if (line.kind === "manual") {
     rejectInvalid({
       duration: change.minutes === undefined ? undefined : "A manual line has a quantity, not hours.",
       rate: change.rate === undefined ? undefined : "A manual line has a unit price, not an hourly rate.",
     });
     const { quantity = line.quantity, unitPrice = line.unitPrice } = change;
-    return { ...line, description, vatRate, quantity, unitPrice, amount: manualAmountOf(quantity, unitPrice) };
+    return { ...line, description, vatRate, taxCategory, quantity, unitPrice, amount: manualAmountOf(quantity, unitPrice) };
   }
   rejectInvalid({
     quantity: change.quantity === undefined ? undefined : "A time line has hours, not a quantity.",
@@ -326,6 +326,7 @@ function changedLine(line: IdentifiedLine, change: LineChange): IdentifiedLine {
     ...line,
     description,
     vatRate,
+    taxCategory,
     minutes,
     rate,
     amount: amountOf(minutes, rate),
@@ -368,7 +369,7 @@ function rejectOutOfRange(invoice: IdentifiedDraft, line: InvoiceLine) {
 export function withLineChanged(invoice: Invoice, lineId: string, change: LineChange): IdentifiedDraft {
   const draft = editable(invoice);
   const line = lineOn(draft, lineId);
-  const changed = changedLine(line, change);
+  const changed = changedLine(line, change, draft.taxTreatment);
   if (isSameLine(line, changed)) return draft;
   rejectOutOfRange(draft, changed);
   return withLines(
