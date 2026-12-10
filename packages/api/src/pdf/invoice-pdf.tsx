@@ -14,6 +14,8 @@ import {
   formatDate,
   formatDays,
   formatIban,
+  formatLinePrice,
+  formatLineQuantity,
   formatMinutes,
   formatMoney,
   formatPeriod,
@@ -152,12 +154,8 @@ type IdentifiedTimeLine = Extract<Line, TimeLine>;
 
 const isTimeLine = (line: Line): line is IdentifiedTimeLine => line.kind === "time";
 
-function quantityOf(line: Line) {
-  return line.kind === "time" ? `${formatMinutes(line.minutes)} h` : quantityFromThousandths(line.quantity);
-}
-
-function priceOf(line: Line) {
-  return formatMoney(line.kind === "time" ? line.rate : line.unitPrice);
+function shownLine(line: Line) {
+  return line.kind === "time" ? line : { ...line, quantity: quantityFromThousandths(line.quantity) };
 }
 
 function recordedOf(line: IdentifiedTimeLine) {
@@ -323,8 +321,8 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
         {invoice.lines.map((line) => (
           <View key={line.id} style={styles.row} wrap={false}>
             <Text style={styles.description}>{line.description}</Text>
-            <Text style={styles.number}>{quantityOf(line)}</Text>
-            <Text style={styles.number}>{priceOf(line)}</Text>
+            <Text style={styles.number}>{formatLineQuantity(shownLine(line))}</Text>
+            <Text style={styles.number}>{formatLinePrice(shownLine(line))}</Text>
             <Text style={styles.number}>
               {vatRateFromBasisPoints(line.vatRate)}%
             </Text>

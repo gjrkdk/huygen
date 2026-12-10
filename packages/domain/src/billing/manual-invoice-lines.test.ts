@@ -201,6 +201,11 @@ describe("a manual line", () => {
     });
     expect(changed.totals.subtotal).toEqual(euros(8000 + 41250 + 5000));
     expect(await getInvoice(database, actor, draft.id)).toEqual(changed);
+    expect((await listAuditRecords(database, actor, draft.id)).at(-1)).toMatchObject({
+      action: "invoice.line_changed",
+      before: { lineId, kind: "manual", description: "Licence", quantity: 3000, unitPrice: euros(2000), vatRate: 900 },
+      after: { lineId, kind: "manual", description: "Licences", quantity: 3333, unitPrice: euros(1500), vatRate: 2100 },
+    });
   });
 
   it("has no hours or hourly rate, and a time line has no quantity or unit price", async () => {

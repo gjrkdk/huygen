@@ -9,13 +9,13 @@ export interface OriginalTimeLine {
   rate: Money;
 }
 
-interface LineAmount {
+interface LineBase {
   description: string;
   amount: Money;
   vatRate: number;
 }
 
-export interface TimeLine extends LineAmount {
+export interface TimeLine extends LineBase {
   kind: "time";
   project: { id: string; name: string };
   task: { id: string; name: string } | null;
@@ -25,7 +25,7 @@ export interface TimeLine extends LineAmount {
   entries: InvoicedTimeEntry[];
 }
 
-export interface ManualLine extends LineAmount {
+export interface ManualLine extends LineBase {
   kind: "manual";
   quantity: number;
   unitPrice: Money;
@@ -325,17 +325,21 @@ function isSameLine(line: InvoiceLine, other: InvoiceLine) {
   return false;
 }
 
+const priceOfLine = {
+  time: { field: "rate", tooLarge: "The rate and hours make the amount of this line too large." },
+  manual: { field: "unitPrice", tooLarge: "The unit price and quantity make the amount of this line too large." },
+} as const;
+
 function rejectOutOfRange(invoice: IdentifiedDraft, line: InvoiceLine) {
   const price = line.kind === "manual" ? line.unitPrice : line.rate;
-  const field = line.kind === "manual" ? "unitPrice" : "rate";
+  const { field, tooLarge } = priceOfLine[line.kind];
+  const { currency } = invoice.totals.subtotal;
   rejectInvalid({
     [field]:
-      price.currency !== invoice.totals.subtotal.currency
-        ? `A line is in the currency of the invoice, ${invoice.totals.subtotal.currency}.`
+      price.currency !== currency
+        ? `A line is in the currency of the invoice, ${currency}.`
         : Math.abs(price.amount) > largestAmount || Math.abs(line.amount.amount) > largestAmount
-          ? line.kind === "manual"
-            ? "The unit price and quantity make the amount of this line too large."
-            : "The rate and hours make the amount of this line too large."
+          ? tooLarge
           : undefined,
   });
 }
@@ -410,9 +414,7 @@ export function auditValuesOf(invoice: InvoiceContent) {
 }
 
 export function lineAuditValuesOf(line: IdentifiedLine) {
-  const { kind, description, amount, vatRate } = line;
-  if (line.kind === "manual") {
-    return { lineId: line.id, kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate };
-  }
-  return { lineId: line.id, kind, description, minutes: line.minutes, rate: line.rate, amount, vatRate, original: line.original };
+  const { id: lineId, kind, description, amount, vatRate } = line;
+  if (line.kind === "manual") return { lineId, kind, description, quantity: line.quantity, unitPrice: line.unitPrice, amount, vatRate };
+  return { lineId, kind, description, minutes: line.minutes, rate: line.rate, amount, vatRate, original: line.original };
 }

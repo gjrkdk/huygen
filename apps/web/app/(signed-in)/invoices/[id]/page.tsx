@@ -3,22 +3,13 @@ import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
-import type { InvoiceLine } from "@huygen/api/client";
-import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
+import { formatDate, formatLinePrice, formatLineQuantity, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 import { AddInvoiceLineForm } from "./add-invoice-line-form";
 import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { InvoiceLineActions } from "./invoice-line-actions";
-
-function quantityOf(line: InvoiceLine) {
-  return line.kind === "time" ? `${formatMinutes(line.minutes)} h` : line.quantity;
-}
-
-function priceOf(line: InvoiceLine) {
-  return line.kind === "time" ? line.rate : line.unitPrice;
-}
 
 export default async function InvoicePage({
   params,
@@ -98,7 +89,7 @@ export default async function InvoicePage({
         {invoice.lines.map((line) => (
           <tbody
             key={line.id}
-            aria-label={`${line.description} at ${formatMoney(priceOf(line))}`}
+            aria-label={`${line.description} at ${formatLinePrice(line)}`}
             className="border-b border-stone-200"
           >
             <tr>
@@ -110,8 +101,8 @@ export default async function InvoicePage({
                   </div>
                 )}
               </td>
-              <td className="pt-3 text-right tabular-nums">{quantityOf(line)}</td>
-              <td className="pt-3 text-right tabular-nums">{formatMoney(priceOf(line))}</td>
+              <td className="pt-3 text-right tabular-nums">{formatLineQuantity(line)}</td>
+              <td className="pt-3 text-right tabular-nums">{formatLinePrice(line)}</td>
               <td className="pt-3 text-right tabular-nums">{line.vatRate}%</td>
               <td className="pt-3 text-right font-medium tabular-nums">{formatMoney(line.amount)}</td>
             </tr>

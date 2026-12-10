@@ -8,8 +8,6 @@ import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import { centsFromEuros, eurosFromCents, invalidEuros, invalidUnitPrice } from "@/lib/money";
 
-type Line = InvoiceLine;
-
 const fieldNames = ["description", "duration", "rate", "quantity", "unitPrice", "vatRate"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
@@ -29,7 +27,7 @@ export function InvoiceLineActions({
   today,
 }: {
   invoiceId: string;
-  line: Line;
+  line: InvoiceLine;
   lineIds: string[];
   today: string;
 }) {
