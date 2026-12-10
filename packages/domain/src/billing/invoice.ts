@@ -29,16 +29,37 @@ export interface Period {
   to: string;
 }
 
-export interface DraftInvoice {
-  status: "draft";
-  number: null;
+interface InvoiceContent {
   client: { id: string; name: string };
   period: Period;
-  invoiceDate: string | null;
-  dueDate: string | null;
   includesTimeSpecification: boolean;
   lines: InvoiceLine[];
   totals: Totals;
+}
+
+export interface DraftInvoice extends InvoiceContent {
+  status: "draft";
+  number: null;
+  invoiceDate: string | null;
+  dueDate: string | null;
+}
+
+export interface FixedDates {
+  invoiceDate: string;
+  dueDate: string;
+}
+
+export interface FinalisedInvoice extends InvoiceContent, FixedDates {
+  status: "finalised";
+  number: string;
+}
+
+export function finalised<Draft extends DraftInvoice>(
+  draft: Draft,
+  number: string,
+  dates: FixedDates,
+): Omit<Draft, keyof FinalisedInvoice> & FinalisedInvoice {
+  return { ...draft, status: "finalised", number, invoiceDate: dates.invoiceDate, dueDate: dates.dueDate };
 }
 
 const basisPointsInWhole = 10_000n;
@@ -118,7 +139,7 @@ export function draftInvoice(
   };
 }
 
-export function auditValuesOf(invoice: DraftInvoice) {
+export function auditValuesOf(invoice: InvoiceContent) {
   return {
     clientId: invoice.client.id,
     period: invoice.period,

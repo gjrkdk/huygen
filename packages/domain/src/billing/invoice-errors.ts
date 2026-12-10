@@ -9,3 +9,9 @@ export class InvoiceNotFound extends Error {
     super("There is no such invoice.");
   }
 }
+
+export class InvoiceFinalised extends Error {
+  constructor() {
+    super("This invoice is finalised and can no longer be changed or deleted.");
+  }
+}

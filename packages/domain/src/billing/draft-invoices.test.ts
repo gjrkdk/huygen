@@ -332,6 +332,7 @@ describe("listInvoices", () => {
         number: null,
         client: { id: globex.id, name: "Globex" },
         period: { from: "2026-10-01", to: "2026-10-31" },
+        invoiceDate: null,
         total: euros(36300),
       },
       {
@@ -340,6 +341,7 @@ describe("listInvoices", () => {
         number: null,
         client: { id: acme.id, name: "Acme" },
         period: { from: "2026-11-01", to: "2026-11-30" },
+        invoiceDate: null,
         total: euros(11556),
       },
     ]);

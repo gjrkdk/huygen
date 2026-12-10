@@ -32,3 +32,7 @@ Decided now, built when their spec comes: invoice numbers from a counter row tak
 ## Amendment, 9 December 2026: rates belong to Tracking
 
 The first version put rates in Billing. Rates live in Tracking instead. A rate is copied onto a time entry when the entry is recorded, and copied again when a new rate covers an uninvoiced entry; Billing only reads that copy when it drafts an invoice. Keeping rates in Tracking means only Tracking writes `time_entries`, and a rate with a start date in the past can rewrite the uninvoiced entries it covers in the same transaction, without Billing reaching into Tracking's table.
+
+## Amendment, 10 December 2026: finalised invoices in the database
+
+A finalised invoice, its lines and its stored PDF cannot be updated or deleted, and a finalised invoice cannot exist without its stored PDF; triggers enforce this for every role. Time entries are not guarded there: Tracking keeps them locked, and crediting has to free them. A consequence is that a workspace with a finalised invoice cannot be deleted, which matches the duty to keep invoices for seven years; deleting or exporting such a workspace needs its own decision when that flow comes.

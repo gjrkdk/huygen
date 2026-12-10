@@ -1,11 +1,18 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, invoiceLines, invoices, type Transaction } from "@huygen/db";
+import { and, asc, desc, eq, invoiceLines, invoicePdfs, invoices, type Transaction } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { claimTimeEntries, releaseTimeEntriesAtTheirValidRate, timeEntriesOnInvoiceLines } from "../tracking/invoiceable-time";
 import type { Money } from "../tracking/project";
-import { totalsOf, type DraftInvoice, type InvoiceLine } from "./invoice";
+import { totalsOf, type DraftInvoice, type FinalisedInvoice, type InvoiceLine } from "./invoice";
 
-export type Invoice = DraftInvoice & { id: string };
+export type InvoiceStatus = (typeof invoices.$inferSelect)["status"];
+
+export type Invoice = (DraftInvoice | FinalisedInvoice) & { id: string };
+
+export interface InvoicePdf {
+  content: Uint8Array<ArrayBuffer>;
+  sha256: string;
+}
 
 export async function saveInvoice(transaction: Transaction, workspaceId: string, invoice: DraftInvoice) {
   const invoiceId = randomUUID();
@@ -78,8 +85,6 @@ export async function loadInvoice(
   return {
     id: invoice.id,
     ...invoiceOf(invoice),
-    invoiceDate: invoice.invoiceDate,
-    dueDate: invoice.dueDate,
     includesTimeSpecification: invoice.includesTimeSpecification,
     lines,
     totals: totalsOf(lines),
@@ -101,6 +106,29 @@ export async function removeInvoice(transaction: Transaction, actor: Actor, invo
   await transaction.delete(invoices).where(theInvoice(workspaceId, invoiceId));
 }
 
+export async function saveFinalisedInvoice(
+  transaction: Transaction,
+  workspaceId: string,
+  invoice: FinalisedInvoice & { id: string },
+  pdf: InvoicePdf,
+) {
+  const { status, number, invoiceDate, dueDate } = invoice;
+  await transaction
+    .update(invoices)
+    .set({ status, number, invoiceDate, dueDate })
+    .where(theInvoice(workspaceId, invoice.id));
+  await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId: invoice.id, ...pdf });
+}
+
+export async function loadInvoicePdf(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  const [stored] = await transaction
+    .select({ content: invoicePdfs.content })
+    .from(invoicePdfs)
+    .where(and(eq(invoicePdfs.workspaceId, workspaceId), eq(invoicePdfs.invoiceId, invoiceId)));
+  if (!stored) throw new Error(`Finalised invoice ${invoiceId} has no stored PDF.`);
+  return stored.content;
+}
+
 export async function loadInvoiceSummaries(transaction: Transaction, workspaceId: string) {
   const rows = await transaction
     .select()
@@ -108,20 +136,33 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
     .where(eq(invoices.workspaceId, workspaceId))
     .orderBy(desc(invoices.createdAt));
   const lines = await transaction.select().from(invoiceLines).where(eq(invoiceLines.workspaceId, workspaceId));
-  return rows.map((row) => ({
-    id: row.id,
-    ...invoiceOf(row),
-    total: totalsOf(lines.filter((line) => line.invoiceId === row.id).map(lineOf)).total,
-  }));
+  return rows.map((row) => {
+    const { status, number, client, period, invoiceDate } = invoiceOf(row);
+    return {
+      id: row.id,
+      status,
+      number,
+      client,
+      period,
+      invoiceDate,
+      total: totalsOf(lines.filter((line) => line.invoiceId === row.id).map(lineOf)).total,
+    };
+  });
 }
 
-function invoiceOf(row: typeof invoices.$inferSelect) {
-  return {
-    status: row.status,
-    number: null,
-    client: { id: row.clientId, name: row.clientName },
-    period: { from: row.periodStart, to: row.periodEnd },
-  } as const;
+type InvoiceHeading = "status" | "number" | "client" | "period" | "invoiceDate" | "dueDate";
+
+function invoiceOf(row: typeof invoices.$inferSelect): Pick<DraftInvoice, InvoiceHeading> | Pick<FinalisedInvoice, InvoiceHeading> {
+  const client = { id: row.clientId, name: row.clientName };
+  const period = { from: row.periodStart, to: row.periodEnd };
+  if (row.status === "draft") {
+    return { status: row.status, number: null, client, period, invoiceDate: row.invoiceDate, dueDate: row.dueDate };
+  }
+  const { number, invoiceDate, dueDate } = row;
+  if (number === null || invoiceDate === null || dueDate === null) {
+    throw new Error(`Finalised invoice ${row.id} has no number or no fixed dates.`);
+  }
+  return { status: row.status, number, client, period, invoiceDate, dueDate };
 }
 
 function lineOf(row: typeof invoiceLines.$inferSelect): Omit<InvoiceLine, "entries"> {

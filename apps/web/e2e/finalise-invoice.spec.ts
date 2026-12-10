@@ -1,0 +1,45 @@
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { expect, test, type Download } from "@playwright/test";
+import { addTimeEntry, signUpWithProject } from "./steps";
+
+async function bytesOf(download: Download) {
+  return readFile(await download.path());
+}
+
+test("a user finalises a draft, which gets a number and keeps the same PDF", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  await page.getByRole("link", { name: "Time" }).click();
+  await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
+
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Finalise", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, finalise" }).click();
+
+  const year = new Date().getFullYear();
+  await expect(page.getByRole("heading", { name: `Invoice ${year}-0001 for Acme` })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Delete draft" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Finalise", exact: true })).toHaveCount(0);
+
+  const downloads = [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("link", { name: "Download PDF" }).click();
+    downloads.push(await downloading);
+  }
+  expect(downloads[0]!.suggestedFilename()).toBe(`invoice-${year}-0001.pdf`);
+  expect(await bytesOf(downloads[1]!)).toEqual(await bytesOf(downloads[0]!));
+
+  await page.getByRole("link", { name: "← Invoices" }).click();
+  const invoice = page.getByRole("list", { name: "Invoices" }).getByRole("listitem");
+  await expect(invoice).toContainText(`${year}-0001`);
+  await expect(invoice).toContainText("Acme");
+  await expect(invoice).toContainText("Finalised");
+  await expect(invoice).toContainText("€173.33");
+});

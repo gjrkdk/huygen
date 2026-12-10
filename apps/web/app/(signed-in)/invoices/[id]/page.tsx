@@ -5,6 +5,7 @@ import { serverClient } from "@/lib/api";
 import { formatDate, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
+import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { LocalTodayRedirect } from "./local-today-redirect";
 
 export default async function InvoicePage({
@@ -21,6 +22,7 @@ export default async function InvoicePage({
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();
   const invoice = await response.json();
+  const isDraft = invoice.status === "draft";
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
@@ -28,9 +30,14 @@ export default async function InvoicePage({
         <Link href="/invoices" className="text-sm text-stone-600 hover:text-stone-900">
           ← Invoices
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Draft invoice for {invoice.client.name}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {isDraft ? "Draft invoice" : `Invoice ${invoice.number}`} for {invoice.client.name}
+        </h1>
         <p className="text-sm text-stone-600">
-          {formatPeriod(invoice.period)} · No invoice number yet; a draft gets one when it is finalised.
+          {formatPeriod(invoice.period)} ·{" "}
+          {isDraft
+            ? "No invoice number yet; a draft gets one when it is finalised."
+            : `Finalised. Invoice date ${formatDate(invoice.datesThatApply.invoiceDate)}, due date ${formatDate(invoice.datesThatApply.dueDate)}.`}
         </p>
       </div>
       <a
@@ -98,8 +105,13 @@ export default async function InvoicePage({
           {formatMoney(invoice.totals.total)}
         </dd>
       </dl>
-      <DraftDatesForm draft={invoice} today={today} />
-      <DeleteDraftInvoice invoiceId={invoice.id} />
+      {isDraft && (
+        <>
+          <DraftDatesForm draft={invoice} today={today} />
+          <FinaliseDraftInvoice invoiceId={invoice.id} datesThatApply={invoice.datesThatApply} />
+          <DeleteDraftInvoice invoiceId={invoice.id} />
+        </>
+      )}
     </main>
   );
 }
