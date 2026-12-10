@@ -56,6 +56,7 @@ describe("/v1/invoices", () => {
           entries: [{ id: entry.id, date: "2026-11-02", durationMinutes: 60, note: null, invoicedMinutes: 60 }],
         },
       ],
+      taxName: "VAT",
       totals: {
         subtotal: euros(9550),
         vat: [{ rate: "21", base: euros(9550), amount: euros(2006) }],

@@ -279,8 +279,8 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
             address={{ ...seller, name: seller.companyName }}
             extra={[
               seller.legalName !== seller.companyName ? seller.legalName : null,
-              seller.chamberOfCommerceNumber &&
-                `Chamber of Commerce ${seller.chamberOfCommerceNumber}`,
+              seller.companyRegistrationNumber &&
+                `Company registration number ${seller.companyRegistrationNumber}`,
               seller.vatNumber && `VAT ${seller.vatNumber}`,
             ]}
           />
@@ -300,7 +300,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
           <Text style={[styles.description, styles.strong]}>Description</Text>
           <Text style={[styles.number, styles.strong]}>Quantity</Text>
           <Text style={[styles.number, styles.strong]}>Price</Text>
-          <Text style={[styles.number, styles.strong]}>VAT</Text>
+          <Text style={[styles.number, styles.strong]}>{invoice.taxName}</Text>
           <Text style={[styles.number, styles.strong]}>Amount</Text>
         </View>
         {invoice.lines.map((line) => (
@@ -322,7 +322,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
           {invoice.totals.vat.map((vat) => (
             <View key={vat.rate} style={styles.total}>
               <Text style={styles.muted}>
-                VAT {vatRateFromBasisPoints(vat.rate)}% over{" "}
+                {invoice.taxName} {vatRateFromBasisPoints(vat.rate)}% over{" "}
                 {formatMoney(vat.base)}
               </Text>
               <Text>{formatMoney(vat.amount)}</Text>

@@ -104,8 +104,9 @@ export const workspaces = pgTable(
     country: text("country"),
     vatNumber: text("vat_number"),
     defaultVatRateBasisPoints: integer("default_vat_rate_basis_points").notNull().default(2100),
+    taxName: text("tax_name").notNull().default("VAT"),
     legalName: text("legal_name"),
-    chamberOfCommerceNumber: text("chamber_of_commerce_number"),
+    companyRegistrationNumber: text("company_registration_number"),
     iban: text("iban"),
     bic: text("bic"),
     paymentTermDays: integer("payment_term_days").notNull().default(30),
@@ -117,6 +118,7 @@ export const workspaces = pgTable(
   },
   (table) => [
     check("workspaces_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),
+    check("workspaces_tax_name_check", sql`btrim(${table.taxName}) <> ''`),
     check("workspaces_iban_check", sql`${table.iban} ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'`),
     check("workspaces_payment_term_days_check", sql`${table.paymentTermDays} between 0 and 365`),
     check("workspaces_invoice_rounding_step_minutes_check", sql`${table.invoiceRoundingStepMinutes} in (6, 15, 30)`),

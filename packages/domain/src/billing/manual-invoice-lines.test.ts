@@ -32,7 +32,7 @@ const discount = { description: "Discount", quantity: "1", unitPrice: euros(-100
 
 async function signUp() {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
-  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 });
+  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   return actor;
 }
 

@@ -37,13 +37,22 @@ const WorkspaceSettingsInput = z
       .openapi({ description: "ISO 3166-1 alpha-2 code, in any case", example: "NL" }),
     vatNumber: optionalDetail.openapi({ example: "NL123456789B01" }),
     defaultVatRate: z
-      .string({ error: "Enter the VAT rate as a percentage, such as 21 or 9.5." })
+      .string({ error: "Enter the tax rate as a percentage, such as 21 or 9.5." })
       .openapi({
         description: "A percentage from 0 to 100 as a decimal string, with at most two decimals",
         example: "21",
       }),
+    taxName: z
+      .string({ error: "Enter the name of the tax, such as VAT." })
+      .openapi({
+        description: "The name of the tax on invoices, such as VAT, BTW, GST or Sales tax; at most 30 characters, must not be blank",
+        example: "VAT",
+      }),
     legalName: optionalDetail.openapi({ description: "The registered name of the business", example: "Acme Consulting B.V." }),
-    chamberOfCommerceNumber: optionalDetail.openapi({ example: "12345678" }),
+    companyRegistrationNumber: optionalDetail.openapi({
+      description: "The number the business is registered under, such as a Chamber of Commerce number",
+      example: "12345678",
+    }),
     iban: optionalDetail.openapi({
       description: "Checked for a valid format and checksum; spaces and case are ignored",
       example: "NL91ABNA0417164300",
@@ -62,8 +71,12 @@ const WorkspaceSettings = z
     country: z.string().nullable().openapi({ description: "ISO 3166-1 alpha-2 code", example: "NL" }),
     vatNumber: z.string().nullable().openapi({ example: "NL123456789B01" }),
     defaultVatRate: z.string().openapi({ description: "A percentage as a decimal string", example: "21" }),
+    taxName: z.string().openapi({ description: "The name of the tax on invoices; VAT for a new workspace", example: "VAT" }),
     legalName: z.string().nullable().openapi({ example: "Acme Consulting B.V." }),
-    chamberOfCommerceNumber: z.string().nullable().openapi({ example: "12345678" }),
+    companyRegistrationNumber: z.string().nullable().openapi({
+      description: "The number the business is registered under, such as a Chamber of Commerce number",
+      example: "12345678",
+    }),
     iban: z.string().nullable().openapi({ description: "Without spaces, in capitals", example: "NL91ABNA0417164300" }),
     bic: z.string().nullable().openapi({ example: "ABNANL2A" }),
     paymentTermDays: z.int().openapi({ description: "The default payment term in days; 30 for a new workspace", example: 30 }),
@@ -139,14 +152,14 @@ const showWorkspace = createRoute({
 const showSettings = createRoute({
   method: "get",
   path: "/v1/workspace/settings",
-  summary: "Show the company details, default VAT rate and invoice details of the workspace",
+  summary: "Show the company details, default tax rate, tax name and invoice details of the workspace",
   responses: { 200: { description: "The workspace settings", content: json(WorkspaceSettings) }, ...unauthenticated },
 });
 
 const saveSettings = createRoute({
   method: "put",
   path: "/v1/workspace/settings",
-  summary: "Save the company details, default VAT rate and invoice details of the workspace",
+  summary: "Save the company details, default tax rate, tax name and invoice details of the workspace",
   description: "Requires the owner or admin role.",
   request: { body: { content: json(WorkspaceSettingsInput), required: true } },
   responses: {

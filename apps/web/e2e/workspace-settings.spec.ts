@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 
-test("a user fills in the company details and the default VAT rate", async ({ page }) => {
+test("a user fills in the company details, the tax name and the default tax rate", async ({ page }) => {
   await page.goto("/sign-up");
   await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
@@ -10,7 +10,8 @@ test("a user fills in the company details and the default VAT rate", async ({ pa
   await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: "Settings" }).click();
-  await expect(page.getByLabel("Default VAT rate (%)")).toHaveValue("21");
+  await expect(page.getByLabel("Default tax rate (%)")).toHaveValue("21");
+  await expect(page.getByLabel("Tax name")).toHaveValue("VAT");
   await expect(page.getByLabel("Payment term (days)")).toHaveValue("30");
 
   await page.getByLabel("Country").fill("XX");
@@ -26,9 +27,10 @@ test("a user fills in the company details and the default VAT rate", async ({ pa
   await page.getByLabel("City").fill("Amsterdam");
   await page.getByLabel("Country").fill("nl");
   await page.getByLabel("VAT number").fill("NL123456789B01");
-  await page.getByLabel("Default VAT rate (%)").fill("9,5");
+  await page.getByLabel("Default tax rate (%)").fill("9,5");
+  await page.getByLabel("Tax name").fill("BTW");
   await page.getByLabel("Legal name").fill("Acme Holding B.V.");
-  await page.getByLabel("Chamber of Commerce number").fill("12345678");
+  await page.getByLabel("Company registration number").fill("12345678");
   await page.getByLabel("IBAN").fill("nl91 abna 0417 1643 00");
   await page.getByLabel("BIC").fill("ABNANL2A");
   await page.getByLabel("Payment term (days)").fill("14");
@@ -38,7 +40,9 @@ test("a user fills in the company details and the default VAT rate", async ({ pa
   await page.reload();
   await expect(page.getByLabel("Company name")).toHaveValue("Acme Consulting B.V.");
   await expect(page.getByLabel("Country")).toHaveValue("NL");
-  await expect(page.getByLabel("Default VAT rate (%)")).toHaveValue("9.5");
+  await expect(page.getByLabel("Default tax rate (%)")).toHaveValue("9.5");
+  await expect(page.getByLabel("Tax name")).toHaveValue("BTW");
+  await expect(page.getByLabel("Company registration number")).toHaveValue("12345678");
   await expect(page.getByLabel("IBAN")).toHaveValue("NL91ABNA0417164300");
   await expect(page.getByLabel("Payment term (days)")).toHaveValue("14");
 });

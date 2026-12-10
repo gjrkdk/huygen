@@ -31,7 +31,7 @@ const renderedAs: RenderInvoicePdf = async ({ invoice }) =>
 
 async function workspace() {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
-  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 });
+  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   const client = await addClient(database, actor, {
     name: "Acme",
     street: "Keizersgracht 1",
@@ -306,6 +306,22 @@ describe("a finalised invoice", () => {
     expect(second.content).toEqual(first.content);
     expect(createHash("sha256").update(first.content).digest("hex")).toBe((record!.after as { pdfSha256: string }).pdfSha256);
     expect(first.invoice).toMatchObject({ status: "finalised", number: "2026-0001" });
+  });
+
+  it("keeps the PDF made at finalising when the tax name and the company details change later", async () => {
+    const { actor, invoice } = await finalisedInvoice();
+    const before = await getInvoicePdf(database, actor, invoice.id, renderedAs, "2027-01-15");
+
+    await updateWorkspaceSettings(database, actor, {
+      companyName: "Studio Renamed",
+      country: "BE",
+      defaultVatRate: "6",
+      taxName: "BTW",
+      companyRegistrationNumber: "0123456789",
+      paymentTermDays: 30,
+    });
+
+    expect((await getInvoicePdf(database, actor, invoice.id, renderedAs, "2027-01-15")).content).toEqual(before.content);
   });
 
   it("is the only kind of invoice that can get a stored PDF, also by a direct query as the application role", async () => {

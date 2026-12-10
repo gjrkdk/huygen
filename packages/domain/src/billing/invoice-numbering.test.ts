@@ -24,7 +24,7 @@ async function signUp() {
 const today = "2026-12-10";
 
 async function finaliseADraft(actor: Actor, invoiceDate = today) {
-  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 });
+  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   const client = await addClient(database, actor, {
     name: "Acme",
     street: "Keizersgracht 1",

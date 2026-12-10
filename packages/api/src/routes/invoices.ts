@@ -198,6 +198,7 @@ const Invoice = z
           "For a draft: the last invoice or credit note of the series the draft would be numbered in, when its invoice date is later than the date that applies to the draft; otherwise null. Finalising is never blocked",
       }),
     lines: z.array(InvoiceLine),
+    taxName: z.string().openapi({ description: "The name of the workspace's tax, used in the totals", example: "VAT" }),
     totals: Totals,
   })
   .openapi("Invoice");

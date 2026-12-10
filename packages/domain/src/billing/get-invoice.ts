@@ -27,9 +27,9 @@ export async function existingDraft(transaction: Transaction, workspaceId: strin
 }
 
 export async function withDatesThatApply(transaction: Transaction, workspaceId: string, invoice: Invoice, today: string) {
-  const { paymentTermDays, datesThatApply } = await partiesAndDatesOf(transaction, workspaceId, invoice, today);
+  const { seller, paymentTermDays, datesThatApply } = await partiesAndDatesOf(transaction, workspaceId, invoice, today);
   const laterInvoice = invoice.status === "draft" ? await laterInvoiceThan(transaction, workspaceId, datesThatApply.invoiceDate) : null;
-  return { ...invoice, paymentTermDays, datesThatApply, laterInvoice };
+  return { ...invoice, taxName: seller.taxName, paymentTermDays, datesThatApply, laterInvoice };
 }
 
 async function laterInvoiceThan(transaction: Transaction, workspaceId: string, invoiceDate: string) {
