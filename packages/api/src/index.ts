@@ -1,8 +1,9 @@
-import { createDatabase, createIdentity, type CheckVat } from "@huygen/domain";
+import { createDatabase, createIdentity, type CheckVat, type PeppolTransport } from "@huygen/domain";
 import { errorResponse } from "./errors";
 import { clientRoutes } from "./routes/clients";
 import { identityRoutes } from "./routes/identity";
 import { invoiceRoutes } from "./routes/invoices";
+import { peppolRoutes } from "./routes/peppol";
 import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
 import { taskRoutes } from "./routes/tasks";
@@ -20,9 +21,17 @@ export interface ApiOptions {
   baseUrl?: string | undefined;
   checkVat?: CheckVat | undefined;
   viesUrl?: string | undefined;
+  peppolTransport?: PeppolTransport | null | undefined;
 }
 
-export function createApi({ databaseUrl, authSecret, baseUrl, viesUrl, checkVat = viesVatChecker(fetch, viesUrl) }: ApiOptions) {
+export function createApi({
+  databaseUrl,
+  authSecret,
+  baseUrl,
+  viesUrl,
+  checkVat = viesVatChecker(fetch, viesUrl),
+  peppolTransport = null,
+}: ApiOptions) {
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl });
   const api = createRouter();
@@ -38,7 +47,9 @@ export function createApi({ databaseUrl, authSecret, baseUrl, viesUrl, checkVat 
     .route("/", timerRoutes(database))
     .route("/", invoiceRoutes(database))
     .route("/", workspaceRoutes(database))
+    .route("/", peppolRoutes(database, peppolTransport))
     .route("/", statusRoutes(database));
 }
 
 export type Api = ReturnType<typeof createApi>;
+export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configuration";

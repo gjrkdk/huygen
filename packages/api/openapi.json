@@ -2504,6 +2504,70 @@
           "prefix"
         ]
       },
+      "PeppolConnection": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "Whether this server has a Peppol access point provider set up; without one, no Peppol action is possible",
+            "example": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_connected",
+              "pending",
+              "verified"
+            ],
+            "description": "not_connected until the workspace connects; pending while the provider waits for the identity check; verified once the provider verified the workspace",
+            "example": "pending"
+          },
+          "verificationUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The provider's link where an authorised representative completes the identity check; only while pending",
+            "example": "https://app.recommand.eu/verify/c_01JQZ8X0M4T7RB6K9V2NDHW3PA"
+          }
+        },
+        "required": [
+          "available",
+          "status",
+          "verificationUrl"
+        ]
+      },
+      "PeppolRecipient": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "can_receive",
+              "not_on_peppol",
+              "no_identifier",
+              "unavailable"
+            ],
+            "description": "can_receive when the client's Peppol identifier is found on Peppol; not_on_peppol when it is not; no_identifier when the client has no Peppol identifier to look up; unavailable when the lookup could not be done",
+            "example": "can_receive"
+          },
+          "identifier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeppolIdentifier"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The client's Peppol identifier that was looked up"
+          }
+        },
+        "required": [
+          "status",
+          "identifier"
+        ]
+      },
       "Status": {
         "type": "object",
         "properties": {
@@ -5099,6 +5163,142 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/workspace/peppol-connection": {
+      "get": {
+        "summary": "Show whether the workspace is connected to Peppol and verified by the provider",
+        "description": "Reads the verification status from the provider when the workspace is connected; a change is stored with an audit record.",
+        "responses": {
+          "200": {
+            "description": "The Peppol connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeppolConnection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Connect the workspace to Peppol",
+        "description": "Requires the owner or admin role. Registers the workspace with the access point provider to send only, never to receive, and gives the link to the provider's identity check. A workspace is registered once; connecting again shows the connection. Needs the company name, address, country and a Peppol identifier in the settings.",
+        "responses": {
+          "200": {
+            "description": "The Peppol connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeppolConnection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Peppol is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The provider could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/peppol-recipient": {
+      "get": {
+        "summary": "Look up whether the client of an invoice can receive on Peppol",
+        "description": "Looks up the client's Peppol identifier as it is now in the Peppol network, through the provider.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether the client can receive on Peppol",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeppolRecipient"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice, or peppol is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

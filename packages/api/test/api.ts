@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, inject } from "vitest";
+import { fakePeppolTransport } from "@huygen/domain";
 import { createApi } from "../src/index";
 
 export const password = "correct horse battery";
@@ -10,11 +11,18 @@ export interface Session {
   role: string;
 }
 
+const authSecret = "a-test-secret-that-is-long-enough-for-better-auth";
+
+export const peppol = fakePeppolTransport();
+
 export const api = createApi({
   databaseUrl: inject("databaseUrl"),
-  authSecret: "a-test-secret-that-is-long-enough-for-better-auth",
+  authSecret,
   checkVat: async () => ({ outcome: "unavailable" }),
+  peppolTransport: peppol,
 });
+
+export const apiWithoutPeppol = createApi({ databaseUrl: inject("databaseUrl"), authSecret });
 
 export function uniqueEmail() {
   return `${randomUUID()}@example.com`;

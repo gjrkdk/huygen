@@ -28,12 +28,15 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 
 ### Environment
 
-| Variable             | What it is for                                                                                       |
-| -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`       | A Postgres of your own instead of the local one                                                      |
-| `BETTER_AUTH_SECRET` | Signs session cookies; required in production, a development default is used otherwise               |
-| `BETTER_AUTH_URL`    | The public URL of the app, for example `https://huygen.example.com`                                  |
-| `VIES_URL`           | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake           |
+| Variable                           | What it is for                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                     | A Postgres of your own instead of the local one                                                                                        |
+| `BETTER_AUTH_SECRET`               | Signs session cookies; required in production, a development default is used otherwise                                                 |
+| `BETTER_AUTH_URL`                  | The public URL of the app, for example `https://huygen.example.com`                                                                    |
+| `VIES_URL`                         | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                             |
+| `PEPPOL_TRANSPORT`                 | The Peppol access point; without it the Peppol actions are hidden and finalising still works. `fake` is for development and tests only |
+| `PEPPOL_FAKE_PARTICIPANTS`         | With the fake: the identifiers that are on Peppol, as `scheme:value` separated by commas, such as `0208:0123456749`                    |
+| `PEPPOL_FAKE_VERIFIED_AFTER_READS` | With the fake: a connected workspace is verified after this many reads of its status; left out, it stays pending                       |
 
 ### Workspace isolation
 

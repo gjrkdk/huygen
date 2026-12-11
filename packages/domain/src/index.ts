@@ -36,8 +36,27 @@ export { takeTimeEntryOffDraft } from "./billing/take-time-entry-off-draft";
 export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";
 export { quantityFromThousandths } from "./billing/manual-line-values";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
-export { eInvoiceFormats, taxCategories, taxTreatments } from "./billing/tax";
-export { peppolIdentifierProblem } from "./billing/peppol-identifier";
+export { taxCategories, taxTreatments } from "./billing/tax";
+export { eInvoiceFormats } from "./billing/peppol-bis-xml";
+export { peppolIdentifierProblem, type PeppolIdentifier } from "./billing/peppol-identifier";
+export {
+  connectToPeppol,
+  getPeppolConnection,
+  PeppolNotConfigured,
+  PeppolUnavailable,
+  type PeppolConnection,
+  type PeppolConnectionStatus,
+} from "./identity/peppol-connection";
+export { lookUpPeppolRecipient, type PeppolRecipient, type PeppolRecipientStatus } from "./billing/peppol-recipient";
+export type {
+  PeppolDocument,
+  PeppolDocumentStatus,
+  PeppolSender,
+  PeppolTransport,
+  PeppolVerification,
+  PeppolVerificationStatus,
+} from "./billing/peppol-transport";
+export { fakePeppolTransport, type FakePeppolOptions, type FakePeppolTransport } from "./billing/fake-peppol-transport";
 export { daysBetween } from "./calendar-date";
 export type { IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";

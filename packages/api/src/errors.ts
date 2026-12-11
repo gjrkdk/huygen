@@ -13,6 +13,8 @@ import {
   LastInvoiceLine,
   NoRunningTimer,
   NothingToInvoice,
+  PeppolNotConfigured,
+  PeppolUnavailable,
   ProjectNotFound,
   TaskInUse,
   TaskNotFound,
@@ -50,6 +52,8 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [InvoiceCredited, 409],
   [NothingToInvoice, 409],
   [ClientVatNumberMissing, 409],
+  [PeppolNotConfigured, 404],
+  [PeppolUnavailable, 503],
 ]);
 
 export const errorResponse: ErrorHandler = (error, c) => {

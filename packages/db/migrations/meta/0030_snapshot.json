@@ -1,5 +1,5 @@
 {
-  "id": "28218f27-2dea-4d76-8d73-e284f5f63389",
+  "id": "fda1aa8a-4b75-4793-ac0d-a6a32ee3f29f",
   "prevId": "9b844b10-3bed-4986-b6fd-0c9b0a7c4347",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed')"
         }
       },
       "isRLSEnabled": false
@@ -967,112 +967,6 @@
         "invoice_pdfs_sha256_check": {
           "name": "invoice_pdfs_sha256_check",
           "value": "\"invoice_pdfs\".\"sha256\" ~ '^[0-9a-f]{64}$'"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.invoice_xmls": {
-      "name": "invoice_xmls",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "invoice_id": {
-          "name": "invoice_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content": {
-          "name": "content",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sha256": {
-          "name": "sha256",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "format": {
-          "name": "format",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "rules_version": {
-          "name": "rules_version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "invoice_xmls_workspace_id_workspaces_id_fk": {
-          "name": "invoice_xmls_workspace_id_workspaces_id_fk",
-          "tableFrom": "invoice_xmls",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "invoice_xmls_workspace_id_invoice_id_invoices_workspace_id_id_fk": {
-          "name": "invoice_xmls_workspace_id_invoice_id_invoices_workspace_id_id_fk",
-          "tableFrom": "invoice_xmls",
-          "tableTo": "invoices",
-          "columnsFrom": [
-            "workspace_id",
-            "invoice_id"
-          ],
-          "columnsTo": [
-            "workspace_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "invoice_xmls_workspace_id_invoice_id_pk": {
-          "name": "invoice_xmls_workspace_id_invoice_id_pk",
-          "columns": [
-            "workspace_id",
-            "invoice_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "invoice_xmls_sha256_check": {
-          "name": "invoice_xmls_sha256_check",
-          "value": "\"invoice_xmls\".\"sha256\" ~ '^[0-9a-f]{64}$'"
-        },
-        "invoice_xmls_format_check": {
-          "name": "invoice_xmls_format_check",
-          "value": "\"invoice_xmls\".\"format\" in ('peppol-bis-3')"
-        },
-        "invoice_xmls_rules_version_check": {
-          "name": "invoice_xmls_rules_version_check",
-          "value": "btrim(\"invoice_xmls\".\"rules_version\") <> ''"
         }
       },
       "isRLSEnabled": false
@@ -2674,6 +2568,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "peppol_company_id": {
+          "name": "peppol_company_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "peppol_verification_status": {
+          "name": "peppol_verification_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "peppol_verification_url": {
+          "name": "peppol_verification_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "invoice_rounding_step_minutes": {
           "name": "invoice_rounding_step_minutes",
           "type": "integer",
@@ -2724,6 +2636,14 @@
         "workspaces_fixed_peppol_identifier_check": {
           "name": "workspaces_fixed_peppol_identifier_check",
           "value": "(\"workspaces\".\"fixed_peppol_scheme\" is null) = (\"workspaces\".\"fixed_peppol_value\" is null)"
+        },
+        "workspaces_peppol_verification_status_check": {
+          "name": "workspaces_peppol_verification_status_check",
+          "value": "\"workspaces\".\"peppol_verification_status\" in ('pending', 'verified')"
+        },
+        "workspaces_peppol_connection_check": {
+          "name": "workspaces_peppol_connection_check",
+          "value": "(\"workspaces\".\"peppol_company_id\" is null) = (\"workspaces\".\"peppol_verification_status\" is null)"
         },
         "workspaces_invoice_rounding_step_minutes_check": {
           "name": "workspaces_invoice_rounding_step_minutes_check",

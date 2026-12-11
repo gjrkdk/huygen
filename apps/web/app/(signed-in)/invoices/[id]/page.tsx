@@ -10,6 +10,7 @@ import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { InvoiceLineActions } from "./invoice-line-actions";
+import { PeppolRecipientNotice } from "./peppol-recipient";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
 
 export default async function InvoicePage({
@@ -22,11 +23,14 @@ export default async function InvoicePage({
   const { id } = await params;
   const { today } = await searchParams;
   if (!today) return <LocalTodayRedirect path={`/invoices/${id}`} loadingMessage="Loading invoice" />;
-  const response = await (await serverClient()).v1.invoices[":id"].$get({ param: { id }, query: { today } });
+  const api = await serverClient();
+  const response = await api.v1.invoices[":id"].$get({ param: { id }, query: { today } });
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();
   const invoice = await response.json();
   const isDraft = invoice.status === "draft";
+  const peppol = isDraft ? null : await api.v1.invoices[":id"]["peppol-recipient"].$get({ param: { id } });
+  const peppolRecipient = peppol?.ok ? await peppol.json() : null;
   const title = {
     draft: "Draft invoice",
     finalised: `Invoice ${invoice.number}`,
@@ -96,6 +100,7 @@ export default async function InvoicePage({
           </a>
         )}
       </div>
+      {peppolRecipient && <PeppolRecipientNotice recipient={peppolRecipient} clientName={invoice.client.name} />}
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-300 text-stone-600">
           <tr>
