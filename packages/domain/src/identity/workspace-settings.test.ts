@@ -33,7 +33,13 @@ const acme: WorkspaceSettingsInput = {
   iban: "NL91ABNA0417164300",
   bic: "ABNANL2A",
   paymentTermDays: 14,
+  fixedPeppolIdentifier: null,
+  contactName: "Ada Jansen",
+  contactPhone: "+31 20 123 4567",
+  contactEmail: "billing@acme.example",
 };
+
+const acmeKvk = { scheme: "0106", value: "12345678" };
 
 describe("getWorkspaceSettings", () => {
   it("gives a new workspace no company details, a default tax rate of 21% and the tax name VAT", async () => {
@@ -53,6 +59,12 @@ describe("getWorkspaceSettings", () => {
       iban: null,
       bic: null,
       paymentTermDays: 30,
+      fixedPeppolIdentifier: null,
+      derivedPeppolIdentifier: null,
+      peppolIdentifier: null,
+      contactName: null,
+      contactPhone: null,
+      contactEmail: null,
     });
   });
 });
@@ -63,7 +75,12 @@ describe("updateWorkspaceSettings", () => {
 
     const saved = await updateWorkspaceSettings(database, actor, { ...acme, defaultVatRate: "9.5" });
 
-    expect(saved).toEqual({ ...acme, defaultVatRate: "9.5" });
+    expect(saved).toEqual({
+      ...acme,
+      defaultVatRate: "9.5",
+      derivedPeppolIdentifier: acmeKvk,
+      peppolIdentifier: acmeKvk,
+    });
     expect(await getWorkspaceSettings(database, actor)).toEqual(saved);
   });
 
@@ -162,6 +179,67 @@ describe("updateWorkspaceSettings", () => {
     expect(records[0]).toMatchObject({ before: { companyName: null, paymentTermDays: 30 }, after: { ...acme } });
   });
 
+  it("derives the Peppol identifier from the country and the VAT or registration number", async () => {
+    const actor = await signUp();
+
+    const saved = await updateWorkspaceSettings(database, actor, {
+      ...acme,
+      country: "BE",
+      vatNumber: "BE0123.456.789",
+      companyRegistrationNumber: null,
+    });
+
+    expect(saved).toMatchObject({
+      fixedPeppolIdentifier: null,
+      derivedPeppolIdentifier: { scheme: "0208", value: "0123456789" },
+      peppolIdentifier: { scheme: "0208", value: "0123456789" },
+    });
+  });
+
+  it("uses a Peppol identifier the user set instead of the derived one", async () => {
+    const actor = await signUp();
+    const fixed = { scheme: "9944", value: "NL123456789B01" };
+
+    const saved = await updateWorkspaceSettings(database, actor, { ...acme, fixedPeppolIdentifier: { scheme: " 9944 ", value: " NL123456789B01 " } });
+
+    expect(saved).toMatchObject({ fixedPeppolIdentifier: fixed, derivedPeppolIdentifier: acmeKvk, peppolIdentifier: fixed });
+    expect(await getWorkspaceSettings(database, actor)).toMatchObject({ peppolIdentifier: fixed });
+  });
+
+  it("clears a derived Peppol identifier with the numbers but keeps one the user set", async () => {
+    const actor = await signUp();
+    const fixed = { scheme: "0088", value: "5790000435975" };
+    const withoutNumbers = { ...acme, vatNumber: null, companyRegistrationNumber: null };
+
+    expect((await updateWorkspaceSettings(database, actor, withoutNumbers)).peppolIdentifier).toBeNull();
+    expect(
+      (await updateWorkspaceSettings(database, actor, { ...withoutNumbers, fixedPeppolIdentifier: fixed })).peppolIdentifier,
+    ).toEqual(fixed);
+  });
+
+  it("writes a change of the Peppol identifier and the contact to the audit log", async () => {
+    const actor = await signUp();
+    await updateWorkspaceSettings(database, actor, acme);
+    const fixed = { scheme: "9944", value: "NL123456789B01" };
+
+    await updateWorkspaceSettings(database, actor, { ...acme, fixedPeppolIdentifier: fixed, contactEmail: "ada@acme.example" });
+
+    const records = await listAuditRecords(database, actor, actor.workspaceId);
+    expect(records[1]).toMatchObject({
+      action: "workspace.settings_changed",
+      before: { peppolIdentifier: acmeKvk, contactEmail: "billing@acme.example" },
+      after: { fixedPeppolIdentifier: fixed, peppolIdentifier: fixed, contactEmail: "ada@acme.example" },
+    });
+  });
+
+  it("stores blank seller contact details as absent", async () => {
+    const actor = await signUp();
+
+    const saved = await updateWorkspaceSettings(database, actor, { ...acme, contactName: " ", contactPhone: "", contactEmail: undefined });
+
+    expect(saved).toMatchObject({ contactName: null, contactPhone: null, contactEmail: null });
+  });
+
   it("takes a country code in any case and keeps it in capitals", async () => {
     const actor = await signUp();
 
@@ -192,6 +270,9 @@ describe("updateWorkspaceSettings", () => {
     ["a negative payment term", { paymentTermDays: -1 }, "paymentTermDays"],
     ["a payment term over a year", { paymentTermDays: 366 }, "paymentTermDays"],
     ["a payment term in part days", { paymentTermDays: 1.5 }, "paymentTermDays"],
+    ["a Peppol scheme that is not four digits", { fixedPeppolIdentifier: { scheme: "NL", value: "12345678" } }, "fixedPeppolIdentifier"],
+    ["a Peppol identifier without a value", { fixedPeppolIdentifier: { scheme: "0106", value: " " } }, "fixedPeppolIdentifier"],
+    ["a contact e-mail without an @", { contactEmail: "billing.acme.example" }, "contactEmail"],
   ])("refuses %s with a message for that field and saves nothing", async (_, change, field) => {
     const actor = await signUp();
 

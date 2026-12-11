@@ -12,7 +12,16 @@ import {
   type Database,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, paymentTermDays, todayQuery, unauthenticated } from "../schemas";
+import {
+  fixedPeppolIdentifierInput,
+  forbidden,
+  invalidInput,
+  json,
+  paymentTermDays,
+  peppolIdentifierFields,
+  todayQuery,
+  unauthenticated,
+} from "../schemas";
 
 const Workspace = z
   .object({
@@ -63,6 +72,13 @@ const WorkspaceSettingsInput = z
     }),
     bic: optionalDetail.openapi({ example: "ABNANL2A" }),
     paymentTermDays: paymentTermDays.openapi({ description: "Whole days from 0 to 365", example: 30 }),
+    fixedPeppolIdentifier: fixedPeppolIdentifierInput,
+    contactName: optionalDetail.openapi({ description: "The seller contact on e-invoices; XRechnung needs it", example: "Ada Jansen" }),
+    contactPhone: optionalDetail.openapi({ description: "The seller contact's phone number; XRechnung needs it", example: "+31 20 123 4567" }),
+    contactEmail: optionalDetail.openapi({
+      description: "The seller contact's email address; XRechnung needs it",
+      example: "billing@acme.example",
+    }),
   })
   .openapi("WorkspaceSettingsInput");
 
@@ -84,6 +100,10 @@ const WorkspaceSettings = z
     iban: z.string().nullable().openapi({ description: "Without spaces, in capitals", example: "NL91ABNA0417164300" }),
     bic: z.string().nullable().openapi({ example: "ABNANL2A" }),
     paymentTermDays: z.int().openapi({ description: "The default payment term in days; 30 for a new workspace", example: 30 }),
+    ...peppolIdentifierFields,
+    contactName: z.string().nullable().openapi({ description: "The seller contact on e-invoices", example: "Ada Jansen" }),
+    contactPhone: z.string().nullable().openapi({ example: "+31 20 123 4567" }),
+    contactEmail: z.string().nullable().openapi({ example: "billing@acme.example" }),
   })
   .openapi("WorkspaceSettings");
 

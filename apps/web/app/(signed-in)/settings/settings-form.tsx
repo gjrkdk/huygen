@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { daysFrom, notADayCount } from "@/lib/days";
 import { useFormProblem } from "@/lib/form-problem";
+import { PeppolIdentifierFields, fixedPeppolIdentifierFrom, type PeppolIdentifier } from "@/lib/peppol-identifier-fields";
 
 interface Settings {
   companyName: string | null;
@@ -20,6 +21,14 @@ interface Settings {
   iban: string | null;
   bic: string | null;
   paymentTermDays: number;
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+}
+
+interface EInvoiceSettings {
+  fixedPeppolIdentifier: PeppolIdentifier | null;
+  derivedPeppolIdentifier: PeppolIdentifier | null;
 }
 
 type Field = keyof Settings;
@@ -38,9 +47,12 @@ const fields: { name: Field; label: string; autoComplete?: string; required?: bo
   { name: "iban", label: "IBAN" },
   { name: "bic", label: "BIC" },
   { name: "paymentTermDays", label: "Payment term (days)", required: true, inputMode: "numeric" },
+  { name: "contactName", label: "Contact name for e-invoices", autoComplete: "name" },
+  { name: "contactPhone", label: "Contact phone for e-invoices", autoComplete: "tel" },
+  { name: "contactEmail", label: "Contact email for e-invoices", autoComplete: "email" },
 ];
 
-const fieldNames = fields.map(({ name }) => name);
+const fieldNames = [...fields.map(({ name }) => name), "fixedPeppolIdentifier" as const];
 
 const unexpectedFailure = "The settings could not be saved.";
 
@@ -62,10 +74,14 @@ function inputFrom(data: FormData) {
     iban: value("iban"),
     bic: value("bic"),
     paymentTermDays,
+    contactName: value("contactName"),
+    contactPhone: value("contactPhone"),
+    contactEmail: value("contactEmail"),
+    fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
   };
 }
 
-export function SettingsForm({ settings }: { settings: Settings }) {
+export function SettingsForm({ settings }: { settings: Settings & EInvoiceSettings }) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [saved, setSaved] = useState(false);
@@ -114,6 +130,12 @@ export function SettingsForm({ settings }: { settings: Settings }) {
           {problem.fieldError(name)}
         </div>
       ))}
+      <PeppolIdentifierFields
+        fixed={settings.fixedPeppolIdentifier}
+        derived={settings.derivedPeppolIdentifier}
+        invalid={problem.describedBy("fixedPeppolIdentifier")}
+        error={problem.fieldError("fixedPeppolIdentifier")}
+      />
       <p role="status" className="text-sm text-stone-600">
         {saved && "Settings saved."}
       </p>

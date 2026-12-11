@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { daysFrom, notADayCount } from "@/lib/days";
 import { useFormProblem } from "@/lib/form-problem";
+import { PeppolIdentifierFields, fixedPeppolIdentifierFrom, type PeppolIdentifier } from "@/lib/peppol-identifier-fields";
 import { vatWarningMessages, type VatCheck, type VatWarning } from "./vat-check-panel";
 
 export interface Client {
@@ -20,6 +21,9 @@ export interface Client {
   vatCheck: VatCheck | null;
   fixedTaxTreatment: TaxTreatment | null;
   suggestedTaxTreatment: TaxTreatment;
+  fixedPeppolIdentifier: PeppolIdentifier | null;
+  derivedPeppolIdentifier: PeppolIdentifier | null;
+  buyerReference: string | null;
 }
 
 type TaxTreatment = { kind: "standard" | "reverse_charge" | "outside_scope" } | { kind: "exempt"; reason: string };
@@ -34,9 +38,10 @@ const fields = [
   { name: "country", label: "Country (ISO code)", autoComplete: "country" },
   { name: "vatNumber", label: "VAT number (optional)", autoComplete: "off" },
   { name: "paymentTermDays", label: "Payment term in days (optional)", autoComplete: "off", inputMode: "numeric" },
+  { name: "buyerReference", label: "Buyer reference for e-invoices (optional)", autoComplete: "off" },
 ] as const;
 
-const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment"] as const;
+const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment", "fixedPeppolIdentifier"] as const;
 
 function fixedTaxTreatmentFrom(kind: string, reason: string): TaxTreatment | null {
   if (kind === "exempt") return { kind, reason };
@@ -57,6 +62,8 @@ function detailsFrom(data: FormData) {
     vatNumber: value("vatNumber") || null,
     paymentTermDays,
     fixedTaxTreatment: fixedTaxTreatmentFrom(value("fixedTaxTreatment"), value("exemptionReason")),
+    buyerReference: value("buyerReference") || null,
+    fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
   };
 }
 
@@ -157,6 +164,12 @@ export function ClientForm({ client }: { client?: Client }) {
           {problem.fieldError("fixedTaxTreatment")}
         </div>
       )}
+      <PeppolIdentifierFields
+        fixed={client?.fixedPeppolIdentifier}
+        derived={client?.derivedPeppolIdentifier}
+        invalid={problem.describedBy("fixedPeppolIdentifier")}
+        error={problem.fieldError("fixedPeppolIdentifier")}
+      />
       <button
         type="submit"
         disabled={submitting}

@@ -25,11 +25,11 @@ export function isEuCountry(countryCode: string | null) {
   return countryCode !== null && euCountryCodes.has(countryCode);
 }
 
-function viesCountryCode(countryCode: string) {
+export function viesCountryCode(countryCode: string) {
   return countryCode === "GR" ? "EL" : countryCode;
 }
 
-function numberWithoutPrefix(countryCode: string, vatNumber: string) {
+export function numberWithoutPrefix(countryCode: string, vatNumber: string) {
   const compact = vatNumber.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const prefix = viesCountryCode(countryCode);
   return compact.startsWith(prefix) ? compact.slice(prefix.length) : compact;

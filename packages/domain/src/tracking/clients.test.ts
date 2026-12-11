@@ -42,6 +42,40 @@ describe("addClient", () => {
     expect(client).toMatchObject({ vatNumber: "NL987654321B01", paymentTermDays: 14 });
   });
 
+  it("derives the Peppol identifier from the country and the VAT number", async () => {
+    const client = await addClient(database, ours, { ...acme, country: "BE", vatNumber: "BE0123456789" });
+
+    expect(client).toMatchObject({
+      fixedPeppolIdentifier: null,
+      derivedPeppolIdentifier: { scheme: "0208", value: "0123456789" },
+      peppolIdentifier: { scheme: "0208", value: "0123456789" },
+    });
+  });
+
+  it("uses a Peppol identifier the user set instead of the derived one", async () => {
+    const fixed = { scheme: "0106", value: "87654321" };
+
+    const client = await addClient(database, ours, { ...acme, vatNumber: "NL987654321B01", fixedPeppolIdentifier: fixed });
+
+    expect(client).toMatchObject({
+      fixedPeppolIdentifier: fixed,
+      derivedPeppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
+      peppolIdentifier: fixed,
+    });
+    expect(await listClients(database, ours)).toContainEqual(stored(client));
+  });
+
+  it("keeps a buyer reference for its e-invoices, and a blank one as absent", async () => {
+    expect((await addClient(database, ours, { ...acme, buyerReference: " PO-2026-17 " })).buyerReference).toBe("PO-2026-17");
+    expect((await addClient(database, ours, { ...acme, buyerReference: " " })).buyerReference).toBeNull();
+  });
+
+  it("refuses a Peppol identifier whose scheme is not four digits", async () => {
+    expect(
+      await invalidFieldsOf(addClient(database, ours, { ...acme, fixedPeppolIdentifier: { scheme: "KVK", value: "87654321" } })),
+    ).toEqual({ fixedPeppolIdentifier: "Enter a Peppol identifier as a four-digit scheme, such as 0208, and its value." });
+  });
+
   it("stores a blank VAT number as absent", async () => {
     expect((await addClient(database, ours, { ...acme, vatNumber: "  " })).vatNumber).toBeNull();
   });
@@ -111,10 +145,50 @@ describe("changeClient", () => {
       expect.objectContaining({
         action: "client.changed",
         actorUserId: ours.userId,
-        before: { ...acme, vatNumber: null, paymentTermDays: null, fixedTaxTreatment: null },
-        after: { ...acme, vatNumber: "NL987654321B01", paymentTermDays: 14, fixedTaxTreatment: null },
+        before: {
+          ...acme,
+          vatNumber: null,
+          paymentTermDays: null,
+          fixedTaxTreatment: null,
+          fixedPeppolIdentifier: null,
+          peppolIdentifier: null,
+          buyerReference: null,
+        },
+        after: {
+          ...acme,
+          vatNumber: "NL987654321B01",
+          paymentTermDays: 14,
+          fixedTaxTreatment: null,
+          fixedPeppolIdentifier: null,
+          peppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
+          buyerReference: null,
+        },
       }),
     ]);
+  });
+
+  it("writes a Peppol identifier the user set and a buyer reference to the audit log", async () => {
+    const client = await addClient(database, ours, acme);
+    const fixed = { scheme: "0106", value: "87654321" };
+
+    await changeClient(database, ours, client.id, { ...acme, fixedPeppolIdentifier: fixed, buyerReference: "PO-42" });
+
+    expect(await listAuditRecords(database, ours, client.id)).toEqual([
+      expect.objectContaining({
+        action: "client.changed",
+        before: expect.objectContaining({ fixedPeppolIdentifier: null, buyerReference: null }),
+        after: expect.objectContaining({ fixedPeppolIdentifier: fixed, peppolIdentifier: fixed, buyerReference: "PO-42" }),
+      }),
+    ]);
+  });
+
+  it("clears a derived Peppol identifier with the VAT number but keeps one the user set", async () => {
+    const fixed = { scheme: "0106", value: "87654321" };
+    const derived = await addClient(database, ours, { ...acme, vatNumber: "NL987654321B01" });
+    const set = await addClient(database, ours, { ...acme, vatNumber: "NL987654321B01", fixedPeppolIdentifier: fixed });
+
+    expect((await changeClient(database, ours, derived.id, acme)).peppolIdentifier).toBeNull();
+    expect((await changeClient(database, ours, set.id, { ...acme, fixedPeppolIdentifier: fixed })).peppolIdentifier).toEqual(fixed);
   });
 
   it("refuses invalid details and changes nothing", async () => {

@@ -110,6 +110,11 @@ export const workspaces = pgTable(
     iban: text("iban"),
     bic: text("bic"),
     paymentTermDays: integer("payment_term_days").notNull().default(30),
+    fixedPeppolScheme: text("fixed_peppol_scheme"),
+    fixedPeppolValue: text("fixed_peppol_value"),
+    contactName: text("contact_name"),
+    contactPhone: text("contact_phone"),
+    contactEmail: text("contact_email"),
     invoiceRoundingStepMinutes: integer("invoice_rounding_step_minutes").$type<(typeof invoiceRoundingSteps)[number]>(),
     invoiceRoundingDirection: text("invoice_rounding_direction", { enum: invoiceRoundingDirections })
       .notNull()
@@ -121,6 +126,11 @@ export const workspaces = pgTable(
     check("workspaces_tax_name_check", sql`btrim(${table.taxName}) <> ''`),
     check("workspaces_iban_check", sql`${table.iban} ~ '^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$'`),
     check("workspaces_payment_term_days_check", sql`${table.paymentTermDays} between 0 and 365`),
+    check("workspaces_fixed_peppol_scheme_check", sql`${table.fixedPeppolScheme} ~ '^[0-9]{4}$'`),
+    check(
+      "workspaces_fixed_peppol_identifier_check",
+      sql`(${table.fixedPeppolScheme} is null) = (${table.fixedPeppolValue} is null)`,
+    ),
     check("workspaces_invoice_rounding_step_minutes_check", sql`${table.invoiceRoundingStepMinutes} in (6, 15, 30)`),
     check(
       "workspaces_invoice_rounding_direction_check",
@@ -175,6 +185,9 @@ export const clients = pgTable(
     vatRegisteredAddress: text("vat_registered_address"),
     fixedTaxTreatment: text("fixed_tax_treatment", { enum: taxTreatments }),
     fixedTaxExemptionReason: text("fixed_tax_exemption_reason"),
+    fixedPeppolScheme: text("fixed_peppol_scheme"),
+    fixedPeppolValue: text("fixed_peppol_value"),
+    buyerReference: text("buyer_reference"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -186,6 +199,11 @@ export const clients = pgTable(
     check(
       "clients_fixed_tax_exemption_reason_check",
       sql`(${table.fixedTaxTreatment} is not distinct from 'exempt') = (${table.fixedTaxExemptionReason} is not null and btrim(${table.fixedTaxExemptionReason}) <> '')`,
+    ),
+    check("clients_fixed_peppol_scheme_check", sql`${table.fixedPeppolScheme} ~ '^[0-9]{4}$'`),
+    check(
+      "clients_fixed_peppol_identifier_check",
+      sql`(${table.fixedPeppolScheme} is null) = (${table.fixedPeppolValue} is null)`,
     ),
     check("clients_vat_check_check", sql`(${table.vatValid} is null) = (${table.vatCheckedAt} is null)`),
     check("clients_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),

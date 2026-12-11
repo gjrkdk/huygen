@@ -1,7 +1,16 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addClient, changeClient, checkClientVat, getWorkspaceSettings, isEuCountry, listClients, type CheckVat, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Problem, TaxTreatment, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
+import {
+  Problem,
+  TaxTreatment,
+  fixedPeppolIdentifierInput,
+  invalidInput,
+  json,
+  paymentTermDays,
+  peppolIdentifierFields,
+  unauthenticated,
+} from "../schemas";
 
 const NewClient = z
   .object({
@@ -17,6 +26,12 @@ const NewClient = z
       description:
         "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Exempt needs the reason that goes on the invoice as \"Exempt from VAT: \" plus the reason. Open drafts of the client follow a change; finalised invoices keep theirs",
     }),
+    fixedPeppolIdentifier: fixedPeppolIdentifierInput,
+    buyerReference: z
+      .string()
+      .max(200, "Keep the buyer reference under 200 characters.")
+      .nullish()
+      .openapi({ description: "The client's reference that goes on its e-invoices, such as a purchase order number", example: "PO-2026-17" }),
   })
   .openapi("NewClient");
 
@@ -50,6 +65,8 @@ const Client = NewClient.extend({
     description:
       "The tax treatment Huygen suggests from the workspace's country, the client's country and whether the client has a VAT number: standard in the workspace's own country, reverse charge in another EU country with a VAT number, standard there without one, and outside scope outside the EU. Always standard when the workspace has no country or one outside the EU. Drafts of the client follow it unless the client has a fixed treatment",
   }),
+  ...peppolIdentifierFields,
+  buyerReference: z.string().nullable().openapi({ description: "The client's reference that goes on its e-invoices", example: "PO-2026-17" }),
 }).openapi("Client");
 
 const SavedClient = Client.extend({
@@ -130,6 +147,10 @@ function representation({
   vatRegisteredAddress,
   fixedTaxTreatment,
   suggestedTaxTreatment,
+  fixedPeppolIdentifier,
+  derivedPeppolIdentifier,
+  peppolIdentifier,
+  buyerReference,
 }: StoredClient) {
   const vatCheck =
     vatValid === null || vatCheckedAt === null
@@ -141,7 +162,23 @@ function representation({
           name: vatRegisteredName,
           address: vatRegisteredAddress,
         };
-  return { id, name, street, postalCode, city, country, vatNumber, paymentTermDays, vatCheck, fixedTaxTreatment, suggestedTaxTreatment };
+  return {
+    id,
+    name,
+    street,
+    postalCode,
+    city,
+    country,
+    vatNumber,
+    paymentTermDays,
+    vatCheck,
+    fixedTaxTreatment,
+    suggestedTaxTreatment,
+    fixedPeppolIdentifier,
+    derivedPeppolIdentifier,
+    peppolIdentifier,
+    buyerReference,
+  };
 }
 
 function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" | "vat_unavailable" | null }) {
