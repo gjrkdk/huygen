@@ -1,0 +1,6 @@
+                action                 | count 
+---------------------------------------+-------
+ workspace.peppol_connected            |     4
+ workspace.peppol_verification_changed |     2
+(2 rows)
+

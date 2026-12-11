@@ -1,0 +1,18 @@
+Packages touched by PR #120, run locally on 8dcc809; full suite and e2e left to CI.
+== db
+ Test Files  8 passed (8)
+      Tests  8 passed (8)
+$ tsc
+== domain
+ Test Files  36 passed (36)
+      Tests  576 passed (576)
+$ tsc
+== api
+ Test Files  17 passed (17)
+      Tests  211 passed (211)
+$ tsc
+== web
+ Test Files  3 passed (3)
+      Tests  10 passed (10)
+$ next typegen && tsc
+gh pr checks 120: check skipping (draft PR, CI not red)
