@@ -16,6 +16,7 @@ import { addDraftInvoiceLine } from "./add-draft-invoice-line";
 import { changeDraftInvoiceLine } from "./change-draft-invoice-line";
 import type { RenderInvoicePdf } from "./invoice-document";
 import { listAuditRecords } from "../audit/list-audit-records";
+import { ClientVatNumberMissing } from "./invoice-errors";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -300,5 +301,28 @@ describe("a client's fixed tax treatment", () => {
 
     await expect(changeClient(database, actor, client.id, { ...berlin, fixedTaxTreatment: { kind: "standard" } })).rejects.toThrow();
     expect((await listClients(database, stranger))[0]!.fixedTaxTreatment).toBeNull();
+  });
+});
+
+describe("finalising a reverse charge draft", () => {
+  const withoutVatNumber = { ...berlin, vatNumber: null, fixedTaxTreatment: { kind: "reverse_charge" as const } };
+
+  it("is refused while the client has no VAT number, and works once it is added", async () => {
+    const actor = await signUp();
+    const { client, draft } = await draftFor(actor, withoutVatNumber);
+
+    await expect(finaliseInvoice(database, actor, draft.id, render, "2026-12-01")).rejects.toBeInstanceOf(ClientVatNumberMissing);
+    expect((await getInvoice(database, actor, draft.id)).status).toBe("draft");
+
+    await changeClient(database, actor, client.id, { ...withoutVatNumber, vatNumber: "DE123456789" });
+
+    expect((await finaliseInvoice(database, actor, draft.id, render, "2026-12-01")).status).toBe("finalised");
+  });
+
+  it("does not block other treatments without a VAT number", async () => {
+    const actor = await signUp();
+    const { draft } = await draftFor(actor, { ...withoutVatNumber, fixedTaxTreatment: { kind: "outside_scope" } });
+
+    expect((await finaliseInvoice(database, actor, draft.id, render, "2026-12-01")).status).toBe("finalised");
   });
 });

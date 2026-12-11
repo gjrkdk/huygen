@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatDate } from "@huygen/api/format";
@@ -15,10 +16,12 @@ export function FinaliseDraftInvoice({
   invoiceId,
   datesThatApply,
   laterInvoice,
+  clientNeedsVatNumber,
 }: {
   invoiceId: string;
   datesThatApply: { invoiceDate: string; dueDate: string };
   laterInvoice: { number: string; invoiceDate: string } | null;
+  clientNeedsVatNumber: boolean;
 }) {
   const router = useRouter();
   const problem = useFormProblem([]);
@@ -49,6 +52,15 @@ export function FinaliseDraftInvoice({
   return (
     <div className="flex flex-col gap-3 border-t border-stone-200 pt-6">
       {problem.formError}
+      {clientNeedsVatNumber && (
+        <p className="text-sm text-amber-800">
+          This is a reverse charge invoice, which by law carries the client's VAT number, and the client has none. Add it on{" "}
+          <Link href="/clients" className="font-medium underline">
+            the client
+          </Link>{" "}
+          to finalise.
+        </p>
+      )}
       {confirming ? (
         <>
           <p className="text-sm text-stone-600">
@@ -77,7 +89,7 @@ export function FinaliseDraftInvoice({
         </>
       ) : (
         <div>
-          <button type="button" onClick={() => setConfirming(true)} className={buttonClass}>
+          <button type="button" disabled={clientNeedsVatNumber} onClick={() => setConfirming(true)} className={buttonClass}>
             Finalise
           </button>
         </div>

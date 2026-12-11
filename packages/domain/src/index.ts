@@ -17,6 +17,7 @@ export {
 } from "./billing/invoice-numbering";
 export type { CreditedInvoice, CreditNote, DraftInvoice, FinalisedInvoice, InvoiceLine, ManualLine, TimeLine, Totals } from "./billing/invoice";
 export {
+  ClientVatNumberMissing,
   InvoiceCredited,
   InvoiceFinalised,
   InvoiceLineNotFound,

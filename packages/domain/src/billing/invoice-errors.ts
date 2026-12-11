@@ -45,3 +45,9 @@ export class TimeEntryNotOnInvoice extends Error {
     super("This time entry is not on the invoice.");
   }
 }
+
+export class ClientVatNumberMissing extends Error {
+  constructor() {
+    super("A reverse charge invoice needs the client's VAT number. Add it to the client, then finalise.");
+  }
+}
