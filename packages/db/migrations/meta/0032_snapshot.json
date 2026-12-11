@@ -1,5 +1,5 @@
 {
-  "id": "c0d83959-2e97-4b70-9ef4-29134b02c257",
+  "id": "36b97c0e-b829-4523-8e6a-271096d6541d",
   "prevId": "56358c61-b729-4f08-b8e8-ca35ad502f5f",
   "version": "7",
   "dialect": "postgresql",
@@ -1068,7 +1068,7 @@
         },
         "invoice_xmls_format_check": {
           "name": "invoice_xmls_format_check",
-          "value": "\"invoice_xmls\".\"format\" in ('peppol-bis-3', 'xrechnung-3')"
+          "value": "\"invoice_xmls\".\"format\" in ('peppol-bis-3')"
         },
         "invoice_xmls_rules_version_check": {
           "name": "invoice_xmls_rules_version_check",
@@ -2713,7 +2713,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "workspaces_peppol_company_id_index": {
+          "name": "workspaces_peppol_company_id_index",
+          "columns": [
+            {
+              "expression": "peppol_company_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

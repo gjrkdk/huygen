@@ -143,6 +143,7 @@ export const workspaces = pgTable(
       "workspaces_peppol_connection_check",
       sql`(${table.peppolCompanyId} is null) = (${table.peppolVerificationStatus} is null)`,
     ),
+    uniqueIndex("workspaces_peppol_company_id_index").on(table.peppolCompanyId),
     check("workspaces_invoice_rounding_step_minutes_check", sql`${table.invoiceRoundingStepMinutes} in (6, 15, 30)`),
     check(
       "workspaces_invoice_rounding_direction_check",

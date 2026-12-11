@@ -11,3 +11,7 @@ One column is a deliberate exception: `credited_time_entries.time_entry_id` has 
 ## Why
 
 A leak between workspaces is the worst failure this product can have, and adding row-level security to an existing schema is far more expensive than starting with it.
+
+## Amendment, 11 December 2026: finding a workspace by its Peppol company
+
+A provider webhook names the provider's company, not a workspace. Like `own_memberships` for signing in, one narrow policy, `own_peppol_company`, lets a transaction that set `huygen.peppol_company_id` read only the workspace row with that company id; a unique index keeps that to one row. Everything after that lookup runs in the workspace as usual, with `workspace_id` in every query.

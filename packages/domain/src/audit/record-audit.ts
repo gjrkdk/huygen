@@ -8,7 +8,7 @@ export interface AuditChange {
   after: unknown;
 }
 
-export async function recordAudit(transaction: Transaction, actor: Actor, change: AuditChange) {
+export async function recordAudit(transaction: Transaction, actor: Pick<Actor, "userId" | "workspaceId">, change: AuditChange) {
   await transaction.insert(auditRecords).values({
     workspaceId: actor.workspaceId,
     actorUserId: actor.userId,

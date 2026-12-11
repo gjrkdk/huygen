@@ -44,6 +44,7 @@ export {
   getPeppolConnection,
   PeppolNotConfigured,
   PeppolUnavailable,
+  refreshPeppolVerification,
   type PeppolConnection,
   type PeppolConnectionStatus,
 } from "./identity/peppol-connection";
