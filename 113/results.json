@@ -1,0 +1,22 @@
+{
+  "nlDraftWarning": 0,
+  "nlLabelXrechnung": 0,
+  "nl": {
+    "name": "invoice-2026-0001.xml",
+    "customization": "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+  },
+  "deDraftWarning": 1,
+  "deLabelXrechnung": 1,
+  "deLabelXml": 0,
+  "de": {
+    "name": "invoice-2026-0001.xml",
+    "customization": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
+    "contact": null
+  },
+  "deContactDraftWarning": 0,
+  "deContact": {
+    "name": "invoice-2026-0001.xml",
+    "customization": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
+    "contact": "<cac:Contact>\n        <cbc:Name>Erika Mustermann</cbc:Name>\n        <cbc:Telephone>+49 30 1234567</cbc:Telephone>\n        <cbc:ElectronicMail>erika@example.com</cbc:ElectronicMail>\n      </cac:Contact>"
+  }
+}
