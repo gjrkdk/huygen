@@ -1,3 +1,5 @@
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   Document,
   Font,
@@ -22,29 +24,18 @@ import {
 
 type Invoice = InvoiceDocument["invoice"];
 
-const filePath = (url: URL) => decodeURIComponent(url.pathname);
+const fontDirectory = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "assets", "fonts");
+
+export const fontFiles = {
+  regular: join(fontDirectory, "noto-sans-latin-400-normal.woff"),
+  bold: join(fontDirectory, "noto-sans-latin-700-normal.woff"),
+};
 
 Font.register({
   family: "Noto Sans",
   fonts: [
-    {
-      src: filePath(
-        new URL(
-          "../../assets/fonts/noto-sans-latin-400-normal.woff",
-          import.meta.url,
-        ),
-      ),
-      fontWeight: 400,
-    },
-    {
-      src: filePath(
-        new URL(
-          "../../assets/fonts/noto-sans-latin-700-normal.woff",
-          import.meta.url,
-        ),
-      ),
-      fontWeight: 700,
-    },
+    { src: fontFiles.regular, fontWeight: 400 },
+    { src: fontFiles.bold, fontWeight: 700 },
   ],
 });
 
