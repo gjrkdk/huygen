@@ -15,6 +15,7 @@ import {
   quantityFromThousandths,
   reorderDraftInvoiceLines,
   takeTimeEntryOffDraft,
+  eInvoiceFormats,
   taxCategories,
   vatRateFromBasisPoints,
   type Database,
@@ -180,7 +181,7 @@ const Totals = z
 
 const EInvoice = z
   .object({
-    format: z.enum(["peppol-bis-3"]).openapi({ description: "UBL 2.1 following Peppol BIS Billing 3.0" }),
+    format: z.enum(eInvoiceFormats).openapi({ description: "UBL 2.1 following Peppol BIS Billing 3.0" }),
     rulesVersion: z.string().openapi({ description: "The version of the Peppol BIS rules the XML was made for", example: "3.0.22" }),
     sha256: z.string().openapi({ description: "The SHA-256 hash of the stored XML, in hexadecimal", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }),
   })

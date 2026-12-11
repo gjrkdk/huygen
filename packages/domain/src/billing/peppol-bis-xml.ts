@@ -1,3 +1,4 @@
+import { eInvoiceFormats } from "@huygen/db";
 import type { CreditNote, FinalisedInvoice, InvoiceLine, VatAmount } from "./invoice";
 import { quantityFromThousandths } from "./manual-line-values";
 import type { PeppolIdentifier } from "./peppol-identifier";
@@ -5,7 +6,7 @@ import type { TaxCategory, TaxTreatment } from "./tax";
 import { taxMentionOf } from "./tax";
 import { vatRateFromBasisPoints } from "./vat-rate";
 
-export const peppolBisFormat = "peppol-bis-3";
+export const peppolBisFormat = eInvoiceFormats[0];
 
 export const peppolBisRulesVersion = "3.0.22";
 
@@ -65,8 +66,12 @@ const minutesInAnHour = "60";
 
 const exemptionCodeOf: Partial<Record<TaxCategory, string>> = { AE: "VATEX-EU-AE", O: "VATEX-EU-O" };
 
+function isElement(child: Child): child is Element {
+  return child !== null;
+}
+
 function element(name: string, content: string | Child[], attributes: Record<string, string> = {}): Element {
-  return { name, attributes, content: typeof content === "string" ? content : content.filter((child) => child !== null) };
+  return { name, attributes, content: typeof content === "string" ? content : content.filter(isElement) };
 }
 
 function optional(name: string, value: string | null) {
@@ -83,7 +88,7 @@ function rendered({ name, attributes, content }: Element, depth: number): string
     .map(([key, value]) => ` ${key}="${escaped(value)}"`)
     .join("");
   if (typeof content === "string") return `${indent}<${name}${attributeText}>${escaped(content)}</${name}>`;
-  const children = content.map((child) => rendered(child as Element, depth + 1)).join("\n");
+  const children = content.map((child) => rendered(child, depth + 1)).join("\n");
   return `${indent}<${name}${attributeText}>\n${children}\n${indent}</${name}>`;
 }
 
@@ -127,7 +132,7 @@ function sellerPartyOf(seller: EInvoiceSeller, treatment: TaxTreatment) {
     optional("cbc:Name", seller.contactName),
     optional("cbc:Telephone", seller.contactPhone),
     optional("cbc:ElectronicMail", seller.contactEmail),
-  ].filter((child) => child !== null);
+  ].filter(isElement);
   return element("cac:AccountingSupplierParty", [
     element("cac:Party", [
       endpointOf(seller.peppolIdentifier),
@@ -168,6 +173,11 @@ function paymentMeansOf(seller: EInvoiceSeller, invoice: EInvoiceDocument["invoi
       seller.bic === null ? null : element("cac:FinancialInstitutionBranch", [element("cbc:ID", seller.bic)]),
     ]),
   ]);
+}
+
+function creditNoteTermsOf(invoice: EInvoiceDocument["invoice"]) {
+  if (invoice.creditedInvoice === null) return null;
+  return element("cac:PaymentTerms", [element("cbc:Note", `Credits invoice ${invoice.creditedInvoice.number} of ${invoice.creditedInvoice.invoiceDate}`)]);
 }
 
 function exemptionReasonOf(treatment: TaxTreatment) {
@@ -245,6 +255,7 @@ export function peppolBisXml({ invoice, seller, client }: EInvoiceDocument) {
       sellerPartyOf(seller, invoice.taxTreatment),
       clientPartyOf(client, invoice.taxTreatment),
       paymentMeansOf(seller, invoice),
+      creditNoteTermsOf(invoice),
       element("cac:TaxTotal", [
         amount("cbc:TaxAmount", taxTotal),
         ...vat.map((group) => taxSubtotalOf(group, sign, invoice.taxTreatment, currencyID)),

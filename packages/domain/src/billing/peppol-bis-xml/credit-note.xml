@@ -84,6 +84,9 @@
       </cac:FinancialInstitutionBranch>
     </cac:PayeeFinancialAccount>
   </cac:PaymentMeans>
+  <cac:PaymentTerms>
+    <cbc:Note>Credits invoice 2026-0007 of 2026-12-10</cbc:Note>
+  </cac:PaymentTerms>
   <cac:TaxTotal>
     <cbc:TaxAmount currencyID="EUR">27.98</cbc:TaxAmount>
     <cac:TaxSubtotal>

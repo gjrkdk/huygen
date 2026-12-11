@@ -28,12 +28,14 @@ export type { Invoice };
 
 export type InvoiceStatus = Invoice["status"];
 
-export interface InvoicePdf {
+interface StoredDocument {
   content: Uint8Array<ArrayBuffer>;
   sha256: string;
 }
 
-export interface InvoiceXml extends InvoicePdf {
+export type InvoicePdf = StoredDocument;
+
+export interface InvoiceXml extends StoredDocument {
   format: (typeof invoiceXmls.$inferInsert)["format"];
   rulesVersion: string;
 }
