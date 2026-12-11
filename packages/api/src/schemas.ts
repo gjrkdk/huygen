@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { currencies, taxTreatments } from "@huygen/domain";
+import { currencies, peppolIdentifierProblem as peppolIdentifierMessage, taxTreatments } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -129,7 +129,7 @@ export const TaxTreatment = z
     example: { kind: "reverse_charge" },
   });
 
-const peppolIdentifierProblem = { error: "Enter a Peppol identifier as a four-digit scheme, such as 0208, and its value." };
+const peppolIdentifierProblem = { error: peppolIdentifierMessage };
 
 export const PeppolIdentifier = z
   .object({
