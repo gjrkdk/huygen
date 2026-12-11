@@ -8,9 +8,23 @@ import { vatRateFromBasisPoints } from "./vat-rate";
 
 export { eInvoiceFormats };
 
-export const peppolBisFormat = "peppol-bis-3" satisfies (typeof eInvoiceFormats)[number];
+export type EInvoiceFormat = (typeof eInvoiceFormats)[number];
 
-export const peppolBisRulesVersion = "3.0.22";
+const formats = {
+  "peppol-bis-3": {
+    rulesVersion: "3.0.22",
+    customizationId: "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
+  },
+  "xrechnung-3": {
+    rulesVersion: "3.0.2",
+    customizationId: "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
+  },
+} as const satisfies Record<EInvoiceFormat, { rulesVersion: string; customizationId: string }>;
+
+export function eInvoiceFormatOf(sellerCountry: string | null) {
+  const format: EInvoiceFormat = sellerCountry === "DE" ? "xrechnung-3" : "peppol-bis-3";
+  return { format, rulesVersion: formats[format].rulesVersion };
+}
 
 export interface EInvoiceSeller {
   companyName: string | null;
@@ -59,7 +73,6 @@ const namespaces = {
   "xmlns:cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
 };
 
-const customizationId = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
 const billingProfileId = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
 const creditTransfer = "30";
 const minutesInAnHour = "60";
@@ -236,7 +249,7 @@ function lineOf(line: InvoiceLine, position: number, kind: DocumentKind, currenc
   ]);
 }
 
-export function peppolBisXml({ invoice, seller, client }: EInvoiceDocument) {
+export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, format: EInvoiceFormat) {
   const kind = invoice.status === "credit_note" ? documentKinds.creditNote : documentKinds.invoice;
   const { sign } = kind;
   const currencyID = invoice.totals.total.currency;
@@ -246,7 +259,7 @@ export function peppolBisXml({ invoice, seller, client }: EInvoiceDocument) {
   const root = element(
     kind.root,
     [
-      element("cbc:CustomizationID", customizationId),
+      element("cbc:CustomizationID", formats[format].customizationId),
       element("cbc:ProfileID", billingProfileId),
       element("cbc:ID", invoice.number),
       element("cbc:IssueDate", invoice.invoiceDate),

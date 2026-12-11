@@ -566,7 +566,7 @@ export const invoicePdfs = pgTable(
   ],
 );
 
-export const eInvoiceFormats = ["peppol-bis-3"] as const;
+export const eInvoiceFormats = ["peppol-bis-3", "xrechnung-3"] as const;
 
 export const invoiceXmls = pgTable(
   "invoice_xmls",
@@ -588,7 +588,7 @@ export const invoiceXmls = pgTable(
       foreignColumns: [invoices.workspaceId, invoices.id],
     }),
     check("invoice_xmls_sha256_check", sql`${table.sha256} ~ '^[0-9a-f]{64}$'`),
-    check("invoice_xmls_format_check", sql`${table.format} in ('peppol-bis-3')`),
+    check("invoice_xmls_format_check", sql`${table.format} in ('peppol-bis-3', 'xrechnung-3')`),
     check("invoice_xmls_rules_version_check", sql`btrim(${table.rulesVersion}) <> ''`),
   ],
 );

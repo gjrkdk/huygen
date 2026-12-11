@@ -7,7 +7,7 @@ import { releaseTimeEntriesAtTheirValidRate } from "../tracking/invoiceable-time
 import { existingInvoice } from "./get-invoice";
 import { auditValuesOf, creditNoteOf, entriesOf, identified } from "./invoice";
 import { validatedToday } from "./invoice-dates";
-import { documentOf, eInvoiceOf, storedPdfOf, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
+import { documentOf, eInvoiceOf, sellerContactMissingFrom, storedPdfOf, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
 import { InvoiceCredited, InvoiceNotCreditable } from "./invoice-errors";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
 import { recordCreditedTimeEntries, saveCreditNote } from "./invoice-store";
@@ -59,6 +59,6 @@ export function creditInvoice(
         xmlSha256: xml.sha256,
       },
     });
-    return { ...document.invoice, eInvoice: eInvoiceOf(xml) };
+    return { ...document.invoice, eInvoice: eInvoiceOf(xml), eInvoiceFormat: xml.format, sellerContactMissing: sellerContactMissingFrom(document.seller) };
   });
 }

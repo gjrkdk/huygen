@@ -181,8 +181,10 @@ const Totals = z
 
 const EInvoice = z
   .object({
-    format: z.enum(eInvoiceFormats).openapi({ description: "UBL 2.1 following Peppol BIS Billing 3.0" }),
-    rulesVersion: z.string().openapi({ description: "The version of the Peppol BIS rules the XML was made for", example: "3.0.22" }),
+    format: z.enum(eInvoiceFormats).openapi({
+      description: "UBL 2.1 following Peppol BIS Billing 3.0, or XRechnung 3.0 for a workspace in Germany",
+    }),
+    rulesVersion: z.string().openapi({ description: "The version of the Peppol BIS or XRechnung rules the XML was made for", example: "3.0.22" }),
     sha256: z.string().openapi({ description: "The SHA-256 hash of the stored XML, in hexadecimal", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }),
   })
   .nullable()
@@ -243,6 +245,12 @@ const Invoice = z
     }),
     totals: Totals,
     eInvoice: EInvoice,
+    eInvoiceFormat: z.enum(eInvoiceFormats).openapi({
+      description: "The e-invoice format of this invoice: the stored one once finalised, else the one the workspace's country gives",
+    }),
+    sellerContactMissing: z.boolean().openapi({
+      description: "Whether the workspace lacks its contact name, phone or e-mail, which an XRechnung needs",
+    }),
   })
   .openapi("Invoice");
 
@@ -454,7 +462,7 @@ const xml = createRoute({
   method: "get",
   path: "/v1/invoices/{id}/xml",
   summary:
-    "Download the e-invoice of a finalised invoice or credit note: UBL 2.1 following Peppol BIS Billing 3.0, always the exact bytes stored when it was finalised, with the hash the invoice shows. A draft has none, and neither has an invoice finalised before e-invoices were made. When the workspace or the client has no Peppol identifier, the XML has no electronic address for it: it can be downloaded but not sent over Peppol",
+    "Download the e-invoice of a finalised invoice or credit note: UBL 2.1 following Peppol BIS Billing 3.0, or XRechnung 3.0 for a workspace in Germany, always the exact bytes stored when it was finalised, with the hash the invoice shows. A draft has none, and neither has an invoice finalised before e-invoices were made. When the workspace or the client has no Peppol identifier, the XML has no electronic address for it: it can be downloaded but not sent over Peppol",
   request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
   responses: {
     200: {
