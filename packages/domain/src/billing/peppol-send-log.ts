@@ -79,3 +79,12 @@ export async function lastPeppolStatuses(transaction: Transaction, workspaceId: 
     .orderBy(peppolSends.invoiceId, desc(peppolSends.occurredAt), desc(peppolSends.id));
   return new Map(rows.map(({ invoiceId, status }) => [invoiceId, status]));
 }
+
+export async function invoiceIdOfPeppolDocument(transaction: Transaction, workspaceId: string, documentId: string) {
+  const [row] = await transaction
+    .select({ invoiceId: peppolSends.invoiceId })
+    .from(peppolSends)
+    .where(and(eq(peppolSends.workspaceId, workspaceId), eq(peppolSends.documentId, documentId)))
+    .limit(1);
+  return row?.invoiceId ?? null;
+}

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase, inWorkspace, peppolSends } from "@huygen/db";
+import { closeDatabase, createDatabase, inWorkspace, peppolSends, sql } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
 import { createIdentity } from "../identity/identity";
@@ -10,6 +10,7 @@ import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import type { ClientDetails } from "../tracking/client";
 import { createDraftInvoice } from "./create-draft-invoice";
+import { creditInvoice } from "./credit-invoice";
 import { fakePeppolTransport, type FakePeppolTransport } from "./fake-peppol-transport";
 import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoiceXml } from "./get-invoice-xml";
@@ -100,6 +101,23 @@ describe("sendViaPeppol", () => {
         },
       ],
     });
+  });
+
+  it("sends a credit note's stored XML to the client of the invoice it credits", async () => {
+    const peppol = fakePeppolTransport({ participants: [antwerpOnPeppol] });
+    const { actor, invoiceId } = await finalisedInvoice(peppol);
+    const creditNote = await creditInvoice(database, actor, invoiceId, renderedAs, "2026-12-10");
+
+    const sending = await sendViaPeppol(database, actor, creditNote.id, peppol);
+
+    const { content } = await getInvoiceXml(database, actor, creditNote.id);
+    const [sent] = peppol.sentDocuments();
+    expect(sent!.recipient).toEqual(antwerpOnPeppol);
+    expect(Buffer.from(sent!.xml).equals(Buffer.from(content))).toBe(true);
+    expect(new TextDecoder().decode(sent!.xml)).toContain("<CreditNote");
+    expect(sending).toMatchObject({ status: "sending", history: [{ documentId: sent!.documentId }] });
+    expect((await getPeppolSending(database, actor, creditNote.id, null)).history).toHaveLength(1);
+    expect((await getPeppolSending(database, actor, invoiceId, null)).history).toEqual([]);
   });
 
   it("refuses to send when the workspace is not verified, and sends nothing", async () => {
@@ -343,6 +361,14 @@ describe("the Peppol send log is append-only", () => {
     const changing = inWorkspace(database, actor.workspaceId, (transaction) => transaction.update(peppolSends).set({ status: "delivered" }));
 
     await expect(changing).rejects.toMatchObject({ cause: { message: expect.stringMatching(/permission denied/) } });
+  });
+
+  it("refuses to empty the log", async () => {
+    const actor = await loggedSend();
+
+    const truncating = inWorkspace(database, actor.workspaceId, (transaction) => transaction.execute(sql`truncate peppol_sends`));
+
+    await expect(truncating).rejects.toMatchObject({ cause: { message: expect.stringMatching(/permission denied/) } });
   });
 
   it("refuses to delete a row", async () => {

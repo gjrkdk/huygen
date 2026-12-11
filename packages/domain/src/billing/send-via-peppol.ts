@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
-import { PeppolUnavailable, verifiedPeppolCompanyId } from "../identity/peppol-connection";
+import { unlessUnavailable, verifiedPeppolCompanyId } from "../identity/peppol-connection";
 import { peppolIdentifierOfClient } from "../tracking/client";
 import { existingInvoice } from "./get-invoice";
 import { ClientPeppolIdentifierMissing, InvoiceAlreadySentOverPeppol, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
@@ -24,14 +24,6 @@ async function handOver(transport: PeppolTransport, document: PeppolDocument): P
   }
 }
 
-async function canReceive(transport: PeppolTransport, recipient: PeppolDocument["recipient"]) {
-  try {
-    return (await transport.lookUpParticipant(recipient)).canReceive;
-  } catch {
-    throw new PeppolUnavailable();
-  }
-}
-
 export function sendViaPeppol(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport) {
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
@@ -45,7 +37,8 @@ export function sendViaPeppol(database: Database, actor: Actor, invoiceId: strin
     const history = await loadPeppolSendLog(transaction, workspaceId, invoice.id);
     const before = sendingOf(history);
     if (!before.canSend) throw new InvoiceAlreadySentOverPeppol();
-    const outcome: Outcome = (await canReceive(transport, recipient))
+    const { canReceive } = await unlessUnavailable(() => transport.lookUpParticipant(recipient));
+    const outcome: Outcome = canReceive
       ? await handOver(transport, { companyId, recipient, xml })
       : { status: "not_on_peppol", documentId: null, reason: notOnPeppolReason };
     const event = await appendPeppolSendEvent(transaction, workspaceId, invoice.id, { attemptId: randomUUID(), recipient, ...outcome });

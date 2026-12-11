@@ -103,7 +103,8 @@ describe("/v1/invoices/{id}/peppol-sending", () => {
     const again = await sendOverPeppol(invoiceId, cookie);
     expect(again.status).toBe(409);
     expect(await again.json()).toEqual({
-      error: "This invoice is already sent over Peppol. It can be sent again only after a failed attempt.",
+      error:
+        "This invoice is on its way or delivered over Peppol. It can be sent again only after a failed attempt or when the client was not on Peppol.",
     });
   });
 
@@ -134,6 +135,40 @@ describe("/v1/invoices/{id}/peppol-sending", () => {
     expect(noIdentifier.status).toBe(409);
     expect(await noIdentifier.json()).toEqual({
       error: "The client has no Peppol identifier. Add its VAT or enterprise number, or fix its Peppol identifier, then send.",
+    });
+  });
+
+  it("sends a credit note's stored XML", async () => {
+    const { cookie } = await workspace();
+    const invoiceId = await invoiceOnPeppol(cookie);
+    const credited = await post(`/v1/invoices/${invoiceId}/credit?today=2026-12-10`, {}, cookie);
+    const { id: creditNoteId } = (await credited.json()) as { id: string };
+
+    const sending = (await (await sendOverPeppol(creditNoteId, cookie)).json()) as Sending;
+
+    expect(sending.status).toBe("sending");
+    const xml = new Uint8Array(await (await get(`/v1/invoices/${creditNoteId}/xml`, { cookie })).arrayBuffer());
+    const sent = peppol.sentDocuments().find((document) => document.documentId === sending.history[0]!.documentId)!;
+    expect(Buffer.from(sent.xml).equals(Buffer.from(xml))).toBe(true);
+  });
+
+  it("refuses a draft, which has no stored XML", async () => {
+    const { cookie } = await workspace();
+    const client = { name: "Antwerpen NV", street: "Meir 1", postalCode: "2000", city: "Antwerpen", country: "BE", vatNumber: null };
+    const { id: clientId } = (await (await post("/v1/clients", client, cookie)).json()) as { id: string };
+    const project = (await (
+      await post("/v1/projects", { clientId, name: "Website", hourlyRate: { amount: 10000, currency: "EUR" } }, cookie)
+    ).json()) as { id: string };
+    await post("/v1/time-entries", { projectId: project.id, date: "2026-11-03", duration: "2:00" }, cookie);
+    const { id: draftId } = (await (
+      await post("/v1/invoices?today=2026-12-01", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie)
+    ).json()) as { id: string };
+
+    const response = await sendOverPeppol(draftId, cookie);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: "This invoice has no e-invoice XML. Only invoices and credit notes finalised since e-invoices were introduced have one.",
     });
   });
 

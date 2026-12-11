@@ -1,9 +1,9 @@
-import { and, eq, inWorkspace, peppolSends, type Database } from "@huygen/db";
+import { inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { peppolProviderActorId, unlessUnavailable, workspaceIdOfPeppolCompany } from "../identity/peppol-connection";
 import { existingInvoice } from "./get-invoice";
-import { appendPeppolSendEvent, loadPeppolSendLog, sendingOf, type PeppolSendEvent } from "./peppol-send-log";
+import { appendPeppolSendEvent, invoiceIdOfPeppolDocument, loadPeppolSendLog, sendingOf, type PeppolSendEvent } from "./peppol-send-log";
 import type { PeppolDocumentStatus, PeppolTransport } from "./peppol-transport";
 
 type Settled = Exclude<PeppolDocumentStatus, { status: "sending" }>;
@@ -63,14 +63,10 @@ export async function refreshPeppolDelivery(database: Database, companyId: strin
   const workspaceId = await workspaceIdOfPeppolCompany(database, companyId);
   if (workspaceId === null) return { known: false };
   const sent = await inWorkspace(database, workspaceId, async (transaction) => {
-    const [row] = await transaction
-      .select({ invoiceId: peppolSends.invoiceId, attemptId: peppolSends.attemptId })
-      .from(peppolSends)
-      .where(and(eq(peppolSends.workspaceId, workspaceId), eq(peppolSends.documentId, documentId)))
-      .limit(1);
-    if (!row) return null;
-    const last = (await loadPeppolSendLog(transaction, workspaceId, row.invoiceId)).at(-1)!;
-    return { invoiceId: row.invoiceId, last };
+    const invoiceId = await invoiceIdOfPeppolDocument(transaction, workspaceId, documentId);
+    if (invoiceId === null) return null;
+    const last = (await loadPeppolSendLog(transaction, workspaceId, invoiceId)).at(-1)!;
+    return { invoiceId, last };
   });
   if (sent === null) return { known: false };
   if (sent.last.status !== "sending" || sent.last.documentId !== documentId) return { known: true };

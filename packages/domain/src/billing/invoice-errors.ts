@@ -72,6 +72,6 @@ export class ClientPeppolIdentifierMissing extends Error {
 
 export class InvoiceAlreadySentOverPeppol extends Error {
   constructor() {
-    super("This invoice is already sent over Peppol. It can be sent again only after a failed attempt.");
+    super("This invoice is on its way or delivered over Peppol. It can be sent again only after a failed attempt or when the client was not on Peppol.");
   }
 }
