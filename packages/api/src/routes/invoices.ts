@@ -257,6 +257,10 @@ const InvoiceSummary = z
       description: "The chosen or, once finalised, the fixed invoice date; null for a draft without a chosen one",
     }),
     total: Money,
+    peppolStatus: z.enum(["not_on_peppol", "sending", "delivered", "failed"]).nullable().openapi({
+      description: "The status of the last Peppol send event; null when never sent over Peppol",
+      example: "delivered",
+    }),
   })
   .openapi("InvoiceSummary");
 

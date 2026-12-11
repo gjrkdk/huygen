@@ -4,6 +4,7 @@ import { serverClient } from "@/lib/api";
 import { formatDate, formatMoney, formatPeriod } from "@huygen/api/format";
 import { previousMonth } from "@/lib/period";
 import { CreateDraftInvoiceForm } from "./create-draft-invoice-form";
+import { peppolStatusLabels } from "./[id]/peppol-sending";
 
 const statusLabels = { draft: "Draft", finalised: "Finalised", credited: "Credited", credit_note: "Credit note" } as const;
 
@@ -41,6 +42,11 @@ export default async function InvoicesPage() {
                   <span className="ml-2 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">
                     {statusLabels[invoice.status]}
                   </span>
+                  {invoice.peppolStatus && (
+                    <span className="ml-1 rounded bg-sky-50 px-1.5 py-0.5 text-xs text-sky-800">
+                      Peppol: {peppolStatusLabels[invoice.peppolStatus]}
+                    </span>
+                  )}
                 </span>
                 <span className="font-medium tabular-nums">{formatMoney(invoice.total)}</span>
               </Link>

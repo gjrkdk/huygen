@@ -593,6 +593,43 @@ export const invoiceXmls = pgTable(
   ],
 );
 
+export const peppolSendStatuses = ["not_on_peppol", "sending", "delivered", "failed"] as const;
+
+export const peppolSends = pgTable(
+  "peppol_sends",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    invoiceId: uuid("invoice_id").notNull(),
+    attemptId: uuid("attempt_id").notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp()`),
+    status: text("status", { enum: peppolSendStatuses }).notNull(),
+    recipientScheme: text("recipient_scheme").notNull(),
+    recipientValue: text("recipient_value").notNull(),
+    documentId: text("document_id"),
+    reason: text("reason"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    foreignKey({
+      columns: [table.workspaceId, table.invoiceId],
+      foreignColumns: [invoices.workspaceId, invoices.id],
+    }),
+    index("peppol_sends_workspace_id_invoice_id_index").on(table.workspaceId, table.invoiceId),
+    index("peppol_sends_workspace_id_document_id_index").on(table.workspaceId, table.documentId),
+    check("peppol_sends_status_check", sql`${table.status} in ('not_on_peppol', 'sending', 'delivered', 'failed')`),
+    check(
+      "peppol_sends_document_id_check",
+      sql`case ${table.status} when 'not_on_peppol' then ${table.documentId} is null when 'failed' then true else ${table.documentId} is not null end`,
+    ),
+    check("peppol_sends_reason_check", sql`(${table.reason} is not null) = (${table.status} in ('not_on_peppol', 'failed'))`),
+  ],
+);
+
 export const timeEntries = pgTable(
   "time_entries",
   {
@@ -697,6 +734,8 @@ export const auditActions = [
   "client.vat_checked",
   "workspace.peppol_connected",
   "workspace.peppol_verification_changed",
+  "invoice.peppol_send_attempted",
+  "invoice.peppol_delivery_changed",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -720,7 +759,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed')`,
     ),
   ],
 );

@@ -284,6 +284,7 @@ describe("a finalised invoice", () => {
         period: { from: "2026-11-04", to: "2026-11-04" },
         invoiceDate: null,
         total: { amount: 17333, currency: "EUR" },
+        peppolStatus: null,
       },
       {
         id: invoice.id,
@@ -293,6 +294,7 @@ describe("a finalised invoice", () => {
         period: { from: "2026-11-03", to: "2026-11-03" },
         invoiceDate: "2026-12-10",
         total: { amount: 17333, currency: "EUR" },
+        peppolStatus: null,
       },
     ]);
   });

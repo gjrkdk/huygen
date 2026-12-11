@@ -11,6 +11,7 @@ import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { InvoiceLineActions } from "./invoice-line-actions";
 import { PeppolRecipientNotice } from "./peppol-recipient";
+import { PeppolSendingPanel } from "./peppol-sending";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
 
 export default async function InvoicePage({
@@ -31,6 +32,19 @@ export default async function InvoicePage({
   const isDraft = invoice.status === "draft";
   const peppol = isDraft ? null : await api.v1.invoices[":id"]["peppol-recipient"].$get({ param: { id } });
   const peppolRecipient = peppol?.ok ? await peppol.json() : null;
+  const [connectionResponse, sendingResponse] = peppolRecipient
+    ? await Promise.all([api.v1.workspace["peppol-connection"].$get(), api.v1.invoices[":id"]["peppol-sending"].$get({ param: { id } })])
+    : [null, null];
+  const connection = connectionResponse?.ok ? await connectionResponse.json() : null;
+  const sending = sendingResponse?.ok ? await sendingResponse.json() : null;
+  const peppolBlockedBecause =
+    connection?.status !== "verified"
+      ? "Connect your workspace to Peppol in the settings and complete the identity check to send this invoice over Peppol."
+      : !invoice.eInvoice
+        ? "This invoice has no e-invoice XML, so it cannot be sent over Peppol."
+        : peppolRecipient?.identifier
+          ? null
+          : "Fill in the client's Peppol identifier to send this invoice over Peppol.";
   const title = {
     draft: "Draft invoice",
     finalised: `Invoice ${invoice.number}`,
@@ -101,6 +115,7 @@ export default async function InvoicePage({
         )}
       </div>
       {peppolRecipient && <PeppolRecipientNotice recipient={peppolRecipient} clientName={invoice.client.name} />}
+      {sending && <PeppolSendingPanel invoiceId={invoice.id} sending={sending} blockedBecause={peppolBlockedBecause} />}
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-300 text-stone-600">
           <tr>
