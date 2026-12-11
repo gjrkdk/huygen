@@ -164,3 +164,11 @@ export async function taxTreatmentOfClient(transaction: Transaction, workspaceId
     .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
   return fixedTaxTreatmentOf(client!) ?? suggestedTaxTreatmentOf(await workspaceCountryOf(transaction, workspaceId), client!);
 }
+
+export async function peppolIdentifierOfClient(transaction: Transaction, workspaceId: string, clientId: string) {
+  const [client] = await transaction
+    .select()
+    .from(clients)
+    .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
+  return peppolIdentifiersOfClient(client!).peppolIdentifier;
+}

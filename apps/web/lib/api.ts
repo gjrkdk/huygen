@@ -1,5 +1,5 @@
 import "server-only";
-import { createApi, type Api } from "@huygen/api";
+import { createApi, peppolTransportFrom, type Api } from "@huygen/api";
 import { createClient } from "@huygen/api/client";
 import { headers } from "next/headers";
 
@@ -13,6 +13,7 @@ export function getApi() {
     authSecret: process.env.BETTER_AUTH_SECRET,
     baseUrl: process.env.BETTER_AUTH_URL,
     viesUrl: process.env.VIES_URL,
+    peppolTransport: peppolTransportFrom(process.env),
   });
   return api;
 }
