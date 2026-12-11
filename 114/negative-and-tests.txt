@@ -1,0 +1,20 @@
+== Negative check: broken copy in scratch dir (bad CustomizationID and date) ==
+Results:
+-----------------------------------------------------------------------------------------------
+|File                                       |Schema |Schematron|Acceptance|Error/Description   |
+|/home/factory/tmp/ev/neg/broken.xml        |   N   |    Y     |  REJECT  |                    |
+-----------------------------------------------------------------------------------------------
+Acceptable:  0  Rejected:  1
+
+
+##############################
+#     Validation failed!     #
+##############################
+
+== Criterium 5 tests of touched packages ==
+ RUN  v5.1.2 /home/factory/work/huygen/114/packages/domain
+ Test Files  3 passed (3)
+      Tests  45 passed (45)
+ RUN  v5.1.2 /home/factory/work/huygen/114/packages/api
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
