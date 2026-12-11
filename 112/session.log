@@ -1,0 +1,15 @@
+draft: Download XML links = 0
+draft: GET xml -> 404
+invoice eInvoice: {"format":"peppol-bis-3","rulesVersion":"3.0.22","sha256":"2b9d96c3abe7378cfec24db406c3dcd5267e89e4b7855db398d29cc7a727db6a"}
+download name: invoice-2026-0001.xml
+two downloads identical: true
+sha256 of download: 2b9d96c3abe7378cfec24db406c3dcd5267e89e4b7855db398d29cc7a727db6a; API sha256: 2b9d96c3abe7378cfec24db406c3dcd5267e89e4b7855db398d29cc7a727db6a; match: true
+API xml: 200 application/xml; bytes equal download: true
+credit note download name: credit-note-2026-0002.xml; sha match: true; eInvoice: {"format":"peppol-bis-3","rulesVersion":"3.0.22","sha256":"253aeac3f6251f9c8f412d1d1b3767158afe861b607bed196e8571de004b35b9"}
+credit xml: CreditNote root=true; BillingReference=true; refs 2026-0001=true; typeCode 381=true; PaymentMeans=false; BR-CO-25 payment terms note=Credits invoice 2026-0001 of 2026-12-11
+invoice xml: Invoice root=true; CustomizationID=urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0; tax cat S=true; BuyerRef(BT-10)=2026-0001; PaymentMeansCode=30; IBAN=NL91ABNA0417164300; seller endpoint present=true
+other workspace GET xml 0842e1f2-3f72-4aff-aedc-5d3559a03e79: 404
+other workspace GET invoice 0842e1f2-3f72-4aff-aedc-5d3559a03e79: 404
+other workspace GET xml 9384417a-fd5a-4d57-9393-4ddce2aade9c: 404
+other workspace GET invoice 9384417a-fd5a-4d57-9393-4ddce2aade9c: 404
+no session GET xml: 401

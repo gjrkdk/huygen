@@ -1,0 +1,16 @@
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > is made at finalising as Peppol BIS XML for the seller and client, and stored with its hash, format and rules version 930ms
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > is served as the stored bytes, unchanged when the workspace and client details change later 673ms
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > is made for a credit note when an invoice is credited, referencing the invoice it credits 619ms
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > is still made when the client has no Peppol identifier 737ms
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > does not exist for a draft 445ms
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > does not exist for an invoice finalised before e-invoices were made 450ms
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > cannot be read by another workspace 893ms
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > cannot be changed or deleted by a direct query as the application role 701ms
+ ✓ src/billing/invoice-xml.test.ts > the e-invoice of a finalised invoice > cannot be stored for a draft by a direct query as the application role 562ms
+ ✓ src/billing/peppol-bis-xml.test.ts > peppolBisXml > makes a standard invoice with lines at several rates, a zero rated line and a discount 31ms
+ ✓ src/billing/peppol-bis-xml.test.ts > peppolBisXml > makes a reverse charge invoice with the client's buyer reference 2ms
+ ✓ src/billing/peppol-bis-xml.test.ts > peppolBisXml > makes an invoice outside the scope of EU VAT without VAT numbers or rates, for a client without a Peppol identifier 1ms
+ ✓ src/billing/peppol-bis-xml.test.ts > peppolBisXml > makes an exempt invoice with the exemption reason, for a seller without a Peppol identifier or IBAN 4ms
+ ✓ src/billing/peppol-bis-xml.test.ts > peppolBisXml > makes a credit note with positive amounts that references the invoice it credits 3ms
+ Test Files  2 passed (2)
+      Tests  14 passed (14)

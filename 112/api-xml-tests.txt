@@ -1,0 +1,8 @@
+ ✓ test/invoice-xml.test.ts > GET /v1/invoices/{id}/xml > serves the stored e-invoice of a finalised invoice as an XML attachment, with the hash the invoice shows 1164ms
+ ✓ test/invoice-xml.test.ts > GET /v1/invoices/{id}/xml > serves the e-invoice of a credit note under its own name 969ms
+ ✓ test/invoice-xml.test.ts > GET /v1/invoices/{id}/xml > refuses a draft, which has no e-invoice 605ms
+ ✓ test/invoice-xml.test.ts > GET /v1/invoices/{id}/xml > does not serve the e-invoice of another workspace 945ms
+ ✓ test/openapi.test.ts > has a committed OpenAPI document that matches the code; run `pnpm openapi` to update it 189ms
+ ✓ test/openapi.test.ts > describes invalid input once and refers to it from every operation that takes a request body 65ms
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
