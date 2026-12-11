@@ -1,0 +1,263 @@
+import type { CreditNote, FinalisedInvoice, InvoiceLine, VatAmount } from "./invoice";
+import { quantityFromThousandths } from "./manual-line-values";
+import type { PeppolIdentifier } from "./peppol-identifier";
+import type { TaxCategory, TaxTreatment } from "./tax";
+import { taxMentionOf } from "./tax";
+import { vatRateFromBasisPoints } from "./vat-rate";
+
+export const peppolBisFormat = "peppol-bis-3";
+
+export const peppolBisRulesVersion = "3.0.22";
+
+export interface EInvoiceSeller {
+  companyName: string | null;
+  legalName: string | null;
+  street: string | null;
+  postalCode: string | null;
+  city: string | null;
+  country: string | null;
+  vatNumber: string | null;
+  companyRegistrationNumber: string | null;
+  iban: string | null;
+  bic: string | null;
+  peppolIdentifier: PeppolIdentifier | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  contactEmail: string | null;
+}
+
+export interface EInvoiceClient {
+  name: string;
+  street: string;
+  postalCode: string;
+  city: string;
+  country: string;
+  vatNumber: string | null;
+  peppolIdentifier: PeppolIdentifier | null;
+  buyerReference: string | null;
+}
+
+export interface EInvoiceDocument {
+  invoice: FinalisedInvoice | CreditNote;
+  seller: EInvoiceSeller;
+  client: EInvoiceClient;
+}
+
+interface Element {
+  name: string;
+  attributes: Record<string, string>;
+  content: string | Element[];
+}
+
+type Child = Element | null;
+
+const namespaces = {
+  "xmlns:cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
+  "xmlns:cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
+};
+
+const customizationId = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
+const billingProfileId = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
+const commercialInvoice = "380";
+const creditNoteType = "381";
+const creditTransfer = "30";
+const minutesInAnHour = "60";
+
+const exemptionCodeOf: Partial<Record<TaxCategory, string>> = { AE: "VATEX-EU-AE", O: "VATEX-EU-O" };
+
+function element(name: string, content: string | Child[], attributes: Record<string, string> = {}): Element {
+  return { name, attributes, content: typeof content === "string" ? content : content.filter((child) => child !== null) };
+}
+
+function optional(name: string, value: string | null) {
+  return value === null || value === "" ? null : element(name, value);
+}
+
+function escaped(text: string) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function rendered({ name, attributes, content }: Element, depth: number): string {
+  const indent = "  ".repeat(depth);
+  const attributeText = Object.entries(attributes)
+    .map(([key, value]) => ` ${key}="${escaped(value)}"`)
+    .join("");
+  if (typeof content === "string") return `${indent}<${name}${attributeText}>${escaped(content)}</${name}>`;
+  const children = content.map((child) => rendered(child as Element, depth + 1)).join("\n");
+  return `${indent}<${name}${attributeText}>\n${children}\n${indent}</${name}>`;
+}
+
+function decimalOfCents(cents: number) {
+  const sign = cents < 0 ? "-" : "";
+  const absolute = Math.abs(cents);
+  return `${sign}${Math.trunc(absolute / 100)}.${String(absolute % 100).padStart(2, "0")}`;
+}
+
+function compact(value: string) {
+  return value.replace(/[\s.]/g, "").toUpperCase();
+}
+
+const vatScheme = () => element("cac:TaxScheme", [element("cbc:ID", "VAT")]);
+
+function percentOf(category: TaxCategory, rate: number) {
+  return category === "O" ? null : element("cbc:Percent", vatRateFromBasisPoints(rate));
+}
+
+function endpointOf(identifier: PeppolIdentifier | null) {
+  return identifier ? element("cbc:EndpointID", identifier.value, { schemeID: identifier.scheme }) : null;
+}
+
+function postalAddressOf(address: { street: string | null; postalCode: string | null; city: string | null; country: string | null }) {
+  return element("cac:PostalAddress", [
+    optional("cbc:StreetName", address.street),
+    optional("cbc:CityName", address.city),
+    optional("cbc:PostalZone", address.postalCode),
+    address.country === null ? null : element("cac:Country", [element("cbc:IdentificationCode", address.country)]),
+  ]);
+}
+
+function partyTaxSchemeOf(vatNumber: string | null, treatment: TaxTreatment) {
+  if (vatNumber === null || treatment.kind === "outside_scope") return null;
+  return element("cac:PartyTaxScheme", [element("cbc:CompanyID", compact(vatNumber)), vatScheme()]);
+}
+
+function sellerPartyOf(seller: EInvoiceSeller, treatment: TaxTreatment) {
+  const registrationName = seller.legalName ?? seller.companyName;
+  const contact = [
+    optional("cbc:Name", seller.contactName),
+    optional("cbc:Telephone", seller.contactPhone),
+    optional("cbc:ElectronicMail", seller.contactEmail),
+  ].filter((child) => child !== null);
+  return element("cac:AccountingSupplierParty", [
+    element("cac:Party", [
+      endpointOf(seller.peppolIdentifier),
+      seller.companyName === null ? null : element("cac:PartyName", [element("cbc:Name", seller.companyName)]),
+      postalAddressOf(seller),
+      partyTaxSchemeOf(seller.vatNumber, treatment),
+      registrationName === null
+        ? null
+        : element("cac:PartyLegalEntity", [
+            element("cbc:RegistrationName", registrationName),
+            optional("cbc:CompanyID", seller.companyRegistrationNumber),
+          ]),
+      contact.length === 0 ? null : element("cac:Contact", contact),
+    ]),
+  ]);
+}
+
+function clientPartyOf(client: EInvoiceClient, treatment: TaxTreatment) {
+  return element("cac:AccountingCustomerParty", [
+    element("cac:Party", [
+      endpointOf(client.peppolIdentifier),
+      element("cac:PartyName", [element("cbc:Name", client.name)]),
+      postalAddressOf(client),
+      partyTaxSchemeOf(client.vatNumber, treatment),
+      element("cac:PartyLegalEntity", [element("cbc:RegistrationName", client.name)]),
+    ]),
+  ]);
+}
+
+function paymentMeansOf(seller: EInvoiceSeller, invoice: EInvoiceDocument["invoice"]) {
+  if (seller.iban === null) return null;
+  return element("cac:PaymentMeans", [
+    element("cbc:PaymentMeansCode", creditTransfer),
+    invoice.status === "credit_note" ? element("cbc:PaymentDueDate", invoice.dueDate) : null,
+    element("cbc:PaymentID", invoice.number),
+    element("cac:PayeeFinancialAccount", [
+      element("cbc:ID", compact(seller.iban)),
+      seller.bic === null ? null : element("cac:FinancialInstitutionBranch", [element("cbc:ID", seller.bic)]),
+    ]),
+  ]);
+}
+
+function exemptionReasonOf(treatment: TaxTreatment) {
+  if (treatment.kind === "exempt") return treatment.reason;
+  return taxMentionOf(treatment);
+}
+
+function taxSubtotalOf(vat: VatAmount, sign: number, treatment: TaxTreatment, currencyID: string) {
+  const exemptionReason = vat.category === "S" || vat.category === "Z" ? null : exemptionReasonOf(treatment);
+  return element("cac:TaxSubtotal", [
+    element("cbc:TaxableAmount", decimalOfCents(sign * vat.base.amount), { currencyID }),
+    element("cbc:TaxAmount", decimalOfCents(sign * vat.amount.amount), { currencyID }),
+    element("cac:TaxCategory", [
+      element("cbc:ID", vat.category),
+      percentOf(vat.category, vat.rate),
+      optional("cbc:TaxExemptionReasonCode", exemptionCodeOf[vat.category] ?? null),
+      optional("cbc:TaxExemptionReason", exemptionReason),
+      vatScheme(),
+    ]),
+  ]);
+}
+
+function quantityAndPriceOf(line: InvoiceLine, sign: number) {
+  if (line.kind === "time") {
+    return { unitCode: "MIN", quantity: String(sign * line.minutes), price: line.rate.amount, baseQuantity: minutesInAnHour };
+  }
+  const quantity = sign * line.quantity * Math.sign(line.unitPrice.amount || 1);
+  return { unitCode: "C62", quantity: quantityFromThousandths(quantity), price: Math.abs(line.unitPrice.amount), baseQuantity: null };
+}
+
+function lineOf(line: InvoiceLine, position: number, sign: number, kind: "Invoice" | "CreditNote", currencyID: string) {
+  const { unitCode, quantity, price, baseQuantity } = quantityAndPriceOf(line, sign);
+  return element(`cac:${kind}Line`, [
+    element("cbc:ID", String(position + 1)),
+    element(kind === "Invoice" ? "cbc:InvoicedQuantity" : "cbc:CreditedQuantity", quantity, { unitCode }),
+    element("cbc:LineExtensionAmount", decimalOfCents(sign * line.amount.amount), { currencyID }),
+    element("cac:Item", [
+      element("cbc:Name", line.description),
+      element("cac:ClassifiedTaxCategory", [element("cbc:ID", line.taxCategory), percentOf(line.taxCategory, line.vatRate), vatScheme()]),
+    ]),
+    element("cac:Price", [
+      element("cbc:PriceAmount", decimalOfCents(price), { currencyID }),
+      baseQuantity === null ? null : element("cbc:BaseQuantity", baseQuantity, { unitCode }),
+    ]),
+  ]);
+}
+
+export function peppolBisXml({ invoice, seller, client }: EInvoiceDocument) {
+  const kind = invoice.status === "credit_note" ? "CreditNote" : "Invoice";
+  const sign = invoice.status === "credit_note" ? -1 : 1;
+  const currencyID = invoice.totals.total.currency;
+  const { subtotal, vat, total } = invoice.totals;
+  const taxTotal = vat.reduce((sum, group) => sum + group.amount.amount, 0);
+  const amount = (name: string, cents: number) => element(name, decimalOfCents(sign * cents), { currencyID });
+  const root = element(
+    kind,
+    [
+      element("cbc:CustomizationID", customizationId),
+      element("cbc:ProfileID", billingProfileId),
+      element("cbc:ID", invoice.number),
+      element("cbc:IssueDate", invoice.invoiceDate),
+      kind === "Invoice" ? element("cbc:DueDate", invoice.dueDate) : null,
+      element(`cbc:${kind}TypeCode`, kind === "Invoice" ? commercialInvoice : creditNoteType),
+      element("cbc:DocumentCurrencyCode", currencyID),
+      element("cbc:BuyerReference", client.buyerReference ?? invoice.number),
+      element("cac:InvoicePeriod", [element("cbc:StartDate", invoice.period.from), element("cbc:EndDate", invoice.period.to)]),
+      invoice.creditedInvoice === null
+        ? null
+        : element("cac:BillingReference", [
+            element("cac:InvoiceDocumentReference", [
+              element("cbc:ID", invoice.creditedInvoice.number),
+              element("cbc:IssueDate", invoice.creditedInvoice.invoiceDate),
+            ]),
+          ]),
+      sellerPartyOf(seller, invoice.taxTreatment),
+      clientPartyOf(client, invoice.taxTreatment),
+      paymentMeansOf(seller, invoice),
+      element("cac:TaxTotal", [
+        amount("cbc:TaxAmount", taxTotal),
+        ...vat.map((group) => taxSubtotalOf(group, sign, invoice.taxTreatment, currencyID)),
+      ]),
+      element("cac:LegalMonetaryTotal", [
+        amount("cbc:LineExtensionAmount", subtotal.amount),
+        amount("cbc:TaxExclusiveAmount", subtotal.amount),
+        amount("cbc:TaxInclusiveAmount", total.amount),
+        amount("cbc:PayableAmount", total.amount),
+      ]),
+      ...invoice.lines.map((line, position) => lineOf(line, position, sign, kind, currencyID)),
+    ],
+    { xmlns: `urn:oasis:names:specification:ubl:schema:xsd:${kind}-2`, ...namespaces },
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>\n${rendered(root, 0)}\n`;
+}

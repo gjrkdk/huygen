@@ -10,6 +10,12 @@ export class InvoiceNotFound extends Error {
   }
 }
 
+export class InvoiceXmlNotFound extends Error {
+  constructor() {
+    super("This invoice has no e-invoice XML. Only invoices and credit notes finalised since e-invoices were introduced have one.");
+  }
+}
+
 export class InvoiceLineNotFound extends Error {
   constructor() {
     super("The invoice has no such line.");

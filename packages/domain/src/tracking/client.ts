@@ -79,7 +79,7 @@ type ClientRow = typeof clients.$inferSelect;
 
 const clientsHaveNoRegistrationNumber = { companyRegistrationNumber: null };
 
-function peppolIdentifiersOfClient(client: ClientRow) {
+function peppolIdentifiersOfClient(client: Pick<ClientRow, "country" | "vatNumber" | "fixedPeppolScheme" | "fixedPeppolValue">) {
   return peppolIdentifiersOf(client, { ...client, ...clientsHaveNoRegistrationNumber });
 }
 
@@ -126,10 +126,14 @@ export async function clientDetailsOf(transaction: Transaction, workspaceId: str
       country: clients.country,
       vatNumber: clients.vatNumber,
       paymentTermDays: clients.paymentTermDays,
+      fixedPeppolScheme: clients.fixedPeppolScheme,
+      fixedPeppolValue: clients.fixedPeppolValue,
+      buyerReference: clients.buyerReference,
     })
     .from(clients)
     .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
-  return client!;
+  const { fixedPeppolScheme, fixedPeppolValue, ...details } = client!;
+  return { ...details, peppolIdentifier: peppolIdentifiersOfClient(client!).peppolIdentifier };
 }
 
 export async function workspaceCountryOf(transaction: Transaction, workspaceId: string) {

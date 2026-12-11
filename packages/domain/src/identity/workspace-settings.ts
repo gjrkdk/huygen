@@ -193,6 +193,17 @@ export async function defaultVatRateOf(transaction: Transaction, workspaceId: st
 }
 
 export async function sellerDetailsOf(transaction: Transaction, workspaceId: string) {
-  const [row] = await transaction.select(sellerColumns).from(workspaces).where(eq(workspaces.id, workspaceId));
-  return row!;
+  const [row] = await transaction
+    .select({
+      ...sellerColumns,
+      fixedPeppolScheme: workspaces.fixedPeppolScheme,
+      fixedPeppolValue: workspaces.fixedPeppolValue,
+      contactName: workspaces.contactName,
+      contactPhone: workspaces.contactPhone,
+      contactEmail: workspaces.contactEmail,
+    })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  const { fixedPeppolScheme, fixedPeppolValue, ...details } = row!;
+  return { ...details, peppolIdentifier: peppolIdentifiersOf({ fixedPeppolScheme, fixedPeppolValue }, details).peppolIdentifier };
 }

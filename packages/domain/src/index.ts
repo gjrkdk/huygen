@@ -10,6 +10,7 @@ export { creditInvoice } from "./billing/credit-invoice";
 export { finaliseInvoice } from "./billing/finalise-invoice";
 export type { InvoiceDocument, RenderInvoicePdf } from "./billing/invoice-document";
 export { getInvoicePdf } from "./billing/get-invoice-pdf";
+export { getInvoiceXml } from "./billing/get-invoice-xml";
 export {
   changeInvoiceNumbering,
   getInvoiceNumbering,
@@ -23,6 +24,7 @@ export {
   InvoiceLineNotFound,
   InvoiceNotCreditable,
   InvoiceNotFound,
+  InvoiceXmlNotFound,
   LastInvoiceLine,
   NothingToInvoice,
   TimeEntryNotOnInvoice,

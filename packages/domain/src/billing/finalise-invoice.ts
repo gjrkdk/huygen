@@ -6,7 +6,7 @@ import { saveDraftUnderItsClientsTaxTreatment } from "./follow-tax-treatment";
 import { existingDraft } from "./get-invoice";
 import { finalised } from "./invoice";
 import { validatedToday } from "./invoice-dates";
-import { documentOf, storedPdfOf, type RenderInvoicePdf } from "./invoice-document";
+import { documentOf, eInvoiceOf, storedPdfOf, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
 import { ClientVatNumberMissing } from "./invoice-errors";
 import { saveFinalisedInvoice } from "./invoice-store";
@@ -28,7 +28,8 @@ export function finaliseInvoice(
     const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
     const invoice = finalised(dated, number, { ...dated.datesThatApply, taxName: dated.taxName });
     const pdf = await storedPdfOf(render, { invoice, seller, client });
-    await saveFinalisedInvoice(transaction, workspaceId, invoice, pdf);
+    const xml = storedXmlOf({ invoice, seller, client });
+    await saveFinalisedInvoice(transaction, workspaceId, invoice, pdf, xml);
     await recordAudit(transaction, actor, {
       action: "invoice.finalised",
       subjectId: invoice.id,
@@ -40,8 +41,9 @@ export function finaliseInvoice(
         dueDate: invoice.dueDate,
         taxName: invoice.taxName,
         pdfSha256: pdf.sha256,
+        xmlSha256: xml.sha256,
       },
     });
-    return invoice;
+    return { ...invoice, eInvoice: eInvoiceOf(xml) };
   });
 }

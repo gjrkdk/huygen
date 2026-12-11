@@ -7,7 +7,7 @@ import { releaseTimeEntriesAtTheirValidRate } from "../tracking/invoiceable-time
 import { existingInvoice } from "./get-invoice";
 import { auditValuesOf, creditNoteOf, entriesOf, identified } from "./invoice";
 import { validatedToday } from "./invoice-dates";
-import { documentOf, storedPdfOf, type RenderInvoicePdf } from "./invoice-document";
+import { documentOf, eInvoiceOf, storedPdfOf, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
 import { InvoiceCredited, InvoiceNotCreditable } from "./invoice-errors";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
 import { recordCreditedTimeEntries, saveCreditNote } from "./invoice-store";
@@ -29,7 +29,8 @@ export function creditInvoice(
     const creditNote = identified(creditNoteOf(invoice, number, today), randomUUID);
     const document = await documentOf(transaction, workspaceId, creditNote, today);
     const pdf = await storedPdfOf(render, document);
-    await saveCreditNote(transaction, workspaceId, creditNote, pdf);
+    const xml = storedXmlOf(document);
+    await saveCreditNote(transaction, workspaceId, creditNote, pdf, xml);
     const lineIds = await recordCreditedTimeEntries(transaction, workspaceId, invoice.id);
     await releaseTimeEntriesAtTheirValidRate(transaction, actor, lineIds);
     await recordAudit(transaction, actor, {
@@ -38,7 +39,7 @@ export function creditInvoice(
       before: { status: invoice.status, creditNote: null },
       after: {
         status: "credited",
-        creditNote: { id: creditNote.id, number, invoiceDate: today, pdfSha256: pdf.sha256 },
+        creditNote: { id: creditNote.id, number, invoiceDate: today, pdfSha256: pdf.sha256, xmlSha256: xml.sha256 },
         freedTimeEntryIds: invoice.lines.flatMap((line) => entriesOf(line).map((entry) => entry.id)),
       },
     });
@@ -55,8 +56,9 @@ export function creditInvoice(
         taxName: creditNote.taxName,
         creditedInvoiceId: invoice.id,
         pdfSha256: pdf.sha256,
+        xmlSha256: xml.sha256,
       },
     });
-    return document.invoice;
+    return { ...document.invoice, eInvoice: eInvoiceOf(xml) };
   });
 }

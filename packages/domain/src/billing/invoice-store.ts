@@ -8,6 +8,7 @@ import {
   invoiceLines,
   invoicePdfs,
   invoices,
+  invoiceXmls,
   or,
   sql,
   type Transaction,
@@ -31,6 +32,13 @@ export interface InvoicePdf {
   content: Uint8Array<ArrayBuffer>;
   sha256: string;
 }
+
+export interface InvoiceXml extends InvoicePdf {
+  format: (typeof invoiceXmls.$inferInsert)["format"];
+  rulesVersion: string;
+}
+
+export type EInvoice = Omit<InvoiceXml, "content">;
 
 const updatedOnConflict = <Column extends { name: string }>(columns: Record<string, Column>) =>
   Object.fromEntries(Object.entries(columns).map(([key, column]) => [key, sql.raw(`excluded.${column.name}`)]));
@@ -230,13 +238,19 @@ export async function saveFinalisedInvoice(
   workspaceId: string,
   invoice: Identified<FinalisedInvoice>,
   pdf: InvoicePdf,
+  xml: InvoiceXml,
 ) {
   const { status, number, invoiceDate, dueDate, taxName } = invoice;
   await transaction
     .update(invoices)
     .set({ status, number, invoiceDate, dueDate, taxName })
     .where(theInvoice(workspaceId, invoice.id));
-  await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId: invoice.id, ...pdf });
+  await saveDocuments(transaction, workspaceId, invoice.id, pdf, xml);
+}
+
+async function saveDocuments(transaction: Transaction, workspaceId: string, invoiceId: string, pdf: InvoicePdf, xml: InvoiceXml) {
+  await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId, ...pdf });
+  await transaction.insert(invoiceXmls).values({ workspaceId, invoiceId, ...xml });
 }
 
 export async function saveCreditNote(
@@ -244,6 +258,7 @@ export async function saveCreditNote(
   workspaceId: string,
   creditNote: Identified<CreditNote>,
   pdf: InvoicePdf,
+  xml: InvoiceXml,
 ) {
   const { id, number, invoiceDate, dueDate, taxName, creditedInvoice } = creditNote;
   await upsertAsDraft(transaction, workspaceId, creditNote);
@@ -251,7 +266,7 @@ export async function saveCreditNote(
     .update(invoices)
     .set({ status: "credit_note", number, invoiceDate, dueDate, taxName, creditedInvoiceId: creditedInvoice.id })
     .where(theInvoice(workspaceId, id));
-  await transaction.insert(invoicePdfs).values({ workspaceId, invoiceId: id, ...pdf });
+  await saveDocuments(transaction, workspaceId, id, pdf, xml);
 }
 
 export async function recordCreditedTimeEntries(transaction: Transaction, workspaceId: string, invoiceId: string) {
@@ -287,6 +302,23 @@ export async function loadInvoicePdf(transaction: Transaction, workspaceId: stri
     .where(and(eq(invoicePdfs.workspaceId, workspaceId), eq(invoicePdfs.invoiceId, invoiceId)));
   if (!stored) throw new Error(`Finalised invoice ${invoiceId} has no stored PDF.`);
   return stored.content;
+}
+
+function xmlOfInvoice(workspaceId: string, invoiceId: string) {
+  return and(eq(invoiceXmls.workspaceId, workspaceId), eq(invoiceXmls.invoiceId, invoiceId));
+}
+
+export async function loadInvoiceXml(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  const [stored] = await transaction.select({ content: invoiceXmls.content }).from(invoiceXmls).where(xmlOfInvoice(workspaceId, invoiceId));
+  return stored?.content;
+}
+
+export async function loadEInvoice(transaction: Transaction, workspaceId: string, invoiceId: string): Promise<EInvoice | null> {
+  const [stored] = await transaction
+    .select({ format: invoiceXmls.format, rulesVersion: invoiceXmls.rulesVersion, sha256: invoiceXmls.sha256 })
+    .from(invoiceXmls)
+    .where(xmlOfInvoice(workspaceId, invoiceId));
+  return stored ?? null;
 }
 
 export async function loadInvoiceSummaries(transaction: Transaction, workspaceId: string) {

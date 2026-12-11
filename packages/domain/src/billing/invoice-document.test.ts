@@ -81,7 +81,7 @@ describe("the document a draft's PDF is rendered from", () => {
     const { actor, draft } = await workspaceWithDraft();
 
     const document = await documentRenderedFor(actor, draft.id, "2026-12-10");
-    const draftInTheDocument = { ...draft, laterInvoice: undefined };
+    const draftInTheDocument = { ...draft, laterInvoice: undefined, eInvoice: undefined };
 
     expect(document).toEqual({
       invoice: { ...draftInTheDocument, datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-24" } },
@@ -98,6 +98,10 @@ describe("the document a draft's PDF is rendered from", () => {
         iban: "NL91ABNA0417164300",
         bic: "ABNANL2A",
         paymentTermDays: 30,
+        peppolIdentifier: { scheme: "0106", value: "12345678" },
+        contactName: null,
+        contactPhone: null,
+        contactEmail: null,
       },
       client: {
         name: "Acme",
@@ -107,6 +111,8 @@ describe("the document a draft's PDF is rendered from", () => {
         country: "BE",
         vatNumber: "BE0123456789",
         paymentTermDays: 14,
+        peppolIdentifier: { scheme: "0208", value: "0123456789" },
+        buyerReference: null,
       },
     });
   });
