@@ -28,6 +28,7 @@ export async function partiesAndDatesOf(transaction: Transaction, workspaceId: s
   return {
     seller,
     client,
+    taxName: invoice.status === "draft" ? seller.taxName : invoice.taxName,
     taxMention: taxMentionOf(invoice.taxTreatment),
     vatNumbers: { seller: seller.vatNumber, client: client.vatNumber },
     paymentTermDays,

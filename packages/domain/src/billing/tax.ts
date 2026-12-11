@@ -37,7 +37,7 @@ const withoutTax = {
 
 export function fixedRateProblemOf(treatment: TaxTreatment, vatRate: number | undefined) {
   if (treatment.kind === "standard" || vatRate === undefined || vatRate === 0) return undefined;
-  return `Every line has no tax ${withoutTax[treatment.kind]}, so its rate cannot be changed.`;
+  return `Lines have no tax ${withoutTax[treatment.kind]}, so the rate cannot be changed.`;
 }
 
 export interface TaxSituation {

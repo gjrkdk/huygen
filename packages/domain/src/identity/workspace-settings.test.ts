@@ -27,15 +27,16 @@ const acme: WorkspaceSettingsInput = {
   country: "NL",
   vatNumber: "NL123456789B01",
   defaultVatRate: "21",
+  taxName: "BTW",
   legalName: "Acme Consulting B.V.",
-  chamberOfCommerceNumber: "12345678",
+  companyRegistrationNumber: "12345678",
   iban: "NL91ABNA0417164300",
   bic: "ABNANL2A",
   paymentTermDays: 14,
 };
 
 describe("getWorkspaceSettings", () => {
-  it("gives a new workspace no company details and a default VAT rate of 21%", async () => {
+  it("gives a new workspace no company details, a default tax rate of 21% and the tax name VAT", async () => {
     const actor = await signUp();
 
     expect(await getWorkspaceSettings(database, actor)).toEqual({
@@ -46,8 +47,9 @@ describe("getWorkspaceSettings", () => {
       country: null,
       vatNumber: null,
       defaultVatRate: "21",
+      taxName: "VAT",
       legalName: null,
-      chamberOfCommerceNumber: null,
+      companyRegistrationNumber: null,
       iban: null,
       bic: null,
       paymentTermDays: 30,
@@ -63,6 +65,26 @@ describe("updateWorkspaceSettings", () => {
 
     expect(saved).toEqual({ ...acme, defaultVatRate: "9.5" });
     expect(await getWorkspaceSettings(database, actor)).toEqual(saved);
+  });
+
+  it("keeps the tax name without surrounding spaces", async () => {
+    const actor = await signUp();
+
+    expect((await updateWorkspaceSettings(database, actor, { ...acme, taxName: " Sales tax " })).taxName).toBe("Sales tax");
+  });
+
+  it("writes the tax name before and after a change to the audit log", async () => {
+    const actor = await signUp();
+    await updateWorkspaceSettings(database, actor, acme);
+
+    await updateWorkspaceSettings(database, actor, { ...acme, taxName: "GST" });
+
+    const records = await listAuditRecords(database, actor, actor.workspaceId);
+    expect(records[1]).toMatchObject({
+      action: "workspace.settings_changed",
+      before: { taxName: "BTW" },
+      after: { taxName: "GST" },
+    });
   });
 
   it("keeps a VAT rate with two decimals exactly", async () => {
@@ -93,12 +115,12 @@ describe("updateWorkspaceSettings", () => {
     const saved = await updateWorkspaceSettings(database, actor, {
       ...acme,
       legalName: " ",
-      chamberOfCommerceNumber: "",
+      companyRegistrationNumber: "",
       iban: "  ",
       bic: null,
     });
 
-    expect(saved).toMatchObject({ legalName: null, chamberOfCommerceNumber: null, iban: null, bic: null });
+    expect(saved).toMatchObject({ legalName: null, companyRegistrationNumber: null, iban: null, bic: null });
   });
 
   it("keeps an IBAN and a BIC without spaces and in capitals", async () => {
@@ -149,6 +171,8 @@ describe("updateWorkspaceSettings", () => {
   it.each([
     ["an empty company name", { companyName: "  " }, "companyName"],
     ["an unknown country code", { country: "XX" }, "country"],
+    ["an empty tax name", { taxName: " " }, "taxName"],
+    ["a tax name over 30 characters", { taxName: "T".repeat(31) }, "taxName"],
     ["a VAT rate below 0", { defaultVatRate: "-1" }, "defaultVatRate"],
     ["a VAT rate above 100", { defaultVatRate: "100.01" }, "defaultVatRate"],
     ["a VAT rate with three decimals", { defaultVatRate: "21.125" }, "defaultVatRate"],

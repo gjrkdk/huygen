@@ -1320,6 +1320,11 @@
               "$ref": "#/components/schemas/InvoiceLine"
             }
           },
+          "taxName": {
+            "type": "string",
+            "description": "The name of the tax used in the totals: the workspace's tax name for a draft, and the one fixed at finalising for an invoice or credit note",
+            "example": "VAT"
+          },
           "totals": {
             "$ref": "#/components/schemas/Totals"
           }
@@ -1342,6 +1347,7 @@
           "datesThatApply",
           "laterInvoice",
           "lines",
+          "taxName",
           "totals"
         ]
       },
@@ -1908,6 +1914,11 @@
             "description": "A percentage as a decimal string",
             "example": "21"
           },
+          "taxName": {
+            "type": "string",
+            "description": "The name of the tax on invoices; VAT for a new workspace",
+            "example": "VAT"
+          },
           "legalName": {
             "type": [
               "string",
@@ -1915,11 +1926,12 @@
             ],
             "example": "Acme Consulting B.V."
           },
-          "chamberOfCommerceNumber": {
+          "companyRegistrationNumber": {
             "type": [
               "string",
               "null"
             ],
+            "description": "The number the business is registered under, such as a Chamber of Commerce number",
             "example": "12345678"
           },
           "iban": {
@@ -1951,8 +1963,9 @@
           "country",
           "vatNumber",
           "defaultVatRate",
+          "taxName",
           "legalName",
-          "chamberOfCommerceNumber",
+          "companyRegistrationNumber",
           "iban",
           "bic",
           "paymentTermDays"
@@ -2009,6 +2022,13 @@
             "description": "A percentage from 0 to 100 as a decimal string, with at most two decimals",
             "example": "21"
           },
+          "taxName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30,
+            "description": "The name of the tax on invoices, such as VAT, BTW, GST or Sales tax; at most 30 characters, must not be blank",
+            "example": "VAT"
+          },
           "legalName": {
             "type": [
               "string",
@@ -2018,12 +2038,13 @@
             "description": "The registered name of the business",
             "example": "Acme Consulting B.V."
           },
-          "chamberOfCommerceNumber": {
+          "companyRegistrationNumber": {
             "type": [
               "string",
               "null"
             ],
             "maxLength": 200,
+            "description": "The number the business is registered under, such as a Chamber of Commerce number",
             "example": "12345678"
           },
           "iban": {
@@ -2055,6 +2076,7 @@
           "companyName",
           "country",
           "defaultVatRate",
+          "taxName",
           "paymentTermDays"
         ]
       },
@@ -4461,7 +4483,7 @@
     },
     "/v1/workspace/settings": {
       "get": {
-        "summary": "Show the company details, default VAT rate and invoice details of the workspace",
+        "summary": "Show the company details, default tax rate, tax name and invoice details of the workspace",
         "responses": {
           "200": {
             "description": "The workspace settings",
@@ -4486,7 +4508,7 @@
         }
       },
       "put": {
-        "summary": "Save the company details, default VAT rate and invoice details of the workspace",
+        "summary": "Save the company details, default tax rate, tax name and invoice details of the workspace",
         "description": "Requires the owner or admin role.",
         "requestBody": {
           "required": true,

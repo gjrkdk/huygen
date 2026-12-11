@@ -7,7 +7,7 @@ import { existingDraft } from "./get-invoice";
 import { taxAuditValuesOf, withTaxTreatment, type IdentifiedDraft } from "./invoice";
 import { draftIdsOf, saveInvoice } from "./invoice-store";
 
-export async function draftFollowingItsClient(transaction: Transaction, actor: Actor, draft: IdentifiedDraft) {
+export async function saveDraftUnderItsClientsTaxTreatment(transaction: Transaction, actor: Actor, draft: IdentifiedDraft) {
   const { workspaceId } = actor;
   const treatment = await taxTreatmentOfClient(transaction, workspaceId, draft.client.id);
   const followed = withTaxTreatment(draft, treatment, await defaultVatRateOf(transaction, workspaceId));
@@ -22,8 +22,16 @@ export async function draftFollowingItsClient(transaction: Transaction, actor: A
   return followed;
 }
 
-export async function draftsFollowTheirClientsTaxTreatment(transaction: Transaction, actor: Actor, clientId?: string) {
-  for (const draftId of await draftIdsOf(transaction, actor.workspaceId, clientId)) {
-    await draftFollowingItsClient(transaction, actor, await existingDraft(transaction, actor.workspaceId, draftId));
+async function saveDraftsUnderTheirClientsTaxTreatment(transaction: Transaction, actor: Actor, draftIds: string[]) {
+  for (const draftId of draftIds) {
+    await saveDraftUnderItsClientsTaxTreatment(transaction, actor, await existingDraft(transaction, actor.workspaceId, draftId));
   }
+}
+
+export async function draftsOfClientFollowItsTaxTreatment(transaction: Transaction, actor: Actor, clientId: string) {
+  await saveDraftsUnderTheirClientsTaxTreatment(transaction, actor, await draftIdsOf(transaction, actor.workspaceId, clientId));
+}
+
+export async function allDraftsFollowTheirClientsTaxTreatment(transaction: Transaction, actor: Actor) {
+  await saveDraftsUnderTheirClientsTaxTreatment(transaction, actor, await draftIdsOf(transaction, actor.workspaceId));
 }

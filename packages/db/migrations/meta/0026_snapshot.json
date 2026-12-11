@@ -1,5 +1,5 @@
 {
-  "id": "c49e0f0a-e4d7-4046-be06-2634231cb96a",
+  "id": "016b7e89-8b7a-4d20-bd6a-ed2e99e833e6",
   "prevId": "624df124-2907-4d1a-a617-b6c964b1dfa8",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked')"
         }
       },
       "isRLSEnabled": false
@@ -1015,6 +1015,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "tax_name": {
+          "name": "tax_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1127,6 +1133,10 @@
         "invoices_finalised_check": {
           "name": "invoices_finalised_check",
           "value": "(\"invoices\".\"status\" = 'draft') = (\"invoices\".\"number\" is null) and (\"invoices\".\"status\" = 'draft' or (\"invoices\".\"invoice_date\" is not null and \"invoices\".\"due_date\" is not null))"
+        },
+        "invoices_tax_name_check": {
+          "name": "invoices_tax_name_check",
+          "value": "\"invoices\".\"status\" = 'draft' or \"invoices\".\"tax_name\" is not null"
         },
         "invoices_period_check": {
           "name": "invoices_period_check",
@@ -2444,14 +2454,21 @@
           "notNull": true,
           "default": 2100
         },
+        "tax_name": {
+          "name": "tax_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'VAT'"
+        },
         "legal_name": {
           "name": "legal_name",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "chamber_of_commerce_number": {
-          "name": "chamber_of_commerce_number",
+        "company_registration_number": {
+          "name": "company_registration_number",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -2505,6 +2522,10 @@
         "workspaces_country_check": {
           "name": "workspaces_country_check",
           "value": "\"workspaces\".\"country\" ~ '^[A-Z]{2}$'"
+        },
+        "workspaces_tax_name_check": {
+          "name": "workspaces_tax_name_check",
+          "value": "btrim(\"workspaces\".\"tax_name\") <> ''"
         },
         "workspaces_iban_check": {
           "name": "workspaces_iban_check",

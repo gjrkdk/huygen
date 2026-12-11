@@ -1,6 +1,6 @@
 import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { draftsFollowTheirClientsTaxTreatment } from "../billing/follow-tax-treatment";
+import { allDraftsFollowTheirClientsTaxTreatment } from "../billing/follow-tax-treatment";
 import { vatRateFromBasisPoints, vatRateProblem, vatRateToBasisPoints } from "../billing/vat-rate";
 import { InvalidInput } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
@@ -17,8 +17,9 @@ export interface WorkspaceSettings {
   country: string | null;
   vatNumber: string | null;
   defaultVatRate: string;
+  taxName: string;
   legalName: string | null;
-  chamberOfCommerceNumber: string | null;
+  companyRegistrationNumber: string | null;
   iban: string | null;
   bic: string | null;
   paymentTermDays: number;
@@ -32,12 +33,15 @@ export interface WorkspaceSettingsInput {
   country: string;
   vatNumber?: string | null | undefined;
   defaultVatRate: string;
+  taxName: string;
   legalName?: string | null | undefined;
-  chamberOfCommerceNumber?: string | null | undefined;
+  companyRegistrationNumber?: string | null | undefined;
   iban?: string | null | undefined;
   bic?: string | null | undefined;
   paymentTermDays: number;
 }
+
+const maxTaxNameLength = 30;
 
 const knownCountryCodes = new Set(countryCodes);
 
@@ -48,8 +52,9 @@ const sellerColumns = {
   city: workspaces.city,
   country: workspaces.country,
   vatNumber: workspaces.vatNumber,
+  taxName: workspaces.taxName,
   legalName: workspaces.legalName,
-  chamberOfCommerceNumber: workspaces.chamberOfCommerceNumber,
+  companyRegistrationNumber: workspaces.companyRegistrationNumber,
   iban: workspaces.iban,
   bic: workspaces.bic,
   paymentTermDays: workspaces.paymentTermDays,
@@ -71,11 +76,14 @@ function presentOrNull(value: string | null | undefined) {
 function validated(input: WorkspaceSettingsInput) {
   const companyName = input.companyName.trim();
   const country = input.country.trim().toUpperCase();
+  const taxName = input.taxName.trim();
   const defaultVatRateBasisPoints = vatRateToBasisPoints(input.defaultVatRate);
   const iban = input.iban?.trim() ? compactCode(input.iban) : null;
   const fields: Partial<Record<keyof WorkspaceSettingsInput, string>> = {};
   if (!companyName) fields.companyName = "Enter the company name.";
   if (!knownCountryCodes.has(country)) fields.country = "Choose a country by its two-letter ISO code, such as NL.";
+  if (!taxName) fields.taxName = "Enter the name of the tax, such as VAT.";
+  else if (taxName.length > maxTaxNameLength) fields.taxName = `Keep the tax name to ${maxTaxNameLength} characters or fewer.`;
   if (defaultVatRateBasisPoints === undefined) {
     fields.defaultVatRate = vatRateProblem;
   }
@@ -92,8 +100,9 @@ function validated(input: WorkspaceSettingsInput) {
     country,
     vatNumber: presentOrNull(input.vatNumber),
     defaultVatRateBasisPoints,
+    taxName,
     legalName: presentOrNull(input.legalName),
-    chamberOfCommerceNumber: presentOrNull(input.chamberOfCommerceNumber),
+    companyRegistrationNumber: presentOrNull(input.companyRegistrationNumber),
     iban,
     bic: input.bic?.trim() ? compactCode(input.bic) : null,
     paymentTermDays: input.paymentTermDays,
@@ -128,7 +137,7 @@ export async function updateWorkspaceSettings(database: Database, actor: Actor, 
       before: settingsOf(before!),
       after: settings,
     });
-    if (before!.country !== settings.country) await draftsFollowTheirClientsTaxTreatment(transaction, actor);
+    if (before!.country !== settings.country) await allDraftsFollowTheirClientsTaxTreatment(transaction, actor);
     return settings;
   });
 }

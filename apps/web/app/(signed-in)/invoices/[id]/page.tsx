@@ -106,7 +106,7 @@ export default async function InvoicePage({
             <th className="py-2 font-medium">Description</th>
             <th className="py-2 text-right font-medium">Quantity</th>
             <th className="py-2 text-right font-medium">Price</th>
-            <th className="py-2 text-right font-medium">VAT</th>
+            <th className="py-2 text-right font-medium">{invoice.taxName}</th>
             <th className="py-2 text-right font-medium">Amount</th>
           </tr>
         </thead>
@@ -157,7 +157,9 @@ export default async function InvoicePage({
         <dd className="text-right tabular-nums">{formatMoney(invoice.totals.subtotal)}</dd>
         {invoice.totals.vat.map((vat) => (
           <div key={`${vat.category}-${vat.rate}`} className="contents">
-            <dt className="text-stone-600">{invoice.taxMention ?? `VAT ${vat.rate}% over ${formatMoney(vat.base)}`}</dt>
+            <dt className="text-stone-600">
+              {invoice.taxMention ?? `${invoice.taxName} ${vat.rate}% over ${formatMoney(vat.base)}`}
+            </dt>
             <dd className="text-right tabular-nums">{formatMoney(vat.amount)}</dd>
           </div>
         ))}

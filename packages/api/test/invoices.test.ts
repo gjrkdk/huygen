@@ -60,6 +60,7 @@ describe("/v1/invoices", () => {
           entries: [{ id: entry.id, date: "2026-11-02", durationMinutes: 60, note: null, invoicedMinutes: 60 }],
         },
       ],
+      taxName: "VAT",
       totals: {
         subtotal: euros(9550),
         vat: [{ category: "S", rate: "21", base: euros(9550), amount: euros(2006) }],
@@ -389,7 +390,7 @@ describe("the tax treatment of a draft", () => {
     await send(
       "PUT",
       "/v1/workspace/settings",
-      { companyName: "Studio", country: "NL", vatNumber: "NL123456789B01", defaultVatRate: "21", paymentTermDays: 30 },
+      { companyName: "Studio", country: "NL", vatNumber: "NL123456789B01", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 },
       cookie,
     );
     const berlin = { ...acme, name: "Berlin GmbH", city: "Berlin", country: "DE", vatNumber: "DE123456789" };
@@ -422,7 +423,7 @@ describe("the tax treatment of a draft", () => {
     const response = await send("PATCH", `/v1/invoices/${draft.id}/lines/${draft.lines[0]!.id}`, { vatRate: "21" }, cookie);
 
     await expectInvalidInput(response, {
-      vatRate: "Every line has no tax under reverse charge, so its rate cannot be changed.",
+      vatRate: "Lines have no tax under reverse charge, so the rate cannot be changed.",
     });
   });
 

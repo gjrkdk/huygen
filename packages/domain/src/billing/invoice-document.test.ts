@@ -35,8 +35,9 @@ async function workspaceWithDraft() {
     country: "NL",
     vatNumber: "NL123456789B01",
     defaultVatRate: "21",
+    taxName: "BTW",
     legalName: "Studio Huygens B.V.",
-    chamberOfCommerceNumber: "12345678",
+    companyRegistrationNumber: "12345678",
     iban: "NL91ABNA0417164300",
     bic: "ABNANL2A",
     paymentTermDays: 30,
@@ -91,8 +92,9 @@ describe("the document a draft's PDF is rendered from", () => {
         city: "Amsterdam",
         country: "NL",
         vatNumber: "NL123456789B01",
+        taxName: "BTW",
         legalName: "Studio Huygens B.V.",
-        chamberOfCommerceNumber: "12345678",
+        companyRegistrationNumber: "12345678",
         iban: "NL91ABNA0417164300",
         bic: "ABNANL2A",
         paymentTermDays: 30,
@@ -107,6 +109,12 @@ describe("the document a draft's PDF is rendered from", () => {
         paymentTermDays: 14,
       },
     });
+  });
+
+  it("gives the workspace's tax name with the invoice, for its totals", async () => {
+    const { actor, draft } = await workspaceWithDraft();
+
+    expect((await documentRenderedFor(actor, draft.id, "2026-12-10")).invoice.taxName).toBe("BTW");
   });
 
   it("gives the dates chosen on the draft", async () => {

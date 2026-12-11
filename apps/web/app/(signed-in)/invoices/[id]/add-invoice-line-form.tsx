@@ -52,7 +52,7 @@ export function AddInvoiceLineForm({ invoiceId, rateIsFixed, today }: { invoiceI
       <h2 className="text-lg font-semibold">Add a line</h2>
       <p className="text-stone-600">
         A fixed fee, a licence or a discount. A negative unit price is a discount.{" "}
-        {rateIsFixed ? "Under this tax treatment the line has no VAT." : "Leave the VAT empty for the workspace rate."}
+        {rateIsFixed ? "Under this tax treatment the line has no tax." : "Leave the tax rate empty for the workspace rate."}
       </p>
       {problem.formError}
       <div className="flex flex-wrap items-end gap-2">
@@ -80,7 +80,7 @@ export function AddInvoiceLineForm({ invoiceId, rateIsFixed, today }: { invoiceI
         {!rateIsFixed && (
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1 text-stone-600">
-              VAT (%)
+              Tax (%)
               <input name="vatRate" {...problem.describedBy("vatRate")} className={`${inputClass} w-20`} />
             </label>
             {problem.fieldError("vatRate")}

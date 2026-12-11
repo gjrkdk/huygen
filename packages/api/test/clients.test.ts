@@ -60,7 +60,7 @@ describe("the suggested tax treatment of a client", () => {
     await api.request("/v1/workspace/settings", {
       method: "PUT",
       headers: { "content-type": "application/json", cookie },
-      body: JSON.stringify({ companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 }),
+      body: JSON.stringify({ companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 }),
     });
 
     const berlin = (await (await addClient(cookie, { ...acme, country: "DE", vatNumber: "DE123456789" })).json()) as { id: string };
@@ -184,6 +184,7 @@ describe("/v1/clients", () => {
           country: "NL",
           vatNumber: "NL123456789B01",
           defaultVatRate: "21",
+          taxName: "VAT",
           paymentTermDays: 14,
         }),
       });

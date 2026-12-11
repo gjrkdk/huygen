@@ -21,6 +21,7 @@ const settings = {
   country: "NL",
   vatNumber: "NL123456789B01",
   defaultVatRate: "21",
+  taxName: "VAT",
   paymentTermDays: 14,
 };
 

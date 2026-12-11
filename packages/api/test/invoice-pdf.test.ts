@@ -30,8 +30,9 @@ async function workspaceWithDraft(client: { country?: string; vatNumber: string 
       country: "NL",
       vatNumber: "NL123456789B01",
       defaultVatRate: "21",
+      taxName: "BTW",
       legalName: "Huygens Holding B.V.",
-      chamberOfCommerceNumber: "12345678",
+      companyRegistrationNumber: "12345678",
       iban: "NL91ABNA0417164300",
       bic: "ABNANL2A",
       paymentTermDays: 30,
@@ -159,6 +160,7 @@ const document = {
     taxTreatment: { kind: "standard" },
     paymentTermDays: 30,
     datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
+    taxName: "VAT",
     lines: [
       {
         id: "l1",
@@ -236,18 +238,19 @@ describe("the PDF of an invoice without tax", () => {
   it.each([
     ["reverse charge", { vatNumber: "BE0123456789" }, "Reverse charge", "VAT BE0123456789"],
     ["outside the scope of EU VAT", { country: "US", vatNumber: "98-7654321" }, "Outside the scope of EU VAT", "VAT 98-7654321"],
-  ])("shows %s with no tax, the mention in the totals and both VAT numbers", async (_, client, mention, clientVatNumber) => {
+    ["outside the scope of EU VAT without a client VAT number", { country: "US", vatNumber: null }, "Outside the scope of EU VAT", "United States"],
+  ])("shows %s with no tax, the mention in the totals and the VAT numbers that are filled in", async (_, client, mention, clientDetail) => {
     const { cookie, draft } = await workspaceWithDraft(client);
     const finalised = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
     expect(finalised.status).toBe(200);
 
     const text = await textOf(await get(`/v1/invoices/${draft.id}/pdf`, { cookie }));
 
-    for (const expected of ["VAT NL123456789B01", clientVatNumber, "0%", `${mention} €0.00`, "Total €238.75"]) {
+    for (const expected of ["VAT NL123456789B01", clientDetail, "0%", `${mention} €0.00`, "Total €238.75"]) {
       expect(text).toContain(expected);
     }
     expect(text).not.toContain("21%");
-    expect(text).not.toMatch(/VAT 0% over/);
+    expect(text).not.toMatch(/0% over/);
   });
 });
 
@@ -281,11 +284,11 @@ describe("/v1/invoices/{id}/pdf", () => {
       "€95.50",
       "21%",
       "€238.75",
-      "VAT 21% over €238.75",
+      "BTW 21% over €238.75",
       "€50.14",
       "€288.89",
       "Huygens Holding B.V.",
-      "Chamber of Commerce 12345678",
+      "Company registration number 12345678",
       "Invoice date 10 Dec 2026",
       "Due date 24 Dec 2026",
       "Please pay within 14 days, by 24 Dec 2026.",
@@ -302,6 +305,7 @@ describe("/v1/invoices/{id}/pdf", () => {
       expect(text).toContain(expected);
     }
     expect(text).not.toMatch(/invoice number/i);
+    expect(text).not.toMatch(/VAT 21%|Chamber of Commerce/);
     expect(text.indexOf("Time specification")).toBeGreaterThan(
       text.indexOf("€288.89"),
     );
@@ -390,7 +394,7 @@ describe("the PDF of a credit note", () => {
       "-2:30",
       "€95.50",
       "-€238.75",
-      "VAT 21% over -€238.75",
+      "BTW 21% over -€238.75",
       "-€50.14",
       "-€288.89",
     ]) {
@@ -425,7 +429,7 @@ describe("invoice details on the PDF", () => {
       country: null,
       vatNumber: null,
       legalName: null,
-      chamberOfCommerceNumber: null,
+      companyRegistrationNumber: null,
       iban: null,
       bic: null,
       paymentTermDays: 30,
@@ -440,7 +444,7 @@ describe("invoice details on the PDF", () => {
   it("leaves out the label of every detail that is not filled in", async () => {
     const text = await textOfPdf(await renderInvoicePdf(withoutDetails));
 
-    for (const label of ["Chamber of Commerce", "IBAN", "BIC", "Payment details"]) {
+    for (const label of ["Company registration number", "IBAN", "BIC", "Payment details"]) {
       expect(text).not.toContain(label);
     }
     expect(text).not.toMatch(/VAT [A-Z]{2}\d/);
@@ -451,6 +455,40 @@ describe("invoice details on the PDF", () => {
       typeof renderInvoicePdf
     >[0];
   }
+
+  it("names the tax by the workspace's tax name in the line heading and the totals", async () => {
+    const text = await textOfPdf(
+      await renderInvoicePdf(
+        withInvoice({
+          taxName: "Sales tax",
+          totals: {
+            subtotal: { amount: 23875, currency: "EUR" },
+            vat: [{ rate: 2100, base: { amount: 23875, currency: "EUR" }, amount: { amount: 5014, currency: "EUR" } }],
+            total: { amount: 28889, currency: "EUR" },
+          },
+        }),
+      ),
+    );
+
+    expect(text).toContain("Sales tax 21% over €238.75");
+    expect(text).toMatch(/Price\s+Sales tax\s+Amount/);
+  });
+
+  it.each([
+    ["US", "JP", "United States", "Japan"],
+    ["CH", "AU", "Switzerland", "Australia"],
+  ])("shows the countries %s and %s of the workspace and the client by name", async (sellerCountry, clientCountry, sellerName, clientName) => {
+    const text = await textOfPdf(
+      await renderInvoicePdf({
+        ...withoutDetails,
+        seller: { ...withoutDetails.seller, country: sellerCountry },
+        client: { ...withoutDetails.client, country: clientCountry },
+      }),
+    );
+
+    expect(text).toContain(sellerName);
+    expect(text).toContain(clientName);
+  });
 
   it("shows the invoice date and the due date, and asks to pay within the term", async () => {
     const text = await textOfPdf(await renderInvoicePdf(withoutDetails));

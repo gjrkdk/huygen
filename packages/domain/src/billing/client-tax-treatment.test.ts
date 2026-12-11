@@ -21,7 +21,14 @@ const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
 afterAll(() => closeDatabase(database));
 
-const workspace = { companyName: "Studio", country: "NL", vatNumber: "NL123456789B01", defaultVatRate: "21", paymentTermDays: 30 };
+const workspace = {
+  companyName: "Studio",
+  country: "NL",
+  vatNumber: "NL123456789B01",
+  taxName: "VAT",
+  defaultVatRate: "21",
+  paymentTermDays: 30,
+};
 
 async function signUp(country = "NL") {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
@@ -160,6 +167,17 @@ describe("a draft following its client's tax treatment", () => {
     expect(domestic.lines[0]).toMatchObject({ vatRate: 2100, taxCategory: "S" });
   });
 
+  it("leaves the drafts of another workspace alone", async () => {
+    const actor = await signUp();
+    const stranger = await signUp();
+    const { draft } = await draftFor(stranger, berlin);
+
+    await updateWorkspaceSettings(database, actor, { ...workspace, country: "DE" });
+
+    expect((await getInvoice(database, stranger, draft.id)).taxTreatment).toEqual({ kind: "reverse_charge" });
+    expect(await listAuditRecords(database, stranger, draft.id)).toHaveLength(1);
+  });
+
   it("records the change of a draft's treatment in the audit log", async () => {
     const actor = await signUp();
     const { client, draft } = await draftFor(actor, berlin);
@@ -182,7 +200,7 @@ describe("the rate of a line under reverse charge", () => {
     const lineId = draft.lines[0]!.id;
 
     await expect(changeDraftInvoiceLine(database, actor, draft.id, lineId, { vatRate: "21" })).rejects.toMatchObject({
-      fields: { vatRate: "Every line has no tax under reverse charge, so its rate cannot be changed." },
+      fields: { vatRate: "Lines have no tax under reverse charge, so the rate cannot be changed." },
     });
     const changed = await changeDraftInvoiceLine(database, actor, draft.id, lineId, { description: "Website build", vatRate: "0" });
     expect(changed.lines[0]).toMatchObject({ description: "Website build", vatRate: 0, taxCategory: "AE" });
@@ -198,7 +216,7 @@ describe("the rate of a line under reverse charge", () => {
     expect(added.lines[1]).toMatchObject({ vatRate: 0, taxCategory: "O" });
     expect(added.totals.vat).toEqual([{ category: "O", rate: 0, base: euros(25000), amount: euros(0) }]);
     await expect(addDraftInvoiceLine(database, actor, draft.id, { ...licence, vatRate: "9" })).rejects.toMatchObject({
-      fields: { vatRate: "Every line has no tax outside the scope of EU VAT, so its rate cannot be changed." },
+      fields: { vatRate: "Lines have no tax outside the scope of EU VAT, so the rate cannot be changed." },
     });
   });
 });
