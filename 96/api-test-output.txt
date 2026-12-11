@@ -1,0 +1,7 @@
+ ✓ test/invoice-pdf.test.ts > the PDF of each tax treatment > shows reverse charge with the tax name, the mention, the VAT numbers and the totals 577ms
+ ✓ test/invoice-pdf.test.ts > the PDF of each tax treatment > shows outside the scope of EU VAT with the tax name, the mention, the VAT numbers and the totals 452ms
+ ✓ test/invoice-pdf.test.ts > the PDF of each tax treatment > shows outside the scope of EU VAT without a c… with the tax name, the mention, the VAT numbers and the totals 423ms
+ ✓ test/invoice-pdf.test.ts > the PDF of each tax treatment > shows an exemption with the tax name, the mention, the VAT numbers and the totals 541ms
+ ✓ test/invoice-pdf.test.ts > the PDF of each tax treatment > shows standard tax at mixed rates with the tax name, the mention, the VAT numbers and the totals 483ms
+ Test Files  15 passed (15)
+      Tests  190 passed (190)
