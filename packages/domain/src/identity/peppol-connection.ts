@@ -1,10 +1,10 @@
 import { and, eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { Forbidden, type Actor } from "../identity/identity";
-import { roleAllows } from "../identity/roles";
+import { Forbidden, type Actor } from "./identity";
+import { roleAllows } from "./roles";
 import { rejectInvalid } from "../invalid-input";
-import { peppolIdentifiersOf } from "./peppol-identifier";
-import type { PeppolSender, PeppolTransport, PeppolVerification } from "./peppol-transport";
+import { peppolIdentifiersOf } from "../billing/peppol-identifier";
+import type { PeppolSender, PeppolTransport, PeppolVerification } from "../billing/peppol-transport";
 
 export type PeppolConnectionStatus = "not_connected" | PeppolVerification["status"];
 

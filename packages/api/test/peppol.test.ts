@@ -22,7 +22,7 @@ async function workspaceInGhent() {
   return cookie;
 }
 
-async function finalisedInvoiceFor(cookie: string, client: Record<string, unknown>) {
+async function draftFor(cookie: string, client: Record<string, unknown>) {
   const { id: clientId } = (await (await post("/v1/clients", client, cookie)).json()) as { id: string };
   const project = (await (
     await post("/v1/projects", { clientId, name: "Website", hourlyRate: { amount: 10000, currency: "EUR" } }, cookie)
@@ -31,8 +31,13 @@ async function finalisedInvoiceFor(cookie: string, client: Record<string, unknow
   const draft = (await (
     await post("/v1/invoices?today=2026-12-01", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie)
   ).json()) as { id: string };
-  expect((await post(`/v1/invoices/${draft.id}/finalise?today=2026-12-01`, {}, cookie)).status).toBe(200);
   return draft.id;
+}
+
+async function finalisedInvoiceFor(cookie: string, client: Record<string, unknown>) {
+  const draftId = await draftFor(cookie, client);
+  expect((await post(`/v1/invoices/${draftId}/finalise?today=2026-12-01`, {}, cookie)).status).toBe(200);
+  return draftId;
 }
 
 describe("/v1/workspace/peppol-connection", () => {
@@ -84,6 +89,18 @@ describe("/v1/workspace/peppol-connection", () => {
     expect(await shown.json()).toEqual({ available: false, status: "not_connected", verificationUrl: null });
     expect(connected.status).toBe(404);
     expect(await connected.json()).toEqual({ error: "Peppol is not set up on this server." });
+  });
+
+  it("finalises an invoice on a server without a provider", async () => {
+    const cookie = await workspaceInGhent();
+    const draftId = await draftFor(cookie, antwerp);
+
+    const finalised = await apiWithoutPeppol.request(`/v1/invoices/${draftId}/finalise?today=2026-12-01`, {
+      method: "POST",
+      headers: { cookie },
+    });
+
+    expect(finalised.status).toBe(200);
   });
 
   it("needs a session", async () => {

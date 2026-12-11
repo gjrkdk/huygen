@@ -3,10 +3,10 @@ import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
 import { listAuditRecords } from "../audit/list-audit-records";
-import { Forbidden, createIdentity, type Actor } from "../identity/identity";
+import { Forbidden, createIdentity, type Actor } from "./identity";
 import { InvalidInput } from "../invalid-input";
-import { updateWorkspaceSettings, type WorkspaceSettingsInput } from "../identity/workspace-settings";
-import { fakePeppolTransport } from "./fake-peppol-transport";
+import { updateWorkspaceSettings, type WorkspaceSettingsInput } from "./workspace-settings";
+import { fakePeppolTransport } from "../billing/fake-peppol-transport";
 import { PeppolUnavailable, connectToPeppol, getPeppolConnection } from "./peppol-connection";
 
 const database = createDatabase(inject("databaseUrl"));

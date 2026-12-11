@@ -23,6 +23,12 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads }: F
     if (!senders.some((sender) => sender.companyId === companyId)) throw new Error(`No Peppol company ${companyId}.`);
   }
 
+  function knownDocument(documentId: string) {
+    const document = documents.get(documentId);
+    if (!document) throw new Error(`No Peppol document ${documentId}.`);
+    return document;
+  }
+
   function verificationOf(companyId: string) {
     return verified.has(companyId)
       ? { status: "verified" as const, verificationUrl: null }
@@ -61,9 +67,7 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads }: F
     },
     async readDocumentStatus(documentId) {
       unlessFailing();
-      const document = documents.get(documentId);
-      if (!document) throw new Error(`No Peppol document ${documentId}.`);
-      return document.status;
+      return knownDocument(documentId).status;
     },
   };
 
@@ -77,9 +81,7 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads }: F
       verified.add(companyId);
     },
     settleDocument: (documentId: string, status: PeppolDocumentStatus) => {
-      const document = documents.get(documentId);
-      if (!document) throw new Error(`No Peppol document ${documentId}.`);
-      document.status = status;
+      knownDocument(documentId).status = status;
     },
     failWith: (error: Error | null) => {
       failure = error;

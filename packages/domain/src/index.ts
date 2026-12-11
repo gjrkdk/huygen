@@ -43,7 +43,7 @@ export {
   PeppolUnavailable,
   type PeppolConnection,
   type PeppolConnectionStatus,
-} from "./billing/peppol-connection";
+} from "./identity/peppol-connection";
 export { lookUpPeppolRecipient, type PeppolRecipient, type PeppolRecipientStatus } from "./billing/peppol-recipient";
 export type {
   PeppolDocument,

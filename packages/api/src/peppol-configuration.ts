@@ -1,10 +1,6 @@
 import { fakePeppolTransport, type PeppolIdentifier, type PeppolTransport } from "@huygen/domain";
 
-export interface PeppolEnvironment {
-  PEPPOL_TRANSPORT?: string | undefined;
-  PEPPOL_FAKE_PARTICIPANTS?: string | undefined;
-  PEPPOL_FAKE_VERIFIED_AFTER_READS?: string | undefined;
-}
+export type PeppolEnvironment = Readonly<Record<string, string | undefined>>;
 
 const participant = /^([0-9]{4}):(.+)$/;
 
