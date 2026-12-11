@@ -168,6 +168,15 @@ describe("updateWorkspaceSettings", () => {
     expect((await updateWorkspaceSettings(database, actor, { ...acme, country: " nl " })).country).toBe("NL");
   });
 
+  it("clears the country when it is left empty", async () => {
+    const actor = await signUp();
+    await updateWorkspaceSettings(database, actor, acme);
+
+    expect((await updateWorkspaceSettings(database, actor, { ...acme, country: "  " })).country).toBeNull();
+    expect((await getWorkspaceSettings(database, actor)).country).toBeNull();
+    expect((await updateWorkspaceSettings(database, actor, { ...acme, country: null })).country).toBeNull();
+  });
+
   it.each([
     ["an empty company name", { companyName: "  " }, "companyName"],
     ["an unknown country code", { country: "XX" }, "country"],

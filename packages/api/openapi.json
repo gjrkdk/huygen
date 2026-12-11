@@ -2095,8 +2095,11 @@
             "example": "Amsterdam"
           },
           "country": {
-            "type": "string",
-            "description": "ISO 3166-1 alpha-2 code, in any case",
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO 3166-1 alpha-2 code, in any case; empty or null for a workspace without a country",
             "example": "NL"
           },
           "vatNumber": {
@@ -2164,7 +2167,6 @@
         },
         "required": [
           "companyName",
-          "country",
           "defaultVatRate",
           "taxName",
           "paymentTermDays"
@@ -2433,10 +2435,15 @@
                       "items": {
                         "$ref": "#/components/schemas/Client"
                       }
+                    },
+                    "viesChecksApply": {
+                      "type": "boolean",
+                      "description": "Whether VAT numbers are checked in VIES, which is only for a workspace in an EU country"
                     }
                   },
                   "required": [
-                    "clients"
+                    "clients",
+                    "viesChecksApply"
                   ]
                 }
               }

@@ -29,7 +29,7 @@ const fields: { name: Field; label: string; autoComplete?: string; required?: bo
   { name: "street", label: "Street", autoComplete: "street-address" },
   { name: "postalCode", label: "Postal code", autoComplete: "postal-code" },
   { name: "city", label: "City", autoComplete: "address-level2" },
-  { name: "country", label: "Country (ISO code, such as NL)", autoComplete: "country", required: true },
+  { name: "country", label: "Country (ISO code, such as NL)", autoComplete: "country" },
   { name: "vatNumber", label: "VAT number" },
   { name: "taxName", label: "Tax name", required: true },
   { name: "defaultVatRate", label: "Default tax rate (%)", required: true },

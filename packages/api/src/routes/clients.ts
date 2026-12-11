@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addClient, changeClient, checkClientVat, listClients, type CheckVat, type Database } from "@huygen/domain";
+import { addClient, changeClient, checkClientVat, getWorkspaceSettings, isEuCountry, listClients, type CheckVat, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
 import { Problem, TaxTreatment, invalidInput, json, paymentTermDays, unauthenticated } from "../schemas";
 
@@ -64,7 +64,7 @@ const list = createRoute({
   path: "/v1/clients",
   summary: "List the clients of the workspace, by name",
   responses: {
-    200: { description: "The clients", content: json(z.object({ clients: z.array(Client) })) },
+    200: { description: "The clients", content: json(z.object({ clients: z.array(Client), viesChecksApply: z.boolean().openapi({ description: "Whether VAT numbers are checked in VIES, which is only for a workspace in an EU country" }) })) },
     ...unauthenticated,
   },
 });
@@ -151,8 +151,10 @@ function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" 
 export function clientRoutes(database: Database, checkVat: CheckVat) {
   return createRouter()
     .openapi(list, async (c) => {
-      const clients = await listClients(database, c.get("actor"));
-      return c.json({ clients: clients.map(representation) }, 200);
+      const actor = c.get("actor");
+      const clients = await listClients(database, actor);
+      const { country } = await getWorkspaceSettings(database, actor);
+      return c.json({ clients: clients.map(representation), viesChecksApply: isEuCountry(country) }, 200);
     })
     .openapi(add, async (c) => {
       const client = await addClient(database, c.get("actor"), c.req.valid("json"), checkVat);

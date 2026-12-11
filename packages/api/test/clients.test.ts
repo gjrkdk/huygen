@@ -80,6 +80,26 @@ describe("the suggested tax treatment of a client", () => {
   });
 });
 
+describe("whether VAT numbers are checked in VIES", () => {
+  async function viesChecksFor(cookie: string, country: string | null) {
+    await api.request("/v1/workspace/settings", {
+      method: "PUT",
+      headers: { "content-type": "application/json", cookie },
+      body: JSON.stringify({ companyName: "Studio", country, defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 }),
+    });
+    const body = (await (await api.request("/v1/clients", { headers: { cookie } })).json()) as { viesChecksApply: boolean };
+    return body.viesChecksApply;
+  }
+
+  it("applies to a workspace in the EU and not to one outside it or without a country", async () => {
+    const cookie = await signUp();
+
+    expect(await viesChecksFor(cookie, "NL")).toBe(true);
+    expect(await viesChecksFor(cookie, "US")).toBe(false);
+    expect(await viesChecksFor(cookie, null)).toBe(false);
+  });
+});
+
 describe("the fixed tax treatment of a client", () => {
   it("is stored, shown and cleared with the client's details", async () => {
     const cookie = await signUp();
@@ -128,7 +148,7 @@ describe("/v1/clients", () => {
       vatWarning: null,
     });
     expect(listed.status).toBe(200);
-    expect(await listed.json()).toEqual({ clients: [{ ...client, vatWarning: undefined }] });
+    expect(await listed.json()).toEqual({ clients: [{ ...client, vatWarning: undefined }], viesChecksApply: false });
   });
 
   it("adds a client with a VAT number and a payment term", async () => {
@@ -149,6 +169,7 @@ describe("/v1/clients", () => {
     expect(await response.json()).toEqual({ id, ...change, vatCheck: null, fixedTaxTreatment: null, suggestedTaxTreatment: standard, vatWarning: null });
     expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({
       clients: [{ id, ...change, vatCheck: null, fixedTaxTreatment: null, suggestedTaxTreatment: standard }],
+      viesChecksApply: false,
     });
   });
 
@@ -191,7 +212,7 @@ describe("/v1/clients", () => {
 
     const response = await api.request("/v1/clients", { headers: { cookie: await signUp() } });
 
-    expect(await response.json()).toEqual({ clients: [] });
+    expect(await response.json()).toEqual({ clients: [], viesChecksApply: false });
   });
 
   it("refuses a visitor without a session", async () => {

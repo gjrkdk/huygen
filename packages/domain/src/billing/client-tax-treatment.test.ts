@@ -325,4 +325,14 @@ describe("finalising a reverse charge draft", () => {
 
     expect((await finaliseInvoice(database, actor, draft.id, render, "2026-12-01")).status).toBe("finalised");
   });
+
+  it("suggests standard to every client once the workspace country is cleared", async () => {
+    const actor = await signUp("NL");
+    await addClient(database, actor, berlin);
+    expect((await listClients(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "reverse_charge" });
+
+    await updateWorkspaceSettings(database, actor, { ...workspace, country: null });
+
+    expect((await listClients(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "standard" });
+  });
 });
