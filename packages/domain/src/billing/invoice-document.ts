@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import type { Transaction } from "@huygen/db";
 import { partiesAndDatesOf } from "./invoice-dates";
-import type { Invoice, InvoicePdf } from "./invoice-store";
+import type { Invoice, InvoicePdf, InvoiceXml } from "./invoice-store";
+import { peppolBisFormat, peppolBisRulesVersion, peppolBisXml, type EInvoiceDocument } from "./peppol-bis-xml";
 
 export type InvoiceDocument = Awaited<ReturnType<typeof documentOf>>;
 
@@ -17,7 +18,20 @@ export async function documentOf<Shown extends Invoice>(transaction: Transaction
   return { invoice: { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply }, seller, client };
 }
 
+function sha256Of(content: Uint8Array) {
+  return createHash("sha256").update(content).digest("hex");
+}
+
 export async function storedPdfOf(render: RenderInvoicePdf, document: InvoiceDocument): Promise<InvoicePdf> {
   const content = await render(document);
-  return { content, sha256: createHash("sha256").update(content).digest("hex") };
+  return { content, sha256: sha256Of(content) };
+}
+
+export function storedXmlOf(document: EInvoiceDocument): InvoiceXml {
+  const content = new TextEncoder().encode(peppolBisXml(document));
+  return { content, sha256: sha256Of(content), format: peppolBisFormat, rulesVersion: peppolBisRulesVersion };
+}
+
+export function eInvoiceOf({ sha256, format, rulesVersion }: InvoiceXml) {
+  return { format, rulesVersion, sha256 };
 }

@@ -1,5 +1,5 @@
 {
-  "id": "2cd8042a-c9e5-4165-9803-ccc4f6e8bc5c",
+  "id": "56358c61-b729-4f08-b8e8-ca35ad502f5f",
   "prevId": "fda1aa8a-4b75-4793-ac0d-a6a32ee3f29f",
   "version": "7",
   "dialect": "postgresql",
@@ -967,6 +967,112 @@
         "invoice_pdfs_sha256_check": {
           "name": "invoice_pdfs_sha256_check",
           "value": "\"invoice_pdfs\".\"sha256\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.invoice_xmls": {
+      "name": "invoice_xmls",
+      "schema": "",
+      "columns": {
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "invoice_id": {
+          "name": "invoice_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content": {
+          "name": "content",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sha256": {
+          "name": "sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "format": {
+          "name": "format",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rules_version": {
+          "name": "rules_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "invoice_xmls_workspace_id_workspaces_id_fk": {
+          "name": "invoice_xmls_workspace_id_workspaces_id_fk",
+          "tableFrom": "invoice_xmls",
+          "tableTo": "workspaces",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "invoice_xmls_workspace_id_invoice_id_invoices_workspace_id_id_fk": {
+          "name": "invoice_xmls_workspace_id_invoice_id_invoices_workspace_id_id_fk",
+          "tableFrom": "invoice_xmls",
+          "tableTo": "invoices",
+          "columnsFrom": [
+            "workspace_id",
+            "invoice_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "invoice_xmls_workspace_id_invoice_id_pk": {
+          "name": "invoice_xmls_workspace_id_invoice_id_pk",
+          "columns": [
+            "workspace_id",
+            "invoice_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "invoice_xmls_sha256_check": {
+          "name": "invoice_xmls_sha256_check",
+          "value": "\"invoice_xmls\".\"sha256\" ~ '^[0-9a-f]{64}$'"
+        },
+        "invoice_xmls_format_check": {
+          "name": "invoice_xmls_format_check",
+          "value": "\"invoice_xmls\".\"format\" in ('peppol-bis-3')"
+        },
+        "invoice_xmls_rules_version_check": {
+          "name": "invoice_xmls_rules_version_check",
+          "value": "btrim(\"invoice_xmls\".\"rules_version\") <> ''"
         }
       },
       "isRLSEnabled": false
@@ -2607,23 +2713,7 @@
           "default": "now()"
         }
       },
-      "indexes": {
-        "workspaces_peppol_company_id_index": {
-          "name": "workspaces_peppol_company_id_index",
-          "columns": [
-            {
-              "expression": "peppol_company_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},

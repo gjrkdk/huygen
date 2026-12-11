@@ -10,10 +10,12 @@ import {
   finaliseInvoice,
   getInvoice,
   getInvoicePdf,
+  getInvoiceXml,
   listInvoices,
   quantityFromThousandths,
   reorderDraftInvoiceLines,
   takeTimeEntryOffDraft,
+  eInvoiceFormats,
   taxCategories,
   vatRateFromBasisPoints,
   type Database,
@@ -177,6 +179,18 @@ const Totals = z
   })
   .openapi("Totals");
 
+const EInvoice = z
+  .object({
+    format: z.enum(eInvoiceFormats).openapi({ description: "UBL 2.1 following Peppol BIS Billing 3.0" }),
+    rulesVersion: z.string().openapi({ description: "The version of the Peppol BIS rules the XML was made for", example: "3.0.22" }),
+    sha256: z.string().openapi({ description: "The SHA-256 hash of the stored XML, in hexadecimal", example: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" }),
+  })
+  .nullable()
+  .openapi("EInvoice", {
+    description:
+      "The e-invoice made and stored when the invoice or credit note was finalised; null for a draft and for an invoice finalised before e-invoices were made",
+  });
+
 const Invoice = z
   .object({
     id: z.uuid(),
@@ -228,6 +242,7 @@ const Invoice = z
       example: "VAT",
     }),
     totals: Totals,
+    eInvoice: EInvoice,
   })
   .openapi("Invoice");
 
@@ -294,10 +309,15 @@ function lineRepresentationOf(line: DomainInvoiceLine & { id: string }) {
   return { ...line, vatRate };
 }
 
-function representationOf(invoice: Omit<InvoiceWithDates, "laterInvoice"> & Partial<Pick<InvoiceWithDates, "laterInvoice">>) {
+type OptionalInRepresentation = "laterInvoice" | "eInvoice";
+
+function representationOf(
+  invoice: Omit<InvoiceWithDates, OptionalInRepresentation> & Partial<Pick<InvoiceWithDates, OptionalInRepresentation>>,
+) {
   return {
     ...invoice,
     laterInvoice: invoice.laterInvoice ?? null,
+    eInvoice: invoice.eInvoice ?? null,
     lines: invoice.lines.map(lineRepresentationOf),
     totals: {
       ...invoice.totals,
@@ -306,14 +326,14 @@ function representationOf(invoice: Omit<InvoiceWithDates, "laterInvoice"> & Part
   };
 }
 
-function fileNameOf(invoice: DomainInvoice) {
+function fileNameOf(invoice: DomainInvoice, extension: "pdf" | "xml") {
   switch (invoice.status) {
     case "draft":
-      return `draft-invoice-${invoice.period.from}-${invoice.period.to}.pdf`;
+      return `draft-invoice-${invoice.period.from}-${invoice.period.to}.${extension}`;
     case "credit_note":
-      return `credit-note-${invoice.number}.pdf`;
+      return `credit-note-${invoice.number}.${extension}`;
     default:
-      return `invoice-${invoice.number}.pdf`;
+      return `invoice-${invoice.number}.${extension}`;
   }
 }
 
@@ -426,6 +446,22 @@ const pdf = createRoute({
     },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
     ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const xml = createRoute({
+  method: "get",
+  path: "/v1/invoices/{id}/xml",
+  summary:
+    "Download the e-invoice of a finalised invoice or credit note: UBL 2.1 following Peppol BIS Billing 3.0, always the exact bytes stored when it was finalised, with the hash the invoice shows. A draft has none, and neither has an invoice finalised before e-invoices were made. When the workspace or the client has no Peppol identifier, the XML has no electronic address for it: it can be downloaded but not sent over Peppol",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+  responses: {
+    200: {
+      description: "The e-invoice as XML, sent as an attachment",
+      content: { "application/xml": { schema: z.string().openapi({ format: "binary" }) } },
+    },
+    404: { description: "The workspace has no such invoice, or the invoice has no e-invoice", content: json(Problem) },
     ...unauthenticated,
   },
 });
@@ -556,7 +592,14 @@ export function invoiceRoutes(database: Database) {
       const { invoice, content } = await getInvoicePdf(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
       return c.body(content, 200, {
         "content-type": "application/pdf",
-        "content-disposition": `attachment; filename="${fileNameOf(invoice)}"`,
+        "content-disposition": `attachment; filename="${fileNameOf(invoice, "pdf")}"`,
+      });
+    })
+    .openapi(xml, async (c) => {
+      const { invoice, content } = await getInvoiceXml(database, c.get("actor"), c.req.valid("param").id);
+      return c.body(content, 200, {
+        "content-type": "application/xml",
+        "content-disposition": `attachment; filename="${fileNameOf(invoice, "xml")}"`,
       });
     })
     .openapi(remove, async (c) => {

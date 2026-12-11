@@ -20,6 +20,7 @@ test("a user finalises a draft, which gets a number and keeps the same PDF", asy
   await page.getByLabel("To").fill("2026-11-30");
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download XML" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Finalise", exact: true }).click();
   await page.getByRole("button", { name: "Yes, finalise" }).click();
@@ -37,6 +38,12 @@ test("a user finalises a draft, which gets a number and keeps the same PDF", asy
   }
   expect(downloads[0]!.suggestedFilename()).toBe(`invoice-${year}-0001.pdf`);
   expect(await bytesOf(downloads[1]!)).toEqual(await bytesOf(downloads[0]!));
+
+  const downloadingXml = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download XML" }).click();
+  const xml = await downloadingXml;
+  expect(xml.suggestedFilename()).toBe(`invoice-${year}-0001.xml`);
+  expect((await bytesOf(xml)).toString("utf8")).toContain(`<cbc:ID>${year}-0001</cbc:ID>`);
 
   await page.getByRole("link", { name: "← Invoices" }).click();
   const invoice = page.getByRole("list", { name: "Invoices" }).getByRole("listitem");
