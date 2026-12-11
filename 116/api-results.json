@@ -1,0 +1,80 @@
+{
+  "refusedUnverifiedAndNoIdentifier": {
+    "status": 409,
+    "body": "{\"error\":\"Connect the workspace to Peppol and complete the provider's identity check before sending over Peppol.\"}"
+  },
+  "refusedNoIdentifier": {
+    "status": 409,
+    "body": "{\"error\":\"The client has no Peppol identifier. Add its VAT or enterprise number, or fix its Peppol identifier, then send.\"}"
+  },
+  "bytesEqual": true,
+  "secondSendWhileSending": {
+    "status": 409,
+    "body": "{\"error\":\"This invoice is already sent over Peppol. It can be sent again only after a failed attempt.\"}"
+  },
+  "noButtonAfterDelivered": true,
+  "secondSendAfterDelivered": {
+    "status": 409,
+    "body": "{\"error\":\"This invoice is already sent over Peppol. It can be sent again only after a failed attempt.\"}"
+  },
+  "sendingResource": {
+    "status": "delivered",
+    "canSend": false,
+    "history": [
+      {
+        "attemptId": "b6abfadc-5e53-4081-8730-abc98d2014c0",
+        "occurredAt": "2026-12-11T15:27:24.264Z",
+        "status": "sending",
+        "recipient": {
+          "scheme": "0208",
+          "value": "0123456749"
+        },
+        "documentId": "doc-2",
+        "reason": null
+      },
+      {
+        "attemptId": "b6abfadc-5e53-4081-8730-abc98d2014c0",
+        "occurredAt": "2026-12-11T15:27:29.325Z",
+        "status": "failed",
+        "recipient": {
+          "scheme": "0208",
+          "value": "0123456749"
+        },
+        "documentId": "doc-2",
+        "reason": "Recipient access point refused the document"
+      },
+      {
+        "attemptId": "1e23ec9a-f525-4df9-b025-fe4c56b1d8a3",
+        "occurredAt": "2026-12-11T15:27:32.939Z",
+        "status": "sending",
+        "recipient": {
+          "scheme": "0208",
+          "value": "0123456749"
+        },
+        "documentId": "doc-3",
+        "reason": null
+      },
+      {
+        "attemptId": "1e23ec9a-f525-4df9-b025-fe4c56b1d8a3",
+        "occurredAt": "2026-12-11T15:27:36.983Z",
+        "status": "delivered",
+        "recipient": {
+          "scheme": "0208",
+          "value": "0123456749"
+        },
+        "documentId": "doc-3",
+        "reason": null
+      }
+    ]
+  },
+  "documentsSentToProvider": [
+    "doc-2",
+    "doc-3"
+  ],
+  "otherWorkspacePost": {
+    "status": 404
+  },
+  "otherWorkspaceGet": {
+    "status": 404
+  }
+}
