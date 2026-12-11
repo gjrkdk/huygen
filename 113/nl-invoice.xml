@@ -14,7 +14,7 @@
   </cac:InvoicePeriod>
   <cac:AccountingSupplierParty>
     <cac:Party>
-      <cbc:EndpointID schemeID="9944">NL123456789B01</cbc:EndpointID>
+      <cbc:EndpointID schemeID="9944">NL123456789</cbc:EndpointID>
       <cac:PartyName>
         <cbc:Name>Studio Huygens</cbc:Name>
       </cac:PartyName>
@@ -27,7 +27,7 @@
         </cac:Country>
       </cac:PostalAddress>
       <cac:PartyTaxScheme>
-        <cbc:CompanyID>NL123456789B01</cbc:CompanyID>
+        <cbc:CompanyID>NL123456789</cbc:CompanyID>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>
@@ -56,13 +56,13 @@
     </cac:Party>
   </cac:AccountingCustomerParty>
   <cac:TaxTotal>
-    <cbc:TaxAmount currencyID="EUR">30.08</cbc:TaxAmount>
+    <cbc:TaxAmount currencyID="EUR">27.22</cbc:TaxAmount>
     <cac:TaxSubtotal>
       <cbc:TaxableAmount currencyID="EUR">143.25</cbc:TaxableAmount>
-      <cbc:TaxAmount currencyID="EUR">30.08</cbc:TaxAmount>
+      <cbc:TaxAmount currencyID="EUR">27.22</cbc:TaxAmount>
       <cac:TaxCategory>
         <cbc:ID>S</cbc:ID>
-        <cbc:Percent>21</cbc:Percent>
+        <cbc:Percent>19</cbc:Percent>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>
@@ -72,8 +72,8 @@
   <cac:LegalMonetaryTotal>
     <cbc:LineExtensionAmount currencyID="EUR">143.25</cbc:LineExtensionAmount>
     <cbc:TaxExclusiveAmount currencyID="EUR">143.25</cbc:TaxExclusiveAmount>
-    <cbc:TaxInclusiveAmount currencyID="EUR">173.33</cbc:TaxInclusiveAmount>
-    <cbc:PayableAmount currencyID="EUR">173.33</cbc:PayableAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">170.47</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="EUR">170.47</cbc:PayableAmount>
   </cac:LegalMonetaryTotal>
   <cac:InvoiceLine>
     <cbc:ID>1</cbc:ID>
@@ -83,7 +83,7 @@
       <cbc:Name>Website</cbc:Name>
       <cac:ClassifiedTaxCategory>
         <cbc:ID>S</cbc:ID>
-        <cbc:Percent>21</cbc:Percent>
+        <cbc:Percent>19</cbc:Percent>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>

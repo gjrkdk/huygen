@@ -1,19 +1,24 @@
 {
   "nlDraftWarning": false,
-  "nl": {
-    "downloadXmlLink": true,
-    "downloadXrechnungLink": false,
-    "filename": "invoice-2026-0001.xml",
-    "customization": "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0"
+  "nlDraftDownloadVisible": 0,
+  "nlLinks": {
+    "xml": 1,
+    "xrechnung": 0
   },
-  "deDraftWarningNoContact": true,
-  "deFinalisedWithoutContact": true,
+  "nl": {
+    "filename": "invoice-2026-0001.xml",
+    "customization": "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
+    "contact": false
+  },
+  "deDraftWarning": true,
+  "deLinks": {
+    "xml": 0,
+    "xrechnung": 1
+  },
   "de": {
-    "downloadXrechnungLink": true,
-    "downloadXmlLink": false,
     "filename": "invoice-2026-0001.xml",
     "customization": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
-    "hasContactElement": false
+    "contact": false
   },
   "deCredit": {
     "customization": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
@@ -21,5 +26,6 @@
     "root": "CreditNote"
   },
   "deDraftWarningWithContact": false,
-  "deContact": "<cac:Contact>\n        <cbc:Name>Sam de Vries</cbc:Name>\n        <cbc:Telephone>+49 30 1234567</cbc:Telephone>\n        <cbc:ElectronicMail>billing@studio.example</cbc:ElectronicMail>\n      </cac:Contact>"
+  "deContact": "<cac:Contact>\n        <cbc:Name>Sam de Vries</cbc:Name>\n        <cbc:Telephone>+49 30 1234567</cbc:Telephone>\n        <cbc:ElectronicMail>billing@studio.example</cbc:ElectronicMail>\n      </cac:Contact>",
+  "deWithContactCustomization": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0"
 }

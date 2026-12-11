@@ -2,14 +2,14 @@
  Test Files  8 passed (8)
       Tests  8 passed (8)
 == domain
- Test Files  38 passed (38)
-      Tests  596 passed (596)
+ Test Files  39 passed (39)
+      Tests  605 passed (605)
 == api
- Test Files  18 passed (18)
-      Tests  215 passed (215)
+ Test Files  20 passed | 1 skipped (21)
+      Tests  237 passed | 3 skipped (240)
 typecheck db ok
 typecheck domain ok
 typecheck api ok
 typecheck web ok
 eslint ok
-check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/48804197874/job/150049992543	
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/48811512534/job/150075881771	
