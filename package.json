@@ -14,6 +14,7 @@
     "test": "turbo run test",
     "e2e": "turbo run e2e",
     "openapi": "pnpm --filter @huygen/api openapi",
+    "validate:e-invoices": "pnpm --filter @huygen/domain exec vitest run src/billing/e-invoice-xml.test.ts && tooling/e-invoice-validation/validate.sh",
     "check": "pnpm lint && turbo run typecheck test build e2e"
   },
   "devDependencies": {

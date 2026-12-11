@@ -34,7 +34,7 @@
       </cac:PartyTaxScheme>
       <cac:PartyLegalEntity>
         <cbc:RegistrationName>Studio B.V.</cbc:RegistrationName>
-        <cbc:CompanyID>12345678</cbc:CompanyID>
+        <cbc:CompanyID schemeID="0106">12345678</cbc:CompanyID>
       </cac:PartyLegalEntity>
       <cac:Contact>
         <cbc:Name>Sam de Vries</cbc:Name>

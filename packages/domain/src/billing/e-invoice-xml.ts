@@ -1,7 +1,7 @@
 import { eInvoiceFormats } from "@huygen/db";
 import type { CreditNote, FinalisedInvoice, InvoiceLine, VatAmount } from "./invoice";
 import { quantityFromThousandths } from "./manual-line-values";
-import type { PeppolIdentifier } from "./peppol-identifier";
+import { registrationIdentifierOf, type PeppolIdentifier } from "./peppol-identifier";
 import type { TaxCategory, TaxTreatment } from "./tax";
 import { taxMentionOf } from "./tax";
 import { vatRateFromBasisPoints } from "./vat-rate";
@@ -13,13 +13,15 @@ export type EInvoiceFormat = (typeof eInvoiceFormats)[number];
 const formats = {
   "peppol-bis-3": {
     rulesVersion: "3.0.22",
+    addressesByEmail: false,
     customizationId: "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
   },
   "xrechnung-3": {
     rulesVersion: "3.0.2",
+    addressesByEmail: true,
     customizationId: "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
   },
-} as const satisfies Record<EInvoiceFormat, { rulesVersion: string; customizationId: string }>;
+} as const satisfies Record<EInvoiceFormat, { rulesVersion: string; addressesByEmail: boolean; customizationId: string }>;
 
 export function eInvoiceFormatOf(sellerCountry: string | null) {
   const format: EInvoiceFormat = sellerCountry === "DE" ? "xrechnung-3" : "peppol-bis-3";
@@ -75,6 +77,8 @@ const namespaces = {
 
 const billingProfileId = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
 const creditTransfer = "30";
+const instrumentNotDefined = "1";
+const electronicMailScheme = "EM";
 const minutesInAnHour = "60";
 
 const exemptionCodeOf: Partial<Record<TaxCategory, string>> = { AE: "VATEX-EU-AE", O: "VATEX-EU-O" };
@@ -125,6 +129,10 @@ function endpointOf(identifier: PeppolIdentifier | null) {
   return identifier ? element("cbc:EndpointID", identifier.value, { schemeID: identifier.scheme }) : null;
 }
 
+function emailAddressOf(email: string | null): PeppolIdentifier | null {
+  return email === null || email === "" ? null : { scheme: electronicMailScheme, value: email };
+}
+
 function postalAddressOf(address: { street: string | null; postalCode: string | null; city: string | null; country: string | null }) {
   return element("cac:PostalAddress", [
     optional("cbc:StreetName", address.street),
@@ -139,7 +147,18 @@ function partyTaxSchemeOf(vatNumber: string | null, treatment: TaxTreatment) {
   return element("cac:PartyTaxScheme", [element("cbc:CompanyID", compact(vatNumber)), vatScheme()]);
 }
 
-function sellerPartyOf(seller: EInvoiceSeller, treatment: TaxTreatment) {
+function companyIdOf(seller: EInvoiceSeller) {
+  const identifier = registrationIdentifierOf(seller);
+  if (identifier === null) return optional("cbc:CompanyID", seller.companyRegistrationNumber);
+  return element("cbc:CompanyID", identifier.value, { schemeID: identifier.scheme });
+}
+
+function sellerEndpointOf(seller: EInvoiceSeller, format: EInvoiceFormat) {
+  if (seller.peppolIdentifier !== null || !formats[format].addressesByEmail) return seller.peppolIdentifier;
+  return emailAddressOf(seller.contactEmail);
+}
+
+function sellerPartyOf(seller: EInvoiceSeller, treatment: TaxTreatment, format: EInvoiceFormat) {
   const registrationName = seller.legalName ?? seller.companyName;
   const contact = [
     optional("cbc:Name", seller.contactName),
@@ -148,7 +167,7 @@ function sellerPartyOf(seller: EInvoiceSeller, treatment: TaxTreatment) {
   ].filter(isElement);
   return element("cac:AccountingSupplierParty", [
     element("cac:Party", [
-      endpointOf(seller.peppolIdentifier),
+      endpointOf(sellerEndpointOf(seller, format)),
       seller.companyName === null ? null : element("cac:PartyName", [element("cbc:Name", seller.companyName)]),
       postalAddressOf(seller),
       partyTaxSchemeOf(seller.vatNumber, treatment),
@@ -156,7 +175,7 @@ function sellerPartyOf(seller: EInvoiceSeller, treatment: TaxTreatment) {
         ? null
         : element("cac:PartyLegalEntity", [
             element("cbc:RegistrationName", registrationName),
-            optional("cbc:CompanyID", seller.companyRegistrationNumber),
+            companyIdOf(seller),
           ]),
       contact.length === 0 ? null : element("cac:Contact", contact),
     ]),
@@ -183,7 +202,8 @@ const documentKinds = {
 type DocumentKind = (typeof documentKinds)[keyof typeof documentKinds];
 
 function paymentMeansOf(seller: EInvoiceSeller, invoice: EInvoiceDocument["invoice"]) {
-  if (seller.iban === null || invoice.status === "credit_note") return null;
+  if (invoice.status === "credit_note") return element("cac:PaymentMeans", [element("cbc:PaymentMeansCode", instrumentNotDefined)]);
+  if (seller.iban === null) return null;
   return element("cac:PaymentMeans", [
     element("cbc:PaymentMeansCode", creditTransfer),
     element("cbc:PaymentID", invoice.number),
@@ -276,7 +296,7 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
               element("cbc:IssueDate", invoice.creditedInvoice.invoiceDate),
             ]),
           ]),
-      sellerPartyOf(seller, invoice.taxTreatment),
+      sellerPartyOf(seller, invoice.taxTreatment, format),
       clientPartyOf(client, invoice.taxTreatment),
       paymentMeansOf(seller, invoice),
       creditNoteTermsOf(invoice),

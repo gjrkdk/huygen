@@ -72,12 +72,23 @@ function belgianIdentifier({ vatNumber, companyRegistrationNumber }: PeppolParty
   return enterpriseNumber ? { scheme: belgianEnterpriseNumberScheme, value: enterpriseNumber } : null;
 }
 
+const registrationSchemes: Record<string, { scheme: string; numberOf: (number: string | null) => string | null }> = {
+  NL: { scheme: dutchChamberOfCommerceScheme, numberOf: dutchChamberOfCommerceNumberOf },
+  BE: { scheme: belgianEnterpriseNumberScheme, numberOf: belgianEnterpriseNumberOf },
+};
+
+export function registrationIdentifierOf({ country, companyRegistrationNumber }: Omit<PeppolParty, "vatNumber">): PeppolIdentifier | null {
+  const registration = country === null ? undefined : registrationSchemes[country];
+  const value = registration?.numberOf(companyRegistrationNumber) ?? null;
+  return registration && value ? { scheme: registration.scheme, value } : null;
+}
+
 export function derivedPeppolIdentifier(party: PeppolParty): PeppolIdentifier | null {
-  const { country, vatNumber, companyRegistrationNumber } = party;
+  const { country, vatNumber } = party;
   if (country === null) return null;
   if (country === "BE") return belgianIdentifier(party);
-  const chamberOfCommerceNumber = country === "NL" ? dutchChamberOfCommerceNumberOf(companyRegistrationNumber) : null;
-  if (chamberOfCommerceNumber) return { scheme: dutchChamberOfCommerceScheme, value: chamberOfCommerceNumber };
+  const chamberOfCommerce = country === "NL" ? registrationIdentifierOf(party) : null;
+  if (chamberOfCommerce) return chamberOfCommerce;
   const scheme = vatSchemeOfCountry[country];
   const number = vatNumberOfCountry(country, vatNumber);
   return scheme && number ? { scheme, value: viesCountryCode(country) + number } : null;

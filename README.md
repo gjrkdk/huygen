@@ -70,6 +70,16 @@ The migrations create a role `huygen_app` that does not own the tables, and the 
 
 The first `pnpm e2e` needs a browser: `pnpm --filter @huygen/web exec playwright install chromium`.
 
+### E-invoice validation
+
+CI also validates the e-invoice XML against the official rules, and so does this command, which needs Java 17 or later, `curl` and `unzip`:
+
+```sh
+pnpm validate:e-invoices
+```
+
+It first runs the generator's tests, which fail when the XML of a case in `packages/domain/src/billing/e-invoice-xml` is out of date, and then validates every case with the [KoSIT validator](https://github.com/itplr-kosit/validator): the files named `xrechnung-*` against the XRechnung 3.0.2 configuration, the others against Peppol BIS Billing 3.0. A fatal rule fails it; the reports are in `.cache/e-invoice-validation/reports`. The validator and the rule files are downloaded into `.cache/e-invoice-validation` at the versions pinned in `tooling/e-invoice-validation/validate.sh` and checked against their SHA-256; they are not in the repository, because their licence does not allow redistribution. The Peppol configuration is KoSIT's release 3.0.21; the rules of Peppol BIS 3.0.22 that Huygen states it follows are the same, as that hotfix changed only documentation. To move to a new release, change its URL and checksum in the script.
+
 ## Layout
 
 | Path              | What it holds                                                                    |
@@ -78,7 +88,7 @@ The first `pnpm e2e` needs a browser: `pnpm --filter @huygen/web exec playwright
 | `packages/api`    | The REST API as a Hono app, its Zod schemas, and the generated `openapi.json`     |
 | `packages/domain` | One use-case function per action                                                 |
 | `packages/db`     | Drizzle schema, migrations and the local Postgres                                |
-| `tooling`         | Shared ESLint configuration                                                      |
+| `tooling`         | Shared ESLint configuration and the e-invoice validation script                 |
 
 Dependencies run `web → api → domain → db`, and the linter fails on an import against that direction. Decisions are in [`docs/adr`](docs/adr).
 
