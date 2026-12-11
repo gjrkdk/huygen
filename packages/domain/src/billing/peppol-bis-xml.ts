@@ -6,7 +6,9 @@ import type { TaxCategory, TaxTreatment } from "./tax";
 import { taxMentionOf } from "./tax";
 import { vatRateFromBasisPoints } from "./vat-rate";
 
-export const peppolBisFormat = eInvoiceFormats[0];
+export { eInvoiceFormats };
+
+export const peppolBisFormat = "peppol-bis-3" satisfies (typeof eInvoiceFormats)[number];
 
 export const peppolBisRulesVersion = "3.0.22";
 
@@ -59,8 +61,6 @@ const namespaces = {
 
 const customizationId = "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0";
 const billingProfileId = "urn:fdc:peppol.eu:2017:poacc:billing:01:1.0";
-const commercialInvoice = "380";
-const creditNoteType = "381";
 const creditTransfer = "30";
 const minutesInAnHour = "60";
 
@@ -162,11 +162,17 @@ function clientPartyOf(client: EInvoiceClient, treatment: TaxTreatment) {
   ]);
 }
 
+const documentKinds = {
+  invoice: { root: "Invoice", typeCode: "380", line: "cac:InvoiceLine", quantity: "cbc:InvoicedQuantity", sign: 1 },
+  creditNote: { root: "CreditNote", typeCode: "381", line: "cac:CreditNoteLine", quantity: "cbc:CreditedQuantity", sign: -1 },
+} as const;
+
+type DocumentKind = (typeof documentKinds)[keyof typeof documentKinds];
+
 function paymentMeansOf(seller: EInvoiceSeller, invoice: EInvoiceDocument["invoice"]) {
-  if (seller.iban === null) return null;
+  if (seller.iban === null || invoice.status === "credit_note") return null;
   return element("cac:PaymentMeans", [
     element("cbc:PaymentMeansCode", creditTransfer),
-    invoice.status === "credit_note" ? element("cbc:PaymentDueDate", invoice.dueDate) : null,
     element("cbc:PaymentID", invoice.number),
     element("cac:PayeeFinancialAccount", [
       element("cbc:ID", compact(seller.iban)),
@@ -200,19 +206,24 @@ function taxSubtotalOf(vat: VatAmount, sign: number, treatment: TaxTreatment, cu
   ]);
 }
 
+function withThePriceNeverNegative(quantity: number, unitPrice: number) {
+  return unitPrice < 0 ? { quantity: -quantity, price: -unitPrice } : { quantity, price: unitPrice };
+}
+
 function quantityAndPriceOf(line: InvoiceLine, sign: number) {
   if (line.kind === "time") {
     return { unitCode: "MIN", quantity: String(sign * line.minutes), price: line.rate.amount, baseQuantity: minutesInAnHour };
   }
-  const quantity = sign * line.quantity * Math.sign(line.unitPrice.amount || 1);
-  return { unitCode: "C62", quantity: quantityFromThousandths(quantity), price: Math.abs(line.unitPrice.amount), baseQuantity: null };
+  const { quantity, price } = withThePriceNeverNegative(sign * line.quantity, line.unitPrice.amount);
+  return { unitCode: "C62", quantity: quantityFromThousandths(quantity), price, baseQuantity: null };
 }
 
-function lineOf(line: InvoiceLine, position: number, sign: number, kind: "Invoice" | "CreditNote", currencyID: string) {
-  const { unitCode, quantity, price, baseQuantity } = quantityAndPriceOf(line, sign);
-  return element(`cac:${kind}Line`, [
+function lineOf(line: InvoiceLine, position: number, kind: DocumentKind, currencyID: string) {
+  const { unitCode, quantity, price, baseQuantity } = quantityAndPriceOf(line, kind.sign);
+  const { sign } = kind;
+  return element(kind.line, [
     element("cbc:ID", String(position + 1)),
-    element(kind === "Invoice" ? "cbc:InvoicedQuantity" : "cbc:CreditedQuantity", quantity, { unitCode }),
+    element(kind.quantity, quantity, { unitCode }),
     element("cbc:LineExtensionAmount", decimalOfCents(sign * line.amount.amount), { currencyID }),
     element("cac:Item", [
       element("cbc:Name", line.description),
@@ -226,21 +237,21 @@ function lineOf(line: InvoiceLine, position: number, sign: number, kind: "Invoic
 }
 
 export function peppolBisXml({ invoice, seller, client }: EInvoiceDocument) {
-  const kind = invoice.status === "credit_note" ? "CreditNote" : "Invoice";
-  const sign = invoice.status === "credit_note" ? -1 : 1;
+  const kind = invoice.status === "credit_note" ? documentKinds.creditNote : documentKinds.invoice;
+  const { sign } = kind;
   const currencyID = invoice.totals.total.currency;
   const { subtotal, vat, total } = invoice.totals;
   const taxTotal = vat.reduce((sum, group) => sum + group.amount.amount, 0);
   const amount = (name: string, cents: number) => element(name, decimalOfCents(sign * cents), { currencyID });
   const root = element(
-    kind,
+    kind.root,
     [
       element("cbc:CustomizationID", customizationId),
       element("cbc:ProfileID", billingProfileId),
       element("cbc:ID", invoice.number),
       element("cbc:IssueDate", invoice.invoiceDate),
-      kind === "Invoice" ? element("cbc:DueDate", invoice.dueDate) : null,
-      element(`cbc:${kind}TypeCode`, kind === "Invoice" ? commercialInvoice : creditNoteType),
+      invoice.status === "credit_note" ? null : element("cbc:DueDate", invoice.dueDate),
+      element(`cbc:${kind.root}TypeCode`, kind.typeCode),
       element("cbc:DocumentCurrencyCode", currencyID),
       element("cbc:BuyerReference", client.buyerReference ?? invoice.number),
       element("cac:InvoicePeriod", [element("cbc:StartDate", invoice.period.from), element("cbc:EndDate", invoice.period.to)]),
@@ -266,9 +277,9 @@ export function peppolBisXml({ invoice, seller, client }: EInvoiceDocument) {
         amount("cbc:TaxInclusiveAmount", total.amount),
         amount("cbc:PayableAmount", total.amount),
       ]),
-      ...invoice.lines.map((line, position) => lineOf(line, position, sign, kind, currencyID)),
+      ...invoice.lines.map((line, position) => lineOf(line, position, kind, currencyID)),
     ],
-    { xmlns: `urn:oasis:names:specification:ubl:schema:xsd:${kind}-2`, ...namespaces },
+    { xmlns: `urn:oasis:names:specification:ubl:schema:xsd:${kind.root}-2`, ...namespaces },
   );
   return `<?xml version="1.0" encoding="UTF-8"?>\n${rendered(root, 0)}\n`;
 }

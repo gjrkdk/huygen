@@ -1,7 +1,7 @@
-import { eInvoiceFormats, taxCategories, taxTreatments } from "@huygen/db";
+import { taxCategories, taxTreatments } from "@huygen/db";
 import { isEuCountry } from "../tracking/vat-check";
 
-export { eInvoiceFormats, taxCategories, taxTreatments };
+export { taxCategories, taxTreatments };
 
 export type TaxCategory = (typeof taxCategories)[number];
 

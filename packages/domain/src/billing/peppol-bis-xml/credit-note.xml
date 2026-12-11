@@ -73,17 +73,6 @@
       </cac:PartyLegalEntity>
     </cac:Party>
   </cac:AccountingCustomerParty>
-  <cac:PaymentMeans>
-    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
-    <cbc:PaymentDueDate>2026-12-15</cbc:PaymentDueDate>
-    <cbc:PaymentID>2026-0008</cbc:PaymentID>
-    <cac:PayeeFinancialAccount>
-      <cbc:ID>NL91ABNA0417164300</cbc:ID>
-      <cac:FinancialInstitutionBranch>
-        <cbc:ID>ABNANL2A</cbc:ID>
-      </cac:FinancialInstitutionBranch>
-    </cac:PayeeFinancialAccount>
-  </cac:PaymentMeans>
   <cac:PaymentTerms>
     <cbc:Note>Credits invoice 2026-0007 of 2026-12-10</cbc:Note>
   </cac:PaymentTerms>
