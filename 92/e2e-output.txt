@@ -1,0 +1,19 @@
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3292
+[WebServer] $ next start --port 3292
+
+Running 12 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/clients.spec.ts:4:1 › a user adds a client and sees it in the list (8.3s)
+  ✓   2 [chromium] › e2e/credit-invoice.spec.ts:5:1 › a user credits a finalised invoice and invoices its freed time again (13.4s)
+  ✓   3 [chromium] › e2e/finalise-invoice.spec.ts:10:1 › a user finalises a draft, which gets a number and keeps the same PDF (9.9s)
+  ✓   4 [chromium] › e2e/finalise-invoice.spec.ts:49:1 › a user is warned that an earlier dated draft gets a later number, and can still finalise it (19.7s)
+  ✓   5 [chromium] › e2e/invoice-pdf.spec.ts:7:1 › a user signs up, records time, makes a draft invoice and downloads it as a PDF (16.7s)
+  ✓   6 [chromium] › e2e/invoices.spec.ts:36:1 › a user makes a draft invoice from uninvoiced time, sees it and can no longer change its entries (11.4s)
+  ✓   7 [chromium] › e2e/invoices.spec.ts:93:1 › a user deletes a draft invoice after confirming, and its time entries are free again (8.2s)
+  ✓   8 [chromium] › e2e/invoices.spec.ts:124:1 › a user changes, reorders and deletes the lines of a draft invoice (13.0s)
+  ✓   9 [chromium] › e2e/invoices.spec.ts:184:1 › a user takes a time entry off a draft invoice, which recalculates the line and frees the entry (9.4s)
+  ✓  10 [chromium] › e2e/invoices.spec.ts:208:1 › a user adds a discount line to a draft invoice and changes it (11.3s)
+  ✓  11 [chromium] › e2e/invoices.spec.ts:240:1 › a user sets the dates of a draft and leaves the time specification out of its PDF (9.5s)
+  ✓  12 [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again (17.7s)
+
+  12 passed (2.7m)

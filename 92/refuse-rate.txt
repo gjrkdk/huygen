@@ -1,3 +1,2 @@
-id=afb1b13f-5bda-40b0-85cf-cdb646eff66d today=2026-12-11
-PATCH line vatRate 21: 422 {"error":"Some fields are not filled in correctly.","fields":{"vatRate":"Lines have no tax under reverse charge, so the rate cannot be changed."}}
-POST new line vatRate 21: 422 {"error":"Some fields are not filled in correctly.","fields":{"vatRate":"Lines have no tax under reverse charge, so the rate cannot be changed."}}
+PATCH 422 {"error":"Some fields are not filled in correctly.","fields":{"vatRate":"Lines have no tax under reverse charge, so the rate cannot be changed."}}
+POST 422 {"error":"Some fields are not filled in correctly.","fields":{"vatRate":"Lines have no tax under reverse charge, so the rate cannot be changed."}}

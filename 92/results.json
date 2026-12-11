@@ -1,14 +1,67 @@
 {
-  "c2 list shows suggestions": "pass",
-  "c2 client details explain": "pass",
-  "c3-5 reverse charge draft": "pass",
-  "c4 rate not editable (add line form + edit line)": "pass",
-  "c4 API refuses rate; category AE": "pass",
-  "c5 totals one zero tax line with mention": "pass",
-  "c3-6 outside scope draft": "pass",
-  "c1/c3 standard for EU without VAT number": "pass",
-  "c3 draft follows client change": "pass",
-  "c3 finalised keeps treatment": "pass",
-  "c6 PDF reverse charge text": "pass",
-  "c6 PDF outside scope (finalise Yankee)": "pass"
+  "belgoTerms": [
+    "Subtotal",
+    "Reverse charge",
+    "Total"
+  ],
+  "belgoDefs": [
+    "€200.00",
+    "€0.00",
+    "€200.00"
+  ],
+  "belgoTax": "Reverse charge\n\nYour VAT number NL123456789B01\n\nClient VAT number BE0123456749",
+  "editFormHasVat": "Description\nHours\nRate (EUR)\nTax (%)\nSave line\nCancel",
+  "pdfRc": [
+    [
+      "Reverse charge",
+      true
+    ],
+    [
+      "NL123456789B01",
+      true
+    ],
+    [
+      "BE0123456749",
+      true
+    ]
+  ],
+  "yankeeTerms": [
+    "Subtotal",
+    "Outside the scope of EU VAT",
+    "Total"
+  ],
+  "yankeeDefs": [
+    "€200.00",
+    "€0.00",
+    "€200.00"
+  ],
+  "yankeeTax": "Outside the scope of EU VAT\n\nYour VAT number NL123456789B01",
+  "pariscoTerms": [
+    "Subtotal",
+    "VAT 21% over €200.00",
+    "Total"
+  ],
+  "pariscoAfterTerms": [
+    "Subtotal",
+    "Reverse charge",
+    "Total"
+  ],
+  "pariscoAfterTax": "Reverse charge\n\nYour VAT number NL123456789B01\n\nClient VAT number FR12345678901",
+  "belgoFinal": "← Invoices\nInvoice 2026-0001 for Belgo\n\n1 Nov 2026 to 30 Nov 2026 · Finalised. Invoice date 11 Dec 2026, due date 25 Dec 2026.\n\nReverse charge\n\nYour VAT number NL123456789B01\n\nDownload PDF\nDescription\tQuantity\tPrice\tVAT\tAmount\n\nSite Belgo\n\t2:00 h\t€100.00\t0%\t€200.00\n3 Nov 2026 · Work Belgo\t2:00\t\n\nSubtotal\n€200.00\nReverse charge\n€0.00\nTotal\n€200.00\nCredit invoice",
+  "belgoFinalTerms": [
+    "Subtotal",
+    "Reverse charge",
+    "Total"
+  ],
+  "pdfOs": [
+    [
+      "Outside the scope of EU VAT",
+      true
+    ],
+    [
+      "NL123456789B01",
+      true
+    ]
+  ],
+  "dash": false
 }

@@ -1,6 +1,17 @@
-Head 1a3dd30 of agent/92-suggested-tax-treatment-per-client (merged with origin/main)
-typecheck: @huygen/domain, @huygen/api, @huygen/db, @huygen/web all exit 0
-@huygen/db      Test Files  8 passed (8)    Tests   8 passed (8)
-@huygen/domain  Test Files 33 passed (33)   Tests 515 passed (515)
-@huygen/api     Test Files 15 passed (15)   Tests 182 passed (182)
-@huygen/web     Test Files  2 passed (2)    Tests   5 passed (5)
+== @huygen/db
+$ tsc
+ Test Files  8 passed (8)
+      Tests  8 passed (8)
+== @huygen/domain
+$ tsc
+ Test Files  33 passed (33)
+      Tests  515 passed (515)
+== @huygen/api
+$ tsc
+ Test Files  15 passed (15)
+      Tests  182 passed (182)
+== @huygen/web
+Generating route types...
+✓ Types generated successfully
+ Test Files  2 passed (2)
+      Tests  5 passed (5)

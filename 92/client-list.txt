@@ -1,0 +1,14 @@
+Clients
+Belgo · Reverse charge
+Dutchco · Standard
+Parisco · Standard
+Yankee · Outside the scope of EU VAT
+Add a client
+Name
+Street
+Postal code
+City
+Country (ISO code)
+VAT number (optional)
+Payment term in days (optional)
+Add client
