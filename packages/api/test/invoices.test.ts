@@ -44,6 +44,7 @@ describe("/v1/invoices", () => {
       paymentTermDays: 30,
       datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
       laterInvoice: null,
+      eInvoice: null,
       lines: [
         {
           id: expect.any(String),

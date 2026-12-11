@@ -133,7 +133,7 @@ export async function clientDetailsOf(transaction: Transaction, workspaceId: str
     .from(clients)
     .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
   const { fixedPeppolScheme, fixedPeppolValue, ...details } = client!;
-  return { ...details, peppolIdentifier: peppolIdentifiersOfClient(client!).peppolIdentifier };
+  return { ...details, peppolIdentifier: peppolIdentifiersOfClient({ ...details, fixedPeppolScheme, fixedPeppolValue }).peppolIdentifier };
 }
 
 export async function workspaceCountryOf(transaction: Transaction, workspaceId: string) {

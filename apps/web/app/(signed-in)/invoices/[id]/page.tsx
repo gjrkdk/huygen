@@ -78,13 +78,24 @@ export default async function InvoicePage({
           {invoice.vatNumbers.client && <p className="text-stone-600">Client VAT number {invoice.vatNumbers.client}</p>}
         </div>
       )}
-      <a
-        href={`/v1/invoices/${invoice.id}/pdf?today=${today}`}
-        download
-        className="self-start rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700"
-      >
-        Download PDF
-      </a>
+      <div className="flex gap-2">
+        <a
+          href={`/v1/invoices/${invoice.id}/pdf?today=${today}`}
+          download
+          className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700"
+        >
+          Download PDF
+        </a>
+        {invoice.eInvoice && (
+          <a
+            href={`/v1/invoices/${invoice.id}/xml`}
+            download
+            className="rounded-md border border-stone-300 px-3 py-2 text-sm font-medium hover:bg-stone-100"
+          >
+            Download XML
+          </a>
+        )}
+      </div>
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-300 text-stone-600">
           <tr>
