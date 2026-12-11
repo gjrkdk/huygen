@@ -1,5 +1,5 @@
 {
-  "id": "b7f11b55-6c5b-4b7a-b6cd-89891bf82e13",
+  "id": "539b2e3f-54ca-4e10-9751-f42d22a34be3",
   "prevId": "36b97c0e-b829-4523-8e6a-271096d6541d",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed')"
         }
       },
       "isRLSEnabled": false
@@ -1068,7 +1068,7 @@
         },
         "invoice_xmls_format_check": {
           "name": "invoice_xmls_format_check",
-          "value": "\"invoice_xmls\".\"format\" in ('peppol-bis-3')"
+          "value": "\"invoice_xmls\".\"format\" in ('peppol-bis-3', 'xrechnung-3')"
         },
         "invoice_xmls_rules_version_check": {
           "name": "invoice_xmls_rules_version_check",
@@ -1399,174 +1399,6 @@
         "members_role_check": {
           "name": "members_role_check",
           "value": "\"members\".\"role\" in ('owner', 'admin', 'member')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.peppol_sends": {
-      "name": "peppol_sends",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "invoice_id": {
-          "name": "invoice_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attempt_id": {
-          "name": "attempt_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "occurred_at": {
-          "name": "occurred_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "clock_timestamp()"
-        },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipient_scheme": {
-          "name": "recipient_scheme",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipient_value": {
-          "name": "recipient_value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document_id": {
-          "name": "document_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reason": {
-          "name": "reason",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "peppol_sends_workspace_id_invoice_id_index": {
-          "name": "peppol_sends_workspace_id_invoice_id_index",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "invoice_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "peppol_sends_workspace_id_document_id_index": {
-          "name": "peppol_sends_workspace_id_document_id_index",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "document_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "peppol_sends_workspace_id_workspaces_id_fk": {
-          "name": "peppol_sends_workspace_id_workspaces_id_fk",
-          "tableFrom": "peppol_sends",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "peppol_sends_workspace_id_invoice_id_invoices_workspace_id_id_fk": {
-          "name": "peppol_sends_workspace_id_invoice_id_invoices_workspace_id_id_fk",
-          "tableFrom": "peppol_sends",
-          "tableTo": "invoices",
-          "columnsFrom": [
-            "workspace_id",
-            "invoice_id"
-          ],
-          "columnsTo": [
-            "workspace_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "peppol_sends_workspace_id_id_pk": {
-          "name": "peppol_sends_workspace_id_id_pk",
-          "columns": [
-            "workspace_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "peppol_sends_status_check": {
-          "name": "peppol_sends_status_check",
-          "value": "\"peppol_sends\".\"status\" in ('not_on_peppol', 'sending', 'delivered', 'failed')"
-        },
-        "peppol_sends_document_id_check": {
-          "name": "peppol_sends_document_id_check",
-          "value": "case \"peppol_sends\".\"status\" when 'not_on_peppol' then \"peppol_sends\".\"document_id\" is null when 'failed' then true else \"peppol_sends\".\"document_id\" is not null end"
-        },
-        "peppol_sends_reason_check": {
-          "name": "peppol_sends_reason_check",
-          "value": "(\"peppol_sends\".\"reason\" is not null) = (\"peppol_sends\".\"status\" in ('not_on_peppol', 'failed'))"
         }
       },
       "isRLSEnabled": false

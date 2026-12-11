@@ -1,0 +1,2 @@
+ALTER TABLE "invoice_xmls" DROP CONSTRAINT "invoice_xmls_format_check";--> statement-breakpoint
+ALTER TABLE "invoice_xmls" ADD CONSTRAINT "invoice_xmls_format_check" CHECK ("invoice_xmls"."format" in ('peppol-bis-3', 'xrechnung-3'));

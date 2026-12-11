@@ -45,6 +45,8 @@ describe("/v1/invoices", () => {
       datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
       laterInvoice: null,
       eInvoice: null,
+      eInvoiceFormat: "peppol-bis-3",
+      sellerContactMissing: true,
       lines: [
         {
           id: expect.any(String),

@@ -2,9 +2,11 @@ import { inWorkspace, type Database, type Transaction } from "@huygen/db";
 import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "../tracking/project";
+import { eInvoiceFormatOf } from "./e-invoice-xml";
 import { lastInvoiceOfSeries } from "./invoice-numbering";
 import { partiesAndDatesOf, validatedToday } from "./invoice-dates";
 import { InvoiceFinalised, InvoiceNotFound } from "./invoice-errors";
+import { sellerContactMissingFrom } from "./invoice-document";
 import { loadEInvoice, loadInvoice, type Invoice } from "./invoice-store";
 
 export type InvoiceWithDates = Awaited<ReturnType<typeof withDatesThatApply>>;
@@ -27,7 +29,7 @@ export async function existingDraft(transaction: Transaction, workspaceId: strin
 }
 
 export async function withDatesThatApply(transaction: Transaction, workspaceId: string, invoice: Invoice, today: string) {
-  const { taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply } = await partiesAndDatesOf(
+  const { seller, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply } = await partiesAndDatesOf(
     transaction,
     workspaceId,
     invoice,
@@ -35,7 +37,8 @@ export async function withDatesThatApply(transaction: Transaction, workspaceId: 
   );
   const laterInvoice = invoice.status === "draft" ? await laterInvoiceThan(transaction, workspaceId, datesThatApply.invoiceDate) : null;
   const eInvoice = invoice.status === "draft" ? null : await loadEInvoice(transaction, workspaceId, invoice.id);
-  return { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, laterInvoice, eInvoice };
+  const eInvoiceFormat = eInvoice?.format ?? eInvoiceFormatOf(seller.country).format;
+  return { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, laterInvoice, eInvoice, eInvoiceFormat, sellerContactMissing: sellerContactMissingFrom(seller) };
 }
 
 async function laterInvoiceThan(transaction: Transaction, workspaceId: string, invoiceDate: string) {

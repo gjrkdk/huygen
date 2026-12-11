@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { creditNoteOf, totalsOf, type FinalisedInvoice, type Identified, type IdentifiedLine } from "./invoice";
-import { peppolBisXml, type EInvoiceDocument } from "./peppol-bis-xml";
+import { eInvoiceFormatOf, eInvoiceXml, type EInvoiceDocument } from "./e-invoice-xml";
 import { taxCategoryOf, type TaxTreatment } from "./tax";
 
 const seller: EInvoiceDocument["seller"] = {
@@ -102,7 +102,7 @@ const withoutTax = (description: string) => [
   manualLine("b", "Travel costs", 1000, 4550, 4550, 0),
 ];
 
-describe("peppolBisXml", () => {
+describe("eInvoiceXml as Peppol BIS", () => {
   it("makes a standard invoice with lines at several rates, a zero rated line and a discount", async () => {
     const invoice = finalisedInvoice({ kind: "standard" }, [
       timeLine("a", "Website", 90, 9550, 14325, 2100),
@@ -111,26 +111,26 @@ describe("peppolBisXml", () => {
       manualLine("d", "Books", 1500, 3333, 5000, 0),
     ]);
 
-    await expect(peppolBisXml({ invoice, seller, client: dutchClient })).toMatchFileSnapshot("./peppol-bis-xml/standard-mixed-rates.xml");
+    await expect(eInvoiceXml({ invoice, seller, client: dutchClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/standard-mixed-rates.xml");
   });
 
   it("makes a reverse charge invoice with the client's buyer reference", async () => {
     const invoice = finalisedInvoice({ kind: "reverse_charge" }, withoutTax("Consultancy"));
 
-    await expect(peppolBisXml({ invoice, seller, client: belgianClient })).toMatchFileSnapshot("./peppol-bis-xml/reverse-charge.xml");
+    await expect(eInvoiceXml({ invoice, seller, client: belgianClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/reverse-charge.xml");
   });
 
   it("makes an invoice outside the scope of EU VAT without VAT numbers or rates, for a client without a Peppol identifier", async () => {
     const invoice = finalisedInvoice({ kind: "outside_scope" }, withoutTax("Consultancy"));
 
-    await expect(peppolBisXml({ invoice, seller, client: americanClient })).toMatchFileSnapshot("./peppol-bis-xml/outside-scope.xml");
+    await expect(eInvoiceXml({ invoice, seller, client: americanClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/outside-scope.xml");
   });
 
   it("makes an exempt invoice with the exemption reason, for a seller without a Peppol identifier or IBAN", async () => {
     const invoice = finalisedInvoice({ kind: "exempt", reason: "Medical care <article 11>" }, withoutTax("Training"));
     const withoutEndpoint = { ...seller, peppolIdentifier: null, iban: null, bic: null, contactName: null, contactPhone: null, contactEmail: null };
 
-    await expect(peppolBisXml({ invoice, seller: withoutEndpoint, client: dutchClient })).toMatchFileSnapshot("./peppol-bis-xml/exempt.xml");
+    await expect(eInvoiceXml({ invoice, seller: withoutEndpoint, client: dutchClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/exempt.xml");
   });
 
   it("makes a credit note with positive amounts that references the invoice it credits", async () => {
@@ -140,6 +140,44 @@ describe("peppolBisXml", () => {
     ]);
     const creditNote = { ...creditNoteOf(invoice, "2026-0008", "2026-12-15"), id: "6f1c1c1e-0000-4000-8000-000000000002" };
 
-    await expect(peppolBisXml({ invoice: creditNote, seller, client: belgianClient })).toMatchFileSnapshot("./peppol-bis-xml/credit-note.xml");
+    await expect(eInvoiceXml({ invoice: creditNote, seller, client: belgianClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/credit-note.xml");
+  });
+});
+
+const germanSeller: EInvoiceDocument["seller"] = { ...seller, country: "DE", vatNumber: "DE123456789", peppolIdentifier: null };
+
+const germanClient: EInvoiceDocument["client"] = {
+  ...dutchClient,
+  name: "Muster GmbH",
+  country: "DE",
+  vatNumber: "DE987654321",
+  peppolIdentifier: null,
+  buyerReference: "04011000-12345-34",
+};
+
+describe("eInvoiceFormatOf", () => {
+  it("is XRechnung for a seller in Germany and Peppol BIS elsewhere", () => {
+    expect(eInvoiceFormatOf("DE")).toEqual({ format: "xrechnung-3", rulesVersion: "3.0.2" });
+    expect(eInvoiceFormatOf("NL")).toEqual({ format: "peppol-bis-3", rulesVersion: "3.0.22" });
+    expect(eInvoiceFormatOf(null)).toEqual({ format: "peppol-bis-3", rulesVersion: "3.0.22" });
+  });
+});
+
+describe("eInvoiceXml as XRechnung", () => {
+  it("makes an invoice with the XRechnung customization id and the seller contact", async () => {
+    const invoice = finalisedInvoice({ kind: "standard" }, [timeLine("a", "Website", 90, 9550, 14325, 1900)]);
+
+    await expect(eInvoiceXml({ invoice, seller: germanSeller, client: germanClient }, "xrechnung-3")).toMatchFileSnapshot(
+      "./e-invoice-xml/xrechnung-invoice.xml",
+    );
+  });
+
+  it("makes a credit note", async () => {
+    const invoice = finalisedInvoice({ kind: "standard" }, [timeLine("a", "Website", 90, 9550, 14325, 1900)]);
+    const creditNote = { ...creditNoteOf(invoice, "2026-0008", "2026-12-15"), id: "6f1c1c1e-0000-4000-8000-000000000002" };
+
+    await expect(eInvoiceXml({ invoice: creditNote, seller: germanSeller, client: germanClient }, "xrechnung-3")).toMatchFileSnapshot(
+      "./e-invoice-xml/xrechnung-credit-note.xml",
+    );
   });
 });
