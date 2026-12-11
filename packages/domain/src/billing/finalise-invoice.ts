@@ -8,6 +8,7 @@ import { finalised } from "./invoice";
 import { validatedToday } from "./invoice-dates";
 import { documentOf, storedPdfOf, type RenderInvoicePdf } from "./invoice-document";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
+import { ClientVatNumberMissing } from "./invoice-errors";
 import { saveFinalisedInvoice } from "./invoice-store";
 
 export function finaliseInvoice(
@@ -23,6 +24,7 @@ export function finaliseInvoice(
     const stored = await existingDraft(transaction, workspaceId, invoiceId);
     const draft = await saveDraftUnderItsClientsTaxTreatment(transaction, actor, stored);
     const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today);
+    if (dated.taxTreatment.kind === "reverse_charge" && !client.vatNumber) throw new ClientVatNumberMissing();
     const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
     const invoice = finalised(dated, number, { ...dated.datesThatApply, taxName: dated.taxName });
     const pdf = await storedPdfOf(render, { invoice, seller, client });

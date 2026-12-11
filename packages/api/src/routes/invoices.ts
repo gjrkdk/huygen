@@ -381,7 +381,7 @@ const finalise = createRoute({
   responses: {
     200: { description: "The finalised invoice", content: json(Invoice) },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
-    409: { description: "The invoice is already finalised", content: json(Problem) },
+    409: { description: "The invoice is already finalised, or it is reverse charge and the client has no VAT number", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
   },

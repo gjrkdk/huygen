@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { expect, test, type Download } from "@playwright/test";
+import { expect, test, type Download, type Locator } from "@playwright/test";
 import { addTimeEntry, signUpWithProject } from "./steps";
 
 async function bytesOf(download: Download) {
@@ -80,4 +80,44 @@ test("a user is warned that an earlier dated draft gets a later number, and can 
   ).toBeVisible();
   await page.getByRole("button", { name: "Yes, finalise" }).click();
   await expect(page.getByRole("heading", { name: `Invoice ${year}-0002 for Acme` })).toBeVisible();
+});
+
+test("a user cannot finalise a reverse charge draft until the client has a VAT number", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
+  await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
+
+  async function editAcme(change: (acme: Locator) => Promise<unknown>) {
+    await page.goto("/clients");
+    const acme = page.getByRole("listitem").filter({ hasText: "Acme" });
+    await acme.getByText("Acme").first().click();
+    await change(acme);
+    const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
+    await acme.getByRole("button", { name: "Save client" }).click();
+    await saved;
+  }
+
+  await editAcme((acme) => acme.getByLabel("Tax treatment").selectOption("reverse_charge"));
+
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+  const draftUrl = page.url();
+
+  await expect(page.getByText("which by law carries the client's VAT number, and the client has none")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Finalise", exact: true })).toBeDisabled();
+
+  await page.getByRole("link", { name: "the client" }).click();
+  await expect(page).toHaveURL("/clients");
+  await editAcme((acme) => acme.getByLabel("VAT number (optional)").fill("NL987654321B01"));
+
+  await page.goto(draftUrl);
+  await expect(page.getByText("which by law carries the client's VAT number")).toHaveCount(0);
+  await page.getByRole("button", { name: "Finalise", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, finalise" }).click();
+  await expect(page.getByRole("heading", { name: `Invoice ${new Date().getFullYear()}-0001 for Acme` })).toBeVisible();
 });

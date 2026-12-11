@@ -3979,7 +3979,7 @@
             }
           },
           "409": {
-            "description": "The invoice is already finalised",
+            "description": "The invoice is already finalised, or it is reverse charge and the client has no VAT number",
             "content": {
               "application/json": {
                 "schema": {

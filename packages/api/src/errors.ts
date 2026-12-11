@@ -2,6 +2,7 @@ import {
   ClientNotFound,
   Forbidden,
   InvalidCredentials,
+  ClientVatNumberMissing,
   InvalidInput,
   InvoiceCredited,
   InvoiceFinalised,
@@ -46,6 +47,7 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [InvoiceNotCreditable, 409],
   [InvoiceCredited, 409],
   [NothingToInvoice, 409],
+  [ClientVatNumberMissing, 409],
 ]);
 
 export const errorResponse: ErrorHandler = (error, c) => {

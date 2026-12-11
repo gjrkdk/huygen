@@ -157,7 +157,12 @@ export default async function InvoicePage({
         <>
           <AddInvoiceLineForm invoiceId={invoice.id} rateIsFixed={rateIsFixed} today={today} />
           <DraftDatesForm draft={invoice} today={today} />
-          <FinaliseDraftInvoice invoiceId={invoice.id} datesThatApply={invoice.datesThatApply} laterInvoice={invoice.laterInvoice} />
+          <FinaliseDraftInvoice
+            invoiceId={invoice.id}
+            datesThatApply={invoice.datesThatApply}
+            laterInvoice={invoice.laterInvoice}
+            clientNeedsVatNumber={invoice.taxTreatment.kind === "reverse_charge" && !invoice.vatNumbers.client}
+          />
           <DeleteDraftInvoice invoiceId={invoice.id} />
         </>
       )}

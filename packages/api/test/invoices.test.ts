@@ -293,6 +293,25 @@ describe("/v1/invoices/{id}/finalise", () => {
     expect((await send("PUT", `/v1/time-entries/${entry.id}`, { projectId, date: "2026-11-02", duration: "2" }, cookie)).status).toBe(409);
   });
 
+  it("refuses to finalise a reverse charge draft while the client has no VAT number, and finalises it once added", async () => {
+    const { cookie } = await signUp();
+    const { clientId, projectId } = await clientWithProject(cookie);
+    await send("PUT", `/v1/clients/${clientId}`, { ...acme, fixedTaxTreatment: { kind: "reverse_charge" } }, cookie);
+    await log(cookie, projectId, "2026-11-02", "1:00");
+    const draft = (await (
+      await send("POST", "/v1/invoices?today=2026-12-10", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie)
+    ).json()) as { id: string };
+
+    const refused = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: "A reverse charge invoice needs the client's VAT number. Add it to the client, then finalise." });
+
+    await send("PUT", `/v1/clients/${clientId}`, { ...acme, vatNumber: "DE123456789", fixedTaxTreatment: { kind: "reverse_charge" } }, cookie);
+
+    expect((await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie)).status).toBe(200);
+  });
+
   it("does not finalise the draft of another workspace and refuses a today that is not a date", async () => {
     const { cookie } = await signUp();
     const { draft } = await draftOf(cookie);
