@@ -204,6 +204,13 @@
       "when": 1796951159336,
       "tag": "0028_client_fixed_tax_treatment",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796984379622,
+      "tag": "0029_e_invoice_details",
+      "breakpoints": true
     }
   ]
 }

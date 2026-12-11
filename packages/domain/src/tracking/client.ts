@@ -1,4 +1,12 @@
 import { and, clients, eq, inWorkspace, type Database, type Transaction } from "@huygen/db";
+import {
+  fixedPeppolColumns,
+  isValidPeppolIdentifier,
+  peppolIdentifierProblem,
+  peppolIdentifiersOf,
+  trimmedPeppolIdentifier,
+  type PeppolIdentifier,
+} from "../billing/peppol-identifier";
 import { suggestedTaxTreatment, type TaxTreatment } from "../billing/tax";
 import type { Actor } from "../identity/identity";
 import { sellerDetailsOf } from "../identity/workspace-settings";
@@ -14,11 +22,14 @@ export interface ClientDetails {
   vatNumber?: string | null | undefined;
   paymentTermDays?: number | null | undefined;
   fixedTaxTreatment?: TaxTreatment | null | undefined;
+  fixedPeppolIdentifier?: PeppolIdentifier | null | undefined;
+  buyerReference?: string | null | undefined;
 }
 
 const isoCountry = /^[A-Z]{2}$/;
 
 export function validatedClient(input: ClientDetails) {
+  const fixedPeppolIdentifier = trimmedPeppolIdentifier(input.fixedPeppolIdentifier);
   const client = {
     name: input.name.trim(),
     street: input.street.trim(),
@@ -28,6 +39,8 @@ export function validatedClient(input: ClientDetails) {
     vatNumber: input.vatNumber?.trim() || null,
     paymentTermDays: input.paymentTermDays ?? null,
     ...fixedTaxTreatmentColumns(input.fixedTaxTreatment ?? null),
+    ...fixedPeppolColumns(fixedPeppolIdentifier),
+    buyerReference: input.buyerReference?.trim() || null,
   };
   rejectInvalid<keyof ClientDetails>({
     name: client.name ? undefined : "A client needs a name.",
@@ -41,6 +54,7 @@ export function validatedClient(input: ClientDetails) {
       client.fixedTaxTreatment === "exempt" && !client.fixedTaxExemptionReason
         ? "An exempt treatment needs the reason that goes on the invoice."
         : undefined,
+    fixedPeppolIdentifier: isValidPeppolIdentifier(fixedPeppolIdentifier) ? undefined : peppolIdentifierProblem,
   });
   return client;
 }
@@ -63,9 +77,26 @@ function fixedTaxTreatmentOf({ fixedTaxTreatment: kind, fixedTaxExemptionReason:
 
 type ClientRow = typeof clients.$inferSelect;
 
+const clientsHaveNoRegistrationNumber = { companyRegistrationNumber: null };
+
+function peppolIdentifiersOfClient(client: ClientRow) {
+  return peppolIdentifiersOf(client, { ...client, ...clientsHaveNoRegistrationNumber });
+}
+
 export function auditValuesOfClient(client: ClientRow) {
-  const { name, street, postalCode, city, country, vatNumber, paymentTermDays } = client;
-  return { name, street, postalCode, city, country, vatNumber, paymentTermDays, fixedTaxTreatment: fixedTaxTreatmentOf(client) };
+  const { name, street, postalCode, city, country, vatNumber, paymentTermDays, buyerReference } = client;
+  return {
+    name,
+    street,
+    postalCode,
+    city,
+    country,
+    vatNumber,
+    paymentTermDays,
+    fixedTaxTreatment: fixedTaxTreatmentOf(client),
+    ...peppolIdentifiersOfClient(client),
+    buyerReference,
+  };
 }
 
 function presentedClient<Client extends ClientRow>(workspaceCountry: string | null, client: Client) {
@@ -73,6 +104,7 @@ function presentedClient<Client extends ClientRow>(workspaceCountry: string | nu
     ...client,
     fixedTaxTreatment: fixedTaxTreatmentOf(client),
     suggestedTaxTreatment: suggestedTaxTreatmentOf(workspaceCountry, client),
+    ...peppolIdentifiersOfClient(client),
   };
 }
 

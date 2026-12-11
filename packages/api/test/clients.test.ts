@@ -128,6 +128,25 @@ describe("the fixed tax treatment of a client", () => {
   });
 });
 
+describe("the e-invoice details of a client", () => {
+  it("shows the derived Peppol identifier and stores the one the user set and the buyer reference", async () => {
+    const cookie = await signUp();
+    const fixed = { scheme: "0106", value: "87654321" };
+
+    const added = (await (await addClient(cookie, { ...acme, country: "BE", vatNumber: "BE0123456789" })).json()) as { id: string };
+    expect(added).toMatchObject({ derivedPeppolIdentifier: { scheme: "0208", value: "0123456789" }, peppolIdentifier: { scheme: "0208", value: "0123456789" } });
+
+    const changed = await changeClient(cookie, added.id, { ...acme, fixedPeppolIdentifier: fixed, buyerReference: "PO-42" });
+    expect(await changed.json()).toMatchObject({ fixedPeppolIdentifier: fixed, derivedPeppolIdentifier: null, peppolIdentifier: fixed, buyerReference: "PO-42" });
+  });
+
+  it("refuses a Peppol identifier whose scheme is not four digits, with a message for that field", async () => {
+    const response = await addClient(await signUp(), { ...acme, fixedPeppolIdentifier: { scheme: "KVK", value: "87654321" } });
+
+    await expectInvalidInput(response, { fixedPeppolIdentifier: expect.any(String) });
+  });
+});
+
 describe("/v1/clients", () => {
   it("adds a client and lists it", async () => {
     const cookie = await signUp();
@@ -145,6 +164,10 @@ describe("/v1/clients", () => {
       vatCheck: null,
       fixedTaxTreatment: null,
       suggestedTaxTreatment: { kind: "standard" },
+      fixedPeppolIdentifier: null,
+      derivedPeppolIdentifier: null,
+      peppolIdentifier: null,
+      buyerReference: null,
       vatWarning: null,
     });
     expect(listed.status).toBe(200);
@@ -165,10 +188,20 @@ describe("/v1/clients", () => {
     const response = await changeClient(cookie, id, change);
 
     expect(response.status).toBe(200);
-    const standard = { kind: "standard" };
-    expect(await response.json()).toEqual({ id, ...change, vatCheck: null, fixedTaxTreatment: null, suggestedTaxTreatment: standard, vatWarning: null });
+    const shown = {
+      id,
+      ...change,
+      vatCheck: null,
+      fixedTaxTreatment: null,
+      suggestedTaxTreatment: { kind: "standard" },
+      fixedPeppolIdentifier: null,
+      derivedPeppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
+      peppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
+      buyerReference: null,
+    };
+    expect(await response.json()).toEqual({ ...shown, vatWarning: null });
     expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({
-      clients: [{ id, ...change, vatCheck: null, fixedTaxTreatment: null, suggestedTaxTreatment: standard }],
+      clients: [shown],
       viesChecksApply: false,
     });
   });

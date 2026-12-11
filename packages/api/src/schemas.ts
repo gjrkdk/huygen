@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { currencies, taxTreatments } from "@huygen/domain";
+import { currencies, peppolIdentifierProblem, taxTreatments } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -128,3 +128,36 @@ export const TaxTreatment = z
       "How tax applies to a whole invoice: standard charges each line's rate, reverse charge leaves the tax to the client, outside scope charges none, and exempt charges none for the reason given",
     example: { kind: "reverse_charge" },
   });
+
+const peppolIdentifierError = { error: peppolIdentifierProblem };
+
+export const PeppolIdentifier = z
+  .object({
+    scheme: z.string(peppolIdentifierError).openapi({
+      description: "The four-digit scheme of the Peppol participant identifier (ISO 6523 ICD), such as 0208 for a Belgian enterprise number",
+      example: "0208",
+    }),
+    value: z
+      .string(peppolIdentifierProblem)
+      .max(200, "Keep the Peppol identifier under 200 characters.")
+      .openapi({ description: "The identifier within the scheme", example: "0123456789" }),
+  }, peppolIdentifierError)
+  .openapi("PeppolIdentifier");
+
+const derivedPeppolIdentifierDescription =
+  "The Peppol identifier Huygen derives from the country and number: a Belgian VAT or enterprise number gives 0208 with the enterprise number, a Dutch registration number gives 0106, and another EU VAT number gives the VAT scheme of its country. Null when there is no number or the country has no VAT scheme";
+
+export const peppolIdentifierFields = {
+  fixedPeppolIdentifier: z.union([PeppolIdentifier, z.null()]).openapi({
+    description: "The Peppol identifier the user set, which wins over the derived one; null to use the derived one",
+  }),
+  derivedPeppolIdentifier: z.union([PeppolIdentifier, z.null()]).openapi({ description: derivedPeppolIdentifierDescription }),
+  peppolIdentifier: z.union([PeppolIdentifier, z.null()]).openapi({
+    description: "The Peppol identifier that applies: the one the user set, else the derived one",
+  }),
+};
+
+export const fixedPeppolIdentifierInput = z.union([PeppolIdentifier, z.null()]).optional().openapi({
+  description:
+    "A Peppol identifier that wins over the derived one; leave it out or null to use the derived one. Clearing the number clears a derived identifier but keeps this one",
+});

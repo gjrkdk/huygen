@@ -177,6 +177,25 @@
                 ],
                 "description": "The tax treatment the user fixed for the client, which wins over the suggested one; null when the client follows the suggestion"
               },
+              "fixedPeppolIdentifier": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PeppolIdentifier"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The Peppol identifier the user set, which wins over the derived one; null to use the derived one"
+              },
+              "buyerReference": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The client's reference that goes on its e-invoices",
+                "example": "PO-2026-17"
+              },
               "id": {
                 "type": "string",
                 "format": "uuid"
@@ -186,17 +205,63 @@
               },
               "suggestedTaxTreatment": {
                 "$ref": "#/components/schemas/TaxTreatment"
+              },
+              "derivedPeppolIdentifier": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PeppolIdentifier"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The Peppol identifier Huygen derives from the country and number: a Belgian VAT or enterprise number gives 0208 with the enterprise number, a Dutch registration number gives 0106, and another EU VAT number gives the VAT scheme of its country. Null when there is no number or the country has no VAT scheme"
+              },
+              "peppolIdentifier": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/PeppolIdentifier"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The Peppol identifier that applies: the one the user set, else the derived one"
               }
             },
             "required": [
               "vatNumber",
               "paymentTermDays",
               "fixedTaxTreatment",
+              "fixedPeppolIdentifier",
+              "buyerReference",
               "id",
               "vatCheck",
-              "suggestedTaxTreatment"
+              "suggestedTaxTreatment",
+              "derivedPeppolIdentifier",
+              "peppolIdentifier"
             ]
           }
+        ]
+      },
+      "PeppolIdentifier": {
+        "type": "object",
+        "properties": {
+          "scheme": {
+            "type": "string",
+            "description": "The four-digit scheme of the Peppol participant identifier (ISO 6523 ICD), such as 0208 for a Belgian enterprise number",
+            "example": "0208"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The identifier within the scheme",
+            "example": "0123456789"
+          }
+        },
+        "required": [
+          "scheme",
+          "value"
         ]
       },
       "VatCheck": {
@@ -372,6 +437,26 @@
               }
             ],
             "description": "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Exempt needs the reason that goes on the invoice as \"Exempt from VAT: \" plus the reason. Open drafts of the client follow a change; finalised invoices keep theirs"
+          },
+          "fixedPeppolIdentifier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeppolIdentifier"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A Peppol identifier that wins over the derived one; leave it out or null to use the derived one. Clearing the number clears a derived identifier but keeps this one"
+          },
+          "buyerReference": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "The client's reference that goes on its e-invoices, such as a purchase order number",
+            "example": "PO-2026-17"
           }
         },
         "required": [
@@ -2043,6 +2128,61 @@
             "type": "integer",
             "description": "The default payment term in days; 30 for a new workspace",
             "example": 30
+          },
+          "fixedPeppolIdentifier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeppolIdentifier"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Peppol identifier the user set, which wins over the derived one; null to use the derived one"
+          },
+          "derivedPeppolIdentifier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeppolIdentifier"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Peppol identifier Huygen derives from the country and number: a Belgian VAT or enterprise number gives 0208 with the enterprise number, a Dutch registration number gives 0106, and another EU VAT number gives the VAT scheme of its country. Null when there is no number or the country has no VAT scheme"
+          },
+          "peppolIdentifier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeppolIdentifier"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The Peppol identifier that applies: the one the user set, else the derived one"
+          },
+          "contactName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The seller contact on e-invoices",
+            "example": "Ada Jansen"
+          },
+          "contactPhone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "+31 20 123 4567"
+          },
+          "contactEmail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "billing@acme.example"
           }
         },
         "required": [
@@ -2058,7 +2198,13 @@
           "companyRegistrationNumber",
           "iban",
           "bic",
-          "paymentTermDays"
+          "paymentTermDays",
+          "fixedPeppolIdentifier",
+          "derivedPeppolIdentifier",
+          "peppolIdentifier",
+          "contactName",
+          "contactPhone",
+          "contactEmail"
         ]
       },
       "WorkspaceSettingsInput": {
@@ -2163,6 +2309,44 @@
             "maximum": 365,
             "description": "Whole days from 0 to 365",
             "example": 30
+          },
+          "fixedPeppolIdentifier": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeppolIdentifier"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A Peppol identifier that wins over the derived one; leave it out or null to use the derived one. Clearing the number clears a derived identifier but keeps this one"
+          },
+          "contactName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "The seller contact on e-invoices; XRechnung needs it",
+            "example": "Ada Jansen"
+          },
+          "contactPhone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "The seller contact's phone number; XRechnung needs it",
+            "example": "+31 20 123 4567"
+          },
+          "contactEmail": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200,
+            "description": "The seller contact's email address; XRechnung needs it",
+            "example": "billing@acme.example"
           }
         },
         "required": [

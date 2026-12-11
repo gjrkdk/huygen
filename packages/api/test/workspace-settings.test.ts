@@ -15,9 +15,24 @@ const acme = {
   iban: "NL91ABNA0417164300",
   bic: "ABNANL2A",
   paymentTermDays: 14,
+  fixedPeppolIdentifier: null,
+  contactName: "Ada Jansen",
+  contactPhone: "+31 20 123 4567",
+  contactEmail: "billing@acme.example",
 };
 
+const acmeKvk = { scheme: "0106", value: "12345678" };
+const savedAcme = { ...acme, derivedPeppolIdentifier: acmeKvk, peppolIdentifier: acmeKvk };
+
 const noInvoiceDetails = { legalName: null, companyRegistrationNumber: null, iban: null, bic: null };
+const noEInvoiceDetails = {
+  fixedPeppolIdentifier: null,
+  derivedPeppolIdentifier: null,
+  peppolIdentifier: null,
+  contactName: null,
+  contactPhone: null,
+  contactEmail: null,
+};
 
 function put(body: unknown, cookie: string) {
   return send("PUT", "/v1/workspace/settings", body, cookie);
@@ -41,6 +56,7 @@ describe("workspace settings", () => {
       taxName: "VAT",
       ...noInvoiceDetails,
       paymentTermDays: 30,
+      ...noEInvoiceDetails,
     });
   });
 
@@ -50,8 +66,17 @@ describe("workspace settings", () => {
     const response = await put({ ...acme, defaultVatRate: "9.5" }, cookie);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ...acme, defaultVatRate: "9.5" });
-    expect(await (await get("/v1/workspace/settings", { cookie })).json()).toEqual({ ...acme, defaultVatRate: "9.5" });
+    expect(await response.json()).toEqual({ ...savedAcme, defaultVatRate: "9.5" });
+    expect(await (await get("/v1/workspace/settings", { cookie })).json()).toEqual({ ...savedAcme, defaultVatRate: "9.5" });
+  });
+
+  it("stores a Peppol identifier the user set instead of the derived one", async () => {
+    const { cookie } = await signUp();
+    const fixed = { scheme: "9944", value: "NL123456789B01" };
+
+    const response = await put({ ...acme, fixedPeppolIdentifier: fixed }, cookie);
+
+    expect(await response.json()).toMatchObject({ fixedPeppolIdentifier: fixed, derivedPeppolIdentifier: acmeKvk, peppolIdentifier: fixed });
   });
 
   it("accepts a workspace without street, postal code, city, VAT number or invoice details", async () => {
@@ -70,6 +95,7 @@ describe("workspace settings", () => {
       taxName: "VAT",
       ...noInvoiceDetails,
       paymentTermDays: 30,
+      ...noEInvoiceDetails,
     });
   });
 
@@ -109,6 +135,9 @@ describe("workspace settings", () => {
     ["a missing payment term", { paymentTermDays: undefined }, "paymentTermDays"],
     ["a payment term as text", { paymentTermDays: "30" }, "paymentTermDays"],
     ["a payment term over a year", { paymentTermDays: 366 }, "paymentTermDays"],
+    ["a Peppol scheme that is not four digits", { fixedPeppolIdentifier: { scheme: "NL", value: "1" } }, "fixedPeppolIdentifier"],
+    ["a Peppol identifier without a value", { fixedPeppolIdentifier: { scheme: "0106" } }, "fixedPeppolIdentifier"],
+    ["a contact email without an @", { contactEmail: "billing.acme.example" }, "contactEmail"],
   ])("refuses %s with a message for that field", async (_, change, field) => {
     const { cookie } = await signUp();
 
