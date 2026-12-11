@@ -16,12 +16,12 @@
     <cac:Party>
       <cbc:EndpointID schemeID="9944">NL123456789B01</cbc:EndpointID>
       <cac:PartyName>
-        <cbc:Name>Acme Seller</cbc:Name>
+        <cbc:Name>Studio Huygens</cbc:Name>
       </cac:PartyName>
       <cac:PostalAddress>
-        <cbc:StreetName>Hauptstrasse 1</cbc:StreetName>
+        <cbc:StreetName>Torstrasse 1</cbc:StreetName>
         <cbc:CityName>Berlin</cbc:CityName>
-        <cbc:PostalZone>10115</cbc:PostalZone>
+        <cbc:PostalZone>10119</cbc:PostalZone>
         <cac:Country>
           <cbc:IdentificationCode>NL</cbc:IdentificationCode>
         </cac:Country>
@@ -33,7 +33,7 @@
         </cac:TaxScheme>
       </cac:PartyTaxScheme>
       <cac:PartyLegalEntity>
-        <cbc:RegistrationName>Acme Seller</cbc:RegistrationName>
+        <cbc:RegistrationName>Studio Huygens</cbc:RegistrationName>
       </cac:PartyLegalEntity>
     </cac:Party>
   </cac:AccountingSupplierParty>
@@ -55,13 +55,6 @@
       </cac:PartyLegalEntity>
     </cac:Party>
   </cac:AccountingCustomerParty>
-  <cac:PaymentMeans>
-    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
-    <cbc:PaymentID>2026-0001</cbc:PaymentID>
-    <cac:PayeeFinancialAccount>
-      <cbc:ID>DE89370400440532013000</cbc:ID>
-    </cac:PayeeFinancialAccount>
-  </cac:PaymentMeans>
   <cac:TaxTotal>
     <cbc:TaxAmount currencyID="EUR">30.08</cbc:TaxAmount>
     <cac:TaxSubtotal>

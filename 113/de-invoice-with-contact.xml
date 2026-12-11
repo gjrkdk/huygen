@@ -2,26 +2,26 @@
 <Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
   <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>
   <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>
-  <cbc:ID>2026-0001</cbc:ID>
+  <cbc:ID>2026-0003</cbc:ID>
   <cbc:IssueDate>2026-12-11</cbc:IssueDate>
   <cbc:DueDate>2027-01-10</cbc:DueDate>
   <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
   <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>
-  <cbc:BuyerReference>2026-0001</cbc:BuyerReference>
+  <cbc:BuyerReference>2026-0003</cbc:BuyerReference>
   <cac:InvoicePeriod>
-    <cbc:StartDate>2026-11-01</cbc:StartDate>
-    <cbc:EndDate>2026-11-30</cbc:EndDate>
+    <cbc:StartDate>2026-12-01</cbc:StartDate>
+    <cbc:EndDate>2026-12-31</cbc:EndDate>
   </cac:InvoicePeriod>
   <cac:AccountingSupplierParty>
     <cac:Party>
       <cbc:EndpointID schemeID="9930">DE123456789</cbc:EndpointID>
       <cac:PartyName>
-        <cbc:Name>Acme Seller</cbc:Name>
+        <cbc:Name>Studio Huygens</cbc:Name>
       </cac:PartyName>
       <cac:PostalAddress>
-        <cbc:StreetName>Hauptstrasse 1</cbc:StreetName>
+        <cbc:StreetName>Torstrasse 1</cbc:StreetName>
         <cbc:CityName>Berlin</cbc:CityName>
-        <cbc:PostalZone>10115</cbc:PostalZone>
+        <cbc:PostalZone>10119</cbc:PostalZone>
         <cac:Country>
           <cbc:IdentificationCode>DE</cbc:IdentificationCode>
         </cac:Country>
@@ -33,12 +33,12 @@
         </cac:TaxScheme>
       </cac:PartyTaxScheme>
       <cac:PartyLegalEntity>
-        <cbc:RegistrationName>Acme Seller</cbc:RegistrationName>
+        <cbc:RegistrationName>Studio Huygens</cbc:RegistrationName>
       </cac:PartyLegalEntity>
       <cac:Contact>
-        <cbc:Name>Erika Mustermann</cbc:Name>
+        <cbc:Name>Sam de Vries</cbc:Name>
         <cbc:Telephone>+49 30 1234567</cbc:Telephone>
-        <cbc:ElectronicMail>erika@example.com</cbc:ElectronicMail>
+        <cbc:ElectronicMail>billing@studio.example</cbc:ElectronicMail>
       </cac:Contact>
     </cac:Party>
   </cac:AccountingSupplierParty>
@@ -60,21 +60,14 @@
       </cac:PartyLegalEntity>
     </cac:Party>
   </cac:AccountingCustomerParty>
-  <cac:PaymentMeans>
-    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
-    <cbc:PaymentID>2026-0001</cbc:PaymentID>
-    <cac:PayeeFinancialAccount>
-      <cbc:ID>DE89370400440532013000</cbc:ID>
-    </cac:PayeeFinancialAccount>
-  </cac:PaymentMeans>
   <cac:TaxTotal>
-    <cbc:TaxAmount currencyID="EUR">30.08</cbc:TaxAmount>
+    <cbc:TaxAmount currencyID="EUR">27.22</cbc:TaxAmount>
     <cac:TaxSubtotal>
       <cbc:TaxableAmount currencyID="EUR">143.25</cbc:TaxableAmount>
-      <cbc:TaxAmount currencyID="EUR">30.08</cbc:TaxAmount>
+      <cbc:TaxAmount currencyID="EUR">27.22</cbc:TaxAmount>
       <cac:TaxCategory>
         <cbc:ID>S</cbc:ID>
-        <cbc:Percent>21</cbc:Percent>
+        <cbc:Percent>19</cbc:Percent>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>
@@ -84,8 +77,8 @@
   <cac:LegalMonetaryTotal>
     <cbc:LineExtensionAmount currencyID="EUR">143.25</cbc:LineExtensionAmount>
     <cbc:TaxExclusiveAmount currencyID="EUR">143.25</cbc:TaxExclusiveAmount>
-    <cbc:TaxInclusiveAmount currencyID="EUR">173.33</cbc:TaxInclusiveAmount>
-    <cbc:PayableAmount currencyID="EUR">173.33</cbc:PayableAmount>
+    <cbc:TaxInclusiveAmount currencyID="EUR">170.47</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="EUR">170.47</cbc:PayableAmount>
   </cac:LegalMonetaryTotal>
   <cac:InvoiceLine>
     <cbc:ID>1</cbc:ID>
@@ -95,7 +88,7 @@
       <cbc:Name>Website</cbc:Name>
       <cac:ClassifiedTaxCategory>
         <cbc:ID>S</cbc:ID>
-        <cbc:Percent>21</cbc:Percent>
+        <cbc:Percent>19</cbc:Percent>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>
