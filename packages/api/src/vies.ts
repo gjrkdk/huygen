@@ -1,6 +1,6 @@
 import type { CheckVat, VatCheckResult } from "@huygen/domain";
 
-const endpoint = "https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number";
+const officialEndpoint = "https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number";
 const timeoutMilliseconds = 15_000;
 const answeredErrors = new Set(["VALID", "INVALID", "INVALID_INPUT"]);
 
@@ -18,7 +18,7 @@ function presentOrNull(value: string | undefined) {
   return trimmed && trimmed !== "---" ? trimmed : null;
 }
 
-export function viesVatChecker(fetchImplementation: typeof fetch = fetch): CheckVat {
+export function viesVatChecker(fetchImplementation: typeof fetch = fetch, endpoint = officialEndpoint): CheckVat {
   return async ({ countryCode, vatNumber, requester }): Promise<VatCheckResult> => {
     try {
       const response = await fetchImplementation(endpoint, {
