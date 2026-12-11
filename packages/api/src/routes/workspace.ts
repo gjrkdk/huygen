@@ -34,7 +34,8 @@ const WorkspaceSettingsInput = z
     city: optionalDetail.openapi({ example: "Amsterdam" }),
     country: z
       .string({ error: "Choose a country by its two-letter ISO code, such as NL." })
-      .openapi({ description: "ISO 3166-1 alpha-2 code, in any case", example: "NL" }),
+      .nullish()
+      .openapi({ description: "ISO 3166-1 alpha-2 code, in any case; empty or null for a workspace without a country", example: "NL" }),
     vatNumber: optionalDetail.openapi({ example: "NL123456789B01" }),
     defaultVatRate: z
       .string({ error: "Enter the tax rate as a percentage, such as 21 or 9.5." })

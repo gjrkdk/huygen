@@ -85,6 +85,15 @@ describe("workspace settings", () => {
     expect(await (await put({ ...acme, country: "nl" }, cookie)).json()).toMatchObject({ country: "NL" });
   });
 
+  it("clears the country when it is sent empty or null", async () => {
+    const { cookie } = await signUp();
+    await put(acme, cookie);
+
+    expect(await (await put({ ...acme, country: "" }, cookie)).json()).toMatchObject({ country: null });
+    await put(acme, cookie);
+    expect(await (await put({ ...acme, country: null }, cookie)).json()).toMatchObject({ country: null });
+  });
+
   it.each([
     ["an empty company name", { companyName: "  " }, "companyName"],
     ["an unknown country code", { country: "XX" }, "country"],

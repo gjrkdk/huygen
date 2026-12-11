@@ -30,7 +30,7 @@ export interface WorkspaceSettingsInput {
   street?: string | null | undefined;
   postalCode?: string | null | undefined;
   city?: string | null | undefined;
-  country: string;
+  country?: string | null | undefined;
   vatNumber?: string | null | undefined;
   defaultVatRate: string;
   taxName: string;
@@ -75,13 +75,13 @@ function presentOrNull(value: string | null | undefined) {
 
 function validated(input: WorkspaceSettingsInput) {
   const companyName = input.companyName.trim();
-  const country = input.country.trim().toUpperCase();
+  const country = presentOrNull(input.country)?.toUpperCase() ?? null;
   const taxName = input.taxName.trim();
   const defaultVatRateBasisPoints = vatRateToBasisPoints(input.defaultVatRate);
   const iban = input.iban?.trim() ? compactCode(input.iban) : null;
   const fields: Partial<Record<keyof WorkspaceSettingsInput, string>> = {};
   if (!companyName) fields.companyName = "Enter the company name.";
-  if (!knownCountryCodes.has(country)) fields.country = "Choose a country by its two-letter ISO code, such as NL.";
+  if (country !== null && !knownCountryCodes.has(country)) fields.country = "Choose a country by its two-letter ISO code, such as NL.";
   if (!taxName) fields.taxName = "Enter the name of the tax, such as VAT.";
   else if (taxName.length > maxTaxNameLength) fields.taxName = `Keep the tax name to ${maxTaxNameLength} characters or fewer.`;
   if (defaultVatRateBasisPoints === undefined) {

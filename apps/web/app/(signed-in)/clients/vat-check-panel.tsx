@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { vatCheckNotice } from "./client-notices";
 
 export interface VatCheck {
   valid: boolean;
@@ -19,7 +20,7 @@ export const vatWarningMessages: Record<VatWarning, string> = {
   vat_unavailable: "VIES could not be reached, so the VAT number was not checked. The client is saved.",
 };
 
-export function VatCheckPanel({ clientId, vatNumber, vatCheck }: { clientId: string; vatNumber: string | null; vatCheck: VatCheck | null }) {
+export function VatCheckPanel({ clientId, vatNumber, vatCheck, viesChecksApply }: { clientId: string; vatNumber: string | null; vatCheck: VatCheck | null; viesChecksApply: boolean }) {
   const router = useRouter();
   const [warning, setWarning] = useState<VatWarning | null>(null);
   const [checking, setChecking] = useState(false);
@@ -70,7 +71,8 @@ export function VatCheckPanel({ clientId, vatNumber, vatCheck }: { clientId: str
           The check could not be run. Try again.
         </p>
       )}
-      {vatNumber && (
+      {vatCheckNotice(viesChecksApply) && <p className="text-stone-500">{vatCheckNotice(viesChecksApply)}</p>}
+      {vatNumber && viesChecksApply && (
         <button
           type="button"
           onClick={checkAgain}
