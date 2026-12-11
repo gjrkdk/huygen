@@ -57,7 +57,8 @@ type FixedTaxTreatmentColumns = ReturnType<typeof fixedTaxTreatmentColumns>;
 function fixedTaxTreatmentOf({ fixedTaxTreatment: kind, fixedTaxExemptionReason: reason }: FixedTaxTreatmentColumns): TaxTreatment | null {
   if (kind === null) return null;
   if (kind !== "exempt") return { kind };
-  return { kind, reason: reason ?? "" };
+  if (reason === null) throw new Error("An exempt client has no exemption reason.");
+  return { kind, reason };
 }
 
 type ClientRow = typeof clients.$inferSelect;
