@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { extractText, getDocumentProxy, renderPageAsImage } from "unpdf";
 import { describe, expect, it } from "vitest";
-import { renderInvoicePdf } from "../src/pdf/invoice-pdf";
+import { fontFiles, renderInvoicePdf } from "../src/pdf/invoice-pdf";
 import { api, get, send, signUp } from "./api";
 
 const november = { from: "2026-11-01", to: "2026-11-30" };
@@ -239,6 +240,13 @@ describe("amounts on the invoice PDF", () => {
     const text = page.items.map(({ str }) => str).join(" ").replace(/\s+/g, " ");
     expect(text).toContain("Exempt from VAT: Medical care under article 11 of the VAT Act");
   }, 30_000);
+
+  it("reads its fonts from disk", async () => {
+    for (const path of Object.values(fontFiles)) {
+      const bytes = await readFile(path);
+      expect(bytes.subarray(0, 4).toString("latin1")).toBe("wOFF");
+    }
+  });
 
   it("embeds every font it uses and keeps accented characters", async () => {
     const pdf = await renderInvoicePdf(document);
