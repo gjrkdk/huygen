@@ -1,0 +1,24 @@
+Studio Huygens
+Prinsengracht 2
+1016 GA Amsterdam
+Netherlands
+VAT NL123456789B01
+DRAFT
+Bill to
+Acme
+Rue Neuve 1
+1000 Brussels
+Belgium
+VAT BE0123456789
+Invoice date 11 Dec 2026
+Due date 10 Jan 2027
+Period 3 Nov 2026 to 3 Nov 2026
+Description Quantity Price BTW Amount
+Website 1:30 h €95.50 0% €143.25
+Subtotal €143.25
+Exempt from VAT: Medical care €0.00
+Total €143.25
+Please pay within 30 days, by 10 Jan 2027.
+Time specification
+Website 1:30
+3 Nov 2026 Kick-off 1:30

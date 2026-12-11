@@ -1,0 +1,12 @@
+== @huygen/db
+ Test Files  8 passed (8)
+      Tests  8 passed (8)
+== @huygen/domain
+ Test Files  33 passed (33)
+      Tests  520 passed (520)
+== @huygen/api
+ Test Files  15 passed (15)
+      Tests  187 passed (187)
+== @huygen/web
+ Test Files  2 passed (2)
+      Tests  5 passed (5)
