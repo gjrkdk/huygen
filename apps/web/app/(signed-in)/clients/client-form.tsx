@@ -1,5 +1,6 @@
 "use client";
 
+import { formatTaxTreatment } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
@@ -17,7 +18,13 @@ export interface Client {
   vatNumber: string | null;
   paymentTermDays: number | null;
   vatCheck: VatCheck | null;
+  fixedTaxTreatment: TaxTreatment | null;
+  suggestedTaxTreatment: TaxTreatment;
 }
+
+type TaxTreatment = { kind: "standard" | "reverse_charge" | "outside_scope" } | { kind: "exempt"; reason: string };
+
+const fixedTaxTreatments = ["standard", "reverse_charge", "outside_scope", "exempt"] as const;
 
 const fields = [
   { name: "name", label: "Name", autoComplete: "organization" },
@@ -29,10 +36,16 @@ const fields = [
   { name: "paymentTermDays", label: "Payment term in days (optional)", autoComplete: "off", inputMode: "numeric" },
 ] as const;
 
-const fieldNames = fields.map(({ name }) => name);
+const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment"] as const;
+
+function fixedTaxTreatmentFrom(kind: string, reason: string): TaxTreatment | null {
+  if (kind === "exempt") return { kind, reason };
+  if (kind === "standard" || kind === "reverse_charge" || kind === "outside_scope") return { kind };
+  return null;
+}
 
 function detailsFrom(data: FormData) {
-  const value = (name: (typeof fieldNames)[number]) => String(data.get(name) ?? "").trim();
+  const value = (name: (typeof fieldNames)[number] | "exemptionReason") => String(data.get(name) ?? "").trim();
   const paymentTermDays = daysFrom(value("paymentTermDays"));
   if (paymentTermDays === undefined) return undefined;
   return {
@@ -43,6 +56,7 @@ function detailsFrom(data: FormData) {
     country: value("country").toUpperCase(),
     vatNumber: value("vatNumber") || null,
     paymentTermDays,
+    fixedTaxTreatment: fixedTaxTreatmentFrom(value("fixedTaxTreatment"), value("exemptionReason")),
   };
 }
 
@@ -51,6 +65,7 @@ export function ClientForm({ client }: { client?: Client }) {
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
   const [warning, setWarning] = useState<VatWarning | null>(null);
+  const [treatmentKind, setTreatmentKind] = useState<string>(client?.fixedTaxTreatment?.kind ?? "");
   const action = client ? "Save client" : "Add client";
   const unexpectedFailure = client ? "The client could not be saved. Try again." : "The client could not be added. Try again.";
 
@@ -68,7 +83,10 @@ export function ClientForm({ client }: { client?: Client }) {
         : await browserClient().v1.clients.$post({ json });
       if (response.ok) {
         setWarning((await response.json()).vatWarning);
-        if (!client) form.reset();
+        if (!client) {
+          form.reset();
+          setTreatmentKind("");
+        }
         router.refresh();
       } else {
         await problem.report(response, unexpectedFailure);
@@ -105,6 +123,40 @@ export function ClientForm({ client }: { client?: Client }) {
           {problem.fieldError(name)}
         </div>
       ))}
+      <label className="flex flex-col gap-1 text-sm font-medium">
+        Tax treatment
+        <select
+          name="fixedTaxTreatment"
+          value={treatmentKind}
+          onChange={(event) => setTreatmentKind(event.target.value)}
+          className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal"
+        >
+          <option value="">
+            {client ? `Suggested (${formatTaxTreatment(client.suggestedTaxTreatment)})` : "Suggested"}
+          </option>
+          {fixedTaxTreatments.map((kind) => (
+            <option key={kind} value={kind}>
+              {formatTaxTreatment({ kind })}
+            </option>
+          ))}
+        </select>
+      </label>
+      {treatmentKind === "exempt" && (
+        <div className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1 font-medium">
+            Exemption reason
+            <input
+              name="exemptionReason"
+              required
+              defaultValue={client?.fixedTaxTreatment?.kind === "exempt" ? client.fixedTaxTreatment.reason : ""}
+              {...problem.describedBy("fixedTaxTreatment")}
+              className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
+            />
+          </label>
+          <p className="text-stone-600">On the invoice as &quot;Exempt from VAT: &quot; plus the reason.</p>
+          {problem.fieldError("fixedTaxTreatment")}
+        </div>
+      )}
       <button
         type="submit"
         disabled={submitting}

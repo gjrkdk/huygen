@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 2,
   },
+  totalLabel: { flex: 1, paddingRight: 12 },
   grandTotal: {
     borderTopWidth: 1,
     borderTopColor: "#57534e",
@@ -321,7 +322,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
           </View>
           {invoice.totals.vat.map((vat) => (
             <View key={`${vat.category}-${vat.rate}`} style={styles.total}>
-              <Text style={styles.muted}>
+              <Text style={[styles.muted, styles.totalLabel]}>
                 {invoice.taxMention ?? `${invoice.taxName} ${vatRateFromBasisPoints(vat.rate)}% over ${formatMoney(vat.base)}`}
               </Text>
               <Text>{formatMoney(vat.amount)}</Text>

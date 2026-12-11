@@ -1,7 +1,7 @@
 import { and, clients, eq, inWorkspace, workspaces, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
-import { withSuggestedTaxTreatment } from "./client";
+import { withTaxTreatments } from "./client";
 import { ClientNotFound } from "./client-not-found";
 import { isUuid } from "./project";
 import { checkedWithoutThrowing, vatCheckRequestOf, type CheckVat, type VatWarning } from "./vat-check";
@@ -28,7 +28,7 @@ export const noVatCheck = {
 };
 
 export async function checkClientVat(database: Database, actor: Actor, clientId: string, checkVat: CheckVat) {
-  return withSuggestedTaxTreatment(database, actor, await clientAfterVatCheck(database, actor, clientId, checkVat));
+  return withTaxTreatments(database, actor, await clientAfterVatCheck(database, actor, clientId, checkVat));
 }
 
 async function clientAfterVatCheck(database: Database, actor: Actor, clientId: string, checkVat: CheckVat) {

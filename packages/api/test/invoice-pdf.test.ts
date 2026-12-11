@@ -17,7 +17,9 @@ const brussels = {
   paymentTermDays: 14,
 };
 
-async function workspaceWithDraft(client: { country?: string; vatNumber: string | null } = { vatNumber: null }) {
+async function workspaceWithDraft(
+  client: { country?: string; vatNumber: string | null; fixedTaxTreatment?: { kind: "exempt"; reason: string } } = { vatNumber: null },
+) {
   const { cookie } = await signUp();
   await send(
     "PUT",
@@ -213,6 +215,31 @@ describe("amounts on the invoice PDF", () => {
     }
   }, 30_000);
 
+  it("keeps a long tax mention clear of its amount", async () => {
+    const amount = { amount: 0, currency: "EUR" };
+    const page = await renderFirstPage(
+      await renderInvoicePdf({
+        ...document,
+        invoice: {
+          ...document.invoice,
+          taxMention: "Exempt from VAT: Medical care under article 11 of the VAT Act",
+          totals: { ...document.invoice.totals, vat: [{ category: "E", rate: 0, base: amount, amount }] },
+        },
+      } as Parameters<typeof renderInvoicePdf>[0]),
+    );
+
+    const zero = page.items.find(({ str }) => str === "€0.00");
+    expect(zero).toBeDefined();
+    const [, , , , zeroLeft = 0, zeroBaseline = 0] = zero!.transform;
+    const mention = page.items.filter(({ str, transform }) => str.trim() && str !== "€0.00" && transform[5] === zeroBaseline);
+    expect(mention.length).toBeGreaterThan(0);
+    for (const { transform, width } of mention) {
+      expect((transform[4] ?? 0) + width).toBeLessThan(zeroLeft - 4);
+    }
+    const text = page.items.map(({ str }) => str).join(" ").replace(/\s+/g, " ");
+    expect(text).toContain("Exempt from VAT: Medical care under article 11 of the VAT Act");
+  }, 30_000);
+
   it("embeds every font it uses and keeps accented characters", async () => {
     const pdf = await renderInvoicePdf(document);
 
@@ -239,12 +266,18 @@ describe("the PDF of an invoice without tax", () => {
     ["reverse charge", { vatNumber: "BE0123456789" }, "Reverse charge", "VAT BE0123456789"],
     ["outside the scope of EU VAT", { country: "US", vatNumber: "98-7654321" }, "Outside the scope of EU VAT", "VAT 98-7654321"],
     ["outside the scope of EU VAT without a client VAT number", { country: "US", vatNumber: null }, "Outside the scope of EU VAT", "United States"],
+    [
+      "an exemption",
+      { vatNumber: "BE0123456789", fixedTaxTreatment: { kind: "exempt", reason: "Medical care" } as const },
+      "Exempt from VAT: Medical care",
+      "VAT BE0123456789",
+    ],
   ])("shows %s with no tax, the mention in the totals and the VAT numbers that are filled in", async (_, client, mention, clientDetail) => {
     const { cookie, draft } = await workspaceWithDraft(client);
     const finalised = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
     expect(finalised.status).toBe(200);
 
-    const text = await textOf(await get(`/v1/invoices/${draft.id}/pdf`, { cookie }));
+    const text = (await textOf(await get(`/v1/invoices/${draft.id}/pdf`, { cookie }))).replace(/\s+/g, " ");
 
     for (const expected of ["VAT NL123456789B01", clientDetail, "0%", `${mention} €0.00`, "Total €238.75"]) {
       expect(text).toContain(expected);

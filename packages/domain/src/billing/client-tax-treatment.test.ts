@@ -4,7 +4,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
 import { createIdentity } from "../identity/identity";
 import { updateWorkspaceSettings } from "../identity/workspace-settings";
-import { addClient } from "../tracking/add-client";
+import { addClient, type NewClient } from "../tracking/add-client";
 import { changeClient } from "../tracking/change-client";
 import { listClients } from "../tracking/list-clients";
 import { addProject } from "../tracking/add-project";
@@ -42,7 +42,7 @@ const render: RenderInvoicePdf = async () => new TextEncoder().encode(randomUUID
 
 const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
-async function draftFor(actor: Awaited<ReturnType<typeof signUp>>, client: typeof berlin) {
+async function draftFor(actor: Awaited<ReturnType<typeof signUp>>, client: NewClient) {
   const added = await addClient(database, actor, client);
   const website = await addProject(database, actor, { clientId: added.id, name: "Website", hourlyRate: euros(10000) });
   await addTimeEntry(database, actor, { projectId: website.id, date: "2026-11-02", duration: "2:00" });
@@ -218,5 +218,87 @@ describe("the rate of a line under reverse charge", () => {
     await expect(addDraftInvoiceLine(database, actor, draft.id, { ...licence, vatRate: "9" })).rejects.toMatchObject({
       fields: { vatRate: "Lines have no tax outside the scope of EU VAT, so the rate cannot be changed." },
     });
+  });
+});
+
+describe("a client's fixed tax treatment", () => {
+  it("wins over the suggestion, and clearing it returns to the suggestion", async () => {
+    const actor = await signUp();
+    const { client, draft } = await draftFor(actor, { ...berlin, fixedTaxTreatment: { kind: "standard" } });
+
+    expect(client).toMatchObject({ fixedTaxTreatment: { kind: "standard" }, suggestedTaxTreatment: { kind: "reverse_charge" } });
+    expect(draft.taxTreatment).toEqual({ kind: "standard" });
+    expect(draft.lines[0]).toMatchObject({ vatRate: 2100, taxCategory: "S" });
+
+    const cleared = await changeClient(database, actor, client.id, { ...berlin, fixedTaxTreatment: null });
+
+    expect(cleared.fixedTaxTreatment).toBeNull();
+    expect((await listClients(database, actor))[0]).toMatchObject({
+      fixedTaxTreatment: null,
+      suggestedTaxTreatment: { kind: "reverse_charge" },
+    });
+    expect((await getInvoice(database, actor, draft.id)).taxTreatment).toEqual({ kind: "reverse_charge" });
+  });
+
+  it("exempts the open drafts with the reason as their mention, and leaves finalised invoices alone", async () => {
+    const actor = await signUp();
+    const { client, draft } = await draftFor(actor, { ...berlin, country: "NL" });
+    await finaliseInvoice(database, actor, draft.id, render, "2026-12-01");
+    const finalised = await getInvoice(database, actor, draft.id);
+    const { draft: open } = await draftFor(actor, { ...berlin, name: "Berlin Zwei GmbH", country: "NL" });
+    const exempt = { kind: "exempt", reason: "  Medical care under article 11 of the VAT Act  " } as const;
+
+    const changed = await changeClient(database, actor, client.id, { ...berlin, country: "NL", fixedTaxTreatment: exempt });
+    const reopened = await changeClient(database, actor, open.client.id, {
+      ...berlin,
+      name: "Berlin Zwei GmbH",
+      country: "NL",
+      fixedTaxTreatment: exempt,
+    });
+
+    const reason = "Medical care under article 11 of the VAT Act";
+    expect(changed.fixedTaxTreatment).toEqual({ kind: "exempt", reason });
+    expect(reopened.fixedTaxTreatment).toEqual({ kind: "exempt", reason });
+    const exempted = await getInvoice(database, actor, open.id);
+    expect(exempted.taxTreatment).toEqual({ kind: "exempt", reason });
+    expect(exempted.lines.map(({ vatRate, taxCategory }) => [vatRate, taxCategory])).toEqual([[0, "E"]]);
+    expect(exempted.totals).toEqual({
+      subtotal: euros(20000),
+      vat: [{ category: "E", rate: 0, base: euros(20000), amount: euros(0) }],
+      total: euros(20000),
+    });
+    expect(exempted.taxMention).toBe(`Exempt from VAT: ${reason}`);
+    expect(await getInvoice(database, actor, draft.id)).toEqual(finalised);
+  });
+
+  it("needs a reason when it is exempt", async () => {
+    const actor = await signUp();
+
+    await expect(addClient(database, actor, { ...berlin, fixedTaxTreatment: { kind: "exempt", reason: " " } })).rejects.toMatchObject({
+      fields: { fixedTaxTreatment: "An exempt treatment needs the reason that goes on the invoice." },
+    });
+  });
+
+  it("records a change of the fixed treatment in the audit log", async () => {
+    const actor = await signUp();
+    const client = await addClient(database, actor, berlin);
+
+    await changeClient(database, actor, client.id, { ...berlin, fixedTaxTreatment: { kind: "outside_scope" } });
+    await changeClient(database, actor, client.id, berlin);
+
+    const records = await listAuditRecords(database, actor, client.id);
+    expect(records.map(({ action, before, after }) => [action, before, after])).toEqual([
+      ["client.changed", expect.objectContaining({ fixedTaxTreatment: null }), expect.objectContaining({ fixedTaxTreatment: { kind: "outside_scope" } })],
+      ["client.changed", expect.objectContaining({ fixedTaxTreatment: { kind: "outside_scope" } }), expect.objectContaining({ fixedTaxTreatment: null })],
+    ]);
+  });
+
+  it("cannot be changed in another workspace", async () => {
+    const actor = await signUp();
+    const stranger = await signUp();
+    const client = await addClient(database, stranger, berlin);
+
+    await expect(changeClient(database, actor, client.id, { ...berlin, fixedTaxTreatment: { kind: "standard" } })).rejects.toThrow();
+    expect((await listClients(database, stranger))[0]!.fixedTaxTreatment).toBeNull();
   });
 });

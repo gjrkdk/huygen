@@ -21,11 +21,13 @@ export default async function ClientsPage() {
               <details>
                 <summary className="cursor-pointer">
                   <span className="font-medium">{client.name}</span>
-                  <span className="text-stone-600"> · {formatTaxTreatment(client.suggestedTaxTreatment)}</span>
+                  <span className="text-stone-600"> · {formatTaxTreatment(client.fixedTaxTreatment ?? client.suggestedTaxTreatment)}</span>
                 </summary>
                 <div className="flex flex-col gap-6 pt-4">
                   <p className="text-stone-600">
-                    Suggested tax treatment: {formatTaxTreatment(client.suggestedTaxTreatment)}. Drafts of this client follow it.
+                    {client.fixedTaxTreatment
+                      ? `Fixed tax treatment: ${formatTaxTreatment(client.fixedTaxTreatment)}, instead of the suggested ${formatTaxTreatment(client.suggestedTaxTreatment)}. Drafts of this client follow it.`
+                      : `Suggested tax treatment: ${formatTaxTreatment(client.suggestedTaxTreatment)}. Drafts of this client follow it.`}
                   </p>
                   <ClientForm client={client} />
                   <VatCheckPanel clientId={client.id} vatNumber={client.vatNumber} vatCheck={client.vatCheck} />

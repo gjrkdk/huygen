@@ -152,6 +152,8 @@ export const members = pgTable(
   ],
 );
 
+export const taxTreatments = ["standard", "reverse_charge", "outside_scope", "exempt"] as const;
+
 export const clients = pgTable(
   "clients",
   {
@@ -171,10 +173,20 @@ export const clients = pgTable(
     vatConsultationNumber: text("vat_consultation_number"),
     vatRegisteredName: text("vat_registered_name"),
     vatRegisteredAddress: text("vat_registered_address"),
+    fixedTaxTreatment: text("fixed_tax_treatment", { enum: taxTreatments }),
+    fixedTaxExemptionReason: text("fixed_tax_exemption_reason"),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.id] }),
+    check(
+      "clients_fixed_tax_treatment_check",
+      sql`${table.fixedTaxTreatment} in ('standard', 'reverse_charge', 'outside_scope', 'exempt')`,
+    ),
+    check(
+      "clients_fixed_tax_exemption_reason_check",
+      sql`(${table.fixedTaxTreatment} is not distinct from 'exempt') = (${table.fixedTaxExemptionReason} is not null and btrim(${table.fixedTaxExemptionReason}) <> '')`,
+    ),
     check("clients_vat_check_check", sql`(${table.vatValid} is null) = (${table.vatCheckedAt} is null)`),
     check("clients_country_check", sql`${table.country} ~ '^[A-Z]{2}$'`),
     check("clients_payment_term_days_check", sql`${table.paymentTermDays} between 0 and 365`),
@@ -317,8 +329,6 @@ const bytes = customType<{ data: Uint8Array<ArrayBuffer>; driverData: Buffer }>(
 });
 
 export const invoiceStatuses = ["draft", "finalised", "credit_note"] as const;
-
-export const taxTreatments = ["standard", "reverse_charge", "outside_scope", "exempt"] as const;
 
 export const taxCategories = ["S", "Z", "E", "AE", "O"] as const;
 
