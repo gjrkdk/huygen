@@ -1,4 +1,4 @@
-import { and, eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
+import { and, asPeppolCompany, eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { Forbidden, type Actor } from "./identity";
 import { roleAllows } from "./roles";
@@ -12,6 +12,8 @@ export interface PeppolConnection {
   status: PeppolConnectionStatus;
   verificationUrl: string | null;
 }
+
+export const peppolProviderActorId = "peppol-provider";
 
 export class PeppolNotConfigured extends Error {
   constructor() {
@@ -113,22 +115,18 @@ export async function connectToPeppol(database: Database, actor: Actor, transpor
   });
 }
 
-export async function getPeppolConnection(database: Database, actor: Actor, transport: PeppolTransport | null) {
-  const stored = await inWorkspace(database, actor.workspaceId, (transaction) => workspaceRow(transaction, actor.workspaceId));
-  if (transport === null || stored.peppolCompanyId === null) return connectionOf(stored);
-  const companyId = stored.peppolCompanyId;
-  let verification: PeppolVerification;
-  try {
-    verification = await transport.readVerification(companyId);
-  } catch {
-    return connectionOf(stored);
-  }
-  if (verification.status === stored.peppolVerificationStatus && verification.verificationUrl === stored.peppolVerificationUrl) {
-    return connectionOf(stored);
-  }
+async function storeVerification(
+  database: Database,
+  actor: Pick<Actor, "userId" | "workspaceId">,
+  companyId: string,
+  verification: PeppolVerification,
+) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const before = await workspaceRow(transaction, actor.workspaceId, { forUpdate: true });
     if (before.peppolCompanyId !== companyId) return connectionOf(before);
+    const unchanged =
+      verification.status === before.peppolVerificationStatus && verification.verificationUrl === before.peppolVerificationUrl;
+    if (unchanged) return connectionOf(before);
     const [after] = await transaction
       .update(workspaces)
       .set({ peppolVerificationStatus: verification.status, peppolVerificationUrl: verification.verificationUrl })
@@ -145,4 +143,27 @@ export async function getPeppolConnection(database: Database, actor: Actor, tran
     }
     return connection;
   });
+}
+
+export async function getPeppolConnection(database: Database, actor: Actor, transport: PeppolTransport | null) {
+  const stored = await inWorkspace(database, actor.workspaceId, (transaction) => workspaceRow(transaction, actor.workspaceId));
+  if (transport === null || stored.peppolCompanyId === null) return connectionOf(stored);
+  const companyId = stored.peppolCompanyId;
+  let verification: PeppolVerification;
+  try {
+    verification = await transport.readVerification(companyId);
+  } catch {
+    return connectionOf(stored);
+  }
+  return storeVerification(database, actor, companyId, verification);
+}
+
+export async function refreshPeppolVerification(database: Database, companyId: string, transport: PeppolTransport) {
+  const [workspace] = await asPeppolCompany(database, companyId, (transaction) =>
+    transaction.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.peppolCompanyId, companyId)),
+  );
+  if (!workspace) return { known: false };
+  const verification = await unlessUnavailable(() => transport.readVerification(companyId));
+  await storeVerification(database, { userId: peppolProviderActorId, workspaceId: workspace.id }, companyId, verification);
+  return { known: true };
 }

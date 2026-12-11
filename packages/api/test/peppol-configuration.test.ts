@@ -29,9 +29,46 @@ describe("peppolTransportFrom", () => {
     expect(await transport.readVerification(companyId)).toEqual({ status: "verified", verificationUrl: null });
   });
 
+  it("gives the Recommand adapter with the API key and secret", async () => {
+    const requests: { url: string; authorization: string | null }[] = [];
+    const transport = peppolTransportFrom(
+      { PEPPOL_TRANSPORT: "recommand", RECOMMAND_API_KEY: "key_test", RECOMMAND_API_SECRET: "secret_test" },
+      (async (url: string, init: RequestInit) => {
+        requests.push({ url, authorization: new Headers(init.headers).get("authorization") });
+        return new Response(JSON.stringify({ success: true, isValid: true }));
+      }) as unknown as typeof fetch,
+    )!;
+
+    expect(await transport.lookUpParticipant({ scheme: "0208", value: "1012081766" })).toEqual({ canReceive: true });
+    expect(requests).toEqual([
+      { url: "https://app.recommand.eu/api/v1/verify", authorization: `Basic ${Buffer.from("key_test:secret_test").toString("base64")}` },
+    ]);
+  });
+
+  it("sends to another Recommand address when it is given one", async () => {
+    const requests: string[] = [];
+    const transport = peppolTransportFrom(
+      { PEPPOL_TRANSPORT: "recommand", RECOMMAND_API_KEY: "key", RECOMMAND_API_SECRET: "secret", RECOMMAND_URL: "http://localhost:3199/" },
+      (async (url: string) => {
+        requests.push(url);
+        return new Response(JSON.stringify({ success: true, isValid: false }));
+      }) as unknown as typeof fetch,
+    )!;
+
+    await transport.lookUpParticipant({ scheme: "0208", value: "1012081766" });
+
+    expect(requests).toEqual(["http://localhost:3199/api/v1/verify"]);
+  });
+
+  it("refuses Recommand without its API key and secret", () => {
+    expect(() => peppolTransportFrom({ PEPPOL_TRANSPORT: "recommand", RECOMMAND_API_KEY: "key" })).toThrow(
+      "PEPPOL_TRANSPORT is recommand, so RECOMMAND_API_KEY and RECOMMAND_API_SECRET need to be set.",
+    );
+  });
+
   it("refuses a transport it does not know", () => {
-    expect(() => peppolTransportFrom({ PEPPOL_TRANSPORT: "recommand" })).toThrow(
-      'PEPPOL_TRANSPORT is "recommand"; leave it out, or set it to "fake" for development and tests.',
+    expect(() => peppolTransportFrom({ PEPPOL_TRANSPORT: "storecove" })).toThrow(
+      'PEPPOL_TRANSPORT is "storecove"; leave it out, set it to "recommand", or to "fake" for development and tests.',
     );
   });
 

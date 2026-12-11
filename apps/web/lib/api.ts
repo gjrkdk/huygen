@@ -14,6 +14,7 @@ export function getApi() {
     baseUrl: process.env.BETTER_AUTH_URL,
     viesUrl: process.env.VIES_URL,
     peppolTransport: peppolTransportFrom(process.env),
+    recommandWebhookSecret: process.env.RECOMMAND_WEBHOOK_SECRET?.trim() || null,
   });
   return api;
 }

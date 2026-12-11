@@ -15,7 +15,17 @@ const authSecret = "a-test-secret-that-is-long-enough-for-better-auth";
 
 export const peppol = fakePeppolTransport();
 
+export const webhookSecret = "a-webhook-secret-for-tests";
+
 export const api = createApi({
+  databaseUrl: inject("databaseUrl"),
+  authSecret,
+  checkVat: async () => ({ outcome: "unavailable" }),
+  peppolTransport: peppol,
+  recommandWebhookSecret: webhookSecret,
+});
+
+export const apiWithoutWebhook = createApi({
   databaseUrl: inject("databaseUrl"),
   authSecret,
   checkVat: async () => ({ outcome: "unavailable" }),

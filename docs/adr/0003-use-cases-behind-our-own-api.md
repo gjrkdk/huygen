@@ -38,3 +38,7 @@ The first version put rates in Billing. Rates live in Tracking instead. A rate i
 A finalised invoice, its lines and its stored PDF cannot be updated or deleted, and a finalised invoice cannot exist without its stored PDF; triggers enforce this for every role. Time entries are not guarded there: Tracking keeps them locked, and crediting has to free them. A consequence is that a workspace with a finalised invoice cannot be deleted, which matches the duty to keep invoices for seven years; deleting or exporting such a workspace needs its own decision when that flow comes.
 
 One exception is allowed: a migration that adds a column derived from values the line already holds may backfill finalised lines. It turns the trigger off for that one `UPDATE` and on again in the same transaction, and its test checks that the trigger refuses changes afterwards. Migration `0021_invoice_line_edits` does this for `description`; the stored PDF stays as it was.
+
+## Amendment, 11 December 2026: provider webhooks outside `/v1`
+
+Calls from a provider are not part of the public API, so they are served outside `/v1` and left out of the OpenAPI document: Recommand's webhook is `POST /webhooks/recommand`, mounted by its own route handler in the web app. It needs no session; it accepts only calls signed with the webhook secret, and hands the event to a use case, as every other route does.
