@@ -1,13 +1,9 @@
-POST /api/v1/companies {"name":"Gent Studio BV","address":"Veldstraat 1","postalCode":"9000","city":"Gent","country":"BE","vatNumber...,"enterpriseNumber":null,"isSmpRecipient":false}
-GET /api/v1/companies/c_test1/identifiers
+POST /api/v1/companies {"name":"Gent Studio BV","address":"Veldstraat 1","postalCode":"9000","city":"Gent","country":"BE","vatNumber":"BE0123456749","enterpriseNumber":null,"isSmpRecipient":false}
+GET /api/v1/companies/c_test1/identifiers 
 POST /api/v1/companies/c_test1/identifiers {"scheme":"0208","identifier":"0123456749"}
-GET /api/v1/companies/c_test1
-POST /api/v1/companies/c_test1/verify
-GET /api/v1/companies/c_test1
-POST /api/v1/companies/c_test1/verify
-GET /__verify
-GET /api/v1/companies/c_test1
-GET /api/v1/companies/c_test1
-GET /api/v1/companies/c_test1
-GET /api/v1/companies/c_test1
-GET /__log
+GET /api/v1/companies/c_test1 
+POST /api/v1/companies/c_test1/verify 
+GET /api/v1/companies/c_test1 
+POST /api/v1/companies/c_test1/verify 
+GET /api/v1/companies/c_test1 
+GET /api/v1/companies/c_test1 

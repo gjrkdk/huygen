@@ -1,43 +1,17 @@
-=== db
+== packages/db
 $ tsc
-$ vitest run
-
- RUN  v5.1.2 /home/factory/work/huygen/117/packages/db
-
-
  Test Files  8 passed (8)
       Tests  8 passed (8)
-   Start at  13:36:07
-   Duration  24.85s (tests 72%, import 28%)
-
-    Isolate  8 workers spawned · ~192ms startup each (spawn + environment, per file)
-             at least ~1.34s faster with isolate: false — reuses workers across files instead of one per file
-
-=== domain
+== packages/domain
 $ tsc
-$ vitest run
-
- RUN  v5.1.2 /home/factory/work/huygen/117/packages/domain
-
-
- Test Files  36 passed (36)
-      Tests  580 passed (580)
-   Start at  13:36:46
-   Duration  186.68s (tests 71%, import 28%)
-
-=== api
+ Test Files  39 passed (39)
+      Tests  599 passed (599)
+== packages/api
 $ tsc
-$ vitest run
-
- RUN  v5.1.2 /home/factory/work/huygen/117/packages/api
-
-
- Test Files  19 passed | 1 skipped (20)
-      Tests  232 passed | 3 skipped (235)
-   Start at  13:40:34
-   Duration  161.33s (tests 64%, import 35%, transform 1%)
-
-     Import  144 modules were evaluated 251 times · 52.99s total, 35% of tracked time
-             ~22.59s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
+ Test Files  20 passed | 1 skipped (21)
+      Tests  237 passed | 3 skipped (240)
+== apps/web
+Generating route types...
+✓ Types generated successfully
+ Test Files  3 passed (3)
+      Tests  10 passed (10)
