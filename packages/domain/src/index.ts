@@ -10,6 +10,7 @@ export { creditInvoice } from "./billing/credit-invoice";
 export { finaliseInvoice } from "./billing/finalise-invoice";
 export type { InvoiceDocument, RenderInvoicePdf } from "./billing/invoice-document";
 export { getInvoicePdf } from "./billing/get-invoice-pdf";
+export { getInvoiceXml } from "./billing/get-invoice-xml";
 export {
   changeInvoiceNumbering,
   getInvoiceNumbering,
@@ -23,6 +24,7 @@ export {
   InvoiceLineNotFound,
   InvoiceNotCreditable,
   InvoiceNotFound,
+  InvoiceXmlNotFound,
   LastInvoiceLine,
   NothingToInvoice,
   TimeEntryNotOnInvoice,
@@ -35,6 +37,7 @@ export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding }
 export { quantityFromThousandths } from "./billing/manual-line-values";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
 export { taxCategories, taxTreatments } from "./billing/tax";
+export { eInvoiceFormats } from "./billing/peppol-bis-xml";
 export { peppolIdentifierProblem, type PeppolIdentifier } from "./billing/peppol-identifier";
 export {
   connectToPeppol,

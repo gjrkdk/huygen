@@ -5,7 +5,7 @@ import { isUuid } from "../tracking/project";
 import { lastInvoiceOfSeries } from "./invoice-numbering";
 import { partiesAndDatesOf, validatedToday } from "./invoice-dates";
 import { InvoiceFinalised, InvoiceNotFound } from "./invoice-errors";
-import { loadInvoice, type Invoice } from "./invoice-store";
+import { loadEInvoice, loadInvoice, type Invoice } from "./invoice-store";
 
 export type InvoiceWithDates = Awaited<ReturnType<typeof withDatesThatApply>>;
 
@@ -34,7 +34,8 @@ export async function withDatesThatApply(transaction: Transaction, workspaceId: 
     today,
   );
   const laterInvoice = invoice.status === "draft" ? await laterInvoiceThan(transaction, workspaceId, datesThatApply.invoiceDate) : null;
-  return { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, laterInvoice };
+  const eInvoice = invoice.status === "draft" ? null : await loadEInvoice(transaction, workspaceId, invoice.id);
+  return { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, laterInvoice, eInvoice };
 }
 
 async function laterInvoiceThan(transaction: Transaction, workspaceId: string, invoiceDate: string) {

@@ -1502,6 +1502,9 @@
           },
           "totals": {
             "$ref": "#/components/schemas/Totals"
+          },
+          "eInvoice": {
+            "$ref": "#/components/schemas/EInvoice"
           }
         },
         "required": [
@@ -1523,7 +1526,8 @@
           "laterInvoice",
           "lines",
           "taxName",
-          "totals"
+          "totals",
+          "eInvoice"
         ]
       },
       "InvoiceLine": {
@@ -1865,6 +1869,37 @@
           "vat",
           "total"
         ]
+      },
+      "EInvoice": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "format": {
+            "type": "string",
+            "enum": [
+              "peppol-bis-3"
+            ],
+            "description": "UBL 2.1 following Peppol BIS Billing 3.0"
+          },
+          "rulesVersion": {
+            "type": "string",
+            "description": "The version of the Peppol BIS rules the XML was made for",
+            "example": "3.0.22"
+          },
+          "sha256": {
+            "type": "string",
+            "description": "The SHA-256 hash of the stored XML, in hexadecimal",
+            "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+          }
+        },
+        "required": [
+          "format",
+          "rulesVersion",
+          "sha256"
+        ],
+        "description": "The e-invoice made and stored when the invoice or credit note was finalised; null for a draft and for an invoice finalised before e-invoices were made"
       },
       "NewDraftInvoice": {
         "type": "object",
@@ -4380,6 +4415,55 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/xml": {
+      "get": {
+        "summary": "Download the e-invoice of a finalised invoice or credit note: UBL 2.1 following Peppol BIS Billing 3.0, always the exact bytes stored when it was finalised, with the hash the invoice shows. A draft has none, and neither has an invoice finalised before e-invoices were made. When the workspace or the client has no Peppol identifier, the XML has no electronic address for it: it can be downloaded but not sent over Peppol",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The e-invoice as XML, sent as an attachment",
+            "content": {
+              "application/xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice, or the invoice has no e-invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
