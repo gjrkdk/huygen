@@ -1,0 +1,5 @@
+pnpm --filter @huygen/domain test : Test Files 33 passed (33), Tests 522 passed (522)
+pnpm --filter @huygen/api test    : Test Files 15 passed (15), Tests 188 passed (188)
+pnpm --filter @huygen/web typecheck: passed
+gh pr checks 103                  : check skipping (CI has not run, PR is a draft); no red check
+Full suite, lint and e2e suite not run here (too heavy); they run in CI.
