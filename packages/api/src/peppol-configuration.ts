@@ -1,4 +1,5 @@
 import { fakePeppolTransport, type PeppolIdentifier, type PeppolTransport } from "@huygen/domain";
+import { recommandTransport } from "./recommand";
 
 export type PeppolEnvironment = Readonly<Record<string, string | undefined>>;
 
@@ -22,11 +23,22 @@ function readsOf(reads: string | undefined) {
   return count;
 }
 
-export function peppolTransportFrom(environment: PeppolEnvironment): PeppolTransport | null {
+function recommandFrom(environment: PeppolEnvironment, fetchImplementation: typeof fetch) {
+  const apiKey = environment.RECOMMAND_API_KEY?.trim();
+  const apiSecret = environment.RECOMMAND_API_SECRET?.trim();
+  if (!apiKey || !apiSecret) {
+    throw new Error("PEPPOL_TRANSPORT is recommand, so RECOMMAND_API_KEY and RECOMMAND_API_SECRET need to be set.");
+  }
+  const baseUrl = environment.RECOMMAND_URL?.trim().replace(/\/+$/, "") || undefined;
+  return recommandTransport({ apiKey, apiSecret, baseUrl, fetch: fetchImplementation });
+}
+
+export function peppolTransportFrom(environment: PeppolEnvironment, fetchImplementation: typeof fetch = fetch): PeppolTransport | null {
   const transport = environment.PEPPOL_TRANSPORT?.trim();
   if (!transport) return null;
+  if (transport === "recommand") return recommandFrom(environment, fetchImplementation);
   if (transport !== "fake") {
-    throw new Error(`PEPPOL_TRANSPORT is "${transport}"; leave it out, or set it to "fake" for development and tests.`);
+    throw new Error(`PEPPOL_TRANSPORT is "${transport}"; leave it out, set it to "recommand", or to "fake" for development and tests.`);
   }
   const verifiedAfterReads = readsOf(environment.PEPPOL_FAKE_VERIFIED_AFTER_READS);
   return fakePeppolTransport({

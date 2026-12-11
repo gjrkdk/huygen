@@ -4,6 +4,7 @@ import { clientRoutes } from "./routes/clients";
 import { identityRoutes } from "./routes/identity";
 import { invoiceRoutes } from "./routes/invoices";
 import { peppolRoutes } from "./routes/peppol";
+import { peppolWebhookRoutes } from "./routes/peppol-webhook";
 import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
 import { taskRoutes } from "./routes/tasks";
@@ -22,6 +23,7 @@ export interface ApiOptions {
   checkVat?: CheckVat | undefined;
   viesUrl?: string | undefined;
   peppolTransport?: PeppolTransport | null | undefined;
+  recommandWebhookSecret?: string | null | undefined;
 }
 
 export function createApi({
@@ -31,6 +33,7 @@ export function createApi({
   viesUrl,
   checkVat = viesVatChecker(fetch, viesUrl),
   peppolTransport = null,
+  recommandWebhookSecret = null,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl });
@@ -48,6 +51,7 @@ export function createApi({
     .route("/", invoiceRoutes(database))
     .route("/", workspaceRoutes(database))
     .route("/", peppolRoutes(database, peppolTransport))
+    .route("/", peppolWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
     .route("/", statusRoutes(database));
 }
 

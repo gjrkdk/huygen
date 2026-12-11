@@ -7,7 +7,7 @@ import { Forbidden, createIdentity, type Actor } from "./identity";
 import { InvalidInput } from "../invalid-input";
 import { updateWorkspaceSettings, type WorkspaceSettingsInput } from "./workspace-settings";
 import { fakePeppolTransport } from "../billing/fake-peppol-transport";
-import { PeppolUnavailable, connectToPeppol, getPeppolConnection } from "./peppol-connection";
+import { PeppolUnavailable, connectToPeppol, getPeppolConnection, peppolProvider, refreshPeppolVerification } from "./peppol-connection";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -184,5 +184,60 @@ describe("getPeppolConnection", () => {
     peppol.failWith(new Error("timeout"));
 
     expect(await getPeppolConnection(database, actor, peppol)).toEqual(connected);
+  });
+});
+
+describe("refreshPeppolVerification", () => {
+  it("stores the verification the provider reports for the workspace with that company, recorded as the provider", async () => {
+    const actor = await signUp();
+    const other = await signUp();
+    const peppol = fakePeppolTransport();
+    await connectToPeppol(database, actor, peppol);
+    await connectToPeppol(database, other, peppol);
+    const { companyId } = peppol.registeredSenders()[0]!;
+    peppol.verify(companyId);
+
+    expect(await refreshPeppolVerification(database, companyId, peppol)).toEqual({ refreshed: true });
+
+    expect(await getPeppolConnection(database, actor, null)).toEqual({ status: "verified", verificationUrl: null });
+    expect((await getPeppolConnection(database, other, null)).status).toBe("pending");
+    expect(await listAuditRecords(database, actor, actor.workspaceId)).toContainEqual(
+      expect.objectContaining({
+        action: "workspace.peppol_verification_changed",
+        actorUserId: peppolProvider,
+        before: { status: "pending", verificationUrl: `https://peppol.example/verify/${companyId}` },
+        after: { status: "verified", verificationUrl: null },
+      }),
+    );
+  });
+
+  it("writes nothing when the verification did not change", async () => {
+    const actor = await signUp();
+    const peppol = fakePeppolTransport();
+    await connectToPeppol(database, actor, peppol);
+    const { companyId } = peppol.registeredSenders()[0]!;
+
+    expect(await refreshPeppolVerification(database, companyId, peppol)).toEqual({ refreshed: true });
+
+    const changes = (await listAuditRecords(database, actor, actor.workspaceId)).filter(
+      (record) => record.action === "workspace.peppol_verification_changed",
+    );
+    expect(changes).toEqual([]);
+  });
+
+  it("ignores a company that belongs to no workspace", async () => {
+    const peppol = fakePeppolTransport();
+
+    expect(await refreshPeppolVerification(database, "c_unknown", peppol)).toEqual({ refreshed: false });
+  });
+
+  it("fails when the provider cannot be reached, so the provider tries again", async () => {
+    const actor = await signUp();
+    const peppol = fakePeppolTransport();
+    await connectToPeppol(database, actor, peppol);
+    const { companyId } = peppol.registeredSenders()[0]!;
+    peppol.failWith(new Error("timeout"));
+
+    await expect(refreshPeppolVerification(database, companyId, peppol)).rejects.toThrow(PeppolUnavailable);
   });
 });
