@@ -88,7 +88,7 @@ It first runs the generator's tests, which fail when the XML of a case in `packa
 | `packages/api`    | The REST API as a Hono app, its Zod schemas, and the generated `openapi.json`     |
 | `packages/domain` | One use-case function per action                                                 |
 | `packages/db`     | Drizzle schema, migrations and the local Postgres                                |
-| `tooling`         | Shared ESLint configuration                                                      |
+| `tooling`         | Shared ESLint configuration and the e-invoice validation script                 |
 
 Dependencies run `web → api → domain → db`, and the linter fails on an import against that direction. Decisions are in [`docs/adr`](docs/adr).
 

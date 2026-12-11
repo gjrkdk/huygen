@@ -148,9 +148,8 @@ function partyTaxSchemeOf(vatNumber: string | null, treatment: TaxTreatment) {
 }
 
 function companyIdOf(seller: EInvoiceSeller) {
-  if (seller.companyRegistrationNumber === null || seller.companyRegistrationNumber === "") return null;
   const identifier = registrationIdentifierOf(seller);
-  if (identifier === null) return element("cbc:CompanyID", seller.companyRegistrationNumber);
+  if (identifier === null) return optional("cbc:CompanyID", seller.companyRegistrationNumber);
   return element("cbc:CompanyID", identifier.value, { schemeID: identifier.scheme });
 }
 
