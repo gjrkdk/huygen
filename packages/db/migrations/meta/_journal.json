@@ -225,6 +225,13 @@
       "when": 1796994035581,
       "tag": "0031_e_invoice_xml",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796996315855,
+      "tag": "0032_xrechnung_format",
+      "breakpoints": true
     }
   ]
 }

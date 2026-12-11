@@ -64,6 +64,22 @@ function finalise(actor: Actor, invoiceId: string) {
   return finaliseInvoice(database, actor, invoiceId, renderedAs, "2026-12-10");
 }
 
+function moveToGermany(actor: Actor, contact: { contactName?: string; contactPhone?: string; contactEmail?: string }) {
+  return updateWorkspaceSettings(database, actor, {
+    companyName: "Studio",
+    legalName: "Studio GmbH",
+    street: "Torstrasse 1",
+    postalCode: "10119",
+    city: "Berlin",
+    country: "DE",
+    vatNumber: "DE123456789",
+    defaultVatRate: "19",
+    taxName: "USt",
+    paymentTermDays: 30,
+    ...contact,
+  });
+}
+
 describe("the e-invoice of a finalised invoice", () => {
   it("is made at finalising as Peppol BIS XML for the seller and client, and stored with its hash, format and rules version", async () => {
     const ours = await workspace();
@@ -123,6 +139,43 @@ describe("the e-invoice of a finalised invoice", () => {
 
     expect(xml).toContain("<cbc:Name>Initech</cbc:Name>");
     expect(xml.match(/<cbc:EndpointID/g)).toHaveLength(1);
+  });
+
+  it("is an XRechnung for a workspace in Germany, with the seller contact when it has one", async () => {
+    const ours = await workspace();
+    await moveToGermany(ours.actor, {
+      contactName: "Sam de Vries",
+      contactPhone: "+49 30 1234567",
+      contactEmail: "billing@studio.example",
+    });
+    const invoice = await finalise(ours.actor, (await draftIn(ours)).id);
+    const creditNote = await creditInvoice(database, ours.actor, invoice.id, renderedAs, "2026-12-15");
+
+    const xml = decoded((await getInvoiceXml(database, ours.actor, invoice.id)).content);
+
+    expect(xml).toContain("<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0</cbc:CustomizationID>");
+    expect(xml).toContain("<cbc:ElectronicMail>billing@studio.example</cbc:ElectronicMail>");
+    expect(invoice.eInvoice).toMatchObject({ format: "xrechnung-3", rulesVersion: "3.0.2" });
+    expect(creditNote.eInvoice).toMatchObject({ format: "xrechnung-3" });
+  });
+
+  it("lets a German workspace finalise without a seller contact, and tells the draft it will miss it", async () => {
+    const ours = await workspace();
+    await moveToGermany(ours.actor, {});
+    const draft = await draftIn(ours);
+
+    const shown = await getInvoice(database, ours.actor, draft.id, "2026-12-10");
+    expect(shown).toMatchObject({ eInvoiceFormat: "xrechnung-3", sellerContactMissing: true });
+
+    const invoice = await finalise(ours.actor, draft.id);
+    expect(invoice.eInvoice).toMatchObject({ format: "xrechnung-3" });
+  });
+
+  it("tells a draft of a workspace elsewhere that Peppol BIS applies", async () => {
+    const ours = await workspace();
+    const draft = await draftIn(ours);
+
+    expect(await getInvoice(database, ours.actor, draft.id, "2026-12-10")).toMatchObject({ eInvoiceFormat: "peppol-bis-3" });
   });
 
   it("does not exist for a draft", async () => {

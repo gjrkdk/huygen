@@ -1505,6 +1505,18 @@
           },
           "eInvoice": {
             "$ref": "#/components/schemas/EInvoice"
+          },
+          "eInvoiceFormat": {
+            "type": "string",
+            "enum": [
+              "peppol-bis-3",
+              "xrechnung-3"
+            ],
+            "description": "The e-invoice format of this invoice: the stored one once finalised, else the one the workspace's country gives"
+          },
+          "sellerContactMissing": {
+            "type": "boolean",
+            "description": "Whether the workspace lacks its contact name, phone or e-mail, which an XRechnung needs"
           }
         },
         "required": [
@@ -1527,7 +1539,9 @@
           "lines",
           "taxName",
           "totals",
-          "eInvoice"
+          "eInvoice",
+          "eInvoiceFormat",
+          "sellerContactMissing"
         ]
       },
       "InvoiceLine": {
@@ -1879,13 +1893,14 @@
           "format": {
             "type": "string",
             "enum": [
-              "peppol-bis-3"
+              "peppol-bis-3",
+              "xrechnung-3"
             ],
-            "description": "UBL 2.1 following Peppol BIS Billing 3.0"
+            "description": "UBL 2.1 following Peppol BIS Billing 3.0, or XRechnung 3.0 for a workspace in Germany"
           },
           "rulesVersion": {
             "type": "string",
-            "description": "The version of the Peppol BIS rules the XML was made for",
+            "description": "The version of the Peppol BIS or XRechnung rules the XML was made for",
             "example": "3.0.22"
           },
           "sha256": {

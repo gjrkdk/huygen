@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import type { Transaction } from "@huygen/db";
 import { partiesAndDatesOf } from "./invoice-dates";
 import type { Invoice, InvoicePdf, InvoiceXml } from "./invoice-store";
-import { peppolBisFormat, peppolBisRulesVersion, peppolBisXml, type EInvoiceDocument } from "./peppol-bis-xml";
+import { eInvoiceFormatOf, eInvoiceXml, type EInvoiceDocument } from "./e-invoice-xml";
 
 export type InvoiceDocument = Awaited<ReturnType<typeof documentOf>>;
 
@@ -28,10 +28,15 @@ export async function storedPdfOf(render: RenderInvoicePdf, document: InvoiceDoc
 }
 
 export function storedXmlOf(document: EInvoiceDocument): InvoiceXml {
-  const content = new TextEncoder().encode(peppolBisXml(document));
-  return { content, sha256: sha256Of(content), format: peppolBisFormat, rulesVersion: peppolBisRulesVersion };
+  const { format, rulesVersion } = eInvoiceFormatOf(document.seller.country);
+  const content = new TextEncoder().encode(eInvoiceXml(document, format));
+  return { content, sha256: sha256Of(content), format, rulesVersion };
 }
 
 export function eInvoiceOf({ sha256, format, rulesVersion }: InvoiceXml) {
   return { format, rulesVersion, sha256 };
+}
+
+export function sellerContactMissingFrom({ contactName, contactPhone, contactEmail }: EInvoiceDocument["seller"]) {
+  return !(contactName && contactPhone && contactEmail);
 }

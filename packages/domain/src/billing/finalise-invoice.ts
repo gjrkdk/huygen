@@ -6,7 +6,7 @@ import { saveDraftUnderItsClientsTaxTreatment } from "./follow-tax-treatment";
 import { existingDraft } from "./get-invoice";
 import { finalised } from "./invoice";
 import { validatedToday } from "./invoice-dates";
-import { documentOf, eInvoiceOf, storedPdfOf, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
+import { documentOf, eInvoiceOf, storedPdfOf, sellerContactMissingFrom, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
 import { ClientVatNumberMissing } from "./invoice-errors";
 import { saveFinalisedInvoice } from "./invoice-store";
@@ -44,6 +44,6 @@ export function finaliseInvoice(
         xmlSha256: xml.sha256,
       },
     });
-    return { ...invoice, eInvoice: eInvoiceOf(xml) };
+    return { ...invoice, eInvoice: eInvoiceOf(xml), eInvoiceFormat: xml.format, sellerContactMissing: sellerContactMissingFrom(seller) };
   });
 }

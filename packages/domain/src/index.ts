@@ -37,7 +37,7 @@ export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding }
 export { quantityFromThousandths } from "./billing/manual-line-values";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
 export { taxCategories, taxTreatments } from "./billing/tax";
-export { eInvoiceFormats } from "./billing/peppol-bis-xml";
+export { eInvoiceFormats } from "./billing/e-invoice-xml";
 export { peppolIdentifierProblem, type PeppolIdentifier } from "./billing/peppol-identifier";
 export {
   connectToPeppol,
