@@ -49,7 +49,7 @@ const americanClient: EInvoiceDocument["client"] = {
   city: "San Francisco",
   country: "US",
   vatNumber: null,
-  peppolIdentifier: null,
+  peppolIdentifier: { scheme: "0060", value: "123456789" },
   buyerReference: null,
 };
 
@@ -120,17 +120,17 @@ describe("eInvoiceXml as Peppol BIS", () => {
     await expect(eInvoiceXml({ invoice, seller, client: belgianClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/reverse-charge.xml");
   });
 
-  it("makes an invoice outside the scope of EU VAT without VAT numbers or rates, for a client without a Peppol identifier", async () => {
+  it("makes an invoice outside the scope of EU VAT without VAT numbers or rates", async () => {
     const invoice = finalisedInvoice({ kind: "outside_scope" }, withoutTax("Consultancy"));
 
     await expect(eInvoiceXml({ invoice, seller, client: americanClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/outside-scope.xml");
   });
 
-  it("makes an exempt invoice with the exemption reason, for a seller without a Peppol identifier or IBAN", async () => {
+  it("makes an exempt invoice with the exemption reason, for a seller without BIC or contact", async () => {
     const invoice = finalisedInvoice({ kind: "exempt", reason: "Medical care <article 11>" }, withoutTax("Training"));
-    const withoutEndpoint = { ...seller, peppolIdentifier: null, iban: null, bic: null, contactName: null, contactPhone: null, contactEmail: null };
+    const withoutContact = { ...seller, bic: null, contactName: null, contactPhone: null, contactEmail: null };
 
-    await expect(eInvoiceXml({ invoice, seller: withoutEndpoint, client: dutchClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/exempt.xml");
+    await expect(eInvoiceXml({ invoice, seller: withoutContact, client: dutchClient }, "peppol-bis-3")).toMatchFileSnapshot("./e-invoice-xml/exempt.xml");
   });
 
   it("makes a credit note with positive amounts that references the invoice it credits", async () => {
@@ -151,7 +151,7 @@ const germanClient: EInvoiceDocument["client"] = {
   name: "Muster GmbH",
   country: "DE",
   vatNumber: "DE987654321",
-  peppolIdentifier: null,
+  peppolIdentifier: { scheme: "9930", value: "DE987654321" },
   buyerReference: "04011000-12345-34",
 };
 
@@ -179,5 +179,51 @@ describe("eInvoiceXml as XRechnung", () => {
     await expect(eInvoiceXml({ invoice: creditNote, seller: germanSeller, client: germanClient }, "xrechnung-3")).toMatchFileSnapshot(
       "./e-invoice-xml/xrechnung-credit-note.xml",
     );
+  });
+});
+
+describe("eInvoiceXml parties", () => {
+  const invoice = finalisedInvoice({ kind: "standard" }, [timeLine("a", "Website", 90, 9550, 14325, 2100)]);
+
+  it("names the scheme of a Dutch chamber of commerce number and a Belgian enterprise number", () => {
+    const belgianSeller = { ...seller, country: "BE", vatNumber: "BE0123456749", companyRegistrationNumber: "0123.456.749" };
+
+    expect(eInvoiceXml({ invoice, seller, client: dutchClient }, "peppol-bis-3")).toContain('<cbc:CompanyID schemeID="0106">12345678</cbc:CompanyID>');
+    expect(eInvoiceXml({ invoice, seller: belgianSeller, client: dutchClient }, "peppol-bis-3")).toContain(
+      '<cbc:CompanyID schemeID="0208">0123456749</cbc:CompanyID>',
+    );
+  });
+
+  it("addresses an XRechnung seller without a Peppol identifier by its contact e-mail, which Peppol BIS does not allow", () => {
+    const withoutIdentifier = { ...seller, peppolIdentifier: null };
+    const byEmail = '<cbc:EndpointID schemeID="EM">billing@studio.example</cbc:EndpointID>';
+
+    expect(eInvoiceXml({ invoice, seller: withoutIdentifier, client: dutchClient }, "xrechnung-3")).toContain(byEmail);
+    expect(eInvoiceXml({ invoice, seller: withoutIdentifier, client: dutchClient }, "peppol-bis-3")).not.toContain(byEmail);
+  });
+
+  it("leaves out the electronic address of a party without one", () => {
+    const withoutAddress = { ...seller, peppolIdentifier: null, contactEmail: null };
+    const clientWithoutAddress = { ...dutchClient, peppolIdentifier: null };
+
+    expect(eInvoiceXml({ invoice, seller: withoutAddress, client: clientWithoutAddress }, "xrechnung-3")).not.toContain("<cbc:EndpointID");
+  });
+
+  it("leaves the payment means out of an invoice of a seller without an IBAN", () => {
+    expect(eInvoiceXml({ invoice, seller: { ...seller, iban: null }, client: dutchClient }, "peppol-bis-3")).not.toContain("<cac:PaymentMeans>");
+  });
+
+  it("gives a credit note payment means without the seller's account, which the refund does not go to", () => {
+    const creditNote = { ...creditNoteOf(invoice, "2026-0008", "2026-12-15"), id: "6f1c1c1e-0000-4000-8000-000000000002" };
+    const xml = eInvoiceXml({ invoice: creditNote, seller, client: dutchClient }, "xrechnung-3");
+
+    expect(xml).toContain("<cac:PaymentMeans>\n    <cbc:PaymentMeansCode>1</cbc:PaymentMeansCode>\n  </cac:PaymentMeans>");
+    expect(xml).not.toContain("NL91ABNA0417164300");
+  });
+
+  it("leaves the scheme out of a registration number it does not know", () => {
+    const germanRegistration = { ...seller, country: "DE", companyRegistrationNumber: "HRB 12345" };
+
+    expect(eInvoiceXml({ invoice, seller: germanRegistration, client: dutchClient }, "xrechnung-3")).toContain("<cbc:CompanyID>HRB 12345</cbc:CompanyID>");
   });
 });

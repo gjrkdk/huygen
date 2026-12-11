@@ -19,6 +19,7 @@
   </cac:BillingReference>
   <cac:AccountingSupplierParty>
     <cac:Party>
+      <cbc:EndpointID schemeID="EM">billing@studio.example</cbc:EndpointID>
       <cac:PartyName>
         <cbc:Name>Studio</cbc:Name>
       </cac:PartyName>
@@ -49,6 +50,7 @@
   </cac:AccountingSupplierParty>
   <cac:AccountingCustomerParty>
     <cac:Party>
+      <cbc:EndpointID schemeID="9930">DE987654321</cbc:EndpointID>
       <cac:PartyName>
         <cbc:Name>Muster GmbH</cbc:Name>
       </cac:PartyName>
@@ -71,6 +73,9 @@
       </cac:PartyLegalEntity>
     </cac:Party>
   </cac:AccountingCustomerParty>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>1</cbc:PaymentMeansCode>
+  </cac:PaymentMeans>
   <cac:PaymentTerms>
     <cbc:Note>Credits invoice 2026-0007 of 2026-12-10</cbc:Note>
   </cac:PaymentTerms>

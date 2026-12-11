@@ -72,6 +72,17 @@ function belgianIdentifier({ vatNumber, companyRegistrationNumber }: PeppolParty
   return enterpriseNumber ? { scheme: belgianEnterpriseNumberScheme, value: enterpriseNumber } : null;
 }
 
+export function registrationIdentifierOf({ country, companyRegistrationNumber }: Omit<PeppolParty, "vatNumber">): PeppolIdentifier | null {
+  const value =
+    country === "NL"
+      ? dutchChamberOfCommerceNumberOf(companyRegistrationNumber)
+      : country === "BE"
+        ? belgianEnterpriseNumberOf(companyRegistrationNumber)
+        : null;
+  if (value === null) return null;
+  return { scheme: country === "NL" ? dutchChamberOfCommerceScheme : belgianEnterpriseNumberScheme, value };
+}
+
 export function derivedPeppolIdentifier(party: PeppolParty): PeppolIdentifier | null {
   const { country, vatNumber, companyRegistrationNumber } = party;
   if (country === null) return null;

@@ -39,7 +39,7 @@
       </cac:PartyTaxScheme>
       <cac:PartyLegalEntity>
         <cbc:RegistrationName>Studio B.V.</cbc:RegistrationName>
-        <cbc:CompanyID>12345678</cbc:CompanyID>
+        <cbc:CompanyID schemeID="0106">12345678</cbc:CompanyID>
       </cac:PartyLegalEntity>
       <cac:Contact>
         <cbc:Name>Sam de Vries</cbc:Name>
@@ -73,6 +73,9 @@
       </cac:PartyLegalEntity>
     </cac:Party>
   </cac:AccountingCustomerParty>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>1</cbc:PaymentMeansCode>
+  </cac:PaymentMeans>
   <cac:PaymentTerms>
     <cbc:Note>Credits invoice 2026-0007 of 2026-12-10</cbc:Note>
   </cac:PaymentTerms>

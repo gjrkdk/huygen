@@ -32,3 +32,31 @@ jobs:
           name: playwright-results
           path: apps/web/test-results
           retention-days: 7
+
+  e-invoices:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: .cache/e-invoice-validation
+          key: e-invoice-validation-${{ hashFiles('tooling/e-invoice-validation/validate.sh') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm validate:e-invoices
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e-invoice-validation-reports
+          path: .cache/e-invoice-validation/reports
+          retention-days: 7

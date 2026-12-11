@@ -28,7 +28,7 @@
       </cac:PostalAddress>
       <cac:PartyLegalEntity>
         <cbc:RegistrationName>Studio B.V.</cbc:RegistrationName>
-        <cbc:CompanyID>12345678</cbc:CompanyID>
+        <cbc:CompanyID schemeID="0106">12345678</cbc:CompanyID>
       </cac:PartyLegalEntity>
       <cac:Contact>
         <cbc:Name>Sam de Vries</cbc:Name>
@@ -39,6 +39,7 @@
   </cac:AccountingSupplierParty>
   <cac:AccountingCustomerParty>
     <cac:Party>
+      <cbc:EndpointID schemeID="0060">123456789</cbc:EndpointID>
       <cac:PartyName>
         <cbc:Name>Initech Inc.</cbc:Name>
       </cac:PartyName>
