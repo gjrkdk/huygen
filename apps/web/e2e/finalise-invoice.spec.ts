@@ -118,3 +118,59 @@ test("a user cannot finalise a reverse charge draft until the client has a VAT n
   await page.getByRole("button", { name: "Yes, finalise" }).click();
   await expect(page.getByRole("heading", { name: `Invoice ${new Date().getFullYear()}-0001 for Acme` })).toBeVisible();
 });
+
+test("a German workspace is warned about a missing seller contact and downloads an XRechnung", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  async function saveSettings(contact: Record<string, string>) {
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
+    await page.getByLabel("Company name").fill("Studio Huygens");
+    await page.getByLabel("Street").fill("Torstrasse 1");
+    await page.getByLabel("Postal code").fill("10119");
+    await page.getByLabel("City").fill("Berlin");
+    await page.getByLabel("Country").fill("DE");
+    await page.getByLabel("VAT number").fill("DE123456789");
+    await page.getByLabel("Default tax rate (%)").fill("19");
+    await page.getByLabel("Tax name").fill("USt");
+    for (const [label, value] of Object.entries(contact)) await page.getByLabel(label).fill(value);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
+  }
+
+  await saveSettings({});
+  await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
+  await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
+
+  await page.getByRole("link", { name: "Invoices" }).click();
+  await page.getByLabel("Client").selectOption({ label: "Acme" });
+  await page.getByLabel("From").fill("2026-11-01");
+  await page.getByLabel("To").fill("2026-11-30");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+  const draftUrl = page.url();
+  const warning = page.getByRole("alert").filter({ hasText: "The XRechnung will miss your contact name, phone or e-mail" });
+  await expect(warning).toBeVisible();
+
+  await saveSettings({
+    "Contact name for e-invoices": "Sam de Vries",
+    "Contact phone for e-invoices": "+49 30 1234567",
+    "Contact email for e-invoices": "billing@studio.example",
+  });
+  await page.goto(draftUrl);
+  await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
+  await expect(warning).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Finalise", exact: true }).click();
+  await page.getByRole("button", { name: "Yes, finalise" }).click();
+  const year = new Date().getFullYear();
+  await expect(page.getByRole("heading", { name: `Invoice ${year}-0001 for Acme` })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Download XML" })).toHaveCount(0);
+
+  const downloadingXml = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download XRechnung" }).click();
+  const xml = (await bytesOf(await downloadingXml)).toString("utf8");
+  expect(xml).toContain("urn:xeinkauf.de:kosit:xrechnung_3.0");
+  expect(xml).toContain("<cbc:ElectronicMail>billing@studio.example</cbc:ElectronicMail>");
+});

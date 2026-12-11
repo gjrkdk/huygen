@@ -4436,7 +4436,7 @@
     },
     "/v1/invoices/{id}/xml": {
       "get": {
-        "summary": "Download the e-invoice of a finalised invoice or credit note: UBL 2.1 following Peppol BIS Billing 3.0, always the exact bytes stored when it was finalised, with the hash the invoice shows. A draft has none, and neither has an invoice finalised before e-invoices were made. When the workspace or the client has no Peppol identifier, the XML has no electronic address for it: it can be downloaded but not sent over Peppol",
+        "summary": "Download the e-invoice of a finalised invoice or credit note: UBL 2.1 following Peppol BIS Billing 3.0, or XRechnung 3.0 for a workspace in Germany, always the exact bytes stored when it was finalised, with the hash the invoice shows. A draft has none, and neither has an invoice finalised before e-invoices were made. When the workspace or the client has no Peppol identifier, the XML has no electronic address for it: it can be downloaded but not sent over Peppol",
         "parameters": [
           {
             "schema": {
