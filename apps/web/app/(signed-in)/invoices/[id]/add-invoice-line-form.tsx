@@ -12,7 +12,7 @@ const unexpectedFailure = "The line could not be added. Try again.";
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 
-export function AddInvoiceLineForm({ invoiceId, today }: { invoiceId: string; today: string }) {
+export function AddInvoiceLineForm({ invoiceId, rateIsFixed, today }: { invoiceId: string; rateIsFixed: boolean; today: string }) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
@@ -23,7 +23,7 @@ export function AddInvoiceLineForm({ invoiceId, today }: { invoiceId: string; to
     const data = new FormData(form);
     const amount = centsFromEuros(String(data.get("unitPrice")));
     if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice);
-    const vatRate = String(data.get("vatRate")).trim();
+    const vatRate = String(data.get("vatRate") ?? "").trim();
     const json = {
       description: String(data.get("description")),
       quantity: String(data.get("quantity")),
@@ -51,7 +51,8 @@ export function AddInvoiceLineForm({ invoiceId, today }: { invoiceId: string; to
     <form onSubmit={submit} aria-label="Add a line" className="flex flex-col gap-3 text-sm">
       <h2 className="text-lg font-semibold">Add a line</h2>
       <p className="text-stone-600">
-        A fixed fee, a licence or a discount. A negative unit price is a discount. Leave the tax rate empty for the workspace rate.
+        A fixed fee, a licence or a discount. A negative unit price is a discount.{" "}
+        {rateIsFixed ? "Under this tax treatment the line has no tax." : "Leave the tax rate empty for the workspace rate."}
       </p>
       {problem.formError}
       <div className="flex flex-wrap items-end gap-2">
@@ -76,13 +77,15 @@ export function AddInvoiceLineForm({ invoiceId, today }: { invoiceId: string; to
           </label>
           {problem.fieldError("unitPrice")}
         </div>
-        <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1 text-stone-600">
-            Tax (%)
-            <input name="vatRate" {...problem.describedBy("vatRate")} className={`${inputClass} w-20`} />
-          </label>
-          {problem.fieldError("vatRate")}
-        </div>
+        {!rateIsFixed && (
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-stone-600">
+              Tax (%)
+              <input name="vatRate" {...problem.describedBy("vatRate")} className={`${inputClass} w-20`} />
+            </label>
+            {problem.fieldError("vatRate")}
+          </div>
+        )}
         <button
           type="submit"
           disabled={submitting}

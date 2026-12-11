@@ -2,6 +2,7 @@ import { inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
+import { saveDraftUnderItsClientsTaxTreatment } from "./follow-tax-treatment";
 import { existingDraft } from "./get-invoice";
 import { finalised } from "./invoice";
 import { validatedToday } from "./invoice-dates";
@@ -19,7 +20,8 @@ export function finaliseInvoice(
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
-    const draft = await existingDraft(transaction, workspaceId, invoiceId);
+    const stored = await existingDraft(transaction, workspaceId, invoiceId);
+    const draft = await saveDraftUnderItsClientsTaxTreatment(transaction, actor, stored);
     const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today);
     const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
     const invoice = finalised(dated, number, { ...dated.datesThatApply, taxName: dated.taxName });

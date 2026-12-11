@@ -43,3 +43,14 @@ export function formatIban(iban: string) {
 export function formatDays(days: number) {
   return days === 1 ? "1 day" : `${days} days`;
 }
+
+const taxTreatmentNames = {
+  standard: "Standard",
+  reverse_charge: "Reverse charge",
+  outside_scope: "Outside the scope of EU VAT",
+  exempt: "Exempt",
+} as const;
+
+export function formatTaxTreatment({ kind }: { kind: keyof typeof taxTreatmentNames }) {
+  return taxTreatmentNames[kind];
+}

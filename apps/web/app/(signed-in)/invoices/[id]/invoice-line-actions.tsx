@@ -24,11 +24,13 @@ export function InvoiceLineActions({
   invoiceId,
   line,
   lineIds,
+  rateIsFixed,
   today,
 }: {
   invoiceId: string;
   line: InvoiceLine;
   lineIds: string[];
+  rateIsFixed: boolean;
   today: string;
 }) {
   const router = useRouter();
@@ -60,7 +62,10 @@ export function InvoiceLineActions({
   }
 
   function changeOf(data: FormData) {
-    const common = { description: String(data.get("description")), vatRate: String(data.get("vatRate")) };
+    const common = {
+      description: String(data.get("description")),
+      ...(!rateIsFixed && { vatRate: String(data.get("vatRate")) }),
+    };
     if (line.kind === "manual") {
       const amount = centsFromEuros(String(data.get("unitPrice")));
       if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice);
@@ -178,8 +183,9 @@ export function InvoiceLineActions({
               <input
                 name="vatRate"
                 defaultValue={line.vatRate}
+                readOnly={rateIsFixed}
                 {...problem.describedBy("vatRate")}
-                className={`${inputClass} w-20`}
+                className={`${inputClass} w-20 read-only:bg-stone-100`}
               />
             </label>
             {problem.fieldError("vatRate")}

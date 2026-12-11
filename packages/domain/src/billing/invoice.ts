@@ -3,7 +3,7 @@ import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
-import { standardTreatment, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
+import { fixedRateProblemOf, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
 
 export interface OriginalTimeLine {
   minutes: number;
@@ -267,15 +267,19 @@ export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate" | "taxCat
   };
 }
 
+export function vatRateUnder(treatment: TaxTreatment, standardRate: number) {
+  return treatment.kind === "standard" ? standardRate : 0;
+}
+
 export function draftInvoice(
   client: DraftInvoice["client"],
   period: Period,
   entries: UninvoicedTimeEntry[],
   vatRate: number,
   rounding: InvoiceRounding,
+  taxTreatment: TaxTreatment,
 ): DraftInvoice {
-  const taxTreatment = standardTreatment;
-  const lines = linesOf(entries, vatRate, rounding, taxTreatment);
+  const lines = linesOf(entries, vatRateUnder(taxTreatment, vatRate), rounding, taxTreatment);
   return {
     status: "draft",
     number: null,
@@ -296,6 +300,22 @@ export function identified<Content extends InvoiceContent>(content: Content, new
   return { ...content, id: newId(), lines: content.lines.map((line) => ({ ...line, id: newId() })) };
 }
 
+function isSameTreatment(treatment: TaxTreatment, other: TaxTreatment) {
+  if (treatment.kind === "exempt" && other.kind === "exempt") return treatment.reason === other.reason;
+  return treatment.kind === other.kind;
+}
+
+export function withTaxTreatment(invoice: Invoice, treatment: TaxTreatment, standardRate: number): IdentifiedDraft {
+  const draft = editable(invoice);
+  if (isSameTreatment(draft.taxTreatment, treatment)) return draft;
+  const vatRate = vatRateUnder(treatment, standardRate);
+  const taxCategory = taxCategoryOf(treatment, vatRate);
+  return withLines(
+    { ...draft, taxTreatment: treatment },
+    draft.lines.map((line) => ({ ...line, vatRate, taxCategory })),
+  );
+}
+
 export function editable(invoice: Invoice): IdentifiedDraft {
   if (invoice.status !== "draft") throw new InvoiceFinalised();
   return invoice;
@@ -314,6 +334,7 @@ function withLines(invoice: IdentifiedDraft, lines: IdentifiedLine[]): Identifie
 const largestAmount = 2_147_483_647;
 
 function changedLine(line: IdentifiedLine, change: LineChange, treatment: TaxTreatment): IdentifiedLine {
+  rejectInvalid({ vatRate: fixedRateProblemOf(treatment, change.vatRate) });
   const { description = line.description, vatRate = line.vatRate } = change;
   const taxCategory = taxCategoryOf(treatment, vatRate);
   if (line.kind === "manual") {
@@ -387,6 +408,7 @@ export function withLineChanged(invoice: Invoice, lineId: string, change: LineCh
 
 export function withLineAdded(invoice: Invoice, line: NewManualLine & { id: string }): IdentifiedDraft {
   const draft = editable(invoice);
+  rejectInvalid({ vatRate: fixedRateProblemOf(draft.taxTreatment, line.vatRate) });
   const added: IdentifiedLine = {
     ...line,
     kind: "manual",
@@ -489,4 +511,12 @@ export function lineAuditValuesOf(line: IdentifiedLine) {
 
 export function lineAuditValuesWithEntriesOf(line: IdentifiedLine) {
   return { ...lineAuditValuesOf(line), timeEntryIds: entriesOf(line).map((entry) => entry.id) };
+}
+
+export function taxAuditValuesOf(invoice: IdentifiedDraft) {
+  return {
+    taxTreatment: invoice.taxTreatment,
+    lines: invoice.lines.map(({ id: lineId, vatRate, taxCategory }) => ({ lineId, vatRate, taxCategory })),
+    totals: invoice.totals,
+  };
 }

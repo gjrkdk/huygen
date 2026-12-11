@@ -1,4 +1,5 @@
 import { taxCategories, taxTreatments } from "@huygen/db";
+import { isEuCountry } from "../tracking/vat-check";
 
 export { taxCategories, taxTreatments };
 
@@ -13,4 +14,40 @@ const categoryOfTreatment = { reverse_charge: "AE", outside_scope: "O", exempt: 
 export function taxCategoryOf(treatment: TaxTreatment, vatRate: number): TaxCategory {
   if (treatment.kind !== "standard") return categoryOfTreatment[treatment.kind];
   return vatRate === 0 ? "Z" : "S";
+}
+
+export function taxMentionOf(treatment: TaxTreatment) {
+  switch (treatment.kind) {
+    case "standard":
+      return null;
+    case "reverse_charge":
+      return "Reverse charge";
+    case "outside_scope":
+      return "Outside the scope of EU VAT";
+    case "exempt":
+      return `Exempt from VAT: ${treatment.reason}`;
+  }
+}
+
+const withoutTax = {
+  reverse_charge: "under reverse charge",
+  outside_scope: "outside the scope of EU VAT",
+  exempt: "under the exemption",
+} as const;
+
+export function fixedRateProblemOf(treatment: TaxTreatment, vatRate: number | undefined) {
+  if (treatment.kind === "standard" || vatRate === undefined || vatRate === 0) return undefined;
+  return `Lines have no tax ${withoutTax[treatment.kind]}, so the rate cannot be changed.`;
+}
+
+export interface TaxSituation {
+  workspaceCountry: string | null;
+  clientCountry: string;
+  hasVatNumber: boolean;
+}
+
+export function suggestedTaxTreatment({ workspaceCountry, clientCountry, hasVatNumber }: TaxSituation): TaxTreatment {
+  if (!isEuCountry(workspaceCountry) || clientCountry === workspaceCountry) return standardTreatment;
+  if (!isEuCountry(clientCountry)) return { kind: "outside_scope" };
+  return hasVatNumber ? { kind: "reverse_charge" } : standardTreatment;
 }

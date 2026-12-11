@@ -1,7 +1,7 @@
 import { clients, inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { checkClientVat } from "./check-client-vat";
-import { validatedClient, type ClientDetails } from "./client";
+import { validatedClient, withSuggestedTaxTreatment, type ClientDetails } from "./client";
 import type { CheckVat, VatWarning } from "./vat-check";
 
 export type NewClient = ClientDetails;
@@ -14,6 +14,6 @@ export async function addClient(database: Database, actor: Actor, input: NewClie
       .values({ ...client, workspaceId: actor.workspaceId })
       .returning(),
   );
-  if (!checkVat) return { ...added!, vatWarning: null as VatWarning | null };
+  if (!checkVat) return withSuggestedTaxTreatment(database, actor, { ...added!, vatWarning: null as VatWarning | null });
   return checkClientVat(database, actor, added!.id, checkVat);
 }

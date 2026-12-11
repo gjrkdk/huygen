@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { currencies } from "@huygen/domain";
+import { currencies, taxTreatments } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -111,3 +111,17 @@ export const TimeEntry = z
 const paymentTermProblem = { error: "Enter a payment term in whole days, from 0 to 365." };
 
 export const paymentTermDays = z.int(paymentTermProblem).min(0, paymentTermProblem).max(365, paymentTermProblem);
+
+export const TaxTreatment = z
+  .discriminatedUnion("kind", [
+    z.object({ kind: z.enum(taxTreatments).exclude(["exempt"]) }),
+    z.object({
+      kind: z.literal("exempt"),
+      reason: z.string().openapi({ description: "Why the invoice is exempt, as it goes on the invoice" }),
+    }),
+  ])
+  .openapi("TaxTreatment", {
+    description:
+      "How tax applies to a whole invoice: standard charges each line's rate, reverse charge leaves the tax to the client, outside scope charges none, and exempt charges none for the reason given",
+    example: { kind: "reverse_charge" },
+  });

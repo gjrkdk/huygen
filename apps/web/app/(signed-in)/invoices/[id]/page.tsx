@@ -35,6 +35,7 @@ export default async function InvoicePage({
   }[invoice.status];
   const dates = `Invoice date ${formatDate(invoice.datesThatApply.invoiceDate)}, due date ${formatDate(invoice.datesThatApply.dueDate)}.`;
   const lineIds = invoice.lines.map((line) => line.id);
+  const rateIsFixed = invoice.taxTreatment.kind !== "standard";
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
@@ -70,6 +71,13 @@ export default async function InvoicePage({
           )}
         </p>
       </div>
+      {(invoice.taxMention || invoice.vatNumbers.seller || invoice.vatNumbers.client) && (
+        <div aria-label="Tax" className="flex flex-col gap-1 text-sm">
+          {invoice.taxMention && <p>{invoice.taxMention}</p>}
+          {invoice.vatNumbers.seller && <p className="text-stone-600">Your VAT number {invoice.vatNumbers.seller}</p>}
+          {invoice.vatNumbers.client && <p className="text-stone-600">Client VAT number {invoice.vatNumbers.client}</p>}
+        </div>
+      )}
       <a
         href={`/v1/invoices/${invoice.id}/pdf?today=${today}`}
         download
@@ -121,7 +129,9 @@ export default async function InvoicePage({
             ))}
             <tr>
               <td colSpan={5} className="pt-2 pb-3">
-                {isDraft && <InvoiceLineActions invoiceId={invoice.id} line={line} lineIds={lineIds} today={today} />}
+                {isDraft && (
+                  <InvoiceLineActions invoiceId={invoice.id} line={line} lineIds={lineIds} rateIsFixed={rateIsFixed} today={today} />
+                )}
               </td>
             </tr>
           </tbody>
@@ -133,7 +143,7 @@ export default async function InvoicePage({
         {invoice.totals.vat.map((vat) => (
           <div key={`${vat.category}-${vat.rate}`} className="contents">
             <dt className="text-stone-600">
-              {invoice.taxName} {vat.rate}% over {formatMoney(vat.base)}
+              {invoice.taxMention ?? `${invoice.taxName} ${vat.rate}% over ${formatMoney(vat.base)}`}
             </dt>
             <dd className="text-right tabular-nums">{formatMoney(vat.amount)}</dd>
           </div>
@@ -145,7 +155,7 @@ export default async function InvoicePage({
       </dl>
       {isDraft && (
         <>
-          <AddInvoiceLineForm invoiceId={invoice.id} today={today} />
+          <AddInvoiceLineForm invoiceId={invoice.id} rateIsFixed={rateIsFixed} today={today} />
           <DraftDatesForm draft={invoice} today={today} />
           <FinaliseDraftInvoice invoiceId={invoice.id} datesThatApply={invoice.datesThatApply} laterInvoice={invoice.laterInvoice} />
           <DeleteDraftInvoice invoiceId={invoice.id} />

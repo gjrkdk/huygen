@@ -1,3 +1,4 @@
+import { formatTaxTreatment } from "@huygen/api/format";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { ClientForm } from "./client-form";
@@ -18,8 +19,14 @@ export default async function ClientsPage() {
           {clients.map((client) => (
             <li key={client.id} className="px-4 py-3 text-sm">
               <details>
-                <summary className="cursor-pointer font-medium">{client.name}</summary>
+                <summary className="cursor-pointer">
+                  <span className="font-medium">{client.name}</span>
+                  <span className="text-stone-600"> · {formatTaxTreatment(client.suggestedTaxTreatment)}</span>
+                </summary>
                 <div className="flex flex-col gap-6 pt-4">
+                  <p className="text-stone-600">
+                    Suggested tax treatment: {formatTaxTreatment(client.suggestedTaxTreatment)}. Drafts of this client follow it.
+                  </p>
                   <ClientForm client={client} />
                   <VatCheckPanel clientId={client.id} vatNumber={client.vatNumber} vatCheck={client.vatCheck} />
                 </div>

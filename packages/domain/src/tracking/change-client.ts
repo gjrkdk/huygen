@@ -1,8 +1,9 @@
 import { and, clients, eq, inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { draftsOfClientFollowItsTaxTreatment } from "../billing/follow-tax-treatment";
 import type { Actor } from "../identity/identity";
 import { checkClientVat, noVatCheck, storedVatCheckOf } from "./check-client-vat";
-import { auditValuesOfClient, validatedClient, type ClientDetails } from "./client";
+import { auditValuesOfClient, validatedClient, withSuggestedTaxTreatment, type ClientDetails } from "./client";
 import { ClientNotFound } from "./client-not-found";
 import { isUuid } from "./project";
 import type { CheckVat, VatWarning } from "./vat-check";
@@ -34,8 +35,11 @@ export async function changeClient(database: Database, actor: Actor, clientId: s
         after: null,
       });
     }
+    await draftsOfClientFollowItsTaxTreatment(transaction, actor, clientId);
     return { client: after!, checkNoLongerApplies };
   });
-  if (!checkVat || !changed.checkNoLongerApplies) return { ...changed.client, vatWarning: null as VatWarning | null };
+  if (!checkVat || !changed.checkNoLongerApplies) {
+    return withSuggestedTaxTreatment(database, actor, { ...changed.client, vatWarning: null as VatWarning | null });
+  }
   return checkClientVat(database, actor, clientId, checkVat);
 }
