@@ -1,6 +1,7 @@
 import {
   ClientNotFound,
   ClientPeppolIdentifierMissing,
+  EInvoiceNotForPeppol,
   InvoiceAlreadySentOverPeppol,
   PeppolNotVerified,
   Forbidden,
@@ -60,6 +61,7 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [PeppolNotVerified, 409],
   [ClientPeppolIdentifierMissing, 409],
   [InvoiceAlreadySentOverPeppol, 409],
+  [EInvoiceNotForPeppol, 409],
 ]);
 
 export const errorResponse: ErrorHandler = (error, c) => {

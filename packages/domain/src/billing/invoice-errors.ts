@@ -75,3 +75,9 @@ export class InvoiceAlreadySentOverPeppol extends Error {
     super("This invoice is on its way or delivered over Peppol. It can be sent again only after a failed attempt or when the client was not on Peppol.");
   }
 }
+
+export class EInvoiceNotForPeppol extends Error {
+  constructor() {
+    super("This invoice's e-invoice is an XRechnung, which Huygen does not send over Peppol. Download it and e-mail it to the client.");
+  }
+}

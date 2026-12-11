@@ -15,7 +15,7 @@ import { fakePeppolTransport, type FakePeppolTransport } from "./fake-peppol-tra
 import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoiceXml } from "./get-invoice-xml";
 import type { RenderInvoicePdf } from "./invoice-document";
-import { ClientPeppolIdentifierMissing, InvoiceAlreadySentOverPeppol, InvoiceNotFound, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
+import { ClientPeppolIdentifierMissing, EInvoiceNotForPeppol, InvoiceAlreadySentOverPeppol, InvoiceNotFound, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
 import { getPeppolSending, refreshPeppolDelivery } from "./get-peppol-sending";
 import { listInvoices } from "./list-invoices";
 import { sendViaPeppol } from "./send-via-peppol";
@@ -39,19 +39,23 @@ const antwerp: ClientDetails = {
 
 const antwerpOnPeppol = { scheme: "0208", value: "0987654321" };
 
-async function workspace(peppol: FakePeppolTransport, { verified = true } = {}) {
+const ghent = {
+  companyName: "Gent Studio BV",
+  street: "Veldstraat 1",
+  postalCode: "9000",
+  city: "Gent",
+  country: "BE",
+  vatNumber: "BE0123456749",
+  defaultVatRate: "21",
+  taxName: "BTW",
+  paymentTermDays: 30,
+};
+
+const berlin = { ...ghent, companyName: "Berlin Studio GmbH", street: "Unter den Linden 1", postalCode: "10117", city: "Berlin", country: "DE", vatNumber: "DE123456789", defaultVatRate: "19", taxName: "USt" };
+
+async function workspace(peppol: FakePeppolTransport, { verified = true, settings = ghent } = {}) {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
-  await updateWorkspaceSettings(database, actor, {
-    companyName: "Gent Studio BV",
-    street: "Veldstraat 1",
-    postalCode: "9000",
-    city: "Gent",
-    country: "BE",
-    vatNumber: "BE0123456749",
-    defaultVatRate: "21",
-    taxName: "BTW",
-    paymentTermDays: 30,
-  });
+  await updateWorkspaceSettings(database, actor, settings);
   await connectToPeppol(database, actor, peppol);
   const companyId = peppol.registeredSenders().at(-1)!.companyId;
   if (verified) peppol.verify(companyId);
@@ -67,8 +71,8 @@ async function draftFor(actor: Awaited<ReturnType<typeof workspace>>["actor"], c
   return { clientId, draftId: draft.id };
 }
 
-async function finalisedInvoice(peppol: FakePeppolTransport, { client = antwerp, verified = true } = {}) {
-  const { actor, companyId } = await workspace(peppol, { verified });
+async function finalisedInvoice(peppol: FakePeppolTransport, { client = antwerp, verified = true, settings = ghent } = {}) {
+  const { actor, companyId } = await workspace(peppol, { verified, settings });
   const { clientId, draftId } = await draftFor(actor, client);
   const invoice = await finaliseInvoice(database, actor, draftId, renderedAs, "2026-12-01");
   return { actor, companyId, clientId, invoiceId: invoice.id };
@@ -142,6 +146,14 @@ describe("sendViaPeppol", () => {
     const { draftId } = await draftFor(actor, antwerp);
 
     await expect(sendViaPeppol(database, actor, draftId, peppol)).rejects.toThrow(InvoiceXmlNotFound);
+    expect(peppol.sentDocuments()).toEqual([]);
+  });
+
+  it("refuses to send an XRechnung, which a German workspace e-mails itself", async () => {
+    const peppol = fakePeppolTransport({ participants: [antwerpOnPeppol] });
+    const { actor, invoiceId } = await finalisedInvoice(peppol, { settings: berlin });
+
+    await expect(sendViaPeppol(database, actor, invoiceId, peppol)).rejects.toThrow(EInvoiceNotForPeppol);
     expect(peppol.sentDocuments()).toEqual([]);
   });
 

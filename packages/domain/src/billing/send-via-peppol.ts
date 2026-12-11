@@ -5,8 +5,8 @@ import type { Actor } from "../identity/identity";
 import { unlessUnavailable, verifiedPeppolCompanyId } from "../identity/peppol-connection";
 import { peppolIdentifierOfClient } from "../tracking/client";
 import { existingInvoice } from "./get-invoice";
-import { ClientPeppolIdentifierMissing, InvoiceAlreadySentOverPeppol, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
-import { loadInvoiceXml } from "./invoice-store";
+import { ClientPeppolIdentifierMissing, EInvoiceNotForPeppol, InvoiceAlreadySentOverPeppol, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
+import { loadEInvoice, loadInvoiceXml } from "./invoice-store";
 import { appendPeppolSendEvent, loadPeppolSendLog, sendingOf, type PeppolSendEvent } from "./peppol-send-log";
 import type { PeppolDocument, PeppolTransport } from "./peppol-transport";
 
@@ -28,8 +28,10 @@ export function sendViaPeppol(database: Database, actor: Actor, invoiceId: strin
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
     const invoice = await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true });
-    const xml = invoice.status === "draft" ? undefined : await loadInvoiceXml(transaction, workspaceId, invoice.id);
-    if (!xml) throw new InvoiceXmlNotFound();
+    const eInvoice = invoice.status === "draft" ? null : await loadEInvoice(transaction, workspaceId, invoice.id);
+    if (!eInvoice) throw new InvoiceXmlNotFound();
+    if (eInvoice.format !== "peppol-bis-3") throw new EInvoiceNotForPeppol();
+    const xml = (await loadInvoiceXml(transaction, workspaceId, invoice.id))!;
     const companyId = await verifiedPeppolCompanyId(transaction, workspaceId);
     if (companyId === null) throw new PeppolNotVerified();
     const recipient = await peppolIdentifierOfClient(transaction, workspaceId, invoice.client.id);

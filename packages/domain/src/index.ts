@@ -20,6 +20,7 @@ export type { CreditedInvoice, CreditNote, DraftInvoice, FinalisedInvoice, Invoi
 export {
   ClientPeppolIdentifierMissing,
   ClientVatNumberMissing,
+  EInvoiceNotForPeppol,
   InvoiceAlreadySentOverPeppol,
   InvoiceCredited,
   InvoiceFinalised,

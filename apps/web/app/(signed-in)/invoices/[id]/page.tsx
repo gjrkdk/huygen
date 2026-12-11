@@ -14,6 +14,14 @@ import { PeppolRecipientNotice } from "./peppol-recipient";
 import { PeppolSendingPanel } from "./peppol-sending";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
 
+function peppolBlockReason(verified: boolean, eInvoice: { format: string } | null, clientIdentifier: unknown) {
+  if (!verified) return "Connect your workspace to Peppol in the settings and complete the identity check to send this invoice over Peppol.";
+  if (!eInvoice) return "This invoice has no e-invoice XML, so it cannot be sent over Peppol.";
+  if (eInvoice.format !== "peppol-bis-3") return "An XRechnung is not sent over Peppol. Download it and e-mail it to the client.";
+  if (!clientIdentifier) return "Fill in the client's Peppol identifier to send this invoice over Peppol.";
+  return null;
+}
+
 export default async function InvoicePage({
   params,
   searchParams,
@@ -37,14 +45,7 @@ export default async function InvoicePage({
     : [null, null];
   const connection = connectionResponse?.ok ? await connectionResponse.json() : null;
   const sending = sendingResponse?.ok ? await sendingResponse.json() : null;
-  const peppolBlockedBecause =
-    connection?.status !== "verified"
-      ? "Connect your workspace to Peppol in the settings and complete the identity check to send this invoice over Peppol."
-      : !invoice.eInvoice
-        ? "This invoice has no e-invoice XML, so it cannot be sent over Peppol."
-        : peppolRecipient?.identifier
-          ? null
-          : "Fill in the client's Peppol identifier to send this invoice over Peppol.";
+  const peppolBlockedBecause = peppolBlockReason(connection?.status === "verified", invoice.eInvoice, peppolRecipient?.identifier ?? null);
   const title = {
     draft: "Draft invoice",
     finalised: `Invoice ${invoice.number}`,
