@@ -72,26 +72,11 @@ export default async function InvoicePage({
         </p>
       </div>
       {(invoice.taxMention || invoice.vatNumbers.seller || invoice.vatNumbers.client) && (
-        <dl aria-label="Tax" className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-          {invoice.taxMention && (
-            <>
-              <dt className="text-stone-600">Tax treatment</dt>
-              <dd>{invoice.taxMention}</dd>
-            </>
-          )}
-          {invoice.vatNumbers.seller && (
-            <>
-              <dt className="text-stone-600">Your VAT number</dt>
-              <dd>{invoice.vatNumbers.seller}</dd>
-            </>
-          )}
-          {invoice.vatNumbers.client && (
-            <>
-              <dt className="text-stone-600">Client VAT number</dt>
-              <dd>{invoice.vatNumbers.client}</dd>
-            </>
-          )}
-        </dl>
+        <div aria-label="Tax" className="flex flex-col gap-1 text-sm">
+          {invoice.taxMention && <p>{invoice.taxMention}</p>}
+          {invoice.vatNumbers.seller && <p className="text-stone-600">Your VAT number {invoice.vatNumbers.seller}</p>}
+          {invoice.vatNumbers.client && <p className="text-stone-600">Client VAT number {invoice.vatNumbers.client}</p>}
+        </div>
       )}
       <a
         href={`/v1/invoices/${invoice.id}/pdf?today=${today}`}
