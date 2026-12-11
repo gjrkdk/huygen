@@ -1,9 +1,40 @@
+$ vitest run
+
  RUN  v5.1.2 /home/factory/work/huygen/111/packages/db
+
+
  Test Files  8 passed (8)
       Tests  8 passed (8)
+   Start at  11:17:05
+   Duration  21.81s (tests 73%, import 26%)
+
+    Isolate  8 workers spawned · ~166ms startup each (spawn + environment, per file)
+             at least ~1.16s faster with isolate: false — reuses workers across files instead of one per file
+
+$ vitest run
+
  RUN  v5.1.2 /home/factory/work/huygen/111/packages/domain
+
+
  Test Files  34 passed (34)
-      Tests  553 passed (553)
+      Tests  559 passed (559)
+   Start at  11:17:27
+   Duration  245.89s (tests 58%, import 42%)
+
+    Isolate  34 workers spawned · ~418ms startup each (spawn + environment, per file)
+             at least ~13.79s faster with isolate: false — reuses workers across files instead of one per file
+
+$ vitest run
+
  RUN  v5.1.2 /home/factory/work/huygen/111/packages/api
+
+
  Test Files  15 passed (15)
       Tests  199 passed (199)
+   Start at  11:21:39
+   Duration  142.58s (tests 69%, import 30%)
+
+     Import  130 modules were evaluated 230 times · 38.17s total, 30% of tracked time
+             ~16.59s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
