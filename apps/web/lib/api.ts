@@ -12,6 +12,7 @@ export function getApi() {
     databaseUrl: requiredDatabaseUrl(),
     authSecret: process.env.BETTER_AUTH_SECRET,
     baseUrl: process.env.BETTER_AUTH_URL,
+    viesUrl: process.env.VIES_URL,
   });
   return api;
 }

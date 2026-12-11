@@ -33,6 +33,7 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 | `DATABASE_URL`       | A Postgres of your own instead of the local one                                                      |
 | `BETTER_AUTH_SECRET` | Signs session cookies; required in production, a development default is used otherwise               |
 | `BETTER_AUTH_URL`    | The public URL of the app, for example `https://huygen.example.com`                                  |
+| `VIES_URL`           | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake           |
 
 ### Workspace isolation
 

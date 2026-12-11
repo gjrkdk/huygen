@@ -30,6 +30,20 @@ describe("viesVatChecker", () => {
     });
   });
 
+  it("asks the EU VIES service unless it is given another address", async () => {
+    const official = answering({ valid: true });
+    await official.check(request);
+    const requests: string[] = [];
+    const elsewhere = viesVatChecker((async (url: string) => {
+      requests.push(url);
+      return new Response(JSON.stringify({ valid: true }));
+    }) as unknown as typeof fetch, "http://localhost:3198/check-vat-number");
+    await elsewhere(request);
+
+    expect(official.requests[0]!.url).toBe("https://ec.europa.eu/taxation_customs/vies/rest-api/check-vat-number");
+    expect(requests).toEqual(["http://localhost:3198/check-vat-number"]);
+  });
+
   it("treats the placeholders of an invalid number as absent", async () => {
     const vies = answering({ valid: false, requestIdentifier: "", name: "---", address: "---" });
 

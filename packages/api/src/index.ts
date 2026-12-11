@@ -19,9 +19,10 @@ export interface ApiOptions {
   authSecret?: string | undefined;
   baseUrl?: string | undefined;
   checkVat?: CheckVat | undefined;
+  viesUrl?: string | undefined;
 }
 
-export function createApi({ databaseUrl, authSecret, baseUrl, checkVat = viesVatChecker() }: ApiOptions) {
+export function createApi({ databaseUrl, authSecret, baseUrl, viesUrl, checkVat = viesVatChecker(fetch, viesUrl) }: ApiOptions) {
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl });
   const api = createRouter();

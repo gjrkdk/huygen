@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 export async function addTimeEntry(page: Page, date: string, duration: string, note: string) {
   const addForm = page.getByRole("form", { name: "Add a time entry" });
@@ -53,4 +53,14 @@ export function shortDate(date: Date) {
 export function daysFromToday(days: number) {
   const today = new Date();
   return new Date(today.getFullYear(), today.getMonth(), today.getDate() + days);
+}
+
+export async function editClient(page: Page, name: string, change: (client: Locator) => Promise<unknown>) {
+  await page.goto("/clients");
+  const client = page.getByRole("listitem").filter({ hasText: name });
+  await client.getByText(name).first().click();
+  await change(client);
+  const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
+  await client.getByRole("button", { name: "Save client" }).click();
+  await saved;
 }
