@@ -155,9 +155,6 @@ export async function getPeppolConnection(database: Database, actor: Actor, tran
   } catch {
     return connectionOf(stored);
   }
-  if (verification.status === stored.peppolVerificationStatus && verification.verificationUrl === stored.peppolVerificationUrl) {
-    return connectionOf(stored);
-  }
   return storeVerification(database, actor, companyId, verification);
 }
 
@@ -165,8 +162,8 @@ export async function refreshPeppolVerification(database: Database, companyId: s
   const [workspace] = await asPeppolCompany(database, companyId, (transaction) =>
     transaction.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.peppolCompanyId, companyId)),
   );
-  if (!workspace) return { refreshed: false };
+  if (!workspace) return { known: false };
   const verification = await unlessUnavailable(() => transport.readVerification(companyId));
   await storeVerification(database, { userId: peppolProviderActorId, workspaceId: workspace.id }, companyId, verification);
-  return { refreshed: true };
+  return { known: true };
 }

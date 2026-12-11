@@ -41,7 +41,6 @@ export {
   getPeppolConnection,
   PeppolNotConfigured,
   PeppolUnavailable,
-  peppolProviderActorId,
   refreshPeppolVerification,
   type PeppolConnection,
   type PeppolConnectionStatus,

@@ -197,7 +197,7 @@ describe("refreshPeppolVerification", () => {
     const { companyId } = peppol.registeredSenders()[0]!;
     peppol.verify(companyId);
 
-    expect(await refreshPeppolVerification(database, companyId, peppol)).toEqual({ refreshed: true });
+    expect(await refreshPeppolVerification(database, companyId, peppol)).toEqual({ known: true });
 
     expect(await getPeppolConnection(database, actor, null)).toEqual({ status: "verified", verificationUrl: null });
     expect((await getPeppolConnection(database, other, null)).status).toBe("pending");
@@ -217,7 +217,7 @@ describe("refreshPeppolVerification", () => {
     await connectToPeppol(database, actor, peppol);
     const { companyId } = peppol.registeredSenders()[0]!;
 
-    expect(await refreshPeppolVerification(database, companyId, peppol)).toEqual({ refreshed: true });
+    expect(await refreshPeppolVerification(database, companyId, peppol)).toEqual({ known: true });
 
     const changes = (await listAuditRecords(database, actor, actor.workspaceId)).filter(
       (record) => record.action === "workspace.peppol_verification_changed",
@@ -228,7 +228,7 @@ describe("refreshPeppolVerification", () => {
   it("ignores a company that belongs to no workspace", async () => {
     const peppol = fakePeppolTransport();
 
-    expect(await refreshPeppolVerification(database, "c_unknown", peppol)).toEqual({ refreshed: false });
+    expect(await refreshPeppolVerification(database, "c_unknown", peppol)).toEqual({ known: false });
   });
 
   it("fails when the provider cannot be reached, so the provider tries again", async () => {

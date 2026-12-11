@@ -74,11 +74,11 @@ export function recommandTransport({ apiKey, apiSecret, baseUrl = officialBaseUr
   }
 
   async function ensureIdentifier(companyId: string, { scheme, value }: PeppolIdentifier) {
-    const { identifiers } = await call<{ identifiers: RecommandIdentifier[] }>("GET", `/companies/${companyId}/identifiers`);
+    const { identifiers } = await call<{ identifiers: RecommandIdentifier[] }>("GET", `/companies/${encodeURIComponent(companyId)}/identifiers`);
     const known = identifiers.some(
       (identifier) => identifier.scheme === scheme && identifier.identifier.toLowerCase() === value.toLowerCase(),
     );
-    if (!known) await call("POST", `/companies/${companyId}/identifiers`, { scheme, identifier: value });
+    if (!known) await call("POST", `/companies/${encodeURIComponent(companyId)}/identifiers`, { scheme, identifier: value });
   }
 
   const transport: PeppolTransport = {
@@ -99,9 +99,9 @@ export function recommandTransport({ apiKey, apiSecret, baseUrl = officialBaseUr
         : { companyId: company.id, status: "pending", verificationUrl };
     },
     async readVerification(companyId) {
-      const { company } = await call<{ company: RecommandCompany }>("GET", `/companies/${companyId}`);
+      const { company } = await call<{ company: RecommandCompany }>("GET", `/companies/${encodeURIComponent(companyId)}`);
       if (company.isVerified) return { status: "verified", verificationUrl: null };
-      const { verificationUrl } = await call<{ verificationUrl: string }>("POST", `/companies/${companyId}/verify`);
+      const { verificationUrl } = await call<{ verificationUrl: string }>("POST", `/companies/${encodeURIComponent(companyId)}/verify`);
       return { status: "pending", verificationUrl };
     },
     async lookUpParticipant(identifier) {
@@ -111,7 +111,7 @@ export function recommandTransport({ apiKey, apiSecret, baseUrl = officialBaseUr
     async sendDocument({ companyId, recipient, xml }) {
       const document = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(xml);
       const doctypeId = doctypeIdOf(document);
-      const { id } = await call<{ id: string }>("POST", `/${companyId}/send`, {
+      const { id } = await call<{ id: string }>("POST", `/${encodeURIComponent(companyId)}/send`, {
         recipient: addressOf(recipient),
         documentType: "xml",
         doctypeId,
@@ -120,7 +120,7 @@ export function recommandTransport({ apiKey, apiSecret, baseUrl = officialBaseUr
       return { documentId: id };
     },
     async readDocumentStatus(documentId) {
-      const { document } = await call<{ document: RecommandDocument }>("GET", `/documents/${documentId}`);
+      const { document } = await call<{ document: RecommandDocument }>("GET", `/documents/${encodeURIComponent(documentId)}`);
       if (document.deliveryStatus === "delivered") return { status: "delivered" };
       if (document.deliveryStatus !== "failed") return { status: "sending" };
       const reasons = document.deliveries.flatMap(({ failure }) => (failure ? [failure.message ?? failure.category] : []));

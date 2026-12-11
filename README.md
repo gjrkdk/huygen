@@ -44,7 +44,7 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 
 ### Peppol through Recommand
 
-Huygen sends e-invoices through the access point [Recommand](https://recommand.eu). Set `PEPPOL_TRANSPORT=recommand` with an API key and secret from the Recommand dashboard. Every workspace that connects is registered as its own company under that account, to send only: Huygen never registers it to receive, so invoices to it keep arriving where they arrive now. Each company completes Recommand's identity check through the link the settings show.
+Huygen sends e-invoices through the access point [Recommand](https://recommand.eu). Set `PEPPOL_TRANSPORT=recommand` with an API key and secret from the Recommand dashboard. Every workspace that connects is registered as its own company under that account, to send only: Huygen never registers it to receive, so invoices to it keep arriving where they arrive now. Each company completes Recommand's identity check through the link the settings show. With `PEPPOL_TRANSPORT=recommand` but without `RECOMMAND_API_KEY` or `RECOMMAND_API_SECRET` every request fails with an error that names the missing variables, rather than Peppol being hidden: a half configuration is a mistake to fix, not a choice. To run without Peppol, leave `PEPPOL_TRANSPORT` out.
 
 For status updates without waiting, add a webhook in the Recommand dashboard (or with `POST /api/v1/webhooks`) for all companies, pointing at `https://<your Huygen>/webhooks/recommand`, with a secret of your choice, and set the same secret as `RECOMMAND_WEBHOOK_SECRET`. Huygen refuses calls to the webhook that are not signed with it. Without a webhook Huygen reads the status from Recommand when it is shown.
 

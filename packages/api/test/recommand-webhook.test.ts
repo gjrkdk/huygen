@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { api, apiWithoutPeppol, peppol, post, send, signUp, webhookSecret } from "./api";
+import { api, apiWithoutPeppol, apiWithoutWebhook, peppol, post, send, signUp, webhookSecret } from "./api";
 
 const ghent = {
   companyName: "Gent Studio BV",
@@ -90,10 +90,18 @@ describe("POST /webhooks/recommand", () => {
     }
   });
 
-  it("does not exist on a server without Peppol or without a webhook secret", async () => {
+  it("does not exist on a server without Peppol", async () => {
     const body = verificationEvent("c_1");
 
     expect((await deliver(body, { "x-signature": signatureOf(body) }, apiWithoutPeppol)).status).toBe(404);
+  });
+
+  it("does not exist on a server with Peppol but without a webhook secret", async () => {
+    const { companyId } = await connectedWorkspace();
+    peppol.verify(companyId);
+    const body = verificationEvent(companyId);
+
+    expect((await deliver(body, { "x-signature": signatureOf(body) }, apiWithoutWebhook)).status).toBe(404);
   });
 });
 

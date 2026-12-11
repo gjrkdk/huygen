@@ -25,6 +25,13 @@ export const api = createApi({
   recommandWebhookSecret: webhookSecret,
 });
 
+export const apiWithoutWebhook = createApi({
+  databaseUrl: inject("databaseUrl"),
+  authSecret,
+  checkVat: async () => ({ outcome: "unavailable" }),
+  peppolTransport: peppol,
+});
+
 export const apiWithoutPeppol = createApi({ databaseUrl: inject("databaseUrl"), authSecret });
 
 export function uniqueEmail() {
