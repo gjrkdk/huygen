@@ -30,7 +30,7 @@ const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
 async function signUp() {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
-  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 });
+  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   return actor;
 }
 
@@ -227,7 +227,7 @@ describe("changing a line", () => {
       description: "Enter a description.",
       duration: "A duration must be more than zero.",
       rate: "An hourly rate cannot be negative.",
-      vatRate: "Enter a VAT rate from 0 to 100, with at most two decimals.",
+      vatRate: "Enter a tax rate from 0 to 100, with at most two decimals.",
     });
     expect(
       await invalidFieldsOf(

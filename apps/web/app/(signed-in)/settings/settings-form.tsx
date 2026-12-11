@@ -14,8 +14,9 @@ interface Settings {
   country: string | null;
   vatNumber: string | null;
   defaultVatRate: string;
+  taxName: string;
   legalName: string | null;
-  chamberOfCommerceNumber: string | null;
+  companyRegistrationNumber: string | null;
   iban: string | null;
   bic: string | null;
   paymentTermDays: number;
@@ -30,9 +31,10 @@ const fields: { name: Field; label: string; autoComplete?: string; required?: bo
   { name: "city", label: "City", autoComplete: "address-level2" },
   { name: "country", label: "Country (ISO code, such as NL)", autoComplete: "country", required: true },
   { name: "vatNumber", label: "VAT number" },
-  { name: "defaultVatRate", label: "Default VAT rate (%)", required: true },
+  { name: "taxName", label: "Tax name", required: true },
+  { name: "defaultVatRate", label: "Default tax rate (%)", required: true },
   { name: "legalName", label: "Legal name" },
-  { name: "chamberOfCommerceNumber", label: "Chamber of Commerce number" },
+  { name: "companyRegistrationNumber", label: "Company registration number" },
   { name: "iban", label: "IBAN" },
   { name: "bic", label: "BIC" },
   { name: "paymentTermDays", label: "Payment term (days)", required: true, inputMode: "numeric" },
@@ -54,8 +56,9 @@ function inputFrom(data: FormData) {
     country: value("country"),
     vatNumber: value("vatNumber"),
     defaultVatRate: value("defaultVatRate").replace(",", "."),
+    taxName: value("taxName"),
     legalName: value("legalName"),
-    chamberOfCommerceNumber: value("chamberOfCommerceNumber"),
+    companyRegistrationNumber: value("companyRegistrationNumber"),
     iban: value("iban"),
     bic: value("bic"),
     paymentTermDays,

@@ -45,7 +45,7 @@ test("a user walks the whole route: invoice settings, a changed draft with a dis
   await page.getByLabel("Country").fill("NL");
   await page.getByLabel("VAT number").fill("NL123456789B01");
   await page.getByLabel("Legal name").fill("Studio Huygens B.V.");
-  await page.getByLabel("Chamber of Commerce number").fill("12345678");
+  await page.getByLabel("Company registration number").fill("12345678");
   await page.getByLabel("IBAN").fill("NL91ABNA0417164300");
   await page.getByLabel("BIC").fill("ABNANL2A");
   await page.getByLabel("Payment term (days)").fill("14");
@@ -97,7 +97,7 @@ test("a user walks the whole route: invoice settings, a changed draft with a dis
     "Invoice date 9 Dec 2026",
     "Due date 23 Dec 2026",
     "Studio Huygens B.V.",
-    "Chamber of Commerce 12345678",
+    "Company registration number 12345678",
     "IBAN NL91 ABNA 0417 1643 00",
     "BIC ABNANL2A",
     "Please pay within 14 days, by 23 Dec 2026, quoting invoice number 2026-0001.",

@@ -23,7 +23,7 @@ const client = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ",
 
 async function workspaceWithDraft(clientPaymentTermDays: number | null = 14) {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
-  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", paymentTermDays: 30 });
+  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   const added = await addClient(database, actor, { ...client, paymentTermDays: clientPaymentTermDays });
   const project = await addProject(database, actor, {
     clientId: added.id,
