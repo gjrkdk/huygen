@@ -1,0 +1,90 @@
+{
+  "id": "afb1b13f-5bda-40b0-85cf-cdb646eff66d",
+  "status": "draft",
+  "number": null,
+  "client": {
+    "id": "902e7dd3-0cd7-4e87-a65c-305382f9bd3a",
+    "name": "Belgo"
+  },
+  "period": {
+    "from": "2026-12-01",
+    "to": "2026-12-28"
+  },
+  "invoiceDate": null,
+  "dueDate": null,
+  "creditNote": null,
+  "creditedInvoice": null,
+  "includesTimeSpecification": true,
+  "taxTreatment": {
+    "kind": "reverse_charge"
+  },
+  "lines": [
+    {
+      "id": "440c18cc-7f87-4db5-9553-f8b20f1371d8",
+      "description": "Site Belgo",
+      "amount": {
+        "amount": 20000,
+        "currency": "EUR"
+      },
+      "vatRate": "0",
+      "taxCategory": "AE",
+      "kind": "time",
+      "project": {
+        "id": "9d0bf192-f6b7-4e6f-9ba0-025d54ff81c9",
+        "name": "Site Belgo"
+      },
+      "task": null,
+      "minutes": 120,
+      "rate": {
+        "amount": 10000,
+        "currency": "EUR"
+      },
+      "original": null,
+      "entries": [
+        {
+          "id": "7594e13a-1426-47b9-9923-65fe85dea7df",
+          "date": "2026-12-11",
+          "note": "Work Belgo",
+          "durationMinutes": 120,
+          "invoicedMinutes": 120
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "subtotal": {
+      "amount": 20000,
+      "currency": "EUR"
+    },
+    "vat": [
+      {
+        "category": "AE",
+        "rate": "0",
+        "base": {
+          "amount": 20000,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 0,
+          "currency": "EUR"
+        }
+      }
+    ],
+    "total": {
+      "amount": 20000,
+      "currency": "EUR"
+    }
+  },
+  "taxName": "VAT",
+  "taxMention": "Reverse charge",
+  "vatNumbers": {
+    "seller": "NL123456789B01",
+    "client": "BE0123456749"
+  },
+  "paymentTermDays": 14,
+  "datesThatApply": {
+    "invoiceDate": "2026-12-11",
+    "dueDate": "2026-12-25"
+  },
+  "laterInvoice": null
+}

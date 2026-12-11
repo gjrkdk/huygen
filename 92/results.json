@@ -1,10 +1,14 @@
 {
-  "2 client list and page show suggestion": "pass",
-  "3/4/5/6 reverse charge draft": "pass",
-  "API refuses a rate under reverse charge": "pass",
-  "6 PDF reverse charge": "pass",
-  "4 outside scope draft": "pass",
-  "1 standard drafts (NL, FR no VAT)": "pass",
-  "3 draft follows client change": "pass",
-  "3 finalised keeps treatment": "pass"
+  "c2 list shows suggestions": "pass",
+  "c2 client details explain": "pass",
+  "c3-5 reverse charge draft": "pass",
+  "c4 rate not editable (add line form + edit line)": "pass",
+  "c4 API refuses rate; category AE": "pass",
+  "c5 totals one zero tax line with mention": "pass",
+  "c3-6 outside scope draft": "pass",
+  "c1/c3 standard for EU without VAT number": "pass",
+  "c3 draft follows client change": "pass",
+  "c3 finalised keeps treatment": "pass",
+  "c6 PDF reverse charge text": "pass",
+  "c6 PDF outside scope (finalise Yankee)": "pass"
 }

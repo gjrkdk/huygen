@@ -1,0 +1,51 @@
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ next start --port 3197
+
+Running 1 test using 1 worker
+
+  ✘  1 [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again (11.8s)
+
+
+  1) [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again 
+
+    Error: expect(locator).toHaveText(expected) failed
+
+    Locator: getByRole('definition')
+    Timeout: 5000ms
+    - Expected  - 0
+    + Received  + 1
+
+      Array [
+    +   "NL123456789B01",
+        "€180.00",
+        "€37.80",
+        "€217.80",
+      ]
+
+    Call log:
+      - Expect "toHaveText" getByRole('definition') with timeout 5000ms
+      - waiting for getByRole('definition')
+        14 × locator resolved to 4 elements
+
+
+      79 |   await addLine.getByLabel("Unit price (EUR)").fill("-20");
+      80 |   await addLine.getByRole("button", { name: "Add line" }).click();
+    > 81 |   await expect(page.getByRole("definition")).toHaveText(["€180.00", "€37.80", "€217.80"]);
+         |                                              ^
+      82 |
+      83 |   await page.getByRole("button", { name: "Finalise", exact: true }).click();
+      84 |   await page.getByRole("button", { name: "Yes, finalise" }).click();
+        at /home/factory/work/huygen/92/apps/web/e2e/spec-3-route.spec.ts:81:46
+
+    Error Context: test-results/spec-3-route-a-user-walks--d651c-oicing-the-freed-time-again-chromium/error-context.md
+
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/spec-3-route-a-user-walks--d651c-oicing-the-freed-time-again-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/spec-3-route-a-user-walks--d651c-oicing-the-freed-time-again-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › e2e/spec-3-route.spec.ts:33:1 › a user walks the whole route: invoice settings, a changed draft with a discount, finalising, a stable PDF, a credit note and invoicing the freed time again 
