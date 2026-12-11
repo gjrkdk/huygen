@@ -29,6 +29,10 @@ export function viesCountryCode(countryCode: string) {
   return countryCode === "GR" ? "EL" : countryCode;
 }
 
+export function countryOfVatPrefix(prefix: string) {
+  return prefix === "EL" ? "GR" : prefix;
+}
+
 export function numberWithoutPrefix(countryCode: string, vatNumber: string) {
   const compact = vatNumber.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const prefix = viesCountryCode(countryCode);

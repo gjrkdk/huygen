@@ -77,13 +77,14 @@ function fixedTaxTreatmentOf({ fixedTaxTreatment: kind, fixedTaxExemptionReason:
 
 type ClientRow = typeof clients.$inferSelect;
 
+const clientsHaveNoRegistrationNumber = { companyRegistrationNumber: null };
+
 function peppolIdentifiersOfClient(client: ClientRow) {
-  return peppolIdentifiersOf(client, { ...client, companyRegistrationNumber: null });
+  return peppolIdentifiersOf(client, { ...client, ...clientsHaveNoRegistrationNumber });
 }
 
 export function auditValuesOfClient(client: ClientRow) {
   const { name, street, postalCode, city, country, vatNumber, paymentTermDays, buyerReference } = client;
-  const { fixedPeppolIdentifier, peppolIdentifier } = peppolIdentifiersOfClient(client);
   return {
     name,
     street,
@@ -93,8 +94,7 @@ export function auditValuesOfClient(client: ClientRow) {
     vatNumber,
     paymentTermDays,
     fixedTaxTreatment: fixedTaxTreatmentOf(client),
-    fixedPeppolIdentifier,
-    peppolIdentifier,
+    ...peppolIdentifiersOfClient(client),
     buyerReference,
   };
 }

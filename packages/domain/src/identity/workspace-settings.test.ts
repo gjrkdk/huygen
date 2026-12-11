@@ -232,6 +232,15 @@ describe("updateWorkspaceSettings", () => {
     });
   });
 
+  it("derives the Peppol identifier again when the numbers change", async () => {
+    const actor = await signUp();
+    await updateWorkspaceSettings(database, actor, acme);
+
+    const saved = await updateWorkspaceSettings(database, actor, { ...acme, companyRegistrationNumber: null });
+
+    expect(saved.peppolIdentifier).toEqual({ scheme: "9944", value: "NL123456789B01" });
+  });
+
   it("stores blank seller contact details as absent", async () => {
     const actor = await signUp();
 

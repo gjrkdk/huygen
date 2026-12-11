@@ -5,14 +5,18 @@ export interface PeppolIdentifier {
   value: string;
 }
 
+export type DerivedPeppolIdentifier = PeppolIdentifier | null | "derived when saved";
+
+type InvalidMarkers = { "aria-invalid"?: boolean; "aria-describedby"?: string };
+
 export function fixedPeppolIdentifierFrom(data: FormData): PeppolIdentifier | null {
   const scheme = String(data.get("peppolScheme") ?? "").trim();
   const value = String(data.get("peppolValue") ?? "").trim();
   return scheme || value ? { scheme, value } : null;
 }
 
-function derivedNote(derived: PeppolIdentifier | null | undefined) {
-  if (derived === undefined) return "Leave both empty to derive it from the country and the VAT or registration number.";
+function derivedNote(derived: DerivedPeppolIdentifier) {
+  if (derived === "derived when saved") return "Leave both empty to derive it from the country and the VAT or registration number.";
   if (derived === null) return "None can be derived from the country and number. Fill in both to set one.";
   return `Derived: ${derived.scheme} ${derived.value}. Leave both empty to use it, or fill in both to set another.`;
 }
@@ -24,8 +28,8 @@ export function PeppolIdentifierFields({
   error,
 }: {
   fixed: PeppolIdentifier | null | undefined;
-  derived: PeppolIdentifier | null | undefined;
-  invalid: object;
+  derived: DerivedPeppolIdentifier;
+  invalid: InvalidMarkers;
   error: ReactNode;
 }) {
   const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
@@ -41,7 +45,7 @@ export function PeppolIdentifierFields({
             inputMode="numeric"
             autoComplete="off"
             defaultValue={fixed?.scheme ?? ""}
-            placeholder={derived?.scheme}
+            placeholder={typeof derived === "object" ? derived?.scheme : undefined}
             {...invalid}
             className={inputClass}
           />
@@ -52,7 +56,7 @@ export function PeppolIdentifierFields({
             name="peppolValue"
             autoComplete="off"
             defaultValue={fixed?.value ?? ""}
-            placeholder={derived?.value}
+            placeholder={typeof derived === "object" ? derived?.value : undefined}
             {...invalid}
             className={inputClass}
           />

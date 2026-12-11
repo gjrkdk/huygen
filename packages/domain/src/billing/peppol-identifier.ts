@@ -1,4 +1,4 @@
-import { isEuCountry, numberWithoutPrefix, viesCountryCode } from "../tracking/vat-check";
+import { countryOfVatPrefix, isEuCountry, numberWithoutPrefix, viesCountryCode } from "../tracking/vat-check";
 
 export interface PeppolIdentifier {
   scheme: string;
@@ -41,32 +41,46 @@ const vatSchemeOfCountry: Record<string, string> = {
 };
 
 const belgianEnterpriseNumber = /^[0-9]{10}$/;
+const dutchChamberOfCommerceNumber = /^[0-9]{8}$/;
 
 function digitsOf(number: string) {
   return number.replace(/\D/g, "");
 }
 
-function belgianIdentifier({ vatNumber, companyRegistrationNumber }: PeppolParty): PeppolIdentifier | null {
-  const digits = digitsOf(vatNumber ?? companyRegistrationNumber ?? "");
-  const enterpriseNumber = digits.length === 9 ? `0${digits}` : digits;
-  return belgianEnterpriseNumber.test(enterpriseNumber) ? { scheme: belgianEnterpriseNumberScheme, value: enterpriseNumber } : null;
+function vatNumberOfCountry(country: string, vatNumber: string | null) {
+  if (!vatNumber) return null;
+  const countryOfPrefix = countryOfVatPrefix(vatNumber.trim().slice(0, 2).toUpperCase());
+  if (countryOfPrefix !== country && isEuCountry(countryOfPrefix)) return null;
+  return numberWithoutPrefix(country, vatNumber) || null;
 }
 
-function isOfAnotherEuCountry(country: string, vatNumber: string) {
-  const prefix = vatNumber.trim().slice(0, 2).toUpperCase();
-  const countryOfPrefix = prefix === "EL" ? "GR" : prefix;
-  return countryOfPrefix !== country && isEuCountry(countryOfPrefix);
+function belgianEnterpriseNumberOf(number: string | null) {
+  if (number === null) return null;
+  const digits = digitsOf(number);
+  const enterpriseNumber = digits.length === 9 ? `0${digits}` : digits;
+  return belgianEnterpriseNumber.test(enterpriseNumber) ? enterpriseNumber : null;
+}
+
+function dutchChamberOfCommerceNumberOf(number: string | null) {
+  const digits = number === null ? "" : digitsOf(number);
+  return dutchChamberOfCommerceNumber.test(digits) ? digits : null;
+}
+
+function belgianIdentifier({ vatNumber, companyRegistrationNumber }: PeppolParty): PeppolIdentifier | null {
+  const enterpriseNumber =
+    belgianEnterpriseNumberOf(vatNumberOfCountry("BE", vatNumber)) ?? belgianEnterpriseNumberOf(companyRegistrationNumber);
+  return enterpriseNumber ? { scheme: belgianEnterpriseNumberScheme, value: enterpriseNumber } : null;
 }
 
 export function derivedPeppolIdentifier(party: PeppolParty): PeppolIdentifier | null {
   const { country, vatNumber, companyRegistrationNumber } = party;
+  if (country === null) return null;
   if (country === "BE") return belgianIdentifier(party);
-  if (country === "NL" && companyRegistrationNumber) {
-    return { scheme: dutchChamberOfCommerceScheme, value: digitsOf(companyRegistrationNumber) };
-  }
-  const scheme = country === null ? undefined : vatSchemeOfCountry[country];
-  if (scheme === undefined || country === null || !vatNumber || isOfAnotherEuCountry(country, vatNumber)) return null;
-  return { scheme, value: viesCountryCode(country) + numberWithoutPrefix(country, vatNumber) };
+  const chamberOfCommerceNumber = country === "NL" ? dutchChamberOfCommerceNumberOf(companyRegistrationNumber) : null;
+  if (chamberOfCommerceNumber) return { scheme: dutchChamberOfCommerceScheme, value: chamberOfCommerceNumber };
+  const scheme = vatSchemeOfCountry[country];
+  const number = vatNumberOfCountry(country, vatNumber);
+  return scheme && number ? { scheme, value: viesCountryCode(country) + number } : null;
 }
 
 export const peppolIdentifierProblem = "Enter a Peppol identifier as a four-digit scheme, such as 0208, and its value.";

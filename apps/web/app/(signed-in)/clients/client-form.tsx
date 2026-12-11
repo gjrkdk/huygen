@@ -166,7 +166,7 @@ export function ClientForm({ client }: { client?: Client }) {
       )}
       <PeppolIdentifierFields
         fixed={client?.fixedPeppolIdentifier}
-        derived={client?.derivedPeppolIdentifier}
+        derived={client ? client.derivedPeppolIdentifier : "derived when saved"}
         invalid={problem.describedBy("fixedPeppolIdentifier")}
         error={problem.fieldError("fixedPeppolIdentifier")}
       />

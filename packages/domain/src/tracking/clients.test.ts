@@ -151,6 +151,7 @@ describe("changeClient", () => {
           paymentTermDays: null,
           fixedTaxTreatment: null,
           fixedPeppolIdentifier: null,
+          derivedPeppolIdentifier: null,
           peppolIdentifier: null,
           buyerReference: null,
         },
@@ -160,6 +161,7 @@ describe("changeClient", () => {
           paymentTermDays: 14,
           fixedTaxTreatment: null,
           fixedPeppolIdentifier: null,
+          derivedPeppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
           peppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
           buyerReference: null,
         },
@@ -189,6 +191,14 @@ describe("changeClient", () => {
 
     expect((await changeClient(database, ours, derived.id, acme)).peppolIdentifier).toBeNull();
     expect((await changeClient(database, ours, set.id, { ...acme, fixedPeppolIdentifier: fixed })).peppolIdentifier).toEqual(fixed);
+  });
+
+  it("derives the Peppol identifier again when the country and VAT number change", async () => {
+    const client = await addClient(database, ours, { ...acme, vatNumber: "NL987654321B01" });
+
+    const changed = await changeClient(database, ours, client.id, { ...acme, country: "BE", vatNumber: "BE0123456789" });
+
+    expect(changed.peppolIdentifier).toEqual({ scheme: "0208", value: "0123456789" });
   });
 
   it("refuses invalid details and changes nothing", async () => {

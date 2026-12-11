@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { currencies, peppolIdentifierProblem as peppolIdentifierMessage, taxTreatments } from "@huygen/domain";
+import { currencies, peppolIdentifierProblem, taxTreatments } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -129,11 +129,11 @@ export const TaxTreatment = z
     example: { kind: "reverse_charge" },
   });
 
-const peppolIdentifierProblem = { error: peppolIdentifierMessage };
+const peppolIdentifierError = { error: peppolIdentifierProblem };
 
 export const PeppolIdentifier = z
   .object({
-    scheme: z.string(peppolIdentifierProblem).openapi({
+    scheme: z.string(peppolIdentifierError).openapi({
       description: "The four-digit scheme of the Peppol participant identifier (ISO 6523 ICD), such as 0208 for a Belgian enterprise number",
       example: "0208",
     }),
@@ -141,7 +141,7 @@ export const PeppolIdentifier = z
       .string(peppolIdentifierProblem)
       .max(200, "Keep the Peppol identifier under 200 characters.")
       .openapi({ description: "The identifier within the scheme", example: "0123456789" }),
-  }, peppolIdentifierProblem)
+  }, peppolIdentifierError)
   .openapi("PeppolIdentifier");
 
 const derivedPeppolIdentifierDescription =
