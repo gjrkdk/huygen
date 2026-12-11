@@ -13,7 +13,7 @@ export interface PeppolConnection {
   verificationUrl: string | null;
 }
 
-export const peppolProvider = "peppol-provider";
+export const peppolProviderActorId = "peppol-provider";
 
 export class PeppolNotConfigured extends Error {
   constructor() {
@@ -167,6 +167,6 @@ export async function refreshPeppolVerification(database: Database, companyId: s
   );
   if (!workspace) return { refreshed: false };
   const verification = await unlessUnavailable(() => transport.readVerification(companyId));
-  await storeVerification(database, { userId: peppolProvider, workspaceId: workspace.id }, companyId, verification);
+  await storeVerification(database, { userId: peppolProviderActorId, workspaceId: workspace.id }, companyId, verification);
   return { refreshed: true };
 }

@@ -7,7 +7,7 @@ import { Forbidden, createIdentity, type Actor } from "./identity";
 import { InvalidInput } from "../invalid-input";
 import { updateWorkspaceSettings, type WorkspaceSettingsInput } from "./workspace-settings";
 import { fakePeppolTransport } from "../billing/fake-peppol-transport";
-import { PeppolUnavailable, connectToPeppol, getPeppolConnection, peppolProvider, refreshPeppolVerification } from "./peppol-connection";
+import { PeppolUnavailable, connectToPeppol, getPeppolConnection, peppolProviderActorId, refreshPeppolVerification } from "./peppol-connection";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -204,7 +204,7 @@ describe("refreshPeppolVerification", () => {
     expect(await listAuditRecords(database, actor, actor.workspaceId)).toContainEqual(
       expect.objectContaining({
         action: "workspace.peppol_verification_changed",
-        actorUserId: peppolProvider,
+        actorUserId: peppolProviderActorId,
         before: { status: "pending", verificationUrl: `https://peppol.example/verify/${companyId}` },
         after: { status: "verified", verificationUrl: null },
       }),
