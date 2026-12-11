@@ -1,0 +1,4 @@
+ALTER TABLE "clients" ADD COLUMN "fixed_tax_treatment" text;--> statement-breakpoint
+ALTER TABLE "clients" ADD COLUMN "fixed_tax_exemption_reason" text;--> statement-breakpoint
+ALTER TABLE "clients" ADD CONSTRAINT "clients_fixed_tax_treatment_check" CHECK ("clients"."fixed_tax_treatment" in ('standard', 'reverse_charge', 'outside_scope', 'exempt'));--> statement-breakpoint
+ALTER TABLE "clients" ADD CONSTRAINT "clients_fixed_tax_exemption_reason_check" CHECK (("clients"."fixed_tax_treatment" is not distinct from 'exempt') = ("clients"."fixed_tax_exemption_reason" is not null and btrim("clients"."fixed_tax_exemption_reason") <> ''));

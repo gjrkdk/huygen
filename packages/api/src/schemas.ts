@@ -117,7 +117,10 @@ export const TaxTreatment = z
     z.object({ kind: z.enum(taxTreatments).exclude(["exempt"]) }),
     z.object({
       kind: z.literal("exempt"),
-      reason: z.string().openapi({ description: "Why the invoice is exempt, as it goes on the invoice" }),
+      reason: z
+        .string()
+        .max(500, "Keep the exemption reason under 500 characters.")
+        .openapi({ description: "Why the invoice is exempt, as it goes on the invoice" }),
     }),
   ])
   .openapi("TaxTreatment", {

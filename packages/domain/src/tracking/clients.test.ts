@@ -111,8 +111,8 @@ describe("changeClient", () => {
       expect.objectContaining({
         action: "client.changed",
         actorUserId: ours.userId,
-        before: { ...acme, vatNumber: null, paymentTermDays: null },
-        after: { ...acme, vatNumber: "NL987654321B01", paymentTermDays: 14 },
+        before: { ...acme, vatNumber: null, paymentTermDays: null, fixedTaxTreatment: null },
+        after: { ...acme, vatNumber: "NL987654321B01", paymentTermDays: 14, fixedTaxTreatment: null },
       }),
     ]);
   });

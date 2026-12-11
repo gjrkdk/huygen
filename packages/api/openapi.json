@@ -133,6 +133,50 @@
                 "description": "The client's own payment term in days; null to use the workspace's term",
                 "example": 14
               },
+              "fixedTaxTreatment": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "standard",
+                          "reverse_charge",
+                          "outside_scope"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "exempt"
+                        ]
+                      },
+                      "reason": {
+                        "type": "string",
+                        "maxLength": 500,
+                        "description": "Why the invoice is exempt, as it goes on the invoice"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "reason"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The tax treatment the user fixed for the client, which wins over the suggested one; null when the client follows the suggestion"
+              },
               "id": {
                 "type": "string",
                 "format": "uuid"
@@ -147,6 +191,7 @@
             "required": [
               "vatNumber",
               "paymentTermDays",
+              "fixedTaxTreatment",
               "id",
               "vatCheck",
               "suggestedTaxTreatment"
@@ -227,6 +272,7 @@
               },
               "reason": {
                 "type": "string",
+                "maxLength": 500,
                 "description": "Why the invoice is exempt, as it goes on the invoice"
               }
             },
@@ -236,7 +282,7 @@
             ]
           }
         ],
-        "description": "The tax treatment Huygen suggests from the workspace's country, the client's country and whether the client has a VAT number: standard in the workspace's own country, reverse charge in another EU country with a VAT number, standard there without one, and outside scope outside the EU. Always standard when the workspace has no country or one outside the EU. Drafts of the client follow it",
+        "description": "The tax treatment Huygen suggests from the workspace's country, the client's country and whether the client has a VAT number: standard in the workspace's own country, reverse charge in another EU country with a VAT number, standard there without one, and outside scope outside the EU. Always standard when the workspace has no country or one outside the EU. Drafts of the client follow it unless the client has a fixed treatment",
         "example": {
           "kind": "reverse_charge"
         }
@@ -282,6 +328,50 @@
             "maximum": 365,
             "description": "Whole days from 0 to 365; leave it out or null to use the workspace's term",
             "example": 14
+          },
+          "fixedTaxTreatment": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "standard",
+                      "reverse_charge",
+                      "outside_scope"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "exempt"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Why the invoice is exempt, as it goes on the invoice"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "reason"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Exempt needs the reason that goes on the invoice as \"Exempt from VAT: \" plus the reason. Open drafts of the client follow a change; finalised invoices keep theirs"
           }
         },
         "required": [
@@ -2406,7 +2496,7 @@
     "/v1/clients/{id}": {
       "put": {
         "summary": "Change the details of a client",
-        "description": "Replaces every detail; a VAT number or payment term left out is removed.",
+        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed.",
         "parameters": [
           {
             "schema": {

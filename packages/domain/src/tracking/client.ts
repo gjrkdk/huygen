@@ -1,5 +1,5 @@
 import { and, clients, eq, inWorkspace, type Database, type Transaction } from "@huygen/db";
-import { suggestedTaxTreatment } from "../billing/tax";
+import { suggestedTaxTreatment, type TaxTreatment } from "../billing/tax";
 import type { Actor } from "../identity/identity";
 import { sellerDetailsOf } from "../identity/workspace-settings";
 import { rejectInvalid } from "../invalid-input";
@@ -13,6 +13,7 @@ export interface ClientDetails {
   country: string;
   vatNumber?: string | null | undefined;
   paymentTermDays?: number | null | undefined;
+  fixedTaxTreatment?: TaxTreatment | null | undefined;
 }
 
 const isoCountry = /^[A-Z]{2}$/;
@@ -26,6 +27,7 @@ export function validatedClient(input: ClientDetails) {
     country: input.country,
     vatNumber: input.vatNumber?.trim() || null,
     paymentTermDays: input.paymentTermDays ?? null,
+    ...fixedTaxTreatmentColumns(input.fixedTaxTreatment ?? null),
   };
   rejectInvalid<keyof ClientDetails>({
     name: client.name ? undefined : "A client needs a name.",
@@ -35,12 +37,43 @@ export function validatedClient(input: ClientDetails) {
     country: isoCountry.test(client.country) ? undefined : "A client needs a country as a two-letter ISO code, such as NL.",
     paymentTermDays:
       client.paymentTermDays === null || isPaymentTerm(client.paymentTermDays) ? undefined : paymentTermProblem,
+    fixedTaxTreatment:
+      client.fixedTaxTreatment === "exempt" && !client.fixedTaxExemptionReason
+        ? "An exempt treatment needs the reason that goes on the invoice."
+        : undefined,
   });
   return client;
 }
 
-export function auditValuesOfClient({ name, street, postalCode, city, country, vatNumber, paymentTermDays }: Required<ClientDetails>) {
-  return { name, street, postalCode, city, country, vatNumber, paymentTermDays };
+function fixedTaxTreatmentColumns(treatment: TaxTreatment | null) {
+  return {
+    fixedTaxTreatment: treatment?.kind ?? null,
+    fixedTaxExemptionReason: treatment?.kind === "exempt" ? treatment.reason.trim() : null,
+  };
+}
+
+type FixedTaxTreatmentColumns = ReturnType<typeof fixedTaxTreatmentColumns>;
+
+function fixedTaxTreatmentOf({ fixedTaxTreatment: kind, fixedTaxExemptionReason: reason }: FixedTaxTreatmentColumns): TaxTreatment | null {
+  if (kind === null) return null;
+  if (kind !== "exempt") return { kind };
+  if (reason === null) throw new Error("An exempt client has no exemption reason.");
+  return { kind, reason };
+}
+
+type ClientRow = typeof clients.$inferSelect;
+
+export function auditValuesOfClient(client: ClientRow) {
+  const { name, street, postalCode, city, country, vatNumber, paymentTermDays } = client;
+  return { name, street, postalCode, city, country, vatNumber, paymentTermDays, fixedTaxTreatment: fixedTaxTreatmentOf(client) };
+}
+
+function presentedClient<Client extends ClientRow>(workspaceCountry: string | null, client: Client) {
+  return {
+    ...client,
+    fixedTaxTreatment: fixedTaxTreatmentOf(client),
+    suggestedTaxTreatment: suggestedTaxTreatmentOf(workspaceCountry, client),
+  };
 }
 
 export async function findClient(transaction: Transaction, workspaceId: string, clientId: string) {
@@ -75,18 +108,27 @@ export function suggestedTaxTreatmentOf(workspaceCountry: string | null, client:
   return suggestedTaxTreatment({ workspaceCountry, clientCountry: client.country, hasVatNumber: client.vatNumber !== null });
 }
 
-export async function withSuggestedTaxTreatment<Client extends { country: string; vatNumber: string | null }>(
-  database: Database,
-  actor: Actor,
-  client: Client,
-) {
-  const workspaceCountry = await inWorkspace(database, actor.workspaceId, (transaction) =>
-    workspaceCountryOf(transaction, actor.workspaceId),
+export async function presentedClients<Client extends ClientRow>(transaction: Transaction, workspaceId: string, rows: Client[]) {
+  const workspaceCountry = await workspaceCountryOf(transaction, workspaceId);
+  return rows.map((client) => presentedClient(workspaceCountry, client));
+}
+
+export async function withTaxTreatments<Client extends ClientRow>(database: Database, actor: Actor, client: Client) {
+  const [presented] = await inWorkspace(database, actor.workspaceId, (transaction) =>
+    presentedClients(transaction, actor.workspaceId, [client]),
   );
-  return { ...client, suggestedTaxTreatment: suggestedTaxTreatmentOf(workspaceCountry, client) };
+  return presented!;
 }
 
 export async function taxTreatmentOfClient(transaction: Transaction, workspaceId: string, clientId: string) {
-  const { country, vatNumber } = await clientDetailsOf(transaction, workspaceId, clientId);
-  return suggestedTaxTreatmentOf(await workspaceCountryOf(transaction, workspaceId), { country, vatNumber });
+  const [client] = await transaction
+    .select({
+      country: clients.country,
+      vatNumber: clients.vatNumber,
+      fixedTaxTreatment: clients.fixedTaxTreatment,
+      fixedTaxExemptionReason: clients.fixedTaxExemptionReason,
+    })
+    .from(clients)
+    .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
+  return fixedTaxTreatmentOf(client!) ?? suggestedTaxTreatmentOf(await workspaceCountryOf(transaction, workspaceId), client!);
 }

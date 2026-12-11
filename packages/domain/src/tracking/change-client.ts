@@ -3,7 +3,7 @@ import { recordAudit } from "../audit/record-audit";
 import { draftsOfClientFollowItsTaxTreatment } from "../billing/follow-tax-treatment";
 import type { Actor } from "../identity/identity";
 import { checkClientVat, noVatCheck, storedVatCheckOf } from "./check-client-vat";
-import { auditValuesOfClient, validatedClient, withSuggestedTaxTreatment, type ClientDetails } from "./client";
+import { auditValuesOfClient, validatedClient, withTaxTreatments, type ClientDetails } from "./client";
 import { ClientNotFound } from "./client-not-found";
 import { isUuid } from "./project";
 import type { CheckVat, VatWarning } from "./vat-check";
@@ -39,7 +39,7 @@ export async function changeClient(database: Database, actor: Actor, clientId: s
     return { client: after!, checkNoLongerApplies };
   });
   if (!checkVat || !changed.checkNoLongerApplies) {
-    return withSuggestedTaxTreatment(database, actor, { ...changed.client, vatWarning: null as VatWarning | null });
+    return withTaxTreatments(database, actor, { ...changed.client, vatWarning: null as VatWarning | null });
   }
   return checkClientVat(database, actor, clientId, checkVat);
 }

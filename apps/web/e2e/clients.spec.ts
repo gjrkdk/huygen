@@ -44,3 +44,43 @@ test("a user adds a client and sees it in the list", async ({ page }) => {
   await expect(acme.getByLabel("VAT number (optional)")).toHaveValue("NL987654321B01");
   await expect(acme.getByLabel("Payment term in days (optional)")).toHaveValue("14");
 });
+
+test("a user fixes a client's tax treatment and returns to the suggestion", async ({ page }) => {
+  await page.goto("/sign-up");
+  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill("correct horse battery");
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL("/time");
+
+  await page.goto("/clients");
+  await page.getByLabel("Name").fill("Clinic");
+  await page.getByLabel("Street").fill("Keizersgracht 1");
+  await page.getByLabel("Postal code").fill("1015 CJ");
+  await page.getByLabel("City").fill("Amsterdam");
+  await page.getByLabel("Country (ISO code)").fill("NL");
+  await page.getByRole("button", { name: "Add client" }).click();
+
+  const clinic = page.getByRole("listitem").filter({ hasText: "Clinic" });
+  await expect(clinic.getByText("Clinic · Standard")).toBeVisible();
+  await clinic.getByText("Clinic").click();
+  await expect(clinic.getByLabel("Tax treatment")).toHaveValue("");
+  await expect(clinic.getByRole("option", { name: "Suggested (Standard)" })).toBeAttached();
+  await clinic.getByLabel("Tax treatment").selectOption("exempt");
+  await clinic.getByLabel("Exemption reason").fill("Medical care");
+  const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
+  await clinic.getByRole("button", { name: "Save client" }).click();
+  await saved;
+
+  await page.reload();
+  await expect(clinic.getByText("Clinic · Exempt")).toBeVisible();
+  await clinic.getByText("Clinic").click();
+  await expect(clinic.getByLabel("Tax treatment")).toHaveValue("exempt");
+  await expect(clinic.getByLabel("Exemption reason")).toHaveValue("Medical care");
+
+  await clinic.getByLabel("Tax treatment").selectOption("");
+  const cleared = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
+  await clinic.getByRole("button", { name: "Save client" }).click();
+  await cleared;
+  await page.reload();
+  await expect(clinic.getByText("Clinic · Standard")).toBeVisible();
+});

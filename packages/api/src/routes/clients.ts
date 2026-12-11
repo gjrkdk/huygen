@@ -13,6 +13,10 @@ const NewClient = z
     vatNumber: z.string().max(200, "Keep the VAT number under 200 characters.").nullish().openapi({ example: "NL987654321B01" }),
     paymentTermDays: paymentTermDays.nullish()
       .openapi({ description: "Whole days from 0 to 365; leave it out or null to use the workspace's term", example: 14 }),
+    fixedTaxTreatment: z.union([TaxTreatment, z.null()]).optional().openapi({
+      description:
+        "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Exempt needs the reason that goes on the invoice as \"Exempt from VAT: \" plus the reason. Open drafts of the client follow a change; finalised invoices keep theirs",
+    }),
   })
   .openapi("NewClient");
 
@@ -39,9 +43,12 @@ const Client = NewClient.extend({
     .int()
     .nullable()
     .openapi({ description: "The client's own payment term in days; null to use the workspace's term", example: 14 }),
+  fixedTaxTreatment: z.union([TaxTreatment, z.null()]).openapi({
+    description: "The tax treatment the user fixed for the client, which wins over the suggested one; null when the client follows the suggestion",
+  }),
   suggestedTaxTreatment: TaxTreatment.openapi({
     description:
-      "The tax treatment Huygen suggests from the workspace's country, the client's country and whether the client has a VAT number: standard in the workspace's own country, reverse charge in another EU country with a VAT number, standard there without one, and outside scope outside the EU. Always standard when the workspace has no country or one outside the EU. Drafts of the client follow it",
+      "The tax treatment Huygen suggests from the workspace's country, the client's country and whether the client has a VAT number: standard in the workspace's own country, reverse charge in another EU country with a VAT number, standard there without one, and outside scope outside the EU. Always standard when the workspace has no country or one outside the EU. Drafts of the client follow it unless the client has a fixed treatment",
   }),
 }).openapi("Client");
 
@@ -78,7 +85,7 @@ const change = createRoute({
   method: "put",
   path: "/v1/clients/{id}",
   summary: "Change the details of a client",
-  description: "Replaces every detail; a VAT number or payment term left out is removed.",
+  description: "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed.",
   request: {
     params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
     body: { content: json(NewClient), required: true },
@@ -121,6 +128,7 @@ function representation({
   vatConsultationNumber,
   vatRegisteredName,
   vatRegisteredAddress,
+  fixedTaxTreatment,
   suggestedTaxTreatment,
 }: StoredClient) {
   const vatCheck =
@@ -133,7 +141,7 @@ function representation({
           name: vatRegisteredName,
           address: vatRegisteredAddress,
         };
-  return { id, name, street, postalCode, city, country, vatNumber, paymentTermDays, vatCheck, suggestedTaxTreatment };
+  return { id, name, street, postalCode, city, country, vatNumber, paymentTermDays, vatCheck, fixedTaxTreatment, suggestedTaxTreatment };
 }
 
 function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" | "vat_unavailable" | null }) {

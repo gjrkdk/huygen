@@ -80,6 +80,34 @@ describe("the suggested tax treatment of a client", () => {
   });
 });
 
+describe("the fixed tax treatment of a client", () => {
+  it("is stored, shown and cleared with the client's details", async () => {
+    const cookie = await signUp();
+    const exempt = { kind: "exempt", reason: "Medical care" };
+
+    const added = (await (await addClient(cookie, { ...acme, fixedTaxTreatment: exempt })).json()) as { id: string };
+
+    expect(added).toMatchObject({ fixedTaxTreatment: exempt, suggestedTaxTreatment: { kind: "standard" } });
+    expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toMatchObject({
+      clients: [{ fixedTaxTreatment: exempt }],
+    });
+    const cleared = await changeClient(cookie, added.id, acme);
+    expect(await cleared.json()).toMatchObject({ fixedTaxTreatment: null });
+  });
+
+  it("refuses an exempt treatment without a reason, with a message for that field", async () => {
+    const response = await addClient(await signUp(), { ...acme, fixedTaxTreatment: { kind: "exempt", reason: "" } });
+
+    await expectInvalidInput(response, { fixedTaxTreatment: "An exempt treatment needs the reason that goes on the invoice." });
+  });
+
+  it("refuses a treatment Huygen does not know", async () => {
+    const response = await addClient(await signUp(), { ...acme, fixedTaxTreatment: { kind: "zero_rated" } });
+
+    await expectInvalidInput(response, { fixedTaxTreatment: expect.any(String) });
+  });
+});
+
 describe("/v1/clients", () => {
   it("adds a client and lists it", async () => {
     const cookie = await signUp();
@@ -95,6 +123,7 @@ describe("/v1/clients", () => {
       vatNumber: null,
       paymentTermDays: null,
       vatCheck: null,
+      fixedTaxTreatment: null,
       suggestedTaxTreatment: { kind: "standard" },
       vatWarning: null,
     });
@@ -117,9 +146,9 @@ describe("/v1/clients", () => {
 
     expect(response.status).toBe(200);
     const standard = { kind: "standard" };
-    expect(await response.json()).toEqual({ id, ...change, vatCheck: null, suggestedTaxTreatment: standard, vatWarning: null });
+    expect(await response.json()).toEqual({ id, ...change, vatCheck: null, fixedTaxTreatment: null, suggestedTaxTreatment: standard, vatWarning: null });
     expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({
-      clients: [{ id, ...change, vatCheck: null, suggestedTaxTreatment: standard }],
+      clients: [{ id, ...change, vatCheck: null, fixedTaxTreatment: null, suggestedTaxTreatment: standard }],
     });
   });
 
