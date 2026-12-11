@@ -4,21 +4,13 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-
-export type PeppolSendStatus = "not_on_peppol" | "sending" | "delivered" | "failed";
+import { peppolStatusLabels, type PeppolSendStatus } from "../peppol-status-labels";
 
 export interface PeppolSending {
   status: PeppolSendStatus | null;
   canSend: boolean;
   history: { attemptId: string; occurredAt: string; status: PeppolSendStatus; reason: string | null }[];
 }
-
-export const peppolStatusLabels: Record<PeppolSendStatus, string> = {
-  not_on_peppol: "Not on Peppol",
-  sending: "Sending",
-  delivered: "Delivered",
-  failed: "Failed",
-};
 
 const unexpectedFailure = "The invoice could not be sent over Peppol. Try again.";
 

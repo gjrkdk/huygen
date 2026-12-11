@@ -4,7 +4,7 @@ import { serverClient } from "@/lib/api";
 import { formatDate, formatMoney, formatPeriod } from "@huygen/api/format";
 import { previousMonth } from "@/lib/period";
 import { CreateDraftInvoiceForm } from "./create-draft-invoice-form";
-import { peppolStatusLabels } from "./[id]/peppol-sending";
+import { peppolStatusLabels } from "./peppol-status-labels";
 
 const statusLabels = { draft: "Draft", finalised: "Finalised", credited: "Credited", credit_note: "Credit note" } as const;
 

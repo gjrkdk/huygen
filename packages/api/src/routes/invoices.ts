@@ -25,7 +25,7 @@ import {
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
-import { Money, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
+import { Money, PeppolSendStatus, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
 
@@ -257,7 +257,7 @@ const InvoiceSummary = z
       description: "The chosen or, once finalised, the fixed invoice date; null for a draft without a chosen one",
     }),
     total: Money,
-    peppolStatus: z.enum(["not_on_peppol", "sending", "delivered", "failed"]).nullable().openapi({
+    peppolStatus: PeppolSendStatus.nullable().openapi({
       description: "The status of the last Peppol send event; null when never sent over Peppol",
       example: "delivered",
     }),

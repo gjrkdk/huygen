@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { currencies, peppolIdentifierProblem, taxTreatments } from "@huygen/domain";
+import { currencies, peppolIdentifierProblem, peppolSendStatuses, taxTreatments } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -160,4 +160,10 @@ export const peppolIdentifierFields = {
 export const fixedPeppolIdentifierInput = z.union([PeppolIdentifier, z.null()]).optional().openapi({
   description:
     "A Peppol identifier that wins over the derived one; leave it out or null to use the derived one. Clearing the number clears a derived identifier but keeps this one",
+});
+
+export const PeppolSendStatus = z.enum(peppolSendStatuses).openapi({
+  description:
+    "not_on_peppol when the lookup found the client cannot receive, so nothing was sent; sending once the provider took the invoice; delivered or failed when the provider reports the outcome",
+  example: "sending",
 });

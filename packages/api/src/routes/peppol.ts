@@ -11,7 +11,7 @@ import {
   type PeppolTransport,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { PeppolIdentifier, Problem, forbidden, invalidInput, json, unauthenticated } from "../schemas";
+import { PeppolIdentifier, PeppolSendStatus, Problem, forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
 const notConfigured = "Peppol is not set up on this server";
 
@@ -48,11 +48,7 @@ const PeppolSendEvent = z
   .object({
     attemptId: z.uuid().openapi({ description: "The send attempt this event belongs to; an attempt starts with its first event" }),
     occurredAt: z.iso.datetime().openapi({ example: "2026-12-03T21:30:00.000Z" }),
-    status: z.enum(["not_on_peppol", "sending", "delivered", "failed"]).openapi({
-      description:
-        "not_on_peppol when the lookup found the client cannot receive, so nothing was sent; sending once the provider took the invoice; delivered or failed when the provider reports the outcome",
-      example: "sending",
-    }),
+    status: PeppolSendStatus,
     recipient: PeppolIdentifier.openapi({ description: "The client's Peppol identifier the invoice was addressed to" }),
     documentId: z.string().nullable().openapi({ description: "The provider's id of the sent document; null when nothing was sent" }),
     reason: z.string().nullable().openapi({
@@ -64,7 +60,7 @@ const PeppolSendEvent = z
 
 const PeppolSending = z
   .object({
-    status: PeppolSendEvent.shape.status.nullable().openapi({ description: "The status of the last event; null when never sent" }),
+    status: PeppolSendStatus.nullable().openapi({ description: "The status of the last event; null when never sent" }),
     canSend: z.boolean().openapi({
       description: "Whether the invoice can be sent now: when never sent, after a failure, or after the client was not on Peppol",
     }),
