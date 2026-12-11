@@ -1,80 +1,50 @@
 {
-  "refusedUnverifiedAndNoIdentifier": {
+  "c1_notVerified_api": {
     "status": 409,
     "body": "{\"error\":\"Connect the workspace to Peppol and complete the provider's identity check before sending over Peppol.\"}"
   },
-  "refusedNoIdentifier": {
+  "c1_notVerified_acme_api": {
+    "status": 409,
+    "body": "{\"error\":\"Connect the workspace to Peppol and complete the provider's identity check before sending over Peppol.\"}"
+  },
+  "c1_noIdentifier_api": {
     "status": 409,
     "body": "{\"error\":\"The client has no Peppol identifier. Add its VAT or enterprise number, or fix its Peppol identifier, then send.\"}"
   },
-  "bytesEqual": true,
-  "secondSendWhileSending": {
+  "c2_postStatus": 200,
+  "c2_postBody": "{\"status\":\"not_on_peppol\",\"canSend\":true,\"history\":[{\"attemptId\":\"f61f2e0e-58d2-4277-85e5-2abdb44b8c24\",\"occurredAt\":\"2026-12-11T16:12:13.174Z\",\"status\":\"not_on_peppol\",\"recipient\":{\"scheme\":\"0208\",\"value\":\"9999999999\"},\"documentId\":null,\"reason\":\"The client cannot receive invoices over Peppol. Send",
+  "c2_panelAfterClick": "Peppol\n\nNot on Peppol since 11 Dec 2026, 16:12. The client cannot receive invoices over Peppol. Send the PDF to the client yourself.\n\nSend via Peppol",
+  "c2_panelAfterReload": "Peppol\n\nNot on Peppol since 11 Dec 2026, 16:12. The client cannot receive invoices over Peppol. Send the PDF to the client yourself.\n\nSend via Peppol",
+  "c2_get": {
+    "status": 200,
+    "body": "{\"status\":\"not_on_peppol\",\"canSend\":true,\"history\":[{\"attemptId\":\"f61f2e0e-58d2-4277-85e5-2abdb44b8c24\",\"occurredAt\":\"2026-12-11T16:12:13.174Z\",\"status\":\"not_on_peppol\",\"recipient\":{\"scheme\":\"0208\",\"value\":\"9999999999\"},\"documentId\":null,\"reason\":\"The client cannot receive invoices over Peppol. Send the PDF to the client yourself.\"}]}"
+  },
+  "c2_docsSentToProvider": [],
+  "c2_pageText": "Peppol\n\nNot on Peppol since 11 Dec 2026, 16:12. The client cannot receive invoices over Peppol. Send the PDF to the client yourself.\n\nSend via Peppol",
+  "c3_bytesEqual": true,
+  "c3_length": 4175,
+  "c4_secondSendWhileSending": {
     "status": 409,
-    "body": "{\"error\":\"This invoice is already sent over Peppol. It can be sent again only after a failed attempt.\"}"
+    "body": "{\"error\":\"This invoice is on its way or delivered over Peppol. It can be sent again only after a failed attempt or when the client was not on Peppol.\"}"
   },
-  "noButtonAfterDelivered": true,
-  "secondSendAfterDelivered": {
+  "c3_retryBytesEqual": true,
+  "c4_historyText": "Peppol\n\nDelivered since 11 Dec 2026, 16:12\n\n11 Dec 2026, 16:12: Sending\n11 Dec 2026, 16:12: Failed. Recipient access point refused the document\n11 Dec 2026, 16:12: Sending\n11 Dec 2026, 16:12: Delivered",
+  "c4_secondSendAfterDelivered": {
     "status": 409,
-    "body": "{\"error\":\"This invoice is already sent over Peppol. It can be sent again only after a failed attempt.\"}"
+    "body": "{\"error\":\"This invoice is on its way or delivered over Peppol. It can be sent again only after a failed attempt or when the client was not on Peppol.\"}"
   },
-  "sendingResource": {
-    "status": "delivered",
-    "canSend": false,
-    "history": [
-      {
-        "attemptId": "b6abfadc-5e53-4081-8730-abc98d2014c0",
-        "occurredAt": "2026-12-11T15:27:24.264Z",
-        "status": "sending",
-        "recipient": {
-          "scheme": "0208",
-          "value": "0123456749"
-        },
-        "documentId": "doc-2",
-        "reason": null
-      },
-      {
-        "attemptId": "b6abfadc-5e53-4081-8730-abc98d2014c0",
-        "occurredAt": "2026-12-11T15:27:29.325Z",
-        "status": "failed",
-        "recipient": {
-          "scheme": "0208",
-          "value": "0123456749"
-        },
-        "documentId": "doc-2",
-        "reason": "Recipient access point refused the document"
-      },
-      {
-        "attemptId": "1e23ec9a-f525-4df9-b025-fe4c56b1d8a3",
-        "occurredAt": "2026-12-11T15:27:32.939Z",
-        "status": "sending",
-        "recipient": {
-          "scheme": "0208",
-          "value": "0123456749"
-        },
-        "documentId": "doc-3",
-        "reason": null
-      },
-      {
-        "attemptId": "1e23ec9a-f525-4df9-b025-fe4c56b1d8a3",
-        "occurredAt": "2026-12-11T15:27:36.983Z",
-        "status": "delivered",
-        "recipient": {
-          "scheme": "0208",
-          "value": "0123456749"
-        },
-        "documentId": "doc-3",
-        "reason": null
-      }
-    ]
+  "c4_get": {
+    "status": 200,
+    "body": "{\"status\":\"delivered\",\"canSend\":false,\"history\":[{\"attemptId\":\"415e539c-b312-4fe6-b685-39ff90c84398\",\"occurredAt\":\"2026-12-11T16:12:24.217Z\",\"status\":\"sending\",\"recipient\":{\"scheme\":\"0208\",\"value\":\"0123456749\"},\"documentId\":\"doc-2774a6a9-143d-4ddf-9216-3cdbbb6044d7\",\"reason\":null},{\"attemptId\":\"415e539c-b312-4fe6-b685-39ff90c84398\",\"occurredAt\":\"2026-12-11T16:12:26.474Z\",\"status\":\"failed\",\"recipie"
   },
-  "documentsSentToProvider": [
-    "doc-2",
-    "doc-3"
-  ],
-  "otherWorkspacePost": {
-    "status": 404
+  "c6_listText": "2026-0003 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 11 Dec 2026FinalisedPeppol: Delivered\n€242.00\n2026-0002 · Beta · 1 Nov 2026 to 30 Nov 2026 · Invoice date 11 Dec 2026FinalisedPeppol: Not on Peppol\n€242.00\n2026-0001 · NoId · 1 Nov 2026 to 30 Nov 2026 · Invoice date 11 Dec 2026Finalised\n€242.00",
+  "c7_signUpOther": 201,
+  "c7_otherPost": {
+    "status": 404,
+    "body": "{\"error\":\"There is no such invoice.\"}"
   },
-  "otherWorkspaceGet": {
-    "status": 404
+  "c7_otherGet": {
+    "status": 404,
+    "body": "{\"error\":\"There is no such invoice.\"}"
   }
 }
