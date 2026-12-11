@@ -92,6 +92,7 @@ export type Role = (typeof roles)[number];
 
 export const invoiceRoundingSteps = [6, 15, 30] as const;
 export const invoiceRoundingDirections = ["up", "nearest"] as const;
+export const peppolVerificationStatuses = ["pending", "verified"] as const;
 
 export const workspaces = pgTable(
   "workspaces",
@@ -115,6 +116,9 @@ export const workspaces = pgTable(
     contactName: text("contact_name"),
     contactPhone: text("contact_phone"),
     contactEmail: text("contact_email"),
+    peppolCompanyId: text("peppol_company_id"),
+    peppolVerificationStatus: text("peppol_verification_status", { enum: peppolVerificationStatuses }),
+    peppolVerificationUrl: text("peppol_verification_url"),
     invoiceRoundingStepMinutes: integer("invoice_rounding_step_minutes").$type<(typeof invoiceRoundingSteps)[number]>(),
     invoiceRoundingDirection: text("invoice_rounding_direction", { enum: invoiceRoundingDirections })
       .notNull()
@@ -130,6 +134,14 @@ export const workspaces = pgTable(
     check(
       "workspaces_fixed_peppol_identifier_check",
       sql`(${table.fixedPeppolScheme} is null) = (${table.fixedPeppolValue} is null)`,
+    ),
+    check(
+      "workspaces_peppol_verification_status_check",
+      sql`${table.peppolVerificationStatus} in ('pending', 'verified')`,
+    ),
+    check(
+      "workspaces_peppol_connection_check",
+      sql`(${table.peppolCompanyId} is null) = (${table.peppolVerificationStatus} is null)`,
     ),
     check("workspaces_invoice_rounding_step_minutes_check", sql`${table.invoiceRoundingStepMinutes} in (6, 15, 30)`),
     check(
@@ -655,6 +667,8 @@ export const auditActions = [
   "workspace.invoice_numbering_changed",
   "client.changed",
   "client.vat_checked",
+  "workspace.peppol_connected",
+  "workspace.peppol_verification_changed",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -678,7 +692,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed')`,
     ),
   ],
 );
