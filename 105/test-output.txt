@@ -1,0 +1,24 @@
+Verification of #105 against PR #107 (c525eec)
+
+[dev server, pnpm dev, Turbopack, Playwright headless Chromium]
+draft PDF download:  draft-invoice-2026-11-01-2026-11-30.pdf, 13497 bytes, text extracted
+finalise + download: invoice-2026-0001.pdf, 13868 bytes, text extracted
+HTTP 5xx responses during the session: none
+ENOENT in the dev server log: 0
+Embedded fonts in both PDFs: NotoSans-Bold, NotoSans-Regular
+
+[packages/api] vitest run test/invoice-pdf.test.ts
+Tests  28 passed (28)
+pnpm typecheck: ok
+
+[production, next build + next start, apps/web e2e]
+invoice-pdf.spec.ts, finalise-invoice.spec.ts: 4 passed
+(the first two attempts failed in the first test of the run on a sign-up redirect timeout of 5s while the fresh server was cold; the third run passed all 4, and the other tests passed every time)
+
+[test fails when a font cannot be read]
+font noto-sans-latin-700-normal.woff moved away temporarily, file restored afterwards:
+x reads its fonts from disk: ENOENT: no such file or directory, open '.../packages/api/assets/fonts/noto-sans-latin-700-normal.woff'
+whole file: 26 failed | 2 passed
+
+[CI]
+gh pr checks 107: check = skipping (PR is a draft; the full suite runs in CI once it is ready for review)
