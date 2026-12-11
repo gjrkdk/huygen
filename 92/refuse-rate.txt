@@ -1,0 +1,2 @@
+POST /v1/invoices/<id>/lines vatRate=21 under reverse_charge -> 422
+{"error":"Some fields are not filled in correctly.","fields":{"vatRate":"Every line has no tax under reverse charge, so its rate cannot be changed."}}

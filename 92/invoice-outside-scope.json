@@ -1,0 +1,36 @@
+{
+  "taxTreatment": {
+    "kind": "outside_scope"
+  },
+  "taxMention": "Outside the scope of EU VAT",
+  "lines": [
+    {
+      "vatRate": "0",
+      "taxCategory": "O"
+    }
+  ],
+  "totals": {
+    "subtotal": {
+      "amount": 20000,
+      "currency": "EUR"
+    },
+    "vat": [
+      {
+        "category": "O",
+        "rate": "0",
+        "base": {
+          "amount": 20000,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 0,
+          "currency": "EUR"
+        }
+      }
+    ],
+    "total": {
+      "amount": 20000,
+      "currency": "EUR"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "2 client list and page show suggestion": "pass",
+  "3/4/5/6 reverse charge draft": "pass",
+  "API refuses a rate under reverse charge": "pass",
+  "6 PDF reverse charge": "pass",
+  "4 outside scope draft": "pass",
+  "1 standard drafts (NL, FR no VAT)": "pass",
+  "3 draft follows client change": "pass",
+  "3 finalised keeps treatment": "pass"
+}

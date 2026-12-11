@@ -1,0 +1,24 @@
+Studio Huygens
+Prinsengracht 2
+1016 GA Amsterdam
+Netherlands
+VAT NL123456789B01
+DRAFT
+Bill to
+Belgo
+Rue Neuve 1
+1000 Brussels
+Belgium
+VAT BE0123456749
+Invoice date 10 Dec 2026
+Due date 9 Jan 2027
+Period 1 Nov 2026 to 30 Nov 2026
+Description Quantity Price VAT Amount
+Work Belgo 2:00 h €100.00 0% €200.00
+Subtotal €200.00
+Reverse charge €0.00
+Total €200.00
+Please pay within 30 days, by 9 Jan 2027.
+Time specification
+Work Belgo 2:00
+3 Nov 2026 Job Belgo 2:00
