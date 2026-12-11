@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { expect, test, type Download, type Locator } from "@playwright/test";
-import { addTimeEntry, signUpWithProject } from "./steps";
+import { expect, test, type Download } from "@playwright/test";
+import { addTimeEntry, editClient, signUpWithProject } from "./steps";
 
 async function bytesOf(download: Download) {
   return readFile(await download.path());
@@ -88,17 +88,7 @@ test("a user cannot finalise a reverse charge draft until the client has a VAT n
   await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
   await addTimeEntry(page, "2026-11-03", "1:30", "Kick-off");
 
-  async function editAcme(change: (acme: Locator) => Promise<unknown>) {
-    await page.goto("/clients");
-    const acme = page.getByRole("listitem").filter({ hasText: "Acme" });
-    await acme.getByText("Acme").first().click();
-    await change(acme);
-    const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
-    await acme.getByRole("button", { name: "Save client" }).click();
-    await saved;
-  }
-
-  await editAcme((acme) => acme.getByLabel("Tax treatment").selectOption("reverse_charge"));
+  await editClient(page, "Acme", (acme) => acme.getByLabel("Tax treatment").selectOption("reverse_charge"));
 
   await page.getByRole("link", { name: "Invoices" }).click();
   await page.getByLabel("Client").selectOption({ label: "Acme" });
@@ -113,7 +103,7 @@ test("a user cannot finalise a reverse charge draft until the client has a VAT n
 
   await page.getByRole("link", { name: "the client" }).click();
   await expect(page).toHaveURL("/clients");
-  await editAcme((acme) => acme.getByLabel("VAT number (optional)").fill("NL987654321B01"));
+  await editClient(page, "Acme", (acme) => acme.getByLabel("VAT number (optional)").fill("NL987654321B01"));
 
   await page.goto(draftUrl);
   await expect(page.getByText("which by law carries the client's VAT number")).toHaveCount(0);

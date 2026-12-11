@@ -1,19 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { extractText, getDocumentProxy } from "unpdf";
-import { addTimeEntry, password } from "./steps";
-
-async function saveAcme(page: Page, change: (acme: Locator) => Promise<unknown>) {
-  await page.getByRole("link", { name: "Clients" }).click();
-  await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
-  const acme = page.getByRole("listitem").filter({ hasText: "Acme" });
-  await acme.getByText("Acme").first().click();
-  await change(acme);
-  const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.ok());
-  await acme.getByRole("button", { name: "Save client" }).click();
-  await saved;
-}
+import { addTimeEntry, editClient, password } from "./steps";
 
 test("a user invoices a business in another EU country under the suggested reverse charge, which cannot be finalised without the client's VAT number", async ({ page }) => {
   await page.clock.setFixedTime("2026-12-09T12:00:00Z");
@@ -82,17 +71,17 @@ test("a user invoices a business in another EU country under the suggested rever
   await expect(page.getByRole("columnheader", { name: "BTW" })).toBeVisible();
   await expect(page.getByRole("definition")).toHaveText(["€238.75", "€0.00", "€238.75"]);
 
-  await saveAcme(page, (client) => client.getByLabel("VAT number (optional)").fill(""));
+  await editClient(page, "Acme", (client) => client.getByLabel("VAT number (optional)").fill(""));
   await expect(acme.getByText("Acme · Standard")).toBeVisible();
   await page.goto(draftUrl);
   await expect(page.getByRole("definition")).toHaveText(["€238.75", "€50.14", "€288.89"]);
 
-  await saveAcme(page, (client) => client.getByLabel("Tax treatment").selectOption("reverse_charge"));
+  await editClient(page, "Acme", (client) => client.getByLabel("Tax treatment").selectOption("reverse_charge"));
   await page.goto(draftUrl);
   await expect(page.getByText("which by law carries the client's VAT number, and the client has none")).toBeVisible();
   await expect(page.getByRole("button", { name: "Finalise", exact: true })).toBeDisabled();
 
-  await saveAcme(page, async (client) => {
+  await editClient(page, "Acme", async (client) => {
     await client.getByLabel("VAT number (optional)").fill("DE123456789");
     await client.getByLabel("Tax treatment").selectOption("");
   });
