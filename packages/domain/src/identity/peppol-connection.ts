@@ -80,7 +80,7 @@ async function workspaceRow(transaction: Transaction, workspaceId: string, { for
   return row!;
 }
 
-async function unlessUnavailable<T>(call: () => Promise<T>) {
+export async function unlessUnavailable<T>(call: () => Promise<T>) {
   try {
     return await call();
   } catch {
@@ -158,12 +158,22 @@ export async function getPeppolConnection(database: Database, actor: Actor, tran
   return storeVerification(database, actor, companyId, verification);
 }
 
-export async function refreshPeppolVerification(database: Database, companyId: string, transport: PeppolTransport) {
+export async function workspaceIdOfPeppolCompany(database: Database, companyId: string) {
   const [workspace] = await asPeppolCompany(database, companyId, (transaction) =>
     transaction.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.peppolCompanyId, companyId)),
   );
-  if (!workspace) return { known: false };
+  return workspace?.id ?? null;
+}
+
+export async function refreshPeppolVerification(database: Database, companyId: string, transport: PeppolTransport) {
+  const workspaceId = await workspaceIdOfPeppolCompany(database, companyId);
+  if (workspaceId === null) return { known: false };
   const verification = await unlessUnavailable(() => transport.readVerification(companyId));
-  await storeVerification(database, { userId: peppolProviderActorId, workspaceId: workspace.id }, companyId, verification);
+  await storeVerification(database, { userId: peppolProviderActorId, workspaceId }, companyId, verification);
   return { known: true };
+}
+
+export async function verifiedPeppolCompanyId(transaction: Transaction, workspaceId: string) {
+  const { peppolCompanyId, peppolVerificationStatus } = await workspaceRow(transaction, workspaceId);
+  return peppolVerificationStatus === "verified" ? peppolCompanyId : null;
 }

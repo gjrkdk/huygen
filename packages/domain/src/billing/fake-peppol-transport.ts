@@ -18,6 +18,7 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads }: F
   const reads = new Map<string, number>();
   const documents = new Map<string, PeppolDocument & { status: PeppolDocumentStatus }>();
   let failure: Error | null = null;
+  let sendFailure: Error | null = null;
 
   function knownCompany(companyId: string) {
     if (!senders.some((sender) => sender.companyId === companyId)) throw new Error(`No Peppol company ${companyId}.`);
@@ -60,6 +61,7 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads }: F
     },
     async sendDocument(document) {
       unlessFailing();
+      if (sendFailure) throw sendFailure;
       knownCompany(document.companyId);
       const documentId = randomUUID();
       documents.set(documentId, { ...document, status: { status: "sending" } });
@@ -85,6 +87,9 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads }: F
     },
     failWith: (error: Error | null) => {
       failure = error;
+    },
+    refuseSendsWith: (error: Error | null) => {
+      sendFailure = error;
     },
   };
 }

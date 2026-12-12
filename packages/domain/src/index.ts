@@ -1,4 +1,4 @@
-export { createDatabase, roles, type Database, type Role } from "@huygen/db";
+export { createDatabase, peppolSendStatuses, roles, type Database, type Role } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -18,7 +18,10 @@ export {
 } from "./billing/invoice-numbering";
 export type { CreditedInvoice, CreditNote, DraftInvoice, FinalisedInvoice, InvoiceLine, ManualLine, TimeLine, Totals } from "./billing/invoice";
 export {
+  ClientPeppolIdentifierMissing,
   ClientVatNumberMissing,
+  EInvoiceNotForPeppol,
+  InvoiceAlreadySentOverPeppol,
   InvoiceCredited,
   InvoiceFinalised,
   InvoiceLineNotFound,
@@ -27,6 +30,7 @@ export {
   InvoiceXmlNotFound,
   LastInvoiceLine,
   NothingToInvoice,
+  PeppolNotVerified,
   TimeEntryNotOnInvoice,
 } from "./billing/invoice-errors";
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
@@ -48,6 +52,9 @@ export {
   type PeppolConnection,
   type PeppolConnectionStatus,
 } from "./identity/peppol-connection";
+export { getPeppolSending, refreshPeppolDelivery } from "./billing/get-peppol-sending";
+export { sendViaPeppol } from "./billing/send-via-peppol";
+export type { PeppolSendEvent, PeppolSendStatus, PeppolSending } from "./billing/peppol-send-log";
 export { lookUpPeppolRecipient, type PeppolRecipient, type PeppolRecipientStatus } from "./billing/peppol-recipient";
 export type {
   PeppolDocument,

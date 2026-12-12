@@ -57,3 +57,27 @@ export class ClientVatNumberMissing extends Error {
     super("A reverse charge invoice needs the client's VAT number. Add it to the client, then finalise.");
   }
 }
+
+export class PeppolNotVerified extends Error {
+  constructor() {
+    super("Connect the workspace to Peppol and complete the provider's identity check before sending over Peppol.");
+  }
+}
+
+export class ClientPeppolIdentifierMissing extends Error {
+  constructor() {
+    super("The client has no Peppol identifier. Add its VAT or enterprise number, or fix its Peppol identifier, then send.");
+  }
+}
+
+export class InvoiceAlreadySentOverPeppol extends Error {
+  constructor() {
+    super("This invoice is on its way or delivered over Peppol. It can be sent again only after a failed attempt or when the client was not on Peppol.");
+  }
+}
+
+export class EInvoiceNotForPeppol extends Error {
+  constructor() {
+    super("This invoice's e-invoice is an XRechnung, which Huygen does not send over Peppol. Download it and e-mail it to the client.");
+  }
+}

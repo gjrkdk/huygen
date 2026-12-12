@@ -1259,6 +1259,21 @@
           },
           "total": {
             "$ref": "#/components/schemas/Money"
+          },
+          "peppolStatus": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "not_on_peppol",
+              "sending",
+              "delivered",
+              "failed",
+              null
+            ],
+            "description": "The status of the last Peppol send event; null when never sent over Peppol",
+            "example": "delivered"
           }
         },
         "required": [
@@ -1268,7 +1283,8 @@
           "client",
           "period",
           "invoiceDate",
-          "total"
+          "total",
+          "peppolStatus"
         ]
       },
       "Invoice": {
@@ -2581,6 +2597,101 @@
         "required": [
           "status",
           "identifier"
+        ]
+      },
+      "PeppolSending": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "not_on_peppol",
+              "sending",
+              "delivered",
+              "failed",
+              null
+            ],
+            "description": "The status of the last event; null when never sent",
+            "example": "sending"
+          },
+          "canSend": {
+            "type": "boolean",
+            "description": "Whether the invoice can be sent now: when never sent, after a failure, or after the client was not on Peppol"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PeppolSendEvent"
+            },
+            "description": "Every event of the append-only send log, oldest first"
+          }
+        },
+        "required": [
+          "status",
+          "canSend",
+          "history"
+        ]
+      },
+      "PeppolSendEvent": {
+        "type": "object",
+        "properties": {
+          "attemptId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The send attempt this event belongs to; an attempt starts with its first event"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T21:30:00.000Z"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_on_peppol",
+              "sending",
+              "delivered",
+              "failed"
+            ],
+            "description": "not_on_peppol when the lookup found the client cannot receive, so nothing was sent; sending once the provider took the invoice; delivered or failed when the provider reports the outcome",
+            "example": "sending"
+          },
+          "recipient": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PeppolIdentifier"
+              },
+              {
+                "description": "The client's Peppol identifier the invoice was addressed to"
+              }
+            ]
+          },
+          "documentId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The provider's id of the sent document; null when nothing was sent"
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why nothing was sent or why sending failed; null otherwise",
+            "example": "The client cannot receive invoices over Peppol. Send the PDF to the client yourself."
+          }
+        },
+        "required": [
+          "attemptId",
+          "occurredAt",
+          "status",
+          "recipient",
+          "documentId",
+          "reason"
         ]
       },
       "Status": {
@@ -5307,6 +5418,122 @@
           },
           "404": {
             "description": "The workspace has no such invoice, or peppol is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/peppol-sending": {
+      "get": {
+        "summary": "Show the Peppol status and send history of an invoice",
+        "description": "While the last attempt is sending, reads the document's status from the provider; a delivered or failed outcome is added to the send log with an audit record. Without a provider, shows the stored log.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Peppol status and history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeppolSending"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Send a finalised invoice or credit note over Peppol",
+        "description": "Never automatic. Needs a verified workspace, a Peppol identifier for the client and the invoice's stored XML. Looks the client up first: when it cannot receive, nothing is sent and the log records not_on_peppol with a message to send the PDF. Otherwise hands the stored XML bytes, unchanged, to the provider. Every attempt is added to the append-only send log with an audit record. An invoice is sent once; it can be sent again only after a failure or after the client was not on Peppol.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The Peppol status and history after this attempt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PeppolSending"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice, the invoice has no stored XML, or peppol is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workspace is not verified, the client has no Peppol identifier, the e-invoice is an XRechnung, which is not sent over Peppol, or the invoice is already sent or on its way",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The provider could not be reached for the lookup; nothing was sent or recorded",
             "content": {
               "application/json": {
                 "schema": {

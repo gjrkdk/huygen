@@ -325,6 +325,7 @@ describe("creditInvoice", () => {
         period: invoice.period,
         invoiceDate: "2026-12-10",
         total: { amount: -26471, currency: "EUR" },
+        peppolStatus: null,
       },
       {
         id: invoice.id,
@@ -334,6 +335,7 @@ describe("creditInvoice", () => {
         period: invoice.period,
         invoiceDate: "2026-12-01",
         total: { amount: 26471, currency: "EUR" },
+        peppolStatus: null,
       },
     ]);
   });
