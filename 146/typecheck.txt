@@ -1,0 +1,3 @@
+tsc db exit 0
+tsc domain exit 0
+tsc api exit 0

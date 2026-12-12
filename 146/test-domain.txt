@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/factory/work/huygen/146/packages/domain
+
+
+ Test Files  44 passed (44)
+      Tests  721 passed (721)
+   Start at  23:27:20
+   Duration  273.89s (tests 75%, import 25%)
+

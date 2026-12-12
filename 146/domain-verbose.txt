@@ -1,0 +1,20 @@
+
+ RUN  v5.1.2 /home/factory/work/huygen/146/packages/domain
+
+ ✓ src/billing/exchange-rate.test.ts > the exchange rate of a day > fetches the ECB history once and answers a stored day without fetching again 62ms
+ ✓ src/billing/exchange-rate.test.ts > the exchange rate of a day > uses the last published day before a weekend or a TARGET holiday 19ms
+ ✓ src/billing/exchange-rate.test.ts > the exchange rate of a day > answers a day after the last published one from storage once the ECB was asked after that day 12ms
+ ✓ src/billing/exchange-rate.test.ts > the exchange rate of a day > goes through the euro rates of the same day between two currencies other than the euro 8ms
+ ✓ src/billing/exchange-rate.test.ts > the exchange rate of a day > reports that no rate is known without a stored rate and without the ECB 2ms
+ ✓ src/billing/exchange-rate.test.ts > the exchange rate of a day > reports that no rate is known for a day before the history the ECB returns 7ms
+ ✓ src/billing/exchange-rate.test.ts > the exchange rate of a day > reports that no rate is known for a currency the ECB did not publish that day 8ms
+ ✓ src/billing/exchange-rate.test.ts > the stored reference rates > can be added to by the app but never changed or removed 13ms
+ ✓ src/billing/exchange-rate.test.ts > converting an amount in minor units > rounds half up to the cent 1ms
+ ✓ src/billing/exchange-rate.test.ts > converting an amount in minor units > rounds half up to a currency without decimals, in both directions 1ms
+ ✓ src/billing/exchange-rate.test.ts > converting an amount in minor units > converts between two currencies other than the euro through their euro rates 0ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  23:35:05
+   Duration  3.10s (import 77%, tests 17%, transform 5%, worker 1%)
+
