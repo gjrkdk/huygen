@@ -14,10 +14,8 @@ export function formatMoney(language: Language, { amount, currency }: { amount: 
 }
 
 export function formatDecimal(language: Language, decimal: string) {
-  const [whole = "", fraction] = decimal.split(".");
-  const formatted = numbers(language, { maximumFractionDigits: 0 })(Number(whole));
   const separator = numbers(language, { minimumFractionDigits: 1 })(0.5).charAt(1);
-  return fraction ? `${whole.startsWith("-") && Number(whole) === 0 ? "-" : ""}${formatted}${separator}${fraction}` : formatted;
+  return decimal.replace(".", separator);
 }
 
 type FormattedLine =

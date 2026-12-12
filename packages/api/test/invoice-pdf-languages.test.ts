@@ -76,10 +76,16 @@ describe("the invoice PDF in each language", () => {
     expect(text).not.toMatch(/[–—]/);
   }, 30_000);
 
-  it("writes the quantity of a manual line with the decimal separator of the language", async () => {
-    expect(await textOf(documentIn("en"))).toContain("1.5");
-    expect(await textOf(documentIn("nl"))).toContain("1,5");
-  }, 30_000);
+  it.each([["en", "1500.5"], ["nl", "1500,5"], ["de", "1500,5"], ["fr", "1500,5"]])(
+    "writes a manual quantity of 1500.5 in %s without grouping and with the decimal separator of the language",
+    async (language, expected) => {
+      const document = documentIn(language);
+      const lines = document.invoice.lines.map((line) => (line.kind === "manual" ? { ...line, quantity: 1_500_500 } : line));
+      const text = await textOf({ ...document, invoice: { ...document.invoice, lines } } as Document);
+      expect(text).toContain(` ${expected} `);
+    },
+    30_000,
+  );
 
   it("writes a credit note in its language", async () => {
     const text = await textOf(documentIn("de", "credit_note"));
