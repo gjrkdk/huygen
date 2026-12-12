@@ -5,15 +5,18 @@ import { headers } from "next/headers";
 
 const inProcessBaseUrl = "http://in-process";
 
+const processWide = globalThis as { huygenPeppolTransport?: ReturnType<typeof peppolTransportFrom> };
+
 let api: Api | undefined;
 
 export function getApi() {
+  processWide.huygenPeppolTransport ??= peppolTransportFrom(process.env);
   api ??= createApi({
     databaseUrl: requiredDatabaseUrl(),
     authSecret: process.env.BETTER_AUTH_SECRET,
     baseUrl: process.env.BETTER_AUTH_URL,
     viesUrl: process.env.VIES_URL,
-    peppolTransport: peppolTransportFrom(process.env),
+    peppolTransport: processWide.huygenPeppolTransport,
     recommandWebhookSecret: process.env.RECOMMAND_WEBHOOK_SECRET?.trim() || null,
   });
   return api;

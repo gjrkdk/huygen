@@ -16,10 +16,11 @@ function participantsOf(list: string | undefined): PeppolIdentifier[] {
   });
 }
 
-function readsOf(reads: string | undefined) {
+function readsOf(environment: PeppolEnvironment, name: "PEPPOL_FAKE_VERIFIED_AFTER_READS" | "PEPPOL_FAKE_DELIVERED_AFTER_READS") {
+  const reads = environment[name];
   if (!reads?.trim()) return undefined;
   const count = Number(reads);
-  if (!Number.isInteger(count) || count < 1) throw new Error("PEPPOL_FAKE_VERIFIED_AFTER_READS needs a whole number from 1.");
+  if (!Number.isInteger(count) || count < 1) throw new Error(`${name} needs a whole number from 1.`);
   return count;
 }
 
@@ -40,9 +41,11 @@ export function peppolTransportFrom(environment: PeppolEnvironment, fetchImpleme
   if (transport !== "fake") {
     throw new Error(`PEPPOL_TRANSPORT is "${transport}"; leave it out, set it to "recommand", or to "fake" for development and tests.`);
   }
-  const verifiedAfterReads = readsOf(environment.PEPPOL_FAKE_VERIFIED_AFTER_READS);
+  const verifiedAfterReads = readsOf(environment, "PEPPOL_FAKE_VERIFIED_AFTER_READS");
+  const deliveredAfterReads = readsOf(environment, "PEPPOL_FAKE_DELIVERED_AFTER_READS");
   return fakePeppolTransport({
     participants: participantsOf(environment.PEPPOL_FAKE_PARTICIPANTS),
     ...(verifiedAfterReads === undefined ? {} : { verifiedAfterReads }),
+    ...(deliveredAfterReads === undefined ? {} : { deliveredAfterReads }),
   });
 }

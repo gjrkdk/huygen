@@ -5,18 +5,20 @@ import type { PeppolDocument, PeppolDocumentStatus, PeppolSender, PeppolTranspor
 export interface FakePeppolOptions {
   participants?: PeppolIdentifier[];
   verifiedAfterReads?: number;
+  deliveredAfterReads?: number;
 }
 
 function keyOf({ scheme, value }: PeppolIdentifier) {
   return `${scheme}:${value.toLowerCase()}`;
 }
 
-export function fakePeppolTransport({ participants = [], verifiedAfterReads }: FakePeppolOptions = {}) {
+export function fakePeppolTransport({ participants = [], verifiedAfterReads, deliveredAfterReads }: FakePeppolOptions = {}) {
   const onPeppol = new Set(participants.map(keyOf));
   const senders: { companyId: string; company: PeppolSender }[] = [];
   const verified = new Set<string>();
-  const reads = new Map<string, number>();
+  const verificationReads = new Map<string, number>();
   const documents = new Map<string, PeppolDocument & { status: PeppolDocumentStatus }>();
+  const documentReads = new Map<string, number>();
   let failure: Error | null = null;
   let sendFailure: Error | null = null;
 
@@ -50,8 +52,8 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads }: F
     async readVerification(companyId) {
       unlessFailing();
       knownCompany(companyId);
-      const count = (reads.get(companyId) ?? 0) + 1;
-      reads.set(companyId, count);
+      const count = (verificationReads.get(companyId) ?? 0) + 1;
+      verificationReads.set(companyId, count);
       if (verifiedAfterReads !== undefined && count >= verifiedAfterReads) verified.add(companyId);
       return verificationOf(companyId);
     },
@@ -69,7 +71,13 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads }: F
     },
     async readDocumentStatus(documentId) {
       unlessFailing();
-      return knownDocument(documentId).status;
+      const document = knownDocument(documentId);
+      const count = (documentReads.get(documentId) ?? 0) + 1;
+      documentReads.set(documentId, count);
+      if (deliveredAfterReads !== undefined && count >= deliveredAfterReads && document.status.status === "sending") {
+        document.status = { status: "delivered" };
+      }
+      return document.status;
     },
   };
 

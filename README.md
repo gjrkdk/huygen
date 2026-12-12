@@ -28,19 +28,20 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 
 ### Environment
 
-| Variable                           | What it is for                                                                                                                                      |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`                     | A Postgres of your own instead of the local one                                                                                                     |
-| `BETTER_AUTH_SECRET`               | Signs session cookies; required in production, a development default is used otherwise                                                              |
-| `BETTER_AUTH_URL`                  | The public URL of the app, for example `https://huygen.example.com`                                                                                 |
-| `VIES_URL`                         | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
-| `PEPPOL_TRANSPORT`                 | The Peppol access point: `recommand`, or `fake` for development and tests only. Without it the Peppol actions are hidden and finalising still works |
-| `RECOMMAND_API_KEY`                | With `recommand`: the API key from the Recommand dashboard (required)                                                                               |
-| `RECOMMAND_API_SECRET`             | With `recommand`: the secret that belongs to that API key (required)                                                                                |
-| `RECOMMAND_URL`                    | With `recommand`: another address for Recommand; left out, `https://app.recommand.eu`                                                               |
-| `RECOMMAND_WEBHOOK_SECRET`         | With `recommand`: the secret Recommand signs its webhook calls with; without it there is no webhook and Huygen reads the status when it is shown    |
-| `PEPPOL_FAKE_PARTICIPANTS`         | With the fake: the identifiers that are on Peppol, as `scheme:value` separated by commas, such as `0208:0123456749`                                 |
-| `PEPPOL_FAKE_VERIFIED_AFTER_READS` | With the fake: a connected workspace is verified after this many reads of its status; left out, it stays pending                                    |
+| Variable                            | What it is for                                                                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                      | A Postgres of your own instead of the local one                                                                                                     |
+| `BETTER_AUTH_SECRET`                | Signs session cookies; required in production, a development default is used otherwise                                                              |
+| `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`                                                                                 |
+| `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
+| `PEPPOL_TRANSPORT`                  | The Peppol access point: `recommand`, or `fake` for development and tests only. Without it the Peppol actions are hidden and finalising still works |
+| `RECOMMAND_API_KEY`                 | With `recommand`: the API key from the Recommand dashboard (required)                                                                               |
+| `RECOMMAND_API_SECRET`              | With `recommand`: the secret that belongs to that API key (required)                                                                                |
+| `RECOMMAND_URL`                     | With `recommand`: another address for Recommand; left out, `https://app.recommand.eu`                                                               |
+| `RECOMMAND_WEBHOOK_SECRET`          | With `recommand`: the secret Recommand signs its webhook calls with; without it there is no webhook and Huygen reads the status when it is shown    |
+| `PEPPOL_FAKE_PARTICIPANTS`          | With the fake: the identifiers that are on Peppol, as `scheme:value` separated by commas, such as `0208:0123456749`                                 |
+| `PEPPOL_FAKE_VERIFIED_AFTER_READS`  | With the fake: a connected workspace is verified after this many reads of its status; left out, it stays pending                                    |
+| `PEPPOL_FAKE_DELIVERED_AFTER_READS` | With the fake: a sent document is delivered after this many reads of its status; left out, it stays sending                                         |
 
 ### Peppol through Recommand
 

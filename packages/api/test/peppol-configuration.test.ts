@@ -29,6 +29,34 @@ describe("peppolTransportFrom", () => {
     expect(await transport.readVerification(companyId)).toEqual({ status: "verified", verificationUrl: null });
   });
 
+  it("gives the fake that delivers a document after the reads it is told", async () => {
+    const transport = peppolTransportFrom({ PEPPOL_TRANSPORT: "fake", PEPPOL_FAKE_DELIVERED_AFTER_READS: "2" })!;
+    const { companyId } = await transport.registerSender({
+      name: "Gent Studio BV",
+      street: "Veldstraat 1",
+      postalCode: "9000",
+      city: "Gent",
+      country: "BE",
+      vatNumber: null,
+      companyRegistrationNumber: null,
+      peppolIdentifier: { scheme: "0208", value: "0123456749" },
+    });
+    const { documentId } = await transport.sendDocument({
+      companyId,
+      recipient: { scheme: "0208", value: "0987654394" },
+      xml: new TextEncoder().encode("<Invoice/>"),
+    });
+
+    expect(await transport.readDocumentStatus(documentId)).toEqual({ status: "sending" });
+    expect(await transport.readDocumentStatus(documentId)).toEqual({ status: "delivered" });
+  });
+
+  it("refuses a number of reads that is not a whole number from 1", () => {
+    expect(() => peppolTransportFrom({ PEPPOL_TRANSPORT: "fake", PEPPOL_FAKE_DELIVERED_AFTER_READS: "0" })).toThrow(
+      "PEPPOL_FAKE_DELIVERED_AFTER_READS needs a whole number from 1.",
+    );
+  });
+
   it("gives the Recommand adapter with the API key and secret", async () => {
     const requests: { url: string; authorization: string | null }[] = [];
     const transport = peppolTransportFrom(

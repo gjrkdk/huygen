@@ -1,8 +1,8 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-export async function addTimeEntry(page: Page, date: string, duration: string, note: string) {
+export async function addTimeEntry(page: Page, date: string, duration: string, note: string, project = "Website · Acme") {
   const addForm = page.getByRole("form", { name: "Add a time entry" });
-  await addForm.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await addForm.getByLabel("Project").selectOption({ label: project });
   await addForm.getByLabel("Date").fill(date);
   await addForm.getByLabel("Duration").fill(duration);
   await addForm.getByLabel("Note").fill(note);
