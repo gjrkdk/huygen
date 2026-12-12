@@ -253,6 +253,13 @@
       "when": 1797094913244,
       "tag": "0035_invoice_languages",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797115714337,
+      "tag": "0036_reference_rates",
+      "breakpoints": true
     }
   ]
 }

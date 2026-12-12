@@ -45,6 +45,14 @@ export { taxCategories, taxTreatments } from "./billing/tax";
 export { languageProblem, languages, type Language } from "./billing/language";
 export { dictionaries, fill, locales, type Dictionary } from "./billing/dictionary";
 export { eInvoiceFormats } from "./billing/e-invoice-xml";
+export {
+  convertAmount,
+  exchangeRate,
+  type ExchangeRate,
+  type ExchangeRateRequest,
+  type FetchReferenceRates,
+  type PublishedDay,
+} from "./billing/exchange-rate";
 export { peppolIdentifierProblem, type PeppolIdentifier } from "./billing/peppol-identifier";
 export {
   connectToPeppol,
