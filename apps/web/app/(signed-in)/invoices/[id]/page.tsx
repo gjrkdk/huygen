@@ -15,9 +15,9 @@ import { PeppolSendingPanel } from "./peppol-sending";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
 
 function peppolBlockReason(verified: boolean, eInvoice: { format: string } | null, clientIdentifier: unknown) {
-  if (!verified) return "Connect your workspace to Peppol in the settings and complete the identity check to send this invoice over Peppol.";
   if (!eInvoice) return "This invoice has no e-invoice XML, so it cannot be sent over Peppol.";
   if (eInvoice.format !== "peppol-bis-3") return "An XRechnung is not sent over Peppol. Download it and e-mail it to the client.";
+  if (!verified) return "Connect your workspace to Peppol in the settings and complete the identity check to send this invoice over Peppol.";
   if (!clientIdentifier) return "Fill in the client's Peppol identifier to send this invoice over Peppol.";
   return null;
 }
