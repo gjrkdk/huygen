@@ -74,7 +74,7 @@
       <cac:TaxCategory>
         <cbc:ID>O</cbc:ID>
         <cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode>
-        <cbc:TaxExemptionReason>TVA non applicable, art. 259-1 du CGI</cbc:TaxExemptionReason>
+        <cbc:TaxExemptionReason>Hors du champ d'application de la TVA</cbc:TaxExemptionReason>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>

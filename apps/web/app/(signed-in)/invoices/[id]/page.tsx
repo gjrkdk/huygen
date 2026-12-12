@@ -10,7 +10,7 @@ import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { InvoiceLineActions } from "./invoice-line-actions";
-import { peppolBlockReason, peppolRecipientLookupApplies } from "./peppol-block-reason";
+import { peppolBlockReason, peppolSectionsOf } from "./peppol-block-reason";
 import { PeppolRecipientNotice } from "./peppol-recipient";
 import { PeppolSendingPanel } from "./peppol-sending";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
@@ -31,12 +31,14 @@ export default async function InvoicePage({
   if (!response.ok) return redirectToSignIn();
   const invoice = await response.json();
   const isDraft = invoice.status === "draft";
-  const peppol = !peppolRecipientLookupApplies(isDraft, invoice.eInvoiceFormat) ? null : await api.v1.invoices[":id"]["peppol-recipient"].$get({ param: { id } });
-  const peppolRecipient = peppol?.ok ? await peppol.json() : null;
-  const [connectionResponse, sendingResponse] = !isDraft
-    ? await Promise.all([api.v1.workspace["peppol-connection"].$get(), api.v1.invoices[":id"]["peppol-sending"].$get({ param: { id } })])
-    : [null, null];
+  const connectionResponse = isDraft ? null : await api.v1.workspace["peppol-connection"].$get();
   const connection = connectionResponse?.ok ? await connectionResponse.json() : null;
+  const peppolSections = peppolSectionsOf(isDraft, connection?.available ?? false, invoice.eInvoiceFormat);
+  const [recipientResponse, sendingResponse] = await Promise.all([
+    peppolSections.recipient ? api.v1.invoices[":id"]["peppol-recipient"].$get({ param: { id } }) : null,
+    peppolSections.sending ? api.v1.invoices[":id"]["peppol-sending"].$get({ param: { id } }) : null,
+  ]);
+  const peppolRecipient = recipientResponse?.ok ? await recipientResponse.json() : null;
   const sending = sendingResponse?.ok ? await sendingResponse.json() : null;
   const peppolBlockedBecause = peppolBlockReason(invoice.status === "credited", (sending?.history.length ?? 0) > 0, connection?.status === "verified", invoice.eInvoice, peppolRecipient?.identifier ?? null);
   const title = {

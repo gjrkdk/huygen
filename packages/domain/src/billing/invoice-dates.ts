@@ -29,7 +29,7 @@ export async function partiesAndDatesOf(transaction: Transaction, workspaceId: s
     seller,
     client,
     taxName: invoice.status === "draft" ? taxNameOn(seller, invoice.language) : invoice.taxName,
-    taxMention: taxMentionOf(invoice.taxTreatment, invoice.language),
+    taxMention: taxMentionOf(invoice.taxTreatment, invoice.language, seller.country),
     vatNumbers: { seller: seller.vatNumber, client: client.vatNumber },
     paymentTermDays,
     datesThatApply: datesThatApply(invoice, paymentTermDays, today),

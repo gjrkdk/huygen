@@ -21,7 +21,7 @@ const mentions = {
   },
   fr: {
     reverse_charge: "Autoliquidation",
-    outside_scope: "TVA non applicable, art. 259-1 du CGI",
+    outside_scope: "Hors du champ d'application de la TVA",
     exempt: `Exonéré de TVA : ${reason}`,
   },
 } as const;
@@ -31,20 +31,34 @@ describe("the legal mention of a tax treatment", () => {
     const inLanguage = language as keyof typeof mentions;
 
     it("is the researched wording for reverse charge", () => {
-      expect(taxMentionOf({ kind: "reverse_charge" }, inLanguage)).toBe(expected.reverse_charge);
+      expect(taxMentionOf({ kind: "reverse_charge" }, inLanguage, "NL")).toBe(expected.reverse_charge);
     });
 
     it("is the researched wording outside the scope of VAT", () => {
-      expect(taxMentionOf({ kind: "outside_scope" }, inLanguage)).toBe(expected.outside_scope);
+      expect(taxMentionOf({ kind: "outside_scope" }, inLanguage, "NL")).toBe(expected.outside_scope);
     });
 
     it("puts the researched prefix before the exempt reason, which stays the user's text", () => {
-      expect(taxMentionOf({ kind: "exempt", reason }, inLanguage)).toBe(expected.exempt);
+      expect(taxMentionOf({ kind: "exempt", reason }, inLanguage, "NL")).toBe(expected.exempt);
     });
 
     it("is absent under the standard treatment", () => {
-      expect(taxMentionOf({ kind: "standard" }, inLanguage)).toBeNull();
+      expect(taxMentionOf({ kind: "standard" }, inLanguage, "NL")).toBeNull();
     });
+  });
+});
+
+describe("the French mention outside the scope of VAT", () => {
+  it("cites French law for a workspace in France", () => {
+    expect(taxMentionOf({ kind: "outside_scope" }, "fr", "FR")).toBe("TVA non applicable, art. 259-1 du CGI");
+  });
+
+  it.each(["BE", "DE", null])("does not cite French law for a workspace in %s", (country) => {
+    expect(taxMentionOf({ kind: "outside_scope" }, "fr", country)).toBe("Hors du champ d'application de la TVA");
+  });
+
+  it("leaves the other languages of a workspace in France alone", () => {
+    expect(taxMentionOf({ kind: "outside_scope" }, "en", "FR")).toBe("Outside the scope of VAT");
   });
 });
 

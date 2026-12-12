@@ -18,7 +18,9 @@ export function taxCategoryOf(treatment: TaxTreatment, vatRate: number): TaxCate
   return vatRate === 0 ? "Z" : "S";
 }
 
-export function taxMentionOf(treatment: TaxTreatment, language: Language) {
+const outsideScopeUnderFrenchLaw = "TVA non applicable, art. 259-1 du CGI";
+
+export function taxMentionOf(treatment: TaxTreatment, language: Language, sellerCountry: string | null) {
   const words = dictionaries[language];
   switch (treatment.kind) {
     case "standard":
@@ -26,7 +28,7 @@ export function taxMentionOf(treatment: TaxTreatment, language: Language) {
     case "reverse_charge":
       return words.reverseCharge;
     case "outside_scope":
-      return words.outsideScope;
+      return language === "fr" && sellerCountry === "FR" ? outsideScopeUnderFrenchLaw : words.outsideScope;
     case "exempt":
       return fill(words.exempt, { reason: treatment.reason });
   }

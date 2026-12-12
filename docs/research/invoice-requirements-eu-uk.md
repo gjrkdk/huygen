@@ -187,7 +187,7 @@ Notes:
 
 | | en | nl | de | fr |
 |---|---|---|---|---|
-| Wording | No prescribed text. HMRC calls such supplies "outside the scope of UK VAT" [13][11]. Proposed: "Outside the scope of VAT" | No prescribed text. Proposed: "Btw niet van toepassing" | No prescribed text. The Finance Ministry's own term is "nicht steuerbar" [52]. Proposed: "Nicht steuerbar" | "TVA non applicable, art. 259-1 du CGI" [54][56] |
+| Wording | No prescribed text. HMRC calls such supplies "outside the scope of UK VAT" [13][11]. Proposed: "Outside the scope of VAT" | No prescribed text. Proposed: "Btw niet van toepassing" | No prescribed text. The Finance Ministry's own term is "nicht steuerbar" [52]. Proposed: "Nicht steuerbar" | Seller in France: "TVA non applicable, art. 259-1 du CGI" [54][56]. Any other seller: no prescribed text, proposed "Hors du champ d'application de la TVA" [58] |
 | Basis | Notice 741A 5.3: "Services which, under the place of supply rules, are supplied in another country are outside the scope of UK VAT" [13]; Notice 700 4.8.1 [11]; Revenue (IE) invoice page names no such wording [34] | Belastingdienst pages on services to non-EU customers give no invoice wording; they say only that the service need not be declared in the Dutch VAT return [57] | UStAE 14.5 Abs. 21 speaks of "nicht steuerbare oder steuerfreie Umsätze" on one invoice; no wording or article is required [52] | impots.gouv.fr and service-public: for a taxable customer established outside the EU the invoice shows this mention; for an EU customer, "autoliquidation" [54][56] |
 | Checked | 2026-12-12 | 2026-12-12 | 2026-12-12 | 2026-12-12 |
 | Status | **Unverified** as a requirement, wording is a proposal | **Unverified**, wording is a proposal | **Unverified** as a requirement, term "nicht steuerbar" is the authority's own | Verified |
@@ -199,6 +199,8 @@ Notes:
 - **DE vs AT.** Use "Nicht steuerbar". Austria not checked (**unverified**).
 - **NL.** The lead the research started from ("buiten de heffing") was not found in any Belastingdienst page read.
 - **FR.** The French mention covers the general rule for a customer outside the EU (art. 259-1 CGI). Do not reuse it for other out-of-scope cases (**unverified** for them).
+- **FR, only for a seller in France.** Art. 259-1 CGI is French law: it decides where a supplier established in France is taxed, and impots.gouv.fr gives the mention in its section on a provider established in France ("Fourniture d'une prestation par un assujetti implanté en France") [54]. A seller elsewhere that writes a French invoice cannot cite it. Rule in Huygen: a workspace whose country is FR prints "TVA non applicable, art. 259-1 du CGI"; every other workspace prints "Hors du champ d'application de la TVA" on a French invoice under `outside_scope`, and writes the same text as the exemption reason (BT-120) in the e-invoice XML. The code VATEX-EU-O does not change. Checked 2026-12-12.
+- **FR, the wording for other sellers.** No source read prescribes a French text for a seller outside France. "Hors du champ d'application de la TVA" is Huygen's proposal, built on the term the BOFiP itself uses for operations outside the VAT scope ("activité placée hors du champ d'application de la TVA", BOI-TVA-CHAMP-20-50-10 §20 and §30) [58]. BOFiP uses it there for activities outside the scope, not for a place of supply abroad, where impots.gouv.fr writes "n'est pas imposable à la TVA française" [54]. Status: **unverified** as a requirement, wording is a proposal.
 
 ### 8.3 Prefix before an exempt reason
 
@@ -233,7 +235,19 @@ Notes:
 - **FR vs BE-French vs LU.** Use "TVA". Belgian and Luxembourg texts not read (**unverified**).
 - "USt." as the short form is the abbreviation in the BMF's own "USt-IdNr." [52]; no source defines "USt." itself as an invoice label (**unverified** as invoice practice).
 
-### 8.5 Open points
+### 8.5 The German word for a credit note
+
+Huygen calls a German credit note "Rechnungskorrektur", never "Gutschrift": in the document title ("Rechnungskorrektur {number} für {client}"), the mark ("RECHNUNGSKORREKTUR"), the number and date labels ("Nummer der Rechnungskorrektur", "Datum der Rechnungskorrektur"), the line that names the credited invoice ("Rechnungskorrektur zu Rechnung"), the sentence on the PDF ("Diese Rechnungskorrektur storniert Rechnung {number} vom {date} vollständig.") and the note in the e-invoice XML ("Rechnungskorrektur zu Rechnung {number} vom {date}").
+
+| | de |
+|---|---|
+| Word | "Rechnungskorrektur" |
+| Basis | Under §14 Abs. 2 UStG a "Gutschrift" is an invoice that the customer issues for a supply made to it (self billing), and §14 Abs. 4 Satz 1 Nr. 10 UStG requires such an invoice to carry the word "Gutschrift" [52]. A supplier's correction of its own invoice is not that document, so labelling it "Gutschrift" says the customer issued it. "Rechnungskorrektur" names what the document is: the supplier's correction of an earlier invoice. |
+| Source of the word | None: "Rechnungskorrektur" is Huygen's choice; no source read prescribes a German name for a supplier's credit note. |
+| Checked | 2026-12-12 |
+| Status | **Unverified** in this check: the statute pages (UStH 2024 §14 and UStAE 14.3 [52], and gesetze-im-internet.de §14 [28]) returned HTTP 503 or timed out on 2026-12-12, so §14 Abs. 2 and Abs. 4 Nr. 10 are cited as named in the spec, not re-read. The choice of word does not depend on them: avoiding "Gutschrift" is safe whatever their exact text. |
+
+### 8.6 Open points
 
 - **Belgium.** Belgium's statutory reverse-charge text (BTW-Wetboek art. 51 §2 and KB nr. 1 art. 5) and the wording for non-EU services were not read: finance.belgium.be pages gave no mention list, and the Belgian official gazette (ejustice) returned an error. Only the FOD Financiën Brexit page showing "btw verlegd" [55] and the Directive's Dutch and French versions support the Belgian choices.
 - **Austria and Luxembourg.** UStG 1994 and the Luxembourg VAT law were not read.
@@ -340,3 +354,4 @@ Primary unless marked secondary.
 55. FPS Finance (BE), Brexit en btw (Dutch page: "De vermelding 'btw verlegd' moet u niet meer opnemen op de factuur"). https://finance.belgium.be/en/node/11743
 56. Service-public.fr (Entreprendre), VAT applicable to trade in services within the European Union (verified 2025-12-02). https://entreprendre.service-public.gouv.fr/vosdroits/F37527
 57. Belastingdienst, Btw-aangifte doen als u diensten levert aan afnemers in landen buiten de EU. https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/zakendoen_met_het_buitenland/zakendoen_buiten_de_eu/aangifte_doen_als_u_zakendoet_buiten_de_eu/aangifte_doen_als_u_diensten_levert_aan_afnemers_in_niet_eu_landen
+58. BOFiP-Impots, BOI-TVA-CHAMP-20-50-10, Lieu des prestations de services, définition des notions utilisées, §20 and §30 (version in force from 2012-09-12; read 2026-12-12). https://bofip.impots.gouv.fr/doctrine/BOI-TVA-CHAMP-20-50-10
