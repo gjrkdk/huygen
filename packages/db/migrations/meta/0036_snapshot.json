@@ -1,5 +1,5 @@
 {
-  "id": "80e1456f-f3cc-4a5a-b7d1-129c6c23c2a9",
+  "id": "5e6c0455-d969-4d9d-a37b-cf5b03f0fba0",
   "prevId": "5f5b9aec-eec6-4ea3-9fd4-0e54b3e7949c",
   "version": "7",
   "dialect": "postgresql",
@@ -2009,6 +2009,10 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "reference_rates_currency_check": {
+          "name": "reference_rates_currency_check",
+          "value": "\"reference_rates\".\"currency\" ~ '^[A-Z]{3}$'"
+        },
         "reference_rates_per_euro_check": {
           "name": "reference_rates_per_euro_check",
           "value": "\"reference_rates\".\"per_euro\" > 0"

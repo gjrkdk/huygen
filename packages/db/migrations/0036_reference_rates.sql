@@ -12,6 +12,7 @@ CREATE TABLE "reference_rates" (
 	"per_euro" numeric NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "reference_rates_currency_published_on_pk" PRIMARY KEY("currency","published_on"),
+	CONSTRAINT "reference_rates_currency_check" CHECK ("reference_rates"."currency" ~ '^[A-Z]{3}$'),
 	CONSTRAINT "reference_rates_per_euro_check" CHECK ("reference_rates"."per_euro" > 0)
 );
 --> statement-breakpoint

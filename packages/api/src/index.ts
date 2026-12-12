@@ -57,3 +57,4 @@ export function createApi({
 
 export type Api = ReturnType<typeof createApi>;
 export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configuration";
+export { ecbReferenceRates, referenceRatesFrom } from "./ecb";

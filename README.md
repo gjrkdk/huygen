@@ -58,7 +58,7 @@ RECOMMAND_API_KEY=... RECOMMAND_API_SECRET=... pnpm --filter @huygen/api test re
 
 ### Workspace isolation
 
-The migrations create a role `huygen_app` that does not own the tables, and the app runs every query as that role, so row-level security applies to it (ADR 0004). The user in `DATABASE_URL` runs the migrations, so it needs to be allowed to create that role, or the role has to exist already and be granted to it. A new table that holds workspace data gets its policy in its migration with `select isolate_by_workspace('table_name');`; a test fails for a table with a `workspace_id` column that lacks it. The ECB reference rates are the exception: they are shared reference data, the same for every workspace, so their tables have no `workspace_id` and the app may only add to them.
+The migrations create a role `huygen_app` that does not own the tables, and the app runs every query as that role, so row-level security applies to it (ADR 0004). The user in `DATABASE_URL` runs the migrations, so it needs to be allowed to create that role, or the role has to exist already and be granted to it. A new table that holds workspace data gets its policy in its migration with `select isolate_by_workspace('table_name');`; a test fails for a table with a `workspace_id` column that lacks it. The ECB reference rates are the exception: they are shared reference data, the same for every workspace, so their tables have no `workspace_id` and the app may only add to them (ADR 0004).
 
 ## Test and check
 

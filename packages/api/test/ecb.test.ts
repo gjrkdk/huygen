@@ -1,5 +1,7 @@
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { ecbReferenceRates } from "../src/ecb";
+import { ecbReferenceRates, referenceRatesFrom } from "../src/ecb";
 
 const history = `<?xml version="1.0" encoding="UTF-8"?>
 <gesmes:Envelope xmlns:gesmes="http://www.gesmes.org/xml/2002-08-01" xmlns="http://www.ecb.int/vocabulary/2002-08-01/eurofxref">
@@ -44,5 +46,34 @@ describe("ecbReferenceRates", () => {
   it("fails when the ECB answers with an error or without rates", async () => {
     await expect(ecbReferenceRates(answering(history, 503).fetchImplementation)()).rejects.toThrow();
     await expect(ecbReferenceRates(answering("<html>Maintenance</html>").fetchImplementation)()).rejects.toThrow();
+  });
+});
+
+describe("referenceRatesFrom", () => {
+  it("fetches the history from the address in ECB_URL", async () => {
+    const paths: string[] = [];
+    const fakeEcb = createServer((request, response) => {
+      paths.push(request.url ?? "");
+      response.end(history);
+    });
+    await new Promise<void>((listening) => fakeEcb.listen(0, "127.0.0.1", listening));
+    const { port } = fakeEcb.address() as AddressInfo;
+
+    try {
+      const days = await referenceRatesFrom({ ECB_URL: `http://127.0.0.1:${port}/eurofxref-hist-90d.xml` })();
+
+      expect(days.map((day) => day.date)).toEqual(["2026-12-11", "2026-12-10"]);
+      expect(paths).toEqual(["/eurofxref-hist-90d.xml"]);
+    } finally {
+      fakeEcb.close();
+    }
+  });
+
+  it("asks the ECB itself without ECB_URL", async () => {
+    const ecb = answering(history);
+
+    await referenceRatesFrom({ ECB_URL: " " }, ecb.fetchImplementation)();
+
+    expect(ecb.urls).toEqual(["https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml"]);
   });
 });

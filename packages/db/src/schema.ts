@@ -783,6 +783,7 @@ export const referenceRates = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.currency, table.publishedOn] }),
+    check("reference_rates_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check("reference_rates_per_euro_check", sql`${table.perEuro} > 0`),
   ],
 );

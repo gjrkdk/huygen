@@ -21,3 +21,10 @@ function publishedDaysIn(xml: string): PublishedDay[] {
     perEuro: Object.fromEntries([...rates!.matchAll(euroRate)].map(([, currency, rate]) => [currency!, rate!])),
   }));
 }
+
+export function referenceRatesFrom(
+  environment: Readonly<Record<string, string | undefined>>,
+  fetchImplementation: typeof fetch = fetch,
+): FetchReferenceRates {
+  return ecbReferenceRates(fetchImplementation, environment.ECB_URL?.trim() || undefined);
+}

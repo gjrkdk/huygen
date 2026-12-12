@@ -46,6 +46,21 @@ describe("the exchange rate of a day", () => {
     expect(ecb.fetches).toBe(1);
   });
 
+  it("answers a day after the last published one from storage once the ECB was asked after that day", async () => {
+    const ecb = fakeEcb([{ date: "2024-12-20", perEuro: { USD: "1.0390" } }]);
+
+    const saturday = await exchangeRate(database, ecb.fetchReferenceRates, { from: "EUR", to: "USD", date: "2024-12-21" });
+    const sunday = await exchangeRate(database, unreachableEcb().fetchReferenceRates, {
+      from: "EUR",
+      to: "USD",
+      date: "2024-12-22",
+    });
+
+    expect(saturday).toMatchObject({ date: "2024-12-20", perEuro: { to: "1.0390" } });
+    expect(sunday).toMatchObject({ date: "2024-12-20", perEuro: { to: "1.0390" } });
+    expect(ecb.fetches).toBe(1);
+  });
+
   it("goes through the euro rates of the same day between two currencies other than the euro", async () => {
     const ecb = fakeEcb([
       { date: "2025-05-06", perEuro: { USD: "1.1360", GBP: "0.8497" } },

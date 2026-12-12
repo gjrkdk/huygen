@@ -5,8 +5,10 @@ import {
   gte,
   inArray,
   lte,
+  or,
   referenceRateFetches,
   referenceRates,
+  sql,
   type Database,
 } from "@huygen/db";
 import { minorUnitDigits } from "./minor-units";
@@ -18,21 +20,25 @@ export interface PublishedDay {
 
 export type FetchReferenceRates = () => Promise<PublishedDay[]>;
 
-export interface ExchangeRate {
-  from: string;
-  to: string;
-  date: string;
-  source: "ecb";
-  perEuro: { from: string; to: string };
-}
-
 export interface ExchangeRateRequest {
   from: string;
   to: string;
   date: string;
 }
 
+export interface ExchangeRate extends ExchangeRateRequest {
+  source: "ecb";
+  perEuro: { from: string; to: string };
+}
+
+interface EcbHistory {
+  days: PublishedDay[];
+  firstDay: string;
+  lastDay: string;
+}
+
 const euro = "EUR";
+const longestPauseInDays = 4;
 
 export async function exchangeRate(
   database: Database,
@@ -40,23 +46,26 @@ export async function exchangeRate(
   request: ExchangeRateRequest,
 ): Promise<ExchangeRate | null> {
   if (request.from === request.to) return { ...request, source: "ecb", perEuro: { from: "1", to: "1" } };
-  if (await isWithinFetchedHistory(database, request.date)) return storedRate(database, request);
-  const history = await fetchedWithoutThrowing(fetchReferenceRates);
+  if (await isSettled(database, request.date)) return storedRate(database, request);
+  const history = await ecbHistoryOrNull(fetchReferenceRates);
   if (!history) return null;
-  await store(database, history);
+  await storeHistory(database, history);
   return history.firstDay <= request.date ? storedRate(database, request) : null;
 }
 
-async function isWithinFetchedHistory(database: Database, date: string) {
+async function isSettled(database: Database, date: string) {
+  const { firstDay, lastDay, createdAt } = referenceRateFetches;
+  const askedAfter = sql`${date}::date < (${createdAt} at time zone 'UTC')::date`;
+  const withinPause = sql`${date}::date <= ${lastDay} + ${longestPauseInDays}::integer`;
   const [covering] = await database
     .select({ id: referenceRateFetches.id })
     .from(referenceRateFetches)
-    .where(and(lte(referenceRateFetches.firstDay, date), gte(referenceRateFetches.lastDay, date)))
+    .where(and(lte(firstDay, date), or(gte(lastDay, date), and(withinPause, askedAfter))))
     .limit(1);
   return covering !== undefined;
 }
 
-async function fetchedWithoutThrowing(fetchReferenceRates: FetchReferenceRates) {
+async function ecbHistoryOrNull(fetchReferenceRates: FetchReferenceRates): Promise<EcbHistory | null> {
   try {
     const days = await fetchReferenceRates();
     const dates = days.map((day) => day.date).sort();
@@ -66,7 +75,7 @@ async function fetchedWithoutThrowing(fetchReferenceRates: FetchReferenceRates) 
   }
 }
 
-async function store(database: Database, { days, firstDay, lastDay }: { days: PublishedDay[]; firstDay: string; lastDay: string }) {
+async function storeHistory(database: Database, { days, firstDay, lastDay }: EcbHistory) {
   const rows = days.flatMap(({ date, perEuro }) =>
     Object.entries(perEuro).map(([currency, rate]) => ({ currency, publishedOn: date, perEuro: rate })),
   );
