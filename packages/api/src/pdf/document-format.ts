@@ -1,4 +1,7 @@
 import { locales, type Language } from "@huygen/domain";
+import { formatMinutes } from "../format";
+
+export { formatIban, formatMinutes } from "../format";
 
 const narrowSpaces = /\u202f/g;
 
@@ -8,12 +11,6 @@ function numbers(language: Language, options: Intl.NumberFormatOptions) {
 
 export function formatMoney(language: Language, { amount, currency }: { amount: number; currency: string }) {
   return numbers(language, { style: "currency", currency })(amount / 100);
-}
-
-export function formatMinutes(minutes: number) {
-  const sign = minutes < 0 ? "-" : "";
-  const absolute = Math.abs(minutes);
-  return `${sign}${Math.trunc(absolute / 60)}:${String(absolute % 60).padStart(2, "0")}`;
 }
 
 export function formatDecimal(language: Language, decimal: string) {
@@ -42,8 +39,4 @@ export function formatDate(language: Language, date: string | Date) {
 
 export function formatCountry(language: Language, code: string) {
   return new Intl.DisplayNames([language], { type: "region" }).of(code) ?? code;
-}
-
-export function formatIban(iban: string) {
-  return iban.replace(/(.{4})(?=.)/g, "$1 ");
 }

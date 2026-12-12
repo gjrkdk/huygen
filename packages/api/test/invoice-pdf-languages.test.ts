@@ -6,7 +6,7 @@ type Document = Parameters<typeof renderInvoicePdf>[0];
 
 const euros = (amount: number) => ({ amount, currency: "EUR" });
 
-function documentIn(language: string, status: "finalised" | "credit_note" = "finalised") {
+function documentIn(language: string, status: "finalised" | "credit_note" | "draft" = "finalised") {
   return {
     invoice: {
       status,
@@ -86,5 +86,9 @@ describe("the invoice PDF in each language", () => {
     for (const part of ["GUTSCHRIFT", "Gutschriftnummer 2026-0007", "Gutschrift zu Rechnung 2026-0003", "Diese Gutschrift schreibt Rechnung 2026-0003 vom 2. Nov. 2026 vollständig gut."]) {
       expect(text, part).toContain(part);
     }
+  }, 30_000);
+
+  it.each([["en", "DRAFT"], ["nl", "CONCEPT"], ["de", "ENTWURF"], ["fr", "BROUILLON"]])("marks a draft in %s", async (language, mark) => {
+    expect(await textOf(documentIn(language, "draft"))).toContain(mark);
   }, 30_000);
 });

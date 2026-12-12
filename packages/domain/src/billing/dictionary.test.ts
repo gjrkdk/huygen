@@ -16,6 +16,13 @@ describe("the dictionary of document text", () => {
     }
   });
 
+  it.each(languages)("uses the same placeholders as English in %s", (language) => {
+    const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
+    for (const [key, value] of Object.entries(dictionaries[language])) {
+      expect(placeholders(value), key).toEqual(placeholders(dictionaries.en[key as keyof typeof dictionaries.en]));
+    }
+  });
+
   it("maps each language to its locale", () => {
     expect(locales).toEqual({ en: "en-GB", nl: "nl-NL", de: "de-DE", fr: "fr-FR" });
   });
