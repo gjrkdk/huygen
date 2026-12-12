@@ -1,0 +1,9 @@
+ RUN  v5.1.2 /home/factory/work/huygen/126/packages/domain
+ Test Files  1 passed (1)
+      Tests  25 passed (25)
+ RUN  v5.1.2 /home/factory/work/huygen/126/packages/api
+ Test Files  2 passed (2)
+      Tests  11 passed (11)
+ RUN  v5.1.2 /home/factory/work/huygen/126/apps/web
+ Test Files  3 passed (3)
+      Tests  10 passed (10)
