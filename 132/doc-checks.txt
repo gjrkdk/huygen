@@ -1,0 +1,5 @@
+Issue #132 / PR #137 (docs only, no code)
+dashes (U+2013/U+2014) in docs/research/invoice-requirements-eu-uk.md: 0 / 0
+dashes in rendered section 8 text: none
+all [n] references in section 8 have a numbered source entry: yes (1,11,13,29,34,48-57)
+spot-checked live sources 2026-12-12: Wet OB 35a ("btw verlegd", "enige aanduiding daarvan"), Belastingdienst ("Engels, Duits of Frans"), service-public ("TVA non applicable, art. 259-1 du CGI", art. 293 B): all match
