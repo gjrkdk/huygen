@@ -6,3 +6,9 @@
 - Cause: Turbopack treats `new URL("<literal path>", import.meta.url)` as a static asset and can rewrite it to a web path. The PDF font registration needs a file path on disk.
 - Fix: build the font directory from `fileURLToPath(import.meta.url)` and `path.join`, which Turbopack does not treat as an asset. `invoice-pdf.test.ts` reads both font files from disk.
 - Not reproduced: on the fix branch the old code rendered PDFs fine in dev, so the trigger in the reporter's setup was not identified. The fix removes the pattern known to cause it.
+
+## The fake Peppol transport forgot the workspace it had just connected
+
+- Symptom: in `next start` with `PEPPOL_TRANSPORT=fake`, connecting to Peppol showed the workspace as pending, and it never became verified however often the settings were reloaded.
+- Cause: Next builds the `/v1` route handler and the server-rendered pages as separate module graphs, so `apps/web/lib/api.ts` held one API, with its own in-memory fake transport, per graph. The browser connected through the route handler's fake; the settings page asked the page's fake, which did not know the company and failed the read.
+- Fix: `getApi()` keeps the one API on `globalThis`, so the route handlers and the pages share it, its transport and its database pool. The end-to-end route of spec 3c (`apps/web/e2e/spec-3c-route.spec.ts`) connects, gets verified and sees a delivery through both.

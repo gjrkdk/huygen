@@ -5,10 +5,10 @@ import { headers } from "next/headers";
 
 const inProcessBaseUrl = "http://in-process";
 
-let api: Api | undefined;
+const shared = globalThis as { huygenApi?: Api };
 
 export function getApi() {
-  api ??= createApi({
+  shared.huygenApi ??= createApi({
     databaseUrl: requiredDatabaseUrl(),
     authSecret: process.env.BETTER_AUTH_SECRET,
     baseUrl: process.env.BETTER_AUTH_URL,
@@ -16,7 +16,7 @@ export function getApi() {
     peppolTransport: peppolTransportFrom(process.env),
     recommandWebhookSecret: process.env.RECOMMAND_WEBHOOK_SECRET?.trim() || null,
   });
-  return api;
+  return shared.huygenApi;
 }
 
 export async function serverClient() {
