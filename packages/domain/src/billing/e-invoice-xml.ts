@@ -278,6 +278,7 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
   const currencyID = invoice.totals.total.currency;
   const { subtotal, vat, total } = invoice.totals;
   const taxTotal = vat.reduce((sum, group) => sum + group.amount.amount, 0);
+  const exemptionReason = exemptionReasonOf(invoice.taxTreatment, invoice.language, seller.country);
   const amount = (name: string, cents: number) => element(name, decimalOfCents(sign * cents), { currencyID });
   const root = element(
     kind.root,
@@ -305,7 +306,7 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
       creditNoteTermsOf(invoice),
       element("cac:TaxTotal", [
         amount("cbc:TaxAmount", taxTotal),
-        ...vat.map((group) => taxSubtotalOf(group, sign, exemptionReasonOf(invoice.taxTreatment, invoice.language, seller.country), currencyID)),
+        ...vat.map((group) => taxSubtotalOf(group, sign, exemptionReason, currencyID)),
       ]),
       element("cac:LegalMonetaryTotal", [
         amount("cbc:LineExtensionAmount", subtotal.amount),
