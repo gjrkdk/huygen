@@ -3,19 +3,20 @@ Studio Huygens
 Prinsengracht 2
 1016 GA Amsterdam
 Niederlande
+VAT NL123456789B01
 GUTSCHRIFT
 Rechnungsempfänger
-Client de
+Acme DE
 Rue Neuve 1
 1000 Brussels
-Niederlande
+Belgien
 Gutschriftnummer 2026-0004
 Gutschriftdatum 12. Dez. 2026
 Gutschrift zu Rechnung 2026-0003
 Zeitraum 1. Nov. 2026 bis 30. Nov. 2026
-Beschreibung Menge Preis VAT Betrag
-Site de -2:30 Std. 95,50 € 21% -238,75 €
+Beschreibung Menge Preis BTW Betrag
+Website -2:30 Std. 95,50 € 21% -238,75 €
 Zwischensumme -238,75 €
-VAT 21% auf -238,75 € -50,14 €
+BTW 21% auf -238,75 € -50,14 €
 Gesamt -288,89 €
 Diese Gutschrift schreibt Rechnung 2026-0003 vom 12. Dez. 2026 vollständig gut.

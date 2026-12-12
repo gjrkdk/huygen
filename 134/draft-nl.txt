@@ -1,0 +1,26 @@
+--- page 1 ---
+Studio Huygens
+Prinsengracht 2
+1016 GA Amsterdam
+Nederland
+VAT NL123456789B01
+CONCEPT
+Factuur aan
+Acme NL
+Rue Neuve 1
+1000 Brussels
+België
+Factuurdatum 12 dec 2026
+Vervaldatum 11 jan 2027
+Periode 1 nov 2026 tot 30 nov 2026
+Omschrijving Aantal Prijs BTW Bedrag
+Website 2:30 u € 95,50 21% € 238,75
+Subtotaal € 238,75
+BTW 21% over € 238,75 € 50,14
+Totaal € 288,89
+Gelieve binnen 30 dagen, uiterlijk 11 jan 2027, te betalen.
+--- page 2 ---
+Tijdspecificatie
+Website 2:30
+3 nov 2026 Kick-off Acme NL 1:30
+10 nov 2026 Design review Acme NL 1:00

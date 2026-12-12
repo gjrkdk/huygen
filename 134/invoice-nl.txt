@@ -3,23 +3,25 @@ Studio Huygens
 Prinsengracht 2
 1016 GA Amsterdam
 Nederland
+VAT NL123456789B01
 FACTUUR
 Factuur aan
-Client nl
+Acme NL
 Rue Neuve 1
 1000 Brussels
-Nederland
+België
 Factuurnummer 2026-0002
 Factuurdatum 12 dec 2026
 Vervaldatum 11 jan 2027
 Periode 1 nov 2026 tot 30 nov 2026
-Omschrijving Aantal Prijs VAT Bedrag
-Site nl 2:30 u € 95,50 21% € 238,75
+Omschrijving Aantal Prijs BTW Bedrag
+Website 2:30 u € 95,50 21% € 238,75
 Subtotaal € 238,75
-VAT 21% over € 238,75 € 50,14
+BTW 21% over € 238,75 € 50,14
 Totaal € 288,89
 Gelieve binnen 30 dagen, uiterlijk 11 jan 2027, te betalen, onder vermelding van factuurnummer 2026-0002.
 --- page 2 ---
 Tijdspecificatie
-Site nl 2:30
-3 nov 2026 Kick-off nl 2:30
+Website 2:30
+3 nov 2026 Kick-off Acme NL 1:30
+10 nov 2026 Design review Acme NL 1:00

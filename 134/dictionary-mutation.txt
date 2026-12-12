@@ -1,0 +1,40 @@
+ RUN  v5.1.2 /home/factory/tmp/claude-1001/s/862420970164/scratchpad/ev/mut/packages/domain
+ ❯ src/billing/dictionary.test.ts (13 tests | 2 failed) 38ms
+   ❯ the dictionary of document text (13)
+     × has exactly the keys of English in nl 11ms
+     × has no empty value and no en dash or em dash in de 3ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/billing/dictionary.test.ts > the dictionary of document text > has exactly the keys of English in nl
+AssertionError: expected [ 'amount', …(30) ] to deeply equal [ 'amount', 'billTo', …(30) ]
+- Expected
++ Received
+@@ -1,8 +1,7 @@
+  [
+    "amount",
+-   "billTo",
+    "companyRegistrationNumber",
+    "creditNoteCredits",
+    "creditNoteDate",
+    "creditNoteMark",
+    "creditNoteNumber",
+ ❯ src/billing/dictionary.test.ts:9:56
+      7|
+      8|   it.each(languages)("has exactly the keys of English in %s", (languag…
+      9|     expect(Object.keys(dictionaries[language]).sort()).toEqual(english…
+       |                                                        ^
+     10|   });
+     11|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+ FAIL  src/billing/dictionary.test.ts > the dictionary of document text > has no empty value and no en dash or em dash in de
+AssertionError: draftMark: expected 'ENTWURF – x' not to match /[–—]/
+- Expected:
+/[–—]/
++ Received:
+"ENTWURF – x"
+ ❯ src/billing/dictionary.test.ts:15:30
+     13|     for (const [key, value] of Object.entries(dictionaries[language]))…
+     14|       expect(value, key).not.toBe("");
+     15|       expect(value, key).not.toMatch(/[–—]/);
+       |                              ^
+     16|     }
+     17|   });

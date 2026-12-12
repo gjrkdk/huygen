@@ -1,0 +1,4 @@
+commit b8c6ce4
+packages/domain  vitest run src/billing   Test Files 22 passed (22)   Tests 298 passed (298)
+packages/api     vitest run               Test Files 23 passed | 1 skipped (24)   Tests 266 passed | 3 skipped (269)
+Other packages (db, web, e2e) and the full suite: left to CI (draft PR, gh pr checks: check and e-invoices are skipping, none red)

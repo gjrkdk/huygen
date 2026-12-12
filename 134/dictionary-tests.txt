@@ -1,15 +1,5 @@
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > has exactly the keys of English in en 3ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > has exactly the keys of English in nl 1ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > has exactly the keys of English in de 0ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > has exactly the keys of English in fr 0ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > has no empty value and no en dash or em dash in en 2ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > has no empty value and no en dash or em dash in nl 2ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > has no empty value and no en dash or em dash in de 2ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > has no empty value and no en dash or em dash in fr 2ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > uses the same placeholders as English in en 2ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > uses the same placeholders as English in nl 1ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > uses the same placeholders as English in de 1ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > uses the same placeholders as English in fr 1ms
- ✓ src/billing/dictionary.test.ts > the dictionary of document text > maps each language to its locale 0ms
+ RUN  v5.1.2 /home/factory/work/huygen/134/packages/domain
  Test Files  1 passed (1)
       Tests  13 passed (13)
+   Start at  19:01:15
+   Duration  3.09s (import 90%, transform 6%, tests 3%, worker 1%)

@@ -1,3 +1,3 @@
-finalised | text identical: true | pages: 2 2 | pixels identical: true
-credit_note | text identical: true | pages: 2 2 | pixels identical: false
-draft | text identical: true | pages: 2 2 | pixels identical: true
+finalised: textIdentical=true pages=2/2 differingPixels=0 maxDelta=0
+credit_note: textIdentical=true pages=2/2 differingPixels=2 maxDelta=1
+draft: textIdentical=true pages=2/2 differingPixels=0 maxDelta=0

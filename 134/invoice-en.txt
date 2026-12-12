@@ -3,23 +3,25 @@ Studio Huygens
 Prinsengracht 2
 1016 GA Amsterdam
 Netherlands
+VAT NL123456789B01
 INVOICE
 Bill to
-Client en
+Acme EN
 Rue Neuve 1
 1000 Brussels
-Netherlands
+Belgium
 Invoice number 2026-0001
 Invoice date 12 Dec 2026
 Due date 11 Jan 2027
 Period 1 Nov 2026 to 30 Nov 2026
-Description Quantity Price VAT Amount
-Site en 2:30 h €95.50 21% €238.75
+Description Quantity Price BTW Amount
+Website 2:30 h €95.50 21% €238.75
 Subtotal €238.75
-VAT 21% over €238.75 €50.14
+BTW 21% over €238.75 €50.14
 Total €288.89
 Please pay within 30 days, by 11 Jan 2027, quoting invoice number 2026-0001.
 --- page 2 ---
 Time specification
-Site en 2:30
-3 Nov 2026 Kick-off en 2:30
+Website 2:30
+3 Nov 2026 Kick-off Acme EN 1:30
+10 Nov 2026 Design review Acme EN 1:00
