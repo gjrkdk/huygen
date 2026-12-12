@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
-import { formatDate, formatLinePrice, formatLineQuantity, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
+import { formatDate, formatLanguage, formatLinePrice, formatLineQuantity, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
 import { AddInvoiceLineForm } from "./add-invoice-line-form";
 import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
@@ -81,6 +81,10 @@ export default async function InvoicePage({
               {formatDate(invoice.datesThatApply.invoiceDate)}.
             </>
           )}
+        </p>
+        <p className="text-sm text-stone-600">
+          Language: {formatLanguage(invoice.language)}
+          {isDraft && ", the client's invoice language until the draft is finalised"}
         </p>
       </div>
       {(invoice.taxMention || invoice.vatNumbers.seller || invoice.vatNumbers.client) && (

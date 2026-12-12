@@ -93,6 +93,7 @@ export type Role = (typeof roles)[number];
 export const invoiceRoundingSteps = [6, 15, 30] as const;
 export const invoiceRoundingDirections = ["up", "nearest"] as const;
 export const peppolVerificationStatuses = ["pending", "verified"] as const;
+export const languages = ["en", "nl", "de", "fr"] as const;
 
 export const workspaces = pgTable(
   "workspaces",
@@ -116,6 +117,7 @@ export const workspaces = pgTable(
     contactName: text("contact_name"),
     contactPhone: text("contact_phone"),
     contactEmail: text("contact_email"),
+    defaultLanguage: text("default_language", { enum: languages }).notNull().default("en"),
     peppolCompanyId: text("peppol_company_id"),
     peppolVerificationStatus: text("peppol_verification_status", { enum: peppolVerificationStatuses }),
     peppolVerificationUrl: text("peppol_verification_url"),
@@ -153,6 +155,7 @@ export const workspaces = pgTable(
       "workspaces_default_vat_rate_check",
       sql`${table.defaultVatRateBasisPoints} between 0 and 10000`,
     ),
+    check("workspaces_default_language_check", sql`${table.defaultLanguage} in ('en', 'nl', 'de', 'fr')`),
   ],
 );
 
@@ -201,10 +204,12 @@ export const clients = pgTable(
     fixedPeppolScheme: text("fixed_peppol_scheme"),
     fixedPeppolValue: text("fixed_peppol_value"),
     buyerReference: text("buyer_reference"),
+    language: text("language", { enum: languages }).notNull().default("en"),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.id] }),
+    check("clients_language_check", sql`${table.language} in ('en', 'nl', 'de', 'fr')`),
     check(
       "clients_fixed_tax_treatment_check",
       sql`${table.fixedTaxTreatment} in ('standard', 'reverse_charge', 'outside_scope', 'exempt')`,
@@ -383,10 +388,12 @@ export const invoices = pgTable(
     taxExemptionReason: text("tax_exemption_reason"),
     creditedInvoiceId: uuid("credited_invoice_id"),
     taxName: text("tax_name"),
+    language: text("language", { enum: languages }).notNull().default("en"),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.id] }),
+    check("invoices_language_check", sql`${table.language} in ('en', 'nl', 'de', 'fr')`),
     foreignKey({
       columns: [table.workspaceId, table.clientId],
       foreignColumns: [clients.workspaceId, clients.id],
@@ -719,6 +726,7 @@ export const auditActions = [
   "invoice.credited",
   "invoice.credit_note_created",
   "invoice.tax_treatment_changed",
+  "invoice.language_changed",
   "task.added",
   "task.changed",
   "task.archived",
@@ -759,7 +767,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed')`,
     ),
   ],
 );

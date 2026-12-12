@@ -84,6 +84,7 @@ describe("createDraftInvoice", () => {
       dueDate: null,
       includesTimeSpecification: true,
       taxTreatment: { kind: "standard" },
+      language: "en",
       taxMention: null,
       vatNumbers: { seller: null, client: null },
       paymentTermDays: 30,
@@ -300,6 +301,7 @@ describe("creating a draft", () => {
           clientId: client.id,
           period: { from: "2026-11-01", to: "2026-11-30" },
           taxTreatment: { kind: "standard" },
+          language: "en",
           lines: [
             {
               kind: "time",
@@ -484,6 +486,7 @@ describe("deleting a draft", () => {
           clientId: client.id,
           period: { from: "2026-11-01", to: "2026-11-30" },
           taxTreatment: { kind: "standard" },
+          language: "en",
           lines: [
             {
               kind: "time",

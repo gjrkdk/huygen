@@ -196,6 +196,17 @@
                 "description": "The client's reference that goes on its e-invoices",
                 "example": "PO-2026-17"
               },
+              "language": {
+                "type": "string",
+                "enum": [
+                  "en",
+                  "nl",
+                  "de",
+                  "fr"
+                ],
+                "example": "nl",
+                "description": "The language of the client's invoices; open drafts of the client follow it"
+              },
               "id": {
                 "type": "string",
                 "format": "uuid"
@@ -235,6 +246,7 @@
               "fixedTaxTreatment",
               "fixedPeppolIdentifier",
               "buyerReference",
+              "language",
               "id",
               "vatCheck",
               "suggestedTaxTreatment",
@@ -457,6 +469,17 @@
             "maxLength": 200,
             "description": "The client's reference that goes on its e-invoices, such as a purchase order number",
             "example": "PO-2026-17"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of the client's invoices. Left out on a new client: French when the workspace is in France, else the workspace's default language. Left out on a change: the client keeps its language. Open drafts of the client follow a change; finalised invoices keep theirs"
           }
         },
         "required": [
@@ -1426,6 +1449,17 @@
               }
             ]
           },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of the invoice. A draft takes its client's language and follows it while it is a draft; finalising fixes it; a credit note has the language of the invoice it credits"
+          },
           "taxMention": {
             "type": [
               "string",
@@ -1547,6 +1581,7 @@
           "dueDate",
           "includesTimeSpecification",
           "taxTreatment",
+          "language",
           "taxMention",
           "vatNumbers",
           "paymentTermDays",
@@ -2249,6 +2284,17 @@
               "null"
             ],
             "example": "billing@acme.example"
+          },
+          "defaultLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of a new client, unless the workspace's country requires one, as France requires French; English for a new workspace"
           }
         },
         "required": [
@@ -2270,7 +2316,8 @@
           "peppolIdentifier",
           "contactName",
           "contactPhone",
-          "contactEmail"
+          "contactEmail",
+          "defaultLanguage"
         ]
       },
       "WorkspaceSettingsInput": {
@@ -2413,6 +2460,17 @@
             "maxLength": 200,
             "description": "The seller contact's email address; XRechnung needs it",
             "example": "billing@acme.example"
+          },
+          "defaultLanguage": {
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of a new client, unless the workspace's country requires one, as France requires French. Left out, the workspace keeps its default language"
           }
         },
         "required": [
@@ -2912,7 +2970,7 @@
     "/v1/clients/{id}": {
       "put": {
         "summary": "Change the details of a client",
-        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed.",
+        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language left out is kept.",
         "parameters": [
           {
             "schema": {

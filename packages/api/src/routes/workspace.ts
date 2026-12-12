@@ -13,6 +13,7 @@ import {
 } from "@huygen/domain";
 import { createRouter } from "../router";
 import {
+  Language,
   fixedPeppolIdentifierInput,
   forbidden,
   invalidInput,
@@ -79,6 +80,10 @@ const WorkspaceSettingsInput = z
       description: "The seller contact's email address; XRechnung needs it",
       example: "billing@acme.example",
     }),
+    defaultLanguage: Language.optional().openapi({
+      description:
+        "The language of a new client, unless the workspace's country requires one, as France requires French. Left out, the workspace keeps its default language",
+    }),
   })
   .openapi("WorkspaceSettingsInput");
 
@@ -104,6 +109,10 @@ const WorkspaceSettings = z
     contactName: z.string().nullable().openapi({ description: "The seller contact on e-invoices", example: "Ada Jansen" }),
     contactPhone: z.string().nullable().openapi({ example: "+31 20 123 4567" }),
     contactEmail: z.string().nullable().openapi({ example: "billing@acme.example" }),
+    defaultLanguage: Language.openapi({
+      description:
+        "The language of a new client, unless the workspace's country requires one, as France requires French; English for a new workspace",
+    }),
   })
   .openapi("WorkspaceSettings");
 

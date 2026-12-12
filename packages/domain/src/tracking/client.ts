@@ -7,6 +7,7 @@ import {
   trimmedPeppolIdentifier,
   type PeppolIdentifier,
 } from "../billing/peppol-identifier";
+import { isLanguage, languageProblem, type Language } from "../billing/language";
 import { suggestedTaxTreatment, type TaxTreatment } from "../billing/tax";
 import type { Actor } from "../identity/identity";
 import { sellerDetailsOf } from "../identity/workspace-settings";
@@ -24,6 +25,7 @@ export interface ClientDetails {
   fixedTaxTreatment?: TaxTreatment | null | undefined;
   fixedPeppolIdentifier?: PeppolIdentifier | null | undefined;
   buyerReference?: string | null | undefined;
+  language?: Language | undefined;
 }
 
 const isoCountry = /^[A-Z]{2}$/;
@@ -41,6 +43,7 @@ export function validatedClient(input: ClientDetails) {
     ...fixedTaxTreatmentColumns(input.fixedTaxTreatment ?? null),
     ...fixedPeppolColumns(fixedPeppolIdentifier),
     buyerReference: input.buyerReference?.trim() || null,
+    language: input.language,
   };
   rejectInvalid<keyof ClientDetails>({
     name: client.name ? undefined : "A client needs a name.",
@@ -55,6 +58,7 @@ export function validatedClient(input: ClientDetails) {
         ? "An exempt treatment needs the reason that goes on the invoice."
         : undefined,
     fixedPeppolIdentifier: isValidPeppolIdentifier(fixedPeppolIdentifier) ? undefined : peppolIdentifierProblem,
+    language: client.language === undefined || isLanguage(client.language) ? undefined : languageProblem,
   });
   return client;
 }
@@ -84,7 +88,7 @@ function peppolIdentifiersOfClient(client: Pick<ClientRow, "country" | "vatNumbe
 }
 
 export function auditValuesOfClient(client: ClientRow) {
-  const { name, street, postalCode, city, country, vatNumber, paymentTermDays, buyerReference } = client;
+  const { name, street, postalCode, city, country, vatNumber, paymentTermDays, buyerReference, language } = client;
   return {
     name,
     street,
@@ -96,6 +100,7 @@ export function auditValuesOfClient(client: ClientRow) {
     fixedTaxTreatment: fixedTaxTreatmentOf(client),
     ...peppolIdentifiersOfClient(client),
     buyerReference,
+    language,
   };
 }
 
@@ -175,4 +180,12 @@ export async function peppolIdentifierOfClient(transaction: Transaction, workspa
     .from(clients)
     .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
   return peppolIdentifiersOfClient(client!).peppolIdentifier;
+}
+
+export async function languageOfClient(transaction: Transaction, workspaceId: string, clientId: string) {
+  const [client] = await transaction
+    .select({ language: clients.language })
+    .from(clients)
+    .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
+  return client!.language;
 }

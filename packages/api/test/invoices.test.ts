@@ -39,6 +39,7 @@ describe("/v1/invoices", () => {
       dueDate: null,
       includesTimeSpecification: true,
       taxTreatment: { kind: "standard" },
+      language: "en",
       taxMention: null,
       vatNumbers: { seller: null, client: null },
       paymentTermDays: 30,

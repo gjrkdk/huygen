@@ -58,7 +58,7 @@ async function upsertAsDraft(
   workspaceId: string,
   invoice: Pick<
     Identified<DraftInvoice> | Identified<CreditNote>,
-    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "taxTreatment" | "lines"
+    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "taxTreatment" | "language" | "lines"
   >,
 ) {
   const invoiceColumns = {
@@ -72,6 +72,7 @@ async function upsertAsDraft(
     includesTimeSpecification: invoices.includesTimeSpecification,
     taxTreatment: invoices.taxTreatment,
     taxExemptionReason: invoices.taxExemptionReason,
+    language: invoices.language,
   };
   await transaction
     .insert(invoices)
@@ -87,6 +88,7 @@ async function upsertAsDraft(
       dueDate: invoice.dueDate,
       includesTimeSpecification: invoice.includesTimeSpecification,
       ...taxTreatmentRow(invoice.taxTreatment),
+      language: invoice.language,
     })
     .onConflictDoUpdate({ target: [invoices.workspaceId, invoices.id], set: updatedOnConflict(invoiceColumns) });
   const lineColumns = {
@@ -216,6 +218,7 @@ export async function loadInvoice(
     ...invoiceOf(invoice, related),
     includesTimeSpecification: invoice.includesTimeSpecification,
     taxTreatment: taxTreatmentOf(invoice),
+    language: invoice.language,
     lines,
     totals: totalsOf(lines),
   } satisfies Invoice;

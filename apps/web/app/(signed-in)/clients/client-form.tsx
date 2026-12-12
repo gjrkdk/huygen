@@ -1,6 +1,6 @@
 "use client";
 
-import { formatTaxTreatment } from "@huygen/api/format";
+import { formatLanguage, formatTaxTreatment, languageCodeFrom, languageCodes, type LanguageCode } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
@@ -24,6 +24,7 @@ export interface Client {
   fixedPeppolIdentifier: PeppolIdentifier | null;
   derivedPeppolIdentifier: PeppolIdentifier | null;
   buyerReference: string | null;
+  language: LanguageCode;
 }
 
 type TaxTreatment = { kind: "standard" | "reverse_charge" | "outside_scope" } | { kind: "exempt"; reason: string };
@@ -41,7 +42,7 @@ const fields = [
   { name: "buyerReference", label: "Buyer reference for e-invoices (optional)", autoComplete: "off" },
 ] as const;
 
-const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment", "fixedPeppolIdentifier"] as const;
+const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment", "fixedPeppolIdentifier", "language"] as const;
 
 function fixedTaxTreatmentFrom(kind: string, reason: string): TaxTreatment | null {
   if (kind === "exempt") return { kind, reason };
@@ -64,6 +65,7 @@ function detailsFrom(data: FormData) {
     fixedTaxTreatment: fixedTaxTreatmentFrom(value("fixedTaxTreatment"), value("exemptionReason")),
     buyerReference: value("buyerReference") || null,
     fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
+    language: languageCodeFrom(value("language")),
   };
 }
 
@@ -164,6 +166,25 @@ export function ClientForm({ client }: { client?: Client }) {
           {problem.fieldError("fixedTaxTreatment")}
         </div>
       )}
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 font-medium">
+          Invoice language
+          <select
+            name="language"
+            defaultValue={client?.language ?? ""}
+            {...problem.describedBy("language")}
+            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
+          >
+            {!client && <option value="">Workspace default</option>}
+            {languageCodes.map((language) => (
+              <option key={language} value={language}>
+                {formatLanguage(language)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {problem.fieldError("language")}
+      </div>
       <PeppolIdentifierFields
         fixed={client?.fixedPeppolIdentifier}
         derived={client ? client.derivedPeppolIdentifier : "derived when saved"}

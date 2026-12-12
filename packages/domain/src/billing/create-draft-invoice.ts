@@ -7,7 +7,7 @@ import type { Actor } from "../identity/identity";
 import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { defaultVatRateOf } from "../identity/workspace-settings";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { findClient, taxTreatmentOfClient } from "../tracking/client";
+import { findClient, languageOfClient, taxTreatmentOfClient } from "../tracking/client";
 import { uninvoicedTimeEntries } from "../tracking/invoiceable-time";
 import { isUuid } from "../tracking/project";
 import { withDatesThatApply } from "./get-invoice";
@@ -55,6 +55,7 @@ export async function createDraftInvoice(database: Database, actor: Actor, input
       await defaultVatRateOf(transaction, actor.workspaceId),
       await invoiceRoundingOf(transaction, actor.workspaceId),
       await taxTreatmentOfClient(transaction, actor.workspaceId, client.id),
+      await languageOfClient(transaction, actor.workspaceId, client.id),
     );
     const invoice = identified(draft, randomUUID);
     await saveInvoice(transaction, actor, invoice);

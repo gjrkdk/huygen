@@ -2,7 +2,7 @@ import { inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
-import { saveDraftUnderItsClientsTaxTreatment } from "./follow-tax-treatment";
+import { saveDraftAsItsClientHasIt } from "./follow-client";
 import { existingDraft } from "./get-invoice";
 import { finalised } from "./invoice";
 import { validatedToday } from "./invoice-dates";
@@ -22,7 +22,7 @@ export function finaliseInvoice(
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
     const stored = await existingDraft(transaction, workspaceId, invoiceId);
-    const draft = await saveDraftUnderItsClientsTaxTreatment(transaction, actor, stored);
+    const draft = await saveDraftAsItsClientHasIt(transaction, actor, stored);
     const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today);
     if (dated.taxTreatment.kind === "reverse_charge" && !client.vatNumber) throw new ClientVatNumberMissing();
     const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);

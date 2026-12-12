@@ -154,6 +154,7 @@ describe("changeClient", () => {
           derivedPeppolIdentifier: null,
           peppolIdentifier: null,
           buyerReference: null,
+          language: "en",
         },
         after: {
           ...acme,
@@ -164,6 +165,7 @@ describe("changeClient", () => {
           derivedPeppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
           peppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
           buyerReference: null,
+          language: "en",
         },
       }),
     ]);
