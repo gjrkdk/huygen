@@ -1,0 +1,8 @@
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ next start --port 3197
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/spec-3d-route.spec.ts:15:1 › a user's German client gets a German reverse charge invoice that stays German when the client becomes French, while a new draft is French (15.1s)
+
+  1 passed (20.9s)
