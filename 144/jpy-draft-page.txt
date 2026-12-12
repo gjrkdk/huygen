@@ -1,0 +1,49 @@
+← Invoices
+Draft invoice for Tokyo KK
+
+1 Nov 2026 to 30 Nov 2026 · No invoice number yet; a draft gets one when it is finalised.
+
+Language: Dutch, the client's invoice language until the draft is finalised
+
+Currency: JPY
+
+Btw niet van toepassing
+
+Download PDF
+Description	Quantity	Price	btw	Amount
+
+App
+	1:30 h	JP¥ 15.000	0%	JP¥ 22.500
+2 Nov 2026 · Design	1:30	Take off
+
+Edit line
+Subtotal
+JP¥ 22.500
+Btw niet van toepassing
+JP¥ 0
+Total
+JP¥ 22.500
+Add a line
+
+A fixed fee, a licence or a discount. A negative unit price is a discount. Under this tax treatment the line has no tax.
+
+Description
+Quantity
+Unit price (JPY)
+Add line
+Dates and PDF
+
+Invoice date 12 Dec 2026, due date 11 Jan 2027
+
+Invoice date
+
+Leave it empty for the day you finalise.
+
+Due date
+
+Leave it empty for 30 days after the invoice date, the payment term.
+
+Include the time specification in the PDF
+Save dates
+Finalise
+Delete draft

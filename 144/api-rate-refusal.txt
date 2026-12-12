@@ -1,0 +1,1 @@
+API: USD project + JPY rate -> 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"An hourly rate is in the client's currency, USD."}}; JPY project + USD rate -> 422; USD rate on USD project -> 201

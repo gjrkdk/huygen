@@ -1,0 +1,18 @@
+Affected packages, run locally (full suite not run; CI is skipping while the PR is a draft, not red)
+=== @huygen/db test
+ Test Files  10 passed (10)
+      Tests  10 passed (10)
+=== @huygen/domain test
+ Test Files  45 passed (45)
+      Tests  728 passed (728)
+=== @huygen/api test
+ Test Files  25 passed | 1 skipped (26)
+      Tests  297 passed | 3 skipped (300)
+=== @huygen/web test
+ Test Files  5 passed (5)
+      Tests  18 passed (18)
+=== @huygen/db invoice-currency-migration: 1 passed (existing rows become EUR, stored PDF bytes and hash unchanged)
+=== pnpm lint: clean
+=== pnpm typecheck: 4 tasks successful
+=== en/em dash in added lines of the diff: none
+=== gh pr checks 152: check skipping, e-invoices skipping (draft PR)
