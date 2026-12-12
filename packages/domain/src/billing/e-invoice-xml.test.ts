@@ -158,19 +158,21 @@ describe("eInvoiceXml in the invoice language", () => {
     await expect(eInvoiceXml({ invoice, seller, client: americanClient }, "peppol-bis-3")).toMatchFileSnapshot(`./e-invoice-xml/outside-scope-${language}.xml`);
   });
 
-  it("keeps the user's exempt reason untranslated", () => {
+  it("keeps the user's exempt reason untranslated", async () => {
     const invoice = { ...finalisedInvoice({ kind: "exempt", reason: "Medical care" }, withoutTax("Training")), language: "de" as const };
+    const xml = eInvoiceXml({ invoice, seller, client: dutchClient }, "peppol-bis-3");
 
-    expect(eInvoiceXml({ invoice, seller, client: dutchClient }, "peppol-bis-3")).toContain("<cbc:TaxExemptionReason>Medical care</cbc:TaxExemptionReason>");
+    expect(xml).toContain("<cbc:TaxExemptionReason>Medical care</cbc:TaxExemptionReason>");
+    await expect(xml).toMatchFileSnapshot("./e-invoice-xml/exempt-de.xml");
   });
 
-  it("writes the note of a credit note in French", () => {
+  it("writes the note of a credit note in French", async () => {
     const invoice = { ...finalisedInvoice({ kind: "standard" }, [timeLine("a", "Website", 90, 9550, 14325, 2100)]), language: "fr" as const };
     const creditNote = { ...creditNoteOf(invoice, "2026-0008", "2026-12-15"), id: "6f1c1c1e-0000-4000-8000-000000000002" };
+    const xml = eInvoiceXml({ invoice: creditNote, seller, client: belgianClient }, "peppol-bis-3");
 
-    expect(eInvoiceXml({ invoice: creditNote, seller, client: belgianClient }, "peppol-bis-3")).toContain(
-      "<cbc:Note>Avoir sur la facture 2026-0007 du 2026-12-10</cbc:Note>",
-    );
+    expect(xml).toContain("<cbc:Note>Avoir sur la facture 2026-0007 du 2026-12-10</cbc:Note>");
+    await expect(xml).toMatchFileSnapshot("./e-invoice-xml/credit-note-fr.xml");
   });
 });
 
