@@ -222,13 +222,13 @@ function creditNoteTermsOf(invoice: EInvoiceDocument["invoice"]) {
   return element("cac:PaymentTerms", [element("cbc:Note", fill(dictionaries[invoice.language].creditsInvoiceOf, { number, date: invoiceDate }))]);
 }
 
-function exemptionReasonOf(treatment: TaxTreatment, language: Language) {
+function exemptionReasonOf(treatment: TaxTreatment, language: Language, sellerCountry: string | null) {
   if (treatment.kind === "exempt") return treatment.reason;
-  return taxMentionOf(treatment, language);
+  return taxMentionOf(treatment, language, sellerCountry);
 }
 
-function taxSubtotalOf(vat: VatAmount, sign: number, treatment: TaxTreatment, language: Language, currencyID: string) {
-  const exemptionReason = vat.category === "S" || vat.category === "Z" ? null : exemptionReasonOf(treatment, language);
+function taxSubtotalOf(vat: VatAmount, sign: number, invoiceExemptionReason: string | null, currencyID: string) {
+  const exemptionReason = vat.category === "S" || vat.category === "Z" ? null : invoiceExemptionReason;
   return element("cac:TaxSubtotal", [
     element("cbc:TaxableAmount", decimalOfCents(sign * vat.base.amount), { currencyID }),
     element("cbc:TaxAmount", decimalOfCents(sign * vat.amount.amount), { currencyID }),
@@ -278,6 +278,7 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
   const currencyID = invoice.totals.total.currency;
   const { subtotal, vat, total } = invoice.totals;
   const taxTotal = vat.reduce((sum, group) => sum + group.amount.amount, 0);
+  const exemptionReason = exemptionReasonOf(invoice.taxTreatment, invoice.language, seller.country);
   const amount = (name: string, cents: number) => element(name, decimalOfCents(sign * cents), { currencyID });
   const root = element(
     kind.root,
@@ -305,7 +306,7 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
       creditNoteTermsOf(invoice),
       element("cac:TaxTotal", [
         amount("cbc:TaxAmount", taxTotal),
-        ...vat.map((group) => taxSubtotalOf(group, sign, invoice.taxTreatment, invoice.language, currencyID)),
+        ...vat.map((group) => taxSubtotalOf(group, sign, exemptionReason, currencyID)),
       ]),
       element("cac:LegalMonetaryTotal", [
         amount("cbc:LineExtensionAmount", subtotal.amount),

@@ -372,7 +372,7 @@ describe("the PDF of each tax treatment in each language", () => {
     fr: {
       standard: ["Prix TVA Montant", "TVA 21% sur 238,75 € 50,14 €"],
       reverseCharge: ["Prix TVA Montant", "Autoliquidation 0,00 €"],
-      outsideScope: ["TVA non applicable, art. 259-1 du CGI 0,00 €"],
+      outsideScope: ["Hors du champ d'application de la TVA 0,00 €"],
       exempt: ["Exonéré de TVA : Medical care 0,00 €"],
     },
   };
@@ -390,6 +390,31 @@ describe("the PDF of each tax treatment in each language", () => {
 
     for (const part of expected) expect(text).toContain(part);
     expect(text).not.toMatch(/[\u2013\u2014]/);
+  }, 30_000);
+});
+
+describe("the French mention outside the scope of VAT", () => {
+  it("cites French law on the PDF and in the XML only for a workspace in France", async () => {
+    const { cookie, draft } = await workspaceWithDraft({ country: "US", vatNumber: null, language: "fr" });
+    const paris = {
+      companyName: "Studio Huygens",
+      street: "1 rue de Rivoli",
+      postalCode: "75001",
+      city: "Paris",
+      country: "FR",
+      vatNumber: "FR40303265045",
+      defaultVatRate: "20",
+      taxName: "TVA",
+      paymentTermDays: 30,
+    };
+    expect((await send("PUT", "/v1/workspace/settings", paris, cookie)).status).toBe(200);
+    expect((await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie)).status).toBe(200);
+
+    const pdf = (await textOf(await get(`/v1/invoices/${draft.id}/pdf`, { cookie }))).replace(/\s+/g, " ");
+    const xml = await (await get(`/v1/invoices/${draft.id}/xml`, { cookie })).text();
+
+    expect(pdf).toContain("TVA non applicable, art. 259-1 du CGI");
+    expect(xml).toContain("<cbc:TaxExemptionReason>TVA non applicable, art. 259-1 du CGI</cbc:TaxExemptionReason>");
   }, 30_000);
 });
 

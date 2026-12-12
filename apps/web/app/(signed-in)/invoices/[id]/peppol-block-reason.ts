@@ -1,8 +1,9 @@
 const creditedInvoiceReason = "This invoice is credited, so it is not sent over Peppol. Send its credit note instead.";
 const creditedAndSentReason = "This invoice is credited, so it cannot be sent again over Peppol. Send its credit note instead.";
 
-export function peppolRecipientLookupApplies(isDraft: boolean, eInvoiceFormat: string | null) {
-  return !isDraft && eInvoiceFormat !== "xrechnung-3";
+export function peppolSectionsOf(isDraft: boolean, peppolAvailable: boolean, eInvoiceFormat: string | null) {
+  const sending = !isDraft && peppolAvailable;
+  return { recipient: sending && eInvoiceFormat !== "xrechnung-3", sending };
 }
 
 export function peppolBlockReason(credited: boolean, hasSendHistory: boolean, verified: boolean, eInvoice: { format: string } | null, clientIdentifier: unknown) {
