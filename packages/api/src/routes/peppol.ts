@@ -98,7 +98,7 @@ const sendInvoice = createRoute({
       content: json(Problem),
     },
     409: {
-      description: "The workspace is not verified, the client has no Peppol identifier, the e-invoice is an XRechnung, which is not sent over Peppol, or the invoice is already sent or on its way",
+      description: "The workspace is not verified, the client has no Peppol identifier, the e-invoice is an XRechnung, which is not sent over Peppol, the invoice is credited (send its credit note instead), or the invoice is already sent or on its way",
       content: json(Problem),
     },
     503: { description: "The provider could not be reached for the lookup; nothing was sent or recorded", content: json(Problem) },

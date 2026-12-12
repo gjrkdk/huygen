@@ -152,6 +152,24 @@ describe("/v1/invoices/{id}/peppol-sending", () => {
     expect(Buffer.from(sent.xml).equals(Buffer.from(xml))).toBe(true);
   });
 
+  it("refuses a credited invoice with a reason, keeps its send log, and still sends the credit note", async () => {
+    const { cookie } = await workspace();
+    const invoiceId = await invoiceOnPeppol(cookie);
+    await sendOverPeppol(invoiceId, cookie);
+    const { id: creditNoteId } = (await (await post(`/v1/invoices/${invoiceId}/credit?today=2026-12-10`, {}, cookie)).json()) as { id: string };
+    const sentBefore = peppol.sentDocuments().length;
+
+    const refused = await sendOverPeppol(invoiceId, cookie);
+    const log = (await (await get(`/v1/invoices/${invoiceId}/peppol-sending`, { cookie })).json()) as Sending;
+    const creditNoteSent = await sendOverPeppol(creditNoteId, cookie);
+
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: "This invoice is credited, so it is not sent over Peppol. Send its credit note instead." });
+    expect(log.history).toHaveLength(1);
+    expect(creditNoteSent.status).toBe(200);
+    expect(peppol.sentDocuments()).toHaveLength(sentBefore + 1);
+  });
+
   it("refuses a draft, which has no stored XML", async () => {
     const { cookie } = await workspace();
     const client = { name: "Antwerpen NV", street: "Meir 1", postalCode: "2000", city: "Antwerpen", country: "BE", vatNumber: null };

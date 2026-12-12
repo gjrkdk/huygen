@@ -81,3 +81,9 @@ export class EInvoiceNotForPeppol extends Error {
     super("This invoice's e-invoice is an XRechnung, which Huygen does not send over Peppol. Download it and e-mail it to the client.");
   }
 }
+
+export class CreditedInvoiceNotForPeppol extends Error {
+  constructor() {
+    super("This invoice is credited, so it is not sent over Peppol. Send its credit note instead.");
+  }
+}
