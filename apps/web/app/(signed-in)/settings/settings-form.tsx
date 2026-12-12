@@ -1,6 +1,6 @@
 "use client";
 
-import { formatLanguage, languageCodeFrom, languageCodes, type LanguageCode } from "@huygen/api/format";
+import { currencies, currencyFrom, formatLanguage, languageCodeFrom, languageCodes, type Currency, type LanguageCode } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
@@ -31,6 +31,7 @@ interface EInvoiceSettings {
   fixedPeppolIdentifier: PeppolIdentifier | null;
   derivedPeppolIdentifier: PeppolIdentifier | null;
   defaultLanguage: LanguageCode;
+  defaultCurrency: Currency;
 }
 
 type Field = keyof Settings;
@@ -54,7 +55,7 @@ const fields: { name: Field; label: string; autoComplete?: string; required?: bo
   { name: "contactEmail", label: "Contact email for e-invoices", autoComplete: "email" },
 ];
 
-const fieldNames = [...fields.map(({ name }) => name), "fixedPeppolIdentifier" as const, "defaultLanguage" as const];
+const fieldNames = [...fields.map(({ name }) => name), "fixedPeppolIdentifier" as const, "defaultLanguage" as const, "defaultCurrency" as const];
 
 const unexpectedFailure = "The settings could not be saved.";
 
@@ -81,6 +82,7 @@ function inputFrom(data: FormData) {
     contactEmail: value("contactEmail"),
     fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
     defaultLanguage: languageCodeFrom(String(data.get("defaultLanguage"))),
+    defaultCurrency: currencyFrom(String(data.get("defaultCurrency"))),
   };
 }
 
@@ -151,6 +153,25 @@ export function SettingsForm({ settings }: { settings: Settings & EInvoiceSettin
         </label>
         <p className="text-stone-600">A new client gets this language, except in France, where it gets French.</p>
         {problem.fieldError("defaultLanguage")}
+      </div>
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 font-medium">
+          Default currency
+          <select
+            name="defaultCurrency"
+            defaultValue={settings.defaultCurrency}
+            {...problem.describedBy("defaultCurrency")}
+            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
+          >
+            {currencies.map((currency) => (
+              <option key={currency} value={currency}>
+                {currency}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-stone-600">A new client gets this currency; its invoices and rates are in it.</p>
+        {problem.fieldError("defaultCurrency")}
       </div>
       <PeppolIdentifierFields
         fixed={settings.fixedPeppolIdentifier}

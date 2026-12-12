@@ -85,6 +85,7 @@ describe("createDraftInvoice", () => {
       includesTimeSpecification: true,
       taxTreatment: { kind: "standard" },
       language: "en",
+      currency: "EUR",
       taxMention: null,
       vatNumbers: { seller: null, client: null },
       paymentTermDays: 30,
@@ -302,6 +303,7 @@ describe("creating a draft", () => {
           period: { from: "2026-11-01", to: "2026-11-30" },
           taxTreatment: { kind: "standard" },
           language: "en",
+          currency: "EUR",
           lines: [
             {
               kind: "time",
@@ -365,6 +367,8 @@ describe("listInvoices", () => {
         client: { id: globex.id, name: "Globex" },
         period: { from: "2026-10-01", to: "2026-10-31" },
         invoiceDate: null,
+        language: "en",
+        currency: "EUR",
         total: euros(36300),
         peppolStatus: null,
       },
@@ -375,6 +379,8 @@ describe("listInvoices", () => {
         client: { id: acme.id, name: "Acme" },
         period: { from: "2026-11-01", to: "2026-11-30" },
         invoiceDate: null,
+        language: "en",
+        currency: "EUR",
         total: euros(11556),
         peppolStatus: null,
       },
@@ -487,6 +493,7 @@ describe("deleting a draft", () => {
           period: { from: "2026-11-01", to: "2026-11-30" },
           taxTreatment: { kind: "standard" },
           language: "en",
+          currency: "EUR",
           lines: [
             {
               kind: "time",

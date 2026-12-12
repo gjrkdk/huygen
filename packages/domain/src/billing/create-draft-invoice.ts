@@ -49,13 +49,14 @@ export async function createDraftInvoice(database: Database, actor: Actor, input
     const entries = await uninvoicedTimeEntries(transaction, actor.workspaceId, client.id, period);
     if (entries.length === 0) throw new NothingToInvoice();
     const draft = draftInvoice(
-      client,
+      { id: client.id, name: client.name },
       period,
       entries,
       await defaultVatRateOf(transaction, actor.workspaceId),
       await invoiceRoundingOf(transaction, actor.workspaceId),
       await taxTreatmentOfClient(transaction, actor.workspaceId, client.id),
       await languageOfClient(transaction, actor.workspaceId, client.id),
+      client.currency,
     );
     const invoice = identified(draft, randomUUID);
     await saveInvoice(transaction, actor, invoice);

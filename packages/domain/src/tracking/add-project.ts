@@ -3,7 +3,7 @@ import { and, clients, eq, inWorkspace, projectRates, projects, type Database } 
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { startsOnProblem } from "./project-rate";
-import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
+import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 
 export interface NewProject {
   clientId: string;
@@ -25,10 +25,11 @@ export async function addProject(database: Database, actor: Actor, input: NewPro
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const [client] = await transaction
-      .select({ id: clients.id })
+      .select({ id: clients.id, currency: clients.currency })
       .from(clients)
       .where(and(eq(clients.workspaceId, actor.workspaceId), eq(clients.id, input.clientId)));
     if (!client) throw new InvalidInput<keyof NewProject>({ clientId: noClient });
+    rejectInvalid<keyof NewProject>({ hourlyRate: clientCurrencyProblem(input.hourlyRate, client.currency) });
     const [added] = await transaction
       .insert(projects)
       .values({

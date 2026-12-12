@@ -32,7 +32,7 @@ export async function addProjectRate(database: Database, actor: Actor, projectId
   if (!isUuid(projectId)) throw new ProjectNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    await lockProjectForNewRate(transaction, actor.workspaceId, projectId);
+    await lockProjectForNewRate(transaction, actor.workspaceId, projectId, input.hourlyRate);
     const replaced = await rateStartingOn(transaction, actor.workspaceId, projectId, startsOn);
     const rate = hourlyRateColumns(input.hourlyRate);
     await transaction

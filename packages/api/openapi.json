@@ -207,6 +207,9 @@
                 "example": "nl",
                 "description": "The language of the client's invoices; open drafts of the client follow it"
               },
+              "currency": {
+                "$ref": "#/components/schemas/Currency"
+              },
               "id": {
                 "type": "string",
                 "format": "uuid"
@@ -247,6 +250,7 @@
               "fixedPeppolIdentifier",
               "buyerReference",
               "language",
+              "currency",
               "id",
               "vatCheck",
               "suggestedTaxTreatment",
@@ -275,6 +279,43 @@
           "scheme",
           "value"
         ]
+      },
+      "Currency": {
+        "type": "string",
+        "enum": [
+          "EUR",
+          "AUD",
+          "BRL",
+          "CAD",
+          "CHF",
+          "CNY",
+          "CZK",
+          "DKK",
+          "GBP",
+          "HKD",
+          "HUF",
+          "IDR",
+          "ILS",
+          "INR",
+          "ISK",
+          "JPY",
+          "KRW",
+          "MXN",
+          "MYR",
+          "NOK",
+          "NZD",
+          "PHP",
+          "PLN",
+          "RON",
+          "SEK",
+          "SGD",
+          "THB",
+          "TRY",
+          "USD",
+          "ZAR"
+        ],
+        "description": "The currency of the client's invoices and of the rates of its projects and tasks",
+        "example": "USD"
       },
       "VatCheck": {
         "type": [
@@ -480,6 +521,16 @@
             ],
             "example": "nl",
             "description": "The language of the client's invoices. Left out on a new client: French when the workspace is in France, else the workspace's default language. Left out on a change: the client keeps its language. Open drafts of the client follow a change; finalised invoices keep theirs"
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              },
+              {
+                "description": "The currency of the client's invoices and of the rates of its projects and tasks. Left out on a new client: the workspace's default currency. It cannot be changed yet; a change may leave it out or repeat it"
+              }
+            ]
           }
         },
         "required": [
@@ -586,16 +637,19 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "In cents, a whole number of at least 0",
+            "description": "In the currency's minor unit, a whole number of at least 0: cents for EUR or USD, whole yen for JPY",
             "example": 9550
           },
           "currency": {
-            "type": "string",
-            "enum": [
-              "EUR"
-            ],
-            "description": "ISO 4217 code",
-            "example": "EUR"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              },
+              {
+                "description": "ISO 4217 code: EUR or a currency the European Central Bank publishes a reference rate for",
+                "example": "EUR"
+              }
+            ]
           }
         },
         "required": [
@@ -1280,6 +1334,27 @@
             "description": "The chosen or, once finalised, the fixed invoice date; null for a draft without a chosen one",
             "example": "2026-11-01"
           },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of the invoice, in whose usual notation its amounts are written"
+          },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              },
+              {
+                "description": "The currency of the invoice; totals of invoices in different currencies are never added up"
+              }
+            ]
+          },
           "total": {
             "$ref": "#/components/schemas/Money"
           },
@@ -1306,6 +1381,8 @@
           "client",
           "period",
           "invoiceDate",
+          "language",
+          "currency",
           "total",
           "peppolStatus"
         ]
@@ -1460,6 +1537,16 @@
             "example": "nl",
             "description": "The language of the invoice. A draft takes its client's language and follows it while it is a draft; finalising fixes it; a credit note has the language of the invoice it credits"
           },
+          "currency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              },
+              {
+                "description": "The currency of every amount on the invoice: the client's currency on a draft, fixed by finalising; a credit note has the currency of the invoice it credits"
+              }
+            ]
+          },
           "taxMention": {
             "type": [
               "string",
@@ -1582,6 +1669,7 @@
           "includesTimeSpecification",
           "taxTreatment",
           "language",
+          "currency",
           "taxMention",
           "vatNumbers",
           "paymentTermDays",
@@ -2295,6 +2383,16 @@
             ],
             "example": "nl",
             "description": "The language of a new client, unless the workspace's country requires one, as France requires French; English for a new workspace"
+          },
+          "defaultCurrency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              },
+              {
+                "description": "The currency of a new client; EUR for a new workspace"
+              }
+            ]
           }
         },
         "required": [
@@ -2317,7 +2415,8 @@
           "contactName",
           "contactPhone",
           "contactEmail",
-          "defaultLanguage"
+          "defaultLanguage",
+          "defaultCurrency"
         ]
       },
       "WorkspaceSettingsInput": {
@@ -2471,6 +2570,16 @@
             ],
             "example": "nl",
             "description": "The language of a new client, unless the workspace's country requires one, as France requires French. Left out, the workspace keeps its default language"
+          },
+          "defaultCurrency": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              },
+              {
+                "description": "The currency of a new client. Left out, the workspace keeps its default currency"
+              }
+            ]
           }
         },
         "required": [
@@ -2970,7 +3079,7 @@
     "/v1/clients/{id}": {
       "put": {
         "summary": "Change the details of a client",
-        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language left out is kept.",
+        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language or currency left out is kept; a currency cannot be changed yet.",
         "parameters": [
           {
             "schema": {

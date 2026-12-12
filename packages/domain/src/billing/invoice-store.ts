@@ -20,7 +20,7 @@ import {
   timeEntriesOnInvoiceLines,
   type InvoicedTimeEntry,
 } from "../tracking/invoiceable-time";
-import type { Money } from "../tracking/project";
+import type { Currency } from "../currency";
 import { lastPeppolStatuses } from "./peppol-send-log";
 import type { TaxTreatment } from "./tax";
 import { entriesOf, totalsOf, type CreditNote, type DraftInvoice, type FinalisedInvoice, type Identified, type IdentifiedLine, type Invoice } from "./invoice";
@@ -58,7 +58,7 @@ async function upsertAsDraft(
   workspaceId: string,
   invoice: Pick<
     Identified<DraftInvoice> | Identified<CreditNote>,
-    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "taxTreatment" | "language" | "lines"
+    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "taxTreatment" | "language" | "currency" | "lines"
   >,
 ) {
   const invoiceColumns = {
@@ -73,6 +73,7 @@ async function upsertAsDraft(
     taxTreatment: invoices.taxTreatment,
     taxExemptionReason: invoices.taxExemptionReason,
     language: invoices.language,
+    currency: invoices.currency,
   };
   await transaction
     .insert(invoices)
@@ -89,6 +90,7 @@ async function upsertAsDraft(
       includesTimeSpecification: invoice.includesTimeSpecification,
       ...taxTreatmentRow(invoice.taxTreatment),
       language: invoice.language,
+      currency: invoice.currency,
     })
     .onConflictDoUpdate({ target: [invoices.workspaceId, invoices.id], set: updatedOnConflict(invoiceColumns) });
   const lineColumns = {
@@ -219,8 +221,9 @@ export async function loadInvoice(
     includesTimeSpecification: invoice.includesTimeSpecification,
     taxTreatment: taxTreatmentOf(invoice),
     language: invoice.language,
+    currency: currencyOf(invoice),
     lines,
-    totals: totalsOf(lines),
+    totals: totalsOf(lines, currencyOf(invoice)),
   } satisfies Invoice;
 }
 
@@ -337,6 +340,7 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
   const peppolStatuses = await lastPeppolStatuses(transaction, workspaceId);
   return rows.map((row) => {
     const { status, number, client, period, invoiceDate } = invoiceOf(row, rows);
+    const currency = currencyOf(row);
     return {
       id: row.id,
       status,
@@ -344,7 +348,9 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
       client,
       period,
       invoiceDate,
-      total: totalsOf(lines.filter((line) => line.invoiceId === row.id).map((line) => lineOf(line, []))).total,
+      language: row.language,
+      currency,
+      total: totalsOf(lines.filter((line) => line.invoiceId === row.id).map((line) => lineOf(line, [])), currency).total,
       peppolStatus: peppolStatuses.get(row.id) ?? null,
     };
   });
@@ -405,6 +411,10 @@ function fixedHeadingOf(row: InvoiceRow | undefined) {
   return { id, number, invoiceDate, dueDate, taxName };
 }
 
+function currencyOf(row: InvoiceRow) {
+  return row.currency as Currency;
+}
+
 function taxTreatmentRow(treatment: TaxTreatment) {
   return { taxTreatment: treatment.kind, taxExemptionReason: treatment.kind === "exempt" ? treatment.reason : null };
 }
@@ -416,7 +426,7 @@ function taxTreatmentOf({ id, taxTreatment: kind, taxExemptionReason: reason }: 
 }
 
 function lineOf(row: typeof invoiceLines.$inferSelect, entries: InvoicedTimeEntry[]): IdentifiedLine {
-  const currency = row.rateCurrency as Money["currency"];
+  const currency = row.rateCurrency as Currency;
   const rate = { amount: row.rateAmount, currency };
   const common = {
     id: row.id,

@@ -4,6 +4,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./currency": "./src/currency.ts",
+    "./locales": "./src/billing/locales.ts",
     "./testing": "./test/temporary-database.ts"
   },
   "scripts": {

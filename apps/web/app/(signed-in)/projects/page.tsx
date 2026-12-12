@@ -54,7 +54,7 @@ export default async function ProjectsPage() {
           ))}
         </ul>
       )}
-      <AddProjectForm clients={clients.map(({ id, name }) => ({ id, name }))} />
+      <AddProjectForm clients={clients.map(({ id, name, currency }) => ({ id, name, currency }))} />
     </main>
   );
 }

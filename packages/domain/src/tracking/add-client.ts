@@ -1,24 +1,34 @@
 import { clients, inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { languageOfNewClientIn } from "../identity/workspace-settings";
+import { recordAudit } from "../audit/record-audit";
+import { newClientDefaultsIn } from "../identity/workspace-settings";
 import { checkClientVat } from "./check-client-vat";
-import { validatedClient, withTaxTreatments, type ClientDetails } from "./client";
+import { auditValuesOfClient, validatedClient, withTaxTreatments, type ClientDetails } from "./client";
 import type { CheckVat, VatWarning } from "./vat-check";
 
 export type NewClient = ClientDetails;
 
 export async function addClient(database: Database, actor: Actor, input: NewClient, checkVat?: CheckVat) {
   const client = validatedClient(input);
-  const [added] = await inWorkspace(database, actor.workspaceId, async (transaction) =>
-    transaction
+  const added = await inWorkspace(database, actor.workspaceId, async (transaction) => {
+    const defaults = await newClientDefaultsIn(transaction, actor.workspaceId);
+    const [inserted] = await transaction
       .insert(clients)
       .values({
         ...client,
-        language: client.language ?? (await languageOfNewClientIn(transaction, actor.workspaceId)),
+        language: client.language ?? defaults.language,
+        currency: client.currency ?? defaults.currency,
         workspaceId: actor.workspaceId,
       })
-      .returning(),
-  );
+      .returning();
+    await recordAudit(transaction, actor, {
+      action: "client.added",
+      subjectId: inserted!.id,
+      before: null,
+      after: auditValuesOfClient(inserted!),
+    });
+    return inserted;
+  });
   if (!checkVat) return withTaxTreatments(database, actor, { ...added!, vatWarning: null as VatWarning | null });
   return checkClientVat(database, actor, added!.id, checkVat);
 }

@@ -1,10 +1,11 @@
 "use client";
 
+import type { Currency } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-import { centsFromEuros, invalidUnitPrice } from "@/lib/money";
+import { amountFrom, invalidUnitPrice } from "@/lib/money";
 
 const fieldNames = ["description", "quantity", "unitPrice", "vatRate"] as const;
 
@@ -12,7 +13,14 @@ const unexpectedFailure = "The line could not be added. Try again.";
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 
-export function AddInvoiceLineForm({ invoiceId, rateIsFixed, today }: { invoiceId: string; rateIsFixed: boolean; today: string }) {
+interface Props {
+  invoiceId: string;
+  currency: Currency;
+  rateIsFixed: boolean;
+  today: string;
+}
+
+export function AddInvoiceLineForm({ invoiceId, currency, rateIsFixed, today }: Props) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
@@ -21,13 +29,13 @@ export function AddInvoiceLineForm({ invoiceId, rateIsFixed, today }: { invoiceI
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const amount = centsFromEuros(String(data.get("unitPrice")));
-    if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice);
+    const amount = amountFrom(String(data.get("unitPrice")), currency);
+    if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice(currency));
     const vatRate = String(data.get("vatRate") ?? "").trim();
     const json = {
       description: String(data.get("description")),
       quantity: String(data.get("quantity")),
-      unitPrice: { amount, currency: "EUR" as const },
+      unitPrice: { amount, currency },
       ...(vatRate && { vatRate }),
     };
     setSubmitting(true);
@@ -72,7 +80,7 @@ export function AddInvoiceLineForm({ invoiceId, rateIsFixed, today }: { invoiceI
         </div>
         <div className="flex flex-col gap-1">
           <label className="flex flex-col gap-1 text-stone-600">
-            Unit price (EUR)
+            Unit price ({currency})
             <input name="unitPrice" {...problem.describedBy("unitPrice")} className={`${inputClass} w-28`} />
           </label>
           {problem.fieldError("unitPrice")}

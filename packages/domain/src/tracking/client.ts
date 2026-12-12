@@ -8,6 +8,7 @@ import {
   type PeppolIdentifier,
 } from "../billing/peppol-identifier";
 import { isLanguage, languageProblem, type Language } from "../billing/language";
+import { currencyProblem, isCurrency, type Currency } from "../currency";
 import { suggestedTaxTreatment, type TaxTreatment } from "../billing/tax";
 import type { Actor } from "../identity/identity";
 import { sellerDetailsOf } from "../identity/workspace-settings";
@@ -26,6 +27,7 @@ export interface ClientDetails {
   fixedPeppolIdentifier?: PeppolIdentifier | null | undefined;
   buyerReference?: string | null | undefined;
   language?: Language | undefined;
+  currency?: Currency | undefined;
 }
 
 const isoCountry = /^[A-Z]{2}$/;
@@ -44,6 +46,7 @@ export function validatedClient(input: ClientDetails) {
     ...fixedPeppolColumns(fixedPeppolIdentifier),
     buyerReference: input.buyerReference?.trim() || null,
     language: input.language,
+    currency: input.currency,
   };
   rejectInvalid<keyof ClientDetails>({
     name: client.name ? undefined : "A client needs a name.",
@@ -59,6 +62,7 @@ export function validatedClient(input: ClientDetails) {
         : undefined,
     fixedPeppolIdentifier: isValidPeppolIdentifier(fixedPeppolIdentifier) ? undefined : peppolIdentifierProblem,
     language: client.language === undefined || isLanguage(client.language) ? undefined : languageProblem,
+    currency: client.currency === undefined || isCurrency(client.currency) ? undefined : currencyProblem,
   });
   return client;
 }
@@ -88,7 +92,7 @@ function peppolIdentifiersOfClient(client: Pick<ClientRow, "country" | "vatNumbe
 }
 
 export function auditValuesOfClient(client: ClientRow) {
-  const { name, street, postalCode, city, country, vatNumber, paymentTermDays, buyerReference, language } = client;
+  const { name, street, postalCode, city, country, vatNumber, paymentTermDays, buyerReference, language, currency } = client;
   return {
     name,
     street,
@@ -101,12 +105,14 @@ export function auditValuesOfClient(client: ClientRow) {
     ...peppolIdentifiersOfClient(client),
     buyerReference,
     language,
+    currency,
   };
 }
 
 function presentedClient<Client extends ClientRow>(workspaceCountry: string | null, client: Client) {
   return {
     ...client,
+    currency: client.currency as Currency,
     fixedTaxTreatment: fixedTaxTreatmentOf(client),
     suggestedTaxTreatment: suggestedTaxTreatmentOf(workspaceCountry, client),
     ...peppolIdentifiersOfClient(client),
@@ -115,10 +121,10 @@ function presentedClient<Client extends ClientRow>(workspaceCountry: string | nu
 
 export async function findClient(transaction: Transaction, workspaceId: string, clientId: string) {
   const [client] = await transaction
-    .select({ id: clients.id, name: clients.name })
+    .select({ id: clients.id, name: clients.name, currency: clients.currency })
     .from(clients)
     .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
-  return client;
+  return client && { id: client.id, name: client.name, currency: client.currency as Currency };
 }
 
 export async function clientDetailsOf(transaction: Transaction, workspaceId: string, clientId: string) {

@@ -1,11 +1,12 @@
 "use client";
 
+import type { Currency } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import { localDateOf } from "@/lib/local-date";
-import { centsFromEuros, invalidEuros } from "@/lib/money";
+import { amountFrom, invalidHourlyRate } from "@/lib/money";
 
 const unexpectedFailure = "The project could not be added. Try again.";
 
@@ -13,24 +14,36 @@ const fieldNames = ["clientId", "name", "hourlyRate"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
-export function AddProjectForm({ clients }: { clients: { id: string; name: string }[] }) {
+interface Client {
+  id: string;
+  name: string;
+  currency: Currency;
+}
+
+export function AddProjectForm({ clients }: { clients: Client[] }) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
+  const [clientId, setClientId] = useState("");
+  const currency = clients.find((client) => client.id === clientId)?.currency;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const amount = centsFromEuros(String(data.get("hourlyRate")));
+    if (!currency) {
+      problem.failField("clientId", "Choose a client.");
+      return;
+    }
+    const amount = amountFrom(String(data.get("hourlyRate")), currency);
     if (amount === undefined) {
-      problem.failField("hourlyRate", invalidEuros);
+      problem.failField("hourlyRate", invalidHourlyRate(currency));
       return;
     }
     const json = {
       clientId: String(data.get("clientId")),
       name: String(data.get("name")),
-      hourlyRate: { amount, currency: "EUR" as const },
+      hourlyRate: { amount, currency },
       startsOn: localDateOf(new Date()),
     };
     setSubmitting(true);
@@ -39,6 +52,7 @@ export function AddProjectForm({ clients }: { clients: { id: string; name: strin
       const response = await browserClient().v1.projects.$post({ json });
       if (response.ok) {
         form.reset();
+        setClientId("");
         router.refresh();
       } else {
         await problem.report(response, unexpectedFailure);
@@ -57,7 +71,13 @@ export function AddProjectForm({ clients }: { clients: { id: string; name: strin
       <div className="flex flex-col gap-1 text-sm">
         <label className="flex flex-col gap-1 font-medium">
           Client
-          <select name="clientId" defaultValue="" {...problem.describedBy("clientId")} className={inputClass}>
+          <select
+            name="clientId"
+            value={clientId}
+            onChange={(event) => setClientId(event.target.value)}
+            {...problem.describedBy("clientId")}
+            className={inputClass}
+          >
             <option value="">Choose a client</option>
             {clients.map((client) => (
               <option key={client.id} value={client.id}>
@@ -77,7 +97,7 @@ export function AddProjectForm({ clients }: { clients: { id: string; name: strin
       </div>
       <div className="flex flex-col gap-1 text-sm">
         <label className="flex flex-col gap-1 font-medium">
-          Hourly rate (EUR)
+          {currency ? `Hourly rate (${currency})` : "Hourly rate"}
           <input
             name="hourlyRate"
             inputMode="decimal"

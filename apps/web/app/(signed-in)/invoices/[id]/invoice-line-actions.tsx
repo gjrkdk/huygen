@@ -6,7 +6,7 @@ import type { InvoiceLine } from "@huygen/api/client";
 import { formatMinutes } from "@huygen/api/format";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-import { centsFromEuros, eurosFromCents, invalidEuros, invalidUnitPrice } from "@/lib/money";
+import { amountFrom, amountInput, invalidHourlyRate, invalidUnitPrice } from "@/lib/money";
 
 const fieldNames = ["description", "duration", "rate", "quantity", "unitPrice", "vatRate"] as const;
 
@@ -67,13 +67,15 @@ export function InvoiceLineActions({
       ...(!rateIsFixed && { vatRate: String(data.get("vatRate")) }),
     };
     if (line.kind === "manual") {
-      const amount = centsFromEuros(String(data.get("unitPrice")));
-      if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice);
-      return { ...common, quantity: String(data.get("quantity")), unitPrice: { amount, currency: line.unitPrice.currency } };
+      const { currency } = line.unitPrice;
+      const amount = amountFrom(String(data.get("unitPrice")), currency);
+      if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice(currency));
+      return { ...common, quantity: String(data.get("quantity")), unitPrice: { amount, currency } };
     }
-    const amount = centsFromEuros(String(data.get("rate")));
-    if (amount === undefined) return problem.failField("rate", invalidEuros);
-    return { ...common, duration: String(data.get("duration")), rate: { amount, currency: line.rate.currency } };
+    const { currency } = line.rate;
+    const amount = amountFrom(String(data.get("rate")), currency);
+    if (amount === undefined) return problem.failField("rate", invalidHourlyRate(currency));
+    return { ...common, duration: String(data.get("duration")), rate: { amount, currency } };
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
@@ -138,10 +140,10 @@ export function InvoiceLineActions({
               </div>
               <div className="flex flex-col gap-1">
                 <label className="flex flex-col gap-1 text-stone-600">
-                  Unit price (EUR)
+                  Unit price ({line.unitPrice.currency})
                   <input
                     name="unitPrice"
-                    defaultValue={eurosFromCents(line.unitPrice.amount)}
+                    defaultValue={amountInput(line.unitPrice)}
                     {...problem.describedBy("unitPrice")}
                     className={`${inputClass} w-28`}
                   />
@@ -165,10 +167,10 @@ export function InvoiceLineActions({
               </div>
               <div className="flex flex-col gap-1">
                 <label className="flex flex-col gap-1 text-stone-600">
-                  Rate (EUR)
+                  Rate ({line.rate.currency})
                   <input
                     name="rate"
-                    defaultValue={eurosFromCents(line.rate.amount)}
+                    defaultValue={amountInput(line.rate)}
                     {...problem.describedBy("rate")}
                     className={`${inputClass} w-28`}
                   />

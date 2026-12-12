@@ -289,6 +289,7 @@ describe("a client's fixed tax treatment", () => {
 
     const records = await listAuditRecords(database, actor, client.id);
     expect(records.map(({ action, before, after }) => [action, before, after])).toEqual([
+      ["client.added", null, expect.objectContaining({ fixedTaxTreatment: null })],
       ["client.changed", expect.objectContaining({ fixedTaxTreatment: null }), expect.objectContaining({ fixedTaxTreatment: { kind: "outside_scope" } })],
       ["client.changed", expect.objectContaining({ fixedTaxTreatment: { kind: "outside_scope" } }), expect.objectContaining({ fixedTaxTreatment: null })],
     ]);

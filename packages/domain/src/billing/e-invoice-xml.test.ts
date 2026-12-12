@@ -92,7 +92,8 @@ function finalisedInvoice(taxTreatment: TaxTreatment, lines: UncategorisedLine[]
     taxTreatment,
     language: "en",
     lines: categorised,
-    totals: totalsOf(categorised),
+    currency: "EUR",
+    totals: totalsOf(categorised, "EUR"),
     creditNote: null,
     creditedInvoice: null,
   };
@@ -104,6 +105,19 @@ const withoutTax = (description: string) => [
 ];
 
 describe("eInvoiceXml as Peppol BIS", () => {
+  it("writes the amounts of an invoice in yen without decimals", () => {
+    const inEuros = finalisedInvoice({ kind: "outside_scope" }, [timeLine("a", "App", 90, 15000, 22500, 0)]);
+    const inYen = (money: { amount: number }) => ({ amount: money.amount, currency: "JPY" as const });
+    const lines = inEuros.lines.map((line) => (line.kind === "time" ? { ...line, rate: inYen(line.rate), amount: inYen(line.amount) } : line));
+    const invoice = { ...inEuros, currency: "JPY" as const, lines, totals: totalsOf(lines, "JPY") };
+
+    const xml = eInvoiceXml({ invoice, seller, client: americanClient }, "peppol-bis-3");
+
+    expect(xml).toContain('<cbc:DocumentCurrencyCode>JPY</cbc:DocumentCurrencyCode>');
+    expect(xml).toContain('<cbc:PriceAmount currencyID="JPY">15000</cbc:PriceAmount>');
+    expect(xml).toContain('<cbc:PayableAmount currencyID="JPY">22500</cbc:PayableAmount>');
+  });
+
   it("makes a standard invoice with lines at several rates, a zero rated line and a discount", async () => {
     const invoice = finalisedInvoice({ kind: "standard" }, [
       timeLine("a", "Website", 90, 9550, 14325, 2100),

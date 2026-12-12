@@ -3,6 +3,7 @@ import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
+import type { Currency } from "../currency";
 import type { Language } from "./language";
 import { fixedRateProblemOf, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
 
@@ -79,6 +80,7 @@ interface InvoiceContent {
   includesTimeSpecification: boolean;
   taxTreatment: TaxTreatment;
   language: Language;
+  currency: Currency;
   lines: InvoiceLine[];
   totals: Totals;
 }
@@ -155,8 +157,9 @@ export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: stri
     includesTimeSpecification: false,
     taxTreatment: invoice.taxTreatment,
     language: invoice.language,
+    currency: invoice.currency,
     lines,
-    totals: totalsOf(lines),
+    totals: totalsOf(lines, invoice.currency),
     creditNote: null,
     creditedInvoice: { id: invoice.id, number: invoice.number, invoiceDate: invoice.invoiceDate },
   };
@@ -249,8 +252,7 @@ function byRateThenCategory(a: Omit<VatAmount, "amount">, b: Omit<VatAmount, "am
   return b.rate - a.rate || a.category.localeCompare(b.category);
 }
 
-export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate" | "taxCategory">[]): Totals {
-  const currency = lines[0]!.amount.currency;
+export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate" | "taxCategory">[], currency: Currency): Totals {
   const bases = new Map<string, Omit<VatAmount, "amount">>();
   for (const { amount, vatRate: rate, taxCategory: category } of lines) {
     const key = `${category}/${rate}`;
@@ -282,6 +284,7 @@ export function draftInvoice(
   rounding: InvoiceRounding,
   taxTreatment: TaxTreatment,
   language: Language,
+  currency: Currency,
 ): DraftInvoice {
   const lines = linesOf(entries, vatRateUnder(taxTreatment, vatRate), rounding, taxTreatment);
   return {
@@ -294,8 +297,9 @@ export function draftInvoice(
     includesTimeSpecification: true,
     taxTreatment,
     language,
+    currency,
     lines,
-    totals: totalsOf(lines),
+    totals: totalsOf(lines, currency),
     creditNote: null,
     creditedInvoice: null,
   };
@@ -338,7 +342,7 @@ export function lineOn(invoice: Invoice, lineId: string) {
 }
 
 function withLines(invoice: IdentifiedDraft, lines: IdentifiedLine[]): IdentifiedDraft {
-  return { ...invoice, lines, totals: totalsOf(lines) };
+  return { ...invoice, lines, totals: totalsOf(lines, invoice.currency) };
 }
 
 const largestAmount = 2_147_483_647;
@@ -393,7 +397,7 @@ const priceOfLine = {
 function rejectOutOfRange(invoice: IdentifiedDraft, line: InvoiceLine) {
   const price = line.kind === "manual" ? line.unitPrice : line.rate;
   const { field, tooLarge } = priceOfLine[line.kind];
-  const { currency } = invoice.totals.subtotal;
+  const { currency } = invoice;
   rejectInvalid({
     [field]:
       price.currency !== currency
@@ -504,6 +508,7 @@ export function auditValuesOf(invoice: InvoiceContent) {
     period: invoice.period,
     taxTreatment: invoice.taxTreatment,
     language: invoice.language,
+    currency: invoice.currency,
     lines: invoice.lines.map((line) => ({
       ...lineValuesOf(line),
       timeEntryIds: entriesOf(line).map((entry) => entry.id),

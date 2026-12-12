@@ -10,6 +10,7 @@ import {
   type PeppolIdentifier,
 } from "../billing/peppol-identifier";
 import { isLanguage, languageOfNewClient, languageProblem, type Language } from "../billing/language";
+import { currencyProblem, isCurrency, type Currency } from "../currency";
 import { vatRateFromBasisPoints, vatRateProblem, vatRateToBasisPoints } from "../billing/vat-rate";
 import { InvalidInput } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
@@ -39,6 +40,7 @@ export interface WorkspaceSettings {
   contactPhone: string | null;
   contactEmail: string | null;
   defaultLanguage: Language;
+  defaultCurrency: Currency;
 }
 
 export interface WorkspaceSettingsInput {
@@ -60,6 +62,7 @@ export interface WorkspaceSettingsInput {
   contactPhone?: string | null | undefined;
   contactEmail?: string | null | undefined;
   defaultLanguage?: Language | undefined;
+  defaultCurrency?: Currency | undefined;
 }
 
 const maxTaxNameLength = 30;
@@ -92,13 +95,15 @@ const columns = {
   contactPhone: workspaces.contactPhone,
   contactEmail: workspaces.contactEmail,
   defaultLanguage: workspaces.defaultLanguage,
+  defaultCurrency: workspaces.defaultCurrency,
 };
 
 type Row = Pick<typeof workspaces.$inferSelect, keyof typeof columns>;
 
-function settingsOf({ defaultVatRateBasisPoints, fixedPeppolScheme, fixedPeppolValue, ...details }: Row): WorkspaceSettings {
+function settingsOf({ defaultVatRateBasisPoints, fixedPeppolScheme, fixedPeppolValue, defaultCurrency, ...details }: Row): WorkspaceSettings {
   return {
     ...details,
+    defaultCurrency: defaultCurrency as Currency,
     defaultVatRate: vatRateFromBasisPoints(defaultVatRateBasisPoints),
     ...peppolIdentifiersOf({ fixedPeppolScheme, fixedPeppolValue }, details),
   };
@@ -132,6 +137,7 @@ function validated(input: WorkspaceSettingsInput) {
     fields.contactEmail = "Enter an email address, such as billing@example.com.";
   }
   if (input.defaultLanguage !== undefined && !isLanguage(input.defaultLanguage)) fields.defaultLanguage = languageProblem;
+  if (input.defaultCurrency !== undefined && !isCurrency(input.defaultCurrency)) fields.defaultCurrency = currencyProblem;
   if (Object.keys(fields).length > 0 || defaultVatRateBasisPoints === undefined) {
     throw new InvalidInput(fields);
   }
@@ -154,6 +160,7 @@ function validated(input: WorkspaceSettingsInput) {
     contactPhone: presentOrNull(input.contactPhone),
     contactEmail,
     defaultLanguage: input.defaultLanguage,
+    defaultCurrency: input.defaultCurrency,
   };
 }
 
@@ -214,10 +221,10 @@ export async function sellerDetailsOf(transaction: Transaction, workspaceId: str
   return { ...details, peppolIdentifier: peppolIdentifiersOf({ fixedPeppolScheme, fixedPeppolValue }, details).peppolIdentifier };
 }
 
-export async function languageOfNewClientIn(transaction: Transaction, workspaceId: string) {
+export async function newClientDefaultsIn(transaction: Transaction, workspaceId: string) {
   const [row] = await transaction
-    .select({ country: workspaces.country, defaultLanguage: workspaces.defaultLanguage })
+    .select({ country: workspaces.country, defaultLanguage: workspaces.defaultLanguage, defaultCurrency: workspaces.defaultCurrency })
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId));
-  return languageOfNewClient(row!);
+  return { language: languageOfNewClient(row!), currency: row!.defaultCurrency as Currency };
 }

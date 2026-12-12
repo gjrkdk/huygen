@@ -1,6 +1,15 @@
 "use client";
 
-import { formatLanguage, formatTaxTreatment, languageCodeFrom, languageCodes, type LanguageCode } from "@huygen/api/format";
+import {
+  currencies,
+  currencyFrom,
+  formatLanguage,
+  formatTaxTreatment,
+  languageCodeFrom,
+  languageCodes,
+  type Currency,
+  type LanguageCode,
+} from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
@@ -25,6 +34,7 @@ export interface Client {
   derivedPeppolIdentifier: PeppolIdentifier | null;
   buyerReference: string | null;
   language: LanguageCode;
+  currency: Currency;
 }
 
 type TaxTreatment = { kind: "standard" | "reverse_charge" | "outside_scope" } | { kind: "exempt"; reason: string };
@@ -42,7 +52,7 @@ const fields = [
   { name: "buyerReference", label: "Buyer reference for e-invoices (optional)", autoComplete: "off" },
 ] as const;
 
-const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment", "fixedPeppolIdentifier", "language"] as const;
+const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment", "fixedPeppolIdentifier", "language", "currency"] as const;
 
 function fixedTaxTreatmentFrom(kind: string, reason: string): TaxTreatment | null {
   if (kind === "exempt") return { kind, reason };
@@ -66,6 +76,7 @@ function detailsFrom(data: FormData) {
     buyerReference: value("buyerReference") || null,
     fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
     language: languageCodeFrom(value("language")),
+    currency: currencyFrom(value("currency")),
   };
 }
 
@@ -185,6 +196,30 @@ export function ClientForm({ client }: { client?: Client }) {
         </label>
         {problem.fieldError("language")}
       </div>
+      {client ? (
+        <p className="text-sm text-stone-600">Currency: {client.currency}, for its invoices and the rates of its projects.</p>
+      ) : (
+        <div className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1 font-medium">
+            Currency
+            <select
+              name="currency"
+              defaultValue=""
+              {...problem.describedBy("currency")}
+              className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
+            >
+              <option value="">Workspace default</option>
+              {currencies.map((currency) => (
+                <option key={currency} value={currency}>
+                  {currency}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="text-stone-600">Its invoices and the rates of its projects are in this currency; it cannot be changed later.</p>
+          {problem.fieldError("currency")}
+        </div>
+      )}
       <PeppolIdentifierFields
         fixed={client?.fixedPeppolIdentifier}
         derived={client ? client.derivedPeppolIdentifier : "derived when saved"}

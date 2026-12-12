@@ -1,4 +1,5 @@
-import { currencies, type Money } from "../tracking/project";
+import { currencyProblem, isCurrency } from "../currency";
+import type { Money } from "../tracking/project";
 
 const quantityPattern = /^(\d{1,7})(?:\.(\d{1,3}))?$/;
 
@@ -24,6 +25,6 @@ export function quantityFromThousandths(thousandths: number) {
 
 export function unitPriceProblem(unitPrice: Money) {
   if (!Number.isSafeInteger(unitPrice.amount)) return "A unit price is a whole number of cents.";
-  if (!currencies.includes(unitPrice.currency)) return "A unit price is in euros (EUR).";
+  if (!isCurrency(unitPrice.currency)) return currencyProblem;
   return undefined;
 }
