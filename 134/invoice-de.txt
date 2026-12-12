@@ -1,0 +1,26 @@
+--- page 1 ---
+Studio Huygens
+Prinsengracht 2
+1016 GA Amsterdam
+Niederlande
+RECHNUNG
+Rechnungsempfänger
+Client de
+Rue Neuve 1
+1000 Brussels
+Niederlande
+Rechnungsnummer 2026-0003
+Rechnungsdatum 12. Dez. 2026
+Fälligkeitsdatum 11. Jan. 2027
+Zeitraum 1. Nov. 2026 bis 30. Nov. 2026
+Beschreibung Menge Preis VAT Betrag
+Site de 2:30 Std. 95,50 € 21% 238,75 €
+Zwischensumme 238,75 €
+VAT 21% auf 238,75 € 50,14 €
+Gesamt 288,89 €
+Bitte zahlen Sie innerhalb von 30 Tagen, bis zum 11. Jan. 2027, unter Angabe der Rechnungsnummer 2026-
+0003.
+--- page 2 ---
+Zeitaufstellung
+Site de 2:30
+3. Nov. 2026 Kick-off de 2:30

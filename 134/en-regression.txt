@@ -1,0 +1,3 @@
+finalised | text identical: true | pages: 2 2 | pixels identical: true
+credit_note | text identical: true | pages: 2 2 | pixels identical: false
+draft | text identical: true | pages: 2 2 | pixels identical: true

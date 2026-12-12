@@ -1,0 +1,26 @@
+--- page 1 ---
+Studio Huygens
+Prinsengracht 2
+1016 GA Amsterdam
+Pays-Bas
+FACTURE
+Facturé à
+Client fr
+Rue Neuve 1
+1000 Brussels
+Pays-Bas
+Numéro de facture 2026-0005
+Date de facture 12 déc. 2026
+Date d'échéance 11 janv. 2027
+Période 1 nov. 2026 au 30 nov. 2026
+Description Quantité Prix VAT Montant
+Site fr 2:30 h 95,50 € 21% 238,75 €
+Sous-total 238,75 €
+VAT 21% sur 238,75 € 50,14 €
+Total 288,89 €
+Merci de payer dans un délai de 30 jours, avant le 11 janv. 2027, en indiquant le numéro de facture 2026-
+0005.
+--- page 2 ---
+Détail des heures
+Site fr 2:30
+3 nov. 2026 Kick-off fr 2:30
