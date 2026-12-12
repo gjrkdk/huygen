@@ -1,0 +1,15 @@
+{
+  "invoices": {
+    "Overseas": {
+      "url": "http://localhost:3301/invoices/77b0de0e-74ee-4e27-85c2-08fddf5af76e?today=2026-12-09",
+      "pdf": "Studio Huygens Prinsengracht 2 1016 GA Plaats France N° TVA FR40303265045 FACTURE Facturé à Overseas Straße 1 10117 Stad États-Unis Numéro de facture 2026-0001 Date de facture 9 déc. 2026 Date d'échéance 8 janv. 2027 Période 1 nov. 2026 au 30 nov. 2026 Description Quantité Prix TVA Montant Work Overseas 2:00 h 100,00 € 0% 200,00 € Sous-total 200,00 € TVA non applicable, art. 259-1 du CGI 0,00 € Total 200,00 € Merci de payer dans un délai de 30 jours, avant le 8 janv. 2027, en indiquant le numéro de facture 2026-0001. Détail des heures Work Overseas 2:00 3 nov. 2026 Job Overseas 2:00",
+      "xml": [
+        "        <cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode>",
+        "        <cbc:TaxExemptionReason>TVA non applicable, art. 259-1 du CGI</cbc:TaxExemptionReason>"
+      ],
+      "xmlHead": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n  <cbc:CustomizationID",
+      "peppolMatches": 0,
+      "peppolText": null
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "invoices": {
+    "ClientEN": {
+      "url": "http://localhost:3301/invoices/524cdc9e-068d-4851-a8c5-96b195b85f98?today=2026-12-09",
+      "pdf": "Studio Huygens Prinsengracht 2 1016 GA Plaats Netherlands VAT NL123456789B01 INVOICE Bill to ClientEN Straße 1 10117 Stad Germany VAT DE123456789 Invoice number 2026-0001 Invoice date 9 Dec 2026 Due date 8 Jan 2027 Period 1 Nov 2026 to 30 Nov 2026 Description Quantity Price VAT Amount Work ClientEN 2:00 h €100.00 0% €200.00 Subtotal €200.00 Reverse charge €0.00 Total €200.00 Please pay within 30 days, by 8 Jan 2027, quoting invoice number 2026-0001. Time specification Work ClientEN 2:00 3 Nov 2026 Job ClientEN 2:00",
+      "xml": [
+        "        <cbc:TaxExemptionReasonCode>VATEX-EU-AE</cbc:TaxExemptionReasonCode>",
+        "        <cbc:TaxExemptionReason>Reverse charge</cbc:TaxExemptionReason>"
+      ],
+      "xmlHead": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n  <cbc:CustomizationID",
+      "peppolMatches": 0,
+      "peppolText": null
+    },
+    "ClientNL": {
+      "url": "http://localhost:3301/invoices/fb199f0e-6a3f-4a05-8a1f-92f28604501e?today=2026-12-09",
+      "pdf": "Studio Huygens Prinsengracht 2 1016 GA Plaats Nederland Btw-nummer NL123456789B01 FACTUUR Factuur aan ClientNL Straße 1 10117 Stad Nederland Btw-nummer NL999999999B01 Factuurnummer 2026-0002 Factuurdatum 9 dec 2026 Vervaldatum 8 jan 2027 Periode 1 nov 2026 tot 30 nov 2026 Omschrijving Aantal Prijs btw Bedrag Work ClientNL 2:00 u € 100,00 21% € 200,00 Subtotaal € 200,00 btw 21% over € 200,00 € 42,00 Totaal € 242,00 Gelieve binnen 30 dagen, uiterlijk 8 jan 2027, te betalen, onder vermelding van factuurnummer 2026-0002. Tijdspecificatie Work ClientNL 2:00 3 nov 2026 Job ClientNL 2:00",
+      "xml": null,
+      "xmlHead": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n  <cbc:CustomizationID",
+      "peppolMatches": 0,
+      "peppolText": null
+    },
+    "ClientDE": {
+      "url": "http://localhost:3301/invoices/6715816a-c2ab-434f-ad6b-ddc34a0cfd18?today=2026-12-09",
+      "pdf": "Studio Huygens Prinsengracht 2 1016 GA Plaats Niederlande USt-IdNr. NL123456789B01 RECHNUNG Rechnungsempfänger ClientDE Straße 1 10117 Stad Deutschland USt-IdNr. DE111111125 Rechnungsnummer 2026-0003 Rechnungsdatum 9. Dez. 2026 Fälligkeitsdatum 8. Jan. 2027 Zeitraum 1. Nov. 2026 bis 30. Nov. 2026 Beschreibung Menge Preis USt. Betrag Work ClientDE 2:00 Std. 100,00 € 0% 200,00 € Zwischensumme 200,00 € Steuerschuldnerschaft des Leistungsempfängers 0,00 € Gesamt 200,00 € Bitte zahlen Sie innerhalb von 30 Tagen, bis zum 8. Jan. 2027, unter Angabe der Rechnungsnummer 2026- 0003. Zeitaufstellung Work ClientDE 2:00 3. Nov. 2026 Job ClientDE 2:00",
+      "xml": [
+        "        <cbc:TaxExemptionReasonCode>VATEX-EU-AE</cbc:TaxExemptionReasonCode>",
+        "        <cbc:TaxExemptionReason>Steuerschuldnerschaft des Leistungsempfängers</cbc:TaxExemptionReason>"
+      ],
+      "xmlHead": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n  <cbc:CustomizationID",
+      "peppolMatches": 0,
+      "peppolText": null,
+      "credit": {
+        "heading": "Credit note 2026-0004 for ClientDE",
+        "title": "Huygen",
+        "pdf": "Studio Huygens Prinsengracht 2 1016 GA Plaats Niederlande USt-IdNr. NL123456789B01 RECHNUNGSKORREKTUR Rechnungsempfänger ClientDE Straße 1 10117 Stad Deutschland USt-IdNr. DE111111125 Nummer der Rechnungskorrektur 2026-0004 Datum der Rechnungskorrektur 9. Dez. 2026 Rechnungskorrektur zu Rechnung 2026-0003 Zeitraum 1. Nov. 2026 bis 30. Nov. 2026 Beschreibung Menge Preis USt. Betrag Work ClientDE -2:00 Std. 100,00 € 0% -200,00 € Zwischensumme -200,00 € Steuerschuldnerschaft des Leistungsempfängers 0,00 € Gesamt -200,00 € Diese Rechnungskorrektur storniert Rechnung 2026-0003 vom 9. Dez. 2026 vollständig.",
+        "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<CreditNote xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>\n  <cbc:ProfileID>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</cbc:ProfileID>\n  <cbc:ID>2026-0004</cbc:ID>\n  <cbc:IssueDate>2026-12-09</cbc:IssueDate>\n  <cbc:CreditNoteTypeCode>381</cbc:CreditNoteTypeCode>\n  <cbc:DocumentCurrencyCode>EUR</cbc:DocumentCurrencyCode>\n  <cbc:BuyerReference>2026-0004</cbc:BuyerReference>\n  <cac:InvoicePeriod>\n    <cbc:StartDate>2026-11-01</cbc:StartDate>\n    <cbc:EndDate>2026-11-30</cbc:EndDate>\n  </cac:InvoicePeriod>\n  <cac:BillingReference>\n    <cac:InvoiceDocumentReference>\n      <cbc:ID>2026-0003</cbc:ID>\n      <cbc:IssueDate>2026-12-09</cbc:IssueDate>\n    </cac:InvoiceDocumentReference>\n  </cac:BillingReference>\n  <cac:AccountingSupplierParty>\n    <cac:Party>\n      <cbc:EndpointID schemeID=\"9944\">NL123456789B01</cbc:EndpointID>\n      <cac:PartyName>\n        <cbc:Name>Studio Huygens</cbc:Name>\n      </cac:PartyName>\n      <cac:PostalAddress>\n        <cbc:StreetName>Prinsengracht 2</cbc:StreetName>\n        <cbc:CityName>Plaats</cbc:CityName>\n        <cbc:PostalZone>1016 GA</cbc:PostalZone>\n        <cac:Country>\n          <cbc:IdentificationCode>NL</cbc:IdentificationCode>\n        </cac:Country>\n      </cac:PostalAddress>\n      <cac:PartyTaxScheme>\n        <cbc:CompanyID>NL123456789B01</cbc:CompanyID>\n        <cac:TaxScheme>\n          <cbc:ID>VAT</cbc:ID>\n        </cac:TaxScheme>\n      </cac:PartyTaxScheme>\n      <cac:PartyLegalEntity>\n        <cbc:RegistrationName>Studio Huygens</cbc:RegistrationName>\n      </cac:PartyLegalEntity>\n    </cac:Party>\n  </cac:AccountingSupplierParty>\n  <cac:AccountingCustomerParty>\n    <cac:Party>\n      <cbc:EndpointID schemeID=\"9930\">DE111111125</cbc:EndpointID>\n      <cac:PartyName>\n        <cbc:Name>ClientDE</cbc:Name>\n      </cac:PartyName>\n      <cac:PostalAddress>\n        <cbc:StreetName>Straße 1</cbc:StreetName>\n        <cbc:CityName>Stad</cbc:CityName>\n        <cbc:PostalZone>10117</cbc:PostalZone>\n        <cac:Country>\n          <cbc:IdentificationCode>DE</cbc:IdentificationCode>\n        </cac:Country>\n      </cac:PostalAddress>\n      <cac:PartyTaxScheme>\n        <cbc:CompanyID>DE111111125</cbc:CompanyID>\n        <cac:TaxScheme>\n          <cbc:ID>VAT</cbc:ID>\n        </cac:TaxScheme>\n      </cac:PartyTaxScheme>\n      <cac:PartyLegalEntity>\n        <cbc:RegistrationName>ClientDE</cbc:RegistrationName>\n      </cac:PartyLegalEntity>\n    </cac:Party>\n  </cac:AccountingCustomerParty>\n  <cac:PaymentMeans>\n    <cbc:PaymentMeansCode>1</cbc:PaymentMeansCode>\n  </cac:PaymentMeans>\n  <cac:PaymentTerms>\n    <cbc:Note>Rechnungskorrektur zu Rechnung 2026-0003 vom 2026-12-09</cbc:Note>\n  </cac:PaymentTerms>\n  <cac:TaxTotal>\n    <cbc:TaxAmount currencyID=\"EUR\">0.00</cbc:TaxAmount>\n    <cac:TaxSubtotal>\n      <cbc:TaxableAmount currencyID=\"EUR\">200.00</cbc:TaxableAmount>\n      <cbc:TaxAmount currencyID=\"EUR\">0.00</cbc:TaxAmount>\n      <cac:TaxCategory>\n        <cbc:ID>AE</cbc:ID>\n        <cbc:Percent>0</cbc:Percent>\n        <cbc:TaxExemptionReasonCode>VATEX-EU-AE</cbc:TaxExemptionReasonCode>\n        <cbc:TaxExemptionReason>Steuerschuldnerschaft des Leistungsempfängers</cbc:TaxExemptionReason>\n        <cac:TaxScheme>\n          <cbc:ID>VAT</cbc:ID>\n        </cac:TaxScheme>\n      </cac:TaxCategory>\n    </cac:TaxSubtotal>\n  </cac:TaxTotal>\n  <cac:LegalMonetaryTotal>\n    <cbc:LineExtensionAmount currencyID=\"EUR\">200.00</cbc:LineExtensionAmount>\n    <cbc:TaxExclusiveAmount currencyID=\"EUR\">200.00</cbc:TaxExclusiveAmount>\n    <cbc:TaxInclusiveAmount currencyID=\"EUR\">200.00</cbc:TaxInclusiveAmount>\n    <cbc:PayableAmount currencyID=\"EUR\">200.00</cbc:PayableAmount>\n  </cac:LegalMonetaryTotal>\n  <cac:CreditNoteLine>\n    <cbc:ID>1</cbc:ID>\n    <cbc:CreditedQuantity unitCode=\"MIN\">120</cbc:CreditedQuantity>\n    <cbc:LineExtensionAmount currencyID=\"EUR\">200.00</cbc:LineExtensionAmount>\n    <cac:Item>\n      <cbc:Name>Work ClientDE</cbc:Name>\n      <cac:ClassifiedTaxCategory>\n        <cbc:ID>AE</cbc:ID>\n        <cbc:Percent>0</cbc:Percent>\n        <cac:TaxScheme>\n          <cbc:ID>VAT</cbc:ID>\n        </cac:TaxScheme>\n      </cac:ClassifiedTaxCategory>\n    </cac:Item>\n    <cac:Price>\n      <cbc:PriceAmount currencyID=\"EUR\">100.00</cbc:PriceAmount>\n      <cbc:BaseQuantity unitCode=\"MIN\">60</cbc:BaseQuantity>\n    </cac:Price>\n  </cac:CreditNoteLine>\n</CreditNote>\n",
+        "peppolMatches": 0,
+        "peppolText": null
+      },
+      "creditedPeppolMatches": 0
+    },
+    "ClientFR": {
+      "url": "http://localhost:3301/invoices/40eb77de-7382-4dae-8b38-6c35a32ba69f?today=2026-12-09",
+      "pdf": "Studio Huygens Prinsengracht 2 1016 GA Plaats Pays-Bas N° TVA NL123456789B01 FACTURE Facturé à ClientFR Straße 1 10117 Stad Belgique N° TVA BE0123456749 Numéro de facture 2026-0005 Date de facture 9 déc. 2026 Date d'échéance 8 janv. 2027 Période 1 nov. 2026 au 30 nov. 2026 Description Quantité Prix TVA Montant Work ClientFR 2:00 h 100,00 € 0% 200,00 € Sous-total 200,00 € Autoliquidation 0,00 € Total 200,00 € Merci de payer dans un délai de 30 jours, avant le 8 janv. 2027, en indiquant le numéro de facture 2026-0005. Détail des heures Work ClientFR 2:00 3 nov. 2026 Job ClientFR 2:00",
+      "xml": [
+        "        <cbc:TaxExemptionReasonCode>VATEX-EU-AE</cbc:TaxExemptionReasonCode>",
+        "        <cbc:TaxExemptionReason>Autoliquidation</cbc:TaxExemptionReason>"
+      ],
+      "xmlHead": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n  <cbc:CustomizationID",
+      "peppolMatches": 0,
+      "peppolText": null
+    },
+    "Overseas": {
+      "url": "http://localhost:3301/invoices/092d68f9-e332-45b1-a409-640f2f4d2b0b?today=2026-12-09",
+      "pdf": "Studio Huygens Prinsengracht 2 1016 GA Plaats Pays-Bas N° TVA NL123456789B01 FACTURE Facturé à Overseas Straße 1 10117 Stad États-Unis Numéro de facture 2026-0006 Date de facture 9 déc. 2026 Date d'échéance 8 janv. 2027 Période 1 nov. 2026 au 30 nov. 2026 Description Quantité Prix TVA Montant Work Overseas 2:00 h 100,00 € 0% 200,00 € Sous-total 200,00 € Hors du champ d'application de la TVA 0,00 € Total 200,00 € Merci de payer dans un délai de 30 jours, avant le 8 janv. 2027, en indiquant le numéro de facture 2026-0006. Détail des heures Work Overseas 2:00 3 nov. 2026 Job Overseas 2:00",
+      "xml": [
+        "        <cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode>",
+        "        <cbc:TaxExemptionReason>Hors du champ d'application de la TVA</cbc:TaxExemptionReason>"
+      ],
+      "xmlHead": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<Invoice xmlns=\"urn:oasis:names:specification:ubl:schema:xsd:Invoice-2\" xmlns:cac=\"urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2\" xmlns:cbc=\"urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2\">\n  <cbc:CustomizationID",
+      "peppolMatches": 0,
+      "peppolText": null
+    }
+  },
+  "recheck": {
+    "before": {
+      "ClientEN": {
+        "pdf": "7b09b672f608f9e479b74d8bd4276e1401999ae115dcb47509b258b41f3527ed",
+        "xml": "72a7adcf3146e8c4388332edccd8c0bdb945a50d72b505dbfecf8e6a2e0e27d5",
+        "xmlLength": 4250
+      },
+      "ClientNL": {
+        "pdf": "964edabd3be109e38bc508c0f527faf5bb680402956f20f7a84eab3266a611d3",
+        "xml": "78101d31043f65ef3556fd99ac2b96ee1833533be95e3033df86cc01338028e6",
+        "xmlLength": 4109
+      },
+      "ClientDE": {
+        "pdf": "0529e72e9e23b3555c470dd354d77104d637f0433cc956385e1bcacfcf37b76a",
+        "xml": "da7f11ea91c88827b23b5d43033d982e3366c2aa909665b32a5ab110c261cd6a",
+        "xmlLength": 4282
+      },
+      "ClientFR": {
+        "pdf": "81e558f75397f29bb2f278629b6816f64ab1b532c23e5f8ce0c87ee7a4cd0ffe",
+        "xml": "ab5479f2ff1e367c149d3cb97f1110ae26919f01b7516a69da51a50e94729512",
+        "xmlLength": 4251
+      },
+      "Overseas": {
+        "pdf": "f66755a84bf5df74790a9c270c27462112551cd2f6a2c459bcde849974756acd",
+        "xml": "0b404a04f72c37a484e9ad1b6af53117b8e5a45979867737ba7d1a2735beb715",
+        "xmlLength": 3754
+      }
+    },
+    "after": {
+      "ClientEN": {
+        "pdf": "7b09b672f608f9e479b74d8bd4276e1401999ae115dcb47509b258b41f3527ed",
+        "xml": "72a7adcf3146e8c4388332edccd8c0bdb945a50d72b505dbfecf8e6a2e0e27d5",
+        "xmlLength": 4250
+      },
+      "ClientNL": {
+        "pdf": "964edabd3be109e38bc508c0f527faf5bb680402956f20f7a84eab3266a611d3",
+        "xml": "78101d31043f65ef3556fd99ac2b96ee1833533be95e3033df86cc01338028e6",
+        "xmlLength": 4109
+      },
+      "ClientDE": {
+        "pdf": "0529e72e9e23b3555c470dd354d77104d637f0433cc956385e1bcacfcf37b76a",
+        "xml": "da7f11ea91c88827b23b5d43033d982e3366c2aa909665b32a5ab110c261cd6a",
+        "xmlLength": 4282
+      },
+      "ClientFR": {
+        "pdf": "81e558f75397f29bb2f278629b6816f64ab1b532c23e5f8ce0c87ee7a4cd0ffe",
+        "xml": "ab5479f2ff1e367c149d3cb97f1110ae26919f01b7516a69da51a50e94729512",
+        "xmlLength": 4251
+      },
+      "Overseas": {
+        "pdf": "f66755a84bf5df74790a9c270c27462112551cd2f6a2c459bcde849974756acd",
+        "xml": "0b404a04f72c37a484e9ad1b6af53117b8e5a45979867737ba7d1a2735beb715",
+        "xmlLength": 3754
+      }
+    },
+    "same": true,
+    "overseasPdfAfterMove": [
+      "Hors du champ d'application de la TVA 0,00 "
+    ]
+  }
+}

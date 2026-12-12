@@ -1,0 +1,26 @@
+Criterion 1: VAT number label on the PDF (seller then client)
+EN: VAT NL123456789B01 ... VAT DE123456789
+NL: Btw-nummer NL123456789B01 ... Btw-nummer NL999999999B01
+DE: USt-IdNr. NL123456789B01 ... USt-IdNr. DE111111125
+FR: N° TVA NL123456789B01 ... N° TVA BE0123456749
+
+Criterion 3: French outside_scope mention (PDF text and XML TaxExemptionReason)
+Workspace NL, French invoice, client in US: PDF: Hors du champ d'application de la TVA 0,00 
+   XML: <cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode> <cbc:TaxExemptionReason>Hors du champ d'application de la TVA</cbc:TaxExemptionReason>
+Workspace FR, French invoice, client in US: PDF: TVA non applicable, art. 259-1 du CGI 0,00 
+   XML: <cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode> <cbc:TaxExemptionReason>TVA non applicable, art. 259-1 du CGI</cbc:TaxExemptionReason>
+
+Criterion 4: German credit note
+PDF text: Studio Huygens Prinsengracht 2 1016 GA Plaats Niederlande USt-IdNr. NL123456789B01 RECHNUNGSKORREKTUR Rechnungsempfänger ClientDE Straße 1 10117 Stad Deutschland USt-IdNr. DE111111125 Nummer der Rechnungskorrektur 2026-0004 Datum der Rechnungskorrektur 9. Dez. 2026 Rechnungskorrektur zu Rechnung 2026-0003 Zeitraum 1. Nov. 2026 bis 30. Nov. 2026 Beschreibung Menge Preis USt. Betrag Work ClientDE -2:00 Std. 100,00 € 0% -200,00 € Zwischensumme -200,00 € Steuerschuldnerschaft des Leistungsempfängers 0,00 € Gesamt -200,00 € Diese Rechnungskorrektur storniert Rechnung 2026-0003 vom 9. Dez. 2026 vollständig.
+Contains "Gutschrift": PDF false, XML false
+XML note: <cbc:Note>Rechnungskorrektur zu Rechnung 2026-0003 vom 2026-12-09
+
+Criterion 5: finalised PDF and XML are not rendered again
+Workspace moved from NL to FR after finalising; sha256 of PDF and XML of all 5 invoices before and after identical: true
+French invoice to the US client downloaded after the move still says: Hors du champ d'application de la TVA 0,00 
+ClientEN: pdf 7b09b672f608f9e4... xml 72a7adcf3146e8c4...  (after: 7b09b672f608f9e4... / 72a7adcf3146e8c4...)
+ClientNL: pdf 964edabd3be109e3... xml 78101d31043f65ef...  (after: 964edabd3be109e3... / 78101d31043f65ef...)
+ClientDE: pdf 0529e72e9e23b355... xml da7f11ea91c88827...  (after: 0529e72e9e23b355... / da7f11ea91c88827...)
+ClientFR: pdf 81e558f75397f29b... xml ab5479f2ff1e367c...  (after: 81e558f75397f29b... / ab5479f2ff1e367c...)
+Overseas: pdf f66755a84bf5df74... xml 0b404a04f72c37a4...  (after: f66755a84bf5df74... / 0b404a04f72c37a4...)
+
