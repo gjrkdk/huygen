@@ -10,17 +10,10 @@ import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { InvoiceLineActions } from "./invoice-line-actions";
+import { peppolBlockReason } from "./peppol-block-reason";
 import { PeppolRecipientNotice } from "./peppol-recipient";
 import { PeppolSendingPanel } from "./peppol-sending";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
-
-function peppolBlockReason(verified: boolean, eInvoice: { format: string } | null, clientIdentifier: unknown) {
-  if (!eInvoice) return "This invoice has no e-invoice XML, so it cannot be sent over Peppol.";
-  if (eInvoice.format !== "peppol-bis-3") return "An XRechnung is not sent over Peppol. Download it and e-mail it to the client.";
-  if (!verified) return "Connect your workspace to Peppol in the settings and complete the identity check to send this invoice over Peppol.";
-  if (!clientIdentifier) return "Fill in the client's Peppol identifier to send this invoice over Peppol.";
-  return null;
-}
 
 export default async function InvoicePage({
   params,
@@ -45,7 +38,7 @@ export default async function InvoicePage({
     : [null, null];
   const connection = connectionResponse?.ok ? await connectionResponse.json() : null;
   const sending = sendingResponse?.ok ? await sendingResponse.json() : null;
-  const peppolBlockedBecause = peppolBlockReason(connection?.status === "verified", invoice.eInvoice, peppolRecipient?.identifier ?? null);
+  const peppolBlockedBecause = peppolBlockReason(invoice.status === "credited", connection?.status === "verified", invoice.eInvoice, peppolRecipient?.identifier ?? null);
   const title = {
     draft: "Draft invoice",
     finalised: `Invoice ${invoice.number}`,
@@ -125,7 +118,7 @@ export default async function InvoicePage({
         </p>
       )}
       {peppolRecipient && <PeppolRecipientNotice recipient={peppolRecipient} clientName={invoice.client.name} />}
-      {sending && <PeppolSendingPanel invoiceId={invoice.id} sending={sending} blockedBecause={peppolBlockedBecause} />}
+      {sending && <PeppolSendingPanel invoiceId={invoice.id} sending={sending} blockedBecause={peppolBlockedBecause} alwaysShowReason={invoice.status === "credited"} />}
       <table className="w-full text-left text-sm">
         <thead className="border-b border-stone-300 text-stone-600">
           <tr>

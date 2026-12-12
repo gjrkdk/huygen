@@ -18,7 +18,7 @@ function formatMoment(occurredAt: string) {
   return new Date(occurredAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
 }
 
-export function PeppolSendingPanel({ invoiceId, sending, blockedBecause }: { invoiceId: string; sending: PeppolSending; blockedBecause: string | null }) {
+export function PeppolSendingPanel({ invoiceId, sending, blockedBecause, alwaysShowReason }: { invoiceId: string; sending: PeppolSending; blockedBecause: string | null; alwaysShowReason: boolean }) {
   const router = useRouter();
   const problem = useFormProblem([]);
   const [submitting, setSubmitting] = useState(false);
@@ -66,7 +66,7 @@ export function PeppolSendingPanel({ invoiceId, sending, blockedBecause }: { inv
           </button>
         </div>
       )}
-      {sending.canSend && blockedBecause !== null && <p className="text-sm text-stone-600">{blockedBecause}</p>}
+      {(sending.canSend || alwaysShowReason) && blockedBecause !== null && <p className="text-sm text-stone-600">{blockedBecause}</p>}
       {sending.history.length > 1 && (
         <ol aria-label="Peppol history" className="flex flex-col gap-1 text-sm text-stone-600">
           {sending.history.map((event, index) => (
