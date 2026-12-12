@@ -16,7 +16,7 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads, del
   const onPeppol = new Set(participants.map(keyOf));
   const senders: { companyId: string; company: PeppolSender }[] = [];
   const verified = new Set<string>();
-  const reads = new Map<string, number>();
+  const verificationReads = new Map<string, number>();
   const documents = new Map<string, PeppolDocument & { status: PeppolDocumentStatus }>();
   const documentReads = new Map<string, number>();
   let failure: Error | null = null;
@@ -52,8 +52,8 @@ export function fakePeppolTransport({ participants = [], verifiedAfterReads, del
     async readVerification(companyId) {
       unlessFailing();
       knownCompany(companyId);
-      const count = (reads.get(companyId) ?? 0) + 1;
-      reads.set(companyId, count);
+      const count = (verificationReads.get(companyId) ?? 0) + 1;
+      verificationReads.set(companyId, count);
       if (verifiedAfterReads !== undefined && count >= verifiedAfterReads) verified.add(companyId);
       return verificationOf(companyId);
     },
