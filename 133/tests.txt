@@ -1,0 +1,58 @@
+=== @huygen/db typecheck
+$ tsc
+=== @huygen/db test
+
+ RUN  v5.1.2 /home/factory/work/huygen/133/packages/db
+
+
+ Test Files  9 passed (9)
+      Tests  9 passed (9)
+   Start at  17:34:23
+   Duration  26.27s (tests 74%, import 26%)
+
+    Isolate  9 workers spawned · ~181ms startup each (spawn + environment, per file)
+             at least ~1.45s faster with isolate: false — reuses workers across files instead of one per file
+
+=== @huygen/domain typecheck
+$ tsc
+=== @huygen/domain test
+
+ RUN  v5.1.2 /home/factory/work/huygen/133/packages/domain
+
+
+ Test Files  41 passed (41)
+      Tests  653 passed (653)
+   Start at  17:35:04
+   Duration  278.67s (tests 72%, import 28%)
+
+    Isolate  41 workers spawned · ~301ms startup each (spawn + environment, per file)
+             at least ~12.04s faster with isolate: false — reuses workers across files instead of one per file
+
+=== @huygen/api typecheck
+$ tsc
+=== @huygen/api test
+ RUN  v5.1.2 /home/factory/work/huygen/133/packages/api
+
+
+ Test Files  22 passed | 1 skipped (23)
+      Tests  253 passed | 3 skipped (256)
+   Start at  17:40:24
+   Duration  204.67s (tests 65%, import 35%, transform 1%)
+
+     Import  153 modules were evaluated 266 times · 66.81s total, 35% of tracked time
+             ~28.38s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+=== openapi up to date
+=== @huygen/web typecheck
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+=== @huygen/web test
+ Test Files  4 passed (4)
+      Tests  16 passed (16)
+=== openapi regenerated: git status
+(empty = unchanged)
+=== gh pr checks 138
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49003987571/job/150727107151	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49003987571/job/150727108077	

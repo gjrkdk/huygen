@@ -1,0 +1,35 @@
+           action           | ws_before | ws_after | cl_before | cl_after |          occurred_at          
+----------------------------+-----------+----------+-----------+----------+-------------------------------
+ workspace.settings_changed | en        | nl       |           |          | 2026-12-12 17:31:14.709395+00
+ workspace.settings_changed | en        | nl       |           |          | 2026-12-12 17:31:22.760594+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:31:25.005703+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:31:25.534083+00
+ workspace.settings_changed | en        | nl       |           |          | 2026-12-12 17:32:03.017597+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:32:06.058104+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:32:06.822512+00
+ workspace.settings_changed | en        | nl       |           |          | 2026-12-12 17:32:43.893772+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:32:46.797256+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:32:47.55119+00
+ client.changed             |           |          | nl        | de       | 2026-12-12 17:32:49.013486+00
+ client.changed             |           |          | de        | de       | 2026-12-12 17:32:49.744484+00
+ client.changed             |           |          | de        | fr       | 2026-12-12 17:32:51.898953+00
+ invoice.language_changed   |           |          | de        | fr       | 2026-12-12 17:32:51.898953+00
+ client.changed             |           |          | fr        | en       | 2026-12-12 17:32:54.745143+00
+ workspace.settings_changed | en        | nl       |           |          | 2026-12-12 17:33:05.57861+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:33:07.736496+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:33:08.240959+00
+ client.changed             |           |          | nl        | de       | 2026-12-12 17:33:09.550277+00
+ client.changed             |           |          | de        | de       | 2026-12-12 17:33:10.350059+00
+ client.changed             |           |          | de        | fr       | 2026-12-12 17:33:12.354865+00
+ invoice.language_changed   |           |          | de        | fr       | 2026-12-12 17:33:12.354865+00
+ client.changed             |           |          | fr        | en       | 2026-12-12 17:33:15.223956+00
+ workspace.settings_changed | en        | nl       |           |          | 2026-12-12 17:33:53.23858+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:33:55.860777+00
+ workspace.settings_changed | nl        | nl       |           |          | 2026-12-12 17:33:56.850589+00
+ client.changed             |           |          | nl        | de       | 2026-12-12 17:33:58.242266+00
+ client.changed             |           |          | de        | de       | 2026-12-12 17:33:58.938924+00
+ client.changed             |           |          | de        | fr       | 2026-12-12 17:34:00.983884+00
+ invoice.language_changed   |           |          | de        | fr       | 2026-12-12 17:34:00.983884+00
+ client.changed             |           |          | fr        | en       | 2026-12-12 17:34:03.800584+00
+(31 rows)
+
