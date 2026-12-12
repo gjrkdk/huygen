@@ -1,0 +1,11 @@
+$ vitest run
+
+ RUN  v5.1.2 /home/factory/work/huygen/135/packages/domain
+
+
+ Test Files  43 passed (43)
+      Tests  702 passed (702)
+   Start at  20:08:56
+   Duration  180.83s (tests 72%, import 27%)
+
+domain exit 0

@@ -1,0 +1,28 @@
+en standard: ok
+en reverse_charge: ok
+en outside_scope: ok
+en exempt: ok
+nl standard: ok
+nl reverse_charge: ok
+nl outside_scope: ok
+nl exempt: ok
+de standard: ok
+de reverse_charge: ok
+de outside_scope: ok
+de exempt: ok
+fr standard: ok
+fr reverse_charge: ok
+fr outside_scope: ok
+fr exempt: ok
+us en standard keeps Sales tax: ok
+us nl standard keeps Sales tax: ok
+us de standard keeps Sales tax: ok
+us fr standard keeps Sales tax: ok
+nocountry en standard keeps Sales tax: ok
+nocountry nl standard keeps Sales tax: ok
+nocountry de standard keeps Sales tax: ok
+nocountry fr standard keeps Sales tax: ok
+finalised invoice keeps its word after workspace change: ok
+xml reason: Article 20 of the VAT Act
+xml creditnote note: Avoir sur la facture 2026-0001 du 2026-12-12
+xml de reverse reason: Steuerschuldnerschaft des Leistungsempfängers code AE
