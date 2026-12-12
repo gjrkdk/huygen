@@ -54,3 +54,13 @@ const taxTreatmentNames = {
 export function formatTaxTreatment({ kind }: { kind: keyof typeof taxTreatmentNames }) {
   return taxTreatmentNames[kind];
 }
+
+export const languageNames = { en: "English", nl: "Dutch", de: "German", fr: "French" } as const;
+
+export type LanguageCode = keyof typeof languageNames;
+
+export const languageCodes = Object.keys(languageNames) as LanguageCode[];
+
+export function formatLanguage(language: LanguageCode) {
+  return languageNames[language];
+}

@@ -25,7 +25,7 @@ import {
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
-import { Money, PeppolSendStatus, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
+import { Language, Money, PeppolSendStatus, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
 
@@ -212,6 +212,10 @@ const Invoice = z
     taxTreatment: TaxTreatment.openapi({
       description:
         "How tax applies to the whole invoice. A draft takes its client's treatment when it is created and follows it while it is a draft; finalising fixes it",
+    }),
+    language: Language.openapi({
+      description:
+        "The language of the invoice. A draft takes its client's language and follows it while it is a draft; finalising fixes it; a credit note has the language of the invoice it credits",
     }),
     taxMention: z.string().nullable().openapi({
       description: "The mention the invoice carries for its tax treatment; null under standard treatment",

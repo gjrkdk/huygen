@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { currencies, peppolIdentifierProblem, peppolSendStatuses, taxTreatments } from "@huygen/domain";
+import { currencies, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -128,6 +128,11 @@ export const TaxTreatment = z
       "How tax applies to a whole invoice: standard charges each line's rate, reverse charge leaves the tax to the client, outside scope charges none, and exempt charges none for the reason given",
     example: { kind: "reverse_charge" },
   });
+
+export const Language = z.enum(languages, { error: languageProblem }).openapi("Language", {
+  description: "The language Huygen writes an invoice in: en English, nl Dutch, de German or fr French",
+  example: "nl",
+});
 
 const peppolIdentifierError = { error: peppolIdentifierProblem };
 

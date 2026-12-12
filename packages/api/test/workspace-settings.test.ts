@@ -22,7 +22,7 @@ const acme = {
 };
 
 const acmeKvk = { scheme: "0106", value: "12345678" };
-const savedAcme = { ...acme, derivedPeppolIdentifier: acmeKvk, peppolIdentifier: acmeKvk };
+const savedAcme = { ...acme, derivedPeppolIdentifier: acmeKvk, peppolIdentifier: acmeKvk, defaultLanguage: "en" };
 
 const noInvoiceDetails = { legalName: null, companyRegistrationNumber: null, iban: null, bic: null };
 const noEInvoiceDetails = {
@@ -57,6 +57,7 @@ describe("workspace settings", () => {
       ...noInvoiceDetails,
       paymentTermDays: 30,
       ...noEInvoiceDetails,
+      defaultLanguage: "en",
     });
   });
 
@@ -96,6 +97,7 @@ describe("workspace settings", () => {
       ...noInvoiceDetails,
       paymentTermDays: 30,
       ...noEInvoiceDetails,
+      defaultLanguage: "en",
     });
   });
 

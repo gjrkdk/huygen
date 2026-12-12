@@ -1,5 +1,6 @@
 "use client";
 
+import { formatLanguage, languageCodes, type LanguageCode } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
@@ -29,6 +30,7 @@ interface Settings {
 interface EInvoiceSettings {
   fixedPeppolIdentifier: PeppolIdentifier | null;
   derivedPeppolIdentifier: PeppolIdentifier | null;
+  defaultLanguage: LanguageCode;
 }
 
 type Field = keyof Settings;
@@ -52,7 +54,7 @@ const fields: { name: Field; label: string; autoComplete?: string; required?: bo
   { name: "contactEmail", label: "Contact email for e-invoices", autoComplete: "email" },
 ];
 
-const fieldNames = [...fields.map(({ name }) => name), "fixedPeppolIdentifier" as const];
+const fieldNames = [...fields.map(({ name }) => name), "fixedPeppolIdentifier" as const, "defaultLanguage" as const];
 
 const unexpectedFailure = "The settings could not be saved.";
 
@@ -78,6 +80,7 @@ function inputFrom(data: FormData) {
     contactPhone: value("contactPhone"),
     contactEmail: value("contactEmail"),
     fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
+    defaultLanguage: String(data.get("defaultLanguage")) as LanguageCode,
   };
 }
 
@@ -130,6 +133,25 @@ export function SettingsForm({ settings }: { settings: Settings & EInvoiceSettin
           {problem.fieldError(name)}
         </div>
       ))}
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 font-medium">
+          Default invoice language
+          <select
+            name="defaultLanguage"
+            defaultValue={settings.defaultLanguage}
+            {...problem.describedBy("defaultLanguage")}
+            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
+          >
+            {languageCodes.map((language) => (
+              <option key={language} value={language}>
+                {formatLanguage(language)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p className="text-stone-600">A new client gets this language, except in France, where it gets French.</p>
+        {problem.fieldError("defaultLanguage")}
+      </div>
       <PeppolIdentifierFields
         fixed={settings.fixedPeppolIdentifier}
         derived={settings.derivedPeppolIdentifier}

@@ -1,6 +1,6 @@
 import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { allDraftsFollowTheirClientsTaxTreatment } from "../billing/follow-tax-treatment";
+import { allDraftsFollowTheirClients } from "../billing/follow-client";
 import {
   fixedPeppolColumns,
   isValidPeppolIdentifier,
@@ -9,6 +9,7 @@ import {
   trimmedPeppolIdentifier,
   type PeppolIdentifier,
 } from "../billing/peppol-identifier";
+import { isLanguage, languageOfNewClient, languageProblem, type Language } from "../billing/language";
 import { vatRateFromBasisPoints, vatRateProblem, vatRateToBasisPoints } from "../billing/vat-rate";
 import { InvalidInput } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
@@ -37,6 +38,7 @@ export interface WorkspaceSettings {
   contactName: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
+  defaultLanguage: Language;
 }
 
 export interface WorkspaceSettingsInput {
@@ -57,6 +59,7 @@ export interface WorkspaceSettingsInput {
   contactName?: string | null | undefined;
   contactPhone?: string | null | undefined;
   contactEmail?: string | null | undefined;
+  defaultLanguage?: Language | undefined;
 }
 
 const maxTaxNameLength = 30;
@@ -88,6 +91,7 @@ const columns = {
   contactName: workspaces.contactName,
   contactPhone: workspaces.contactPhone,
   contactEmail: workspaces.contactEmail,
+  defaultLanguage: workspaces.defaultLanguage,
 };
 
 type Row = Pick<typeof workspaces.$inferSelect, keyof typeof columns>;
@@ -127,6 +131,7 @@ function validated(input: WorkspaceSettingsInput) {
   if (contactEmail !== null && !emailAddress.test(contactEmail)) {
     fields.contactEmail = "Enter an email address, such as billing@example.com.";
   }
+  if (input.defaultLanguage !== undefined && !isLanguage(input.defaultLanguage)) fields.defaultLanguage = languageProblem;
   if (Object.keys(fields).length > 0 || defaultVatRateBasisPoints === undefined) {
     throw new InvalidInput(fields);
   }
@@ -148,6 +153,7 @@ function validated(input: WorkspaceSettingsInput) {
     contactName: presentOrNull(input.contactName),
     contactPhone: presentOrNull(input.contactPhone),
     contactEmail,
+    defaultLanguage: input.defaultLanguage,
   };
 }
 
@@ -179,7 +185,7 @@ export async function updateWorkspaceSettings(database: Database, actor: Actor, 
       before: settingsOf(before!),
       after: settings,
     });
-    if (before!.country !== settings.country) await allDraftsFollowTheirClientsTaxTreatment(transaction, actor);
+    if (before!.country !== settings.country) await allDraftsFollowTheirClients(transaction, actor);
     return settings;
   });
 }
@@ -206,4 +212,12 @@ export async function sellerDetailsOf(transaction: Transaction, workspaceId: str
     .where(eq(workspaces.id, workspaceId));
   const { fixedPeppolScheme, fixedPeppolValue, ...details } = row!;
   return { ...details, peppolIdentifier: peppolIdentifiersOf({ fixedPeppolScheme, fixedPeppolValue }, details).peppolIdentifier };
+}
+
+export async function languageOfNewClientIn(transaction: Transaction, workspaceId: string) {
+  const [row] = await transaction
+    .select({ country: workspaces.country, defaultLanguage: workspaces.defaultLanguage })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return languageOfNewClient(row!);
 }

@@ -3,6 +3,7 @@ import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
+import type { Language } from "./language";
 import { fixedRateProblemOf, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
 
 export interface OriginalTimeLine {
@@ -77,6 +78,7 @@ interface InvoiceContent {
   period: Period;
   includesTimeSpecification: boolean;
   taxTreatment: TaxTreatment;
+  language: Language;
   lines: InvoiceLine[];
   totals: Totals;
 }
@@ -152,6 +154,7 @@ export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: stri
     dueDate: invoiceDate,
     includesTimeSpecification: false,
     taxTreatment: invoice.taxTreatment,
+    language: invoice.language,
     lines,
     totals: totalsOf(lines),
     creditNote: null,
@@ -278,6 +281,7 @@ export function draftInvoice(
   vatRate: number,
   rounding: InvoiceRounding,
   taxTreatment: TaxTreatment,
+  language: Language,
 ): DraftInvoice {
   const lines = linesOf(entries, vatRateUnder(taxTreatment, vatRate), rounding, taxTreatment);
   return {
@@ -289,6 +293,7 @@ export function draftInvoice(
     dueDate: null,
     includesTimeSpecification: true,
     taxTreatment,
+    language,
     lines,
     totals: totalsOf(lines),
     creditNote: null,
@@ -314,6 +319,11 @@ export function withTaxTreatment(invoice: Invoice, treatment: TaxTreatment, stan
     { ...draft, taxTreatment: treatment },
     draft.lines.map((line) => ({ ...line, vatRate, taxCategory })),
   );
+}
+
+export function withLanguage(invoice: Invoice, language: Language): IdentifiedDraft {
+  const draft = editable(invoice);
+  return draft.language === language ? draft : { ...draft, language };
 }
 
 export function editable(invoice: Invoice): IdentifiedDraft {
@@ -493,6 +503,7 @@ export function auditValuesOf(invoice: InvoiceContent) {
     clientId: invoice.client.id,
     period: invoice.period,
     taxTreatment: invoice.taxTreatment,
+    language: invoice.language,
     lines: invoice.lines.map((line) => ({
       ...lineValuesOf(line),
       timeEntryIds: entriesOf(line).map((entry) => entry.id),

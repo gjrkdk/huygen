@@ -1,4 +1,4 @@
-import { formatTaxTreatment } from "@huygen/api/format";
+import { formatLanguage, formatTaxTreatment } from "@huygen/api/format";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { ClientForm } from "./client-form";
@@ -22,7 +22,7 @@ export default async function ClientsPage() {
               <details>
                 <summary className="cursor-pointer">
                   <span className="font-medium">{client.name}</span>
-                  <span className="text-stone-600"> · {formatTaxTreatment(client.fixedTaxTreatment ?? client.suggestedTaxTreatment)}</span>
+                  <span className="text-stone-600"> · {formatTaxTreatment(client.fixedTaxTreatment ?? client.suggestedTaxTreatment)} · {formatLanguage(client.language)}</span>
                 </summary>
                 <div className="flex flex-col gap-6 pt-4">
                   <p className="text-stone-600">{taxTreatmentSentence(client)}</p>

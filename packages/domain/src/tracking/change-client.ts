@@ -1,6 +1,6 @@
 import { and, clients, eq, inWorkspace, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { draftsOfClientFollowItsTaxTreatment } from "../billing/follow-tax-treatment";
+import { draftsOfClientFollowIt } from "../billing/follow-client";
 import type { Actor } from "../identity/identity";
 import { checkClientVat, noVatCheck, storedVatCheckOf } from "./check-client-vat";
 import { auditValuesOfClient, validatedClient, withTaxTreatments, type ClientDetails } from "./client";
@@ -35,7 +35,7 @@ export async function changeClient(database: Database, actor: Actor, clientId: s
         after: null,
       });
     }
-    await draftsOfClientFollowItsTaxTreatment(transaction, actor, clientId);
+    await draftsOfClientFollowIt(transaction, actor, clientId);
     return { client: after!, checkNoLongerApplies };
   });
   if (!checkVat || !changed.checkNoLongerApplies) {
