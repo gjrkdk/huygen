@@ -38,7 +38,7 @@ interface EcbHistory {
 }
 
 const euro = "EUR";
-const longestPauseInDays = 4;
+const daysClosedFromGoodFridayToEasterMonday = 4;
 
 export async function exchangeRate(
   database: Database,
@@ -46,17 +46,17 @@ export async function exchangeRate(
   request: ExchangeRateRequest,
 ): Promise<ExchangeRate | null> {
   if (request.from === request.to) return { ...request, source: "ecb", perEuro: { from: "1", to: "1" } };
-  if (await isSettled(database, request.date)) return storedRate(database, request);
+  if (await storedRatesAnswer(database, request.date)) return storedRate(database, request);
   const history = await ecbHistoryOrNull(fetchReferenceRates);
   if (!history) return null;
   await storeHistory(database, history);
   return history.firstDay <= request.date ? storedRate(database, request) : null;
 }
 
-async function isSettled(database: Database, date: string) {
+async function storedRatesAnswer(database: Database, date: string) {
   const { firstDay, lastDay, createdAt } = referenceRateFetches;
   const askedAfter = sql`${date}::date < (${createdAt} at time zone 'UTC')::date`;
-  const withinPause = sql`${date}::date <= ${lastDay} + ${longestPauseInDays}::integer`;
+  const withinPause = sql`${date}::date <= ${lastDay} + ${daysClosedFromGoodFridayToEasterMonday}::integer`;
   const [covering] = await database
     .select({ id: referenceRateFetches.id })
     .from(referenceRateFetches)

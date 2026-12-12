@@ -1,6 +1,7 @@
 import { closeDatabase, createDatabase, sql } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { fakeEcb, unreachableEcb } from "../../test/fake-ecb";
+import { addDays, todayInUtc } from "../calendar-date";
 import { convertAmount, exchangeRate, type ExchangeRate } from "./exchange-rate";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -59,6 +60,37 @@ describe("the exchange rate of a day", () => {
     expect(saturday).toMatchObject({ date: "2024-12-20", perEuro: { to: "1.0390" } });
     expect(sunday).toMatchObject({ date: "2024-12-20", perEuro: { to: "1.0390" } });
     expect(ecb.fetches).toBe(1);
+  });
+
+  it("asks the ECB again for a day after the last published one while that day is not over", async () => {
+    const today = todayInUtc();
+    const ecb = fakeEcb([{ date: addDays(today, -1), perEuro: { USD: "1.0820" } }]);
+    const usdToday = () => exchangeRate(database, ecb.fetchReferenceRates, { from: "EUR", to: "USD", date: today });
+
+    expect(await usdToday()).toMatchObject({ date: addDays(today, -1), perEuro: { to: "1.0820" } });
+    expect(await usdToday()).toMatchObject({ date: addDays(today, -1), perEuro: { to: "1.0820" } });
+    expect(ecb.fetches).toBe(2);
+  });
+
+  it("asks the ECB again for a day longer after the last published one than the Easter closure", async () => {
+    const ecb = fakeEcb([{ date: "2024-07-05", perEuro: { USD: "1.0819" } }]);
+    const usdOn = (date: string) => exchangeRate(database, ecb.fetchReferenceRates, { from: "EUR", to: "USD", date });
+
+    await usdOn("2024-07-10");
+    await usdOn("2024-07-09");
+    expect(ecb.fetches).toBe(1);
+    expect(await usdOn("2024-07-10")).toMatchObject({ date: "2024-07-05", perEuro: { to: "1.0819" } });
+    expect(ecb.fetches).toBe(2);
+  });
+
+  it("answers rate 1 between a currency and itself without asking the ECB", async () => {
+    const ecb = unreachableEcb();
+
+    const rate = await exchangeRate(database, ecb.fetchReferenceRates, { from: "EUR", to: "EUR", date: "2023-01-02" });
+
+    expect(rate).toEqual({ from: "EUR", to: "EUR", date: "2023-01-02", source: "ecb", perEuro: { from: "1", to: "1" } });
+    expect(convertAmount(12_345, rate!)).toBe(12_345);
+    expect(ecb.fetches).toBe(0);
   });
 
   it("goes through the euro rates of the same day between two currencies other than the euro", async () => {
