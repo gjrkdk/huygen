@@ -1,0 +1,12 @@
+
+ RUN  v5.1.2 /home/factory/work/huygen/129/apps/web
+
+
+ Test Files  4 passed (4)
+      Tests  16 passed (16)
+   Start at  16:46:43
+   Duration  1.06s (import 52%, tests 26%, worker 12%, transform 10%, environment 1%)
+
+    Isolate  4 workers spawned · ~194ms startup each (spawn + environment, per file)
+             at least ~582ms faster with isolate: false — reuses workers across files instead of one per file
+

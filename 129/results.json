@@ -1,0 +1,24 @@
+[
+  {
+    "id": "criterium-1",
+    "label": "Gekrediteerde factuur met verzendgeschiedenis",
+    "result": "geslaagd",
+    "screenshot": "criterium-1-credited-with-history.png",
+    "message": "This invoice is credited, so it cannot be sent again over Peppol. Send its credit note instead."
+  },
+  {
+    "id": "criterium-2",
+    "label": "Gekrediteerde factuur zonder verzendgeschiedenis houdt de huidige melding",
+    "result": "geslaagd",
+    "screenshot": "criterium-2-credited-without-history.png",
+    "message": "This invoice is credited, so it is not sent over Peppol. Send its credit note instead."
+  },
+  {
+    "id": "criterium-3",
+    "label": "XRechnung-factuur toont geen Peppol-ontvangerbericht en doet geen opzoeking",
+    "result": "geslaagd",
+    "screenshot": "criterium-3-xrechnung-invoice.png",
+    "note": "geen Peppol-kennisgeving; XRechnung-melding in het verzendpaneel",
+    "peppolRecipientEndpointStatus": 422
+  }
+]
