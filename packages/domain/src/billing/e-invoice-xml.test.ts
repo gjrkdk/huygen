@@ -158,6 +158,23 @@ describe("eInvoiceXml in the invoice language", () => {
     await expect(eInvoiceXml({ invoice, seller, client: americanClient }, "peppol-bis-3")).toMatchFileSnapshot(`./e-invoice-xml/outside-scope-${language}.xml`);
   });
 
+  it("writes the French outside the scope reason without French law for a workspace outside France", () => {
+    const invoice = { ...finalisedInvoice({ kind: "outside_scope" }, withoutTax("Consultancy")), language: "fr" as const };
+
+    expect(eInvoiceXml({ invoice, seller, client: americanClient }, "peppol-bis-3")).toContain(
+      "<cbc:TaxExemptionReason>Hors du champ d'application de la TVA</cbc:TaxExemptionReason>",
+    );
+  });
+
+  it("writes the French outside the scope reason citing French law for a workspace in France", () => {
+    const invoice = { ...finalisedInvoice({ kind: "outside_scope" }, withoutTax("Consultancy")), language: "fr" as const };
+    const frenchSeller = { ...seller, country: "FR", vatNumber: "FR40303265045", peppolIdentifier: null };
+
+    expect(eInvoiceXml({ invoice, seller: frenchSeller, client: americanClient }, "peppol-bis-3")).toContain(
+      "<cbc:TaxExemptionReason>TVA non applicable, art. 259-1 du CGI</cbc:TaxExemptionReason>",
+    );
+  });
+
   it("keeps the user's exempt reason untranslated", async () => {
     const invoice = { ...finalisedInvoice({ kind: "exempt", reason: "Medical care" }, withoutTax("Training")), language: "de" as const };
     const xml = eInvoiceXml({ invoice, seller, client: dutchClient }, "peppol-bis-3");

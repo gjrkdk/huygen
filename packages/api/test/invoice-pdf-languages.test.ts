@@ -89,9 +89,26 @@ describe("the invoice PDF in each language", () => {
 
   it("writes a credit note in its language", async () => {
     const text = await textOf(documentIn("de", "credit_note"));
-    for (const part of ["GUTSCHRIFT", "Gutschriftnummer 2026-0007", "Gutschrift zu Rechnung 2026-0003", "Diese Gutschrift schreibt Rechnung 2026-0003 vom 2. Nov. 2026 vollständig gut."]) {
+    for (const part of ["RECHNUNGSKORREKTUR", "Nummer der Rechnungskorrektur 2026-0007", "Datum der Rechnungskorrektur 10. Dez. 2026", "Rechnungskorrektur zu Rechnung 2026-0003", "Diese Rechnungskorrektur storniert Rechnung 2026-0003 vom 2. Nov. 2026 vollständig."]) {
       expect(text, part).toContain(part);
     }
+    expect(text).not.toMatch(/gutschrift/i);
+  }, 30_000);
+
+  it.each([
+    ["en", "VAT NL123456789B01", "VAT DE123456789"],
+    ["nl", "Btw-nummer NL123456789B01", "Btw-nummer DE123456789"],
+    ["de", "USt-IdNr. NL123456789B01", "USt-IdNr. DE123456789"],
+    ["fr", "N° TVA NL123456789B01", "N° TVA DE123456789"],
+  ])("labels the seller's and the client's VAT number in %s", async (language, seller, client) => {
+    const document = documentIn(language);
+    const text = await textOf({
+      ...document,
+      seller: { ...document.seller, vatNumber: "NL123456789B01" },
+      client: { ...document.client, vatNumber: "DE123456789" },
+    } as Document);
+    expect(text).toContain(seller);
+    expect(text).toContain(client);
   }, 30_000);
 
   it.each([["en", "DRAFT"], ["nl", "CONCEPT"], ["de", "ENTWURF"], ["fr", "BROUILLON"]])("marks a draft in %s", async (language, mark) => {

@@ -74,8 +74,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 24,
   },
-  facts: { width: 200 },
-  fact: { flexDirection: "row", justifyContent: "space-between" },
+  facts: { width: 240 },
+  fact: { flexDirection: "row", justifyContent: "space-between", gap: 8 },
   row: {
     flexDirection: "row",
     paddingVertical: 4,
@@ -307,7 +307,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
               seller.legalName !== seller.companyName ? seller.legalName : null,
               seller.companyRegistrationNumber &&
                 fill(words.companyRegistrationNumber, { number: seller.companyRegistrationNumber }),
-              seller.vatNumber && `VAT ${seller.vatNumber}`,
+              seller.vatNumber && fill(words.vatNumber, { number: seller.vatNumber }),
             ]}
           />
           <Mark invoice={invoice} />
@@ -318,7 +318,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
             <Address
               language={language}
               address={client}
-              extra={[client.vatNumber && `VAT ${client.vatNumber}`]}
+              extra={[client.vatNumber && fill(words.vatNumber, { number: client.vatNumber })]}
             />
           </View>
           <Facts invoice={invoice} />

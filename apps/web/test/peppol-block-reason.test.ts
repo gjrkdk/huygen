@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { peppolBlockReason, peppolRecipientLookupApplies } from "../app/(signed-in)/invoices/[id]/peppol-block-reason";
+import { peppolBlockReason, peppolSectionsOf } from "../app/(signed-in)/invoices/[id]/peppol-block-reason";
 
 const peppolInvoice = { format: "peppol-bis-3" };
 const identifier = { scheme: "0208", value: "0987654321" };
@@ -22,16 +22,20 @@ describe("peppolBlockReason", () => {
   });
 });
 
-describe("peppolRecipientLookupApplies", () => {
-  it("looks up the recipient of a finalised invoice with a Peppol e-invoice", () => {
-    expect(peppolRecipientLookupApplies(false, "peppol-bis-3")).toBe(true);
+describe("peppolSectionsOf", () => {
+  it("shows the recipient and the sending of a finalised invoice with a Peppol e-invoice when Peppol is available", () => {
+    expect(peppolSectionsOf(false, true, "peppol-bis-3")).toEqual({ recipient: true, sending: true });
   });
 
-  it("does not look up the recipient of an XRechnung", () => {
-    expect(peppolRecipientLookupApplies(false, "xrechnung-3")).toBe(false);
+  it("shows no Peppol section at all when the server has no Peppol transport", () => {
+    expect(peppolSectionsOf(false, false, "peppol-bis-3")).toEqual({ recipient: false, sending: false });
   });
 
-  it("does not look up the recipient of a draft", () => {
-    expect(peppolRecipientLookupApplies(true, "peppol-bis-3")).toBe(false);
+  it("shows the sending of an XRechnung, to say why it is not sent, but does not look up its recipient", () => {
+    expect(peppolSectionsOf(false, true, "xrechnung-3")).toEqual({ recipient: false, sending: true });
+  });
+
+  it("shows no Peppol section for a draft", () => {
+    expect(peppolSectionsOf(true, true, "peppol-bis-3")).toEqual({ recipient: false, sending: false });
   });
 });

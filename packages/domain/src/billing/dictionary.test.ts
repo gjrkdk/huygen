@@ -23,6 +23,11 @@ describe("the dictionary of document text", () => {
     }
   });
 
+  it("calls a German credit note a Rechnungskorrektur, never a Gutschrift, which German VAT law reserves for self billing", () => {
+    for (const [key, value] of Object.entries(dictionaries.de)) expect(value, key).not.toMatch(/gutschrift/i);
+    expect(dictionaries.de.creditNoteTitle).toBe("Rechnungskorrektur {number} für {client}");
+  });
+
   it("maps each language to its locale", () => {
     expect(locales).toEqual({ en: "en-GB", nl: "nl-NL", de: "de-DE", fr: "fr-FR" });
   });
