@@ -1,0 +1,11 @@
+pnpm exec playwright test e2e/spec-3c-route.spec.ts (apps/web, PEPPOL_TRANSPORT=fake via playwright.config.ts, fresh next build)
+  ✓ 1 [chromium] › a Belgian user sends an invoice over Peppol and sees it delivered, and sees why nothing is sent to a client not on Peppol
+  1 passed
+
+packages/api: vitest run test/peppol-configuration.test.ts
+  Test Files 1 passed (1), Tests 9 passed (9)
+
+packages/domain: vitest run (whole package)
+  Test Files 40 passed (40), Tests 635 passed (635)
+
+gh pr checks 128: check and e-invoices both "skipping" (PR is a draft; CI runs when set ready for review). Not red.
