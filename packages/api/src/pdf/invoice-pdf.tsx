@@ -9,18 +9,27 @@ import {
   View,
   renderToBuffer,
 } from "@react-pdf/renderer";
-import { daysBetween, quantityFromThousandths, vatRateFromBasisPoints, type InvoiceDocument, type TimeLine } from "@huygen/domain";
+import {
+  daysBetween,
+  dictionaries,
+  fill,
+  quantityFromThousandths,
+  vatRateFromBasisPoints,
+  type Dictionary,
+  type InvoiceDocument,
+  type Language,
+  type TimeLine,
+} from "@huygen/domain";
 import {
   formatCountry,
   formatDate,
-  formatDays,
+  formatDecimal,
   formatIban,
   formatLinePrice,
   formatLineQuantity,
   formatMinutes,
   formatMoney,
-  formatPeriod,
-} from "../format";
+} from "./document-format";
 
 type Invoice = InvoiceDocument["invoice"];
 
@@ -115,9 +124,11 @@ interface PostalAddress {
 }
 
 function Address({
+  language,
   address,
   extra = [],
 }: {
+  language: Language;
   address: PostalAddress;
   extra?: (string | null)[];
 }) {
@@ -125,7 +136,7 @@ function Address({
     address.name,
     address.street,
     [address.postalCode, address.city].filter((part) => part).join(" "),
-    address.country && formatCountry(address.country),
+    address.country && formatCountry(language, address.country),
     ...extra,
   ].filter((line) => line);
   return (
@@ -149,33 +160,46 @@ function shownLine(line: Line) {
   return line.kind === "time" ? line : { ...line, quantity: quantityFromThousandths(line.quantity) };
 }
 
-function paymentRequest(invoice: Invoice) {
+function formatDays(words: Dictionary, days: number) {
+  return days === 1 ? words.oneDay : fill(words.manyDays, { days });
+}
+
+function paymentRequest(language: Language, invoice: Invoice) {
+  const words = dictionaries[language];
   const { invoiceDate, dueDate } = invoice.datesThatApply;
   const termDays = daysBetween(invoiceDate, dueDate);
-  const within = termDays >= 0 ? `within ${formatDays(termDays)}, ` : "";
-  const quoting = invoice.number === null ? "" : `, quoting invoice number ${invoice.number}`;
-  return `Please pay ${within}by ${formatDate(dueDate)}${quoting}.`;
+  const quoting = invoice.number === null ? "" : fill(words.quoting, { number: invoice.number });
+  const date = formatDate(language, dueDate);
+  return termDays >= 0
+    ? fill(words.payWithin, { days: formatDays(words, termDays), date, quoting })
+    : fill(words.payBy, { date, quoting });
+}
+
+function formatPeriod(language: Language, { from, to }: { from: string; to: string }) {
+  return fill(dictionaries[language].periodRange, { from: formatDate(language, from), to: formatDate(language, to) });
 }
 
 function titleOf({ invoice, client }: InvoiceDocument) {
+  const words = dictionaries[invoice.language];
   switch (invoice.status) {
     case "draft":
-      return `Draft invoice for ${client.name}`;
+      return fill(words.draftTitle, { client: client.name });
     case "credit_note":
-      return `Credit note ${invoice.number} for ${client.name}`;
+      return fill(words.creditNoteTitle, { number: invoice.number, client: client.name });
     default:
-      return `Invoice ${invoice.number} for ${client.name}`;
+      return fill(words.invoiceTitle, { number: invoice.number ?? "", client: client.name });
   }
 }
 
 function Mark({ invoice }: { invoice: Invoice }) {
+  const words = dictionaries[invoice.language];
   switch (invoice.status) {
     case "draft":
-      return <Text style={[styles.mark, styles.draft]}>DRAFT</Text>;
+      return <Text style={[styles.mark, styles.draft]}>{words.draftMark}</Text>;
     case "credit_note":
-      return <Text style={styles.mark}>CREDIT NOTE</Text>;
+      return <Text style={styles.mark}>{words.creditNoteMark}</Text>;
     default:
-      return <Text style={styles.mark}>INVOICE</Text>;
+      return <Text style={styles.mark}>{words.invoiceMark}</Text>;
   }
 }
 
@@ -189,44 +213,48 @@ function Fact({ label, children }: { label: string; children: string }) {
 }
 
 function Facts({ invoice }: { invoice: Invoice }) {
+  const { language } = invoice;
+  const words = dictionaries[language];
   const { invoiceDate, dueDate } = invoice.datesThatApply;
   if (invoice.status === "credit_note") {
     return (
       <View style={styles.facts}>
-        <Fact label="Credit note number">{invoice.number}</Fact>
-        <Fact label="Credit note date">{formatDate(invoiceDate)}</Fact>
-        <Fact label="Credits invoice">{invoice.creditedInvoice.number}</Fact>
-        <Fact label="Period">{formatPeriod(invoice.period)}</Fact>
+        <Fact label={words.creditNoteNumber}>{invoice.number}</Fact>
+        <Fact label={words.creditNoteDate}>{formatDate(language, invoiceDate)}</Fact>
+        <Fact label={words.creditsInvoice}>{invoice.creditedInvoice.number}</Fact>
+        <Fact label={words.period}>{formatPeriod(language, invoice.period)}</Fact>
       </View>
     );
   }
   return (
     <View style={styles.facts}>
-      {invoice.number !== null && <Fact label="Invoice number">{invoice.number}</Fact>}
-      <Fact label="Invoice date">{formatDate(invoiceDate)}</Fact>
-      <Fact label="Due date">{formatDate(dueDate)}</Fact>
-      <Fact label="Period">{formatPeriod(invoice.period)}</Fact>
+      {invoice.number !== null && <Fact label={words.invoiceNumber}>{invoice.number}</Fact>}
+      <Fact label={words.invoiceDate}>{formatDate(language, invoiceDate)}</Fact>
+      <Fact label={words.dueDate}>{formatDate(language, dueDate)}</Fact>
+      <Fact label={words.period}>{formatPeriod(language, invoice.period)}</Fact>
     </View>
   );
 }
 
 function Closing({ invoice, seller }: Pick<InvoiceDocument, "invoice" | "seller">) {
+  const { language } = invoice;
+  const words = dictionaries[language];
   if (invoice.status === "credit_note") {
     const credited = invoice.creditedInvoice;
     return (
       <View style={styles.payment} wrap={false}>
         <Text>
-          This credit note credits invoice {credited.number} of {formatDate(credited.invoiceDate)} in full.
+          {fill(words.creditNoteCredits, { number: credited.number, date: formatDate(language, credited.invoiceDate) })}
         </Text>
       </View>
     );
   }
   return (
     <View style={styles.payment} wrap={false}>
-      <Text>{paymentRequest(invoice)}</Text>
+      <Text>{paymentRequest(language, invoice)}</Text>
       {(seller.iban || seller.bic) && (
         <View style={styles.paymentDetails}>
-          <Text style={styles.strong}>Payment details</Text>
+          <Text style={styles.strong}>{words.paymentDetails}</Text>
           {seller.iban && <Text>IBAN {formatIban(seller.iban)}</Text>}
           {seller.bic && <Text>BIC {seller.bic}</Text>}
         </View>
@@ -235,10 +263,10 @@ function Closing({ invoice, seller }: Pick<InvoiceDocument, "invoice" | "seller"
   );
 }
 
-function TimeSpecification({ lines }: { lines: IdentifiedTimeLine[] }) {
+function TimeSpecification({ language, lines }: { language: Language; lines: IdentifiedTimeLine[] }) {
   return (
     <Page size="A4" style={styles.page}>
-      <Text style={styles.heading}>Time specification</Text>
+      <Text style={styles.heading}>{dictionaries[language].timeSpecification}</Text>
       {lines.map((line) => (
         <View key={line.id} style={styles.specification}>
           <View style={styles.headRow} wrap={false}>
@@ -249,7 +277,7 @@ function TimeSpecification({ lines }: { lines: IdentifiedTimeLine[] }) {
           </View>
           {line.entries.map((entry) => (
             <View key={entry.id} style={styles.row} wrap={false}>
-              <Text style={styles.date}>{formatDate(entry.date)}</Text>
+              <Text style={styles.date}>{formatDate(language, entry.date)}</Text>
               <Text style={styles.description}>{entry.note ?? ""}</Text>
               <Text style={styles.number}>{formatMinutes(entry.invoicedMinutes)}</Text>
             </View>
@@ -262,17 +290,21 @@ function TimeSpecification({ lines }: { lines: IdentifiedTimeLine[] }) {
 
 function InvoicePdf({ document }: { document: InvoiceDocument }) {
   const { invoice, seller, client } = document;
+  const { language } = invoice;
+  const words = dictionaries[language];
   const timeLines = invoice.lines.filter(isTimeLine);
+  const money = (amount: { amount: number; currency: string }) => formatMoney(language, amount);
   return (
-    <Document title={titleOf(document)} language="en">
+    <Document title={titleOf(document)} language={language}>
       <Page size="A4" style={styles.page}>
         <View style={styles.header}>
           <Address
+            language={language}
             address={{ ...seller, name: seller.companyName }}
             extra={[
               seller.legalName !== seller.companyName ? seller.legalName : null,
               seller.companyRegistrationNumber &&
-                `Company registration number ${seller.companyRegistrationNumber}`,
+                fill(words.companyRegistrationNumber, { number: seller.companyRegistrationNumber }),
               seller.vatNumber && `VAT ${seller.vatNumber}`,
             ]}
           />
@@ -280,8 +312,9 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
         </View>
         <View style={styles.parties}>
           <View>
-            <Text style={styles.muted}>Bill to</Text>
+            <Text style={styles.muted}>{words.billTo}</Text>
             <Address
+              language={language}
               address={client}
               extra={[client.vatNumber && `VAT ${client.vatNumber}`]}
             />
@@ -289,46 +322,51 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
           <Facts invoice={invoice} />
         </View>
         <View style={styles.headRow}>
-          <Text style={[styles.description, styles.strong]}>Description</Text>
-          <Text style={[styles.number, styles.strong]}>Quantity</Text>
-          <Text style={[styles.number, styles.strong]}>Price</Text>
+          <Text style={[styles.description, styles.strong]}>{words.description}</Text>
+          <Text style={[styles.number, styles.strong]}>{words.quantity}</Text>
+          <Text style={[styles.number, styles.strong]}>{words.price}</Text>
           <Text style={[styles.number, styles.strong]}>{invoice.taxName}</Text>
-          <Text style={[styles.number, styles.strong]}>Amount</Text>
+          <Text style={[styles.number, styles.strong]}>{words.amount}</Text>
         </View>
         {invoice.lines.map((line) => (
           <View key={line.id} style={styles.row} wrap={false}>
             <Text style={styles.description}>{line.description}</Text>
-            <Text style={styles.number}>{formatLineQuantity(shownLine(line))}</Text>
-            <Text style={styles.number}>{formatLinePrice(shownLine(line))}</Text>
+            <Text style={styles.number}>{formatLineQuantity(language, words.hoursUnit, shownLine(line))}</Text>
+            <Text style={styles.number}>{formatLinePrice(language, shownLine(line))}</Text>
             <Text style={styles.number}>
-              {vatRateFromBasisPoints(line.vatRate)}%
+              {formatDecimal(language, vatRateFromBasisPoints(line.vatRate))}%
             </Text>
-            <Text style={styles.number}>{formatMoney(line.amount)}</Text>
+            <Text style={styles.number}>{money(line.amount)}</Text>
           </View>
         ))}
         <View style={styles.totals} wrap={false}>
           <View style={styles.total}>
-            <Text style={styles.muted}>Subtotal</Text>
-            <Text>{formatMoney(invoice.totals.subtotal)}</Text>
+            <Text style={styles.muted}>{words.subtotal}</Text>
+            <Text>{money(invoice.totals.subtotal)}</Text>
           </View>
           {invoice.totals.vat.map((vat) => (
             <View key={`${vat.category}-${vat.rate}`} style={styles.total}>
               <Text style={[styles.muted, styles.totalLabel]}>
-                {invoice.taxMention ?? `${invoice.taxName} ${vatRateFromBasisPoints(vat.rate)}% over ${formatMoney(vat.base)}`}
+                {invoice.taxMention ??
+                  fill(words.taxOver, {
+                    taxName: invoice.taxName,
+                    rate: formatDecimal(language, vatRateFromBasisPoints(vat.rate)),
+                    base: money(vat.base),
+                  })}
               </Text>
-              <Text>{formatMoney(vat.amount)}</Text>
+              <Text>{money(vat.amount)}</Text>
             </View>
           ))}
           <View style={[styles.total, styles.grandTotal]}>
-            <Text style={styles.strong}>Total</Text>
-            <Text style={styles.strong}>
-              {formatMoney(invoice.totals.total)}
-            </Text>
+            <Text style={styles.strong}>{words.total}</Text>
+            <Text style={styles.strong}>{money(invoice.totals.total)}</Text>
           </View>
         </View>
         <Closing invoice={invoice} seller={seller} />
       </Page>
-      {invoice.includesTimeSpecification && timeLines.length > 0 && <TimeSpecification lines={timeLines} />}
+      {invoice.includesTimeSpecification && timeLines.length > 0 && (
+        <TimeSpecification language={language} lines={timeLines} />
+      )}
     </Document>
   );
 }

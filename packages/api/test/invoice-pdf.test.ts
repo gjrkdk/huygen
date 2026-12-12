@@ -157,6 +157,7 @@ function fontsOf(pdf: Uint8Array) {
 
 const document = {
   invoice: {
+    language: "en",
     number: null,
     period: { from: "2026-11-01", to: "2026-11-30" },
     includesTimeSpecification: true,

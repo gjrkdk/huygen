@@ -43,6 +43,7 @@ export { quantityFromThousandths } from "./billing/manual-line-values";
 export { vatRateFromBasisPoints } from "./billing/vat-rate";
 export { taxCategories, taxTreatments } from "./billing/tax";
 export { languageProblem, languages, type Language } from "./billing/language";
+export { dictionaries, fill, locales, type Dictionary } from "./billing/dictionary";
 export { eInvoiceFormats } from "./billing/e-invoice-xml";
 export { peppolIdentifierProblem, type PeppolIdentifier } from "./billing/peppol-identifier";
 export {
