@@ -448,7 +448,7 @@
                 "type": "null"
               }
             ],
-            "description": "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Exempt needs the reason that goes on the invoice as \"Exempt from VAT: \" plus the reason. Open drafts of the client follow a change; finalised invoices keep theirs"
+            "description": "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Exempt needs the reason that goes on the invoice after the exempt prefix of the invoice language, such as \"Exempt from VAT: \". Open drafts of the client follow a change; finalised invoices keep theirs"
           },
           "fixedPeppolIdentifier": {
             "anyOf": [
@@ -1465,7 +1465,7 @@
               "string",
               "null"
             ],
-            "description": "The mention the invoice carries for its tax treatment; null under standard treatment",
+            "description": "The mention the invoice carries for its tax treatment, in the invoice language; null under standard treatment",
             "example": "Reverse charge"
           },
           "vatNumbers": {
@@ -1547,7 +1547,7 @@
           },
           "taxName": {
             "type": "string",
-            "description": "The name of the tax used in the totals: the workspace's tax name for a draft, and the one fixed at finalising for an invoice or credit note",
+            "description": "The name of the tax used in the totals: for a draft, the word for the tax in the invoice language when the workspace is in the EU and otherwise the workspace's tax name; for an invoice or credit note, the one fixed at finalising",
             "example": "VAT"
           },
           "totals": {
@@ -2192,7 +2192,7 @@
           },
           "taxName": {
             "type": "string",
-            "description": "The name of the tax on invoices; VAT for a new workspace",
+            "description": "The name of the tax on invoices of a workspace outside the EU or without a country; in the EU invoices use the word of the invoice language. VAT for a new workspace",
             "example": "VAT"
           },
           "legalName": {
@@ -2378,7 +2378,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 30,
-            "description": "The name of the tax on invoices, such as VAT, BTW, GST or Sales tax; at most 30 characters, must not be blank",
+            "description": "The name of the tax on invoices of a workspace outside the EU or without a country, such as VAT, GST or Sales tax; at most 30 characters, must not be blank",
             "example": "VAT"
           },
           "legalName": {

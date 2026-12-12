@@ -59,7 +59,7 @@ const WorkspaceSettingsInput = z
       .min(1, "Enter the name of the tax, such as VAT.")
       .max(30, "Keep the tax name to 30 characters or fewer.")
       .openapi({
-        description: "The name of the tax on invoices, such as VAT, BTW, GST or Sales tax; at most 30 characters, must not be blank",
+        description: "The name of the tax on invoices of a workspace outside the EU or without a country, such as VAT, GST or Sales tax; at most 30 characters, must not be blank",
         example: "VAT",
       }),
     legalName: optionalDetail.openapi({ description: "The registered name of the business", example: "Acme Consulting B.V." }),
@@ -96,7 +96,7 @@ const WorkspaceSettings = z
     country: z.string().nullable().openapi({ description: "ISO 3166-1 alpha-2 code", example: "NL" }),
     vatNumber: z.string().nullable().openapi({ example: "NL123456789B01" }),
     defaultVatRate: z.string().openapi({ description: "A percentage as a decimal string", example: "21" }),
-    taxName: z.string().openapi({ description: "The name of the tax on invoices; VAT for a new workspace", example: "VAT" }),
+    taxName: z.string().openapi({ description: "The name of the tax on invoices of a workspace outside the EU or without a country; in the EU invoices use the word of the invoice language. VAT for a new workspace", example: "VAT" }),
     legalName: z.string().nullable().openapi({ example: "Acme Consulting B.V." }),
     companyRegistrationNumber: z.string().nullable().openapi({
       description: "The number the business is registered under, such as a Chamber of Commerce number",

@@ -4,6 +4,8 @@ import { quantityFromThousandths } from "./manual-line-values";
 import { registrationIdentifierOf, type PeppolIdentifier } from "./peppol-identifier";
 import type { TaxCategory, TaxTreatment } from "./tax";
 import { taxMentionOf } from "./tax";
+import { dictionaries, fill } from "./dictionary";
+import type { Language } from "./language";
 import { vatRateFromBasisPoints } from "./vat-rate";
 
 export { eInvoiceFormats };
@@ -216,16 +218,17 @@ function paymentMeansOf(seller: EInvoiceSeller, invoice: EInvoiceDocument["invoi
 
 function creditNoteTermsOf(invoice: EInvoiceDocument["invoice"]) {
   if (invoice.creditedInvoice === null) return null;
-  return element("cac:PaymentTerms", [element("cbc:Note", `Credits invoice ${invoice.creditedInvoice.number} of ${invoice.creditedInvoice.invoiceDate}`)]);
+  const { number, invoiceDate } = invoice.creditedInvoice;
+  return element("cac:PaymentTerms", [element("cbc:Note", fill(dictionaries[invoice.language].creditsInvoiceOf, { number, date: invoiceDate }))]);
 }
 
-function exemptionReasonOf(treatment: TaxTreatment) {
+function exemptionReasonOf(treatment: TaxTreatment, language: Language) {
   if (treatment.kind === "exempt") return treatment.reason;
-  return taxMentionOf(treatment);
+  return taxMentionOf(treatment, language);
 }
 
-function taxSubtotalOf(vat: VatAmount, sign: number, treatment: TaxTreatment, currencyID: string) {
-  const exemptionReason = vat.category === "S" || vat.category === "Z" ? null : exemptionReasonOf(treatment);
+function taxSubtotalOf(vat: VatAmount, sign: number, treatment: TaxTreatment, language: Language, currencyID: string) {
+  const exemptionReason = vat.category === "S" || vat.category === "Z" ? null : exemptionReasonOf(treatment, language);
   return element("cac:TaxSubtotal", [
     element("cbc:TaxableAmount", decimalOfCents(sign * vat.base.amount), { currencyID }),
     element("cbc:TaxAmount", decimalOfCents(sign * vat.amount.amount), { currencyID }),
@@ -302,7 +305,7 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
       creditNoteTermsOf(invoice),
       element("cac:TaxTotal", [
         amount("cbc:TaxAmount", taxTotal),
-        ...vat.map((group) => taxSubtotalOf(group, sign, invoice.taxTreatment, currencyID)),
+        ...vat.map((group) => taxSubtotalOf(group, sign, invoice.taxTreatment, invoice.language, currencyID)),
       ]),
       element("cac:LegalMonetaryTotal", [
         amount("cbc:LineExtensionAmount", subtotal.amount),

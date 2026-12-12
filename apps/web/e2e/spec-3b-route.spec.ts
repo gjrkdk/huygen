@@ -68,7 +68,7 @@ test("a user invoices a business in another EU country under the suggested rever
   for (const detail of ["Reverse charge", "Your VAT number NL123456789B01", "Client VAT number DE123456789"]) {
     await expect(tax).toContainText(detail);
   }
-  await expect(page.getByRole("columnheader", { name: "BTW" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "VAT", exact: true })).toBeVisible();
   await expect(page.getByRole("definition")).toHaveText(["€238.75", "€0.00", "€238.75"]);
 
   await editClient(page, "Acme", (client) => client.getByLabel("VAT number (optional)").fill(""));
@@ -108,7 +108,7 @@ test("a user invoices a business in another EU country under the suggested rever
     "10117 Berlin",
     "Germany",
     "VAT DE123456789",
-    "Price BTW Amount",
+    "Price VAT Amount",
     "Subtotal €238.75",
     "Reverse charge €0.00",
     "Total €238.75",

@@ -25,7 +25,7 @@ const NewClient = z
       .openapi({ description: "Whole days from 0 to 365; leave it out or null to use the workspace's term", example: 14 }),
     fixedTaxTreatment: z.union([TaxTreatment, z.null()]).optional().openapi({
       description:
-        "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Exempt needs the reason that goes on the invoice as \"Exempt from VAT: \" plus the reason. Open drafts of the client follow a change; finalised invoices keep theirs",
+        "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Exempt needs the reason that goes on the invoice after the exempt prefix of the invoice language, such as \"Exempt from VAT: \". Open drafts of the client follow a change; finalised invoices keep theirs",
     }),
     fixedPeppolIdentifier: fixedPeppolIdentifierInput,
     buyerReference: z

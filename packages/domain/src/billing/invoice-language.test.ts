@@ -194,6 +194,20 @@ describe("the language of an invoice", () => {
     });
   });
 
+  it("fixes the word for the tax and the legal mention of its language when it is finalised, also on its credit note", async () => {
+    const actor = await signUp();
+    const { client, draft } = await draftFor(actor, { ...berlin, vatNumber: "DE123456789" });
+    await changeClient(database, actor, client.id, { ...berlin, vatNumber: "DE123456789", language: "fr" });
+
+    const invoice = await finaliseInvoice(database, actor, draft.id, render, "2026-12-01");
+    await changeClient(database, actor, client.id, { ...berlin, vatNumber: "DE123456789", language: "nl" });
+    const creditNote = await creditInvoice(database, actor, invoice.id, render, "2026-12-02");
+
+    for (const shown of [await getInvoice(database, actor, invoice.id), await getInvoice(database, actor, creditNote.id)]) {
+      expect(shown).toMatchObject({ taxName: "TVA", taxMention: "Autoliquidation" });
+    }
+  });
+
   it("is the language of the credited invoice on a credit note", async () => {
     const actor = await signUp();
     const { client, draft } = await draftFor(actor, { ...berlin, language: "de" });
