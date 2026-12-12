@@ -55,7 +55,7 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
   await page.getByLabel("To").fill("2026-11-30");
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByRole("heading", { name: "Draft invoice for Acme" })).toBeVisible();
-  await expect(page.getByRole("term").filter({ hasText: "BTW 21% over €238.75" })).toBeVisible();
+  await expect(page.getByRole("term").filter({ hasText: "VAT 21% over €238.75" })).toBeVisible();
 
   const downloading = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download PDF" }).click();
@@ -71,7 +71,7 @@ test("a user signs up, records time, makes a draft invoice and downloads it as a
     "Acme",
     "Website 2:30 h €95.50 21% €238.75",
     "Subtotal €238.75",
-    "BTW 21% over €238.75 €50.14",
+    "VAT 21% over €238.75 €50.14",
     "Total €288.89",
     "3 Nov 2026 Kick-off 1:30",
     "10 Nov 2026 Design review 1:00",

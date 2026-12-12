@@ -218,7 +218,7 @@ const Invoice = z
         "The language of the invoice. A draft takes its client's language and follows it while it is a draft; finalising fixes it; a credit note has the language of the invoice it credits",
     }),
     taxMention: z.string().nullable().openapi({
-      description: "The mention the invoice carries for its tax treatment; null under standard treatment",
+      description: "The mention the invoice carries for its tax treatment, in the invoice language; null under standard treatment",
       example: "Reverse charge",
     }),
     vatNumbers: z
@@ -244,7 +244,7 @@ const Invoice = z
     lines: z.array(InvoiceLine),
     taxName: z.string().openapi({
       description:
-        "The name of the tax used in the totals: the workspace's tax name for a draft, and the one fixed at finalising for an invoice or credit note",
+        "The name of the tax used in the totals: for a draft, the word for the tax in the invoice language when the workspace is in the EU and otherwise the workspace's tax name; for an invoice or credit note, the one fixed at finalising",
       example: "VAT",
     }),
     totals: Totals,

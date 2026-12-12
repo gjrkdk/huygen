@@ -19,7 +19,12 @@ const brussels = {
 };
 
 async function workspaceWithDraft(
-  client: { country?: string; vatNumber: string | null; fixedTaxTreatment?: { kind: "exempt"; reason: string } } = { vatNumber: null },
+  client: {
+    country?: string;
+    vatNumber: string | null;
+    fixedTaxTreatment?: { kind: "exempt"; reason: string };
+    language?: string;
+  } = { vatNumber: null },
 ) {
   const { cookie } = await signUp();
   await send(
@@ -279,28 +284,28 @@ describe("the PDF of each tax treatment", () => {
       client: { vatNumber: "BE0123456789" },
       lines: [],
       expected: ["VAT NL123456789B01", "VAT BE0123456789", "Subtotal €238.75", "0%", "Reverse charge €0.00", "Total €238.75"],
-      absent: ["21%", "BTW 0% over"],
+      absent: ["21%", "VAT 0% over"],
     },
     {
-      treatment: "outside the scope of EU VAT",
+      treatment: "outside the scope of VAT",
       client: { country: "US", vatNumber: "98-7654321" },
       lines: [],
-      expected: ["VAT NL123456789B01", "VAT 98-7654321", "United States", "0%", "Outside the scope of EU VAT €0.00", "Total €238.75"],
-      absent: ["21%", "BTW 0% over"],
+      expected: ["VAT NL123456789B01", "VAT 98-7654321", "United States", "0%", "Outside the scope of VAT €0.00", "Total €238.75"],
+      absent: ["21%", "VAT 0% over"],
     },
     {
-      treatment: "outside the scope of EU VAT without a client VAT number",
+      treatment: "outside the scope of VAT without a client VAT number",
       client: { country: "US", vatNumber: null },
       lines: [],
-      expected: ["VAT NL123456789B01", "United States", "0%", "Outside the scope of EU VAT €0.00", "Total €238.75"],
-      absent: ["21%", "BTW 0% over"],
+      expected: ["VAT NL123456789B01", "United States", "0%", "Outside the scope of VAT €0.00", "Total €238.75"],
+      absent: ["21%", "VAT 0% over"],
     },
     {
       treatment: "an exemption",
       client: { vatNumber: "BE0123456789", fixedTaxTreatment: { kind: "exempt", reason: "Medical care" } as const },
       lines: [],
       expected: ["VAT NL123456789B01", "VAT BE0123456789", "0%", "Exempt from VAT: Medical care €0.00", "Total €238.75"],
-      absent: ["21%", "BTW 0% over", "Reverse charge"],
+      absent: ["21%", "VAT 0% over", "Reverse charge"],
     },
     {
       treatment: "standard tax at mixed rates",
@@ -313,9 +318,9 @@ describe("the PDF of each tax treatment", () => {
         "VAT NL123456789B01",
         "VAT NL987654321B01",
         "Subtotal €298.75",
-        "BTW 21% over €238.75 €50.14",
-        "BTW 9% over €50.00 €4.50",
-        "BTW 0% over €10.00 €0.00",
+        "VAT 21% over €238.75 €50.14",
+        "VAT 9% over €50.00 €4.50",
+        "VAT 0% over €10.00 €0.00",
         "Total €353.39",
       ],
       absent: ["Reverse charge", "Outside the scope", "Exempt from"],
@@ -330,11 +335,62 @@ describe("the PDF of each tax treatment", () => {
 
     const text = (await textOf(await get(`/v1/invoices/${draft.id}/pdf`, { cookie }))).replace(/\s+/g, " ");
 
-    expect(text).toMatch(/Price BTW Amount/);
+    expect(text).toMatch(/Price VAT Amount/);
     expect(text).not.toMatch(/[\u2013\u2014]/);
     for (const part of expected) expect(text).toContain(part);
     for (const part of absent) expect(text).not.toContain(part);
   });
+});
+
+describe("the PDF of each tax treatment in each language", () => {
+  const treatments = {
+    standard: { country: "NL", vatNumber: "NL987654321B01" },
+    reverseCharge: { vatNumber: "BE0123456789" },
+    outsideScope: { country: "US", vatNumber: null },
+    exempt: { vatNumber: "BE0123456789", fixedTaxTreatment: { kind: "exempt", reason: "Medical care" } as const },
+  };
+
+  const expectations = {
+    en: {
+      standard: ["Price VAT Amount", "VAT 21% over €238.75 €50.14"],
+      reverseCharge: ["Price VAT Amount", "Reverse charge €0.00"],
+      outsideScope: ["Outside the scope of VAT €0.00"],
+      exempt: ["Exempt from VAT: Medical care €0.00"],
+    },
+    nl: {
+      standard: ["Prijs btw Bedrag", "btw 21% over € 238,75 € 50,14"],
+      reverseCharge: ["Prijs btw Bedrag", "Btw verlegd € 0,00"],
+      outsideScope: ["Btw niet van toepassing € 0,00"],
+      exempt: ["Vrijgesteld van btw: Medical care € 0,00"],
+    },
+    de: {
+      standard: ["Preis USt. Betrag", "USt. 21% auf 238,75 € 50,14 €"],
+      reverseCharge: ["Preis USt. Betrag", "Steuerschuldnerschaft des Leistungsempfängers 0,00 €"],
+      outsideScope: ["Nicht steuerbar 0,00 €"],
+      exempt: ["Steuerfrei: Medical care 0,00 €"],
+    },
+    fr: {
+      standard: ["Prix TVA Montant", "TVA 21% sur 238,75 € 50,14 €"],
+      reverseCharge: ["Prix TVA Montant", "Autoliquidation 0,00 €"],
+      outsideScope: ["TVA non applicable, art. 259-1 du CGI 0,00 €"],
+      exempt: ["Exonéré de TVA : Medical care 0,00 €"],
+    },
+  };
+
+  const cases = Object.entries(expectations).flatMap(([language, byTreatment]) =>
+    Object.entries(byTreatment).map(([treatment, expected]) => ({ language, treatment: treatment as keyof typeof treatments, expected })),
+  );
+
+  it.each(cases)("shows $treatment in $language with its legal mention and word for the tax", async ({ language, treatment, expected }) => {
+    const { cookie, draft } = await workspaceWithDraft({ ...treatments[treatment], language });
+    const finalised = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+    expect(finalised.status).toBe(200);
+
+    const text = (await textOf(await get(`/v1/invoices/${draft.id}/pdf`, { cookie }))).replace(/\s+/g, " ");
+
+    for (const part of expected) expect(text).toContain(part);
+    expect(text).not.toMatch(/[\u2013\u2014]/);
+  }, 30_000);
 });
 
 describe("/v1/invoices/{id}/pdf", () => {
@@ -367,7 +423,7 @@ describe("/v1/invoices/{id}/pdf", () => {
       "€95.50",
       "21%",
       "€238.75",
-      "BTW 21% over €238.75",
+      "VAT 21% over €238.75",
       "€50.14",
       "€288.89",
       "Huygens Holding B.V.",
@@ -388,7 +444,7 @@ describe("/v1/invoices/{id}/pdf", () => {
       expect(text).toContain(expected);
     }
     expect(text).not.toMatch(/invoice number/i);
-    expect(text).not.toMatch(/VAT 21%|Chamber of Commerce/);
+    expect(text).not.toMatch(/Chamber of Commerce/);
     expect(text.indexOf("Time specification")).toBeGreaterThan(
       text.indexOf("€288.89"),
     );
@@ -477,7 +533,7 @@ describe("the PDF of a credit note", () => {
       "-2:30",
       "€95.50",
       "-€238.75",
-      "BTW 21% over -€238.75",
+      "VAT 21% over -€238.75",
       "-€50.14",
       "-€288.89",
     ]) {

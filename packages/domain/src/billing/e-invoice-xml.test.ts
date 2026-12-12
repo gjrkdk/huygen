@@ -145,6 +145,35 @@ describe("eInvoiceXml as Peppol BIS", () => {
   });
 });
 
+describe("eInvoiceXml in the invoice language", () => {
+  it.each(["nl", "de", "fr"] as const)("writes the reverse charge reason in %s, with the same code", async (language) => {
+    const invoice = { ...finalisedInvoice({ kind: "reverse_charge" }, withoutTax("Consultancy")), language };
+
+    await expect(eInvoiceXml({ invoice, seller, client: belgianClient }, "peppol-bis-3")).toMatchFileSnapshot(`./e-invoice-xml/reverse-charge-${language}.xml`);
+  });
+
+  it.each(["nl", "de", "fr"] as const)("writes the outside the scope reason in %s, with the same code", async (language) => {
+    const invoice = { ...finalisedInvoice({ kind: "outside_scope" }, withoutTax("Consultancy")), language };
+
+    await expect(eInvoiceXml({ invoice, seller, client: americanClient }, "peppol-bis-3")).toMatchFileSnapshot(`./e-invoice-xml/outside-scope-${language}.xml`);
+  });
+
+  it("keeps the user's exempt reason untranslated", () => {
+    const invoice = { ...finalisedInvoice({ kind: "exempt", reason: "Medical care" }, withoutTax("Training")), language: "de" as const };
+
+    expect(eInvoiceXml({ invoice, seller, client: dutchClient }, "peppol-bis-3")).toContain("<cbc:TaxExemptionReason>Medical care</cbc:TaxExemptionReason>");
+  });
+
+  it("writes the note of a credit note in French", () => {
+    const invoice = { ...finalisedInvoice({ kind: "standard" }, [timeLine("a", "Website", 90, 9550, 14325, 2100)]), language: "fr" as const };
+    const creditNote = { ...creditNoteOf(invoice, "2026-0008", "2026-12-15"), id: "6f1c1c1e-0000-4000-8000-000000000002" };
+
+    expect(eInvoiceXml({ invoice: creditNote, seller, client: belgianClient }, "peppol-bis-3")).toContain(
+      "<cbc:Note>Avoir sur la facture 2026-0007 du 2026-12-10</cbc:Note>",
+    );
+  });
+});
+
 const germanSeller: EInvoiceDocument["seller"] = { ...seller, country: "DE", vatNumber: "DE123456789", peppolIdentifier: null };
 
 const germanClient: EInvoiceDocument["client"] = {

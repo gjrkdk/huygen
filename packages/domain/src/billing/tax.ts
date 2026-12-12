@@ -1,5 +1,7 @@
 import { taxCategories, taxTreatments } from "@huygen/db";
 import { isEuCountry } from "../tracking/vat-check";
+import { dictionaries, fill } from "./dictionary";
+import type { Language } from "./language";
 
 export { taxCategories, taxTreatments };
 
@@ -16,17 +18,22 @@ export function taxCategoryOf(treatment: TaxTreatment, vatRate: number): TaxCate
   return vatRate === 0 ? "Z" : "S";
 }
 
-export function taxMentionOf(treatment: TaxTreatment) {
+export function taxMentionOf(treatment: TaxTreatment, language: Language) {
+  const words = dictionaries[language];
   switch (treatment.kind) {
     case "standard":
       return null;
     case "reverse_charge":
-      return "Reverse charge";
+      return words.reverseCharge;
     case "outside_scope":
-      return "Outside the scope of EU VAT";
+      return words.outsideScope;
     case "exempt":
-      return `Exempt from VAT: ${treatment.reason}`;
+      return fill(words.exempt, { reason: treatment.reason });
   }
+}
+
+export function taxNameOn(workspace: { country: string | null; taxName: string }, language: Language) {
+  return isEuCountry(workspace.country) ? dictionaries[language].taxWord : workspace.taxName;
 }
 
 const withoutTax = {

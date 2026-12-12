@@ -117,10 +117,38 @@ describe("the document a draft's PDF is rendered from", () => {
     });
   });
 
-  it("gives the workspace's tax name with the invoice, for its totals", async () => {
-    const { actor, draft } = await workspaceWithDraft();
+  it("gives the word for the tax in the invoice language for a workspace in the EU, for its totals", async () => {
+    const { actor, draft, client } = await workspaceWithDraft();
 
-    expect((await documentRenderedFor(actor, draft.id, "2026-12-10")).invoice.taxName).toBe("BTW");
+    expect((await documentRenderedFor(actor, draft.id, "2026-12-10")).invoice.taxName).toBe("VAT");
+    await changeClient(database, actor, client.id, { ...client, language: "nl" });
+    expect((await documentRenderedFor(actor, draft.id, "2026-12-10")).invoice.taxName).toBe("btw");
+  });
+
+  it("gives the workspace's own tax name for a workspace outside the EU, in every language", async () => {
+    const { actor, draft, client } = await workspaceWithDraft();
+    await updateWorkspaceSettings(database, actor, {
+      companyName: "Studio Huygens",
+      street: "Bahnhofstrasse 1",
+      postalCode: "8001",
+      city: "Zürich",
+      country: "CH",
+      defaultVatRate: "8.1",
+      taxName: "MWST",
+      paymentTermDays: 30,
+    });
+    await changeClient(database, actor, client.id, { ...client, language: "de" });
+
+    expect((await documentRenderedFor(actor, draft.id, "2026-12-10")).invoice.taxName).toBe("MWST");
+  });
+
+  it("gives the legal mention in the invoice language", async () => {
+    const { actor, draft, client } = await workspaceWithDraft();
+    await changeClient(database, actor, client.id, { ...client, language: "de" });
+
+    expect((await documentRenderedFor(actor, draft.id, "2026-12-10")).invoice.taxMention).toBe(
+      "Steuerschuldnerschaft des Leistungsempfängers",
+    );
   });
 
   it("gives the dates chosen on the draft", async () => {

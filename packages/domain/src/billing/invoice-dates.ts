@@ -4,7 +4,7 @@ import { sellerDetailsOf } from "../identity/workspace-settings";
 import { rejectInvalid } from "../invalid-input";
 import { clientDetailsOf } from "../tracking/client";
 import type { Invoice } from "./invoice-store";
-import { taxMentionOf } from "./tax";
+import { taxMentionOf, taxNameOn } from "./tax";
 
 export interface ChosenDates {
   invoiceDate: string | null;
@@ -28,8 +28,8 @@ export async function partiesAndDatesOf(transaction: Transaction, workspaceId: s
   return {
     seller,
     client,
-    taxName: invoice.status === "draft" ? seller.taxName : invoice.taxName,
-    taxMention: taxMentionOf(invoice.taxTreatment),
+    taxName: invoice.status === "draft" ? taxNameOn(seller, invoice.language) : invoice.taxName,
+    taxMention: taxMentionOf(invoice.taxTreatment, invoice.language),
     vatNumbers: { seller: seller.vatNumber, client: client.vatNumber },
     paymentTermDays,
     datesThatApply: datesThatApply(invoice, paymentTermDays, today),

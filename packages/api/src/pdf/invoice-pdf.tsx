@@ -288,6 +288,8 @@ function TimeSpecification({ language, lines }: { language: Language; lines: Ide
   );
 }
 
+const wholeWords = (word: string) => [word];
+
 function InvoicePdf({ document }: { document: InvoiceDocument }) {
   const { invoice, seller, client } = document;
   const { language } = invoice;
@@ -346,7 +348,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
           </View>
           {invoice.totals.vat.map((vat) => (
             <View key={`${vat.category}-${vat.rate}`} style={styles.total}>
-              <Text style={[styles.muted, styles.totalLabel]}>
+              <Text style={[styles.muted, styles.totalLabel]} hyphenationCallback={wholeWords}>
                 {invoice.taxMention ??
                   fill(words.taxOver, {
                     taxName: invoice.taxName,

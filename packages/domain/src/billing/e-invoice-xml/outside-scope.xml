@@ -74,7 +74,7 @@
       <cac:TaxCategory>
         <cbc:ID>O</cbc:ID>
         <cbc:TaxExemptionReasonCode>VATEX-EU-O</cbc:TaxExemptionReasonCode>
-        <cbc:TaxExemptionReason>Outside the scope of EU VAT</cbc:TaxExemptionReason>
+        <cbc:TaxExemptionReason>Outside the scope of VAT</cbc:TaxExemptionReason>
         <cac:TaxScheme>
           <cbc:ID>VAT</cbc:ID>
         </cac:TaxScheme>

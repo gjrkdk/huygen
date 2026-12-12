@@ -392,15 +392,15 @@ describe("getInvoice", () => {
     expect(await getInvoice(database, actor, draft.id, "2026-12-10")).toEqual(draft);
   });
 
-  it("names the workspace's tax for the totals: VAT for a new workspace, and the chosen name after a change", async () => {
+  it("names the tax of a workspace outside the EU for the totals: VAT for a new workspace, and the chosen name after a change", async () => {
     const actor = await signUp();
     const { client, project } = await clientWithProject(actor);
     await log(actor, project.id, "2026-11-02", "1:00");
     const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" }, "2026-12-10");
 
     expect(draft.taxName).toBe("VAT");
-    await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "BTW", paymentTermDays: 30 });
-    expect((await getInvoice(database, actor, draft.id, "2026-12-10")).taxName).toBe("BTW");
+    await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NO", defaultVatRate: "25", taxName: "MVA", paymentTermDays: 30 });
+    expect((await getInvoice(database, actor, draft.id, "2026-12-10")).taxName).toBe("MVA");
   });
 
   it.each(["", "not-a-uuid", "00000000-0000-0000-0000-000000000000"])("does not find the invoice %j", async (id) => {

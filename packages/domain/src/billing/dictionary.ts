@@ -35,6 +35,11 @@ const english = {
   manyDays: "{days} days",
   timeSpecification: "Time specification",
   hoursUnit: "h",
+  taxWord: "VAT",
+  reverseCharge: "Reverse charge",
+  outsideScope: "Outside the scope of VAT",
+  exempt: "Exempt from VAT: {reason}",
+  creditsInvoiceOf: "Credits invoice {number} of {date}",
 };
 
 export type Dictionary = Record<keyof typeof english, string>;
@@ -74,6 +79,11 @@ export const dictionaries: Record<Language, Dictionary> = {
     manyDays: "{days} dagen",
     timeSpecification: "Tijdspecificatie",
     hoursUnit: "u",
+    taxWord: "btw",
+    reverseCharge: "Btw verlegd",
+    outsideScope: "Btw niet van toepassing",
+    exempt: "Vrijgesteld van btw: {reason}",
+    creditsInvoiceOf: "Crediteert factuur {number} van {date}",
   },
   de: {
     invoiceMark: "RECHNUNG",
@@ -108,6 +118,11 @@ export const dictionaries: Record<Language, Dictionary> = {
     manyDays: "{days} Tagen",
     timeSpecification: "Zeitaufstellung",
     hoursUnit: "Std.",
+    taxWord: "USt.",
+    reverseCharge: "Steuerschuldnerschaft des Leistungsempfängers",
+    outsideScope: "Nicht steuerbar",
+    exempt: "Steuerfrei: {reason}",
+    creditsInvoiceOf: "Gutschrift zu Rechnung {number} vom {date}",
   },
   fr: {
     invoiceMark: "FACTURE",
@@ -142,6 +157,11 @@ export const dictionaries: Record<Language, Dictionary> = {
     manyDays: "{days} jours",
     timeSpecification: "Détail des heures",
     hoursUnit: "h",
+    taxWord: "TVA",
+    reverseCharge: "Autoliquidation",
+    outsideScope: "TVA non applicable, art. 259-1 du CGI",
+    exempt: "Exonéré de TVA\u00a0: {reason}",
+    creditsInvoiceOf: "Avoir sur la facture {number} du {date}",
   },
 };
 
