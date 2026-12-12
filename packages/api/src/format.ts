@@ -64,3 +64,7 @@ export const languageCodes = Object.keys(languageNames) as LanguageCode[];
 export function formatLanguage(language: LanguageCode) {
   return languageNames[language];
 }
+
+export function languageCodeFrom(value: string) {
+  return languageCodes.find((language) => language === value);
+}

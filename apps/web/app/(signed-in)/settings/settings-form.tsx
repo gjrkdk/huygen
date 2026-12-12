@@ -1,6 +1,6 @@
 "use client";
 
-import { formatLanguage, languageCodes, type LanguageCode } from "@huygen/api/format";
+import { formatLanguage, languageCodeFrom, languageCodes, type LanguageCode } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
@@ -80,7 +80,7 @@ function inputFrom(data: FormData) {
     contactPhone: value("contactPhone"),
     contactEmail: value("contactEmail"),
     fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
-    defaultLanguage: String(data.get("defaultLanguage")) as LanguageCode,
+    defaultLanguage: languageCodeFrom(String(data.get("defaultLanguage"))),
   };
 }
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase } from "@huygen/db";
+import { closeDatabase, createDatabase, eq, inWorkspace, invoices } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
 import { listAuditRecords } from "../audit/list-audit-records";
@@ -159,6 +159,16 @@ describe("the language of an invoice", () => {
     await changeClient(database, actor, client.id, { ...berlin, language: "fr" });
     expect((await getInvoice(database, actor, invoice.id)).language).toBe("de");
     expect(await getInvoicePdf(database, actor, invoice.id, render)).toEqual(pdf);
+  });
+
+  it("takes its client's language when it is finalised, also when it was stored in another", async () => {
+    const actor = await signUp();
+    const { draft } = await draftFor(actor, { ...berlin, language: "de" });
+    await inWorkspace(database, actor.workspaceId, (transaction) =>
+      transaction.update(invoices).set({ language: "en" }).where(eq(invoices.id, draft.id)),
+    );
+
+    expect((await finaliseInvoice(database, actor, draft.id, render, "2026-12-01")).language).toBe("de");
   });
 
   it("leaves the drafts of the client's other languages and of other clients alone", async () => {

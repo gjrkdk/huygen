@@ -1,6 +1,6 @@
 "use client";
 
-import { formatLanguage, formatTaxTreatment, languageCodes, type LanguageCode } from "@huygen/api/format";
+import { formatLanguage, formatTaxTreatment, languageCodeFrom, languageCodes, type LanguageCode } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
@@ -44,10 +44,6 @@ const fields = [
 
 const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment", "fixedPeppolIdentifier", "language"] as const;
 
-function languageFrom(value: string) {
-  return languageCodes.find((language) => language === value);
-}
-
 function fixedTaxTreatmentFrom(kind: string, reason: string): TaxTreatment | null {
   if (kind === "exempt") return { kind, reason };
   if (kind === "standard" || kind === "reverse_charge" || kind === "outside_scope") return { kind };
@@ -69,7 +65,7 @@ function detailsFrom(data: FormData) {
     fixedTaxTreatment: fixedTaxTreatmentFrom(value("fixedTaxTreatment"), value("exemptionReason")),
     buyerReference: value("buyerReference") || null,
     fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
-    language: languageFrom(value("language")),
+    language: languageCodeFrom(value("language")),
   };
 }
 

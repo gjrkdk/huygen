@@ -129,10 +129,7 @@ export const TaxTreatment = z
     example: { kind: "reverse_charge" },
   });
 
-export const Language = z.enum(languages, { error: languageProblem }).openapi("Language", {
-  description: "The language Huygen writes an invoice in: en English, nl Dutch, de German or fr French",
-  example: "nl",
-});
+export const Language = z.enum(languages, { error: languageProblem }).openapi({ example: "nl" });
 
 const peppolIdentifierError = { error: peppolIdentifierProblem };
 

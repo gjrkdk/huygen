@@ -197,7 +197,15 @@
                 "example": "PO-2026-17"
               },
               "language": {
-                "$ref": "#/components/schemas/Language"
+                "type": "string",
+                "enum": [
+                  "en",
+                  "nl",
+                  "de",
+                  "fr"
+                ],
+                "example": "nl",
+                "description": "The language of the client's invoices; open drafts of the client follow it"
               },
               "id": {
                 "type": "string",
@@ -267,17 +275,6 @@
           "scheme",
           "value"
         ]
-      },
-      "Language": {
-        "type": "string",
-        "enum": [
-          "en",
-          "nl",
-          "de",
-          "fr"
-        ],
-        "description": "The language of the client's invoices; open drafts of the client follow it",
-        "example": "nl"
       },
       "VatCheck": {
         "type": [
@@ -474,14 +471,15 @@
             "example": "PO-2026-17"
           },
           "language": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Language"
-              },
-              {
-                "description": "The language of the client's invoices. Left out on a new client: French when the workspace is in France, else the workspace's default language. Left out on a change: the client keeps its language. Open drafts of the client follow a change; finalised invoices keep theirs"
-              }
-            ]
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of the client's invoices. Left out on a new client: French when the workspace is in France, else the workspace's default language. Left out on a change: the client keeps its language. Open drafts of the client follow a change; finalised invoices keep theirs"
           }
         },
         "required": [
@@ -1452,14 +1450,15 @@
             ]
           },
           "language": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Language"
-              },
-              {
-                "description": "The language of the invoice. A draft takes its client's language and follows it while it is a draft; finalising fixes it; a credit note has the language of the invoice it credits"
-              }
-            ]
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of the invoice. A draft takes its client's language and follows it while it is a draft; finalising fixes it; a credit note has the language of the invoice it credits"
           },
           "taxMention": {
             "type": [
@@ -2287,14 +2286,15 @@
             "example": "billing@acme.example"
           },
           "defaultLanguage": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Language"
-              },
-              {
-                "description": "The language of a new client, unless the workspace's country requires one, as France requires French; English for a new workspace"
-              }
-            ]
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of a new client, unless the workspace's country requires one, as France requires French; English for a new workspace"
           }
         },
         "required": [
@@ -2462,14 +2462,15 @@
             "example": "billing@acme.example"
           },
           "defaultLanguage": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Language"
-              },
-              {
-                "description": "The language of a new client, unless the workspace's country requires one, as France requires French. Left out, the workspace keeps its default language"
-              }
-            ]
+            "type": "string",
+            "enum": [
+              "en",
+              "nl",
+              "de",
+              "fr"
+            ],
+            "example": "nl",
+            "description": "The language of a new client, unless the workspace's country requires one, as France requires French. Left out, the workspace keeps its default language"
           }
         },
         "required": [
