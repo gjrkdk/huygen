@@ -4,6 +4,7 @@ import { addTimeEntry, password } from "./steps";
 
 test("a client in yen has its rates, its draft and its invoice in yen", async ({ page }) => {
   await page.goto("/sign-up");
+  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
@@ -61,4 +62,75 @@ test("a client in yen has its rates, its draft and its invoice in yen", async ({
 
   await page.getByRole("link", { name: "Invoices", exact: true }).click();
   await expect(page.getByRole("listitem").filter({ hasText: "Tokyo KK" })).toContainText("JP¥");
+});
+
+test("a Dutch invoice page and the invoice list write dollars with cents and yen without decimals in Dutch notation", async ({ page }) => {
+  await page.goto("/sign-up");
+  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL("/time");
+
+  await page.getByRole("link", { name: "Settings" }).click();
+  await page.getByLabel("Company name").fill("Studio");
+  await page.getByLabel("Default invoice language").selectOption({ label: "Dutch" });
+  await page.getByLabel("Default currency").selectOption("USD");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
+
+  await page.getByRole("link", { name: "Clients" }).click();
+  await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();
+  for (const [name, city, currency] of [["Boston Inc", "Boston", ""], ["Osaka KK", "Osaka", "JPY"]] as const) {
+    const field = (label: string) => page.getByRole("textbox", { name: label, exact: true });
+    await field("Name").fill(name);
+    await field("Street").fill("1 Main Street");
+    await field("Postal code").fill("1000");
+    await field("City").fill(city);
+    await field("Country (ISO code)").fill("US");
+    if (currency) await page.getByRole("combobox", { name: "Currency", exact: true }).selectOption(currency);
+    await page.getByRole("button", { name: "Add client" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText(currency || "USD");
+  }
+
+  await page.getByRole("link", { name: "Projects" }).click();
+  await expect(page.getByRole("heading", { name: "Projects", exact: true })).toBeVisible();
+  for (const [client, project, label, rate] of [
+    ["Boston Inc", "Portal", "Hourly rate (USD)", "130"],
+    ["Osaka KK", "App", "Hourly rate (JPY)", "15000"],
+  ] as const) {
+    await page.getByLabel("Client").selectOption({ label: client });
+    await page.getByLabel("Name", { exact: true }).fill(project);
+    await page.getByLabel(label).fill(rate);
+    await page.getByRole("button", { name: "Add project" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: project }).first()).toBeVisible();
+  }
+
+  await page.getByRole("link", { name: "Time" }).click();
+  await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
+  await addTimeEntry(page, "2026-11-02", "2:00", "Portal work", "Portal · Boston Inc");
+  await addTimeEntry(page, "2026-11-03", "1:30", "App work", "App · Osaka KK");
+
+  const drafts = [
+    { client: "Boston Inc", line: "Portal", rate: "US$ 130,00", subtotal: "US$ 260,00", total: "US$ 314,60" },
+    { client: "Osaka KK", line: "App", rate: "JP¥ 15.000", subtotal: "JP¥ 22.500", total: "JP¥ 27.225" },
+  ];
+  for (const draft of drafts) {
+    await page.getByRole("link", { name: "Invoices", exact: true }).click();
+    await page.getByLabel("Client").selectOption({ label: draft.client });
+    await page.getByLabel("From", { exact: true }).fill("2026-11-01");
+    await page.getByLabel("To", { exact: true }).fill("2026-11-30");
+    await page.getByRole("button", { name: "Create draft" }).click();
+    await expect(page.getByRole("heading", { name: `Draft invoice for ${draft.client}` })).toBeVisible();
+    await expect(page.getByText("Language: Dutch")).toBeVisible();
+    const line = page.getByRole("rowgroup").filter({ hasText: draft.line });
+    await expect(line).toContainText(draft.rate);
+    await expect(line).toContainText(draft.subtotal);
+    await expect(page.getByRole("definition").first()).toHaveText(draft.subtotal);
+    await expect(page.getByRole("definition").last()).toHaveText(draft.total);
+  }
+
+  await page.getByRole("link", { name: "Invoices", exact: true }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Boston Inc" })).toContainText("US$ 314,60");
+  await expect(page.getByRole("listitem").filter({ hasText: "Osaka KK" })).toContainText("JP¥ 27.225");
 });

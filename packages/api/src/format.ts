@@ -7,7 +7,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sh
 
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
-export function formatMoney(money: { amount: number; currency: string }, language: LanguageCode = "en") {
+export function formatMoney(money: { amount: number; currency: string }, language: LanguageCode) {
   return formattedMoney(locales[language], money);
 }
 
@@ -25,7 +25,7 @@ export function formatLineQuantity(line: FormattedLine) {
   return line.kind === "time" ? `${formatMinutes(line.minutes)} h` : line.quantity;
 }
 
-export function formatLinePrice(line: FormattedLine, language: LanguageCode = "en") {
+export function formatLinePrice(line: FormattedLine, language: LanguageCode) {
   return formatMoney(line.kind === "time" ? line.rate : line.unitPrice, language);
 }
 
