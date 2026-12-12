@@ -159,6 +159,89 @@ Checked 2026-12-10. Almost every domestic mandate covers only suppliers **establ
 
 **Common thread:** EN 16931 (UBL) is the format almost everywhere outside IT and PL, and Peppol is the network in BE, SK, LV, DK and the UK. One EN 16931 UBL generator plus a Peppol access point covers most of the map; KSeF, SDI, the French platforms and RO e-Factura are separate integrations.
 
+## 8. Invoice wording per language (en, nl, de, fr)
+
+Checked 2026-12-12. Every wording below was read in the source named next to it on that date; "**Unverified**" marks wording that no source prescribes or that could not be read. Section 8 sits after section 7 and before the consequences; no other section is renumbered.
+
+**What the law actually fixes.** The Directive text itself differs by language version, and the language versions are the primary source for the EU wording: Art. 226(11a) reads "Reverse charge" (en), "Btw verlegd" (nl), "Steuerschuldnerschaft des Leistungsempfängers" (de) and "Autoliquidation" (fr); Art. 226(11) asks only for "the applicable provision of this Directive, or the corresponding national provision, or any other reference indicating that the supply of goods or services is exempt" [48]. Outside the EU wording, no source read prescribes any text.
+
+### 8.1 Reverse charge (intra-EU B2B services, customer owes the VAT)
+
+| | en | nl | de | fr |
+|---|---|---|---|---|
+| Wording | "Reverse charge" [48] | "Btw verlegd" [48][49] | "Steuerschuldnerschaft des Leistungsempfängers" [48][52] | "Autoliquidation" [48][53] |
+| Basis | Directive Art. 226(11a), English version | Directive Art. 226(11a), Dutch version (point 11 bis); Wet OB art. 35a(1)(m) «btw verlegd» | Directive Art. 226(11a), German version; §14a Abs. 1 and 5 UStG | Directive Art. 226(11a), French version (point 11 bis); CGI annexe II art. 242 nonies A, I-13° as quoted by BOFiP §520 |
+| Other languages accepted | UK: no fixed text found; IE: Revenue wants "a notation that a 'reverse charge applies'" [34] | Belastingdienst: "u kunt dat ook doen in het Engels, Duits of Frans" [50] | UStAE 14a.1(6): other official-language versions of Art. 226(11a), "z. B. 'Reverse charge'" [52] | Not stated in the sources read |
+| Checked | 2026-12-12 | 2026-12-12 | 2026-12-12 | 2026-12-12 |
+| Status | Verified | Verified | Verified | Verified |
+
+Notes:
+- **Recommended wording per language** is the Directive's own text in that language, because the national laws read (Wet OB, UStG, CGI) repeat it and each tax authority accepts it. Capitalisation follows the Directive ("Btw verlegd" at the start of a line, the statute writes «btw verlegd» in lowercase).
+- **FR variants.** The Directive and BOFiP use "Autoliquidation" [48][53]. A service-public page writes "Auto-liquidation" [29][54]. Use the unhyphenated form of the law.
+- **DE vs AT vs CH.** Use the German (Germany) wording. Austria's UStG was not read (**unverified**), but the Directive's German version is the same text for both states. Switzerland is not in the EU and not covered.
+- **NL vs BE-Dutch.** Use "Btw verlegd". The Belgian tax authority writes "btw verlegd" in Dutch [55]; Belgium's own statutory formula was not read (**unverified**).
+- **FR vs BE-French vs LU.** Use "Autoliquidation" (the French version of the Directive, which Belgium and Luxembourg also transpose). Neither Belgian nor Luxembourg national text was read (**unverified**).
+- Which wording appears follows the invoice language chosen for the client (section 4), not the customer's country, because the supplier's own state's rules apply (Art. 219a(2)(a)) [1].
+
+### 8.2 Outside the scope of VAT (service to a customer outside the EU, place of supply not in the supplier's country)
+
+| | en | nl | de | fr |
+|---|---|---|---|---|
+| Wording | No prescribed text. HMRC calls such supplies "outside the scope of UK VAT" [13][11]. Proposed: "Outside the scope of VAT" | No prescribed text. Proposed: "Btw niet van toepassing" | No prescribed text. The Finance Ministry's own term is "nicht steuerbar" [52]. Proposed: "Nicht steuerbar" | "TVA non applicable, art. 259-1 du CGI" [54][56] |
+| Basis | Notice 741A 5.3: "Services which, under the place of supply rules, are supplied in another country are outside the scope of UK VAT" [13]; Notice 700 4.8.1 [11]; Revenue (IE) invoice page names no such wording [34] | Belastingdienst pages on services to non-EU customers give no invoice wording; they say only that the service need not be declared in the Dutch VAT return [57] | UStAE 14.5 Abs. 21 speaks of "nicht steuerbare oder steuerfreie Umsätze" on one invoice; no wording or article is required [52] | impots.gouv.fr and service-public: for a taxable customer established outside the EU the invoice shows this mention; for an EU customer, "autoliquidation" [54][56] |
+| Checked | 2026-12-12 | 2026-12-12 | 2026-12-12 | 2026-12-12 |
+| Status | **Unverified** as a requirement, wording is a proposal | **Unverified**, wording is a proposal | **Unverified** as a requirement, term "nicht steuerbar" is the authority's own | Verified |
+
+Notes:
+- The Directive requires nothing here: Art. 226(11) concerns exemptions, and a supply outside the scope is not exempt (section 2) [1]. France is the only state read that publishes a fixed mention.
+- The dash that impots.gouv.fr and service-public place between "applicable" and "art." is typography in the source; Huygen prints a comma, as in the table [54][56].
+- **Proposal for all four languages when no text is prescribed:** print the short phrase above and, as a second line, the reason in the same language ("Place of supply outside the EU (Art. 44 Directive 2006/112/EC)", "Plaats van dienst buiten de EU (art. 44 BTW-richtlijn)", "Leistungsort außerhalb der EU (Art. 44 MwStSystRL)", "Lieu de la prestation hors de l'UE (art. 44 de la directive 2006/112/CE)"). The reason lines are **unverified** proposals; Art. 44 itself is read in [1].
+- **DE vs AT.** Use "Nicht steuerbar". Austria not checked (**unverified**).
+- **NL.** The lead the research started from ("buiten de heffing") was not found in any Belastingdienst page read.
+- **FR.** The French mention covers the general rule for a customer outside the EU (art. 259-1 CGI). Do not reuse it for other out-of-scope cases (**unverified** for them).
+
+### 8.3 Prefix before an exempt reason
+
+Huygen prints "Exempt from VAT: " followed by the user's reason. The law requires only a reference or an indication, not a prefix, so each prefix below is Huygen's own choice, and the part that the law does govern is the reason after it.
+
+| | en | nl | de | fr |
+|---|---|---|---|---|
+| Prefix | "Exempt from VAT: " | "Vrijgesteld van btw: " | "Steuerfrei: " | "Exonéré de TVA : " |
+| What the law requires | Art. 226(11): the applicable provision, the national provision, or "any other reference indicating that the supply ... is exempt" [48]. HMRC: show "clearly that there's no VAT payable" [11] | Wet OB art. 35a(1)(l): "enige aanduiding daarvan" (any indication of the exemption) [49]. Belastingdienst: a user of the kleineondernemersregeling "levert vrijgestelde goederen of diensten" and states that scheme on the invoice [51] | §14 Abs. 4 Satz 1 Nr. 8 UStG: "einen Hinweis darauf, dass für die Lieferung oder sonstige Leistung eine Steuerbefreiung gilt" [52]. UStAE 14.5 Abs. 20: naming the provision is not required, the reason should be stated, "umgangssprachlich" is enough [52]. §4 UStG: the listed supplies "sind steuerfrei" [52] | CGI annexe II art. 242 nonies A, I-12° (via BOFiP §490 and §500): the CGI or Directive provision, or failing that an unambiguous statement of the nature of the exempt operation [53] |
+| Prefix source | None: Huygen's own text | None: Huygen's own text, built on the statute's "vrijstelling" and the Belastingdienst's "vrijgesteld" | None: "steuerfrei" is the term of §4 UStG; "umsatzsteuerfrei" is not used by any source read | None: "exonération" is the BOFiP's noun [53]; the adjective form is Huygen's |
+| Checked | 2026-12-12 | 2026-12-12 | 2026-12-12 | 2026-12-12 |
+| Status | Law verified, prefix is a choice | Law verified, prefix is a choice | Law verified, prefix is a choice | Law verified, prefix is a choice |
+
+Notes:
+- **DE.** Use "Steuerfrei: " rather than "Umsatzsteuerfrei: ", because §4 and §14 UStG say "steuerfrei" and "Steuerbefreiung".
+- **FR.** "Exonéré de TVA : " carries a space before the colon, the French typographic convention; no source read prescribes it (**unverified**). The small-business mention is a fixed text and not an exempt reason: "TVA non applicable, art. 293 B du CGI" [53].
+- **NL.** In the Wet OB the indication covers an exemption only; the small-business scheme (KOR) has its own statement [51].
+- The reason after the prefix must name the exemption itself (provision or plain description), as in the French and German guidance above [52][53]; a bare "Exempt" would be too thin.
+
+### 8.4 The word for VAT on an invoice
+
+| | en | nl | de | fr |
+|---|---|---|---|---|
+| Word on the invoice | VAT | btw | Umsatzsteuer, short "USt." | TVA |
+| Statute and authority term | Directive English version: "VAT"; HMRC and Revenue: "VAT" [1][11][34] | Wet OB: the law is the "Wet op de omzetbelasting 1968" and its invoice text and identification number use lowercase "btw" («btw verlegd», "btw-identificatienummer") [49]; Belastingdienst: "btw" [50][51]; Directive Dutch version: "BTW" [48] | UStG: "Umsatzsteuer" (§14 UStG, "Umsatzsteuer-Identifikationsnummer"); the Directive's German version says "Mehrwertsteuer" [48]; UStAE uses "USt-IdNr." [52] | CGI and BOFiP: "taxe sur la valeur ajoutée (TVA)" [53]; Directive French version: "TVA" [48] |
+| Checked | 2026-12-12 | 2026-12-12 | 2026-12-12 | 2026-12-12 |
+| Status | Verified | Verified | Verified for the statute term; abbreviation use on invoices is practice | Verified |
+
+Notes:
+- **NL vs BE-Dutch.** Use "btw", lowercase, as the Wet OB and the Belgian FOD Financiën both write it [49][55]. The capitalised "BTW" is the Directive's usage [48].
+- **DE.** Use "Umsatzsteuer" on the line and in headings, and "USt." in a narrow column. "MwSt." is the Directive's term ("Mehrwertsteuer") and colloquial; no German statute read uses it as the tax's name. For Austria the statute term was not read (**unverified**); Switzerland uses "MWST" and is not EU.
+- **FR vs BE-French vs LU.** Use "TVA". Belgian and Luxembourg texts not read (**unverified**).
+- "USt." as the short form is the abbreviation in the BMF's own "USt-IdNr." [52]; no source defines "USt." itself as an invoice label (**unverified** as invoice practice).
+
+### 8.5 Open points
+
+- **Belgium.** Belgium's statutory reverse-charge text (BTW-Wetboek art. 51 §2 and KB nr. 1 art. 5) and the wording for non-EU services were not read: finance.belgium.be pages gave no mention list, and the Belgian official gazette (ejustice) returned an error. Only the FOD Financiën Brexit page showing "btw verlegd" [55] and the Directive's Dutch and French versions support the Belgian choices.
+- **Austria and Luxembourg.** UStG 1994 and the Luxembourg VAT law were not read.
+- **Outside-scope wording in en, nl, de.** No tax authority read prescribes a text; the proposals above are common practice only. A tax adviser should confirm before they are treated as legal wording.
+- **Sources that could not be read.** gesetze-im-internet.de timed out: the UStG text comes from the Finance Ministry's official handbook (UStH 2024) [52]. Légifrance returned HTTP 403: CGI annexe II art. 242 nonies A is cited through BOFiP, the official commentary [53]. wetten.overheid.nl returned a security page: the Wet OB comes from the official XML repository [49].
+- **UK domestic reverse charge** (construction, VAT Notice 735) and its mandated wording were not read; irrelevant to hourly consultancy, relevant if Huygen ever serves UK construction.
+- **FR typography** (space before the colon) and the exact capitalisation of each wording on the PDF are Huygen's choices; the tax authorities require content, not typography.
+
 ## Consequences for Huygen's model
 
 **Principle that holds:** invoicing follows the supplier's country (Art. 219a), so a workspace needs the rules of its own country only. The decision table in section 2 is the same in every EU state; only the fixed phrases and national extras change.
@@ -247,3 +330,13 @@ Primary unless marked secondary.
 45. Autoridade Tributária, binding ruling 31230 (30 October 2026). https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/informacoes_vinculativas/CIVA/PIV_31230.pdf
 46. Bokföringslag (1999:1078), ch. 1 §4. https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/bokforingslag-19991078_sfs-1999-1078/
 47. LV: Pievienotās vērtības nodokļa likums https://likumi.lv/ta/id/253451 ; *secondary:* LT PVM įstatymas art. 80 (infolex.lt mirror) https://www.infolex.lt/ta/66285:str80
+48. Directive 2006/112/EC, consolidated 2025-04-14, English, German, Dutch and French language versions, Art. 226 points 10, 10a/10 bis, 11, 11a/11 bis (read via the EU Publications Office, with Accept-Language set per version). http://publications.europa.eu/resource/celex/02006L0112-20250414
+49. Wet op de omzetbelasting 1968, version in force 2026-01-01, Art. 35a(1)(l) and (m), from the official XML. https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml
+50. Belastingdienst, Extra factuureisen bij diensten (btw verlegd, may be stated in English, German or French). https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/zakendoen_met_het_buitenland/goederen_en_diensten_naar_andere_eu_landen/factureren/extra_factuureisen_bij_diensten ; Verlegging bij zakendoen met het buitenland. https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/btw_berekenen_aan_uw_klanten/waarover_btw_berekenen/verleggingsregeling/wanneer_btw_verleggen/verlegging_bij_zakendoen_met_het_buitenland
+51. Belastingdienst, U maakt gebruik van de kleineondernemersregeling, and Aan welke eisen moeten facturen voldoen. https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/administratie_bijhouden/facturen_maken/factuureisen/aangepaste_regels_facturen/u_maakt_gebruik_van_de_kleineondernemersregeling
+52. BMF, Amtliche Umsatzsteuer-Handausgabe 2024: UStG §1, §4, §14, §14a and UStAE Abschnitt 14.5 (Abs. 20 and 21) and 14a.1 (Abs. 6). https://usth.bundesfinanzministerium.de/usth/2024/A-Umsatzsteuergesetz/IV-Steuer-und-Vorsteuer/Paragraf-14/inhalt.html ; .../Paragraf-14/ae-14-5.html ; .../Paragraf-14a/inhalt.html ; .../Paragraf-14a/ae-14a-1.html
+53. BOFiP-Impots, BOI-TVA-DECLA-30-20-20-10, Mentions obligatoires générales, §260, §490 to 540 (quotes CGI annexe II art. 242 nonies A, I-8°, 12°, 13°; start of publication 2013-10-18). https://bofip.impots.gouv.fr/doctrine/BOI-TVA-DECLA-30-20-20-10
+54. impots.gouv.fr, Prestations entre assujettis (updated 2025-02-13). https://www.impots.gouv.fr/professionnel/prestations-entre-assujettis
+55. FPS Finance (BE), Brexit en btw (Dutch page: "De vermelding 'btw verlegd' moet u niet meer opnemen op de factuur"). https://finance.belgium.be/en/node/11743
+56. Service-public.fr (Entreprendre), VAT applicable to trade in services within the European Union (verified 2025-12-02). https://entreprendre.service-public.gouv.fr/vosdroits/F37527
+57. Belastingdienst, Btw-aangifte doen als u diensten levert aan afnemers in landen buiten de EU. https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/zakendoen_met_het_buitenland/zakendoen_buiten_de_eu/aangifte_doen_als_u_zakendoet_buiten_de_eu/aangifte_doen_als_u_diensten_levert_aan_afnemers_in_niet_eu_landen
