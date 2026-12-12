@@ -138,7 +138,7 @@ const quantity = z.string().openapi({
 });
 
 const unitPrice = Money.openapi({
-  description: "The price of one unit in cents; a negative unit price makes the line a discount",
+  description: "The price of one unit in the smallest unit of the invoice currency; a negative unit price makes the line a discount",
   example: { amount: 4950, currency: "EUR" },
 });
 

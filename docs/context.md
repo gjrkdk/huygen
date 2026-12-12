@@ -173,7 +173,7 @@ Workspace ─┬─ Member (rol, standaardtarief)
 - Een TimeEntry die op een verzonden factuur staat, is **vergrendeld**. Correcties gaan via een creditnota of een nieuwe regel.
 - Factuurnummers zijn opeenvolgend per workspace, zonder gaten. Dat is een wettelijke eis in NL/EU.
 - Het tarief wordt bepaald op het moment van registreren en daarna vastgelegd, zodat een latere tariefwijziging oude uren niet verandert.
-- Bedragen worden als integers in centen opgeslagen, niet als floats.
+- Bedragen worden als integers in de kleinste eenheid van hun valuta opgeslagen (centen, of hele yen), niet als floats.
 
 **Begrippen:**
 - **Tax treatment** (belastingbehandeling): hoe belasting op een hele factuur van toepassing is: `standard` (elke regel zijn eigen tarief), `reverse_charge` (verlegd naar de klant), `outside_scope` (buiten de reikwijdte van EU-btw) of `exempt` (vrijgesteld, met een reden op de factuur). Elk concept en elke definitieve factuur slaat er één op; een creditnota neemt die van de gecrediteerde factuur over. Een concept neemt bij het aanmaken de behandeling van zijn klant over en volgt die zolang het een concept is; definitief maken legt hem vast. Onder elke behandeling behalve `standard` heeft elke regel tarief 0, dat niet te wijzigen is.

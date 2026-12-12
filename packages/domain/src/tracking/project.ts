@@ -34,7 +34,7 @@ export function isUuid(value: string) {
 }
 
 export function hourlyRateProblem(rate: Money) {
-  if (!Number.isSafeInteger(rate.amount)) return "An hourly rate is a whole number of cents.";
+  if (!Number.isSafeInteger(rate.amount)) return "An hourly rate is a whole number in the smallest unit of its currency, such as cents.";
   if (rate.amount < 0) return "An hourly rate cannot be negative.";
   if (!isCurrency(rate.currency)) return currencyProblem;
   return undefined;

@@ -24,7 +24,7 @@ export function quantityFromThousandths(thousandths: number) {
 }
 
 export function unitPriceProblem(unitPrice: Money) {
-  if (!Number.isSafeInteger(unitPrice.amount)) return "A unit price is a whole number of cents.";
+  if (!Number.isSafeInteger(unitPrice.amount)) return "A unit price is a whole number in the smallest unit of its currency, such as cents.";
   if (!isCurrency(unitPrice.currency)) return currencyProblem;
   return undefined;
 }

@@ -1,12 +1,4 @@
-import { decimalOfMinorUnits, minorUnitsFrom } from "@huygen/api/format";
-
-export function amountFrom(input: string, currency: string) {
-  return minorUnitsFrom(input, currency);
-}
-
-export function amountInput({ amount, currency }: { amount: number; currency: string }) {
-  return decimalOfMinorUnits(amount, currency);
-}
+import { decimalOfMinorUnits } from "@huygen/api/format";
 
 export function invalidHourlyRate(currency: string) {
   return `Enter the hourly rate in ${currency}, such as ${decimalOfMinorUnits(9550, currency)}.`;

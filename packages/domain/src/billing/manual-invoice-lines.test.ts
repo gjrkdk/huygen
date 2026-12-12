@@ -151,7 +151,7 @@ describe("addDraftInvoiceLine", () => {
     ).toEqual({
       description: "Enter a description.",
       quantity,
-      unitPrice: "A unit price is a whole number of cents.",
+      unitPrice: "A unit price is a whole number in the smallest unit of its currency, such as cents.",
       vatRate: "Enter a tax rate from 0 to 100, with at most two decimals.",
     });
     for (const wrong of ["1.2345", "-1", "abc", "1000000.001"]) {

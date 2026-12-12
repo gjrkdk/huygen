@@ -1,12 +1,12 @@
 "use client";
 
-import type { Currency } from "@huygen/api/format";
+import { decimalOfMinorUnits, minorUnitsFrom, type Currency } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import { useLocalToday } from "@/lib/local-date";
-import { amountFrom, amountInput, invalidHourlyRate } from "@/lib/money";
+import { invalidHourlyRate } from "@/lib/money";
 
 const unexpectedFailure = "The hourly rate could not be added. Try again.";
 
@@ -31,7 +31,7 @@ export function AddRateForm({ project }: { project: Project }) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const { currency } = project.hourlyRate;
-    const amount = amountFrom(String(data.get("hourlyRate")), currency);
+    const amount = minorUnitsFrom(String(data.get("hourlyRate")), currency);
     if (amount === undefined) {
       problem.failField("hourlyRate", invalidHourlyRate(currency));
       return;
@@ -66,7 +66,7 @@ export function AddRateForm({ project }: { project: Project }) {
           <input
             name="hourlyRate"
             inputMode="decimal"
-            defaultValue={amountInput(project.hourlyRate)}
+            defaultValue={decimalOfMinorUnits(project.hourlyRate.amount, project.hourlyRate.currency)}
             {...problem.describedBy("hourlyRate")}
             className={`w-24 ${inputClass}`}
           />

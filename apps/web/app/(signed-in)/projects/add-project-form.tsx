@@ -1,12 +1,12 @@
 "use client";
 
-import type { Currency } from "@huygen/api/format";
+import { minorUnitsFrom, type Currency } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import { localDateOf } from "@/lib/local-date";
-import { amountFrom, invalidHourlyRate } from "@/lib/money";
+import { invalidHourlyRate } from "@/lib/money";
 
 const unexpectedFailure = "The project could not be added. Try again.";
 
@@ -35,7 +35,7 @@ export function AddProjectForm({ clients }: { clients: Client[] }) {
       problem.failField("clientId", "Choose a client.");
       return;
     }
-    const amount = amountFrom(String(data.get("hourlyRate")), currency);
+    const amount = minorUnitsFrom(String(data.get("hourlyRate")), currency);
     if (amount === undefined) {
       problem.failField("hourlyRate", invalidHourlyRate(currency));
       return;

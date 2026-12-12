@@ -1,11 +1,11 @@
 "use client";
 
-import type { Currency } from "@huygen/api/format";
+import { minorUnitsFrom, type Currency } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-import { amountFrom, invalidUnitPrice } from "@/lib/money";
+import { invalidUnitPrice } from "@/lib/money";
 
 const fieldNames = ["description", "quantity", "unitPrice", "vatRate"] as const;
 
@@ -29,7 +29,7 @@ export function AddInvoiceLineForm({ invoiceId, currency, rateIsFixed, today }: 
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const amount = amountFrom(String(data.get("unitPrice")), currency);
+    const amount = minorUnitsFrom(String(data.get("unitPrice")), currency);
     if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice(currency));
     const vatRate = String(data.get("vatRate") ?? "").trim();
     const json = {

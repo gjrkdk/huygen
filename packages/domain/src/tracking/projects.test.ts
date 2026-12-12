@@ -97,7 +97,7 @@ describe("addProject", () => {
   it("refuses an hourly rate that is not a whole number of cents", async () => {
     expect(
       await invalidFieldsOf(addProject(database, ours, { ...website(), hourlyRate: { amount: 95.5, currency: "EUR" } })),
-    ).toEqual({ hourlyRate: "An hourly rate is a whole number of cents." });
+    ).toEqual({ hourlyRate: "An hourly rate is a whole number in the smallest unit of its currency, such as cents." });
   });
 
   it("refuses every invalid field at once, each with its own message", async () => {

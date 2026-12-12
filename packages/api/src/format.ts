@@ -1,7 +1,7 @@
-import { currencies, decimalOfMinorUnits, decimalsOf, formattedMoney, minorUnitsFrom, type Currency } from "@huygen/domain/currency";
+import { currencies, decimalOfMinorUnits, formattedMoney, minorUnitsFrom, type Currency } from "@huygen/domain/currency";
 import { locales } from "@huygen/domain/locales";
 
-export { currencies, decimalOfMinorUnits, decimalsOf, minorUnitsFrom, type Currency };
+export { currencies, decimalOfMinorUnits, minorUnitsFrom, type Currency };
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 

@@ -3,10 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import type { InvoiceLine } from "@huygen/api/client";
-import { formatMinutes } from "@huygen/api/format";
+import { decimalOfMinorUnits, formatMinutes, minorUnitsFrom } from "@huygen/api/format";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-import { amountFrom, amountInput, invalidHourlyRate, invalidUnitPrice } from "@/lib/money";
+import { invalidHourlyRate, invalidUnitPrice } from "@/lib/money";
 
 const fieldNames = ["description", "duration", "rate", "quantity", "unitPrice", "vatRate"] as const;
 
@@ -68,12 +68,12 @@ export function InvoiceLineActions({
     };
     if (line.kind === "manual") {
       const { currency } = line.unitPrice;
-      const amount = amountFrom(String(data.get("unitPrice")), currency);
+      const amount = minorUnitsFrom(String(data.get("unitPrice")), currency);
       if (amount === undefined) return problem.failField("unitPrice", invalidUnitPrice(currency));
       return { ...common, quantity: String(data.get("quantity")), unitPrice: { amount, currency } };
     }
     const { currency } = line.rate;
-    const amount = amountFrom(String(data.get("rate")), currency);
+    const amount = minorUnitsFrom(String(data.get("rate")), currency);
     if (amount === undefined) return problem.failField("rate", invalidHourlyRate(currency));
     return { ...common, duration: String(data.get("duration")), rate: { amount, currency } };
   }
@@ -143,7 +143,7 @@ export function InvoiceLineActions({
                   Unit price ({line.unitPrice.currency})
                   <input
                     name="unitPrice"
-                    defaultValue={amountInput(line.unitPrice)}
+                    defaultValue={decimalOfMinorUnits(line.unitPrice.amount, line.unitPrice.currency)}
                     {...problem.describedBy("unitPrice")}
                     className={`${inputClass} w-28`}
                   />
@@ -170,7 +170,7 @@ export function InvoiceLineActions({
                   Rate ({line.rate.currency})
                   <input
                     name="rate"
-                    defaultValue={amountInput(line.rate)}
+                    defaultValue={decimalOfMinorUnits(line.rate.amount, line.rate.currency)}
                     {...problem.describedBy("rate")}
                     className={`${inputClass} w-28`}
                   />
