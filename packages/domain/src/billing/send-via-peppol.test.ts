@@ -15,7 +15,7 @@ import { fakePeppolTransport, type FakePeppolTransport } from "./fake-peppol-tra
 import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoiceXml } from "./get-invoice-xml";
 import type { RenderInvoicePdf } from "./invoice-document";
-import { ClientPeppolIdentifierMissing, EInvoiceNotForPeppol, InvoiceAlreadySentOverPeppol, InvoiceNotFound, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
+import { ClientPeppolIdentifierMissing, CreditedInvoiceNotForPeppol, EInvoiceNotForPeppol, InvoiceAlreadySentOverPeppol, InvoiceNotFound, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
 import { getPeppolSending, refreshPeppolDelivery } from "./get-peppol-sending";
 import { listInvoices } from "./list-invoices";
 import { sendViaPeppol } from "./send-via-peppol";
@@ -122,6 +122,19 @@ describe("sendViaPeppol", () => {
     expect(sending).toMatchObject({ status: "sending", history: [{ documentId: sent!.documentId }] });
     expect((await getPeppolSending(database, actor, creditNote.id, null)).history).toHaveLength(1);
     expect((await getPeppolSending(database, actor, invoiceId, null)).history).toEqual([]);
+  });
+
+  it("refuses to send an invoice that has been credited, sends nothing, and keeps its earlier send attempts", async () => {
+    const peppol = fakePeppolTransport({ participants: [antwerpOnPeppol] });
+    const { actor, invoiceId } = await finalisedInvoice(peppol);
+    await sendViaPeppol(database, actor, invoiceId, peppol);
+    const sentBefore = peppol.sentDocuments().length;
+    await creditInvoice(database, actor, invoiceId, renderedAs, "2026-12-10");
+
+    await expect(sendViaPeppol(database, actor, invoiceId, peppol)).rejects.toBeInstanceOf(CreditedInvoiceNotForPeppol);
+
+    expect(peppol.sentDocuments()).toHaveLength(sentBefore);
+    expect((await getPeppolSending(database, actor, invoiceId, null)).history).toHaveLength(1);
   });
 
   it("refuses to send when the workspace is not verified, and sends nothing", async () => {
