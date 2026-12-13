@@ -1,11 +1,12 @@
 "use client";
 
+import { decimalOfMinorUnits, minorUnitsFrom, type Currency } from "@huygen/api/format";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import { useLocalToday } from "@/lib/local-date";
-import { centsFromEuros, eurosFromCents, invalidEuros } from "@/lib/money";
+import { invalidHourlyRate } from "@/lib/money";
 
 const unexpectedFailure = "The hourly rate could not be added. Try again.";
 
@@ -14,7 +15,7 @@ const fieldNames = ["hourlyRate", "startsOn"] as const;
 interface Project {
   id: string;
   name: string;
-  hourlyRate: { amount: number };
+  hourlyRate: { amount: number; currency: Currency };
   tasks: { id: string; name: string; archived: boolean }[];
 }
 
@@ -29,15 +30,16 @@ export function AddRateForm({ project }: { project: Project }) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const amount = centsFromEuros(String(data.get("hourlyRate")));
+    const { currency } = project.hourlyRate;
+    const amount = minorUnitsFrom(String(data.get("hourlyRate")), currency);
     if (amount === undefined) {
-      problem.failField("hourlyRate", invalidEuros);
+      problem.failField("hourlyRate", invalidHourlyRate(currency));
       return;
     }
     setSubmitting(true);
     problem.clear();
     try {
-      const json = { hourlyRate: { amount, currency: "EUR" as const }, startsOn: String(data.get("startsOn")) };
+      const json = { hourlyRate: { amount, currency }, startsOn: String(data.get("startsOn")) };
       const taskId = String(data.get("taskId") ?? "");
       const projectRoutes = browserClient().v1.projects[":id"];
       const response = taskId
@@ -60,11 +62,11 @@ export function AddRateForm({ project }: { project: Project }) {
       {problem.formError}
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-stone-600">
-          New hourly rate for {project.name} (EUR)
+          New hourly rate for {project.name} ({project.hourlyRate.currency})
           <input
             name="hourlyRate"
             inputMode="decimal"
-            defaultValue={eurosFromCents(project.hourlyRate.amount)}
+            defaultValue={decimalOfMinorUnits(project.hourlyRate.amount, project.hourlyRate.currency)}
             {...problem.describedBy("hourlyRate")}
             className={`w-24 ${inputClass}`}
           />

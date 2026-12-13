@@ -88,6 +88,7 @@ export default async function InvoicePage({
           Language: {formatLanguage(invoice.language)}
           {isDraft && ", the client's invoice language until the draft is finalised"}
         </p>
+        <p className="text-sm text-stone-600">Currency: {invoice.currency}</p>
       </div>
       {(invoice.taxMention || invoice.vatNumbers.seller || invoice.vatNumbers.client) && (
         <div aria-label="Tax" className="flex flex-col gap-1 text-sm">
@@ -138,7 +139,7 @@ export default async function InvoicePage({
         {invoice.lines.map((line) => (
           <tbody
             key={line.id}
-            aria-label={`${line.description} at ${formatLinePrice(line)}`}
+            aria-label={`${line.description} at ${formatLinePrice(line, invoice.language)}`}
             className="border-b border-stone-200"
           >
             <tr>
@@ -146,14 +147,14 @@ export default async function InvoicePage({
                 <div className="font-medium">{line.description}</div>
                 {line.kind === "time" && line.original && (
                   <div className="text-stone-600">
-                    edited, was {formatMinutes(line.original.minutes)} at {formatMoney(line.original.rate)}
+                    edited, was {formatMinutes(line.original.minutes)} at {formatMoney(line.original.rate, invoice.language)}
                   </div>
                 )}
               </td>
               <td className="pt-3 text-right tabular-nums">{formatLineQuantity(line)}</td>
-              <td className="pt-3 text-right tabular-nums">{formatLinePrice(line)}</td>
+              <td className="pt-3 text-right tabular-nums">{formatLinePrice(line, invoice.language)}</td>
               <td className="pt-3 text-right tabular-nums">{line.vatRate}%</td>
-              <td className="pt-3 text-right font-medium tabular-nums">{formatMoney(line.amount)}</td>
+              <td className="pt-3 text-right font-medium tabular-nums">{formatMoney(line.amount, invoice.language)}</td>
             </tr>
             {line.kind === "time" && line.entries.map((entry) => (
               <tr key={entry.id} className="text-stone-500">
@@ -179,23 +180,23 @@ export default async function InvoicePage({
       </table>
       <dl className="ml-auto grid w-72 grid-cols-2 gap-y-1 text-sm">
         <dt className="text-stone-600">Subtotal</dt>
-        <dd className="text-right tabular-nums">{formatMoney(invoice.totals.subtotal)}</dd>
+        <dd className="text-right tabular-nums">{formatMoney(invoice.totals.subtotal, invoice.language)}</dd>
         {invoice.totals.vat.map((vat) => (
           <div key={`${vat.category}-${vat.rate}`} className="contents">
             <dt className="text-stone-600">
-              {invoice.taxMention ?? `${invoice.taxName} ${vat.rate}% over ${formatMoney(vat.base)}`}
+              {invoice.taxMention ?? `${invoice.taxName} ${vat.rate}% over ${formatMoney(vat.base, invoice.language)}`}
             </dt>
-            <dd className="text-right tabular-nums">{formatMoney(vat.amount)}</dd>
+            <dd className="text-right tabular-nums">{formatMoney(vat.amount, invoice.language)}</dd>
           </div>
         ))}
         <dt className="border-t border-stone-300 pt-1 font-semibold">Total</dt>
         <dd className="border-t border-stone-300 pt-1 text-right font-semibold tabular-nums">
-          {formatMoney(invoice.totals.total)}
+          {formatMoney(invoice.totals.total, invoice.language)}
         </dd>
       </dl>
       {isDraft && (
         <>
-          <AddInvoiceLineForm invoiceId={invoice.id} rateIsFixed={rateIsFixed} today={today} />
+          <AddInvoiceLineForm invoiceId={invoice.id} currency={invoice.currency} rateIsFixed={rateIsFixed} today={today} />
           <DraftDatesForm draft={invoice} today={today} />
           <FinaliseDraftInvoice
             invoiceId={invoice.id}

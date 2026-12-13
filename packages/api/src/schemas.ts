@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { currencies, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments } from "@huygen/domain";
+import { currencies, currencyProblem, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -36,10 +36,18 @@ export const forbidden = {
 
 export const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } });
 
+export const Currency = z.enum(currencies, { error: currencyProblem }).openapi("Currency", {
+  description: "ISO 4217 code: EUR or a currency the European Central Bank publishes a reference rate for",
+  example: "USD",
+});
+
 export const Money = z
   .object({
-    amount: z.number().openapi({ description: "In cents, a whole number of at least 0", example: 9550 }),
-    currency: z.enum(currencies).openapi({ description: "ISO 4217 code", example: "EUR" }),
+    amount: z.number().openapi({
+      description: "In the currency's minor unit, a whole number of at least 0: cents for EUR or USD, whole yen for JPY",
+      example: 9550,
+    }),
+    currency: Currency.openapi({ example: "EUR" }),
   })
   .openapi("Money");
 

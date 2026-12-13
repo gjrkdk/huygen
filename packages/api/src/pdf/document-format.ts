@@ -1,4 +1,4 @@
-import { locales, type Language } from "@huygen/domain";
+import { formattedMoney, locales, type Language } from "@huygen/domain";
 import { formatMinutes } from "../format";
 
 export { formatIban, formatMinutes } from "../format";
@@ -9,8 +9,8 @@ function numbers(language: Language, options: Intl.NumberFormatOptions) {
   return (value: number) => new Intl.NumberFormat(locales[language], options).format(value).replace(narrowSpaces, " ");
 }
 
-export function formatMoney(language: Language, { amount, currency }: { amount: number; currency: string }) {
-  return numbers(language, { style: "currency", currency })(amount / 100);
+export function formatMoney(language: Language, money: { amount: number; currency: string }) {
+  return formattedMoney(locales[language], money).replace(narrowSpaces, " ");
 }
 
 export function formatDecimal(language: Language, decimal: string) {

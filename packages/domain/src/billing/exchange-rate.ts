@@ -11,7 +11,7 @@ import {
   sql,
   type Database,
 } from "@huygen/db";
-import { minorUnitDigits } from "./minor-units";
+import { decimalsOf } from "../currency";
 
 export interface PublishedDay {
   date: string;
@@ -107,8 +107,8 @@ async function storedRate(database: Database, { from, to, date }: ExchangeRateRe
 export function convertAmount(amount: number, { from, to, perEuro }: ExchangeRate) {
   const source = decimal(perEuro.from);
   const target = decimal(perEuro.to);
-  const numerator = BigInt(amount) * target.digits * 10n ** (source.scale + BigInt(minorUnitDigits(to)));
-  const denominator = source.digits * 10n ** (target.scale + BigInt(minorUnitDigits(from)));
+  const numerator = BigInt(amount) * target.digits * 10n ** (source.scale + BigInt(decimalsOf(to)));
+  const denominator = source.digits * 10n ** (target.scale + BigInt(decimalsOf(from)));
   return Number(roundedHalfUp(numerator, denominator));
 }
 

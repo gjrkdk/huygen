@@ -1,4 +1,4 @@
-import { and, eq, inArray, projectRates, projects, taskRates, type Transaction } from "@huygen/db";
+import { and, clients, eq, inArray, projectRates, projects, taskRates, type Transaction } from "@huygen/db";
 import { isCalendarDate } from "../calendar-date";
 import { moneyOf, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
@@ -90,9 +90,11 @@ export async function selectRatesOfProject(transaction: Transaction, workspaceId
 
 export async function lockProjectForNewRate(transaction: Transaction, workspaceId: string, projectId: string) {
   const [project] = await transaction
-    .select({ id: projects.id })
+    .select({ id: projects.id, currency: clients.currency })
     .from(projects)
+    .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
-    .for("update");
+    .for("update", { of: projects });
   if (!project) throw new ProjectNotFound();
+  return project.currency;
 }

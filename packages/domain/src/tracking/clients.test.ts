@@ -142,6 +142,7 @@ describe("changeClient", () => {
     await changeClient(database, ours, client.id, { ...acme, vatNumber: "NL987654321B01", paymentTermDays: 14 });
 
     expect(await listAuditRecords(database, ours, client.id)).toEqual([
+      expect.objectContaining({ action: "client.added" }),
       expect.objectContaining({
         action: "client.changed",
         actorUserId: ours.userId,
@@ -155,6 +156,7 @@ describe("changeClient", () => {
           peppolIdentifier: null,
           buyerReference: null,
           language: "en",
+          currency: "EUR",
         },
         after: {
           ...acme,
@@ -166,6 +168,7 @@ describe("changeClient", () => {
           peppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
           buyerReference: null,
           language: "en",
+          currency: "EUR",
         },
       }),
     ]);
@@ -178,6 +181,7 @@ describe("changeClient", () => {
     await changeClient(database, ours, client.id, { ...acme, fixedPeppolIdentifier: fixed, buyerReference: "PO-42" });
 
     expect(await listAuditRecords(database, ours, client.id)).toEqual([
+      expect.objectContaining({ action: "client.added" }),
       expect.objectContaining({
         action: "client.changed",
         before: expect.objectContaining({ fixedPeppolIdentifier: null, buyerReference: null }),

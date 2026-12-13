@@ -66,6 +66,7 @@ describe("getWorkspaceSettings", () => {
       contactPhone: null,
       contactEmail: null,
       defaultLanguage: "en",
+      defaultCurrency: "EUR",
     });
   });
 });
@@ -82,6 +83,7 @@ describe("updateWorkspaceSettings", () => {
       derivedPeppolIdentifier: acmeKvk,
       peppolIdentifier: acmeKvk,
       defaultLanguage: "en",
+      defaultCurrency: "EUR",
     });
     expect(await getWorkspaceSettings(database, actor)).toEqual(saved);
   });

@@ -34,7 +34,7 @@ export default async function ProjectsPage() {
                   <span className="font-medium">{project.name}</span>
                   <span className="text-stone-500"> · {project.client.name}</span>
                 </span>
-                <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>
+                <span className="tabular-nums">{formatMoney(project.hourlyRate, "en")} per hour</span>
               </div>
               <RateHistory project={project} today={today} />
               <AddRateForm key={JSON.stringify([project.rates, project.taskRates, project.tasks])} project={project} />
@@ -54,7 +54,7 @@ export default async function ProjectsPage() {
           ))}
         </ul>
       )}
-      <AddProjectForm clients={clients.map(({ id, name }) => ({ id, name }))} />
+      <AddProjectForm clients={clients.map(({ id, name, currency }) => ({ id, name, currency }))} />
     </main>
   );
 }
@@ -62,7 +62,7 @@ export default async function ProjectsPage() {
 function RateLine({ rate, forTask }: { rate: ListedRate; forTask?: string }) {
   return (
     <li className="tabular-nums">
-      {formatMoney(rate.hourlyRate)} per hour{forTask && ` for ${forTask}`} from {formatDate(rate.startsOn)}
+      {formatMoney(rate.hourlyRate, "en")} per hour{forTask && ` for ${forTask}`} from {formatDate(rate.startsOn)}
       {rate.applies && <span className="font-medium text-stone-900"> (applies today)</span>}
     </li>
   );

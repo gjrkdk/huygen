@@ -13,7 +13,7 @@ import {
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
-import { hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
+import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
 import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem } from "./project-rate";
 import { giveEntriesTheRate } from "./time-entry";
@@ -32,7 +32,8 @@ export async function addProjectRate(database: Database, actor: Actor, projectId
   if (!isUuid(projectId)) throw new ProjectNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    await lockProjectForNewRate(transaction, actor.workspaceId, projectId);
+    const clientCurrency = await lockProjectForNewRate(transaction, actor.workspaceId, projectId);
+    rejectInvalid({ hourlyRate: clientCurrencyProblem(input.hourlyRate, clientCurrency) });
     const replaced = await rateStartingOn(transaction, actor.workspaceId, projectId, startsOn);
     const rate = hourlyRateColumns(input.hourlyRate);
     await transaction

@@ -85,7 +85,7 @@ describe("the VIES check when a client is added", () => {
       vatConsultationNumber: null,
       vatWarning: "vat_unavailable",
     });
-    expect(await listAuditRecords(database, actor, client.id)).toEqual([]);
+    expect((await listAuditRecords(database, actor, client.id)).map(({ action }) => action)).toEqual(["client.added"]);
   });
 
   it("writes an audit record for a stored result", async () => {
@@ -94,6 +94,7 @@ describe("the VIES check when a client is added", () => {
     const client = await addClient(database, actor, berlin, fakeVatChecker(validVat).checkVat);
 
     expect(await listAuditRecords(database, actor, client.id)).toEqual([
+      expect.objectContaining({ action: "client.added" }),
       expect.objectContaining({
         action: "client.vat_checked",
         actorUserId: actor.userId,

@@ -1,5 +1,6 @@
 import { eInvoiceFormats } from "@huygen/db";
 import type { CreditNote, FinalisedInvoice, InvoiceLine, VatAmount } from "./invoice";
+import { decimalOfMinorUnits } from "../currency";
 import { quantityFromThousandths } from "./manual-line-values";
 import { registrationIdentifierOf, type PeppolIdentifier } from "./peppol-identifier";
 import type { TaxCategory, TaxTreatment } from "./tax";
@@ -109,12 +110,6 @@ function rendered({ name, attributes, content }: Element, depth: number): string
   if (typeof content === "string") return `${indent}<${name}${attributeText}>${escaped(content)}</${name}>`;
   const children = content.map((child) => rendered(child, depth + 1)).join("\n");
   return `${indent}<${name}${attributeText}>\n${children}\n${indent}</${name}>`;
-}
-
-function decimalOfCents(cents: number) {
-  const sign = cents < 0 ? "-" : "";
-  const absolute = Math.abs(cents);
-  return `${sign}${Math.trunc(absolute / 100)}.${String(absolute % 100).padStart(2, "0")}`;
 }
 
 function compact(value: string) {
@@ -230,8 +225,8 @@ function exemptionReasonOf(treatment: TaxTreatment, language: Language, sellerCo
 function taxSubtotalOf(vat: VatAmount, sign: number, invoiceExemptionReason: string | null, currencyID: string) {
   const exemptionReason = vat.category === "S" || vat.category === "Z" ? null : invoiceExemptionReason;
   return element("cac:TaxSubtotal", [
-    element("cbc:TaxableAmount", decimalOfCents(sign * vat.base.amount), { currencyID }),
-    element("cbc:TaxAmount", decimalOfCents(sign * vat.amount.amount), { currencyID }),
+    element("cbc:TaxableAmount", decimalOfMinorUnits(sign * vat.base.amount, currencyID), { currencyID }),
+    element("cbc:TaxAmount", decimalOfMinorUnits(sign * vat.amount.amount, currencyID), { currencyID }),
     element("cac:TaxCategory", [
       element("cbc:ID", vat.category),
       percentOf(vat.category, vat.rate),
@@ -260,13 +255,13 @@ function lineOf(line: InvoiceLine, position: number, kind: DocumentKind, currenc
   return element(kind.line, [
     element("cbc:ID", String(position + 1)),
     element(kind.quantity, quantity, { unitCode }),
-    element("cbc:LineExtensionAmount", decimalOfCents(sign * line.amount.amount), { currencyID }),
+    element("cbc:LineExtensionAmount", decimalOfMinorUnits(sign * line.amount.amount, currencyID), { currencyID }),
     element("cac:Item", [
       element("cbc:Name", line.description),
       element("cac:ClassifiedTaxCategory", [element("cbc:ID", line.taxCategory), percentOf(line.taxCategory, line.vatRate), vatScheme()]),
     ]),
     element("cac:Price", [
-      element("cbc:PriceAmount", decimalOfCents(price), { currencyID }),
+      element("cbc:PriceAmount", decimalOfMinorUnits(price, currencyID), { currencyID }),
       baseQuantity === null ? null : element("cbc:BaseQuantity", baseQuantity, { unitCode }),
     ]),
   ]);
@@ -275,11 +270,11 @@ function lineOf(line: InvoiceLine, position: number, kind: DocumentKind, currenc
 export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, format: EInvoiceFormat) {
   const kind = invoice.status === "credit_note" ? documentKinds.creditNote : documentKinds.invoice;
   const { sign } = kind;
-  const currencyID = invoice.totals.total.currency;
+  const currencyID = invoice.currency;
   const { subtotal, vat, total } = invoice.totals;
   const taxTotal = vat.reduce((sum, group) => sum + group.amount.amount, 0);
   const exemptionReason = exemptionReasonOf(invoice.taxTreatment, invoice.language, seller.country);
-  const amount = (name: string, cents: number) => element(name, decimalOfCents(sign * cents), { currencyID });
+  const amount = (name: string, minorUnits: number) => element(name, decimalOfMinorUnits(sign * minorUnits, currencyID), { currencyID });
   const root = element(
     kind.root,
     [

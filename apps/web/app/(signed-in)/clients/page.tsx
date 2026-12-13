@@ -22,7 +22,7 @@ export default async function ClientsPage() {
               <details>
                 <summary className="cursor-pointer">
                   <span className="font-medium">{client.name}</span>
-                  <span className="text-stone-600"> · {formatTaxTreatment(client.fixedTaxTreatment ?? client.suggestedTaxTreatment)} · {formatLanguage(client.language)}</span>
+                  <span className="text-stone-600"> · {formatTaxTreatment(client.fixedTaxTreatment ?? client.suggestedTaxTreatment)} · {formatLanguage(client.language)} · {client.currency}</span>
                 </summary>
                 <div className="flex flex-col gap-6 pt-4">
                   <p className="text-stone-600">{taxTreatmentSentence(client)}</p>

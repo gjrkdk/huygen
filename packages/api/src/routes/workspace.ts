@@ -13,6 +13,7 @@ import {
 } from "@huygen/domain";
 import { createRouter } from "../router";
 import {
+  Currency,
   Language,
   fixedPeppolIdentifierInput,
   forbidden,
@@ -84,6 +85,9 @@ const WorkspaceSettingsInput = z
       description:
         "The language of a new client, unless the workspace's country requires one, as France requires French. Left out, the workspace keeps its default language",
     }),
+    defaultCurrency: Currency.optional().openapi({
+      description: "The currency of a new client. Left out, the workspace keeps its default currency",
+    }),
   })
   .openapi("WorkspaceSettingsInput");
 
@@ -113,6 +117,7 @@ const WorkspaceSettings = z
       description:
         "The language of a new client, unless the workspace's country requires one, as France requires French; English for a new workspace",
     }),
+    defaultCurrency: Currency.openapi({ description: "The currency of a new client; EUR for a new workspace" }),
   })
   .openapi("WorkspaceSettings");
 

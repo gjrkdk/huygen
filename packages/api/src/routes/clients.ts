@@ -2,6 +2,7 @@ import { createRoute, z } from "@hono/zod-openapi";
 import { addClient, changeClient, checkClientVat, getWorkspaceSettings, isEuCountry, listClients, type CheckVat, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
 import {
+  Currency,
   Language,
   Problem,
   TaxTreatment,
@@ -36,6 +37,10 @@ const NewClient = z
     language: Language.optional().openapi({
       description:
         "The language of the client's invoices. Left out on a new client: French when the workspace is in France, else the workspace's default language. Left out on a change: the client keeps its language. Open drafts of the client follow a change; finalised invoices keep theirs",
+    }),
+    currency: Currency.optional().openapi({
+      description:
+        "The currency of the client's invoices and of the rates of its projects and tasks. Left out on a new client: the workspace's default currency. It cannot be changed yet; a change may leave it out or repeat it",
     }),
   })
   .openapi("NewClient");
@@ -73,6 +78,7 @@ const Client = NewClient.extend({
   ...peppolIdentifierFields,
   buyerReference: z.string().nullable().openapi({ description: "The client's reference that goes on its e-invoices", example: "PO-2026-17" }),
   language: Language.openapi({ description: "The language of the client's invoices; open drafts of the client follow it" }),
+  currency: Currency.openapi({ description: "The currency of the client's invoices and of the rates of its projects and tasks" }),
 }).openapi("Client");
 
 const SavedClient = Client.extend({
@@ -108,7 +114,7 @@ const change = createRoute({
   method: "put",
   path: "/v1/clients/{id}",
   summary: "Change the details of a client",
-  description: "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language left out is kept.",
+  description: "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language or currency left out is kept; a currency cannot be changed yet.",
   request: {
     params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
     body: { content: json(NewClient), required: true },
@@ -158,6 +164,7 @@ function representation({
   peppolIdentifier,
   buyerReference,
   language,
+  currency,
 }: StoredClient) {
   const vatCheck =
     vatValid === null || vatCheckedAt === null
@@ -186,6 +193,7 @@ function representation({
     peppolIdentifier,
     buyerReference,
     language,
+    currency,
   };
 }
 

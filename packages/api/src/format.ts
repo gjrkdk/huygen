@@ -1,9 +1,14 @@
+import { currencies, decimalOfMinorUnits, formattedMoney, minorUnitsFrom, type Currency } from "@huygen/domain/currency";
+import { locales } from "@huygen/domain/locales";
+
+export { currencies, decimalOfMinorUnits, minorUnitsFrom, type Currency };
+
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
-export function formatMoney({ amount, currency }: { amount: number; currency: string }) {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency }).format(amount / 100);
+export function formatMoney(money: { amount: number; currency: string }, language: LanguageCode) {
+  return formattedMoney(locales[language], money);
 }
 
 export function formatMinutes(minutes: number) {
@@ -20,8 +25,8 @@ export function formatLineQuantity(line: FormattedLine) {
   return line.kind === "time" ? `${formatMinutes(line.minutes)} h` : line.quantity;
 }
 
-export function formatLinePrice(line: FormattedLine) {
-  return formatMoney(line.kind === "time" ? line.rate : line.unitPrice);
+export function formatLinePrice(line: FormattedLine, language: LanguageCode) {
+  return formatMoney(line.kind === "time" ? line.rate : line.unitPrice, language);
 }
 
 export function formatDate(date: string | Date) {
@@ -67,4 +72,8 @@ export function formatLanguage(language: LanguageCode) {
 
 export function languageCodeFrom(value: string) {
   return languageCodes.find((language) => language === value);
+}
+
+export function currencyFrom(value: string) {
+  return currencies.find((currency) => currency === value);
 }

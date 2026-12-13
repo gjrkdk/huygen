@@ -169,6 +169,7 @@ describe("/v1/clients", () => {
       peppolIdentifier: null,
       buyerReference: null,
       language: "en",
+      currency: "EUR",
       vatWarning: null,
     });
     expect(listed.status).toBe(200);
@@ -200,6 +201,7 @@ describe("/v1/clients", () => {
       peppolIdentifier: { scheme: "9944", value: "NL987654321B01" },
       buyerReference: null,
       language: "en",
+      currency: "EUR",
     };
     expect(await response.json()).toEqual({ ...shown, vatWarning: null });
     expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({

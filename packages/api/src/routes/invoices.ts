@@ -25,7 +25,7 @@ import {
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
-import { Language, Money, PeppolSendStatus, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
+import { Currency, Language, Money, PeppolSendStatus, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
 
@@ -138,7 +138,7 @@ const quantity = z.string().openapi({
 });
 
 const unitPrice = Money.openapi({
-  description: "The price of one unit in cents; a negative unit price makes the line a discount",
+  description: "The price of one unit in the smallest unit of the invoice currency; a negative unit price makes the line a discount",
   example: { amount: 4950, currency: "EUR" },
 });
 
@@ -217,6 +217,10 @@ const Invoice = z
       description:
         "The language of the invoice. A draft takes its client's language and follows it while it is a draft; finalising fixes it; a credit note has the language of the invoice it credits",
     }),
+    currency: Currency.openapi({
+      description:
+        "The currency of every amount on the invoice: the client's currency on a draft, fixed by finalising; a credit note has the currency of the invoice it credits",
+    }),
     taxMention: z.string().nullable().openapi({
       description: "The mention the invoice carries for its tax treatment, in the invoice language; null under standard treatment",
       example: "Reverse charge",
@@ -268,6 +272,8 @@ const InvoiceSummary = z
     invoiceDate: date.nullable().openapi({
       description: "The chosen or, once finalised, the fixed invoice date; null for a draft without a chosen one",
     }),
+    language: Language.openapi({ description: "The language of the invoice, in whose usual notation its amounts are written" }),
+    currency: Currency.openapi({ description: "The currency of the invoice; totals of invoices in different currencies are never added up" }),
     total: Money,
     peppolStatus: PeppolSendStatus.nullable().openapi({
       description: "The status of the last Peppol send event; null when never sent over Peppol",

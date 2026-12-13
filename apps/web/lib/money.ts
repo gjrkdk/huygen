@@ -1,19 +1,11 @@
-export const invalidEuros = "Enter the hourly rate in euros, such as 95.50.";
+import { decimalOfMinorUnits } from "@huygen/api/format";
 
-export const invalidUnitPrice = "Enter the unit price in euros, such as 49.50, or -10.00 for a discount.";
-
-const euros = /^(-?)(\d+)(?:[.,](\d{1,2}))?$/;
-
-export function centsFromEuros(input: string) {
-  const match = euros.exec(input.trim());
-  if (!match) return undefined;
-  const [, sign, whole, fraction = ""] = match;
-  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
-  return sign ? -cents : cents;
+export function invalidHourlyRate(currency: string) {
+  return `Enter the hourly rate in ${currency}, such as ${decimalOfMinorUnits(9550, currency)}.`;
 }
 
-export function eurosFromCents(cents: number) {
-  const whole = Math.trunc(Math.abs(cents) / 100);
-  const fraction = String(Math.abs(cents) % 100).padStart(2, "0");
-  return `${cents < 0 ? "-" : ""}${whole}.${fraction}`;
+export function invalidUnitPrice(currency: string) {
+  const example = decimalOfMinorUnits(4950, currency);
+  const discount = decimalOfMinorUnits(-1000, currency);
+  return `Enter the unit price in ${currency}, such as ${example}, or ${discount} for a discount.`;
 }

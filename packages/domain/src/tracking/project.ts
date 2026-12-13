@@ -1,13 +1,12 @@
 import { todayInUtc } from "../calendar-date";
+import { currencyProblem, isCurrency, type Currency } from "../currency";
 import { and, asc, clients, desc, eq, inArray, projects, projectTasks, taskRates, tasks, type Transaction } from "@huygen/db";
 import { rateCovering, selectRates, type ProjectRate, type TaskRate } from "./project-rate";
 import { taskColumns, type Task } from "./task";
 
-export const currencies = ["EUR"] as const;
-
 export interface Money {
   amount: number;
-  currency: (typeof currencies)[number];
+  currency: Currency;
 }
 
 export interface Project {
@@ -35,10 +34,14 @@ export function isUuid(value: string) {
 }
 
 export function hourlyRateProblem(rate: Money) {
-  if (!Number.isSafeInteger(rate.amount)) return "An hourly rate is a whole number of cents.";
+  if (!Number.isSafeInteger(rate.amount)) return "An hourly rate is a whole number in the smallest unit of its currency, such as cents.";
   if (rate.amount < 0) return "An hourly rate cannot be negative.";
-  if (!currencies.includes(rate.currency)) return "An hourly rate is in euros (EUR).";
+  if (!isCurrency(rate.currency)) return currencyProblem;
   return undefined;
+}
+
+export function clientCurrencyProblem(rate: Money, clientCurrency: string) {
+  return rate.currency === clientCurrency ? undefined : `An hourly rate is in the client's currency, ${clientCurrency}.`;
 }
 
 export async function selectProjects(

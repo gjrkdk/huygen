@@ -88,7 +88,7 @@ describe("totalsOf", () => {
       { amount: euros(1002), vatRate: 2100, taxCategory: "S" as const },
     ];
 
-    expect(totalsOf(lines)).toEqual({
+    expect(totalsOf(lines, "EUR")).toEqual({
       subtotal: euros(3954),
       vat: [
         { category: "S", rate: 2100, base: euros(2004), amount: euros(421) },
@@ -99,7 +99,7 @@ describe("totalsOf", () => {
   });
 
   it("charges no VAT at a rate of zero", () => {
-    expect(totalsOf([{ amount: euros(12345), vatRate: 0, taxCategory: "Z" }])).toEqual({
+    expect(totalsOf([{ amount: euros(12345), vatRate: 0, taxCategory: "Z" }], "EUR")).toEqual({
       subtotal: euros(12345),
       vat: [{ category: "Z", rate: 0, base: euros(12345), amount: euros(0) }],
       total: euros(12345),
@@ -113,7 +113,7 @@ describe("totalsOf", () => {
       { amount: euros(500), vatRate: 0, taxCategory: "Z" as const },
     ];
 
-    expect(totalsOf(lines).vat).toEqual([
+    expect(totalsOf(lines, "EUR").vat).toEqual([
       { category: "E", rate: 0, base: euros(2000), amount: euros(0) },
       { category: "Z", rate: 0, base: euros(1500), amount: euros(0) },
     ]);
