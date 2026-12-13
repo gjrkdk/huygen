@@ -1,0 +1,19 @@
+== draft PDF en ==
+Studio Svea Storgatan 2 111 29 Stockholm Sweden VAT SE123456789701 DRAFT Bill to Acme Keizersgracht 1 1015 CJ Amsterdam Netherlands Invoice date 9 Dec 2026 Due date 8 Jan 2027 Period 1 Nov 2026 to 30 Nov 2026 Description Quantity Price VAT Amount Site Acme 2:00 h US$120.00 21% US$240.00 Subtotal US$240.00 VAT 21% over US$240.00 US$50.40 Total US$290.40 VAT in SEK at 1 EUR = 1.1652 USD = 10.9345 SEK, estimate at the ECB reference rate of 9 Dec 2026 SEK 472.96 Please pay within 30 days, by 8 Jan 2027. Time specification Site Acme 2:00 2 Nov 2026 Design 2:00
+
+== draft PDF nl ==
+Studio Svea Storgatan 2 111 29 Stockholm Zweden Btw-nummer SE123456789701 CONCEPT Factuur aan Acme Keizersgracht 1 1015 CJ Amsterdam Nederland Factuurdatum 9 dec 2026 Vervaldatum 8 jan 2027 Periode 1 nov 2026 tot 30 nov 2026 Omschrijving Aantal Prijs btw Bedrag Site Acme 2:00 u US$ 120,00 21% US$ 240,00 Subtotaal US$ 240,00 btw 21% over US$ 240,00 US$ 50,40 Totaal US$ 290,40 btw in SEK tegen 1 EUR = 1,1652 USD = 10,9345 SEK, schatting tegen de referentiekoers van de ECB van 9 dec 2026 SEK 472,96 Gelieve binnen 30 dagen, uiterlijk 8 jan 2027, te betalen. Tijdspecificatie Site Acme 2:00 2 nov 2026 Design 2:00
+
+== draft PDF de ==
+Studio Svea Storgatan 2 111 29 Stockholm Schweden USt-IdNr. SE123456789701 ENTWURF Rechnungsempfänger Acme Keizersgracht 1 1015 CJ Amsterdam Niederlande Rechnungsdatum 9. Dez. 2026 Fälligkeitsdatum 8. Jan. 2027 Zeitraum 1. Nov. 2026 bis 30. Nov. 2026 Beschreibung Menge Preis USt. Betrag Site Acme 2:00 Std. 120,00 USD 21% 240,00 USD Zwischensumme 240,00 USD USt. 21% auf 240,00 USD 50,40 USD Gesamt 290,40 USD USt. in SEK zum Kurs von 1 EUR = 1,1652 USD = 10,9345 SEK, Schätzung zum Referenzkurs der EZB vom 9. Dez. 2026 472,96 SEK Bitte zahlen Sie innerhalb von 30 Tagen, bis zum 8. Jan. 2027. Zeitaufstellung Site Acme 2:00 2. Nov. 2026 Design 2:00
+
+== draft PDF fr ==
+Studio Svea Storgatan 2 111 29 Stockholm Suède N° TVA SE123456789701 BROUILLON Facturé à Acme Keizersgracht 1 1015 CJ Amsterdam Pays-Bas Date de facture 9 déc. 2026 Date d'échéance 8 janv. 2027 Période 1 nov. 2026 au 30 nov. 2026 Description Quantité Prix TVA Montant Site Acme 2:00 h 120,00 $US 21% 240,00 $US Sous-total 240,00 $US TVA 21% sur 240,00 $US 50,40 $US Total 290,40 $US TVA en SEK au taux de 1 EUR = 1,1652 USD = 10,9345 SEK, estimation au taux de référence de la BCE du 9 déc. 2026 472,96 SEK Merci de payer dans un délai de 30 jours, avant le 8 janv. 2027. Détail des heures Site Acme 2:00 2 nov. 2026 Design 2:00
+
+== invoice list ==
+2026-0002 · Beta · 1 Nov 2026 to 30 Nov 2026 · Invoice date 9 Dec 2026Finalised
+€121.00 | 2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 9 Dec 2026Finalised
+US$290.40
+
+== draft estimate ==
+USt. in SEK, estimated at 1 EUR = 1.1652 USD = 10.9345 SEK, ECB rate of 9 Dec 2026
