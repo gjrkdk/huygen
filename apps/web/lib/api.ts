@@ -1,5 +1,5 @@
 import "server-only";
-import { createApi, peppolTransportFrom, type Api } from "@huygen/api";
+import { createApi, peppolTransportFrom, referenceRatesFrom, type Api } from "@huygen/api";
 import { createClient } from "@huygen/api/client";
 import { headers } from "next/headers";
 
@@ -18,6 +18,7 @@ export function getApi() {
     viesUrl: process.env.VIES_URL,
     peppolTransport: processWide.huygenPeppolTransport,
     recommandWebhookSecret: process.env.RECOMMAND_WEBHOOK_SECRET?.trim() || null,
+    fetchReferenceRates: referenceRatesFrom(process.env),
   });
   return api;
 }

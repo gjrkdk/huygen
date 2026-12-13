@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, inject } from "vitest";
-import { fakePeppolTransport } from "@huygen/domain";
+import { fakePeppolTransport, type PublishedDay } from "@huygen/domain";
 import { createApi } from "../src/index";
 
 export const password = "correct horse battery";
@@ -17,9 +17,18 @@ export const peppol = fakePeppolTransport();
 
 export const webhookSecret = "a-webhook-secret-for-tests";
 
+export const ecb = {
+  history: [] as PublishedDay[],
+  reachable: true,
+};
+
 export const api = createApi({
   databaseUrl: inject("databaseUrl"),
   authSecret,
+  fetchReferenceRates: async () => {
+    if (!ecb.reachable) throw new Error("The ECB cannot be reached.");
+    return ecb.history;
+  },
   checkVat: async () => ({ outcome: "unavailable" }),
   peppolTransport: peppol,
   recommandWebhookSecret: webhookSecret,

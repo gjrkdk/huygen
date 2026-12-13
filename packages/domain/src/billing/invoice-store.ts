@@ -21,6 +21,7 @@ import {
   type InvoicedTimeEntry,
 } from "../tracking/invoiceable-time";
 import type { Currency } from "../currency";
+import type { NationalVat } from "./national-vat";
 import { lastPeppolStatuses } from "./peppol-send-log";
 import type { TaxTreatment } from "./tax";
 import { entriesOf, totalsOf, type CreditNote, type DraftInvoice, type FinalisedInvoice, type Identified, type IdentifiedLine, type Invoice } from "./invoice";
@@ -249,10 +250,10 @@ export async function saveFinalisedInvoice(
   pdf: InvoicePdf,
   xml: InvoiceXml,
 ) {
-  const { status, number, invoiceDate, dueDate, taxName } = invoice;
+  const { status, number, invoiceDate, dueDate, taxName, nationalVat } = invoice;
   await transaction
     .update(invoices)
-    .set({ status, number, invoiceDate, dueDate, taxName })
+    .set({ status, number, invoiceDate, dueDate, taxName, ...nationalVatRow(nationalVat) })
     .where(theInvoice(workspaceId, invoice.id));
   await saveDocuments(transaction, workspaceId, invoice.id, pdf, xml);
 }
@@ -269,11 +270,11 @@ export async function saveCreditNote(
   pdf: InvoicePdf,
   xml: InvoiceXml,
 ) {
-  const { id, number, invoiceDate, dueDate, taxName, creditedInvoice } = creditNote;
+  const { id, number, invoiceDate, dueDate, taxName, nationalVat, creditedInvoice } = creditNote;
   await upsertAsDraft(transaction, workspaceId, creditNote);
   await transaction
     .update(invoices)
-    .set({ status: "credit_note", number, invoiceDate, dueDate, taxName, creditedInvoiceId: creditedInvoice.id })
+    .set({ status: "credit_note", number, invoiceDate, dueDate, taxName, ...nationalVatRow(nationalVat), creditedInvoiceId: creditedInvoice.id })
     .where(theInvoice(workspaceId, id));
   await saveDocuments(transaction, workspaceId, id, pdf, xml);
 }
@@ -360,6 +361,7 @@ type InvoiceHeading =
   | "status"
   | "number"
   | "taxName"
+  | "nationalVat"
   | "client"
   | "period"
   | "invoiceDate"
@@ -380,7 +382,7 @@ function invoiceOf(row: InvoiceRow, related: InvoiceRow[]): HeadingOf<Invoice> {
     return { status: row.status, number: null, client, period, invoiceDate, dueDate, ...noCredit };
   }
   const { number, invoiceDate, dueDate, taxName } = fixedHeadingOf(row);
-  const heading = { number, taxName, client, period, invoiceDate, dueDate };
+  const heading = { number, taxName, nationalVat: nationalVatOf(row), client, period, invoiceDate, dueDate };
   if (row.status === "credit_note") {
     const credited = fixedHeadingOf(related.find((other) => other.id === row.creditedInvoiceId));
     return {
@@ -413,6 +415,27 @@ function fixedHeadingOf(row: InvoiceRow | undefined) {
 
 function currencyOf(row: InvoiceRow) {
   return row.currency as Currency;
+}
+
+function nationalVatRow(nationalVat: NationalVat | null) {
+  return {
+    nationalVatAmount: nationalVat?.amount.amount ?? null,
+    nationalVatCurrency: nationalVat?.amount.currency ?? null,
+    exchangeRateSource: nationalVat?.rate.source ?? null,
+    exchangeRateDate: nationalVat?.rate.date ?? null,
+    exchangeRateFromPerEuro: nationalVat?.rate.perEuro.from ?? null,
+    exchangeRateToPerEuro: nationalVat?.rate.perEuro.to ?? null,
+  };
+}
+
+function nationalVatOf(row: InvoiceRow): NationalVat | null {
+  const { nationalVatAmount: amount, nationalVatCurrency: to, exchangeRateSource: source, exchangeRateDate: date } = row;
+  const { exchangeRateFromPerEuro: fromPerEuro, exchangeRateToPerEuro: toPerEuro } = row;
+  if (amount === null || to === null || source === null || date === null || fromPerEuro === null || toPerEuro === null) return null;
+  return {
+    amount: { amount, currency: to as Currency },
+    rate: { from: row.currency, to, date, source, perEuro: { from: fromPerEuro, to: toPerEuro } },
+  };
 }
 
 function taxTreatmentRow(treatment: TaxTreatment) {
