@@ -8,6 +8,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   primaryKey,
   text,
@@ -777,4 +778,30 @@ export const auditRecords = pgTable(
       sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed')`,
     ),
   ],
+);
+
+export const referenceRates = pgTable(
+  "reference_rates",
+  {
+    currency: text("currency").notNull(),
+    publishedOn: date("published_on").notNull(),
+    perEuro: numeric("per_euro").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.currency, table.publishedOn] }),
+    check("reference_rates_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
+    check("reference_rates_per_euro_check", sql`${table.perEuro} > 0`),
+  ],
+);
+
+export const referenceRateFetches = pgTable(
+  "reference_rate_fetches",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    firstDay: date("first_day").notNull(),
+    lastDay: date("last_day").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [check("reference_rate_fetches_days_check", sql`${table.firstDay} <= ${table.lastDay}`)],
 );

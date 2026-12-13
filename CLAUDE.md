@@ -11,7 +11,7 @@ Read @docs/context.md for product context and scope. It is in Dutch and will be 
 - No comments in code: names and structure explain what the code does.
 - DDD, DRY, KISS, YAGNI.
 - Amounts are integers in cents with a currency code, never floats.
-- Every table belongs to a workspace.
+- Every table belongs to a workspace, except shared reference data such as the ECB rates (ADR 0004).
 
 ## Architecture
 

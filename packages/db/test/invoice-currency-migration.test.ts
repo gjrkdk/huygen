@@ -4,7 +4,7 @@ import { databaseForMigrationTests } from "./migrations";
 const database = databaseForMigrationTests();
 
 it("puts existing workspaces, clients and invoices in euros and leaves the stored PDF alone", async () => {
-  await database.migrateThrough("0035_invoice_languages");
+  await database.migrateThrough("0036_reference_rates");
   const [workspace] = await database.sql`insert into workspaces default values returning id`;
   const [client] = await database.sql`
     insert into clients (workspace_id, name, street, postal_code, city, country)

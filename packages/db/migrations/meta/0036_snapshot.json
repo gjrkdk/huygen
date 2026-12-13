@@ -1,5 +1,5 @@
 {
-  "id": "158d7c83-7783-4b4e-9bff-aefe1311287c",
+  "id": "5e6c0455-d969-4d9d-a37b-cf5b03f0fba0",
   "prevId": "5f5b9aec-eec6-4ea3-9fd4-0e54b3e7949c",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed')"
         }
       },
       "isRLSEnabled": false
@@ -365,13 +365,6 @@
           "notNull": true,
           "default": "'en'"
         },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'EUR'"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -411,10 +404,6 @@
         "clients_language_check": {
           "name": "clients_language_check",
           "value": "\"clients\".\"language\" in ('en', 'nl', 'de', 'fr')"
-        },
-        "clients_currency_check": {
-          "name": "clients_currency_check",
-          "value": "\"clients\".\"currency\" ~ '^[A-Z]{3}$'"
         },
         "clients_fixed_tax_treatment_check": {
           "name": "clients_fixed_tax_treatment_check",
@@ -1202,13 +1191,6 @@
           "notNull": true,
           "default": "'en'"
         },
-        "currency": {
-          "name": "currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'EUR'"
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1317,10 +1299,6 @@
         "invoices_language_check": {
           "name": "invoices_language_check",
           "value": "\"invoices\".\"language\" in ('en', 'nl', 'de', 'fr')"
-        },
-        "invoices_currency_check": {
-          "name": "invoices_currency_check",
-          "value": "\"invoices\".\"currency\" ~ '^[A-Z]{3}$'"
         },
         "invoices_status_check": {
           "name": "invoices_status_check",
@@ -1939,6 +1917,105 @@
         "projects_name_check": {
           "name": "projects_name_check",
           "value": "btrim(\"projects\".\"name\") <> ''"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.reference_rate_fetches": {
+      "name": "reference_rate_fetches",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "first_day": {
+          "name": "first_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "last_day": {
+          "name": "last_day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "reference_rate_fetches_days_check": {
+          "name": "reference_rate_fetches_days_check",
+          "value": "\"reference_rate_fetches\".\"first_day\" <= \"reference_rate_fetches\".\"last_day\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.reference_rates": {
+      "name": "reference_rates",
+      "schema": "",
+      "columns": {
+        "currency": {
+          "name": "currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "published_on": {
+          "name": "published_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "per_euro": {
+          "name": "per_euro",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "reference_rates_currency_published_on_pk": {
+          "name": "reference_rates_currency_published_on_pk",
+          "columns": [
+            "currency",
+            "published_on"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "reference_rates_currency_check": {
+          "name": "reference_rates_currency_check",
+          "value": "\"reference_rates\".\"currency\" ~ '^[A-Z]{3}$'"
+        },
+        "reference_rates_per_euro_check": {
+          "name": "reference_rates_per_euro_check",
+          "value": "\"reference_rates\".\"per_euro\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -2893,13 +2970,6 @@
           "notNull": true,
           "default": "'en'"
         },
-        "default_currency": {
-          "name": "default_currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'EUR'"
-        },
         "peppol_company_id": {
           "name": "peppol_company_id",
           "type": "text",
@@ -3008,10 +3078,6 @@
         "workspaces_default_language_check": {
           "name": "workspaces_default_language_check",
           "value": "\"workspaces\".\"default_language\" in ('en', 'nl', 'de', 'fr')"
-        },
-        "workspaces_default_currency_check": {
-          "name": "workspaces_default_currency_check",
-          "value": "\"workspaces\".\"default_currency\" ~ '^[A-Z]{3}$'"
         }
       },
       "isRLSEnabled": false

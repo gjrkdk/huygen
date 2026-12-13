@@ -15,3 +15,7 @@ A leak between workspaces is the worst failure this product can have, and adding
 ## Amendment, 11 December 2026: finding a workspace by its Peppol company
 
 A provider webhook names the provider's company, not a workspace. Like `own_memberships` for signing in, one narrow policy, `own_peppol_company`, lets a transaction that set `huygen.peppol_company_id` read only the workspace row with that company id; a unique index keeps that to one row. Everything after that lookup runs in the workspace as usual, with `workspace_id` in every query.
+
+## Amendment, 12 December 2026: shared reference data
+
+The ECB's euro reference rates are the same for every workspace, so `reference_rates` and `reference_rate_fetches` have no `workspace_id` and no policy. They hold nothing about a workspace, its clients or its people. The application role may only read and add to them; a stored rate is never changed or removed, so an invoice that used it can always be explained.
