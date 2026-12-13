@@ -216,7 +216,7 @@ export function ClientForm({ client }: { client?: Client }) {
               ))}
             </select>
           </label>
-          <p className="text-stone-600">Its invoices and the rates of its projects are in this currency.</p>
+          <p className="text-stone-600">Its invoices and the rates of its projects are in this currency; it cannot be changed yet.</p>
           {problem.fieldError("currency")}
         </div>
       )}
