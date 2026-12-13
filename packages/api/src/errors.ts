@@ -65,12 +65,12 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [InvoiceAlreadySentOverPeppol, 409],
   [CreditedInvoiceNotForPeppol, 409],
   [EInvoiceNotForPeppol, 409],
-  [NoExchangeRate, 503],
 ]);
 
 export const errorResponse: ErrorHandler = (error, c) => {
   if (error instanceof HTTPException) return error.getResponse();
   if (error instanceof InvalidInput) return c.json({ error: error.message, fields: error.fields }, 422);
+  if (error instanceof NoExchangeRate) return c.json({ error: error.message, currencies: error.currencies }, 503);
   const status = statusOf.get(error.constructor as new () => Error);
   if (!status) throw error;
   return c.json({ error: error.message }, status);

@@ -2055,13 +2055,14 @@
           "rateSource": {
             "type": "string",
             "enum": [
-              "ecb"
+              "ecb",
+              "manual"
             ],
-            "description": "Where the rate comes from: ecb for a reference rate of the European Central Bank"
+            "description": "Where the rate comes from: ecb for a reference rate of the European Central Bank, manual for a rate entered by hand when Huygen had none and the ECB could not be reached"
           },
           "rateDate": {
             "type": "string",
-            "description": "The day the rate was published: the last one on or before the invoice date",
+            "description": "The day the rate was published: the last one on or before the invoice date; for a manual rate, the invoice date",
             "example": "2026-12-10"
           },
           "estimate": {
@@ -2160,6 +2161,54 @@
           }
         },
         "description": "The fields to change; a field that is left out keeps its value"
+      },
+      "NoExchangeRateProblem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Problem"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "currencies": {
+                "type": "array",
+                "items": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Currency"
+                    },
+                    {
+                      "description": "ISO 4217 code: EUR or a currency the European Central Bank publishes a reference rate for"
+                    }
+                  ]
+                },
+                "description": "The currencies to give a rate for in manualRate, as the units of each for one euro",
+                "example": [
+                  "USD"
+                ]
+              }
+            },
+            "required": [
+              "currencies"
+            ]
+          }
+        ]
+      },
+      "Finalisation": {
+        "type": "object",
+        "properties": {
+          "manualRate": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The rate to use only when Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached: for each currency of the conversion other than EUR, the units of that currency for one euro, as a positive number with a point or comma before the decimals. The invoice stores it with source manual and the invoice date",
+            "example": {
+              "USD": "1.0914"
+            }
+          }
+        },
+        "description": "Leave the body out, or empty, to finalise at the ECB reference rate"
       },
       "NewInvoiceLine": {
         "type": "object",
@@ -4585,6 +4634,15 @@
             "in": "query"
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Finalisation"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The finalised invoice",
@@ -4630,11 +4688,11 @@
             "$ref": "#/components/responses/InvalidInput"
           },
           "503": {
-            "description": "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached",
+            "description": "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached. Finalise again with a manualRate in the currencies named",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/NoExchangeRateProblem"
                 }
               }
             }

@@ -9,7 +9,7 @@ interface Conversion {
   taxName: string;
   currency: string;
   vat: number;
-  nationalVat: { amount: number; currency: string; perEuro: { from: string; to: string } } | null;
+  nationalVat: { amount: number; currency: string; perEuro: { from: string; to: string }; source?: string } | null;
 }
 
 function documentIn(language: string, { country, taxName, currency, vat, nationalVat }: Conversion, status = "finalised") {
@@ -30,7 +30,7 @@ function documentIn(language: string, { country, taxName, currency, vat, nationa
       taxMention: null,
       nationalVat: nationalVat && {
         amount: { amount: nationalVat.amount, currency: nationalVat.currency },
-        rate: { from: currency, to: nationalVat.currency, date: "2026-12-09", source: "ecb", perEuro: nationalVat.perEuro },
+        rate: { from: currency, to: nationalVat.currency, date: "2026-12-09", source: nationalVat.source ?? "ecb", perEuro: nationalVat.perEuro },
       },
       lines: [
         {
@@ -110,6 +110,18 @@ describe("the VAT in the national currency on an invoice PDF", () => {
     ["fr", "TVA en EUR au taux de 1 USD = 0,916254 EUR, estimation au taux de référence de la BCE du 9 déc. 2026"],
   ])("is an estimate on a draft in %s", async (language, expected) => {
     const document = documentIn(language, dollarsFromTheNetherlands(taxWords[language as keyof typeof taxWords]), "draft");
+
+    expect(await textOf(document)).toContain(expected);
+  }, 30_000);
+
+  it.each([
+    ["en", "VAT in EUR at 1 USD = 0.916254 EUR, rate entered by hand for 9 Dec 2026"],
+    ["nl", "btw in EUR tegen 1 USD = 0,916254 EUR, koers met de hand ingevoerd voor 9 dec 2026"],
+    ["de", "USt. in EUR zum Kurs von 1 USD = 0,916254 EUR, von Hand eingegebener Kurs für den 9. Dez. 2026"],
+    ["fr", "TVA en EUR au taux de 1 USD = 0,916254 EUR, taux saisi manuellement pour le 9 déc. 2026"],
+  ])("says the rate was entered by hand in %s", async (language, expected) => {
+    const conversion = dollarsFromTheNetherlands(taxWords[language as keyof typeof taxWords]);
+    const document = documentIn(language, { ...conversion, nationalVat: { ...conversion.nationalVat!, source: "manual" } });
 
     expect(await textOf(document)).toContain(expected);
   }, 30_000);

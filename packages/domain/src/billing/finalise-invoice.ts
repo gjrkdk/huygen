@@ -10,7 +10,7 @@ import { validatedToday } from "./invoice-dates";
 import { documentOf, eInvoiceOf, storedPdfOf, sellerContactMissingFrom, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
 import { ClientVatNumberMissing, NoExchangeRate } from "./invoice-errors";
-import { fixedRateIn, vatToConvert } from "./national-vat";
+import { currenciesToAsk, fixedRateIn, validatedManualRate, vatToConvert, type ManualRate } from "./national-vat";
 import { saveFinalisedInvoice } from "./invoice-store";
 
 export function finaliseInvoice(
@@ -20,15 +20,18 @@ export function finaliseInvoice(
   render: RenderInvoicePdf,
   today = todayInUtc(),
   fetchReferenceRates = withoutEcb,
+  manualRate: ManualRate = {},
 ) {
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
+    const validManualRate = validatedManualRate(manualRate);
     const stored = await existingDraft(transaction, workspaceId, invoiceId);
     const draft = await saveDraftAsItsClientHasIt(transaction, actor, stored);
-    const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today, fixedRateIn(transaction, fetchReferenceRates));
+    const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today, fixedRateIn(transaction, fetchReferenceRates, validManualRate));
     if (dated.taxTreatment.kind === "reverse_charge" && !client.vatNumber) throw new ClientVatNumberMissing();
-    if (vatToConvert(dated, seller.country) && !dated.nationalVat) throw new NoExchangeRate();
+    const conversion = vatToConvert(dated, seller.country);
+    if (conversion && !dated.nationalVat) throw new NoExchangeRate(currenciesToAsk(conversion));
     const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
     const invoice = finalised(dated, number, { ...dated.datesThatApply, taxName: dated.taxName, nationalVat: dated.nationalVat });
     const pdf = await storedPdfOf(render, { invoice, seller, client });

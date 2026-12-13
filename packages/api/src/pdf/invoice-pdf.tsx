@@ -17,6 +17,7 @@ import {
   unitRateOf,
   vatRateFromBasisPoints,
   type Dictionary,
+  type ExchangeRate,
   type InvoiceDocument,
   type Language,
   type TimeLine,
@@ -291,6 +292,11 @@ function TimeSpecification({ language, lines }: { language: Language; lines: Ide
 
 const wholeWords = (word: string) => [word];
 
+function rateSourceWord(status: InvoiceDocument["invoice"]["status"], source: ExchangeRate["source"], words: Dictionary) {
+  if (source === "manual") return words.manualRate;
+  return status === "draft" ? words.estimatedEcbRate : words.ecbRate;
+}
+
 function InvoicePdf({ document }: { document: InvoiceDocument }) {
   const { invoice, seller, client } = document;
   const { language } = invoice;
@@ -371,7 +377,9 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
                   taxName: invoice.taxName,
                   currency: invoice.nationalVat.amount.currency,
                   rate: `1 ${invoice.nationalVat.rate.from} = ${formatDecimal(language, unitRateOf(invoice.nationalVat.rate))} ${invoice.nationalVat.rate.to}`,
-                  source: fill(invoice.status === "draft" ? words.estimatedEcbRate : words.ecbRate, { date: formatDate(language, invoice.nationalVat.rate.date) }),
+                  source: fill(rateSourceWord(invoice.status, invoice.nationalVat.rate.source, words), {
+                    date: formatDate(language, invoice.nationalVat.rate.date),
+                  }),
                 })}
               </Text>
               <Text>{money(invoice.nationalVat.amount)}</Text>

@@ -373,7 +373,7 @@ export const invoiceStatuses = ["draft", "finalised", "credit_note"] as const;
 
 export const taxCategories = ["S", "Z", "E", "AE", "O"] as const;
 
-export const exchangeRateSources = ["ecb"] as const;
+export const exchangeRateSources = ["ecb", "manual"] as const;
 
 export const invoices = pgTable(
   "invoices",
@@ -407,7 +407,7 @@ export const invoices = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.id] }),
-    check("invoices_exchange_rate_source_check", sql`${table.exchangeRateSource} in ('ecb')`),
+    check("invoices_exchange_rate_source_check", sql`${table.exchangeRateSource} in ('ecb', 'manual')`),
     check(
       "invoices_national_vat_check",
       sql`(${table.nationalVatAmount} is null) = (${table.nationalVatCurrency} is null) and (${table.nationalVatAmount} is null) = (${table.exchangeRateSource} is null) and (${table.nationalVatAmount} is null) = (${table.exchangeRateDate} is null) and (${table.nationalVatAmount} is null) = (${table.exchangeRateFromPerEuro} is null) and (${table.nationalVatAmount} is null) = (${table.exchangeRateToPerEuro} is null) and (${table.nationalVatAmount} is null or ${table.status} <> 'draft')`,

@@ -22,6 +22,7 @@ export default defineConfig({
         BETTER_AUTH_SECRET: "an-end-to-end-test-secret-that-is-long-enough",
         BETTER_AUTH_URL: `http://localhost:${port}`,
         VIES_URL: `http://localhost:${viesPort}/check-vat-number`,
+        ECB_URL: `http://localhost:${viesPort}/ecb/eurofxref-hist-90d.xml`,
         PEPPOL_TRANSPORT: "fake",
         PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
         PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",

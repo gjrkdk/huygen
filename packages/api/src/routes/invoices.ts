@@ -207,8 +207,14 @@ const NationalVat = z
       description: "The units of the national currency for one unit of the invoice currency, to at most six decimals",
       example: "0.916254",
     }),
-    rateSource: z.enum(exchangeRateSources).openapi({ description: "Where the rate comes from: ecb for a reference rate of the European Central Bank" }),
-    rateDate: date.openapi({ description: "The day the rate was published: the last one on or before the invoice date", example: "2026-12-10" }),
+    rateSource: z.enum(exchangeRateSources).openapi({
+      description:
+        "Where the rate comes from: ecb for a reference rate of the European Central Bank, manual for a rate entered by hand when Huygen had none and the ECB could not be reached",
+    }),
+    rateDate: date.openapi({
+      description: "The day the rate was published: the last one on or before the invoice date; for a manual rate, the invoice date",
+      example: "2026-12-10",
+    }),
     estimate: z.boolean().openapi({
       description: "Whether the amount is an estimate: true on a draft, at the latest rate Huygen knows; false once finalising fixed it",
     }),
@@ -448,20 +454,44 @@ const change = createRoute({
   },
 });
 
+const Finalisation = z
+  .object({
+    manualRate: z
+      .record(z.string(), z.string({ error: "Enter 1 EUR in each currency as a positive number, such as 1.0914." }))
+      .optional()
+      .openapi({
+        description:
+          "The rate to use only when Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached: for each currency of the conversion other than EUR, the units of that currency for one euro, as a positive number with a point or comma before the decimals. The invoice stores it with source manual and the invoice date",
+        example: { USD: "1.0914" },
+      }),
+  })
+  .openapi("Finalisation", { description: "Leave the body out, or empty, to finalise at the ECB reference rate" });
+
+const NoExchangeRateProblem = Problem.extend({
+  currencies: z.array(Currency).openapi({
+    description: "The currencies to give a rate for in manualRate, as the units of each for one euro",
+    example: ["USD"],
+  }),
+}).openapi("NoExchangeRateProblem");
+
 const finalise = createRoute({
   method: "post",
   path: "/v1/invoices/{id}/finalise",
   summary:
     "Finalise a draft: it gets the next number of the series of its invoice date's year, its invoice date and due date are fixed, and its PDF is made and stored; from then on it cannot be changed or deleted and its time entries stay locked. It is not sent",
-  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }), query: today },
+  request: {
+    params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
+    query: today,
+    body: { content: json(Finalisation) },
+  },
   responses: {
     200: { description: "The finalised invoice", content: json(Invoice) },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
     409: { description: "The invoice is already finalised, or it is reverse charge and the client has no VAT number", content: json(Problem) },
     503: {
       description:
-        "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached",
-      content: json(Problem),
+        "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached. Finalise again with a manualRate in the currencies named",
+      content: json(NoExchangeRateProblem),
     },
     ...invalidInput,
     ...unauthenticated,
@@ -640,7 +670,9 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
     })
     .openapi(finalise, async (c) => {
       const { id } = c.req.valid("param");
-      const invoice = await finaliseInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today, fetchReferenceRates);
+      const { manualRate } = c.req.valid("json");
+      const { today } = c.req.valid("query");
+      const invoice = await finaliseInvoice(database, c.get("actor"), id, renderInvoicePdf, today, fetchReferenceRates, manualRate);
       return c.json(representationOf(invoice), 200);
     })
     .openapi(credit, async (c) => {

@@ -274,6 +274,13 @@
       "when": 1797123407188,
       "tag": "0038_national_vat",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797130413543,
+      "tag": "0039_manual_exchange_rate",
+      "breakpoints": true
     }
   ]
 }

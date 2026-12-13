@@ -1,5 +1,6 @@
 import type { Transaction } from "@huygen/db";
-import type { Currency } from "../currency";
+import { currencyProblem, isCurrency, type Currency } from "../currency";
+import { rejectInvalid } from "../invalid-input";
 import type { Money } from "../tracking/project";
 import { isEuCountry } from "../tracking/vat-check";
 import {
@@ -30,8 +31,45 @@ export function estimatingRateIn(transaction: Transaction, fetchReferenceRates?:
     latestKnownRate(transaction, request);
 }
 
-export function fixedRateIn(transaction: Transaction, fetchReferenceRates: FetchReferenceRates): RateOf {
-  return (request) => exchangeRate(transaction, fetchReferenceRates, request);
+export function fixedRateIn(transaction: Transaction, fetchReferenceRates: FetchReferenceRates, manualRate: ManualRate = {}): RateOf {
+  return async (request) => (await exchangeRate(transaction, fetchReferenceRates, request)) ?? manualRateFor(request, manualRate);
+}
+
+export type ManualRate = Partial<Record<string, string>>;
+
+const typedRate = /^(\d+)(?:[.,](\d+))?$/;
+
+function decimalRateFrom(typed: string | undefined) {
+  const [, whole, fraction] = typed?.match(typedRate) ?? [];
+  if (!whole || !/[1-9]/.test(whole + (fraction ?? ""))) return null;
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+function manualRateProblemOf([currency, rate]: [string, string | undefined]) {
+  if (!isCurrency(currency)) return currencyProblem;
+  if (!decimalRateFrom(rate)) return `Enter 1 EUR in ${currency} as a positive number, such as 1.0914.`;
+  return undefined;
+}
+
+export function validatedManualRate(manualRate: ManualRate): ManualRate {
+  rejectInvalid({ manualRate: Object.entries(manualRate).map(manualRateProblemOf).find(Boolean) });
+  return Object.fromEntries(Object.entries(manualRate).map(([currency, rate]) => [currency, decimalRateFrom(rate)!]));
+}
+
+const euro = "EUR";
+
+function manualPerEuroOf(currency: string, manualRate: ManualRate) {
+  return currency === euro ? "1" : manualRate[currency];
+}
+
+function manualRateFor(request: ExchangeRateRequest, manualRate: ManualRate): ExchangeRate | null {
+  const from = manualPerEuroOf(request.from, manualRate);
+  const to = manualPerEuroOf(request.to, manualRate);
+  return from && to ? { ...request, source: "manual", perEuro: { from, to } } : null;
+}
+
+export function currenciesToAsk({ from, to }: { from: Currency; to: Currency }) {
+  return [from, to].filter((currency) => currency !== euro);
 }
 
 interface ConvertibleInvoice {
