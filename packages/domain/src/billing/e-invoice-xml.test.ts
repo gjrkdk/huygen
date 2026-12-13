@@ -160,6 +160,41 @@ describe("eInvoiceXml as Peppol BIS", () => {
   });
 });
 
+describe("eInvoiceXml with VAT in the national currency", () => {
+  const converted = (invoice: Identified<FinalisedInvoice>) => ({
+    ...invoice,
+    currency: "USD" as const,
+    nationalVat: { amount: { amount: 18400, currency: "EUR" as const }, rate: { source: "ecb", date: "2026-12-10", fromPerEuro: 1, toPerEuro: 1.08 } },
+  });
+
+  it("states the VAT accounting currency and the converted VAT total next to the document currency", () => {
+    const invoice = converted(finalisedInvoice({ kind: "standard" }, [timeLine("a", "Website", 90, 9550, 14325, 2100)]));
+
+    const xml = eInvoiceXml({ invoice: invoice as never, seller, client: dutchClient }, "peppol-bis-3");
+
+    expect(xml).toContain("<cbc:DocumentCurrencyCode>USD</cbc:DocumentCurrencyCode>\n  <cbc:TaxCurrencyCode>EUR</cbc:TaxCurrencyCode>");
+    expect(xml).toContain('<cac:TaxTotal>\n    <cbc:TaxAmount currencyID="EUR">184.00</cbc:TaxAmount>\n  </cac:TaxTotal>');
+  });
+
+  it("states the converted VAT of a credit note as a positive amount", () => {
+    const invoice = converted(finalisedInvoice({ kind: "standard" }, [timeLine("a", "Website", 90, 9550, 14325, 2100)]));
+    const creditNote = { ...creditNoteOf(invoice as never, "2026-0008", "2026-12-15"), id: "6f1c1c1e-0000-4000-8000-000000000002" };
+
+    const xml = eInvoiceXml({ invoice: creditNote, seller, client: dutchClient }, "peppol-bis-3");
+
+    expect(xml).toContain('<cbc:TaxAmount currencyID="EUR">184.00</cbc:TaxAmount>');
+  });
+
+  it("has no VAT accounting currency without a conversion", () => {
+    const invoice = finalisedInvoice({ kind: "standard" }, [timeLine("a", "Website", 90, 9550, 14325, 2100)]);
+
+    const xml = eInvoiceXml({ invoice, seller, client: dutchClient }, "peppol-bis-3");
+
+    expect(xml).not.toContain("TaxCurrencyCode");
+    expect(xml.match(/<cac:TaxTotal>/g)).toHaveLength(1);
+  });
+});
+
 describe("eInvoiceXml in the invoice language", () => {
   it.each(["nl", "de", "fr"] as const)("writes the reverse charge reason in %s, with the same code", async (language) => {
     const invoice = { ...finalisedInvoice({ kind: "reverse_charge" }, withoutTax("Consultancy")), language };
