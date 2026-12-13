@@ -179,6 +179,17 @@ describe("a rate entered by hand", () => {
     });
   });
 
+  it("is used when the ECB answers but its history starts after the invoice date", async () => {
+    const actor = await signUp();
+    const draft = await draftIn(actor, "USD");
+    const ecb = fakeEcb([{ date: "2021-12-01", perEuro: { USD: "1.13" } }]);
+
+    await expect(finaliseInvoice(database, actor, draft.id, render, "2021-07-14", ecb.fetchReferenceRates)).rejects.toThrow(NoExchangeRate);
+    const invoice = await finaliseInvoice(database, actor, draft.id, render, "2021-07-14", ecb.fetchReferenceRates, { USD: "1.18" });
+
+    expect(invoice.nationalVat!.rate).toEqual({ from: "USD", to: "EUR", date: "2021-07-14", source: "manual", perEuro: { from: "1.18", to: "1" } });
+  });
+
   it("is not used when the ECB has a rate", async () => {
     const actor = await signUp();
     const draft = await draftIn(actor, "USD");

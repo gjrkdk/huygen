@@ -101,7 +101,7 @@ export function FinaliseDraftInvoice({
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-2 text-sm text-amber-800">
                 The VAT must also be stated in your national currency, but Huygen has no ECB reference rate for{" "}
-                {formatDate(datesThatApply.invoiceDate)} and could not reach the ECB. Look the rate up on{" "}
+                {formatDate(datesThatApply.invoiceDate)} and could not get one from the ECB. Look the rate up on{" "}
                 <a href={ecbReferenceRates} target="_blank" rel="noreferrer" className="font-medium underline">
                   the ECB's reference rate page
                 </a>{" "}

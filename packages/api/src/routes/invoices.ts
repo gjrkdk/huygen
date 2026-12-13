@@ -461,7 +461,7 @@ const Finalisation = z
       .optional()
       .openapi({
         description:
-          "The rate to use only when Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached: for each currency of the conversion other than EUR, the units of that currency for one euro, as a positive number with a point or comma before the decimals. The invoice stores it with source manual and the invoice date",
+          "The rate to use only when Huygen has no ECB reference rate for the invoice date and cannot get one from the ECB: for each currency of the conversion other than EUR, the units of that currency for one euro, as a positive number with a point or comma before the decimals. The invoice stores it with source manual and the invoice date",
         example: { USD: "1.0914" },
       }),
   })
@@ -490,7 +490,7 @@ const finalise = createRoute({
     409: { description: "The invoice is already finalised, or it is reverse charge and the client has no VAT number", content: json(Problem) },
     503: {
       description:
-        "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached. Finalise again with a manualRate in the currencies named",
+        "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and cannot get one from the ECB. Finalise again with a manualRate in the currencies named",
       content: json(NoExchangeRateProblem),
     },
     ...invalidInput,

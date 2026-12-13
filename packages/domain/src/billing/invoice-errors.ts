@@ -91,9 +91,9 @@ export class CreditedInvoiceNotForPeppol extends Error {
 }
 
 export class NoExchangeRate extends Error {
-  constructor(readonly currencies: Currency[] = []) {
+  constructor(readonly currencies: Currency[]) {
     super(
-      "There is no ECB reference rate for the invoice date to state the VAT in the national currency, and the ECB cannot be reached. Enter the rate by hand, or try again later.",
+      "Huygen has no ECB reference rate for the invoice date to state the VAT in the national currency and could not get one from the ECB. Enter the rate by hand, or try again later.",
     );
   }
 }

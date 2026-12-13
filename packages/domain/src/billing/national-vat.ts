@@ -5,6 +5,7 @@ import type { Money } from "../tracking/project";
 import { isEuCountry } from "../tracking/vat-check";
 import {
   convertAmount,
+  euro,
   exchangeRate,
   latestKnownRate,
   type ExchangeRate,
@@ -55,8 +56,6 @@ export function validatedManualRate(manualRate: ManualRate): ManualRate {
   rejectInvalid({ manualRate: Object.entries(manualRate).map(manualRateProblemOf).find(Boolean) });
   return Object.fromEntries(Object.entries(manualRate).map(([currency, rate]) => [currency, decimalRateFrom(rate)!]));
 }
-
-const euro = "EUR";
 
 function manualPerEuroOf(currency: string, manualRate: ManualRate) {
   return currency === euro ? "1" : manualRate[currency];

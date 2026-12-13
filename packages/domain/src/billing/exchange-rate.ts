@@ -45,7 +45,7 @@ interface EcbHistory {
 
 type Queryable = Database | Transaction;
 
-const euro = "EUR";
+export const euro = "EUR";
 const daysClosedFromGoodFridayToEasterMonday = 4;
 
 export async function exchangeRate(

@@ -48,7 +48,7 @@ test("without a rate and without the ECB, finalising asks for the rate by hand a
 
   await page.getByRole("button", { name: "Finalise", exact: true }).click();
   await page.getByRole("button", { name: "Yes, finalise" }).click();
-  await expect(page.getByText(/Huygen has no ECB reference rate for .* and could not reach the ECB/)).toBeVisible();
+  await expect(page.getByText(/Huygen has no ECB reference rate for .* and could not get one from the ECB/)).toBeVisible();
   await expect(page.getByRole("link", { name: "the ECB's reference rate page" })).toHaveAttribute(
     "href",
     "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",

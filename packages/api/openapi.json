@@ -2202,7 +2202,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "The rate to use only when Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached: for each currency of the conversion other than EUR, the units of that currency for one euro, as a positive number with a point or comma before the decimals. The invoice stores it with source manual and the invoice date",
+            "description": "The rate to use only when Huygen has no ECB reference rate for the invoice date and cannot get one from the ECB: for each currency of the conversion other than EUR, the units of that currency for one euro, as a positive number with a point or comma before the decimals. The invoice stores it with source manual and the invoice date",
             "example": {
               "USD": "1.0914"
             }
@@ -4688,7 +4688,7 @@
             "$ref": "#/components/responses/InvalidInput"
           },
           "503": {
-            "description": "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached. Finalise again with a manualRate in the currencies named",
+            "description": "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and cannot get one from the ECB. Finalise again with a manualRate in the currencies named",
             "content": {
               "application/json": {
                 "schema": {
