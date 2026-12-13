@@ -1,5 +1,5 @@
 {
-  "id": "cb97b37a-6203-42b6-a6a3-55abbe8a9ddd",
+  "id": "3c85bf95-b8ea-4779-9156-fe320926b140",
   "prevId": "10045380-2b59-4c2a-bf36-fd094a737501",
   "version": "7",
   "dialect": "postgresql",
@@ -234,7 +234,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed')"
         }
       },
       "isRLSEnabled": false
@@ -1209,6 +1209,42 @@
           "notNull": true,
           "default": "'EUR'"
         },
+        "national_vat_amount": {
+          "name": "national_vat_amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "national_vat_currency": {
+          "name": "national_vat_currency",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "exchange_rate_source": {
+          "name": "exchange_rate_source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "exchange_rate_date": {
+          "name": "exchange_rate_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "exchange_rate_from_per_euro": {
+          "name": "exchange_rate_from_per_euro",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "exchange_rate_to_per_euro": {
+          "name": "exchange_rate_to_per_euro",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -1314,6 +1350,14 @@
       },
       "policies": {},
       "checkConstraints": {
+        "invoices_exchange_rate_source_check": {
+          "name": "invoices_exchange_rate_source_check",
+          "value": "\"invoices\".\"exchange_rate_source\" in ('ecb')"
+        },
+        "invoices_national_vat_check": {
+          "name": "invoices_national_vat_check",
+          "value": "(\"invoices\".\"national_vat_amount\" is null) = (\"invoices\".\"national_vat_currency\" is null) and (\"invoices\".\"national_vat_amount\" is null) = (\"invoices\".\"exchange_rate_source\" is null) and (\"invoices\".\"national_vat_amount\" is null) = (\"invoices\".\"exchange_rate_date\" is null) and (\"invoices\".\"national_vat_amount\" is null) = (\"invoices\".\"exchange_rate_from_per_euro\" is null) and (\"invoices\".\"national_vat_amount\" is null) = (\"invoices\".\"exchange_rate_to_per_euro\" is null) and (\"invoices\".\"national_vat_amount\" is null or \"invoices\".\"status\" <> 'draft')"
+        },
         "invoices_language_check": {
           "name": "invoices_language_check",
           "value": "\"invoices\".\"language\" in ('en', 'nl', 'de', 'fr')"

@@ -54,6 +54,7 @@ export function creditInvoice(
         invoiceDate: creditNote.invoiceDate,
         dueDate: creditNote.dueDate,
         taxName: creditNote.taxName,
+        nationalVat: creditNote.nationalVat,
         creditedInvoiceId: invoice.id,
         pdfSha256: pdf.sha256,
         xmlSha256: xml.sha256,

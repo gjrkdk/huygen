@@ -87,3 +87,9 @@ export class CreditedInvoiceNotForPeppol extends Error {
     super("This invoice is credited, so it is not sent over Peppol. Send its credit note instead.");
   }
 }
+
+export class NoExchangeRate extends Error {
+  constructor() {
+    super("There is no ECB reference rate for the invoice date to state the VAT in the national currency, and the ECB cannot be reached. Try again later.");
+  }
+}

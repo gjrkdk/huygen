@@ -16,6 +16,7 @@ import {
   InvoiceNotFound,
   InvoiceXmlNotFound,
   LastInvoiceLine,
+  NoExchangeRate,
   NoRunningTimer,
   NothingToInvoice,
   PeppolNotConfigured,
@@ -64,6 +65,7 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [InvoiceAlreadySentOverPeppol, 409],
   [CreditedInvoiceNotForPeppol, 409],
   [EInvoiceNotForPeppol, 409],
+  [NoExchangeRate, 503],
 ]);
 
 export const errorResponse: ErrorHandler = (error, c) => {

@@ -373,6 +373,8 @@ export const invoiceStatuses = ["draft", "finalised", "credit_note"] as const;
 
 export const taxCategories = ["S", "Z", "E", "AE", "O"] as const;
 
+export const exchangeRateSources = ["ecb"] as const;
+
 export const invoices = pgTable(
   "invoices",
   {
@@ -395,10 +397,21 @@ export const invoices = pgTable(
     taxName: text("tax_name"),
     language: text("language", { enum: languages }).notNull().default("en"),
     currency: text("currency").notNull().default("EUR"),
+    nationalVatAmount: integer("national_vat_amount"),
+    nationalVatCurrency: text("national_vat_currency"),
+    exchangeRateSource: text("exchange_rate_source", { enum: exchangeRateSources }),
+    exchangeRateDate: date("exchange_rate_date", { mode: "string" }),
+    exchangeRateFromPerEuro: numeric("exchange_rate_from_per_euro"),
+    exchangeRateToPerEuro: numeric("exchange_rate_to_per_euro"),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.id] }),
+    check("invoices_exchange_rate_source_check", sql`${table.exchangeRateSource} in ('ecb')`),
+    check(
+      "invoices_national_vat_check",
+      sql`(${table.nationalVatAmount} is null) = (${table.nationalVatCurrency} is null) and (${table.nationalVatAmount} is null) = (${table.exchangeRateSource} is null) and (${table.nationalVatAmount} is null) = (${table.exchangeRateDate} is null) and (${table.nationalVatAmount} is null) = (${table.exchangeRateFromPerEuro} is null) and (${table.nationalVatAmount} is null) = (${table.exchangeRateToPerEuro} is null) and (${table.nationalVatAmount} is null or ${table.status} <> 'draft')`,
+    ),
     check("invoices_language_check", sql`${table.language} in ('en', 'nl', 'de', 'fr')`),
     check("invoices_currency_check", sql`${table.currency} ~ '^[A-Z]{3}$'`),
     foreignKey({

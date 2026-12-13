@@ -5,6 +5,7 @@ import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
 import { roundedHalfAwayFromZero, sameNumberIn, type Currency } from "../currency";
 import type { Language } from "./language";
+import { negatedNationalVat, type NationalVat } from "./national-vat";
 import { fixedRateProblemOf, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
 
 export interface OriginalTimeLine {
@@ -113,23 +114,24 @@ export interface FixedDates {
   dueDate: string;
 }
 
-export interface FixedTaxName {
+export interface FixedTax {
   taxName: string;
+  nationalVat: NationalVat | null;
 }
 
-export interface FinalisedInvoice extends InvoiceContent, FixedDates, FixedTaxName, NoCredit {
+export interface FinalisedInvoice extends InvoiceContent, FixedDates, FixedTax, NoCredit {
   status: "finalised";
   number: string;
 }
 
-export interface CreditedInvoice extends InvoiceContent, FixedDates, FixedTaxName {
+export interface CreditedInvoice extends InvoiceContent, FixedDates, FixedTax {
   status: "credited";
   number: string;
   creditNote: CreditNoteReference;
   creditedInvoice: null;
 }
 
-export interface CreditNote extends InvoiceContent, FixedDates, FixedTaxName {
+export interface CreditNote extends InvoiceContent, FixedDates, FixedTax {
   status: "credit_note";
   number: string;
   creditNote: null;
@@ -150,6 +152,7 @@ export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: stri
     status: "credit_note",
     number,
     taxName: invoice.taxName,
+    nationalVat: negatedNationalVat(invoice.nationalVat),
     client: invoice.client,
     period: invoice.period,
     invoiceDate,
@@ -168,11 +171,11 @@ export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: stri
 export function finalised<Draft extends DraftInvoice>(
   draft: Draft,
   number: string,
-  fixed: FixedDates & FixedTaxName,
-): Omit<Draft, keyof FixedDates | keyof FixedTaxName | "status" | "number"> &
-  Pick<FinalisedInvoice, keyof FixedDates | keyof FixedTaxName | "status" | "number"> {
-  const { invoiceDate, dueDate, taxName } = fixed;
-  return { ...draft, status: "finalised", number, invoiceDate, dueDate, taxName };
+  fixed: FixedDates & FixedTax,
+): Omit<Draft, keyof FixedDates | keyof FixedTax | "status" | "number"> &
+  Pick<FinalisedInvoice, keyof FixedDates | keyof FixedTax | "status" | "number"> {
+  const { invoiceDate, dueDate, taxName, nationalVat } = fixed;
+  return { ...draft, status: "finalised", number, invoiceDate, dueDate, taxName, nationalVat };
 }
 
 export type Identified<Content extends InvoiceContent> = Omit<Content, "lines"> & { id: string; lines: IdentifiedLine[] };

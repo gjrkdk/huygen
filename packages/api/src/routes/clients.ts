@@ -157,7 +157,7 @@ const CurrencyChange = z
       description: "Why the currency cannot be changed, which is once the client has a finalised invoice or credit note; null when it can",
     }),
     rates: z.int().openapi({ description: "How many rates of the client's projects and tasks change currency with it" }),
-    unbilledTimeEntries: z.int().openapi({ description: "How many time entries not on a finalised invoice change currency with it" }),
+    unbilledTimeEntries: z.int().openapi({ description: "How many unbilled time entries of its projects change currency with it, those on its open drafts included" }),
     drafts: z.int().openapi({ description: "How many open drafts change currency with it" }),
   })
   .openapi("CurrencyChange");

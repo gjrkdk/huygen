@@ -584,7 +584,7 @@
           },
           "unbilledTimeEntries": {
             "type": "integer",
-            "description": "How many time entries not on a finalised invoice change currency with it"
+            "description": "How many unbilled time entries of its projects change currency with it, those on its open drafts included"
           },
           "drafts": {
             "type": "integer",
@@ -1670,6 +1670,9 @@
           "totals": {
             "$ref": "#/components/schemas/Totals"
           },
+          "nationalVat": {
+            "$ref": "#/components/schemas/NationalVat"
+          },
           "eInvoice": {
             "$ref": "#/components/schemas/EInvoice"
           },
@@ -1708,6 +1711,7 @@
           "lines",
           "taxName",
           "totals",
+          "nationalVat",
           "eInvoice",
           "eInvoiceFormat",
           "sellerContactMissing"
@@ -2052,6 +2056,57 @@
           "vat",
           "total"
         ]
+      },
+      "NationalVat": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "amount": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "description": "The VAT total of the invoice converted to the national currency, rounded half up to its smallest unit",
+                "example": {
+                  "amount": 4618,
+                  "currency": "EUR"
+                }
+              }
+            ]
+          },
+          "rate": {
+            "type": "string",
+            "description": "The units of the national currency for one unit of the invoice currency, to at most six decimals",
+            "example": "0.916254"
+          },
+          "rateSource": {
+            "type": "string",
+            "enum": [
+              "ecb"
+            ],
+            "description": "Where the rate comes from: ecb for a reference rate of the European Central Bank"
+          },
+          "rateDate": {
+            "type": "string",
+            "description": "The day the rate was published: the last one on or before the invoice date",
+            "example": "2026-12-10"
+          },
+          "estimate": {
+            "type": "boolean",
+            "description": "Whether the amount is an estimate: true on a draft, at the latest rate Huygen knows; false once finalising fixed it"
+          }
+        },
+        "required": [
+          "amount",
+          "rate",
+          "rateSource",
+          "rateDate",
+          "estimate"
+        ],
+        "description": "The VAT in the national currency of the workspace's EU country, stated when an invoice under standard treatment carries VAT in another currency; null otherwise. A credit note copies it, negated, from the invoice it credits"
       },
       "EInvoice": {
         "type": [
@@ -4652,6 +4707,16 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

@@ -2,7 +2,7 @@ import type { Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { defaultVatRateOf } from "../identity/workspace-settings";
-import { findClient, languageOfClient, taxTreatmentOfClient } from "../tracking/client";
+import { currencyOfClient, languageOfClient, taxTreatmentOfClient } from "../tracking/client";
 import { existingDraft } from "./get-invoice";
 import { lineAuditValuesOf, taxAuditValuesOf, withCurrency, withLanguage, withTaxTreatment, type IdentifiedDraft } from "./invoice";
 import { draftIdsOf, saveInvoice } from "./invoice-store";
@@ -36,8 +36,7 @@ async function inItsClientsLanguage(transaction: Transaction, actor: Actor, draf
 }
 
 async function inItsClientsCurrency(transaction: Transaction, actor: Actor, draft: IdentifiedDraft) {
-  const client = await findClient(transaction, actor.workspaceId, draft.client.id);
-  const followed = withCurrency(draft, client!.currency);
+  const followed = withCurrency(draft, await currencyOfClient(transaction, actor.workspaceId, draft.client.id));
   if (followed === draft) return draft;
   await saveInvoice(transaction, actor, followed);
   await recordAudit(transaction, actor, {

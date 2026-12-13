@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Transaction } from "@huygen/db";
 import { partiesAndDatesOf } from "./invoice-dates";
+import type { RateOf } from "./national-vat";
 import type { Invoice, InvoicePdf, InvoiceXml } from "./invoice-store";
 import { eInvoiceFormatOf, eInvoiceXml, type EInvoiceDocument } from "./e-invoice-xml";
 
@@ -8,14 +9,21 @@ export type InvoiceDocument = Awaited<ReturnType<typeof documentOf>>;
 
 export type RenderInvoicePdf = (document: InvoiceDocument) => Promise<Uint8Array<ArrayBuffer>>;
 
-export async function documentOf<Shown extends Invoice>(transaction: Transaction, workspaceId: string, invoice: Shown, today: string) {
-  const { seller, client, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply } = await partiesAndDatesOf(
+export async function documentOf<Shown extends Invoice>(
+  transaction: Transaction,
+  workspaceId: string,
+  invoice: Shown,
+  today: string,
+  rateOf?: RateOf,
+) {
+  const { seller, client, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, nationalVat } = await partiesAndDatesOf(
     transaction,
     workspaceId,
     invoice,
     today,
+    rateOf,
   );
-  return { invoice: { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply }, seller, client };
+  return { invoice: { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, nationalVat }, seller, client };
 }
 
 function sha256Of(content: Uint8Array) {

@@ -4,10 +4,12 @@ import type { Actor } from "../identity/identity";
 import { isUuid } from "../tracking/project";
 import { eInvoiceFormatOf } from "./e-invoice-xml";
 import { lastInvoiceOfSeries } from "./invoice-numbering";
+import type { FetchReferenceRates } from "./exchange-rate";
 import { partiesAndDatesOf, validatedToday } from "./invoice-dates";
 import { InvoiceFinalised, InvoiceNotFound } from "./invoice-errors";
 import { sellerContactMissingFrom } from "./invoice-document";
 import { loadEInvoice, loadInvoice, type Invoice } from "./invoice-store";
+import { estimatingRateIn, type RateOf } from "./national-vat";
 
 export type InvoiceWithDates = Awaited<ReturnType<typeof withDatesThatApply>>;
 
@@ -28,17 +30,24 @@ export async function existingDraft(transaction: Transaction, workspaceId: strin
   return invoice;
 }
 
-export async function withDatesThatApply(transaction: Transaction, workspaceId: string, invoice: Invoice, today: string) {
-  const { seller, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply } = await partiesAndDatesOf(
+export async function withDatesThatApply(
+  transaction: Transaction,
+  workspaceId: string,
+  invoice: Invoice,
+  today: string,
+  rateOf?: RateOf,
+) {
+  const { seller, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, nationalVat } = await partiesAndDatesOf(
     transaction,
     workspaceId,
     invoice,
     today,
+    rateOf,
   );
   const laterInvoice = invoice.status === "draft" ? await laterInvoiceThan(transaction, workspaceId, datesThatApply.invoiceDate) : null;
   const eInvoice = invoice.status === "draft" ? null : await loadEInvoice(transaction, workspaceId, invoice.id);
   const eInvoiceFormat = eInvoice?.format ?? eInvoiceFormatOf(seller.country).format;
-  return { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, laterInvoice, eInvoice, eInvoiceFormat, sellerContactMissing: sellerContactMissingFrom(seller) };
+  return { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, nationalVat, laterInvoice, eInvoice, eInvoiceFormat, sellerContactMissing: sellerContactMissingFrom(seller) };
 }
 
 async function laterInvoiceThan(transaction: Transaction, workspaceId: string, invoiceDate: string) {
@@ -46,9 +55,16 @@ async function laterInvoiceThan(transaction: Transaction, workspaceId: string, i
   return last && last.invoiceDate > invoiceDate ? last : null;
 }
 
-export function getInvoice(database: Database, actor: Actor, invoiceId: string, today = todayInUtc()) {
+export function getInvoice(
+  database: Database,
+  actor: Actor,
+  invoiceId: string,
+  today = todayInUtc(),
+  fetchReferenceRates?: FetchReferenceRates,
+) {
   validatedToday(today);
-  return inWorkspace(database, actor.workspaceId, async (transaction) =>
-    withDatesThatApply(transaction, actor.workspaceId, await existingInvoice(transaction, actor.workspaceId, invoiceId), today),
-  );
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    const invoice = await existingInvoice(transaction, actor.workspaceId, invoiceId);
+    return withDatesThatApply(transaction, actor.workspaceId, invoice, today, estimatingRateIn(transaction, fetchReferenceRates));
+  });
 }

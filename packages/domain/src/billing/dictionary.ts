@@ -41,6 +41,9 @@ const english = {
   outsideScope: "Outside the scope of VAT",
   exempt: "Exempt from VAT: {reason}",
   creditsInvoiceOf: "Credits invoice {number} of {date}",
+  nationalTax: "{taxName} in {currency} at {rate}, {source}",
+  ecbRate: "ECB reference rate of {date}",
+  estimatedEcbRate: "estimate at the ECB reference rate of {date}",
 };
 
 export type Dictionary = Record<keyof typeof english, string>;
@@ -86,6 +89,9 @@ export const dictionaries: Record<Language, Dictionary> = {
     outsideScope: "Btw niet van toepassing",
     exempt: "Vrijgesteld van btw: {reason}",
     creditsInvoiceOf: "Crediteert factuur {number} van {date}",
+    nationalTax: "{taxName} in {currency} tegen {rate}, {source}",
+    ecbRate: "referentiekoers van de ECB van {date}",
+    estimatedEcbRate: "schatting tegen de referentiekoers van de ECB van {date}",
   },
   de: {
     invoiceMark: "RECHNUNG",
@@ -126,6 +132,9 @@ export const dictionaries: Record<Language, Dictionary> = {
     outsideScope: "Nicht steuerbar",
     exempt: "Steuerfrei: {reason}",
     creditsInvoiceOf: "Rechnungskorrektur zu Rechnung {number} vom {date}",
+    nationalTax: "{taxName} in {currency} zum Kurs von {rate}, {source}",
+    ecbRate: "Referenzkurs der EZB vom {date}",
+    estimatedEcbRate: "Schätzung zum Referenzkurs der EZB vom {date}",
   },
   fr: {
     invoiceMark: "FACTURE",
@@ -166,6 +175,9 @@ export const dictionaries: Record<Language, Dictionary> = {
     outsideScope: "Hors du champ d'application de la TVA",
     exempt: "Exonéré de TVA\u00a0: {reason}",
     creditsInvoiceOf: "Avoir sur la facture {number} du {date}",
+    nationalTax: "{taxName} en {currency} au taux de {rate}, {source}",
+    ecbRate: "taux de référence de la BCE du {date}",
+    estimatedEcbRate: "estimation au taux de référence de la BCE du {date}",
   },
 };
 

@@ -30,6 +30,7 @@ export {
   InvoiceNotFound,
   InvoiceXmlNotFound,
   LastInvoiceLine,
+  NoExchangeRate,
   NothingToInvoice,
   PeppolNotVerified,
   TimeEntryNotOnInvoice,
@@ -45,9 +46,12 @@ export { taxCategories, taxTreatments } from "./billing/tax";
 export { languageProblem, languages, type Language } from "./billing/language";
 export { dictionaries, fill, locales, type Dictionary } from "./billing/dictionary";
 export { eInvoiceFormats } from "./billing/e-invoice-xml";
+export { exchangeRateSources } from "@huygen/db";
+export type { NationalVat } from "./billing/national-vat";
 export {
   convertAmount,
   exchangeRate,
+  unitRateOf,
   type ExchangeRate,
   type ExchangeRateRequest,
   type FetchReferenceRates,

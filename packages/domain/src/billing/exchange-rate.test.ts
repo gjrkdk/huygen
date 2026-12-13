@@ -2,7 +2,7 @@ import { closeDatabase, createDatabase, sql } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { fakeEcb, unreachableEcb } from "../../test/fake-ecb";
 import { addDays, todayInUtc } from "../calendar-date";
-import { convertAmount, exchangeRate, type ExchangeRate } from "./exchange-rate";
+import { convertAmount, exchangeRate, unitRateOf, type ExchangeRate } from "./exchange-rate";
 
 const database = createDatabase(inject("databaseUrl"));
 afterAll(() => closeDatabase(database));
@@ -181,5 +181,26 @@ describe("converting an amount in minor units", () => {
   it("converts between two currencies other than the euro through their euro rates", () => {
     expect(convertAmount(10_000, rate("USD", "GBP", { from: "1.1360", to: "0.8497" }))).toBe(7_480);
     expect(convertAmount(10_000, rate("USD", "JPY", { from: "1.1360", to: "162.05" }))).toBe(14_265);
+  });
+});
+
+describe("the rate of one unit of a currency in another", () => {
+  const rate = (from: string, to: string, perEuro: { from: string; to: string }): ExchangeRate => ({
+    from,
+    to,
+    date: "2025-03-10",
+    source: "ecb",
+    perEuro,
+  });
+
+  it("is the euro rate itself from the euro, and its inverse to the euro, to six decimals", () => {
+    expect(unitRateOf(rate("EUR", "SEK", { from: "1", to: "10.2551" }))).toBe("10.2551");
+    expect(unitRateOf(rate("USD", "EUR", { from: "1.0914", to: "1" }))).toBe("0.916254");
+    expect(unitRateOf(rate("USD", "EUR", { from: "1.25", to: "1" }))).toBe("0.8");
+  });
+
+  it("goes through the euro between two other currencies", () => {
+    expect(unitRateOf(rate("USD", "SEK", { from: "1.0833", to: "10.9875" }))).toBe("10.14262");
+    expect(unitRateOf(rate("JPY", "PLN", { from: "159.45", to: "4.18" }))).toBe("0.026215");
   });
 });

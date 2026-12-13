@@ -201,6 +201,14 @@ export async function peppolIdentifierOfClient(transaction: Transaction, workspa
   return peppolIdentifiersOfClient(client!).peppolIdentifier;
 }
 
+export async function currencyOfClient(transaction: Transaction, workspaceId: string, clientId: string) {
+  const [client] = await transaction
+    .select({ currency: clients.currency })
+    .from(clients)
+    .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
+  return client!.currency as Currency;
+}
+
 export async function languageOfClient(transaction: Transaction, workspaceId: string, clientId: string) {
   const [client] = await transaction
     .select({ language: clients.language })
