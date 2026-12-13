@@ -272,6 +272,7 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
   const { sign } = kind;
   const currencyID = invoice.currency;
   const { subtotal, vat, total } = invoice.totals;
+  const { nationalVat } = invoice;
   const taxTotal = vat.reduce((sum, group) => sum + group.amount.amount, 0);
   const exemptionReason = exemptionReasonOf(invoice.taxTreatment, invoice.language, seller.country);
   const amount = (name: string, minorUnits: number) => element(name, decimalOfMinorUnits(sign * minorUnits, currencyID), { currencyID });
@@ -285,6 +286,7 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
       invoice.status === "credit_note" ? null : element("cbc:DueDate", invoice.dueDate),
       element(`cbc:${kind.root}TypeCode`, kind.typeCode),
       element("cbc:DocumentCurrencyCode", currencyID),
+      nationalVat === null ? null : element("cbc:TaxCurrencyCode", nationalVat.amount.currency),
       element("cbc:BuyerReference", client.buyerReference ?? invoice.number),
       element("cac:InvoicePeriod", [element("cbc:StartDate", invoice.period.from), element("cbc:EndDate", invoice.period.to)]),
       invoice.creditedInvoice === null
@@ -303,6 +305,13 @@ export function eInvoiceXml({ invoice, seller, client }: EInvoiceDocument, forma
         amount("cbc:TaxAmount", taxTotal),
         ...vat.map((group) => taxSubtotalOf(group, sign, exemptionReason, currencyID)),
       ]),
+      nationalVat === null
+        ? null
+        : element("cac:TaxTotal", [
+            element("cbc:TaxAmount", decimalOfMinorUnits(sign * nationalVat.amount.amount, nationalVat.amount.currency), {
+              currencyID: nationalVat.amount.currency,
+            }),
+          ]),
       element("cac:LegalMonetaryTotal", [
         amount("cbc:LineExtensionAmount", subtotal.amount),
         amount("cbc:TaxExclusiveAmount", subtotal.amount),
