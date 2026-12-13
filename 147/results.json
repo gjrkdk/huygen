@@ -1,0 +1,74 @@
+{
+  "1.draft.line": "VAT in EUR, estimated at 1 USD = 0.916254 EUR, ECB rate of 11 Dec 2026",
+  "1.draft.api": {
+    "amount": {
+      "amount": 19241,
+      "currency": "EUR"
+    },
+    "rate": "0.916254",
+    "rateSource": "ecb",
+    "rateDate": "2026-12-11",
+    "estimate": true
+  },
+  "1.draft.pdf": "VAT in EUR at 1 USD = 0.916254 EUR, estimate at the ECB reference rate of 11 Dec 2026 €192.41 Please pay within 30 days, by 12 Jan",
+  "1.final.api": {
+    "amount": {
+      "amount": 19241,
+      "currency": "EUR"
+    },
+    "rate": "0.916254",
+    "rateSource": "ecb",
+    "rateDate": "2026-12-11",
+    "estimate": false
+  },
+  "1.final.totals": {},
+  "1.final.page": "VAT in EUR at 1 USD = 0.916254 EUR, ECB rate of 11 Dec 2026",
+  "1.final.pdf": "VAT in EUR at 1 USD = 0.916254 EUR, ECB reference rate of 11 Dec 2026 €192.41 Please pay within 30 days, by 12 Jan 2027, quoting i",
+  "1.credit.api": {
+    "amount": {
+      "amount": -19241,
+      "currency": "EUR"
+    },
+    "rate": "0.916254",
+    "rateSource": "ecb",
+    "rateDate": "2026-12-11",
+    "estimate": false
+  },
+  "1.credit.pdf": "VAT in EUR at 1 USD = 0.916254 EUR, ECB reference rate of 11 Dec 2026 -€192.41 This credit note credits invoice 2026-0001 of 13 De",
+  "2.final.api": {
+    "amount": {
+      "amount": 236250,
+      "currency": "SEK"
+    },
+    "rate": "11.25",
+    "rateSource": "ecb",
+    "rateDate": "2026-12-11",
+    "estimate": false
+  },
+  "2.final.pdf": "VAT in SEK at 1 EUR = 11.25 SEK, ECB reference rate of 11 Dec 2026 SEK 2,362.50 Please pay within 30 days, by 12 Jan 2027, quoting",
+  "3a.same-currency.draft": null,
+  "3a.same-currency.final": null,
+  "3a.pdf": "no line",
+  "3b-outside-scope.draft": null,
+  "3b-outside-scope.final": null,
+  "3b-outside-scope.pdf": "no line",
+  "3c-exempt.draft": null,
+  "3c-exempt.final": null,
+  "3c-exempt.pdf": "no line",
+  "3d-reverse-charge.draft": null,
+  "3e.non-eu.draft": null,
+  "3e.non-eu.final": null,
+  "3e.non-eu.pdf": "no line",
+  "4.en.draft.pdf": "tal US$1,210.00 VAT in EUR at 1 USD = 0.916254 EUR, estimate at the ECB reference rate of 11 Dec 2026 €192.41 Please pay within 30 days, by 12 Jan 2",
+  "4.en.final.pdf": "tal US$1,210.00 VAT in EUR at 1 USD = 0.916254 EUR, ECB reference rate of 11 Dec 2026 €192.41 Please pay within 30 days, by 12 Jan 2027, quoting inv",
+  "4.en.dash": "no en/em dash",
+  "4.nl.draft.pdf": "US$ 1.210,00 btw in EUR tegen 1 USD = 0,916254 EUR, schatting tegen de referentiekoers van de ECB van 11 dec 2026 € 192,41 Gelieve binnen 30 dagen, ",
+  "4.nl.final.pdf": "US$ 1.210,00 btw in EUR tegen 1 USD = 0,916254 EUR, referentiekoers van de ECB van 11 dec 2026 € 192,41 Gelieve binnen 30 dagen, uiterlijk 12 jan 20",
+  "4.nl.dash": "no en/em dash",
+  "4.de.draft.pdf": "00 $ USt. in EUR zum Kurs von 1 USD = 0,916254 EUR, Schätzung zum Referenzkurs der EZB vom 11. Dez. 2026 192,41 € Bitte zahlen Sie innerhalb von 30 ",
+  "4.de.final.pdf": "00 $ USt. in EUR zum Kurs von 1 USD = 0,916254 EUR, Referenzkurs der EZB vom 11. Dez. 2026 192,41 € Bitte zahlen Sie innerhalb von 30 Tagen, bis zum",
+  "4.de.dash": "no en/em dash",
+  "4.fr.draft.pdf": ",00 $US TVA en EUR au taux de 1 USD = 0,916254 EUR, estimation au taux de référence de la BCE du 11 déc. 2026 192,41 € Merci de payer dans un délai ",
+  "4.fr.final.pdf": ",00 $US TVA en EUR au taux de 1 USD = 0,916254 EUR, taux de référence de la BCE du 11 déc. 2026 192,41 € Merci de payer dans un délai de 30 jours, a",
+  "4.fr.dash": "no en/em dash"
+}

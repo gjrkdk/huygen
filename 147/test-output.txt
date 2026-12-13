@@ -1,0 +1,9 @@
+Packages touched by PR #154, run locally on bc8d768 (full suite and e2e not run; CI does that)
+
+@huygen/db      10 files passed, 10 tests passed
+@huygen/domain  47 files passed, 755 tests passed (rerun with --maxWorkers=4; a first run under heavy server load had 2 timeouts, the rerun is green)
+@huygen/api     28 files passed, 1 skipped; 315 tests passed, 3 skipped
+@huygen/web     5 files passed, 18 tests passed
+typecheck (db, domain, api, web): no errors
+pnpm lint: exit 0
+gh pr checks 154: check and e-invoices "skipping" (PR is a draft), nothing red
