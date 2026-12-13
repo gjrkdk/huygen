@@ -16,10 +16,14 @@ import {
   reorderDraftInvoiceLines,
   takeTimeEntryOffDraft,
   eInvoiceFormats,
+  exchangeRateSources,
   taxCategories,
+  unitRateOf,
   vatRateFromBasisPoints,
   type Database,
+  type FetchReferenceRates,
   type Invoice as DomainInvoice,
+  type NationalVat as DomainNationalVat,
   type InvoiceLine as DomainInvoiceLine,
   type InvoiceWithDates,
 } from "@huygen/domain";
@@ -193,6 +197,28 @@ const EInvoice = z
       "The e-invoice made and stored when the invoice or credit note was finalised; null for a draft and for an invoice finalised before e-invoices were made",
   });
 
+const NationalVat = z
+  .object({
+    amount: Money.openapi({
+      description: "The VAT total of the invoice converted to the national currency, rounded half up to its smallest unit",
+      example: { amount: 4618, currency: "EUR" },
+    }),
+    rate: z.string().openapi({
+      description: "The units of the national currency for one unit of the invoice currency, to at most six decimals",
+      example: "0.916254",
+    }),
+    rateSource: z.enum(exchangeRateSources).openapi({ description: "Where the rate comes from: ecb for a reference rate of the European Central Bank" }),
+    rateDate: date.openapi({ description: "The day the rate was published: the last one on or before the invoice date", example: "2026-12-10" }),
+    estimate: z.boolean().openapi({
+      description: "Whether the amount is an estimate: true on a draft, at the latest rate Huygen knows; false once finalising fixed it",
+    }),
+  })
+  .nullable()
+  .openapi("NationalVat", {
+    description:
+      "The VAT in the national currency of the workspace's EU country, stated when an invoice under standard treatment carries VAT in another currency; null otherwise. A credit note copies it, negated, from the invoice it credits",
+  });
+
 const Invoice = z
   .object({
     id: z.uuid(),
@@ -252,6 +278,7 @@ const Invoice = z
       example: "VAT",
     }),
     totals: Totals,
+    nationalVat: NationalVat,
     eInvoice: EInvoice,
     eInvoiceFormat: z.enum(eInvoiceFormats).openapi({
       description: "The e-invoice format of this invoice: the stored one once finalised, else the one the workspace's country gives",
@@ -333,11 +360,18 @@ function lineRepresentationOf(line: DomainInvoiceLine & { id: string }) {
 
 type OptionalInRepresentation = "laterInvoice" | "eInvoice";
 
+function nationalVatRepresentationOf(nationalVat: DomainNationalVat | null, estimate: boolean) {
+  if (!nationalVat) return null;
+  const { amount, rate } = nationalVat;
+  return { amount, rate: unitRateOf(rate), rateSource: rate.source, rateDate: rate.date, estimate };
+}
+
 function representationOf(
   invoice: Omit<InvoiceWithDates, OptionalInRepresentation> & Partial<Pick<InvoiceWithDates, OptionalInRepresentation>>,
 ) {
   return {
     ...invoice,
+    nationalVat: nationalVatRepresentationOf(invoice.nationalVat, invoice.status === "draft"),
     laterInvoice: invoice.laterInvoice ?? null,
     eInvoice: invoice.eInvoice ?? null,
     lines: invoice.lines.map(lineRepresentationOf),
@@ -424,6 +458,11 @@ const finalise = createRoute({
     200: { description: "The finalised invoice", content: json(Invoice) },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
     409: { description: "The invoice is already finalised, or it is reverse charge and the client has no VAT number", content: json(Problem) },
+    503: {
+      description:
+        "The VAT must also be stated in the national currency, but Huygen has no ECB reference rate for the invoice date and the ECB cannot be reached",
+      content: json(Problem),
+    },
     ...invalidInput,
     ...unauthenticated,
   },
@@ -581,7 +620,7 @@ const orderLines = createRoute({
   },
 });
 
-export function invoiceRoutes(database: Database) {
+export function invoiceRoutes(database: Database, fetchReferenceRates: FetchReferenceRates) {
   return createRouter()
     .openapi(list, async (c) => {
       return c.json({ invoices: await listInvoices(database, c.get("actor")) }, 200);
@@ -591,7 +630,7 @@ export function invoiceRoutes(database: Database) {
       return c.json(representationOf(draft), 201);
     })
     .openapi(show, async (c) => {
-      const invoice = await getInvoice(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today);
+      const invoice = await getInvoice(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today, fetchReferenceRates);
       return c.json(representationOf(invoice), 200);
     })
     .openapi(change, async (c) => {
@@ -601,7 +640,7 @@ export function invoiceRoutes(database: Database) {
     })
     .openapi(finalise, async (c) => {
       const { id } = c.req.valid("param");
-      const invoice = await finaliseInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
+      const invoice = await finaliseInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today, fetchReferenceRates);
       return c.json(representationOf(invoice), 200);
     })
     .openapi(credit, async (c) => {

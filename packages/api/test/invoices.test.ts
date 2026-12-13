@@ -42,6 +42,7 @@ describe("/v1/invoices", () => {
       language: "en",
       currency: "EUR",
       taxMention: null,
+      nationalVat: null,
       vatNumbers: { seller: null, client: null },
       paymentTermDays: 30,
       datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },

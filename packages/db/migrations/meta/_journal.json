@@ -267,6 +267,13 @@
       "when": 1797121207048,
       "tag": "0037_invoice_currencies",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797123407188,
+      "tag": "0038_national_vat",
+      "breakpoints": true
     }
   ]
 }

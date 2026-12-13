@@ -1,0 +1,111 @@
+import { extractText, getDocumentProxy } from "unpdf";
+import { describe, expect, it } from "vitest";
+import { renderInvoicePdf } from "../src/pdf/invoice-pdf";
+
+type Document = Parameters<typeof renderInvoicePdf>[0];
+
+interface Conversion {
+  country: string;
+  taxName: string;
+  currency: string;
+  vat: number;
+  nationalVat: { amount: number; currency: string; perEuro: { from: string; to: string } } | null;
+}
+
+function documentIn(language: string, { country, taxName, currency, vat, nationalVat }: Conversion) {
+  const money = (amount: number) => ({ amount, currency });
+  return {
+    invoice: {
+      status: "finalised",
+      language,
+      currency,
+      number: "2026-0007",
+      creditedInvoice: null,
+      period: { from: "2026-11-01", to: "2026-11-30" },
+      includesTimeSpecification: false,
+      taxTreatment: { kind: "standard" },
+      paymentTermDays: 30,
+      datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2027-01-09" },
+      taxName,
+      taxMention: null,
+      nationalVat: nationalVat && {
+        amount: { amount: nationalVat.amount, currency: nationalVat.currency },
+        rate: { from: currency, to: nationalVat.currency, date: "2026-12-09", source: "ecb", perEuro: nationalVat.perEuro },
+      },
+      lines: [
+        {
+          id: "l1",
+          kind: "time",
+          description: "Website",
+          project: { id: "p", name: "Website" },
+          task: null,
+          original: null,
+          rate: money(24000),
+          minutes: 60,
+          vatRate: 2100,
+          taxCategory: "S",
+          amount: money(24000),
+          entries: [],
+        },
+      ],
+      totals: {
+        subtotal: money(24000),
+        vat: [{ category: "S", rate: 2100, base: money(24000), amount: money(vat) }],
+        total: money(24000 + vat),
+      },
+    },
+    seller: { companyName: "Studio Huygens", country, iban: "NL91ABNA0417164300", bic: "ABNANL2A", companyRegistrationNumber: "12345678", legalName: "Studio Huygens" },
+    client: { name: "Grachten BV", country: "NL" },
+  } as unknown as Document;
+}
+
+async function textOf(document: Document) {
+  const pdf = await getDocumentProxy(await renderInvoicePdf(document));
+  return (await extractText(pdf, { mergePages: true })).text.replace(/[\s  ]+/g, " ");
+}
+
+const dollarsFromTheNetherlands = (taxName: string): Conversion => ({
+  country: "NL",
+  taxName,
+  currency: "USD",
+  vat: 5040,
+  nationalVat: { amount: 4618, currency: "EUR", perEuro: { from: "1.0914", to: "1" } },
+});
+
+const expectations = {
+  en: ["VAT in EUR at 1 USD = 0.916254 EUR, ECB reference rate of 9 Dec 2026", "€46.18"],
+  nl: ["btw in EUR tegen 1 USD = 0,916254 EUR, referentiekoers van de ECB van 9 dec 2026", "€ 46,18"],
+  de: ["USt. in EUR zum Kurs von 1 USD = 0,916254 EUR, Referenzkurs der EZB vom 9. Dez. 2026", "46,18 €"],
+  fr: ["TVA en EUR au taux de 1 USD = 0,916254 EUR, taux de référence de la BCE du 9 déc. 2026", "46,18 €"],
+};
+
+const taxWords = { en: "VAT", nl: "btw", de: "USt.", fr: "TVA" };
+
+describe("the VAT in the national currency on an invoice PDF", () => {
+  it.each(Object.entries(expectations))("is a line under the totals with the rate, its source and its date in %s", async (language, expected) => {
+    const text = await textOf(documentIn(language, dollarsFromTheNetherlands(taxWords[language as keyof typeof taxWords])));
+
+    for (const part of expected) expect(text, part).toContain(part);
+    expect(text).not.toMatch(/[–—]/);
+  }, 30_000);
+
+  it("states the euro VAT of a Swedish workspace in kronor", async () => {
+    const text = await textOf(
+      documentIn("en", {
+        country: "SE",
+        taxName: "VAT",
+        currency: "EUR",
+        vat: 6000,
+        nationalVat: { amount: 61531, currency: "SEK", perEuro: { from: "1", to: "10.2551" } },
+      }),
+    );
+
+    expect(text).toContain("VAT in SEK at 1 EUR = 10.2551 SEK, ECB reference rate of 9 Dec 2026 SEK 615.31");
+  }, 30_000);
+
+  it("has no such line when nothing is converted", async () => {
+    const text = await textOf(documentIn("en", { ...dollarsFromTheNetherlands("VAT"), nationalVat: null }));
+
+    expect(text).not.toContain("reference rate");
+  }, 30_000);
+});

@@ -84,6 +84,7 @@ function finalisedInvoice(taxTreatment: TaxTreatment, lines: UncategorisedLine[]
     status: "finalised",
     number: "2026-0007",
     taxName: "VAT",
+    nationalVat: null,
     client: { id: "client", name: "Acme B.V." },
     period: { from: "2026-11-01", to: "2026-11-30" },
     invoiceDate: "2026-12-10",

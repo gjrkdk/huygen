@@ -10,6 +10,7 @@ import {
   referenceRates,
   sql,
   type Database,
+  type Transaction,
 } from "@huygen/db";
 import { decimalsOf } from "../currency";
 
@@ -19,6 +20,10 @@ export interface PublishedDay {
 }
 
 export type FetchReferenceRates = () => Promise<PublishedDay[]>;
+
+export const withoutEcb: FetchReferenceRates = async () => {
+  throw new Error("No ECB is configured.");
+};
 
 export interface ExchangeRateRequest {
   from: string;
@@ -37,23 +42,25 @@ interface EcbHistory {
   lastDay: string;
 }
 
+type Queryable = Database | Transaction;
+
 const euro = "EUR";
 const daysClosedFromGoodFridayToEasterMonday = 4;
 
 export async function exchangeRate(
-  database: Database,
+  database: Queryable,
   fetchReferenceRates: FetchReferenceRates,
   request: ExchangeRateRequest,
 ): Promise<ExchangeRate | null> {
   if (request.from === request.to) return { ...request, source: "ecb", perEuro: { from: "1", to: "1" } };
-  if (await storedRatesAnswer(database, request.date)) return storedRate(database, request);
+  if (await storedRatesAnswer(database, request.date)) return latestKnownRate(database, request);
   const history = await ecbHistoryOrNull(fetchReferenceRates);
   if (!history) return null;
   await storeHistory(database, history);
-  return history.firstDay <= request.date ? storedRate(database, request) : null;
+  return history.firstDay <= request.date ? latestKnownRate(database, request) : null;
 }
 
-async function storedRatesAnswer(database: Database, date: string) {
+async function storedRatesAnswer(database: Queryable, date: string) {
   const { firstDay, lastDay, createdAt } = referenceRateFetches;
   const askedAfter = sql`${date}::date < (${createdAt} at time zone 'UTC')::date`;
   const withinPause = sql`${date}::date <= ${lastDay} + ${daysClosedFromGoodFridayToEasterMonday}::integer`;
@@ -75,7 +82,7 @@ async function ecbHistoryOrNull(fetchReferenceRates: FetchReferenceRates): Promi
   }
 }
 
-async function storeHistory(database: Database, { days, firstDay, lastDay }: EcbHistory) {
+async function storeHistory(database: Queryable, { days, firstDay, lastDay }: EcbHistory) {
   const rows = days.flatMap(({ date, perEuro }) =>
     Object.entries(perEuro).map(([currency, rate]) => ({ currency, publishedOn: date, perEuro: rate })),
   );
@@ -85,7 +92,7 @@ async function storeHistory(database: Database, { days, firstDay, lastDay }: Ecb
   });
 }
 
-async function storedRate(database: Database, { from, to, date }: ExchangeRateRequest): Promise<ExchangeRate | null> {
+export async function latestKnownRate(database: Queryable, { from, to, date }: ExchangeRateRequest): Promise<ExchangeRate | null> {
   const [lastPublished] = await database
     .select({ day: referenceRates.publishedOn })
     .from(referenceRates)
@@ -120,4 +127,17 @@ function decimal(text: string) {
 function roundedHalfUp(numerator: bigint, denominator: bigint) {
   const sign = numerator < 0n ? -1n : 1n;
   return (sign * (2n * sign * numerator + denominator)) / (2n * denominator);
+}
+
+const unitRateDecimals = 6n;
+
+export function unitRateOf({ perEuro }: ExchangeRate) {
+  const source = decimal(perEuro.from);
+  const target = decimal(perEuro.to);
+  const numerator = target.digits * 10n ** (source.scale + unitRateDecimals);
+  const denominator = source.digits * 10n ** target.scale;
+  const digits = roundedHalfUp(numerator, denominator).toString().padStart(Number(unitRateDecimals) + 1, "0");
+  const whole = digits.slice(0, -Number(unitRateDecimals));
+  const fraction = digits.slice(-Number(unitRateDecimals)).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole;
 }

@@ -3,7 +3,9 @@ import { addDays, isCalendarDate } from "../calendar-date";
 import { sellerDetailsOf } from "../identity/workspace-settings";
 import { rejectInvalid } from "../invalid-input";
 import { clientDetailsOf } from "../tracking/client";
+import { latestKnownRate } from "./exchange-rate";
 import type { Invoice } from "./invoice-store";
+import { nationalVatOf, type RateOf } from "./national-vat";
 import { taxMentionOf, taxNameOn } from "./tax";
 
 export interface ChosenDates {
@@ -21,10 +23,21 @@ export function datesThatApply({ invoiceDate, dueDate }: ChosenDates, paymentTer
   return { invoiceDate: invoiceDateThatApplies, dueDate: dueDate ?? addDays(invoiceDateThatApplies, paymentTermDays) };
 }
 
-export async function partiesAndDatesOf(transaction: Transaction, workspaceId: string, invoice: Invoice, today: string) {
+export function latestKnownRateIn(transaction: Transaction): RateOf {
+  return (request) => latestKnownRate(transaction, request);
+}
+
+export async function partiesAndDatesOf(
+  transaction: Transaction,
+  workspaceId: string,
+  invoice: Invoice,
+  today: string,
+  rateOf = latestKnownRateIn(transaction),
+) {
   const seller = await sellerDetailsOf(transaction, workspaceId);
   const client = await clientDetailsOf(transaction, workspaceId, invoice.client.id);
   const paymentTermDays = client.paymentTermDays ?? seller.paymentTermDays;
+  const dates = datesThatApply(invoice, paymentTermDays, today);
   return {
     seller,
     client,
@@ -32,6 +45,8 @@ export async function partiesAndDatesOf(transaction: Transaction, workspaceId: s
     taxMention: taxMentionOf(invoice.taxTreatment, invoice.language, seller.country),
     vatNumbers: { seller: seller.vatNumber, client: client.vatNumber },
     paymentTermDays,
-    datesThatApply: datesThatApply(invoice, paymentTermDays, today),
+    datesThatApply: dates,
+    nationalVat:
+      invoice.status === "draft" ? await nationalVatOf(invoice, seller.country, dates.invoiceDate, rateOf) : invoice.nationalVat,
   };
 }

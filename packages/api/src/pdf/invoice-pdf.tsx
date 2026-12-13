@@ -14,6 +14,7 @@ import {
   dictionaries,
   fill,
   quantityFromThousandths,
+  unitRateOf,
   vatRateFromBasisPoints,
   type Dictionary,
   type InvoiceDocument,
@@ -363,6 +364,19 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
             <Text style={styles.strong}>{words.total}</Text>
             <Text style={styles.strong}>{money(invoice.totals.total)}</Text>
           </View>
+          {invoice.nationalVat && (
+            <View style={styles.total}>
+              <Text style={[styles.muted, styles.totalLabel]} hyphenationCallback={wholeWords}>
+                {fill(words.nationalTax, {
+                  taxName: invoice.taxName,
+                  currency: invoice.nationalVat.amount.currency,
+                  rate: `1 ${invoice.nationalVat.rate.from} = ${formatDecimal(language, unitRateOf(invoice.nationalVat.rate))} ${invoice.nationalVat.rate.to}`,
+                  source: fill(words.ecbRate, { date: formatDate(language, invoice.nationalVat.rate.date) }),
+                })}
+              </Text>
+              <Text>{money(invoice.nationalVat.amount)}</Text>
+            </View>
+          )}
         </View>
         <Closing invoice={invoice} seller={seller} />
       </Page>
