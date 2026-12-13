@@ -6,7 +6,7 @@ Osaka KK
 1000 Osaka
 Verenigde Staten
 Creditnotanummer 2026-0002
-Creditnotadatum 12 dec 2026
+Creditnotadatum 13 dec 2026
 Crediteert factuur 2026-0001
 Periode 1 nov 2026 tot 30 nov 2026
 Omschrijving Aantal Prijs VAT Bedrag
@@ -14,4 +14,4 @@ App -1:30 u JP¥ 15.000 21% JP¥ -22.500
 Subtotaal JP¥ -22.500
 VAT 21% over JP¥ -22.500 JP¥ -4.725
 Totaal JP¥ -27.225
-Deze creditnota crediteert factuur 2026-0001 van 12 dec 2026 volledig.
+Deze creditnota crediteert factuur 2026-0001 van 13 dec 2026 volledig.

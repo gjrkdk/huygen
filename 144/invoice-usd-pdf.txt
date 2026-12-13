@@ -1,0 +1,20 @@
+Studio
+FACTUUR
+Factuur aan
+Boston Inc
+1 Main Street
+1000 Boston
+Verenigde Staten
+Factuurnummer 2026-0003
+Factuurdatum 13 dec 2026
+Vervaldatum 12 jan 2027
+Periode 1 nov 2026 tot 30 nov 2026
+Omschrijving Aantal Prijs VAT Bedrag
+Portal 2:00 u US$ 130,00 21% US$ 260,00
+Subtotaal US$ 260,00
+VAT 21% over US$ 260,00 US$ 54,60
+Totaal US$ 314,60
+Gelieve binnen 30 dagen, uiterlijk 12 jan 2027, te betalen, onder vermelding van factuurnummer 2026-0003.
+Tijdspecificatie
+Portal 2:00
+2 nov 2026 Portal work 2:00

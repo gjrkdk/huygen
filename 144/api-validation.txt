@@ -1,0 +1,10 @@
+defaultCurrency BGN:
+{"error":"Some fields are not filled in correctly.","fields":{"companyName":"Enter the company name.","defaultCurrency":"Choose EUR or a currency the European Central Bank publishes a reference rate for."}} -> 422
+defaultCurrency RUB:
+{"error":"Some fields are not filled in correctly.","fields":{"companyName":"Enter the company name.","defaultCurrency":"Choose EUR or a currency the European Central Bank publishes a reference rate for."}} -> 422
+defaultCurrency usd:
+{"error":"Some fields are not filled in correctly.","fields":{"companyName":"Enter the company name.","defaultCurrency":"Choose EUR or a currency the European Central Bank publishes a reference rate for."}} -> 422
+defaultCurrency EURO:
+{"error":"Some fields are not filled in correctly.","fields":{"companyName":"Enter the company name.","defaultCurrency":"Choose EUR or a currency the European Central Bank publishes a reference rate for."}} -> 422
+defaultCurrency JPY:
+{"error":"Some fields are not filled in correctly.","fields":{"companyName":"Enter the company name."}} -> 422

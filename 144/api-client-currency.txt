@@ -1,0 +1,4 @@
+PUT client (created in JPY) with currency USD:
+{"error":"Some fields are not filled in correctly.","fields":{"currency":"The currency of a client cannot be changed."}} -> 422
+PUT client (created in JPY) with currency JPY:
+{"id":"856dc8da-7cc4-4dfe-a8f9-9fbc140c6669","name":"Tokyo KK","street":"1","postalCode":"1","city":"Tokyo","country":"JP","vatNumber":null,"paymentTermDays":null,"vatCheck":null,"fixedTaxTreatment":null,"suggestedTaxTre
