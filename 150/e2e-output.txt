@@ -1,0 +1,15 @@
+[WebServer] $ next start --port 3197
+
+Running 9 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/client-currency.spec.ts:5:1 › a client's currency changes with its rates, time and draft after a confirmation, until it has a finalised invoice (8.0s)
+  ✓  2 [chromium] › e2e/finalise-invoice.spec.ts:10:1 › a user finalises a draft, which gets a number and keeps the same PDF (4.6s)
+  ✓  3 [chromium] › e2e/finalise-invoice.spec.ts:56:1 › a user is warned that an earlier dated draft gets a later number, and can still finalise it (5.4s)
+  ✓  4 [chromium] › e2e/finalise-invoice.spec.ts:92:1 › a user cannot finalise a reverse charge draft until the client has a VAT number (4.9s)
+  ✓  5 [chromium] › e2e/finalise-invoice.spec.ts:122:1 › a German workspace is warned about a missing seller contact and downloads an XRechnung (5.6s)
+  ✓  6 [chromium] › e2e/invoice-currency.spec.ts:5:1 › a client in yen has its rates, its draft and its invoice in yen (4.8s)
+  ✓  7 [chromium] › e2e/invoice-currency.spec.ts:67:1 › a Dutch invoice page and the invoice list write dollars with cents and yen without decimals in Dutch notation (5.4s)
+  ✓  8 [chromium] › e2e/manual-exchange-rate.spec.ts:5:1 › without a rate for a date before the ECB's history, finalising asks for the rate by hand and the invoice records it (4.5s)
+  ✓  9 [chromium] › e2e/spec-3e-route.spec.ts:26:1 › a Dutch agency bills a client in dollars with the VAT in euro at the ECB rate, and types the rate by hand when the ECB is down (8.3s)
+
+  9 passed (58.2s)
