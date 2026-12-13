@@ -1,9 +1,11 @@
 import type { Transaction } from "@huygen/db";
-import type { Currency } from "../currency";
+import { currencyProblem, isCurrency, largestAmount, type Currency } from "../currency";
+import { rejectInvalid } from "../invalid-input";
 import type { Money } from "../tracking/project";
 import { isEuCountry } from "../tracking/vat-check";
 import {
   convertAmount,
+  euro,
   exchangeRate,
   latestKnownRate,
   type ExchangeRate,
@@ -30,8 +32,58 @@ export function estimatingRateIn(transaction: Transaction, fetchReferenceRates?:
     latestKnownRate(transaction, request);
 }
 
-export function fixedRateIn(transaction: Transaction, fetchReferenceRates: FetchReferenceRates): RateOf {
-  return (request) => exchangeRate(transaction, fetchReferenceRates, request);
+export function fixedRateIn(transaction: Transaction, fetchReferenceRates: FetchReferenceRates, manualRate: ValidManualRate = {}): RateOf {
+  return async (request) => (await exchangeRate(transaction, fetchReferenceRates, request)) ?? manualRateFor(request, manualRate);
+}
+
+export type ManualRate = Partial<Record<string, string>>;
+
+type ValidManualRate = Partial<Record<Currency, string>>;
+
+const typedRate = /^(\d+)(?:[.,](\d+))?$/;
+
+function isZero(digits: string) {
+  return /^0*$/.test(digits);
+}
+
+function decimalRateFrom(typed: string | undefined) {
+  const [, whole, fraction = ""] = typed?.match(typedRate) ?? [];
+  if (!whole || isZero(whole + fraction)) return null;
+  return fraction ? `${whole}.${fraction}` : whole;
+}
+
+function manualRateProblemOf([currency, rate]: [string, string | undefined]) {
+  if (!isCurrency(currency)) return currencyProblem;
+  if (!decimalRateFrom(rate)) return `Enter 1 EUR in ${currency} as a positive number, such as 1.0914.`;
+  return undefined;
+}
+
+export function validatedManualRate(manualRate: ManualRate): ValidManualRate {
+  rejectInvalid({ manualRate: Object.entries(manualRate).map(manualRateProblemOf).find(Boolean) });
+  return Object.fromEntries(Object.entries(manualRate).map(([currency, rate]) => [currency, decimalRateFrom(rate)!]));
+}
+
+function manualPerEuroOf(currency: string, manualRate: ValidManualRate) {
+  if (currency === euro) return "1";
+  return isCurrency(currency) ? manualRate[currency] : undefined;
+}
+
+function manualRateFor(request: ExchangeRateRequest, manualRate: ValidManualRate): ExchangeRate | null {
+  const from = manualPerEuroOf(request.from, manualRate);
+  const to = manualPerEuroOf(request.to, manualRate);
+  return from && to ? { ...request, source: "manual", perEuro: { from, to } } : null;
+}
+
+export function storableNationalVat(nationalVat: NationalVat | null) {
+  const tooLarge = nationalVat && Math.abs(nationalVat.amount.amount) > largestAmount;
+  rejectInvalid({
+    manualRate: tooLarge ? `At this rate the VAT in ${nationalVat.amount.currency} is too large. Check the rate of 1 EUR.` : undefined,
+  });
+  return nationalVat;
+}
+
+export function currenciesToAsk({ from, to }: { from: Currency; to: Currency }) {
+  return [from, to].filter((currency) => currency !== euro);
 }
 
 interface ConvertibleInvoice {
@@ -51,7 +103,7 @@ const nationalCurrencyOutsideTheEuroArea: Record<string, Currency> = {
 
 export function nationalCurrencyOf(country: string | null): Currency | null {
   if (!isEuCountry(country)) return null;
-  return nationalCurrencyOutsideTheEuroArea[country!] ?? "EUR";
+  return nationalCurrencyOutsideTheEuroArea[country!] ?? euro;
 }
 
 export function vatToConvert({ taxTreatment, currency, totals }: ConvertibleInvoice, sellerCountry: string | null) {

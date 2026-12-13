@@ -1,3 +1,5 @@
+import type { Currency } from "../currency";
+
 export class NothingToInvoice extends Error {
   constructor() {
     super("There is no uninvoiced time for this client in this period.");
@@ -89,7 +91,9 @@ export class CreditedInvoiceNotForPeppol extends Error {
 }
 
 export class NoExchangeRate extends Error {
-  constructor() {
-    super("There is no ECB reference rate for the invoice date to state the VAT in the national currency, and the ECB cannot be reached. Try again later.");
+  constructor(readonly currencies: Currency[]) {
+    super(
+      "Huygen has no ECB reference rate for the invoice date to state the VAT in the national currency and could not get one from the ECB. Enter the rate by hand, or try again later.",
+    );
   }
 }

@@ -1,0 +1,2 @@
+ALTER TABLE "invoices" DROP CONSTRAINT "invoices_exchange_rate_source_check";--> statement-breakpoint
+ALTER TABLE "invoices" ADD CONSTRAINT "invoices_exchange_rate_source_check" CHECK ("invoices"."exchange_rate_source" in ('ecb', 'manual'));

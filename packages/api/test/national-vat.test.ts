@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ecb, get, send, signUp } from "./api";
+import { api, ecb, get, send, signUp } from "./api";
 
 const studio = { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 };
 const amsterdam = { name: "Grachten BV", street: "Herengracht 1", postalCode: "1015 BA", city: "Amsterdam", country: "NL" };
@@ -63,7 +63,55 @@ describe("the VAT of an invoice in the national currency", () => {
       expect(response.status).toBe(503);
       expect(await response.json()).toEqual({
         error:
-          "There is no ECB reference rate for the invoice date to state the VAT in the national currency, and the ECB cannot be reached. Try again later.",
+          "Huygen has no ECB reference rate for the invoice date to state the VAT in the national currency and could not get one from the ECB. Enter the rate by hand, or try again later.",
+        currencies: ["USD"],
+      });
+    } finally {
+      ecb.reachable = true;
+    }
+  });
+
+  it("is fixed at a rate entered by hand when no rate is known and the ECB cannot be reached", async () => {
+    ecb.reachable = false;
+    try {
+      const { cookie, draft } = await draftInDollars();
+
+      const response = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2019-03-13`, { manualRate: { USD: "1.1305" } }, cookie);
+
+      expect(response.status).toBe(200);
+      expect((await json<{ nationalVat: NationalVat }>(response)).nationalVat).toEqual({
+        amount: { amount: 4458, currency: "EUR" },
+        rate: "0.884564",
+        rateSource: "manual",
+        rateDate: "2019-03-13",
+        estimate: false,
+      });
+    } finally {
+      ecb.reachable = true;
+    }
+  });
+
+  it("finalises a request without a body at the ECB rate", async () => {
+    ecb.history = [{ date: "2020-03-11", perEuro: { USD: "1.1336" } }];
+    const { cookie, draft } = await draftInDollars();
+
+    const response = await api.request(`/v1/invoices/${draft.id}/finalise?today=2020-03-11`, { method: "POST", headers: { cookie } });
+
+    expect(response.status).toBe(200);
+    expect((await json<{ nationalVat: NationalVat }>(response)).nationalVat).toMatchObject({ rateSource: "ecb", rateDate: "2020-03-11" });
+  });
+
+  it("refuses a rate entered by hand that is not a positive number", async () => {
+    ecb.reachable = false;
+    try {
+      const { cookie, draft } = await draftInDollars();
+
+      const response = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2019-03-13`, { manualRate: { USD: "-1" } }, cookie);
+
+      expect(response.status).toBe(422);
+      expect(await response.json()).toEqual({
+        error: "Some fields are not filled in correctly.",
+        fields: { manualRate: "Enter 1 EUR in USD as a positive number, such as 1.0914." },
       });
     } finally {
       ecb.reachable = true;

@@ -1,7 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.E2E_PORT ?? 3197);
-const viesPort = port + 1;
+const fakeServicesPort = port + 1;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -11,8 +11,8 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      command: `node e2e/fake-vies.ts ${viesPort}`,
-      url: `http://localhost:${viesPort}`,
+      command: `node e2e/fake-services.ts ${fakeServicesPort}`,
+      url: `http://localhost:${fakeServicesPort}`,
       reuseExistingServer: false,
     },
     {
@@ -21,7 +21,8 @@ export default defineConfig({
       env: {
         BETTER_AUTH_SECRET: "an-end-to-end-test-secret-that-is-long-enough",
         BETTER_AUTH_URL: `http://localhost:${port}`,
-        VIES_URL: `http://localhost:${viesPort}/check-vat-number`,
+        VIES_URL: `http://localhost:${fakeServicesPort}/check-vat-number`,
+        ECB_URL: `http://localhost:${fakeServicesPort}/ecb/eurofxref-hist-90d.xml`,
         PEPPOL_TRANSPORT: "fake",
         PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
         PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",

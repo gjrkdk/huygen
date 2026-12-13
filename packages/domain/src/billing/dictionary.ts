@@ -44,6 +44,7 @@ const english = {
   nationalTax: "{taxName} in {currency} at {rate}, {source}",
   ecbRate: "ECB reference rate of {date}",
   estimatedEcbRate: "estimate at the ECB reference rate of {date}",
+  manualRate: "rate entered by hand for {date}",
 };
 
 export type Dictionary = Record<keyof typeof english, string>;
@@ -92,6 +93,7 @@ export const dictionaries: Record<Language, Dictionary> = {
     nationalTax: "{taxName} in {currency} tegen {rate}, {source}",
     ecbRate: "referentiekoers van de ECB van {date}",
     estimatedEcbRate: "schatting tegen de referentiekoers van de ECB van {date}",
+    manualRate: "koers met de hand ingevoerd voor {date}",
   },
   de: {
     invoiceMark: "RECHNUNG",
@@ -135,6 +137,7 @@ export const dictionaries: Record<Language, Dictionary> = {
     nationalTax: "{taxName} in {currency} zum Kurs von {rate}, {source}",
     ecbRate: "Referenzkurs der EZB vom {date}",
     estimatedEcbRate: "Schätzung zum Referenzkurs der EZB vom {date}",
+    manualRate: "von Hand eingegebener Kurs für den {date}",
   },
   fr: {
     invoiceMark: "FACTURE",
@@ -178,6 +181,7 @@ export const dictionaries: Record<Language, Dictionary> = {
     nationalTax: "{taxName} en {currency} au taux de {rate}, {source}",
     ecbRate: "taux de référence de la BCE du {date}",
     estimatedEcbRate: "estimation au taux de référence de la BCE du {date}",
+    manualRate: "taux saisi manuellement pour le {date}",
   },
 };
 

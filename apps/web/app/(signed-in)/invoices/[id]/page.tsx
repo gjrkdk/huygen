@@ -198,7 +198,9 @@ export default async function InvoicePage({
             <dt className="text-stone-600">
               {invoice.taxName} in {invoice.nationalVat.amount.currency}
               {invoice.nationalVat.estimate ? ", estimated" : ""} at 1 {invoice.currency} = {invoice.nationalVat.rate}{" "}
-              {invoice.nationalVat.amount.currency}, ECB rate of {formatDate(invoice.nationalVat.rateDate)}
+              {invoice.nationalVat.amount.currency},{" "}
+              {invoice.nationalVat.rateSource === "manual" ? "rate entered by hand for" : "ECB rate of"}{" "}
+              {formatDate(invoice.nationalVat.rateDate)}
             </dt>
             <dd className="text-right tabular-nums">{formatMoney(invoice.nationalVat.amount, invoice.language)}</dd>
           </>

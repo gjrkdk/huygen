@@ -281,6 +281,13 @@
       "when": 1797130197041,
       "tag": "0039_invoice_currency_changed",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797134649929,
+      "tag": "0040_manual_exchange_rate",
+      "breakpoints": true
     }
   ]
 }

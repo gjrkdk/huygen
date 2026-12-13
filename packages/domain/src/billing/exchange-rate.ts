@@ -9,6 +9,7 @@ import {
   referenceRateFetches,
   referenceRates,
   sql,
+  type exchangeRateSources,
   type Database,
   type Transaction,
 } from "@huygen/db";
@@ -32,7 +33,7 @@ export interface ExchangeRateRequest {
 }
 
 export interface ExchangeRate extends ExchangeRateRequest {
-  source: "ecb";
+  source: (typeof exchangeRateSources)[number];
   perEuro: { from: string; to: string };
 }
 
@@ -44,7 +45,7 @@ interface EcbHistory {
 
 type Queryable = Database | Transaction;
 
-const euro = "EUR";
+export const euro = "EUR";
 const daysClosedFromGoodFridayToEasterMonday = 4;
 
 export async function exchangeRate(

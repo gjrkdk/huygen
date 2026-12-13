@@ -135,3 +135,109 @@ describe("the VAT of an invoice in the national currency", () => {
     expect((await getInvoice(database, actor, draft.id, "2021-08-11")).status).toBe("draft");
   });
 });
+
+describe("a rate entered by hand", () => {
+  it("is asked for in the currencies of the conversion when no rate is known and the ECB cannot be reached", async () => {
+    const actor = await signUp({ country: "SE", defaultVatRate: "25" });
+    const draft = await draftIn(actor, "USD", { city: "Stockholm", country: "SE", postalCode: "111 22" });
+
+    const refusal = finaliseInvoice(database, actor, draft.id, render, "2021-09-15", unreachableEcb().fetchReferenceRates);
+
+    await expect(refusal).rejects.toThrow(NoExchangeRate);
+    await expect(refusal).rejects.toMatchObject({ currencies: ["USD", "SEK"] });
+  });
+
+  it("is stored with source manual and the invoice date when no rate is known and the ECB cannot be reached", async () => {
+    const actor = await signUp();
+    const draft = await draftIn(actor, "USD");
+
+    const invoice = await finaliseInvoice(database, actor, draft.id, render, "2021-10-13", unreachableEcb().fetchReferenceRates, {
+      USD: "1.16",
+    });
+
+    const expected = {
+      amount: { amount: 4345, currency: "EUR" },
+      rate: { from: "USD", to: "EUR", date: "2021-10-13", source: "manual", perEuro: { from: "1.16", to: "1" } },
+    };
+    expect(invoice.nationalVat).toEqual(expected);
+    expect((await getInvoice(database, actor, draft.id, "2021-11-01")).nationalVat).toEqual(expected);
+  });
+
+  it("makes a cross rate from the euro rates of both currencies", async () => {
+    const actor = await signUp({ country: "SE", defaultVatRate: "25" });
+    const draft = await draftIn(actor, "USD", { city: "Stockholm", country: "SE", postalCode: "111 22" });
+
+    const invoice = await finaliseInvoice(database, actor, draft.id, render, "2021-09-15", unreachableEcb().fetchReferenceRates, {
+      USD: "1.18",
+      SEK: "10,20",
+    });
+
+    expect(invoice.totals.vat[0]!.amount).toEqual({ amount: 6000, currency: "USD" });
+    expect(invoice.nationalVat).toEqual({
+      amount: { amount: 51864, currency: "SEK" },
+      rate: { from: "USD", to: "SEK", date: "2021-09-15", source: "manual", perEuro: { from: "1.18", to: "10.20" } },
+    });
+  });
+
+  it("is used when the ECB answers but its history starts after the invoice date", async () => {
+    const actor = await signUp();
+    const draft = await draftIn(actor, "USD");
+    const ecb = fakeEcb([{ date: "2021-12-01", perEuro: { USD: "1.13" } }]);
+
+    await expect(finaliseInvoice(database, actor, draft.id, render, "2021-07-14", ecb.fetchReferenceRates)).rejects.toThrow(NoExchangeRate);
+    const invoice = await finaliseInvoice(database, actor, draft.id, render, "2021-07-14", ecb.fetchReferenceRates, { USD: "1.18" });
+
+    expect(invoice.nationalVat!.rate).toEqual({ from: "USD", to: "EUR", date: "2021-07-14", source: "manual", perEuro: { from: "1.18", to: "1" } });
+  });
+
+  it("is not used when the ECB has a rate", async () => {
+    const actor = await signUp();
+    const draft = await draftIn(actor, "USD");
+    const ecb = fakeEcb([{ date: "2022-08-10", perEuro: { USD: "1.03" } }]);
+
+    const invoice = await finaliseInvoice(database, actor, draft.id, render, "2022-08-10", ecb.fetchReferenceRates, { USD: "2" });
+
+    expect(invoice.nationalVat!.rate).toMatchObject({ source: "ecb", perEuro: { from: "1.03", to: "1" } });
+  });
+
+  it("still asks when it lacks a currency of the conversion", async () => {
+    const actor = await signUp({ country: "SE", defaultVatRate: "25" });
+    const draft = await draftIn(actor, "USD", { city: "Stockholm", country: "SE", postalCode: "111 22" });
+
+    await expect(
+      finaliseInvoice(database, actor, draft.id, render, "2021-09-15", unreachableEcb().fetchReferenceRates, { USD: "1.18" }),
+    ).rejects.toThrow(NoExchangeRate);
+  });
+
+  it.each(["0", "0,000", "-1.1", "abc", "1.1.6", ""])("is refused when it is %j, not a positive number", async (rate) => {
+    const actor = await signUp();
+    const draft = await draftIn(actor, "USD");
+
+    await expect(
+      finaliseInvoice(database, actor, draft.id, render, "2021-10-13", unreachableEcb().fetchReferenceRates, { USD: rate }),
+    ).rejects.toMatchObject({ fields: { manualRate: "Enter 1 EUR in USD as a positive number, such as 1.0914." } });
+    expect((await getInvoice(database, actor, draft.id, "2021-10-13")).status).toBe("draft");
+  });
+
+  it("is refused when it makes the VAT in the national currency too large to store", async () => {
+    const actor = await signUp();
+    const draft = await draftIn(actor, "USD");
+
+    await expect(
+      finaliseInvoice(database, actor, draft.id, render, "2021-10-13", unreachableEcb().fetchReferenceRates, { USD: "0.0000001" }),
+    ).rejects.toMatchObject({ fields: { manualRate: "At this rate the VAT in EUR is too large. Check the rate of 1 EUR." } });
+    expect((await getInvoice(database, actor, draft.id, "2021-10-13")).status).toBe("draft");
+  });
+
+  it("is copied by a credit note of the invoice", async () => {
+    const actor = await signUp();
+    const draft = await draftIn(actor, "USD");
+    const invoice = await finaliseInvoice(database, actor, draft.id, render, "2021-10-13", unreachableEcb().fetchReferenceRates, {
+      USD: "1.16",
+    });
+
+    const creditNote = await creditInvoice(database, actor, invoice.id, render, "2021-11-20");
+
+    expect(creditNote.nationalVat).toEqual({ ...invoice.nationalVat, amount: { amount: -4345, currency: "EUR" } });
+  });
+});

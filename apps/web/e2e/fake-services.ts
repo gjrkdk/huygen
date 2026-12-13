@@ -1,8 +1,13 @@
 import { createServer } from "node:http";
 
 const port = Number(process.argv[2]);
+const ecbHistory = "/ecb/eurofxref-hist-90d.xml";
 
 createServer((request, response) => {
+  if (request.url === ecbHistory) {
+    response.writeHead(503).end("fake ECB that is down");
+    return;
+  }
   if (request.method !== "POST") {
     response.writeHead(200).end("fake VIES");
     return;
