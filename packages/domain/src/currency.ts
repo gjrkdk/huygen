@@ -33,6 +33,8 @@ export const currencies = [
 
 export type Currency = (typeof currencies)[number];
 
+export const largestAmount = 2_147_483_647;
+
 export const currencyProblem = "Choose EUR or a currency the European Central Bank publishes a reference rate for.";
 
 const currenciesWithoutDecimals: readonly string[] = ["ISK", "JPY", "KRW"];

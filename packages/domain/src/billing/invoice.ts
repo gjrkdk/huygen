@@ -3,7 +3,7 @@ import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
-import { roundedHalfAwayFromZero, sameNumberIn, type Currency } from "../currency";
+import { largestAmount, roundedHalfAwayFromZero, sameNumberIn, type Currency } from "../currency";
 import type { Language } from "./language";
 import { negatedNationalVat, type NationalVat } from "./national-vat";
 import { fixedRateProblemOf, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
@@ -365,8 +365,6 @@ export function lineOn(invoice: Invoice, lineId: string) {
 function withLines(invoice: IdentifiedDraft, lines: IdentifiedLine[]): IdentifiedDraft {
   return { ...invoice, lines, totals: totalsOf(lines, invoice.currency) };
 }
-
-const largestAmount = 2_147_483_647;
 
 function changedLine(line: IdentifiedLine, change: LineChange, treatment: TaxTreatment): IdentifiedLine {
   rejectInvalid({ vatRate: fixedRateProblemOf(treatment, change.vatRate) });

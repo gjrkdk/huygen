@@ -219,6 +219,16 @@ describe("a rate entered by hand", () => {
     expect((await getInvoice(database, actor, draft.id, "2021-10-13")).status).toBe("draft");
   });
 
+  it("is refused when it makes the VAT in the national currency too large to store", async () => {
+    const actor = await signUp();
+    const draft = await draftIn(actor, "USD");
+
+    await expect(
+      finaliseInvoice(database, actor, draft.id, render, "2021-10-13", unreachableEcb().fetchReferenceRates, { USD: "0.0000001" }),
+    ).rejects.toMatchObject({ fields: { manualRate: "At this rate the VAT in EUR is too large. Check the rate of 1 EUR." } });
+    expect((await getInvoice(database, actor, draft.id, "2021-10-13")).status).toBe("draft");
+  });
+
   it("is copied by a credit note of the invoice", async () => {
     const actor = await signUp();
     const draft = await draftIn(actor, "USD");

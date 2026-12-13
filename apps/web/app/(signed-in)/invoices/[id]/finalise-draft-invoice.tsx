@@ -33,6 +33,7 @@ export function FinaliseDraftInvoice({
   const [submitting, setSubmitting] = useState(false);
   const [rateCurrencies, setRateCurrencies] = useState<string[]>([]);
   const [manualRate, setManualRate] = useState<Record<string, string>>({});
+  const askingForRate = rateCurrencies.length > 0;
 
   async function finalise() {
     setSubmitting(true);
@@ -41,7 +42,7 @@ export function FinaliseDraftInvoice({
       const response = await browserClient().v1.invoices[":id"].finalise.$post({
         param: { id: invoiceId },
         query: { today: localDateOf(new Date()) },
-        json: rateCurrencies.length > 0 ? { manualRate } : {},
+        json: askingForRate ? { manualRate } : {},
       });
       if (response.ok) {
         setConfirming(false);
@@ -97,7 +98,7 @@ export function FinaliseDraftInvoice({
               still finalise.
             </p>
           )}
-          {rateCurrencies.length > 0 && (
+          {askingForRate && (
             <fieldset className="flex flex-col gap-3">
               <legend className="mb-2 text-sm text-amber-800">
                 The VAT must also be stated in your national currency, but Huygen has no ECB reference rate for{" "}
@@ -129,7 +130,7 @@ export function FinaliseDraftInvoice({
           )}
           <div className="flex gap-2">
             <button type="submit" disabled={submitting} className={primaryButtonClass}>
-              {rateCurrencies.length > 0 ? "Finalise at this rate" : "Yes, finalise"}
+              {askingForRate ? "Finalise at this rate" : "Yes, finalise"}
             </button>
             <button type="button" disabled={submitting} onClick={keepAsDraft} className={buttonClass}>
               Keep as draft

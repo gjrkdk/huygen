@@ -10,7 +10,7 @@ import { validatedToday } from "./invoice-dates";
 import { documentOf, eInvoiceOf, storedPdfOf, sellerContactMissingFrom, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
 import { ClientVatNumberMissing, NoExchangeRate } from "./invoice-errors";
-import { currenciesToAsk, fixedRateIn, validatedManualRate, vatToConvert, type ManualRate } from "./national-vat";
+import { currenciesToAsk, fixedRateIn, storableNationalVat, validatedManualRate, vatToConvert, type ManualRate } from "./national-vat";
 import { saveFinalisedInvoice } from "./invoice-store";
 
 export function finaliseInvoice(
@@ -32,6 +32,7 @@ export function finaliseInvoice(
     if (dated.taxTreatment.kind === "reverse_charge" && !client.vatNumber) throw new ClientVatNumberMissing();
     const conversion = vatToConvert(dated, seller.country);
     if (conversion && !dated.nationalVat) throw new NoExchangeRate(currenciesToAsk(conversion));
+    storableNationalVat(dated.nationalVat);
     const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
     const invoice = finalised(dated, number, { ...dated.datesThatApply, taxName: dated.taxName, nationalVat: dated.nationalVat });
     const pdf = await storedPdfOf(render, { invoice, seller, client });
