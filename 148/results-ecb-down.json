@@ -1,0 +1,946 @@
+{
+ "English": {
+  "id": "6f5cca09-e650-4112-9a22-50205962ad06",
+  "link": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",
+  "uiBadDescription": "_r_i_-manualRate-error",
+  "api": {
+   "none": {
+    "status": 503,
+    "body": "{\"error\":\"Huygen has no ECB reference rate for the invoice date to state the VAT in the national currency and could not get one from the ECB. Enter the rate by hand, or try again later.\",\"currencies\":[\"USD\"]}"
+   },
+   "empty": {
+    "status": 503,
+    "body": "{\"error\":\"Huygen has no ECB reference rate for the invoice date to state the VAT in the national currency and could not get one from the ECB. Enter the rate by hand, or try again later.\",\"currencies\":[\"USD\"]}"
+   },
+   "zero": {
+    "status": 422,
+    "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"manualRate\":\"Enter 1 EUR in USD as a positive number, such as 1.0914.\"}}"
+   },
+   "neg": {
+    "status": 422,
+    "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"manualRate\":\"Enter 1 EUR in USD as a positive number, such as 1.0914.\"}}"
+   },
+   "text": {
+    "status": 422,
+    "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"manualRate\":\"Enter 1 EUR in USD as a positive number, such as 1.0914.\"}}"
+   },
+   "blank": {
+    "status": 422,
+    "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"manualRate\":\"Enter 1 EUR in USD as a positive number, such as 1.0914.\"}}"
+   }
+  },
+  "invoiceText": [
+   "Currency: USD",
+   "Description\tQuantity\tPrice\tVAT\tAmount",
+   "VAT 21% over US$240.00",
+   "VAT in EUR at 1 USD = 0.884564 EUR, rate entered by hand for 13 Dec 2026"
+  ],
+  "invoice": {
+   "id": "6f5cca09-e650-4112-9a22-50205962ad06",
+   "status": "finalised",
+   "number": "2026-0001",
+   "taxName": "VAT",
+   "nationalVat": {
+    "amount": {
+     "amount": 4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+   },
+   "client": {
+    "id": "972a4f93-e5e6-4c2d-9bae-d789fcaa75eb",
+    "name": "Client English"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2027-01-12",
+   "creditNote": null,
+   "creditedInvoice": null,
+   "includesTimeSpecification": true,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "en",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "7f3223ae-7c78-4b42-bb0d-11d8e1400f81",
+     "description": "Site English",
+     "amount": {
+      "amount": 24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "d85cf9f7-0e3b-4887-833f-4b96d7468cee",
+      "name": "Site English"
+     },
+     "task": null,
+     "minutes": 120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": [
+      {
+       "id": "3f89d299-a3db-4dc4-acc3-78114eb7a929",
+       "date": "2026-11-02",
+       "note": "Design English",
+       "durationMinutes": 120,
+       "invoicedMinutes": 120
+      }
+     ]
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": 24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": 24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": 5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": 29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2027-01-12"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "1348258001b2eb248dc19d0354c6dc63841d08d5dcbf67b0105518fb7bb7ba70"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "pdfStatus": 200,
+  "url": "http://localhost:3311/invoices/6f5cca09-e650-4112-9a22-50205962ad06?today=2026-12-13",
+  "pdfLine": [
+   "VAT in EUR at 1 USD = 0.884564 EUR, rate"
+  ],
+  "pdfTextSnippet": "% US$240.00 Subtotal US$240.00 VAT 21% over US$240.00 US$50.40 Total US$290.40 VAT in EUR at 1 USD = 0.884564 EUR, rate entered by hand for 13 Dec 2026 €44.58 Please pay within 30 days, by 12 Jan 2027, quoting invoi",
+  "credit": {
+   "id": "f4c1dd2f-ed7d-403a-89de-9c7977efadaa",
+   "status": "credit_note",
+   "number": "2026-0002",
+   "taxName": "VAT",
+   "nationalVat": {
+    "amount": {
+     "amount": -4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+   },
+   "client": {
+    "id": "972a4f93-e5e6-4c2d-9bae-d789fcaa75eb",
+    "name": "Client English"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2026-12-13",
+   "creditNote": null,
+   "creditedInvoice": {
+    "id": "6f5cca09-e650-4112-9a22-50205962ad06",
+    "number": "2026-0001",
+    "invoiceDate": "2026-12-13"
+   },
+   "includesTimeSpecification": false,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "en",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "cdcae3a2-30c1-4924-85d6-42c7f74a8a7c",
+     "description": "Site English",
+     "amount": {
+      "amount": -24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "d85cf9f7-0e3b-4887-833f-4b96d7468cee",
+      "name": "Site English"
+     },
+     "task": null,
+     "minutes": -120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": []
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": -24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": -24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": -5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": -29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2026-12-13"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "e0f51ed68c68a6d72bf3b602b8a835c48ad2b11ef30b04aa10289b44387fcb08"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "creditPdfSnippet": "$240.00 Subtotal -US$240.00 VAT 21% over -US$240.00 -US$50.40 Total -US$290.40 VAT in EUR at 1 USD = 0.884564 EUR, rate entered by hand for 13 Dec 2026 -€44.58 This credit note credits invoice 2026-0001 of 13 Dec 20"
+ },
+ "Dutch": {
+  "id": "c72c3b7e-abe0-4a06-bb89-264eedea99c2",
+  "invoiceText": [
+   "Currency: USD",
+   "btw in EUR at 1 USD = 0.884564 EUR, rate entered by hand for 13 Dec 2026"
+  ],
+  "invoice": {
+   "id": "c72c3b7e-abe0-4a06-bb89-264eedea99c2",
+   "status": "finalised",
+   "number": "2026-0003",
+   "taxName": "btw",
+   "nationalVat": {
+    "amount": {
+     "amount": 4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+   },
+   "client": {
+    "id": "66682804-0736-433c-b51e-cc12b3473990",
+    "name": "Client Dutch"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2027-01-12",
+   "creditNote": null,
+   "creditedInvoice": null,
+   "includesTimeSpecification": true,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "nl",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "76314737-c45a-4abb-a717-2ee6a395a582",
+     "description": "Site Dutch",
+     "amount": {
+      "amount": 24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "60b681d3-eb59-4ef1-a1c4-5d5a08780899",
+      "name": "Site Dutch"
+     },
+     "task": null,
+     "minutes": 120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": [
+      {
+       "id": "639ba406-33c4-4c3b-ab6c-d1134256ae78",
+       "date": "2026-11-02",
+       "note": "Design Dutch",
+       "durationMinutes": 120,
+       "invoicedMinutes": 120
+      }
+     ]
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": 24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": 24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": 5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": 29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2027-01-12"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "7c428efc4e792a9ee4ca7c3a2f6a706a29c82c568ca8946422f5fcd13f811b6e"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "pdfStatus": 200,
+  "url": "http://localhost:3311/invoices/c72c3b7e-abe0-4a06-bb89-264eedea99c2?today=2026-12-13",
+  "pdfLine": [
+   "koers met de hand ingevoerd voor 13 dec"
+  ],
+  "pdfTextSnippet": "0 Subtotaal US$ 240,00 btw 21% over US$ 240,00 US$ 50,40 Totaal US$ 290,40 btw in EUR tegen 1 USD = 0,884564 EUR, koers met de hand ingevoerd voor 13 dec 2026 € 44,58 Gelieve binnen 30 dagen, uiterlijk 12 jan 20",
+  "credit": {
+   "id": "3c1d9bc6-6ead-4900-90b1-ce0d51756769",
+   "status": "credit_note",
+   "number": "2026-0004",
+   "taxName": "btw",
+   "nationalVat": {
+    "amount": {
+     "amount": -4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+   },
+   "client": {
+    "id": "66682804-0736-433c-b51e-cc12b3473990",
+    "name": "Client Dutch"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2026-12-13",
+   "creditNote": null,
+   "creditedInvoice": {
+    "id": "c72c3b7e-abe0-4a06-bb89-264eedea99c2",
+    "number": "2026-0003",
+    "invoiceDate": "2026-12-13"
+   },
+   "includesTimeSpecification": false,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "nl",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "370b5f19-3e84-41e7-a8f3-4f1483fbfd8e",
+     "description": "Site Dutch",
+     "amount": {
+      "amount": -24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "60b681d3-eb59-4ef1-a1c4-5d5a08780899",
+      "name": "Site Dutch"
+     },
+     "task": null,
+     "minutes": -120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": []
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": -24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": -24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": -5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": -29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2026-12-13"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "40db9ff6aa9168fa7f810c10cb06d8c1529074c10dae7e7cc3a4197319def5f7"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "creditPdfSnippet": "btotaal US$ -240,00 btw 21% over US$ -240,00 US$ -50,40 Totaal US$ -290,40 btw in EUR tegen 1 USD = 0,884564 EUR, koers met de hand ingevoerd voor 13 dec 2026 € -44,58 Deze creditnota crediteert factuur 2026-000"
+ },
+ "German": {
+  "id": "b6a9da07-4d19-4e6b-8570-bad234395e54",
+  "invoiceText": [
+   "Currency: USD",
+   "USt. in EUR at 1 USD = 0.884564 EUR, rate entered by hand for 13 Dec 2026"
+  ],
+  "invoice": {
+   "id": "b6a9da07-4d19-4e6b-8570-bad234395e54",
+   "status": "finalised",
+   "number": "2026-0005",
+   "taxName": "USt.",
+   "nationalVat": {
+    "amount": {
+     "amount": 4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+   },
+   "client": {
+    "id": "b0906d5a-8d7b-4e64-b6eb-203cc6980042",
+    "name": "Client German"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2027-01-12",
+   "creditNote": null,
+   "creditedInvoice": null,
+   "includesTimeSpecification": true,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "de",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "62f440a4-c03e-4858-8466-1678871f2317",
+     "description": "Site German",
+     "amount": {
+      "amount": 24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "29615b64-baa1-416c-ab8b-f5da361e0197",
+      "name": "Site German"
+     },
+     "task": null,
+     "minutes": 120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": [
+      {
+       "id": "5e38bc47-2979-4ea2-9987-8ca63610412b",
+       "date": "2026-11-02",
+       "note": "Design German",
+       "durationMinutes": 120,
+       "invoicedMinutes": 120
+      }
+     ]
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": 24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": 24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": 5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": 29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2027-01-12"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "d969156aa93a6b976deaebd7c88e76398f4ca67dd04bd9da3e05805ca5c29998"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "pdfStatus": 200,
+  "url": "http://localhost:3311/invoices/b6a9da07-4d19-4e6b-8570-bad234395e54?today=2026-12-13",
+  "pdfLine": [
+   "USt. in EUR zum Kurs von 1 USD =",
+   "Kurs für den 13. Dez. 2026"
+  ],
+  "pdfTextSnippet": "0 $ Zwischensumme 240,00 $ USt. 21% auf 240,00 $ 50,40 $ Gesamt 290,40 $ USt. in EUR zum Kurs von 1 USD = 0,884564 EUR, von Hand eingegebener Kurs für den 13. Dez. 2026 44,58 € Bitte zahlen Sie innerhalb von ",
+  "credit": {
+   "id": "0cee5159-fc42-4b8c-9b17-df840de82313",
+   "status": "credit_note",
+   "number": "2026-0006",
+   "taxName": "USt.",
+   "nationalVat": {
+    "amount": {
+     "amount": -4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+   },
+   "client": {
+    "id": "b0906d5a-8d7b-4e64-b6eb-203cc6980042",
+    "name": "Client German"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2026-12-13",
+   "creditNote": null,
+   "creditedInvoice": {
+    "id": "b6a9da07-4d19-4e6b-8570-bad234395e54",
+    "number": "2026-0005",
+    "invoiceDate": "2026-12-13"
+   },
+   "includesTimeSpecification": false,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "de",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "d40daa66-c74d-4d71-8c88-406e84b86ed7",
+     "description": "Site German",
+     "amount": {
+      "amount": -24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "29615b64-baa1-416c-ab8b-f5da361e0197",
+      "name": "Site German"
+     },
+     "task": null,
+     "minutes": -120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": []
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": -24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": -24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": -5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": -29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2026-12-13"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "e3e531f33a247b2987dbeeb5871ebb7aaf7f3d0fb83c51063668239c5fbd168f"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "creditPdfSnippet": "Zwischensumme -240,00 $ USt. 21% auf -240,00 $ -50,40 $ Gesamt -290,40 $ USt. in EUR zum Kurs von 1 USD = 0,884564 EUR, von Hand eingegebener Kurs für den 13. Dez. 2026 -44,58 € Diese Rechnungskorrektur storn"
+ },
+ "French": {
+  "id": "fc63f1a5-2175-4757-b9e3-18e3a3029061",
+  "invoiceText": [
+   "Currency: USD",
+   "TVA in EUR at 1 USD = 0.884564 EUR, rate entered by hand for 13 Dec 2026"
+  ],
+  "invoice": {
+   "id": "fc63f1a5-2175-4757-b9e3-18e3a3029061",
+   "status": "finalised",
+   "number": "2026-0007",
+   "taxName": "TVA",
+   "nationalVat": {
+    "amount": {
+     "amount": 4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+   },
+   "client": {
+    "id": "b96c66bf-603d-40e0-8094-9225088520dc",
+    "name": "Client French"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2027-01-12",
+   "creditNote": null,
+   "creditedInvoice": null,
+   "includesTimeSpecification": true,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "fr",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "3fdaab83-4900-43a6-a601-a2513c1ae406",
+     "description": "Site French",
+     "amount": {
+      "amount": 24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "37e817cc-a3c8-467b-a29b-cde3f18a723e",
+      "name": "Site French"
+     },
+     "task": null,
+     "minutes": 120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": [
+      {
+       "id": "427f377a-c1aa-4197-a565-4acf0c5f49b4",
+       "date": "2026-11-02",
+       "note": "Design French",
+       "durationMinutes": 120,
+       "invoicedMinutes": 120
+      }
+     ]
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": 24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": 24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": 5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": 29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2027-01-12"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "2e913e9f160235c77f3925ccdc0091d5a384d4c79ff0fe55d36fc35d05b2f15c"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "pdfStatus": 200,
+  "url": "http://localhost:3311/invoices/fc63f1a5-2175-4757-b9e3-18e3a3029061?today=2026-12-13",
+  "pdfLine": [
+   "TVA en EUR au taux de 1 USD = 0,884564",
+   "EUR, taux saisi manuellement pour le 13"
+  ],
+  "pdfTextSnippet": "tal 240,00 $US TVA 21% sur 240,00 $US 50,40 $US Total 290,40 $US TVA en EUR au taux de 1 USD = 0,884564 EUR, taux saisi manuellement pour le 13 déc. 2026 44,58 € Merci de payer dans un délai de 30 jours, avant le",
+  "credit": {
+   "id": "033769b5-66ae-41cb-a308-c36b6f929cb2",
+   "status": "credit_note",
+   "number": "2026-0008",
+   "taxName": "TVA",
+   "nationalVat": {
+    "amount": {
+     "amount": -4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+   },
+   "client": {
+    "id": "b96c66bf-603d-40e0-8094-9225088520dc",
+    "name": "Client French"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2026-12-13",
+   "creditNote": null,
+   "creditedInvoice": {
+    "id": "fc63f1a5-2175-4757-b9e3-18e3a3029061",
+    "number": "2026-0007",
+    "invoiceDate": "2026-12-13"
+   },
+   "includesTimeSpecification": false,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "fr",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "80c675a1-f619-4d29-a973-3cfe18a9e044",
+     "description": "Site French",
+     "amount": {
+      "amount": -24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "37e817cc-a3c8-467b-a29b-cde3f18a723e",
+      "name": "Site French"
+     },
+     "task": null,
+     "minutes": -120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": []
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": -24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": -24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": -5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": -29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2026-12-13"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "67a5993cf08e4732706bbb66111bde0d691cd50f06556ea4ce887c4ad86c4081"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "creditPdfSnippet": "-240,00 $US TVA 21% sur -240,00 $US -50,40 $US Total -290,40 $US TVA en EUR au taux de 1 USD = 0,884564 EUR, taux saisi manuellement pour le 13 déc. 2026 -44,58 € Cet avoir annule intégralement la facture 2026-00"
+ }
+}

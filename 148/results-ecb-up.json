@@ -1,0 +1,126 @@
+{
+ "English": {
+  "id": "0a2e6e52-8fba-4e8e-8aa6-010151e77f48",
+  "invoiceText": [
+   "Currency: USD",
+   "Description\tQuantity\tPrice\tVAT\tAmount",
+   "VAT 21% over US$240.00",
+   "VAT in EUR at 1 USD = 0.884564 EUR, ECB rate of 11 Dec 2026"
+  ],
+  "invoice": {
+   "id": "0a2e6e52-8fba-4e8e-8aa6-010151e77f48",
+   "status": "finalised",
+   "number": "2026-0001",
+   "taxName": "VAT",
+   "nationalVat": {
+    "amount": {
+     "amount": 4458,
+     "currency": "EUR"
+    },
+    "rate": "0.884564",
+    "rateSource": "ecb",
+    "rateDate": "2026-12-11",
+    "estimate": false
+   },
+   "client": {
+    "id": "a08e0307-77ff-477e-9dac-eb5ac23634e5",
+    "name": "Client English"
+   },
+   "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+   },
+   "invoiceDate": "2026-12-13",
+   "dueDate": "2027-01-12",
+   "creditNote": null,
+   "creditedInvoice": null,
+   "includesTimeSpecification": true,
+   "taxTreatment": {
+    "kind": "standard"
+   },
+   "language": "en",
+   "currency": "USD",
+   "lines": [
+    {
+     "id": "c8820828-bb56-482f-a092-d1e4ae0c1ec5",
+     "description": "Site English",
+     "amount": {
+      "amount": 24000,
+      "currency": "USD"
+     },
+     "vatRate": "21",
+     "taxCategory": "S",
+     "kind": "time",
+     "project": {
+      "id": "e714b6bc-de9a-4ac8-a8eb-8a1362181a45",
+      "name": "Site English"
+     },
+     "task": null,
+     "minutes": 120,
+     "rate": {
+      "amount": 12000,
+      "currency": "USD"
+     },
+     "original": null,
+     "entries": [
+      {
+       "id": "545be880-e31a-41cd-8436-cb7d26206ffb",
+       "date": "2026-11-02",
+       "note": "Design English",
+       "durationMinutes": 120,
+       "invoicedMinutes": 120
+      }
+     ]
+    }
+   ],
+   "totals": {
+    "subtotal": {
+     "amount": 24000,
+     "currency": "USD"
+    },
+    "vat": [
+     {
+      "category": "S",
+      "rate": "21",
+      "base": {
+       "amount": 24000,
+       "currency": "USD"
+      },
+      "amount": {
+       "amount": 5040,
+       "currency": "USD"
+      }
+     }
+    ],
+    "total": {
+     "amount": 29040,
+     "currency": "USD"
+    }
+   },
+   "taxMention": null,
+   "vatNumbers": {
+    "seller": null,
+    "client": null
+   },
+   "paymentTermDays": 30,
+   "datesThatApply": {
+    "invoiceDate": "2026-12-13",
+    "dueDate": "2027-01-12"
+   },
+   "laterInvoice": null,
+   "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "1348258001b2eb248dc19d0354c6dc63841d08d5dcbf67b0105518fb7bb7ba70"
+   },
+   "eInvoiceFormat": "peppol-bis-3",
+   "sellerContactMissing": true
+  },
+  "pdfStatus": 200,
+  "url": "http://localhost:3312/invoices/0a2e6e52-8fba-4e8e-8aa6-010151e77f48?today=2026-12-13",
+  "pdfLine": [
+   "reference rate of 11 Dec 2026"
+  ],
+  "pdfTextSnippet": "00 21% US$240.00 Subtotal US$240.00 VAT 21% over US$240.00 US$50.40 Total US$290.40 VAT in EUR at 1 USD = 0.884564 EUR, ECB reference rate of 11 Dec 2026 €44.58 Please pay within 30 days, by 12 Jan 2027,"
+ }
+}
