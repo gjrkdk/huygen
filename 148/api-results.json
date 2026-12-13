@@ -1,0 +1,45 @@
+{
+  "c2.api.refusals": {
+    "zero": {
+      "status": 422,
+      "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"manualRate\":\"Enter 1 EUR in USD as a positive number, such as 1.0914.\"}}"
+    },
+    "negative": {
+      "status": 422,
+      "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"manualRate\":\"Enter 1 EUR in USD as a positive number, such as 1.0914.\"}}"
+    },
+    "text": {
+      "status": 422,
+      "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"manualRate\":\"Enter 1 EUR in USD as a positive number, such as 1.0914.\"}}"
+    },
+    "empty": {
+      "status": 422,
+      "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"manualRate\":\"Enter 1 EUR in USD as a positive number, such as 1.0914.\"}}"
+    },
+    "noBody": {
+      "status": 503,
+      "body": "{\"error\":\"Huygen has no ECB reference rate for the invoice date to state the VAT in the national currency and could not get one from the ECB. Enter the rate by hand, or try again later.\",\"currencies\":[\"USD\"]}"
+    },
+    "emptyObject": {
+      "status": 503,
+      "body": "{\"error\":\"Huygen has no ECB reference rate for the invoice date to state the VAT in the national currency and could not get one from the ECB. Enter the rate by hand, or try again later.\",\"currencies\":[\"USD\"]}"
+    }
+  },
+  "c2.api.valid": {
+    "status": 200,
+    "body": "{\"id\":\"8f239df7-2128-402d-a9e8-30b1ab6529b2\",\"status\":\"finalised\",\"number\":\"2026-0001\",\"client\":{\"id\":\"b4472cdb-bf9a-4cc9-9865-e3550accbc8a\",\"name\":\"Grachten BV\"},\"period\":{\"from\":\"2026-11-01\",\"to\":\"2026-11-30\"},\"invoiceDate\":\"2026-12-13\",\"dueDate\":\"2027-01-12\",\"creditNote\":null,\"creditedInvoice\":null,\"includesTimeSpecification\":true,\"taxTreatment\":{\"kind\":\"standard\"},\"language\":\"fr\",\"currency\":\"U"
+  },
+  "c3.pdf.French": [
+    ",00 $US Sous-total 240,00 $US TVA 21% sur 240,00 $US 50,40 $US Total 290,40 $US TVA en EUR au taux de 1 USD = 0,916254 EUR, taux saisi manuellement pour le 13 déc. 2026 46,18 € Merci de payer dans un délai de 3"
+  ],
+  "c3.api.stored.fr": {
+    "amount": {
+      "amount": 4618,
+      "currency": "EUR"
+    },
+    "rate": "0.916254",
+    "rateSource": "manual",
+    "rateDate": "2026-12-13",
+    "estimate": false
+  }
+}

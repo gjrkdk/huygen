@@ -1,0 +1,22 @@
+Verifier run on 2026-12-13 for #148 / PR #156
+
+=== db typecheck
+=== db test
+ Test Files  10 passed (10)
+      Tests  10 passed (10)
+=== domain typecheck
+=== domain test
+ Test Files  47 passed (47)
+      Tests  768 passed (768)
+=== api typecheck
+=== api test
+ Test Files  28 passed | 1 skipped (29)
+      Tests  322 passed | 3 skipped (325)
+=== web typecheck
+=== web test
+ Test Files  5 passed (5)
+      Tests  18 passed (18)
+
+gh pr checks 156:
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49062775722/job/150918028292	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49062775722/job/150918070851	
