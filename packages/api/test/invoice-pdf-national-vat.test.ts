@@ -73,10 +73,10 @@ const dollarsFromTheNetherlands = (taxName: string): Conversion => ({
 });
 
 const expectations = {
-  en: ["VAT in EUR at 1 USD = 0.916254 EUR, ECB reference rate of 9 Dec 2026", "€46.18"],
-  nl: ["btw in EUR tegen 1 USD = 0,916254 EUR, referentiekoers van de ECB van 9 dec 2026", "€ 46,18"],
-  de: ["USt. in EUR zum Kurs von 1 USD = 0,916254 EUR, Referenzkurs der EZB vom 9. Dez. 2026", "46,18 €"],
-  fr: ["TVA en EUR au taux de 1 USD = 0,916254 EUR, taux de référence de la BCE du 9 déc. 2026", "46,18 €"],
+  en: ["VAT in EUR at 1 EUR = 1.0914 USD, ECB reference rate of 9 Dec 2026", "€46.18"],
+  nl: ["btw in EUR tegen 1 EUR = 1,0914 USD, referentiekoers van de ECB van 9 dec 2026", "€ 46,18"],
+  de: ["USt. in EUR zum Kurs von 1 EUR = 1,0914 USD, Referenzkurs der EZB vom 9. Dez. 2026", "46,18 €"],
+  fr: ["TVA en EUR au taux de 1 EUR = 1,0914 USD, taux de référence de la BCE du 9 déc. 2026", "46,18 €"],
 };
 
 const taxWords = { en: "VAT", nl: "btw", de: "USt.", fr: "TVA" };
@@ -104,10 +104,10 @@ describe("the VAT in the national currency on an invoice PDF", () => {
   }, 30_000);
 
   it.each([
-    ["en", "VAT in EUR at 1 USD = 0.916254 EUR, estimate at the ECB reference rate of 9 Dec 2026"],
-    ["nl", "btw in EUR tegen 1 USD = 0,916254 EUR, schatting tegen de referentiekoers van de ECB van 9 dec 2026"],
-    ["de", "USt. in EUR zum Kurs von 1 USD = 0,916254 EUR, Schätzung zum Referenzkurs der EZB vom 9. Dez. 2026"],
-    ["fr", "TVA en EUR au taux de 1 USD = 0,916254 EUR, estimation au taux de référence de la BCE du 9 déc. 2026"],
+    ["en", "VAT in EUR at 1 EUR = 1.0914 USD, estimate at the ECB reference rate of 9 Dec 2026"],
+    ["nl", "btw in EUR tegen 1 EUR = 1,0914 USD, schatting tegen de referentiekoers van de ECB van 9 dec 2026"],
+    ["de", "USt. in EUR zum Kurs von 1 EUR = 1,0914 USD, Schätzung zum Referenzkurs der EZB vom 9. Dez. 2026"],
+    ["fr", "TVA en EUR au taux de 1 EUR = 1,0914 USD, estimation au taux de référence de la BCE du 9 déc. 2026"],
   ])("is an estimate on a draft in %s", async (language, expected) => {
     const document = documentIn(language, dollarsFromTheNetherlands(taxWords[language as keyof typeof taxWords]), "draft");
 
@@ -115,15 +115,39 @@ describe("the VAT in the national currency on an invoice PDF", () => {
   }, 30_000);
 
   it.each([
-    ["en", "VAT in EUR at 1 USD = 0.916254 EUR, rate entered by hand for 9 Dec 2026"],
-    ["nl", "btw in EUR tegen 1 USD = 0,916254 EUR, koers met de hand ingevoerd voor 9 dec 2026"],
-    ["de", "USt. in EUR zum Kurs von 1 USD = 0,916254 EUR, von Hand eingegebener Kurs für den 9. Dez. 2026"],
-    ["fr", "TVA en EUR au taux de 1 USD = 0,916254 EUR, taux saisi manuellement pour le 9 déc. 2026"],
+    ["en", "VAT in EUR at 1 EUR = 1.0914 USD, rate entered by hand for 9 Dec 2026"],
+    ["nl", "btw in EUR tegen 1 EUR = 1,0914 USD, koers met de hand ingevoerd voor 9 dec 2026"],
+    ["de", "USt. in EUR zum Kurs von 1 EUR = 1,0914 USD, von Hand eingegebener Kurs für den 9. Dez. 2026"],
+    ["fr", "TVA en EUR au taux de 1 EUR = 1,0914 USD, taux saisi manuellement pour le 9 déc. 2026"],
   ])("says the rate was entered by hand in %s", async (language, expected) => {
     const conversion = dollarsFromTheNetherlands(taxWords[language as keyof typeof taxWords]);
     const document = documentIn(language, { ...conversion, nationalVat: { ...conversion.nationalVat!, source: "manual" } });
 
     expect(await textOf(document)).toContain(expected);
+  }, 30_000);
+
+  it.each([
+    ["en", "VAT in SEK at 1 EUR = 1.0833 USD = 10.9875 SEK, ECB reference rate of 9 Dec 2026"],
+    ["nl", "btw in SEK tegen 1 EUR = 1,0833 USD = 10,9875 SEK, referentiekoers van de ECB van 9 dec 2026"],
+    ["de", "USt. in SEK zum Kurs von 1 EUR = 1,0833 USD = 10,9875 SEK, Referenzkurs der EZB vom 9. Dez. 2026"],
+    ["fr", "TVA en SEK au taux de 1 EUR = 1,0833 USD = 10,9875 SEK, taux de référence de la BCE du 9 déc. 2026"],
+  ])("states both euro rates of a cross rate in %s", async (language, expected) => {
+    const document = documentIn(language, {
+      country: "SE",
+      taxName: taxWords[language as keyof typeof taxWords],
+      currency: "USD",
+      vat: 5040,
+      nationalVat: { amount: 51120, currency: "SEK", perEuro: { from: "1.0833", to: "10.9875" } },
+    });
+
+    expect(await textOf(document)).toContain(expected);
+  }, 30_000);
+
+  it("states the rate with the digits the ECB published", async () => {
+    const conversion = dollarsFromTheNetherlands("VAT");
+    const text = await textOf(documentIn("nl", { ...conversion, nationalVat: { ...conversion.nationalVat!, perEuro: { from: "1.1650", to: "1" } } }));
+
+    expect(text).toContain("1 EUR = 1,1650 USD");
   }, 30_000);
 
   it("has no such line when nothing is converted", async () => {

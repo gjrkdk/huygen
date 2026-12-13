@@ -1,5 +1,5 @@
-import { formattedMoney, locales, type Language } from "@huygen/domain";
-import { formatMinutes } from "../format";
+import { formattedMoney, locales, ratesPerEuroOf, type ExchangeRate, type Language } from "@huygen/domain";
+import { formatMinutes, formatRatesPerEuro } from "../format";
 
 export { formatIban, formatMinutes } from "../format";
 
@@ -16,6 +16,10 @@ export function formatMoney(language: Language, money: { amount: number; currenc
 export function formatDecimal(language: Language, decimal: string) {
   const separator = numbers(language, { minimumFractionDigits: 1 })(0.5).charAt(1);
   return decimal.replace(".", separator);
+}
+
+export function formatRateStatement(language: Language, rate: ExchangeRate) {
+  return formatRatesPerEuro(ratesPerEuroOf(rate), (decimal) => formatDecimal(language, decimal));
 }
 
 type FormattedLine =

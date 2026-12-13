@@ -97,7 +97,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
         </span>
         <span className="flex items-baseline gap-3">
           <span className="text-stone-500">
-            {entry.task && !entry.task.billable ? "Not billable" : `${formatMoney(entry.hourlyRate, "en")} per hour`}
+            {entry.task && !entry.task.billable ? "Not billable" : `${formatMoney(entry.hourlyRate)} per hour`}
           </span>
           <span className="font-medium tabular-nums">
             {entry.durationMinutes !== null

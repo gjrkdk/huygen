@@ -132,6 +132,19 @@ function roundedHalfUp(numerator: bigint, denominator: bigint) {
 
 const unitRateDecimals = 6n;
 
+export interface RatePerEuro {
+  currency: string;
+  perEuro: string;
+}
+
+export function ratesPerEuroOf({ from, to, perEuro }: ExchangeRate): RatePerEuro[] {
+  const rates = [
+    { currency: from, perEuro: perEuro.from },
+    { currency: to, perEuro: perEuro.to },
+  ];
+  return rates.filter(({ currency }) => currency !== euro);
+}
+
 export function unitRateOf({ perEuro }: ExchangeRate) {
   const source = decimal(perEuro.from);
   const target = decimal(perEuro.to);

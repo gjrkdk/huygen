@@ -17,6 +17,7 @@ import {
   takeTimeEntryOffDraft,
   eInvoiceFormats,
   exchangeRateSources,
+  ratesPerEuroOf,
   taxCategories,
   unitRateOf,
   vatRateFromBasisPoints,
@@ -207,6 +208,20 @@ const NationalVat = z
       description: "The units of the national currency for one unit of the invoice currency, to at most six decimals",
       example: "0.916254",
     }),
+    ratesPerEuro: z
+      .array(
+        z.object({
+          currency: z.string().openapi({ description: "A currency of the conversion other than the euro", example: "USD" }),
+          perEuro: z.string().openapi({
+            description: "The units of this currency for one euro, with the digits the ECB published or the user entered",
+            example: "1.0914",
+          }),
+        }),
+      )
+      .openapi({
+        description:
+          "The euro rates the conversion is made with, in the ECB's direction: one for each currency other than the euro, so two for a cross rate between two currencies other than the euro",
+      }),
     rateSource: z.enum(exchangeRateSources).openapi({
       description:
         "Where the rate comes from: ecb for a reference rate of the European Central Bank, manual for a rate entered by hand when Huygen had none and the ECB could not be reached",
@@ -369,7 +384,7 @@ type OptionalInRepresentation = "laterInvoice" | "eInvoice";
 function nationalVatRepresentationOf(nationalVat: DomainNationalVat | null, estimate: boolean) {
   if (!nationalVat) return null;
   const { amount, rate } = nationalVat;
-  return { amount, rate: unitRateOf(rate), rateSource: rate.source, rateDate: rate.date, estimate };
+  return { amount, rate: unitRateOf(rate), ratesPerEuro: ratesPerEuroOf(rate), rateSource: rate.source, rateDate: rate.date, estimate };
 }
 
 function representationOf(

@@ -41,8 +41,26 @@ describe("an amount written for people", () => {
   it("has the sign and the notation of the locale, and the decimals of the currency", () => {
     expect(formattedMoney("en-GB", { amount: 123456, currency: "USD" })).toBe("US$1,234.56");
     expect(formattedMoney("nl-NL", { amount: 123456, currency: "EUR" })).toBe("€\u00a01.234,56");
-    expect(formattedMoney("de-DE", { amount: 123456, currency: "USD" })).toBe("1.234,56\u00a0$");
     expect(formattedMoney("en-GB", { amount: 22500, currency: "JPY" })).toBe("JP¥22,500");
     expect(formattedMoney("fr-FR", { amount: -22500, currency: "JPY" })).toBe("-22\u202f500\u00a0JPY");
+  });
+});
+
+describe("an amount in a currency whose sign the locale shares with other currencies", () => {
+  it("is written with the ISO code in all four languages", () => {
+    expect(formattedMoney("de-DE", { amount: 108900, currency: "USD" })).toBe("1.089,00\u00a0USD");
+    expect(formattedMoney("de-DE", { amount: 22500, currency: "JPY" })).toBe("22.500\u00a0JPY");
+    expect(formattedMoney("en-GB", { amount: 108900, currency: "USD" })).toBe("US$1,089.00");
+    expect(formattedMoney("nl-NL", { amount: 108900, currency: "USD" })).toBe("US$\u00a01.089,00");
+    expect(formattedMoney("fr-FR", { amount: 108900, currency: "USD" })).toBe("1\u202f089,00\u00a0$US");
+  });
+
+  it("keeps the sign of the euro, the pound and other unambiguous currencies", () => {
+    expect(formattedMoney("de-DE", { amount: 108900, currency: "EUR" })).toBe("1.089,00\u00a0€");
+    expect(formattedMoney("de-DE", { amount: 108900, currency: "GBP" })).toBe("1.089,00\u00a0£");
+    expect(formattedMoney("de-DE", { amount: 108900, currency: "CAD" })).toBe("1.089,00\u00a0CA$");
+    expect(formattedMoney("nl-NL", { amount: 108900, currency: "GBP" })).toBe("£\u00a01.089,00");
+    expect(formattedMoney("en-GB", { amount: 108900, currency: "EUR" })).toBe("€1,089.00");
+    expect(formattedMoney("fr-FR", { amount: 108900, currency: "EUR" })).toBe("1\u202f089,00\u00a0€");
   });
 });

@@ -48,7 +48,7 @@ export default async function InvoicesPage() {
                     </span>
                   )}
                 </span>
-                <span className="font-medium tabular-nums">{formatMoney(invoice.total, invoice.language)}</span>
+                <span className="font-medium tabular-nums">{formatMoney(invoice.total)}</span>
               </Link>
             </li>
           ))}

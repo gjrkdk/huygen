@@ -78,14 +78,14 @@ test("a Dutch agency bills a client in dollars with the VAT in euro at the ECB r
   await createDraft(page, "2026-11-01", "2026-11-30");
   await expect(page.getByText("Currency: USD")).toBeVisible();
   await expect(page.getByRole("rowgroup", { name: "Website at US$120.00" })).toContainText("US$420.00");
-  await expect(page.getByText("VAT in EUR, estimated at 1 USD = 0.858222 EUR, ECB rate of 9 Dec 2026")).toBeVisible();
+  await expect(page.getByText("VAT in EUR, estimated at 1 EUR = 1.1652 USD, ECB rate of 9 Dec 2026")).toBeVisible();
   await expect(page.getByRole("definition").last()).toHaveText("€75.70");
-  expect(await pdfTextOf(page)).toContain("VAT in EUR at 1 USD = 0.858222 EUR, estimate at the ECB reference rate of 9 Dec 2026 €75.70");
+  expect(await pdfTextOf(page)).toContain("VAT in EUR at 1 EUR = 1.1652 USD, estimate at the ECB reference rate of 9 Dec 2026 €75.70");
 
   await page.getByRole("button", { name: "Finalise", exact: true }).click();
   await page.getByRole("button", { name: "Yes, finalise" }).click();
   await expect(page.getByRole("heading", { name: "Invoice 2026-0001 for Acme" })).toBeVisible();
-  await expect(page.getByText("VAT in EUR at 1 USD = 0.858222 EUR, ECB rate of 9 Dec 2026")).toBeVisible();
+  await expect(page.getByText("VAT in EUR at 1 EUR = 1.1652 USD, ECB rate of 9 Dec 2026")).toBeVisible();
   await expect(page.getByRole("definition").last()).toHaveText("€75.70");
 
   const finalised = await pdfTextOf(page);
@@ -97,7 +97,7 @@ test("a Dutch agency bills a client in dollars with the VAT in euro at the ECB r
     "Website 3:30 h US$120.00 21% US$420.00",
     "Subtotal US$420.00",
     "Total US$508.20",
-    "VAT in EUR at 1 USD = 0.858222 EUR, ECB reference rate of 9 Dec 2026 €75.70",
+    "VAT in EUR at 1 EUR = 1.1652 USD, ECB reference rate of 9 Dec 2026 €75.70",
   ]) {
     expect(finalised).toContain(expected);
   }
@@ -118,19 +118,19 @@ test("a Dutch agency bills a client in dollars with the VAT in euro at the ECB r
   await addTimeEntry(page, "2026-12-14", "1:00", "Follow-up");
 
   await createDraft(page, "2026-12-01", "2026-12-31");
-  await expect(page.getByText("VAT in EUR, estimated at 1 USD = 0.858222 EUR, ECB rate of 11 Dec 2026")).toBeVisible();
+  await expect(page.getByText("VAT in EUR, estimated at 1 EUR = 1.1652 USD, ECB rate of 11 Dec 2026")).toBeVisible();
   await page.getByRole("button", { name: "Finalise", exact: true }).click();
   await page.getByRole("button", { name: "Yes, finalise" }).click();
   await expect(page.getByText("Huygen has no ECB reference rate for 21 Dec 2026 and could not get one from the ECB")).toBeVisible();
   await page.getByLabel("1 EUR in USD").fill("1.17");
   await page.getByRole("button", { name: "Finalise at this rate" }).click();
   await expect(page.getByRole("heading", { name: "Invoice 2026-0002 for Acme" })).toBeVisible();
-  await expect(page.getByText("VAT in EUR at 1 USD = 0.854701 EUR, rate entered by hand for 21 Dec 2026")).toBeVisible();
+  await expect(page.getByText("VAT in EUR at 1 EUR = 1.17 USD, rate entered by hand for 21 Dec 2026")).toBeVisible();
   await expect(page.getByRole("definition").last()).toHaveText("€21.54");
 
   const byHand = await pdfTextOf(page);
   expect(byHand).not.toMatch(/[\u2013\u2014]/);
-  expect(byHand).toContain("VAT in EUR at 1 USD = 0.854701 EUR, rate entered by hand for 21 Dec 2026 €21.54");
+  expect(byHand).toContain("VAT in EUR at 1 EUR = 1.17 USD, rate entered by hand for 21 Dec 2026 €21.54");
 
   await page.getByRole("link", { name: "Invoices", exact: true }).click();
   const invoices = page.getByRole("listitem").filter({ hasText: "Acme" });

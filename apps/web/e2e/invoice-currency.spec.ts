@@ -64,7 +64,7 @@ test("a client in yen has its rates, its draft and its invoice in yen", async ({
   await expect(page.getByRole("listitem").filter({ hasText: "Tokyo KK" })).toContainText("JP¥");
 });
 
-test("a Dutch invoice page and the invoice list write dollars with cents and yen without decimals in Dutch notation", async ({ page }) => {
+test("a Dutch invoice page and the invoice list write dollars with cents and yen without decimals in the app's English notation", async ({ page }) => {
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
@@ -112,8 +112,8 @@ test("a Dutch invoice page and the invoice list write dollars with cents and yen
   await addTimeEntry(page, "2026-11-03", "1:30", "App work", "App · Osaka KK");
 
   const drafts = [
-    { client: "Boston Inc", line: "Portal", rate: "US$ 130,00", subtotal: "US$ 260,00", total: "US$ 314,60" },
-    { client: "Osaka KK", line: "App", rate: "JP¥ 15.000", subtotal: "JP¥ 22.500", total: "JP¥ 27.225" },
+    { client: "Boston Inc", line: "Portal", rate: "US$130.00", subtotal: "US$260.00", total: "US$314.60" },
+    { client: "Osaka KK", line: "App", rate: "JP¥15,000", subtotal: "JP¥22,500", total: "JP¥27,225" },
   ];
   for (const draft of drafts) {
     await page.getByRole("link", { name: "Invoices", exact: true }).click();
@@ -131,6 +131,6 @@ test("a Dutch invoice page and the invoice list write dollars with cents and yen
   }
 
   await page.getByRole("link", { name: "Invoices", exact: true }).click();
-  await expect(page.getByRole("listitem").filter({ hasText: "Boston Inc" })).toContainText("US$ 314,60");
-  await expect(page.getByRole("listitem").filter({ hasText: "Osaka KK" })).toContainText("JP¥ 27.225");
+  await expect(page.getByRole("listitem").filter({ hasText: "Boston Inc" })).toContainText("US$314.60");
+  await expect(page.getByRole("listitem").filter({ hasText: "Osaka KK" })).toContainText("JP¥27,225");
 });

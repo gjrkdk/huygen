@@ -51,11 +51,13 @@ export type { ManualRate, NationalVat } from "./billing/national-vat";
 export {
   convertAmount,
   exchangeRate,
+  ratesPerEuroOf,
   unitRateOf,
   type ExchangeRate,
   type ExchangeRateRequest,
   type FetchReferenceRates,
   type PublishedDay,
+  type RatePerEuro,
 } from "./billing/exchange-rate";
 export { peppolIdentifierProblem, type PeppolIdentifier } from "./billing/peppol-identifier";
 export {
