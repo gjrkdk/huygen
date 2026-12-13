@@ -1,0 +1,71 @@
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.fusesource.jansi.internal.JansiLoader in an unnamed module (file:/home/factory/tmp/claude-1001/s/903419346041/scratchpad/cache/validator-1.6.3-standalone.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+KoSIT Validator version 1.6.3
+Loading scenarios from  file:///home/factory/tmp/claude-1001/s/903419346041/scratchpad/cache/validation-configuration-bis-3.0.21/scenarios.xml
+Using repository  file:///home/factory/tmp/claude-1001/s/903419346041/scratchpad/cache/validation-configuration-bis-3.0.21/
+
+Loaded "Prüftool-Konfiguration Peppol BIS" by KoSIT from 2025-11-24 
+The following scenarios are available:
+  * Peppol Billing BIS 3 - UBL Invoice
+  * Peppol Billing BIS 3 - UBL CreditNote
+
+
+Processing of 2 objects started
+Processing of 2 objects completed in 1,269ms
+Results:
+----------------------------------------------------------------------------------------------------------------
+|File                                                        |Schema |Schematron|Acceptance|Error/Description   |
+|/home/factory/tmp/claude-1001/s/903419346041/scratchpad/c...|   Y   |    Y     |ACCEPTABLE|                    |
+|s/converted-credit-note.xml                                 |       |          |          |                    |
+|/home/factory/tmp/claude-1001/s/903419346041/scratchpad/c...|   Y   |    Y     |ACCEPTABLE|                    |
+|s/converted-invoice.xml                                     |       |          |          |                    |
+----------------------------------------------------------------------------------------------------------------
+Acceptable:  2  Rejected:  0
+
+
+##############################
+#   Validation successful!   #
+##############################
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::load has been called by org.fusesource.jansi.internal.JansiLoader in an unnamed module (file:/home/factory/tmp/claude-1001/s/903419346041/scratchpad/cache/validator-1.6.3-standalone.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+KoSIT Validator version 1.6.3
+Loading scenarios from  file:///home/factory/tmp/claude-1001/s/903419346041/scratchpad/cache/xrechnung-3.0.2-validator-configuration-2026-08-31/scenarios.xml
+Using repository  file:///home/factory/tmp/claude-1001/s/903419346041/scratchpad/cache/xrechnung-3.0.2-validator-configuration-2026-08-31/
+
+Loaded "Validator Configuration XRechnung 3.0.2" by Coordination Office for IT Standards (KoSIT) from 2026-09-02 
+The following scenarios are available:
+  * EN16931 XRechnung (UBL Invoice)
+  * EN16931 XRechnung Extension (UBL Invoice)
+  * EN16931 XRechnung CVD (UBL Invoice)
+  * EN16931 XRechnung (UBL CreditNote)
+  * EN16931 XRechnung CVD (UBL CreditNote)
+  * EN16931 XRechnung (CII)
+  * EN16931 XRechnung Extension (CII)
+  * EN16931 XRechnung CVD (CII)
+  * EN16931 (UBL Invoice)
+  * EN16931 (UBL CreditNote)
+  * EN16931 (CII)
+
+
+Processing of 2 objects started
+Processing of 2 objects completed in 961ms
+Results:
+----------------------------------------------------------------------------------------------------------------
+|File                                                        |Schema |Schematron|Acceptance|Error/Description   |
+|/home/factory/tmp/claude-1001/s/903419346041/scratchpad/c...|   Y   |    Y     |ACCEPTABLE|                    |
+|s/xrechnung-converted-credit-note.xml                       |       |          |          |                    |
+|/home/factory/tmp/claude-1001/s/903419346041/scratchpad/c...|   Y   |    Y     |ACCEPTABLE|                    |
+|s/xrechnung-converted-invoice.xml                           |       |          |          |                    |
+----------------------------------------------------------------------------------------------------------------
+Acceptable:  2  Rejected:  0
+
+
+##############################
+#   Validation successful!   #
+##############################
