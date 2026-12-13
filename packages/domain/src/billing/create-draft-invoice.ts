@@ -7,7 +7,7 @@ import type { Actor } from "../identity/identity";
 import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { defaultVatRateOf } from "../identity/workspace-settings";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { findClient, languageOfClient, taxTreatmentOfClient } from "../tracking/client";
+import { languageOfClient, lockClientAgainstCurrencyChange, taxTreatmentOfClient } from "../tracking/client";
 import { uninvoicedTimeEntries } from "../tracking/invoiceable-time";
 import { isUuid } from "../tracking/project";
 import { withDatesThatApply } from "./get-invoice";
@@ -44,7 +44,7 @@ export async function createDraftInvoice(database: Database, actor: Actor, input
   validatedToday(today);
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const client = await findClient(transaction, actor.workspaceId, clientId);
+    const client = await lockClientAgainstCurrencyChange(transaction, actor.workspaceId, clientId);
     if (!client) throw new InvalidInput<keyof NewDraftInvoice>({ clientId: noClient });
     const entries = await uninvoicedTimeEntries(transaction, actor.workspaceId, client.id, period);
     if (entries.length === 0) throw new NothingToInvoice();

@@ -3,7 +3,7 @@ import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
-import type { Currency } from "../currency";
+import { roundedHalfAwayFromZero, sameNumberIn, type Currency } from "../currency";
 import type { Language } from "./language";
 import { negatedNationalVat, type NationalVat } from "./national-vat";
 import { fixedRateProblemOf, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
@@ -192,11 +192,6 @@ const basisPointsInWhole = 10_000n;
 const minutesInAnHour = 60n;
 const thousandthsInAUnit = 1_000n;
 
-function roundedHalfUp(numerator: bigint, denominator: bigint): number {
-  if (numerator < 0n) return -roundedHalfUp(-numerator, denominator);
-  return Number((2n * numerator + denominator) / (2n * denominator));
-}
-
 function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
   return (
     a.project.name.localeCompare(b.project.name) ||
@@ -208,12 +203,12 @@ function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
 }
 
 export function amountOf(minutes: number, rate: Money): Money {
-  return { amount: roundedHalfUp(BigInt(minutes) * BigInt(rate.amount), minutesInAnHour), currency: rate.currency };
+  return { amount: roundedHalfAwayFromZero(BigInt(minutes) * BigInt(rate.amount), minutesInAnHour), currency: rate.currency };
 }
 
 export function manualAmountOf(quantity: number, unitPrice: Money): Money {
   return {
-    amount: roundedHalfUp(BigInt(quantity) * BigInt(unitPrice.amount), thousandthsInAUnit),
+    amount: roundedHalfAwayFromZero(BigInt(quantity) * BigInt(unitPrice.amount), thousandthsInAUnit),
     currency: unitPrice.currency,
   };
 }
@@ -264,7 +259,7 @@ export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate" | "taxCat
   }
   const vat = [...bases.values()].toSorted(byRateThenCategory).map((group) => ({
     ...group,
-    amount: { amount: roundedHalfUp(BigInt(group.base.amount) * BigInt(group.rate), basisPointsInWhole), currency },
+    amount: { amount: roundedHalfAwayFromZero(BigInt(group.base.amount) * BigInt(group.rate), basisPointsInWhole), currency },
   }));
   const subtotal = lines.reduce((sum, { amount }) => sum + amount.amount, 0);
   const vatTotal = vat.reduce((sum, { amount }) => sum + amount.amount, 0);
@@ -331,6 +326,29 @@ export function withTaxTreatment(invoice: Invoice, treatment: TaxTreatment, stan
 export function withLanguage(invoice: Invoice, language: Language): IdentifiedDraft {
   const draft = editable(invoice);
   return draft.language === language ? draft : { ...draft, language };
+}
+
+function inCurrency(money: Money, currency: Currency): Money {
+  return sameNumberIn(money.amount, money.currency, currency);
+}
+
+function lineInCurrency(line: IdentifiedLine, currency: Currency): IdentifiedLine {
+  if (line.kind === "manual") {
+    const unitPrice = inCurrency(line.unitPrice, currency);
+    return { ...line, unitPrice, amount: manualAmountOf(line.quantity, unitPrice) };
+  }
+  const rate = inCurrency(line.rate, currency);
+  const original = line.original && { ...line.original, rate: inCurrency(line.original.rate, currency) };
+  return { ...line, rate, original, amount: amountOf(line.minutes, rate) };
+}
+
+export function withCurrency(invoice: Invoice, currency: Currency): IdentifiedDraft {
+  const draft = editable(invoice);
+  if (draft.currency === currency) return draft;
+  return withLines(
+    { ...draft, currency },
+    draft.lines.map((line) => lineInCurrency(line, currency)),
+  );
 }
 
 export function editable(invoice: Invoice): IdentifiedDraft {

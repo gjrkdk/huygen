@@ -1,5 +1,15 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addClient, changeClient, checkClientVat, getWorkspaceSettings, isEuCountry, listClients, type CheckVat, type Database } from "@huygen/domain";
+import {
+  addClient,
+  changeClient,
+  checkClientVat,
+  getWorkspaceSettings,
+  isEuCountry,
+  listClients,
+  previewClientCurrencyChange,
+  type CheckVat,
+  type Database,
+} from "@huygen/domain";
 import { createRouter } from "../router";
 import {
   Currency,
@@ -40,7 +50,7 @@ const NewClient = z
     }),
     currency: Currency.optional().openapi({
       description:
-        "The currency of the client's invoices and of the rates of its projects and tasks. Left out on a new client: the workspace's default currency. It cannot be changed yet; a change may leave it out or repeat it",
+        "The currency of the client's invoices and of the rates of its projects and tasks. Left out on a new client: the workspace's default currency. Left out on a change: the client keeps its currency. A change is refused once the client has a finalised invoice or credit note; until then the rates of its projects and tasks, its unbilled time entries and its open drafts take the new currency with the same numbers, nothing is converted",
     }),
   })
   .openapi("NewClient");
@@ -114,7 +124,7 @@ const change = createRoute({
   method: "put",
   path: "/v1/clients/{id}",
   summary: "Change the details of a client",
-  description: "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language or currency left out is kept; a currency cannot be changed yet.",
+  description: "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language or currency left out is kept. A new currency is refused once the client has a finalised invoice or credit note; until then its rates, unbilled time entries and open drafts change with it, without converting an amount. GET /v1/clients/{id}/currency-change previews what changes.",
   request: {
     params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
     body: { content: json(NewClient), required: true },
@@ -136,6 +146,30 @@ const checkVatAgain = createRoute({
   request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
   responses: {
     200: { description: "The client with the result of the check", content: json(SavedClient) },
+    404: { description: "The workspace has no such client", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
+const CurrencyChange = z
+  .object({
+    problem: z.string().nullable().openapi({
+      description: "Why the currency cannot be changed, which is once the client has a finalised invoice or credit note; null when it can",
+    }),
+    rates: z.int().openapi({ description: "How many rates of the client's projects and tasks change currency with it" }),
+    unbilledTimeEntries: z.int().openapi({ description: "How many unbilled time entries of its projects change currency with it, those on its open drafts included" }),
+    drafts: z.int().openapi({ description: "How many open drafts change currency with it" }),
+  })
+  .openapi("CurrencyChange");
+
+const previewCurrencyChange = createRoute({
+  method: "get",
+  path: "/v1/clients/{id}/currency-change",
+  summary: "Preview what changes with a change of the client's currency",
+  description: "Counts what takes the new currency with the same numbers; the counts are 0 when the currency cannot be changed. Nothing is changed here; change the currency with PUT /v1/clients/{id}.",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+  responses: {
+    200: { description: "What changes with the currency", content: json(CurrencyChange) },
     404: { description: "The workspace has no such client", content: json(Problem) },
     ...unauthenticated,
   },
@@ -216,6 +250,9 @@ export function clientRoutes(database: Database, checkVat: CheckVat) {
     .openapi(change, async (c) => {
       const client = await changeClient(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json"), checkVat);
       return c.json(savedRepresentation(client), 200);
+    })
+    .openapi(previewCurrencyChange, async (c) => {
+      return c.json(await previewClientCurrencyChange(database, c.get("actor"), c.req.valid("param").id), 200);
     })
     .openapi(checkVatAgain, async (c) => {
       const client = await checkClientVat(database, c.get("actor"), c.req.valid("param").id, checkVat);

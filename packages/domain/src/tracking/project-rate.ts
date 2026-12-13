@@ -89,12 +89,14 @@ export async function selectRatesOfProject(transaction: Transaction, workspaceId
 }
 
 export async function lockProjectForNewRate(transaction: Transaction, workspaceId: string, projectId: string) {
-  const [project] = await transaction
-    .select({ id: projects.id, currency: clients.currency })
+  const ofProject = and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId));
+  const [client] = await transaction
+    .select({ currency: clients.currency })
     .from(projects)
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
-    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
-    .for("update", { of: projects });
-  if (!project) throw new ProjectNotFound();
-  return project.currency;
+    .where(ofProject)
+    .for("share", { of: clients });
+  if (!client) throw new ProjectNotFound();
+  await transaction.select({ id: projects.id }).from(projects).where(ofProject).for("update");
+  return client.currency;
 }

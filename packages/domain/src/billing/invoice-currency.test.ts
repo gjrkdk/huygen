@@ -104,13 +104,12 @@ describe("the currency of a client", () => {
     ]);
   });
 
-  it("is kept when a change leaves it out and cannot be changed yet", async () => {
+  it("is kept when a change leaves it out or repeats it", async () => {
     const actor = await signUp();
     const client = await addClient(database, actor, { ...boston, currency: "USD" });
 
     expect((await changeClient(database, actor, client.id, { ...boston, city: "Cambridge" })).currency).toBe("USD");
     expect((await changeClient(database, actor, client.id, { ...boston, currency: "USD" })).currency).toBe("USD");
-    await expect(changeClient(database, actor, client.id, { ...boston, currency: "EUR" })).rejects.toThrow(InvalidInput);
   });
 });
 

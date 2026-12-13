@@ -2,9 +2,9 @@ import type { Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { defaultVatRateOf } from "../identity/workspace-settings";
-import { languageOfClient, taxTreatmentOfClient } from "../tracking/client";
+import { currencyOfClient, languageOfClient, taxTreatmentOfClient } from "../tracking/client";
 import { existingDraft } from "./get-invoice";
-import { taxAuditValuesOf, withLanguage, withTaxTreatment, type IdentifiedDraft } from "./invoice";
+import { lineAuditValuesOf, taxAuditValuesOf, withCurrency, withLanguage, withTaxTreatment, type IdentifiedDraft } from "./invoice";
 import { draftIdsOf, saveInvoice } from "./invoice-store";
 
 async function underItsClientsTaxTreatment(transaction: Transaction, actor: Actor, draft: IdentifiedDraft) {
@@ -35,8 +35,26 @@ async function inItsClientsLanguage(transaction: Transaction, actor: Actor, draf
   return followed;
 }
 
+async function inItsClientsCurrency(transaction: Transaction, actor: Actor, draft: IdentifiedDraft) {
+  const followed = withCurrency(draft, await currencyOfClient(transaction, actor.workspaceId, draft.client.id));
+  if (followed === draft) return draft;
+  await saveInvoice(transaction, actor, followed);
+  await recordAudit(transaction, actor, {
+    action: "invoice.currency_changed",
+    subjectId: followed.id,
+    before: currencyAuditValuesOf(draft),
+    after: currencyAuditValuesOf(followed),
+  });
+  return followed;
+}
+
+function currencyAuditValuesOf({ currency, lines, totals }: IdentifiedDraft) {
+  return { currency, lines: lines.map(lineAuditValuesOf), totals };
+}
+
 export async function saveDraftAsItsClientHasIt(transaction: Transaction, actor: Actor, draft: IdentifiedDraft) {
-  return inItsClientsLanguage(transaction, actor, await underItsClientsTaxTreatment(transaction, actor, draft));
+  const inCurrency = await inItsClientsCurrency(transaction, actor, draft);
+  return inItsClientsLanguage(transaction, actor, await underItsClientsTaxTreatment(transaction, actor, inCurrency));
 }
 
 async function saveDraftsAsTheirClientsHaveThem(transaction: Transaction, actor: Actor, draftIds: string[]) {
