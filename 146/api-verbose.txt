@@ -1,14 +1,14 @@
 
  RUN  v5.1.2 /home/factory/work/huygen/146/packages/api
 
- ✓ test/ecb.test.ts > ecbReferenceRates > reads every published day of the history with its euro rates 7ms
+ ✓ test/ecb.test.ts > ecbReferenceRates > reads every published day of the history with its euro rates 10ms
  ✓ test/ecb.test.ts > ecbReferenceRates > asks the ECB for its 90 day history unless it is given another address 2ms
- ✓ test/ecb.test.ts > ecbReferenceRates > fails when the ECB answers with an error or without rates 3ms
- ✓ test/ecb.test.ts > referenceRatesFrom > fetches the history from the address in ECB_URL 31ms
+ ✓ test/ecb.test.ts > ecbReferenceRates > fails when the ECB answers with an error or without rates 4ms
+ ✓ test/ecb.test.ts > referenceRatesFrom > fetches the history from the address in ECB_URL 45ms
  ✓ test/ecb.test.ts > referenceRatesFrom > asks the ECB itself without ECB_URL 1ms
 
  Test Files  1 passed (1)
       Tests  5 passed (5)
-   Start at  23:35:09
-   Duration  2.41s (import 42%, tests 40%, transform 12%, worker 5%)
+   Start at  00:06:27
+   Duration  3.77s (import 46%, tests 41%, transform 8%, worker 5%)
 

@@ -1,13 +1,14 @@
+$ vitest run
 
  RUN  v5.1.2 /home/factory/work/huygen/146/packages/api
 
 
  Test Files  24 passed | 1 skipped (25)
       Tests  292 passed | 3 skipped (295)
-   Start at  23:31:55
-   Duration  127.17s (tests 66%, import 34%)
+   Start at  00:02:49
+   Duration  216.37s (tests 68%, import 32%)
 
-     Import  160 modules were evaluated 278 times · 40.14s total, 34% of tracked time
-             ~17.04s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+     Import  160 modules were evaluated 278 times · 65.10s total, 32% of tracked time
+             ~27.63s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
 

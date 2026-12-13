@@ -1,9 +1,13 @@
+$ vitest run
 
  RUN  v5.1.2 /home/factory/work/huygen/146/packages/domain
 
 
  Test Files  44 passed (44)
-      Tests  721 passed (721)
-   Start at  23:27:20
-   Duration  273.89s (tests 75%, import 25%)
+      Tests  724 passed (724)
+   Start at  23:56:10
+   Duration  389.41s (tests 68%, import 32%)
+
+    Isolate  44 workers spawned · ~398ms startup each (spawn + environment, per file)
+             at least ~17.11s faster with isolate: false — reuses workers across files instead of one per file
 
