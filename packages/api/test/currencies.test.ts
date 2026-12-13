@@ -67,7 +67,6 @@ describe("changing the currency of a client", () => {
     const { client, draft } = await clientWithDraft(cookie);
 
     expect(await json(get(`/v1/clients/${client.id}/currency-change`, { cookie }))).toEqual({
-      changeable: true,
       problem: null,
       rates: 1,
       unbilledTimeEntries: 1,
@@ -89,7 +88,7 @@ describe("changing the currency of a client", () => {
     const problem = "The currency of this client cannot be changed: it has a finalised invoice or credit note, and those keep their currency.";
 
     await expectInvalidInput(await send("PUT", `/v1/clients/${client.id}`, { ...boston, currency: "GBP" }, cookie), { currency: problem });
-    expect(await json(get(`/v1/clients/${client.id}/currency-change`, { cookie }))).toMatchObject({ changeable: false, problem });
+    expect(await json(get(`/v1/clients/${client.id}/currency-change`, { cookie }))).toMatchObject({ problem });
   });
 
   it("previews nothing for a client of another workspace", async () => {

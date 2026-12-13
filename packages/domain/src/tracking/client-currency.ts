@@ -2,31 +2,35 @@ import {
   and,
   eq,
   inArray,
+  inWorkspace,
   projectRates,
   projects,
-  sql,
   taskRates,
   timeEntries,
-  inWorkspace,
   type Database,
   type Transaction,
 } from "@huygen/db";
 import { draftIdsOf, hasFinalisedInvoices } from "../billing/invoice-store";
-import { decimalsOf, type Currency } from "../currency";
+import { sameNumberIn, type Currency } from "../currency";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { findClient } from "./client";
 import { ClientNotFound } from "./client-not-found";
-import { isUuid } from "./project";
+import { isUuid, moneyOf, type Money } from "./project";
 
-export const currencyFixedByInvoices =
+const currencyFixedByInvoices =
   "The currency of this client cannot be changed: it has a finalised invoice or credit note, and those keep their currency.";
 
-export interface ChangedWithCurrency {
-  projectRateIds: string[];
-  taskRateIds: string[];
-  timeEntryIds: string[];
-  draftIds: string[];
+interface MovedRate {
+  id: string;
+  before: Money;
+  after: Money;
+}
+
+type TableWithAnHourlyRate = typeof projectRates | typeof taskRates | typeof timeEntries;
+
+function ofProjects(table: TableWithAnHourlyRate, workspaceId: string, projectIds: string[]) {
+  return and(eq(table.workspaceId, workspaceId), inArray(table.projectId, projectIds));
 }
 
 async function projectIdsOf(transaction: Transaction, workspaceId: string, clientId: string, { forUpdate = false } = {}) {
@@ -35,18 +39,6 @@ async function projectIdsOf(transaction: Transaction, workspaceId: string, clien
     .from(projects)
     .where(and(eq(projects.workspaceId, workspaceId), eq(projects.clientId, clientId)));
   return (await (forUpdate ? query.for("update") : query)).map((project) => project.id);
-}
-
-function amountIn<Column>(column: Column, from: string, to: Currency) {
-  const shift = decimalsOf(to) - decimalsOf(from);
-  if (shift >= 0) return sql`${column} * ${10 ** shift}`;
-  return sql`round(${column}::numeric / ${10 ** -shift})::integer`;
-}
-
-type TableWithAnHourlyRate = typeof projectRates | typeof taskRates | typeof timeEntries;
-
-function ofProjects(table: TableWithAnHourlyRate, workspaceId: string, projectIds: string[]) {
-  return and(eq(table.workspaceId, workspaceId), inArray(table.projectId, projectIds));
 }
 
 async function whatChangesWithCurrency(transaction: Transaction, workspaceId: string, clientId: string, { forUpdate = false } = {}) {
@@ -61,35 +53,34 @@ async function movedToCurrency(
   table: TableWithAnHourlyRate,
   workspaceId: string,
   projectIds: string[],
-  from: Currency,
-  to: Currency,
-) {
-  const moved = await transaction
-    .update(table)
-    .set({ hourlyRateAmount: amountIn(table.hourlyRateAmount, from, to), hourlyRateCurrency: to })
-    .where(ofProjects(table, workspaceId, projectIds))
-    .returning({ id: table.id });
-  return moved.map(({ id }) => id);
+  currency: Currency,
+): Promise<MovedRate[]> {
+  const rows = await transaction
+    .select({ id: table.id, amount: table.hourlyRateAmount, currency: table.hourlyRateCurrency })
+    .from(table)
+    .where(ofProjects(table, workspaceId, projectIds));
+  const moved = rows.map(({ id, amount, currency: from }) => ({ id, before: moneyOf(amount, from), after: sameNumberIn(amount, from, currency) }));
+  const idsByAmount = new Map<number, string[]>();
+  for (const { id, after } of moved) idsByAmount.set(after.amount, [...(idsByAmount.get(after.amount) ?? []), id]);
+  for (const [amount, ids] of idsByAmount) {
+    await transaction
+      .update(table)
+      .set({ hourlyRateAmount: amount, hourlyRateCurrency: currency })
+      .where(and(eq(table.workspaceId, workspaceId), inArray(table.id, ids)));
+  }
+  return moved;
 }
 
-export async function moveRatesAndUnbilledTimeToCurrency(
-  transaction: Transaction,
-  workspaceId: string,
-  clientId: string,
-  from: Currency,
-  to: Currency,
-): Promise<ChangedWithCurrency> {
+export async function moveRatesAndUnbilledTimeToCurrency(transaction: Transaction, workspaceId: string, clientId: string, currency: Currency) {
   const { problem, draftIds, projectIds } = await whatChangesWithCurrency(transaction, workspaceId, clientId, { forUpdate: true });
   rejectInvalid({ currency: problem ?? undefined });
   return {
-    projectRateIds: await movedToCurrency(transaction, projectRates, workspaceId, projectIds, from, to),
-    taskRateIds: await movedToCurrency(transaction, taskRates, workspaceId, projectIds, from, to),
-    timeEntryIds: await movedToCurrency(transaction, timeEntries, workspaceId, projectIds, from, to),
+    projectRates: await movedToCurrency(transaction, projectRates, workspaceId, projectIds, currency),
+    taskRates: await movedToCurrency(transaction, taskRates, workspaceId, projectIds, currency),
+    timeEntries: await movedToCurrency(transaction, timeEntries, workspaceId, projectIds, currency),
     draftIds,
   };
 }
-
-const nothingChanges = { rates: 0, unbilledTimeEntries: 0, drafts: 0 };
 
 export async function previewClientCurrencyChange(database: Database, actor: Actor, clientId: string) {
   const { workspaceId } = actor;
@@ -97,10 +88,9 @@ export async function previewClientCurrencyChange(database: Database, actor: Act
   return inWorkspace(database, workspaceId, async (transaction) => {
     if (!(await findClient(transaction, workspaceId, clientId))) throw new ClientNotFound();
     const { problem, draftIds, projectIds } = await whatChangesWithCurrency(transaction, workspaceId, clientId);
-    if (problem) return { changeable: false, problem, ...nothingChanges };
+    if (problem) return { problem, rates: 0, unbilledTimeEntries: 0, drafts: 0 };
     const count = (table: TableWithAnHourlyRate) => transaction.$count(table, ofProjects(table, workspaceId, projectIds));
     return {
-      changeable: true,
       problem,
       rates: (await count(projectRates)) + (await count(taskRates)),
       unbilledTimeEntries: await count(timeEntries),

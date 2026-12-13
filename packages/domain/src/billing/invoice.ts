@@ -3,7 +3,7 @@ import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
-import { sameNumberIn, type Currency } from "../currency";
+import { roundedHalfAwayFromZero, sameNumberIn, type Currency } from "../currency";
 import type { Language } from "./language";
 import { fixedRateProblemOf, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
 
@@ -189,11 +189,6 @@ const basisPointsInWhole = 10_000n;
 const minutesInAnHour = 60n;
 const thousandthsInAUnit = 1_000n;
 
-function roundedHalfUp(numerator: bigint, denominator: bigint): number {
-  if (numerator < 0n) return -roundedHalfUp(-numerator, denominator);
-  return Number((2n * numerator + denominator) / (2n * denominator));
-}
-
 function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
   return (
     a.project.name.localeCompare(b.project.name) ||
@@ -205,12 +200,12 @@ function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
 }
 
 export function amountOf(minutes: number, rate: Money): Money {
-  return { amount: roundedHalfUp(BigInt(minutes) * BigInt(rate.amount), minutesInAnHour), currency: rate.currency };
+  return { amount: roundedHalfAwayFromZero(BigInt(minutes) * BigInt(rate.amount), minutesInAnHour), currency: rate.currency };
 }
 
 export function manualAmountOf(quantity: number, unitPrice: Money): Money {
   return {
-    amount: roundedHalfUp(BigInt(quantity) * BigInt(unitPrice.amount), thousandthsInAUnit),
+    amount: roundedHalfAwayFromZero(BigInt(quantity) * BigInt(unitPrice.amount), thousandthsInAUnit),
     currency: unitPrice.currency,
   };
 }
@@ -261,7 +256,7 @@ export function totalsOf(lines: Pick<InvoiceLine, "amount" | "vatRate" | "taxCat
   }
   const vat = [...bases.values()].toSorted(byRateThenCategory).map((group) => ({
     ...group,
-    amount: { amount: roundedHalfUp(BigInt(group.base.amount) * BigInt(group.rate), basisPointsInWhole), currency },
+    amount: { amount: roundedHalfAwayFromZero(BigInt(group.base.amount) * BigInt(group.rate), basisPointsInWhole), currency },
   }));
   const subtotal = lines.reduce((sum, { amount }) => sum + amount.amount, 0);
   const vatTotal = vat.reduce((sum, { amount }) => sum + amount.amount, 0);

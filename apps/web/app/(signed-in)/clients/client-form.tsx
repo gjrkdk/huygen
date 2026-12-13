@@ -95,28 +95,27 @@ export function ClientForm({ client }: { client?: Client }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
+    await saveFormData(event.currentTarget, { currencyChangeConfirmed: false });
+  }
+
+  async function saveFormData(form: HTMLFormElement, { currencyChangeConfirmed }: { currencyChangeConfirmed: boolean }) {
     const json = detailsFrom(new FormData(form));
     if (!json) return problem.failField("paymentTermDays", notADayCount);
-    if (client && json.currency && json.currency !== client.currency) return confirmCurrencyChange(client.id, json.currency);
+    if (!currencyChangeConfirmed && client && json.currency && json.currency !== client.currency) {
+      return confirmCurrencyChange(client, json.currency);
+    }
     await save(form, json);
   }
 
-  async function saveAfterConfirming(form: HTMLFormElement) {
-    const json = detailsFrom(new FormData(form));
-    if (!json) return problem.failField("paymentTermDays", notADayCount);
-    await save(form, json);
-  }
-
-  async function confirmCurrencyChange(clientId: string, currency: Currency) {
+  async function confirmCurrencyChange(existing: Client, currency: Currency) {
     setSubmitting(true);
     problem.clear();
     try {
-      const response = await browserClient().v1.clients[":id"]["currency-change"].$get({ param: { id: clientId } });
+      const response = await browserClient().v1.clients[":id"]["currency-change"].$get({ param: { id: existing.id } });
       if (!response.ok) return await problem.report(response, unexpectedFailure);
       const preview = await response.json();
       if (preview.problem) return problem.failField("currency", preview.problem);
-      setCurrencyChange(currencyChangeSentence(currency, preview));
+      setCurrencyChange(currencyChangeSentence(existing.currency, currency, preview));
     } catch {
       problem.fail(unexpectedFailure);
     } finally {
@@ -266,7 +265,7 @@ export function ClientForm({ client }: { client?: Client }) {
             <button
               type="button"
               disabled={submitting}
-              onClick={(event) => saveAfterConfirming(event.currentTarget.form!)}
+              onClick={(event) => saveFormData(event.currentTarget.form!, { currencyChangeConfirmed: true })}
               className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-60"
             >
               Yes, change currency and save

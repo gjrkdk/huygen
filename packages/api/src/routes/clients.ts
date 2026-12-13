@@ -153,8 +153,9 @@ const checkVatAgain = createRoute({
 
 const CurrencyChange = z
   .object({
-    changeable: z.boolean().openapi({ description: "Whether the currency of the client can be changed: only while it has no finalised invoice or credit note" }),
-    problem: z.string().nullable().openapi({ description: "Why the currency cannot be changed; null when it can" }),
+    problem: z.string().nullable().openapi({
+      description: "Why the currency cannot be changed, which is once the client has a finalised invoice or credit note; null when it can",
+    }),
     rates: z.int().openapi({ description: "How many rates of the client's projects and tasks change currency with it" }),
     unbilledTimeEntries: z.int().openapi({ description: "How many time entries not on a finalised invoice change currency with it" }),
     drafts: z.int().openapi({ description: "How many open drafts change currency with it" }),
@@ -165,7 +166,7 @@ const previewCurrencyChange = createRoute({
   method: "get",
   path: "/v1/clients/{id}/currency-change",
   summary: "Preview what changes with a change of the client's currency",
-  description: "Counts what takes the new currency with the same numbers. Nothing is changed; change the currency with PUT /v1/clients/{id}.",
+  description: "Counts what takes the new currency with the same numbers; the counts are 0 when the currency cannot be changed. Nothing is changed here; change the currency with PUT /v1/clients/{id}.",
   request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
   responses: {
     200: { description: "What changes with the currency", content: json(CurrencyChange) },

@@ -36,13 +36,19 @@ describe("vatCheckNotice", () => {
 
 describe("currencyChangeSentence", () => {
   it("lists how many rates, unbilled time entries and drafts change with the currency", () => {
-    expect(currencyChangeSentence("GBP", { rates: 2, unbilledTimeEntries: 1, drafts: 3 })).toBe(
+    expect(currencyChangeSentence("USD", "GBP", { rates: 2, unbilledTimeEntries: 1, drafts: 3 })).toBe(
       "Change the currency to GBP? 2 rates, 1 unbilled time entry and 3 open drafts change to GBP with the same numbers: nothing is converted.",
     );
   });
 
+  it("warns that the numbers are rounded when the new currency has fewer decimals", () => {
+    expect(currencyChangeSentence("USD", "JPY", { rates: 1, unbilledTimeEntries: 0, drafts: 0 })).toBe(
+      "Change the currency to JPY? 1 rate, 0 unbilled time entries and 0 open drafts change to JPY with the same numbers, rounded to whole JPY: nothing is converted.",
+    );
+  });
+
   it("says when nothing else changes", () => {
-    expect(currencyChangeSentence("USD", { rates: 0, unbilledTimeEntries: 0, drafts: 0 })).toBe(
+    expect(currencyChangeSentence("EUR", "USD", { rates: 0, unbilledTimeEntries: 0, drafts: 0 })).toBe(
       "Change the currency to USD? No rates, unbilled time entries or open drafts change with it.",
     );
   });

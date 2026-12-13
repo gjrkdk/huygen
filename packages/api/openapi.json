@@ -571,16 +571,12 @@
       "CurrencyChange": {
         "type": "object",
         "properties": {
-          "changeable": {
-            "type": "boolean",
-            "description": "Whether the currency of the client can be changed: only while it has no finalised invoice or credit note"
-          },
           "problem": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Why the currency cannot be changed; null when it can"
+            "description": "Why the currency cannot be changed, which is once the client has a finalised invoice or credit note; null when it can"
           },
           "rates": {
             "type": "integer",
@@ -596,7 +592,6 @@
           }
         },
         "required": [
-          "changeable",
           "problem",
           "rates",
           "unbilledTimeEntries",
@@ -3176,7 +3171,7 @@
     "/v1/clients/{id}/currency-change": {
       "get": {
         "summary": "Preview what changes with a change of the client's currency",
-        "description": "Counts what takes the new currency with the same numbers. Nothing is changed; change the currency with PUT /v1/clients/{id}.",
+        "description": "Counts what takes the new currency with the same numbers; the counts are 0 when the currency cannot be changed. Nothing is changed here; change the currency with PUT /v1/clients/{id}.",
         "parameters": [
           {
             "schema": {

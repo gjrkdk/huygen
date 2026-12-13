@@ -123,18 +123,23 @@ describe("changing the currency of a client", () => {
 
     const entryIds = (await listTimeEntries(database, actor)).flatMap((day) => day.entries.map(({ id }) => id));
     const [clientRecord] = (await listAuditRecords(database, actor, client.id)).filter(({ action }) => action === "client.changed");
+    const moved = (amount: number) => ({ id: expect.any(String), before: dollars(amount), after: pounds(amount) });
     expect(clientRecord).toMatchObject({
       before: { currency: "USD" },
       after: {
         currency: "GBP",
         changedWithCurrency: {
-          projectRateIds: [expect.any(String)],
-          taskRateIds: [expect.any(String)],
-          timeEntryIds: expect.toSatisfy((ids: string[]) => ids.toSorted().join() === entryIds.toSorted().join()),
+          projectRates: [moved(12000)],
+          taskRates: [moved(15000)],
+          timeEntries: [moved(12000), moved(12000)],
           draftIds: [draft.id],
         },
       },
     });
+    const movedEntryIds = (clientRecord!.after as { changedWithCurrency: { timeEntries: { id: string }[] } }).changedWithCurrency.timeEntries.map(
+      ({ id }) => id,
+    );
+    expect(movedEntryIds.toSorted()).toEqual(entryIds.toSorted());
     expect((await listAuditRecords(database, actor, draft.id)).at(-1)).toMatchObject({
       action: "invoice.currency_changed",
       before: { currency: "USD", totals: { total: dollars(29000) } },
@@ -176,7 +181,6 @@ describe("the preview of a change of currency", () => {
     const { client } = await clientInDollars(actor);
 
     expect(await previewClientCurrencyChange(database, actor, client.id)).toEqual({
-      changeable: true,
       problem: null,
       rates: 2,
       unbilledTimeEntries: 2,
@@ -190,7 +194,6 @@ describe("the preview of a change of currency", () => {
     await finaliseInvoice(database, actor, draft.id, render, "2026-12-10");
 
     expect(await previewClientCurrencyChange(database, actor, client.id)).toEqual({
-      changeable: false,
       problem: refused.fields.currency,
       rates: 0,
       unbilledTimeEntries: 0,

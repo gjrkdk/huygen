@@ -119,12 +119,25 @@ function presentedClient<Client extends ClientRow>(workspaceCountry: string | nu
   };
 }
 
-export async function findClient(transaction: Transaction, workspaceId: string, clientId: string) {
-  const [client] = await transaction
+function selectClient(transaction: Transaction, workspaceId: string, clientId: string) {
+  return transaction
     .select({ id: clients.id, name: clients.name, currency: clients.currency })
     .from(clients)
     .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
+}
+
+function namedClientOf(client: { id: string; name: string; currency: string } | undefined) {
   return client && { id: client.id, name: client.name, currency: client.currency as Currency };
+}
+
+export async function findClient(transaction: Transaction, workspaceId: string, clientId: string) {
+  const [client] = await selectClient(transaction, workspaceId, clientId);
+  return namedClientOf(client);
+}
+
+export async function lockClientAgainstCurrencyChange(transaction: Transaction, workspaceId: string, clientId: string) {
+  const [client] = await selectClient(transaction, workspaceId, clientId).for("share");
+  return namedClientOf(client);
 }
 
 export async function clientDetailsOf(transaction: Transaction, workspaceId: string, clientId: string) {

@@ -1,7 +1,8 @@
 import { todayInUtc } from "../calendar-date";
-import { and, clients, eq, inWorkspace, projectRates, projects, type Database } from "@huygen/db";
+import { inWorkspace, projectRates, projects, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import { lockClientAgainstCurrencyChange } from "./client";
 import { startsOnProblem } from "./project-rate";
 import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 
@@ -24,10 +25,7 @@ export async function addProject(database: Database, actor: Actor, input: NewPro
   });
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const [client] = await transaction
-      .select({ id: clients.id, currency: clients.currency })
-      .from(clients)
-      .where(and(eq(clients.workspaceId, actor.workspaceId), eq(clients.id, input.clientId)));
+    const client = await lockClientAgainstCurrencyChange(transaction, actor.workspaceId, input.clientId);
     if (!client) throw new InvalidInput<keyof NewProject>({ clientId: noClient });
     rejectInvalid<keyof NewProject>({ hourlyRate: clientCurrencyProblem(input.hourlyRate, client.currency) });
     const [added] = await transaction
