@@ -178,7 +178,7 @@ export default async function InvoicePage({
           </tbody>
         ))}
       </table>
-      <dl className="ml-auto grid w-72 grid-cols-2 gap-y-1 text-sm">
+      <dl className="ml-auto grid w-full max-w-md grid-cols-[1fr_auto] gap-y-1 text-sm [&_dd]:pl-6">
         <dt className="text-stone-600">Subtotal</dt>
         <dd className="text-right tabular-nums">{formatMoney(invoice.totals.subtotal, invoice.language)}</dd>
         {invoice.totals.vat.map((vat) => (
