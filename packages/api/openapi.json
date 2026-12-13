@@ -528,7 +528,7 @@
                 "$ref": "#/components/schemas/Currency"
               },
               {
-                "description": "The currency of the client's invoices and of the rates of its projects and tasks. Left out on a new client: the workspace's default currency. It cannot be changed yet; a change may leave it out or repeat it"
+                "description": "The currency of the client's invoices and of the rates of its projects and tasks. Left out on a new client: the workspace's default currency. Left out on a change: the client keeps its currency. A change is refused once the client has a finalised invoice or credit note; until then the rates of its projects and tasks, its unbilled time entries and its open drafts take the new currency with the same numbers, nothing is converted"
               }
             ]
           }
@@ -566,6 +566,41 @@
               "vatWarning"
             ]
           }
+        ]
+      },
+      "CurrencyChange": {
+        "type": "object",
+        "properties": {
+          "changeable": {
+            "type": "boolean",
+            "description": "Whether the currency of the client can be changed: only while it has no finalised invoice or credit note"
+          },
+          "problem": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why the currency cannot be changed; null when it can"
+          },
+          "rates": {
+            "type": "integer",
+            "description": "How many rates of the client's projects and tasks change currency with it"
+          },
+          "unbilledTimeEntries": {
+            "type": "integer",
+            "description": "How many time entries not on a finalised invoice change currency with it"
+          },
+          "drafts": {
+            "type": "integer",
+            "description": "How many open drafts change currency with it"
+          }
+        },
+        "required": [
+          "changeable",
+          "problem",
+          "rates",
+          "unbilledTimeEntries",
+          "drafts"
         ]
       },
       "Project": {
@@ -3079,7 +3114,7 @@
     "/v1/clients/{id}": {
       "put": {
         "summary": "Change the details of a client",
-        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language or currency left out is kept; a currency cannot be changed yet.",
+        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language or currency left out is kept. A new currency is refused once the client has a finalised invoice or credit note; until then its rates, unbilled time entries and open drafts change with it, without converting an amount. GET /v1/clients/{id}/currency-change previews what changes.",
         "parameters": [
           {
             "schema": {
@@ -3134,6 +3169,55 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/clients/{id}/currency-change": {
+      "get": {
+        "summary": "Preview what changes with a change of the client's currency",
+        "description": "Counts what takes the new currency with the same numbers. Nothing is changed; change the currency with PUT /v1/clients/{id}.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What changes with the currency",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrencyChange"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

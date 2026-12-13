@@ -75,3 +75,16 @@ export function formattedMoney(locale: string, { amount, currency }: { amount: n
   });
   return format.format(amount / 10 ** decimals);
 }
+
+function roundedHalfAwayFromZero(numerator: number, denominator: number): number {
+  if (numerator < 0) return -roundedHalfAwayFromZero(-numerator, denominator);
+  return Math.floor((2 * numerator + denominator) / (2 * denominator));
+}
+
+export function sameNumberIn<Target extends string>(amount: number, from: string, to: Target) {
+  const shift = decimalsOf(to) - decimalsOf(from);
+  return {
+    amount: shift >= 0 ? amount * 10 ** shift : roundedHalfAwayFromZero(amount, 10 ** -shift),
+    currency: to,
+  };
+}

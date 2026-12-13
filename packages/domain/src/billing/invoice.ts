@@ -3,7 +3,7 @@ import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { InvoiceFinalised, InvoiceLineNotFound, LastInvoiceLine, TimeEntryNotOnInvoice } from "./invoice-errors";
-import type { Currency } from "../currency";
+import { sameNumberIn, type Currency } from "../currency";
 import type { Language } from "./language";
 import { fixedRateProblemOf, taxCategoryOf, type TaxCategory, type TaxTreatment } from "./tax";
 
@@ -328,6 +328,29 @@ export function withTaxTreatment(invoice: Invoice, treatment: TaxTreatment, stan
 export function withLanguage(invoice: Invoice, language: Language): IdentifiedDraft {
   const draft = editable(invoice);
   return draft.language === language ? draft : { ...draft, language };
+}
+
+function inCurrency(money: Money, currency: Currency): Money {
+  return sameNumberIn(money.amount, money.currency, currency);
+}
+
+function lineInCurrency(line: IdentifiedLine, currency: Currency): IdentifiedLine {
+  if (line.kind === "manual") {
+    const unitPrice = inCurrency(line.unitPrice, currency);
+    return { ...line, unitPrice, amount: manualAmountOf(line.quantity, unitPrice) };
+  }
+  const rate = inCurrency(line.rate, currency);
+  const original = line.original && { ...line.original, rate: inCurrency(line.original.rate, currency) };
+  return { ...line, rate, original, amount: amountOf(line.minutes, rate) };
+}
+
+export function withCurrency(invoice: Invoice, currency: Currency): IdentifiedDraft {
+  const draft = editable(invoice);
+  if (draft.currency === currency) return draft;
+  return withLines(
+    { ...draft, currency },
+    draft.lines.map((line) => lineInCurrency(line, currency)),
+  );
 }
 
 export function editable(invoice: Invoice): IdentifiedDraft {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { taxTreatmentSentence, vatCheckNotice } from "../app/(signed-in)/clients/client-notices";
+import { currencyChangeSentence, taxTreatmentSentence, vatCheckNotice } from "../app/(signed-in)/clients/client-notices";
 
 const reverseCharge = { kind: "reverse_charge" } as const;
 const standard = { kind: "standard" } as const;
@@ -31,5 +31,19 @@ describe("vatCheckNotice", () => {
 
   it("has nothing to explain when VIES checks apply", () => {
     expect(vatCheckNotice(true)).toBeNull();
+  });
+});
+
+describe("currencyChangeSentence", () => {
+  it("lists how many rates, unbilled time entries and drafts change with the currency", () => {
+    expect(currencyChangeSentence("GBP", { rates: 2, unbilledTimeEntries: 1, drafts: 3 })).toBe(
+      "Change the currency to GBP? 2 rates, 1 unbilled time entry and 3 open drafts change to GBP with the same numbers: nothing is converted.",
+    );
+  });
+
+  it("says when nothing else changes", () => {
+    expect(currencyChangeSentence("USD", { rates: 0, unbilledTimeEntries: 0, drafts: 0 })).toBe(
+      "Change the currency to USD? No rates, unbilled time entries or open drafts change with it.",
+    );
   });
 });

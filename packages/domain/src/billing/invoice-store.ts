@@ -451,8 +451,8 @@ function lineOf(row: typeof invoiceLines.$inferSelect, entries: InvoicedTimeEntr
   };
 }
 
-export async function draftIdsOf(transaction: Transaction, workspaceId: string, clientId?: string) {
-  const rows = await transaction
+export async function draftIdsOf(transaction: Transaction, workspaceId: string, clientId?: string, { forUpdate = false } = {}) {
+  const query = transaction
     .select({ id: invoices.id })
     .from(invoices)
     .where(
@@ -461,6 +461,17 @@ export async function draftIdsOf(transaction: Transaction, workspaceId: string, 
         eq(invoices.status, "draft"),
         clientId === undefined ? undefined : eq(invoices.clientId, clientId),
       ),
-    );
+    )
+    .orderBy(asc(invoices.createdAt));
+  const rows = await (forUpdate ? query.for("update") : query);
   return rows.map((row) => row.id);
+}
+
+export async function hasFinalisedInvoices(transaction: Transaction, workspaceId: string, clientId: string) {
+  const [finalised] = await transaction
+    .select({ id: invoices.id })
+    .from(invoices)
+    .where(and(eq(invoices.workspaceId, workspaceId), eq(invoices.clientId, clientId), inArray(invoices.status, ["finalised", "credit_note"])))
+    .limit(1);
+  return finalised !== undefined;
 }

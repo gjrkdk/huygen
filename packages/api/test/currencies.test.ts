@@ -41,14 +41,63 @@ describe("the currency of a client", () => {
     expect(clients.map(({ currency }) => currency).sort()).toEqual(["GBP", "USD"]);
   });
 
-  it("refuses a currency the ECB does not publish a rate for, and a change of currency", async () => {
+  it("refuses a currency the ECB does not publish a rate for", async () => {
     const { cookie } = await signUp();
 
     await expectInvalidInput(await send("POST", "/v1/clients", { ...boston, currency: "XYZ" }, cookie), { currency: currencyProblem });
+  });
+});
+
+describe("changing the currency of a client", () => {
+  async function clientWithDraft(cookie: string) {
+    await send("PUT", "/v1/workspace/settings", studio, cookie);
     const client = await json<{ id: string }>(send("POST", "/v1/clients", { ...boston, currency: "USD" }, cookie));
-    await expectInvalidInput(await send("PUT", `/v1/clients/${client.id}`, { ...boston, currency: "EUR" }, cookie), {
-      currency: "The currency of a client cannot be changed.",
+    const project = await json<{ id: string }>(
+      send("POST", "/v1/projects", { clientId: client.id, name: "Website", hourlyRate: { amount: 12000, currency: "USD" } }, cookie),
+    );
+    await send("POST", "/v1/time-entries", { projectId: project.id, date: "2026-11-02", duration: "2:00" }, cookie);
+    const draft = await json<{ id: string }>(
+      send("POST", "/v1/invoices?today=2026-12-10", { clientId: client.id, from: "2026-11-01", to: "2026-11-30" }, cookie),
+    );
+    return { client, project, draft };
+  }
+
+  it("previews what changes with it, then changes rates, time and drafts without converting", async () => {
+    const { cookie } = await signUp();
+    const { client, draft } = await clientWithDraft(cookie);
+
+    expect(await json(get(`/v1/clients/${client.id}/currency-change`, { cookie }))).toEqual({
+      changeable: true,
+      problem: null,
+      rates: 1,
+      unbilledTimeEntries: 1,
+      drafts: 1,
     });
+    const changed = await send("PUT", `/v1/clients/${client.id}`, { ...boston, currency: "GBP" }, cookie);
+    expect(changed.status).toBe(200);
+    expect(((await changed.json()) as { currency: string }).currency).toBe("GBP");
+    const { projects } = await json<{ projects: { hourlyRate: unknown }[] }>(get("/v1/projects", { cookie }));
+    expect(projects.map(({ hourlyRate }) => hourlyRate)).toEqual([{ amount: 12000, currency: "GBP" }]);
+    const invoice = await json<{ currency: string; totals: { total: unknown } }>(get(`/v1/invoices/${draft.id}`, { cookie }));
+    expect(invoice).toMatchObject({ currency: "GBP", totals: { total: { amount: 24000, currency: "GBP" } } });
+  });
+
+  it("is refused with a problem once the client has a finalised invoice, and the preview says why", async () => {
+    const { cookie } = await signUp();
+    const { client, draft } = await clientWithDraft(cookie);
+    await send("POST", `/v1/invoices/${draft.id}/finalise?today=2026-12-10`, {}, cookie);
+    const problem = "The currency of this client cannot be changed: it has a finalised invoice or credit note, and those keep their currency.";
+
+    await expectInvalidInput(await send("PUT", `/v1/clients/${client.id}`, { ...boston, currency: "GBP" }, cookie), { currency: problem });
+    expect(await json(get(`/v1/clients/${client.id}/currency-change`, { cookie }))).toMatchObject({ changeable: false, problem });
+  });
+
+  it("previews nothing for a client of another workspace", async () => {
+    const { cookie } = await signUp();
+    const { client } = await clientWithDraft(cookie);
+    const other = await signUp();
+
+    expect((await get(`/v1/clients/${client.id}/currency-change`, { cookie: other.cookie })).status).toBe(404);
   });
 });
 
