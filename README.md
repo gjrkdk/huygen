@@ -34,6 +34,7 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 | `BETTER_AUTH_SECRET`                | Signs session cookies; required in production, a development default is used otherwise                                                              |
 | `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`                                                                                 |
 | `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
+| `ECB_URL`                           | Another address for the ECB's 90 day history of euro reference rates, such as a mirror or a fake; left out, the ECB's own                           |
 | `PEPPOL_TRANSPORT`                  | The Peppol access point: `recommand`, or `fake` for development and tests only. Without it the Peppol actions are hidden and finalising still works |
 | `RECOMMAND_API_KEY`                 | With `recommand`: the API key from the Recommand dashboard (required)                                                                               |
 | `RECOMMAND_API_SECRET`              | With `recommand`: the secret that belongs to that API key (required)                                                                                |
@@ -57,7 +58,7 @@ RECOMMAND_API_KEY=... RECOMMAND_API_SECRET=... pnpm --filter @huygen/api test re
 
 ### Workspace isolation
 
-The migrations create a role `huygen_app` that does not own the tables, and the app runs every query as that role, so row-level security applies to it (ADR 0004). The user in `DATABASE_URL` runs the migrations, so it needs to be allowed to create that role, or the role has to exist already and be granted to it. A new table that holds workspace data gets its policy in its migration with `select isolate_by_workspace('table_name');`; a test fails for a table with a `workspace_id` column that lacks it.
+The migrations create a role `huygen_app` that does not own the tables, and the app runs every query as that role, so row-level security applies to it (ADR 0004). The user in `DATABASE_URL` runs the migrations, so it needs to be allowed to create that role, or the role has to exist already and be granted to it. A new table that holds workspace data gets its policy in its migration with `select isolate_by_workspace('table_name');`; a test fails for a table with a `workspace_id` column that lacks it. The ECB reference rates are the exception: they are shared reference data, the same for every workspace, so their tables have no `workspace_id` and the app may only add to them (ADR 0004).
 
 ## Test and check
 
