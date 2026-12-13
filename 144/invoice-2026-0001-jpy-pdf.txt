@@ -1,23 +1,20 @@
-Studio Verifier
-Prinsengracht 2
-1016 GA Amsterdam
-Nederland
+Studio
 FACTUUR
 Factuur aan
-Tokyo KK
-Straat 1
-1000 Tokyo
-Japan
+Osaka KK
+1 Main Street
+1000 Osaka
+Verenigde Staten
 Factuurnummer 2026-0001
 Factuurdatum 12 dec 2026
 Vervaldatum 11 jan 2027
 Periode 1 nov 2026 tot 30 nov 2026
-Omschrijving Aantal Prijs btw Bedrag
-App 1:30 u JP¥ 15.000 0% JP¥ 22.500
+Omschrijving Aantal Prijs VAT Bedrag
+App 1:30 u JP¥ 15.000 21% JP¥ 22.500
 Subtotaal JP¥ 22.500
-Btw niet van toepassing JP¥ 0
-Totaal JP¥ 22.500
+VAT 21% over JP¥ 22.500 JP¥ 4.725
+Totaal JP¥ 27.225
 Gelieve binnen 30 dagen, uiterlijk 11 jan 2027, te betalen, onder vermelding van factuurnummer 2026-0001.
 Tijdspecificatie
 App 1:30
-2 nov 2026 Design 1:30
+3 nov 2026 App work 1:30

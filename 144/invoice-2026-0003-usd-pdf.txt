@@ -1,23 +1,20 @@
-Studio Verifier
-Prinsengracht 2
-1016 GA Amsterdam
-Nederland
+Studio
 FACTUUR
 Factuur aan
-NY Inc
-Straat 1
-1000 New York
+Boston Inc
+1 Main Street
+1000 Boston
 Verenigde Staten
 Factuurnummer 2026-0003
 Factuurdatum 12 dec 2026
 Vervaldatum 11 jan 2027
 Periode 1 nov 2026 tot 30 nov 2026
-Omschrijving Aantal Prijs btw Bedrag
-Site 2:00 u US$ 130,00 0% US$ 260,00
-Subtotaal US$ 260,00
-Btw niet van toepassing US$ 0,00
-Totaal US$ 260,00
+Omschrijving Aantal Prijs VAT Bedrag
+Portal 2:00 u US$ 140,00 21% US$ 280,00
+Subtotaal US$ 280,00
+VAT 21% over US$ 280,00 US$ 58,80
+Totaal US$ 338,80
 Gelieve binnen 30 dagen, uiterlijk 11 jan 2027, te betalen, onder vermelding van factuurnummer 2026-0003.
 Tijdspecificatie
-Site 2:00
-3 nov 2026 Build 2:00
+Portal 2:00
+2 nov 2026 Portal work 2:00

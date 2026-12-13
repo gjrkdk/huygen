@@ -1,1 +1,8 @@
-API: USD project + JPY rate -> 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"An hourly rate is in the client's currency, USD."}}; JPY project + USD rate -> 422; USD rate on USD project -> 201
+JPY rate on USD project: 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"An hourly rate is in the client's currency, USD."}}
+USD rate on JPY project: 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"An hourly rate is in the client's currency, JPY."}}
+USD rate on USD project: 201 {"id":"bdd06335-dfd1-4704-8bfe-74fafd835176","name":"Portal","client":{"id":"65cb55db-9033-4916-b9ca-e349cb68bbd8","name":"Boston Inc"},"hourlyRate":{"amount":1
+JPY task rate on USD project: 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"An hourly rate is in the client's currency, USD."}}
+USD task rate on JPY project: 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"An hourly rate is in the client's currency, JPY."}}
+JPY task rate on JPY project: 201 {"id":"b339b4b1-fd9a-491e-aef8-8f27dc81de69","name":"App","client":{"id":"9bbb538d-6c01-490c-bd14-db32ee32bb5f","name":"Osaka KK"},"hourlyRate":{"amount":15000,
+client with currency ZZZ: 422
+workspace currency BGN: 200
