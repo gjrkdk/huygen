@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { addTimeEntry, password } from "./steps";
 
-test("without a rate and without the ECB, finalising asks for the rate by hand and the invoice records it", async ({ page }) => {
+test("without a rate for a date before the ECB's history, finalising asks for the rate by hand and the invoice records it", async ({ page }) => {
+  await page.clock.setFixedTime("2026-08-31T12:00:00Z");
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
@@ -37,12 +38,12 @@ test("without a rate and without the ECB, finalising asks for the rate by hand a
 
   await page.getByRole("link", { name: "Time" }).click();
   await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();
-  await addTimeEntry(page, "2026-11-02", "2:00", "Design", "Website · Grachten BV");
+  await addTimeEntry(page, "2026-08-03", "2:00", "Design", "Website · Grachten BV");
 
   await page.getByRole("link", { name: "Invoices" }).click();
   await page.getByLabel("Client").selectOption({ label: "Grachten BV" });
-  await page.getByLabel("From", { exact: true }).fill("2026-11-01");
-  await page.getByLabel("To", { exact: true }).fill("2026-11-30");
+  await page.getByLabel("From", { exact: true }).fill("2026-08-01");
+  await page.getByLabel("To", { exact: true }).fill("2026-08-31");
   await page.getByRole("button", { name: "Create draft" }).click();
   await expect(page.getByRole("heading", { name: "Draft invoice for Grachten BV" })).toBeVisible();
 

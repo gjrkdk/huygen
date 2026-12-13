@@ -64,3 +64,10 @@ export async function editClient(page: Page, name: string, change: (client: Loca
   await client.getByRole("button", { name: "Save client" }).click();
   await saved;
 }
+
+const fakeServices = `http://localhost:${Number(process.env.E2E_PORT ?? 3197) + 1}`;
+
+export async function setFakeEcb(state: "up" | "down") {
+  const response = await fetch(`${fakeServices}/ecb/state`, { method: "PUT", body: state });
+  expect(response.ok).toBe(true);
+}
