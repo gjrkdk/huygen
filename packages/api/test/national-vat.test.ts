@@ -54,6 +54,18 @@ describe("the VAT of an invoice in the national currency", () => {
     expect(credit.nationalVat).toEqual({ ...fixed, amount: { amount: -4618, currency: "EUR" }, estimate: false });
   });
 
+  it("states both euro rates of a cross rate", async () => {
+    ecb.history = [{ date: "2020-06-10", perEuro: { USD: "1.0833", SEK: "10.9875" } }];
+    const { cookie, draft } = await draftInDollars({ country: "SE" });
+
+    const response = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2020-06-10`, {}, cookie);
+
+    expect((await json<{ nationalVat: NationalVat }>(response)).nationalVat.ratesPerEuro).toEqual([
+      { currency: "USD", perEuro: "1.0833" },
+      { currency: "SEK", perEuro: "10.9875" },
+    ]);
+  });
+
   it("is null when nothing is converted", async () => {
     const { cookie, draft } = await draftInDollars({ country: "GB" });
 

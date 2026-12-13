@@ -41,9 +41,9 @@ export function formatCountry(code: string) {
   return countryNames.of(code) ?? code;
 }
 
-const asTyped = (decimal: string) => decimal;
+const withDecimalPoint = (decimal: string) => decimal;
 
-export function formatRatesPerEuro(rates: { currency: string; perEuro: string }[], decimal = asTyped) {
+export function formatRatesPerEuro(rates: { currency: string; perEuro: string }[], decimal = withDecimalPoint) {
   return ["1 EUR", ...rates.map(({ currency, perEuro }) => `${decimal(perEuro)} ${currency}`)].join(" = ");
 }
 
