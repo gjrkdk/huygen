@@ -58,7 +58,7 @@ const yen = { rate: 1500000, amount: 1500000, vat: 315000, total: 1815000 };
 const expectations = {
   en: { USD: ["US$12,345.50", "Total US$14,938.06"], JPY: ["JP¥1,500,000", "Total JP¥1,815,000"] },
   nl: { USD: ["US$ 12.345,50", "Totaal US$ 14.938,06"], JPY: ["JP¥ 1.500.000", "Totaal JP¥ 1.815.000"] },
-  de: { USD: ["12.345,50 $", "Gesamt 14.938,06 $"], JPY: ["1.500.000 ¥", "Gesamt 1.815.000 ¥"] },
+  de: { USD: ["12.345,50 USD", "Gesamt 14.938,06 USD"], JPY: ["1.500.000 JPY", "Gesamt 1.815.000 JPY"] },
   fr: { USD: ["12 345,50 $US", "Total 14 938,06 $US"], JPY: ["1 500 000 JPY", "Total 1 815 000 JPY"] },
 };
 

@@ -7,6 +7,7 @@ const amsterdam = { name: "Grachten BV", street: "Herengracht 1", postalCode: "1
 interface NationalVat {
   amount: { amount: number; currency: string };
   rate: string;
+  ratesPerEuro: { currency: string; perEuro: string }[];
   rateSource: string;
   rateDate: string;
   estimate: boolean;
@@ -39,7 +40,13 @@ describe("the VAT of an invoice in the national currency", () => {
     const response = await send("POST", `/v1/invoices/${draft.id}/finalise?today=2020-02-12`, {}, cookie);
     const finalised = await json<{ nationalVat: NationalVat }>(response);
 
-    const fixed = { amount: { amount: 4618, currency: "EUR" }, rate: "0.916254", rateSource: "ecb", rateDate: "2020-02-12" };
+    const fixed = {
+      amount: { amount: 4618, currency: "EUR" },
+      rate: "0.916254",
+      ratesPerEuro: [{ currency: "USD", perEuro: "1.0914" }],
+      rateSource: "ecb",
+      rateDate: "2020-02-12",
+    };
     expect(opened.nationalVat).toEqual({ ...fixed, estimate: true });
     expect(response.status).toBe(200);
     expect(finalised.nationalVat).toEqual({ ...fixed, estimate: false });
@@ -82,6 +89,7 @@ describe("the VAT of an invoice in the national currency", () => {
       expect((await json<{ nationalVat: NationalVat }>(response)).nationalVat).toEqual({
         amount: { amount: 4458, currency: "EUR" },
         rate: "0.884564",
+        ratesPerEuro: [{ currency: "USD", perEuro: "1.1305" }],
         rateSource: "manual",
         rateDate: "2019-03-13",
         estimate: false,

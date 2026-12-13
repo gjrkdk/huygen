@@ -62,6 +62,6 @@ test("without a rate for a date before the ECB's history, finalising asks for th
   await page.getByLabel("1 EUR in USD").fill("1,1305");
   await page.getByRole("button", { name: "Finalise at this rate" }).click();
   await expect(page.getByRole("heading", { name: /^Invoice .* for Grachten BV$/ })).toBeVisible();
-  await expect(page.getByText(/VAT in EUR at 1 USD = 0\.884564 EUR, rate entered by hand for/)).toBeVisible();
+  await expect(page.getByText(/VAT in EUR at 1 EUR = 1\.1305 USD, rate entered by hand for/)).toBeVisible();
   await expect(page.getByRole("definition").last()).toHaveText("€44.58");
 });

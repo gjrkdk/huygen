@@ -2082,6 +2082,29 @@
             "description": "The units of the national currency for one unit of the invoice currency, to at most six decimals",
             "example": "0.916254"
           },
+          "ratesPerEuro": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "currency": {
+                  "type": "string",
+                  "description": "A currency of the conversion other than the euro",
+                  "example": "USD"
+                },
+                "perEuro": {
+                  "type": "string",
+                  "description": "The units of this currency for one euro, with the digits the ECB published or the user entered",
+                  "example": "1.0914"
+                }
+              },
+              "required": [
+                "currency",
+                "perEuro"
+              ]
+            },
+            "description": "The euro rates the conversion is made with, in the ECB's direction: one for each currency other than the euro, so two for a cross rate between two currencies other than the euro"
+          },
           "rateSource": {
             "type": "string",
             "enum": [
@@ -2103,6 +2126,7 @@
         "required": [
           "amount",
           "rate",
+          "ratesPerEuro",
           "rateSource",
           "rateDate",
           "estimate"

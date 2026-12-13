@@ -14,7 +14,6 @@ import {
   dictionaries,
   fill,
   quantityFromThousandths,
-  unitRateOf,
   vatRateFromBasisPoints,
   type Dictionary,
   type ExchangeRate,
@@ -31,6 +30,7 @@ import {
   formatLineQuantity,
   formatMinutes,
   formatMoney,
+  formatRateStatement,
 } from "./document-format";
 
 type Invoice = InvoiceDocument["invoice"];
@@ -376,7 +376,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
                 {fill(words.nationalTax, {
                   taxName: invoice.taxName,
                   currency: invoice.nationalVat.amount.currency,
-                  rate: `1 ${invoice.nationalVat.rate.from} = ${formatDecimal(language, unitRateOf(invoice.nationalVat.rate))} ${invoice.nationalVat.rate.to}`,
+                  rate: formatRateStatement(language, invoice.nationalVat.rate),
                   source: fill(rateSourceWord(invoice.status, invoice.nationalVat.rate.source, words), {
                     date: formatDate(language, invoice.nationalVat.rate.date),
                   }),

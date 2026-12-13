@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
-import { formatDate, formatLanguage, formatLinePrice, formatLineQuantity, formatMinutes, formatMoney, formatPeriod } from "@huygen/api/format";
+import { formatDate, formatLanguage, formatLinePrice, formatLineQuantity, formatMinutes, formatMoney, formatPeriod, formatRatesPerEuro } from "@huygen/api/format";
 import { AddInvoiceLineForm } from "./add-invoice-line-form";
 import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
@@ -139,7 +139,7 @@ export default async function InvoicePage({
         {invoice.lines.map((line) => (
           <tbody
             key={line.id}
-            aria-label={`${line.description} at ${formatLinePrice(line, invoice.language)}`}
+            aria-label={`${line.description} at ${formatLinePrice(line)}`}
             className="border-b border-stone-200"
           >
             <tr>
@@ -147,14 +147,14 @@ export default async function InvoicePage({
                 <div className="font-medium">{line.description}</div>
                 {line.kind === "time" && line.original && (
                   <div className="text-stone-600">
-                    edited, was {formatMinutes(line.original.minutes)} at {formatMoney(line.original.rate, invoice.language)}
+                    edited, was {formatMinutes(line.original.minutes)} at {formatMoney(line.original.rate)}
                   </div>
                 )}
               </td>
               <td className="pt-3 text-right tabular-nums">{formatLineQuantity(line)}</td>
-              <td className="pt-3 text-right tabular-nums">{formatLinePrice(line, invoice.language)}</td>
+              <td className="pt-3 text-right tabular-nums">{formatLinePrice(line)}</td>
               <td className="pt-3 text-right tabular-nums">{line.vatRate}%</td>
-              <td className="pt-3 text-right font-medium tabular-nums">{formatMoney(line.amount, invoice.language)}</td>
+              <td className="pt-3 text-right font-medium tabular-nums">{formatMoney(line.amount)}</td>
             </tr>
             {line.kind === "time" && line.entries.map((entry) => (
               <tr key={entry.id} className="text-stone-500">
@@ -180,29 +180,28 @@ export default async function InvoicePage({
       </table>
       <dl className="ml-auto grid w-full max-w-md grid-cols-[1fr_auto] gap-y-1 text-sm [&_dd]:pl-6">
         <dt className="text-stone-600">Subtotal</dt>
-        <dd className="text-right tabular-nums">{formatMoney(invoice.totals.subtotal, invoice.language)}</dd>
+        <dd className="text-right tabular-nums">{formatMoney(invoice.totals.subtotal)}</dd>
         {invoice.totals.vat.map((vat) => (
           <div key={`${vat.category}-${vat.rate}`} className="contents">
             <dt className="text-stone-600">
-              {invoice.taxMention ?? `${invoice.taxName} ${vat.rate}% over ${formatMoney(vat.base, invoice.language)}`}
+              {invoice.taxMention ?? `${invoice.taxName} ${vat.rate}% over ${formatMoney(vat.base)}`}
             </dt>
-            <dd className="text-right tabular-nums">{formatMoney(vat.amount, invoice.language)}</dd>
+            <dd className="text-right tabular-nums">{formatMoney(vat.amount)}</dd>
           </div>
         ))}
         <dt className="border-t border-stone-300 pt-1 font-semibold">Total</dt>
         <dd className="border-t border-stone-300 pt-1 text-right font-semibold tabular-nums">
-          {formatMoney(invoice.totals.total, invoice.language)}
+          {formatMoney(invoice.totals.total)}
         </dd>
         {invoice.nationalVat && (
           <>
             <dt className="text-stone-600">
               {invoice.taxName} in {invoice.nationalVat.amount.currency}
-              {invoice.nationalVat.estimate ? ", estimated" : ""} at 1 {invoice.currency} = {invoice.nationalVat.rate}{" "}
-              {invoice.nationalVat.amount.currency},{" "}
+              {invoice.nationalVat.estimate ? ", estimated" : ""} at {formatRatesPerEuro(invoice.nationalVat.ratesPerEuro)},{" "}
               {invoice.nationalVat.rateSource === "manual" ? "rate entered by hand for" : "ECB rate of"}{" "}
               {formatDate(invoice.nationalVat.rateDate)}
             </dt>
-            <dd className="text-right tabular-nums">{formatMoney(invoice.nationalVat.amount, invoice.language)}</dd>
+            <dd className="text-right tabular-nums">{formatMoney(invoice.nationalVat.amount)}</dd>
           </>
         )}
       </dl>

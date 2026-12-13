@@ -67,11 +67,25 @@ export function minorUnitsFrom(input: string, currency: string) {
   return sign ? -amount : amount;
 }
 
+function signOf(locale: string, currency: string, currencyDisplay: "symbol" | "narrowSymbol") {
+  const parts = new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay }).formatToParts(1);
+  return parts.find(({ type }) => type === "currency")?.value;
+}
+
+const narrowSigns = currencies.map((currency) => signOf("en", currency, "narrowSymbol"));
+
+const sharedSigns = new Set(narrowSigns.filter((sign, index) => narrowSigns.indexOf(sign) !== index));
+
+function currencyDisplayIn(locale: string, currency: string) {
+  return sharedSigns.has(signOf(locale, currency, "symbol")) ? "code" : "symbol";
+}
+
 export function formattedMoney(locale: string, { amount, currency }: { amount: number; currency: string }) {
   const decimals = decimalsOf(currency);
   const format = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
+    currencyDisplay: currencyDisplayIn(locale, currency),
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   });

@@ -7,8 +7,8 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "sh
 
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
-export function formatMoney(money: { amount: number; currency: string }, language: LanguageCode) {
-  return formattedMoney(locales[language], money);
+export function formatMoney(money: { amount: number; currency: string }) {
+  return formattedMoney(locales.en, money);
 }
 
 export function formatMinutes(minutes: number) {
@@ -25,8 +25,8 @@ export function formatLineQuantity(line: FormattedLine) {
   return line.kind === "time" ? `${formatMinutes(line.minutes)} h` : line.quantity;
 }
 
-export function formatLinePrice(line: FormattedLine, language: LanguageCode) {
-  return formatMoney(line.kind === "time" ? line.rate : line.unitPrice, language);
+export function formatLinePrice(line: FormattedLine) {
+  return formatMoney(line.kind === "time" ? line.rate : line.unitPrice);
 }
 
 export function formatDate(date: string | Date) {
@@ -39,6 +39,12 @@ export function formatPeriod({ from, to }: { from: string; to: string }) {
 
 export function formatCountry(code: string) {
   return countryNames.of(code) ?? code;
+}
+
+const asTyped = (decimal: string) => decimal;
+
+export function formatRatesPerEuro(rates: { currency: string; perEuro: string }[], decimal = asTyped) {
+  return ["1 EUR", ...rates.map(({ currency, perEuro }) => `${decimal(perEuro)} ${currency}`)].join(" = ");
 }
 
 export function formatIban(iban: string) {
