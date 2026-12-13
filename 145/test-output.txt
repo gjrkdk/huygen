@@ -1,0 +1,52 @@
+=== @huygen/db test ===
+$ vitest run
+ RUN  v5.1.2 /home/factory/work/huygen/145/packages/db
+ Test Files  10 passed (10)
+      Tests  10 passed (10)
+   Start at  01:54:49
+   Duration  71.51s (tests 68%, import 31%)
+    Isolate  10 workers spawned · ~467ms startup each (spawn + environment, per file)
+             at least ~4.21s faster with isolate: false — reuses workers across files instead of one per file
+=== @huygen/domain test ===
+     45|     const { actor, draft } = await draftIn({ defaultVatRate: "21" });
+     46|
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+ Test Files  1 failed | 46 passed (47)
+      Tests  1 failed | 750 passed (751)
+   Start at  01:56:02
+   Duration  855.09s (tests 69%, import 31%)
+    Isolate  47 workers spawned · ~834ms startup each (spawn + environment, per file)
+             at least ~38.38s faster with isolate: false — reuses workers across files instead of one per file
+[ELIFECYCLE] Test failed. See above for more details.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+  × "pnpm recursive run" failed in /home/factory/work/huygen/145/packages/domain
+=== @huygen/api test ===
+$ vitest run
+ RUN  v5.1.2 /home/factory/work/huygen/145/packages/api
+ Test Files  26 passed | 1 skipped (27)
+      Tests  305 passed | 3 skipped (308)
+   Start at  02:10:21
+   Duration  260.60s (tests 64%, import 35%, transform 1%)
+     Import  164 modules were evaluated 284 times · 84.48s total, 35% of tracked time
+             ~35.70s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+=== @huygen/web test ===
+$ vitest run
+ RUN  v5.1.2 /home/factory/work/huygen/145/apps/web
+ Test Files  5 passed (5)
+      Tests  21 passed (21)
+   Start at  02:14:43
+   Duration  2.09s (import 54%, tests 23%, transform 12%, worker 11%)
+    Isolate  5 workers spawned · ~318ms startup each (spawn + environment, per file)
+             at least ~1.27s faster with isolate: false — reuses workers across files instead of one per file
+=== @huygen/db typecheck ===
+$ tsc
+=== @huygen/domain typecheck ===
+$ tsc
+=== @huygen/api typecheck ===
+$ tsc
+=== @huygen/web typecheck ===
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+=== eslint ===
