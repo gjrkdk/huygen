@@ -12,11 +12,11 @@ interface Conversion {
   nationalVat: { amount: number; currency: string; perEuro: { from: string; to: string } } | null;
 }
 
-function documentIn(language: string, { country, taxName, currency, vat, nationalVat }: Conversion) {
+function documentIn(language: string, { country, taxName, currency, vat, nationalVat }: Conversion, status = "finalised") {
   const money = (amount: number) => ({ amount, currency });
   return {
     invoice: {
-      status: "finalised",
+      status,
       language,
       currency,
       number: "2026-0007",
@@ -101,6 +101,17 @@ describe("the VAT in the national currency on an invoice PDF", () => {
     );
 
     expect(text).toContain("VAT in SEK at 1 EUR = 10.2551 SEK, ECB reference rate of 9 Dec 2026 SEK 615.31");
+  }, 30_000);
+
+  it.each([
+    ["en", "VAT in EUR at 1 USD = 0.916254 EUR, estimate at the ECB reference rate of 9 Dec 2026"],
+    ["nl", "btw in EUR tegen 1 USD = 0,916254 EUR, schatting tegen de referentiekoers van de ECB van 9 dec 2026"],
+    ["de", "USt. in EUR zum Kurs von 1 USD = 0,916254 EUR, Schätzung zum Referenzkurs der EZB vom 9. Dez. 2026"],
+    ["fr", "TVA en EUR au taux de 1 USD = 0,916254 EUR, estimation au taux de référence de la BCE du 9 déc. 2026"],
+  ])("is an estimate on a draft in %s", async (language, expected) => {
+    const document = documentIn(language, dollarsFromTheNetherlands(taxWords[language as keyof typeof taxWords]), "draft");
+
+    expect(await textOf(document)).toContain(expected);
   }, 30_000);
 
   it("has no such line when nothing is converted", async () => {

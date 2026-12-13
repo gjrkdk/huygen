@@ -371,7 +371,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
                   taxName: invoice.taxName,
                   currency: invoice.nationalVat.amount.currency,
                   rate: `1 ${invoice.nationalVat.rate.from} = ${formatDecimal(language, unitRateOf(invoice.nationalVat.rate))} ${invoice.nationalVat.rate.to}`,
-                  source: fill(words.ecbRate, { date: formatDate(language, invoice.nationalVat.rate.date) }),
+                  source: fill(invoice.status === "draft" ? words.estimatedEcbRate : words.ecbRate, { date: formatDate(language, invoice.nationalVat.rate.date) }),
                 })}
               </Text>
               <Text>{money(invoice.nationalVat.amount)}</Text>

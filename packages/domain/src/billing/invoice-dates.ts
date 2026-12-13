@@ -3,9 +3,8 @@ import { addDays, isCalendarDate } from "../calendar-date";
 import { sellerDetailsOf } from "../identity/workspace-settings";
 import { rejectInvalid } from "../invalid-input";
 import { clientDetailsOf } from "../tracking/client";
-import { latestKnownRate } from "./exchange-rate";
 import type { Invoice } from "./invoice-store";
-import { nationalVatOf, type RateOf } from "./national-vat";
+import { latestKnownRateIn, nationalVatOf } from "./national-vat";
 import { taxMentionOf, taxNameOn } from "./tax";
 
 export interface ChosenDates {
@@ -21,10 +20,6 @@ export function validatedToday(today: string) {
 export function datesThatApply({ invoiceDate, dueDate }: ChosenDates, paymentTermDays: number, today: string) {
   const invoiceDateThatApplies = invoiceDate ?? today;
   return { invoiceDate: invoiceDateThatApplies, dueDate: dueDate ?? addDays(invoiceDateThatApplies, paymentTermDays) };
-}
-
-export function latestKnownRateIn(transaction: Transaction): RateOf {
-  return (request) => latestKnownRate(transaction, request);
 }
 
 export async function partiesAndDatesOf(

@@ -4,12 +4,12 @@ import type { Actor } from "../identity/identity";
 import { isUuid } from "../tracking/project";
 import { eInvoiceFormatOf } from "./e-invoice-xml";
 import { lastInvoiceOfSeries } from "./invoice-numbering";
-import { exchangeRate, latestKnownRate, type FetchReferenceRates } from "./exchange-rate";
+import type { FetchReferenceRates } from "./exchange-rate";
 import { partiesAndDatesOf, validatedToday } from "./invoice-dates";
 import { InvoiceFinalised, InvoiceNotFound } from "./invoice-errors";
 import { sellerContactMissingFrom } from "./invoice-document";
 import { loadEInvoice, loadInvoice, type Invoice } from "./invoice-store";
-import type { RateOf } from "./national-vat";
+import { estimatingRateIn, type RateOf } from "./national-vat";
 
 export type InvoiceWithDates = Awaited<ReturnType<typeof withDatesThatApply>>;
 
@@ -53,12 +53,6 @@ export async function withDatesThatApply(
 async function laterInvoiceThan(transaction: Transaction, workspaceId: string, invoiceDate: string) {
   const last = await lastInvoiceOfSeries(transaction, workspaceId, invoiceDate);
   return last && last.invoiceDate > invoiceDate ? last : null;
-}
-
-export function estimatingRateIn(transaction: Transaction, fetchReferenceRates?: FetchReferenceRates): RateOf {
-  return async (request) =>
-    (fetchReferenceRates && (await exchangeRate(transaction, fetchReferenceRates, request))) ||
-    latestKnownRate(transaction, request);
 }
 
 export function getInvoice(

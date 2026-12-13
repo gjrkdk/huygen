@@ -1,7 +1,15 @@
+import type { Transaction } from "@huygen/db";
 import type { Currency } from "../currency";
 import type { Money } from "../tracking/project";
 import { isEuCountry } from "../tracking/vat-check";
-import { convertAmount, type ExchangeRate, type ExchangeRateRequest } from "./exchange-rate";
+import {
+  convertAmount,
+  exchangeRate,
+  latestKnownRate,
+  type ExchangeRate,
+  type ExchangeRateRequest,
+  type FetchReferenceRates,
+} from "./exchange-rate";
 import type { Totals } from "./invoice";
 import type { TaxTreatment } from "./tax";
 
@@ -11,6 +19,20 @@ export interface NationalVat {
 }
 
 export type RateOf = (request: ExchangeRateRequest) => Promise<ExchangeRate | null>;
+
+export function latestKnownRateIn(transaction: Transaction): RateOf {
+  return (request) => latestKnownRate(transaction, request);
+}
+
+export function estimatingRateIn(transaction: Transaction, fetchReferenceRates?: FetchReferenceRates): RateOf {
+  return async (request) =>
+    (fetchReferenceRates && (await exchangeRate(transaction, fetchReferenceRates, request))) ||
+    latestKnownRate(transaction, request);
+}
+
+export function fixedRateIn(transaction: Transaction, fetchReferenceRates: FetchReferenceRates): RateOf {
+  return (request) => exchangeRate(transaction, fetchReferenceRates, request);
+}
 
 interface ConvertibleInvoice {
   taxTreatment: TaxTreatment;

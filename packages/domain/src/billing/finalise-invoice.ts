@@ -3,14 +3,14 @@ import { recordAudit } from "../audit/record-audit";
 import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { saveDraftAsItsClientHasIt } from "./follow-client";
-import { exchangeRate, withoutEcb, type ExchangeRateRequest } from "./exchange-rate";
+import { withoutEcb } from "./exchange-rate";
 import { existingDraft } from "./get-invoice";
 import { finalised } from "./invoice";
 import { validatedToday } from "./invoice-dates";
 import { documentOf, eInvoiceOf, storedPdfOf, sellerContactMissingFrom, storedXmlOf, type RenderInvoicePdf } from "./invoice-document";
 import { takeNextInvoiceNumber } from "./invoice-numbering";
 import { ClientVatNumberMissing, NoExchangeRate } from "./invoice-errors";
-import { vatToConvert } from "./national-vat";
+import { fixedRateIn, vatToConvert } from "./national-vat";
 import { saveFinalisedInvoice } from "./invoice-store";
 
 export function finaliseInvoice(
@@ -26,8 +26,7 @@ export function finaliseInvoice(
   return inWorkspace(database, workspaceId, async (transaction) => {
     const stored = await existingDraft(transaction, workspaceId, invoiceId);
     const draft = await saveDraftAsItsClientHasIt(transaction, actor, stored);
-    const rateOf = (request: ExchangeRateRequest) => exchangeRate(transaction, fetchReferenceRates, request);
-    const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today, rateOf);
+    const { invoice: dated, seller, client } = await documentOf(transaction, workspaceId, draft, today, fixedRateIn(transaction, fetchReferenceRates));
     if (dated.taxTreatment.kind === "reverse_charge" && !client.vatNumber) throw new ClientVatNumberMissing();
     if (vatToConvert(dated, seller.country) && !dated.nationalVat) throw new NoExchangeRate();
     const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
