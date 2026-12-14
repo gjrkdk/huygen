@@ -190,7 +190,7 @@ describe("takeTimeEntryOffDraft", () => {
 
     const finalised = await finaliseInvoice(database, actor, draft.id, async () => new Uint8Array([1]), "2026-12-01");
     await expect(takeTimeEntryOffDraft(database, actor, draft.id, entries[0]!.id)).rejects.toThrow(InvoiceFinalised);
-    expect(await getInvoice(database, actor, draft.id)).toEqual({ ...finalised, laterInvoice: null });
+    expect(await getInvoice(database, actor, draft.id)).toEqual({ ...finalised, laterInvoice: null, sends: [], sendStatus: "finalised" });
     expect((await getInvoice(database, other, othersDraft.id)).lines).toEqual(othersDraft.lines);
   });
 });

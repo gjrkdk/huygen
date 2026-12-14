@@ -22,6 +22,7 @@ import {
 } from "../tracking/invoiceable-time";
 import type { Currency } from "../currency";
 import type { NationalVat } from "./national-vat";
+import { loadSendsByInvoice, sendStatusOf } from "./invoice-sends";
 import { lastPeppolStatuses } from "./peppol-send-log";
 import type { TaxTreatment } from "./tax";
 import { entriesOf, totalsOf, type CreditNote, type DraftInvoice, type FinalisedInvoice, type Identified, type IdentifiedLine, type Invoice } from "./invoice";
@@ -339,12 +340,16 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
     .orderBy(desc(invoices.createdAt));
   const lines = await transaction.select().from(invoiceLines).where(eq(invoiceLines.workspaceId, workspaceId));
   const peppolStatuses = await lastPeppolStatuses(transaction, workspaceId);
+  const sendsByInvoice = await loadSendsByInvoice(transaction, workspaceId);
   return rows.map((row) => {
     const { status, number, client, period, invoiceDate } = invoiceOf(row, rows);
     const currency = currencyOf(row);
+    const sends = sendsByInvoice.get(row.id) ?? [];
     return {
       id: row.id,
       status,
+      sendStatus: sendStatusOf(status, sends),
+      sends,
       number,
       client,
       period,

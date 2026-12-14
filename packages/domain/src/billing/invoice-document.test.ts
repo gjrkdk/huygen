@@ -81,7 +81,7 @@ describe("the document a draft's PDF is rendered from", () => {
     const { actor, draft } = await workspaceWithDraft();
 
     const document = await documentRenderedFor(actor, draft.id, "2026-12-10");
-    const draftInTheDocument = { ...draft, laterInvoice: undefined, eInvoice: undefined, eInvoiceFormat: undefined, sellerContactMissing: undefined };
+    const draftInTheDocument = { ...draft, laterInvoice: undefined, eInvoice: undefined, eInvoiceFormat: undefined, sellerContactMissing: undefined, sends: undefined, sendStatus: undefined };
 
     expect(document).toEqual({
       invoice: { ...draftInTheDocument, datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-24" } },
