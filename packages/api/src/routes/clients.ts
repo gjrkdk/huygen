@@ -52,6 +52,19 @@ const NewClient = z
       description:
         "The currency of the client's invoices and of the rates of its projects and tasks. Left out on a new client: the workspace's default currency. Left out on a change: the client keeps its currency. A change is refused once the client has a finalised invoice or credit note; until then the rates of its projects and tasks, its unbilled time entries and its open drafts take the new currency with the same numbers, nothing is converted",
     }),
+    invoiceEmailAddresses: z
+      .array(z.string().max(320, "Keep each invoice email address under 320 characters."))
+      .optional()
+      .openapi({
+        description:
+          "The addresses the client's invoices are emailed to; each must be an email address, and blank ones are left out. Left out on a new client: none. Left out on a change: the client keeps its addresses",
+        example: ["billing@acme.example"],
+      }),
+    attachEInvoice: z.boolean().optional().openapi({
+      description:
+        "Whether an email with an invoice also carries its e-invoice XML. Left out on a new client: false. Left out on a change: the client keeps its setting",
+      example: false,
+    }),
   })
   .openapi("NewClient");
 
@@ -89,6 +102,10 @@ const Client = NewClient.extend({
   buyerReference: z.string().nullable().openapi({ description: "The client's reference that goes on its e-invoices", example: "PO-2026-17" }),
   language: Language.openapi({ description: "The language of the client's invoices; open drafts of the client follow it" }),
   currency: Currency.openapi({ description: "The currency of the client's invoices and of the rates of its projects and tasks" }),
+  invoiceEmailAddresses: z
+    .array(z.string())
+    .openapi({ description: "The addresses the client's invoices are emailed to; empty when it has none", example: ["billing@acme.example"] }),
+  attachEInvoice: z.boolean().openapi({ description: "Whether an email with an invoice also carries its e-invoice XML; false for a new client" }),
 }).openapi("Client");
 
 const SavedClient = Client.extend({
@@ -124,7 +141,7 @@ const change = createRoute({
   method: "put",
   path: "/v1/clients/{id}",
   summary: "Change the details of a client",
-  description: "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language or currency left out is kept. A new currency is refused once the client has a finalised invoice or credit note; until then its rates, unbilled time entries and open drafts change with it, without converting an amount. GET /v1/clients/{id}/currency-change previews what changes.",
+  description: "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language, currency, list of invoice email addresses or attach setting left out is kept. A new currency is refused once the client has a finalised invoice or credit note; until then its rates, unbilled time entries and open drafts change with it, without converting an amount. GET /v1/clients/{id}/currency-change previews what changes.",
   request: {
     params: z.object({ id: z.string().openapi({ format: "uuid" }) }),
     body: { content: json(NewClient), required: true },
@@ -199,6 +216,8 @@ function representation({
   buyerReference,
   language,
   currency,
+  invoiceEmailAddresses,
+  attachEInvoice,
 }: StoredClient) {
   const vatCheck =
     vatValid === null || vatCheckedAt === null
@@ -228,6 +247,8 @@ function representation({
     buyerReference,
     language,
     currency,
+    invoiceEmailAddresses,
+    attachEInvoice,
   };
 }
 

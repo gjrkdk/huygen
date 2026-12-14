@@ -67,7 +67,47 @@ describe("getWorkspaceSettings", () => {
       contactEmail: null,
       defaultLanguage: "en",
       defaultCurrency: "EUR",
+      invoiceEmailAddress: actor.email,
     });
+  });
+});
+
+describe("invoice email address", () => {
+  it("starts as the owner's login address", async () => {
+    const actor = await signUp();
+
+    expect((await getWorkspaceSettings(database, actor)).invoiceEmailAddress).toBe(actor.email);
+  });
+
+  it("changes, and writes the change to the audit log", async () => {
+    const actor = await signUp();
+
+    const saved = await updateWorkspaceSettings(database, actor, { ...acme, invoiceEmailAddress: " invoices@acme.example " });
+
+    expect(saved.invoiceEmailAddress).toBe("invoices@acme.example");
+    expect(await getWorkspaceSettings(database, actor)).toEqual(saved);
+    expect(await listAuditRecords(database, actor, actor.workspaceId)).toEqual([
+      expect.objectContaining({
+        action: "workspace.settings_changed",
+        before: expect.objectContaining({ invoiceEmailAddress: actor.email }),
+        after: expect.objectContaining({ invoiceEmailAddress: "invoices@acme.example" }),
+      }),
+    ]);
+  });
+
+  it("stays when the settings leave it out", async () => {
+    const actor = await signUp();
+
+    expect((await updateWorkspaceSettings(database, actor, acme)).invoiceEmailAddress).toBe(actor.email);
+  });
+
+  it.each(["", " ", "invoices", "invoices@acme"])("refuses %j", async (invoiceEmailAddress) => {
+    const actor = await signUp();
+
+    const refused = await updateWorkspaceSettings(database, actor, { ...acme, invoiceEmailAddress }).catch((error: unknown) => error);
+
+    expect(refused).toBeInstanceOf(InvalidInput);
+    expect((refused as InvalidInput).fields).toEqual({ invoiceEmailAddress: "Enter an email address, such as billing@example.com." });
   });
 });
 
@@ -84,6 +124,7 @@ describe("updateWorkspaceSettings", () => {
       peppolIdentifier: acmeKvk,
       defaultLanguage: "en",
       defaultCurrency: "EUR",
+      invoiceEmailAddress: actor.email,
     });
     expect(await getWorkspaceSettings(database, actor)).toEqual(saved);
   });

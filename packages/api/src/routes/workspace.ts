@@ -88,6 +88,14 @@ const WorkspaceSettingsInput = z
     defaultCurrency: Currency.optional().openapi({
       description: "The currency of a new client. Left out, the workspace keeps its default currency",
     }),
+    invoiceEmailAddress: z
+      .string({ error: "Enter an email address, such as billing@example.com." })
+      .max(320, "Keep the invoice email address under 320 characters.")
+      .optional()
+      .openapi({
+        description: "Where replies to emailed invoices go. Left out, the workspace keeps its invoice email address",
+        example: "invoices@acme.example",
+      }),
   })
   .openapi("WorkspaceSettingsInput");
 
@@ -118,6 +126,10 @@ const WorkspaceSettings = z
         "The language of a new client, unless the workspace's country requires one, as France requires French; English for a new workspace",
     }),
     defaultCurrency: Currency.openapi({ description: "The currency of a new client; EUR for a new workspace" }),
+    invoiceEmailAddress: z.string().nullable().openapi({
+      description: "Where replies to emailed invoices go; the owner's login address for a new workspace",
+      example: "invoices@acme.example",
+    }),
   })
   .openapi("WorkspaceSettings");
 

@@ -12,6 +12,7 @@ import {
 import { isLanguage, languageOfNewClient, languageProblem, type Language } from "../billing/language";
 import { currencyProblem, isCurrency, type Currency } from "../currency";
 import { vatRateFromBasisPoints, vatRateProblem, vatRateToBasisPoints } from "../billing/vat-rate";
+import { emailAddressProblem, isEmailAddress } from "../email-address";
 import { InvalidInput } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
 import { countryCodes } from "./country-codes";
@@ -41,6 +42,7 @@ export interface WorkspaceSettings {
   contactEmail: string | null;
   defaultLanguage: Language;
   defaultCurrency: Currency;
+  invoiceEmailAddress: string | null;
 }
 
 export interface WorkspaceSettingsInput {
@@ -63,13 +65,12 @@ export interface WorkspaceSettingsInput {
   contactEmail?: string | null | undefined;
   defaultLanguage?: Language | undefined;
   defaultCurrency?: Currency | undefined;
+  invoiceEmailAddress?: string | undefined;
 }
 
 const maxTaxNameLength = 30;
 
 const knownCountryCodes = new Set(countryCodes);
-
-const emailAddress = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const sellerColumns = {
   companyName: workspaces.companyName,
@@ -96,6 +97,7 @@ const columns = {
   contactEmail: workspaces.contactEmail,
   defaultLanguage: workspaces.defaultLanguage,
   defaultCurrency: workspaces.defaultCurrency,
+  invoiceEmailAddress: workspaces.invoiceEmailAddress,
 };
 
 type Row = Pick<typeof workspaces.$inferSelect, keyof typeof columns>;
@@ -122,6 +124,7 @@ function validated(input: WorkspaceSettingsInput) {
   const iban = input.iban?.trim() ? compactCode(input.iban) : null;
   const fixedPeppolIdentifier = trimmedPeppolIdentifier(input.fixedPeppolIdentifier);
   const contactEmail = presentOrNull(input.contactEmail);
+  const invoiceEmailAddress = input.invoiceEmailAddress?.trim();
   const fields: Partial<Record<keyof WorkspaceSettingsInput, string>> = {};
   if (!companyName) fields.companyName = "Enter the company name.";
   if (country !== null && !knownCountryCodes.has(country)) fields.country = "Choose a country by its two-letter ISO code, such as NL.";
@@ -133,9 +136,8 @@ function validated(input: WorkspaceSettingsInput) {
   if (iban !== null && !isValidIban(iban)) fields.iban = "Enter a valid IBAN, such as NL91 ABNA 0417 1643 00.";
   if (!isPaymentTerm(input.paymentTermDays)) fields.paymentTermDays = paymentTermProblem;
   if (!isValidPeppolIdentifier(fixedPeppolIdentifier)) fields.fixedPeppolIdentifier = peppolIdentifierProblem;
-  if (contactEmail !== null && !emailAddress.test(contactEmail)) {
-    fields.contactEmail = "Enter an email address, such as billing@example.com.";
-  }
+  if (contactEmail !== null && !isEmailAddress(contactEmail)) fields.contactEmail = emailAddressProblem;
+  if (invoiceEmailAddress !== undefined && !isEmailAddress(invoiceEmailAddress)) fields.invoiceEmailAddress = emailAddressProblem;
   if (input.defaultLanguage !== undefined && !isLanguage(input.defaultLanguage)) fields.defaultLanguage = languageProblem;
   if (input.defaultCurrency !== undefined && !isCurrency(input.defaultCurrency)) fields.defaultCurrency = currencyProblem;
   if (Object.keys(fields).length > 0 || defaultVatRateBasisPoints === undefined) {
@@ -161,6 +163,7 @@ function validated(input: WorkspaceSettingsInput) {
     contactEmail,
     defaultLanguage: input.defaultLanguage,
     defaultCurrency: input.defaultCurrency,
+    invoiceEmailAddress,
   };
 }
 

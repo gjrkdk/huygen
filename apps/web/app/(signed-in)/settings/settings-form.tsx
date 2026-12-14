@@ -25,6 +25,7 @@ interface Settings {
   contactName: string | null;
   contactPhone: string | null;
   contactEmail: string | null;
+  invoiceEmailAddress: string | null;
 }
 
 interface EInvoiceSettings {
@@ -53,6 +54,7 @@ const fields: { name: Field; label: string; autoComplete?: string; required?: bo
   { name: "contactName", label: "Contact name for e-invoices", autoComplete: "name" },
   { name: "contactPhone", label: "Contact phone for e-invoices", autoComplete: "tel" },
   { name: "contactEmail", label: "Contact email for e-invoices", autoComplete: "email" },
+  { name: "invoiceEmailAddress", label: "Invoice email address (replies to emailed invoices go here)", autoComplete: "email", required: true },
 ];
 
 const fieldNames = [...fields.map(({ name }) => name), "fixedPeppolIdentifier" as const, "defaultLanguage" as const, "defaultCurrency" as const];
@@ -80,6 +82,7 @@ function inputFrom(data: FormData) {
     contactName: value("contactName"),
     contactPhone: value("contactPhone"),
     contactEmail: value("contactEmail"),
+    invoiceEmailAddress: value("invoiceEmailAddress"),
     fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
     defaultLanguage: languageCodeFrom(String(data.get("defaultLanguage"))),
     defaultCurrency: currencyFrom(String(data.get("defaultCurrency"))),

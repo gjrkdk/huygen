@@ -157,6 +157,8 @@ describe("changeClient", () => {
           buyerReference: null,
           language: "en",
           currency: "EUR",
+          invoiceEmailAddresses: [],
+          attachEInvoice: false,
         },
         after: {
           ...acme,
@@ -169,6 +171,8 @@ describe("changeClient", () => {
           buyerReference: null,
           language: "en",
           currency: "EUR",
+          invoiceEmailAddresses: [],
+          attachEInvoice: false,
         },
       }),
     ]);
