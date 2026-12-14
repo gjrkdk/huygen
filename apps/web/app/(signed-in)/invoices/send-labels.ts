@@ -1,5 +1,5 @@
 export type SendMethod = "email" | "peppol" | "manual";
-export type SendStatus = "draft" | "finalised" | "sent";
+export type InvoiceProgress = "draft" | "finalised" | "sent" | "paid" | "overdue";
 
 export const sendMethodLabels: Record<SendMethod, string> = {
   email: "Sent by email",
@@ -7,8 +7,10 @@ export const sendMethodLabels: Record<SendMethod, string> = {
   manual: "Marked as sent by hand",
 };
 
-export const sendStatusLabels: Record<SendStatus, string> = {
+export const progressLabels: Record<InvoiceProgress, string> = {
   draft: "Draft",
   finalised: "Finalised",
   sent: "Sent",
+  paid: "Paid",
+  overdue: "Overdue",
 };

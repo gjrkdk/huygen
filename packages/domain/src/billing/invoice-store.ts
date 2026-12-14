@@ -22,7 +22,9 @@ import {
 } from "../tracking/invoiceable-time";
 import type { Currency } from "../currency";
 import type { NationalVat } from "./national-vat";
-import { loadSendsByInvoice, sendStatusOf } from "./invoice-sends";
+import { loadPaidOnByInvoice } from "./invoice-payment";
+import { progressOf } from "./invoice-progress";
+import { loadSendsByInvoice } from "./invoice-sends";
 import { lastPeppolStatuses } from "./peppol-send-log";
 import type { TaxTreatment } from "./tax";
 import { entriesOf, totalsOf, type CreditNote, type DraftInvoice, type FinalisedInvoice, type Identified, type IdentifiedLine, type Invoice } from "./invoice";
@@ -332,7 +334,7 @@ export async function loadEInvoice(transaction: Transaction, workspaceId: string
   return stored ?? null;
 }
 
-export async function loadInvoiceSummaries(transaction: Transaction, workspaceId: string) {
+export async function loadInvoiceSummaries(transaction: Transaction, workspaceId: string, today: string) {
   const rows = await transaction
     .select()
     .from(invoices)
@@ -341,14 +343,18 @@ export async function loadInvoiceSummaries(transaction: Transaction, workspaceId
   const lines = await transaction.select().from(invoiceLines).where(eq(invoiceLines.workspaceId, workspaceId));
   const peppolStatuses = await lastPeppolStatuses(transaction, workspaceId);
   const sendsByInvoice = await loadSendsByInvoice(transaction, workspaceId);
+  const paidOnByInvoice = await loadPaidOnByInvoice(transaction, workspaceId);
   return rows.map((row) => {
-    const { status, number, client, period, invoiceDate } = invoiceOf(row, rows);
+    const heading = invoiceOf(row, rows);
+    const { status, number, client, period, invoiceDate } = heading;
     const currency = currencyOf(row);
     const sends = sendsByInvoice.get(row.id) ?? [];
+    const paidOn = paidOnByInvoice.get(row.id) ?? null;
     return {
       id: row.id,
       status,
-      sendStatus: sendStatusOf(status, sends),
+      progress: progressOf(heading, sends, paidOn, today),
+      paidOn,
       sends,
       number,
       client,

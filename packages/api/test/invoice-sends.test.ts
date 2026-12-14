@@ -35,22 +35,22 @@ async function finalisedInvoice(cookie: string, vatNumber: string | null = null)
 }
 
 const shown = async (cookie: string, id: string) =>
-  (await (await get(`/v1/invoices/${id}?today=2026-12-02`, { cookie })).json()) as { sendStatus: string; sends: unknown[] };
+  (await (await get(`/v1/invoices/${id}?today=2026-12-02`, { cookie })).json()) as { progress: string; sends: unknown[] };
 
 describe("/v1/invoices/{id}/sends", () => {
   it("marks a finalised invoice as sent and shows the send on the invoice and in the list", async () => {
     const { cookie } = await signUp();
     const id = await finalisedInvoice(cookie);
-    expect(await shown(cookie, id)).toMatchObject({ sendStatus: "finalised", sends: [] });
+    expect(await shown(cookie, id)).toMatchObject({ progress: "finalised", sends: [] });
 
     const marked = await post(`/v1/invoices/${id}/sends?today=2026-12-02`, {}, cookie);
 
     expect(marked.status).toBe(201);
     const send = { id: expect.any(String), method: "manual", occurredAt: expect.any(String), recipients: [] };
-    expect(await marked.json()).toMatchObject({ id, sendStatus: "sent", sends: [send] });
-    expect(await shown(cookie, id)).toMatchObject({ sendStatus: "sent", sends: [send] });
+    expect(await marked.json()).toMatchObject({ id, progress: "sent", sends: [send] });
+    expect(await shown(cookie, id)).toMatchObject({ progress: "sent", sends: [send] });
     const { invoices } = (await (await get("/v1/invoices", { cookie })).json()) as { invoices: unknown[] };
-    expect(invoices).toEqual([expect.objectContaining({ id, sendStatus: "sent", sends: [send] })]);
+    expect(invoices).toEqual([expect.objectContaining({ id, progress: "sent", sends: [send] })]);
   });
 
   it("adds another send when marked again", async () => {
@@ -70,7 +70,7 @@ describe("/v1/invoices/{id}/sends", () => {
 
     const marked = await post(`/v1/invoices/${creditNote.id}/sends`, {}, cookie);
 
-    expect(await marked.json()).toMatchObject({ status: "credit_note", sendStatus: "sent" });
+    expect(await marked.json()).toMatchObject({ status: "credit_note", progress: "sent" });
   });
 
   it("refuses a draft", async () => {
@@ -81,7 +81,7 @@ describe("/v1/invoices/{id}/sends", () => {
 
     expect(marked.status).toBe(409);
     expect(await marked.json()).toMatchObject({ error: "A draft cannot be marked as sent. Finalise it first." });
-    expect(await shown(cookie, id)).toMatchObject({ sendStatus: "draft", sends: [] });
+    expect(await shown(cookie, id)).toMatchObject({ progress: "draft", sends: [] });
   });
 
   it("does not know the invoice of another workspace, and needs a session", async () => {
@@ -111,12 +111,12 @@ describe("the send status of an invoice sent over Peppol", () => {
 
   it("counts once delivered and shows the send", async () => {
     const { cookie, id, documentId } = await peppolInvoice();
-    expect(await shown(cookie, id)).toMatchObject({ sendStatus: "finalised", sends: [] });
+    expect(await shown(cookie, id)).toMatchObject({ progress: "finalised", sends: [] });
 
     peppol.settleDocument(documentId, { status: "delivered" });
     await get(`/v1/invoices/${id}/peppol-sending`, { cookie });
 
-    expect(await shown(cookie, id)).toMatchObject({ sendStatus: "sent", sends: [{ method: "peppol", recipients: [] }] });
+    expect(await shown(cookie, id)).toMatchObject({ progress: "sent", sends: [{ method: "peppol", recipients: [] }] });
   });
 
   it("does not count a failed send", async () => {
@@ -125,6 +125,6 @@ describe("the send status of an invoice sent over Peppol", () => {
     peppol.settleDocument(documentId, { status: "failed", reason: "Rejected" });
     await get(`/v1/invoices/${id}/peppol-sending`, { cookie });
 
-    expect(await shown(cookie, id)).toMatchObject({ sendStatus: "finalised", sends: [] });
+    expect(await shown(cookie, id)).toMatchObject({ progress: "finalised", sends: [] });
   });
 });

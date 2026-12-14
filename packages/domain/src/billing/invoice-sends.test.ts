@@ -67,13 +67,13 @@ async function finalisedInvoice() {
 describe("markInvoiceAsSent", () => {
   it("makes a finalised invoice sent, with a manual send", async () => {
     const { actor, invoiceId } = await finalisedInvoice();
-    expect((await getInvoice(database, actor, invoiceId, "2026-12-02")).sendStatus).toBe("finalised");
+    expect((await getInvoice(database, actor, invoiceId, "2026-12-02")).progress).toBe("finalised");
 
     const sent = await markInvoiceAsSent(database, actor, invoiceId, "2026-12-02");
 
-    expect(sent.sendStatus).toBe("sent");
+    expect(sent.progress).toBe("sent");
     expect(sent.sends).toEqual([{ id: expect.any(String), method: "manual", occurredAt: expect.any(Date), recipients: [] }]);
-    expect(await getInvoice(database, actor, invoiceId, "2026-12-02")).toMatchObject({ sendStatus: "sent", sends: sent.sends });
+    expect(await getInvoice(database, actor, invoiceId, "2026-12-02")).toMatchObject({ progress: "sent", sends: sent.sends });
   });
 
   it("makes a credit note sent", async () => {
@@ -82,7 +82,7 @@ describe("markInvoiceAsSent", () => {
 
     const sent = await markInvoiceAsSent(database, actor, creditNote.id, "2026-12-03");
 
-    expect(sent).toMatchObject({ status: "credit_note", sendStatus: "sent" });
+    expect(sent).toMatchObject({ status: "credit_note", progress: "sent" });
   });
 
   it("refuses a draft and records nothing", async () => {
@@ -141,8 +141,8 @@ describe("the send status", () => {
     const { actor, draftId } = await draftInvoice();
     const { actor: other, invoiceId } = await finalisedInvoice();
 
-    expect((await getInvoice(database, actor, draftId, "2026-12-02")).sendStatus).toBe("draft");
-    expect((await getInvoice(database, other, invoiceId, "2026-12-02")).sendStatus).toBe("finalised");
+    expect((await getInvoice(database, actor, draftId, "2026-12-02")).progress).toBe("draft");
+    expect((await getInvoice(database, other, invoiceId, "2026-12-02")).progress).toBe("finalised");
   });
 
   it("counts a delivered Peppol send as a send and shows it", async () => {
@@ -153,19 +153,19 @@ describe("the send status", () => {
 
     const invoice = await getInvoice(database, actor, invoiceId, "2026-12-02");
 
-    expect(invoice.sendStatus).toBe("sent");
+    expect(invoice.progress).toBe("sent");
     expect(invoice.sends).toEqual([{ id: expect.any(String), method: "peppol", occurredAt: history.at(-1)!.occurredAt, recipients: [] }]);
   });
 
   it("does not count a pending or a failed Peppol send", async () => {
     const { peppol, actor, invoiceId } = await peppolInvoice();
     await sendViaPeppol(database, actor, invoiceId, peppol);
-    expect((await getInvoice(database, actor, invoiceId, "2026-12-02")).sendStatus).toBe("finalised");
+    expect((await getInvoice(database, actor, invoiceId, "2026-12-02")).progress).toBe("finalised");
 
     peppol.settleDocument(peppol.sentDocuments()[0]!.documentId, { status: "failed", reason: "Rejected" });
     await getPeppolSending(database, actor, invoiceId, peppol);
 
-    expect(await getInvoice(database, actor, invoiceId, "2026-12-02")).toMatchObject({ sendStatus: "finalised", sends: [] });
+    expect(await getInvoice(database, actor, invoiceId, "2026-12-02")).toMatchObject({ progress: "finalised", sends: [] });
   });
 
   it("lists the status and the sends of every invoice", async () => {
@@ -174,6 +174,6 @@ describe("the send status", () => {
 
     const [listed] = await listInvoices(database, actor);
 
-    expect(listed).toMatchObject({ id: invoiceId, sendStatus: "sent", sends: [{ method: "manual" }] });
+    expect(listed).toMatchObject({ id: invoiceId, progress: "sent", sends: [{ method: "manual" }] });
   });
 });
