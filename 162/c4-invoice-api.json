@@ -1,115 +1,18 @@
 {
-  "id": "00a462cc-fecf-4aa4-94b8-3a4d1bbcbeb3",
   "status": "finalised",
-  "number": "2026-0001",
-  "taxName": "VAT",
-  "nationalVat": null,
-  "client": {
-    "id": "dd769c28-24a0-4a68-b318-bec9f5172464",
-    "name": "Brugge Bakery"
-  },
-  "period": {
-    "from": "2026-11-01",
-    "to": "2026-11-30"
-  },
-  "invoiceDate": "2026-12-09",
-  "dueDate": "2027-01-08",
-  "creditNote": null,
-  "creditedInvoice": null,
-  "includesTimeSpecification": true,
-  "taxTreatment": {
-    "kind": "standard"
-  },
-  "language": "en",
-  "currency": "EUR",
-  "lines": [
-    {
-      "id": "49dfece4-f1ed-49f4-bace-3ec49a7ac081",
-      "description": "Webshop",
-      "amount": {
-        "amount": 10000,
-        "currency": "EUR"
-      },
-      "vatRate": "21",
-      "taxCategory": "S",
-      "kind": "time",
-      "project": {
-        "id": "632717d5-6846-4c93-8d67-75ec7333ba91",
-        "name": "Webshop"
-      },
-      "task": null,
-      "minutes": 60,
-      "rate": {
-        "amount": 10000,
-        "currency": "EUR"
-      },
-      "original": null,
-      "entries": [
-        {
-          "id": "771eeda4-53f3-4db3-8755-f0c3af230972",
-          "date": "2026-11-04",
-          "note": "Product photos",
-          "durationMinutes": 60,
-          "invoicedMinutes": 60
-        }
-      ]
-    }
-  ],
-  "totals": {
-    "subtotal": {
-      "amount": 10000,
-      "currency": "EUR"
-    },
-    "vat": [
-      {
-        "category": "S",
-        "rate": "21",
-        "base": {
-          "amount": 10000,
-          "currency": "EUR"
-        },
-        "amount": {
-          "amount": 2100,
-          "currency": "EUR"
-        }
-      }
-    ],
-    "total": {
-      "amount": 12100,
-      "currency": "EUR"
-    }
-  },
+  "sendStatus": "sent",
   "sends": [
     {
-      "id": "339e9211-627f-4f36-831f-0000fc866020",
+      "id": "6f0cc21c-fa58-4d0a-8491-80fb9909c3fd",
       "method": "manual",
-      "occurredAt": "2026-12-14T20:50:53.204Z",
+      "occurredAt": "2026-12-14T20:59:12.716Z",
       "recipients": []
     },
     {
-      "id": "f9ede6fb-3c39-4f97-aa7f-a3bf910313f7",
+      "id": "6e8044bb-6b02-4077-a40b-f494ad9354b3",
       "method": "manual",
-      "occurredAt": "2026-12-14T20:50:55.244Z",
+      "occurredAt": "2026-12-14T20:59:14.431Z",
       "recipients": []
     }
-  ],
-  "sendStatus": "sent",
-  "taxMention": null,
-  "vatNumbers": {
-    "seller": "BE0123456749",
-    "client": "BE0202239951"
-  },
-  "paymentTermDays": 30,
-  "datesThatApply": {
-    "invoiceDate": "2026-12-09",
-    "dueDate": "2027-01-08"
-  },
-  "laterInvoice": null,
-  "eInvoice": {
-    "format": "peppol-bis-3",
-    "rulesVersion": "3.0.22",
-    "sha256": "e5c2165dd0276dacfa7f73e38a1d02992d75705b3cb205538af652846db45c18"
-  },
-  "eInvoiceFormat": "peppol-bis-3",
-  "sellerContactMissing": false
+  ]
 }

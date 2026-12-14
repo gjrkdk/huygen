@@ -1,0 +1,16 @@
+C1 draft url http://localhost:3297/invoices/1004f22b-d5a9-4934-9a0d-50d5745483bf?today=2026-12-14
+C1 draft Mark as sent buttons: 0
+C1 API POST sends on draft: 409 {"error":"A draft cannot be marked as sent. Finalise it first."}
+C1 sends after 1 click: 1 :: 14 Dec 2026, 20:59: Marked as sent by hand
+C3 sends after 2 clicks: 14 Dec 2026, 20:59: Marked as sent by hand | 14 Dec 2026, 20:59: Marked as sent by hand
+C3 after reload: 2
+C4 invoice API: sendStatus=sent sends=[{"id":"6f0cc21c-fa58-4d0a-8491-80fb9909c3fd","method":"manual","occurredAt":"2026-12-14T20:59:12.716Z","recipients":[]},{"id":"6e8044bb-6b02-4077-a40b-f494ad9354b3","method":"manual","occurredAt":"2026-12-14T20:59:14.431Z","recipients":[]}]
+C1 credit note sends: 14 Dec 2026, 20:59: Marked as sent by hand
+C2 pending: Sends section text: Sends /  / Not sent yet. /  / Mark as sent /  / Use this when the invoice went out another way than from Huygen.
+C2 pending API: "finalised"
+C2 FIRST render after delivery: Peppol: Peppol /  / Delivered since 14 Dec 2026, 20:59 /  / 14 Dec 2026, 20:59: Sending / 14 Dec 2026, 20:59: Delivered
+C2 FIRST render Sends section: Sends / 14 Dec 2026, 20:59: Delivered over Peppol / Mark as sent /  / Use this when the invoice went out another way than from Huygen.
+C2 API: sendStatus=sent sends=[{"id":"ee7c98af-3a0b-41e6-b352-6df303db0034","method":"peppol","occurredAt":"2026-12-14T20:59:25.665Z","recipients":[]}]
+C2 second reload sends count: 1
+C2 not-on-Peppol: sendStatus=finalised sends=0 | Sends text: Sends /  / Not sent yet. /  / Mark as sent /  / Use this when the invoice went out another way than from Huygen.
+C4 list API: [[null,"draft",[]],["2026-0004","finalised",[]],["2026-0003","sent",["peppol"]],["2026-0002","sent",["manual"]],["2026-0001","sent",["manual","manual"]]]

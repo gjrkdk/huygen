@@ -1,6 +1,0 @@
-{
-  "status": 409,
-  "json": {
-    "error": "A draft cannot be marked as sent. Finalise it first."
-  }
-}

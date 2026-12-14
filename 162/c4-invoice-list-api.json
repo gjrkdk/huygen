@@ -1,21 +1,59 @@
-{
-  "2026-0003": {
+[
+  {
+    "number": null,
+    "status": "draft",
+    "sendStatus": "draft",
+    "sends": []
+  },
+  {
+    "number": "2026-0004",
+    "status": "finalised",
+    "sendStatus": "finalised",
+    "sends": []
+  },
+  {
+    "number": "2026-0003",
+    "status": "finalised",
     "sendStatus": "sent",
     "sends": [
-      "peppol"
+      {
+        "id": "ee7c98af-3a0b-41e6-b352-6df303db0034",
+        "method": "peppol",
+        "occurredAt": "2026-12-14T20:59:25.665Z",
+        "recipients": []
+      }
     ]
   },
-  "2026-0002": {
+  {
+    "number": "2026-0002",
+    "status": "credit_note",
     "sendStatus": "sent",
     "sends": [
-      "manual"
+      {
+        "id": "1536058e-070e-46c2-b923-caecd472c04a",
+        "method": "manual",
+        "occurredAt": "2026-12-14T20:59:19.541Z",
+        "recipients": []
+      }
     ]
   },
-  "2026-0001": {
+  {
+    "number": "2026-0001",
+    "status": "credited",
     "sendStatus": "sent",
     "sends": [
-      "manual",
-      "manual"
+      {
+        "id": "6f0cc21c-fa58-4d0a-8491-80fb9909c3fd",
+        "method": "manual",
+        "occurredAt": "2026-12-14T20:59:12.716Z",
+        "recipients": []
+      },
+      {
+        "id": "6e8044bb-6b02-4077-a40b-f494ad9354b3",
+        "method": "manual",
+        "occurredAt": "2026-12-14T20:59:14.431Z",
+        "recipients": []
+      }
     ]
   }
-}
+]
