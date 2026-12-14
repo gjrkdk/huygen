@@ -52,11 +52,11 @@ const wordings: Record<Language, Wording> = {
   },
 };
 
-export type InvoiceEmailSubject =
+export type InvoiceEmailKind =
   | { kind: "invoice"; number: string; dueDate: string }
   | { kind: "credit_note"; number: string; creditedNumber: string };
 
-export type InvoiceEmailWordingInput = InvoiceEmailSubject & {
+export type InvoiceEmailWordingInput = InvoiceEmailKind & {
   language: Language;
   total: { amount: number; currency: string };
   workspaceName: string | null;

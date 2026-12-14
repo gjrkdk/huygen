@@ -22,6 +22,8 @@ export {
   ClientVatNumberMissing,
   CreditedInvoiceNotForPeppol,
   DraftNotEmailable,
+  EmailNotConfigured,
+  InvoiceEmailNotSent,
   EInvoiceNotForPeppol,
   InvoiceAlreadySentOverPeppol,
   InvoiceCredited,
@@ -40,7 +42,7 @@ export {
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
 export { listInvoices } from "./billing/list-invoices";
 export { markInvoiceAsSent } from "./billing/mark-invoice-as-sent";
-export { emailInvoice, EmailNotConfigured, getInvoiceEmail, InvoiceEmailNotSent, type InvoiceEmailInput } from "./billing/email-invoice";
+export { emailInvoice, getInvoiceEmail, type InvoiceEmailInput } from "./billing/email-invoice";
 export type { Email, EmailAttachment, EmailTransport } from "./billing/email-transport";
 export { fakeEmailTransport, type FakeEmailOptions, type FakeEmailTransport } from "./billing/fake-email-transport";
 export { fileNameOf } from "./billing/invoice-file-name";

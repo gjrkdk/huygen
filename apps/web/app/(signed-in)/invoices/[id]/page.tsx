@@ -133,7 +133,7 @@ export default async function InvoicePage({
         </p>
       )}
       {!isDraft && <InvoiceSends invoiceId={invoice.id} sends={invoice.sends} />}
-      {email && <EmailInvoice key={invoice.sends.length} invoiceId={invoice.id} email={email} />}
+      {email && <EmailInvoice invoiceId={invoice.id} email={email} />}
       {peppolRecipient && <PeppolRecipientNotice recipient={peppolRecipient} clientName={invoice.client.name} />}
       {sending && <PeppolSendingPanel invoiceId={invoice.id} sending={sending} blockedBecause={peppolBlockedBecause} alwaysShowReason={invoice.status === "credited"} />}
       <table className="w-full text-left text-sm">

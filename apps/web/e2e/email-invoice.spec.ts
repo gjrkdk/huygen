@@ -47,7 +47,9 @@ test("a user emails a finalised invoice to the client's addresses, and sees why 
   const sends = page.getByRole("list", { name: "Send history" }).getByRole("listitem");
   await expect(sends).toHaveCount(1);
   await expect(sends.first()).toContainText("Sent by email to billing@acme.example, ap@acme.example");
+  await expect(email.getByRole("status")).toHaveText("Sent to billing@acme.example, ap@acme.example.");
   await expect(email.getByLabel("Recipients")).toHaveValue("billing@acme.example");
+  await expect(email.getByLabel("Extra line (optional)")).toHaveValue("");
 
   await page.getByRole("link", { name: "← Invoices" }).click();
   await expect(page.getByRole("list", { name: "Invoices" }).getByRole("listitem").filter({ hasText: number })).toContainText("Sent");

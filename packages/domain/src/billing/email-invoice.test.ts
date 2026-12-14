@@ -11,14 +11,14 @@ import { addTimeEntry } from "../tracking/add-time-entry";
 import { changeClient } from "../tracking/change-client";
 import { createDraftInvoice } from "./create-draft-invoice";
 import { creditInvoice } from "./credit-invoice";
-import { emailInvoice, EmailNotConfigured, InvoiceEmailNotSent, getInvoiceEmail } from "./email-invoice";
+import { emailInvoice, getInvoiceEmail } from "./email-invoice";
 import { fakeEmailTransport } from "./fake-email-transport";
 import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoice } from "./get-invoice";
 import { getInvoicePdf } from "./get-invoice-pdf";
 import { getInvoiceXml } from "./get-invoice-xml";
 import type { RenderInvoicePdf } from "./invoice-document";
-import { DraftNotEmailable, InvoiceNotFound } from "./invoice-errors";
+import { DraftNotEmailable, EmailNotConfigured, InvoiceEmailNotSent, InvoiceNotFound } from "./invoice-errors";
 import { InvalidInput } from "../invalid-input";
 import type { Language } from "./language";
 
@@ -233,6 +233,51 @@ describe("emailInvoice", () => {
       after: { sendId: sends[0]!.id, method: "email", recipients, subject: transport.sentEmails()[0]!.subject, extraLine: "Thanks." },
     });
   });
+});
+
+describe("emailInvoice in each invoice language", () => {
+  const wordings = {
+    en: { invoice: "Invoice", creditNote: "Credit note", from: "from", text: "Please find attached invoice" },
+    nl: { invoice: "Factuur", creditNote: "Creditnota", from: "van", text: "In de bijlage vindt u factuur" },
+    de: { invoice: "Rechnung", creditNote: "Rechnungskorrektur", from: "von", text: "anbei erhalten Sie die Rechnung" },
+    fr: { invoice: "Facture", creditNote: "Avoir", from: "de", text: "Veuillez trouver ci-joint la facture" },
+  } as const;
+
+  for (const [language, wording] of Object.entries(wordings) as [Language, (typeof wordings)[Language]][]) {
+    it(`emails an invoice and its credit note in ${language} with the sender, reply address, subject and the stored documents`, async () => {
+      const transport = fakeEmailTransport({ sendingAddress: "invoices@huygen.example" });
+      const { actor, invoiceId, number } = await finalisedInvoice({ language, attachEInvoice: true });
+      const creditNote = await creditInvoice(database, actor, invoiceId, renderedAs, "2026-12-03");
+
+      await emailInvoice(database, actor, invoiceId, { recipients, extraLine: "Extra." }, transport, "2026-12-02");
+      await emailInvoice(database, actor, creditNote.id, { recipients, extraLine: null }, transport, "2026-12-03");
+
+      const [invoiceEmail, creditNoteEmail] = transport.sentEmails();
+      for (const email of [invoiceEmail!, creditNoteEmail!]) {
+        expect(email).toMatchObject({
+          from: { name: "Gent Studio BV", address: "invoices@huygen.example" },
+          replyTo: "billing@gentstudio.example",
+          to: recipients,
+        });
+      }
+      expect(invoiceEmail!.subject).toBe(`${wording.invoice} ${number} ${wording.from} Gent Studio BV`);
+      expect(invoiceEmail!.text).toContain(`${wording.text} ${number}`);
+      expect(invoiceEmail!.text).toContain("\n\nExtra.\n\n");
+      expect(creditNoteEmail!.subject).toBe(`${wording.creditNote} ${creditNote.number} ${wording.from} Gent Studio BV`);
+      expect(creditNoteEmail!.text).toContain(number);
+      for (const [email, id, name] of [
+        [invoiceEmail!, invoiceId, `invoice-${number}`],
+        [creditNoteEmail!, creditNote.id, `credit-note-${creditNote.number}`],
+      ] as const) {
+        const pdf = (await getInvoicePdf(database, actor, id, renderedAs, "2026-12-03")).content;
+        const xml = (await getInvoiceXml(database, actor, id)).content;
+        expect(email.attachments).toEqual([
+          { filename: `${name}.pdf`, contentType: "application/pdf", content: pdf },
+          { filename: `${name}.xml`, contentType: "application/xml", content: xml },
+        ]);
+      }
+    });
+  }
 });
 
 describe("getInvoiceEmail", () => {

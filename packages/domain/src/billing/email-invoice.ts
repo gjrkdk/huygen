@@ -11,23 +11,11 @@ import { existingInvoice, withDatesThatApply } from "./get-invoice";
 import type { Invoice } from "./invoice";
 import { validatedToday } from "./invoice-dates";
 import { invoiceEmailContent } from "./invoice-email";
-import { DraftNotEmailable } from "./invoice-errors";
+import { DraftNotEmailable, EmailNotConfigured, InvoiceEmailNotSent } from "./invoice-errors";
 import { fileNameOf } from "./invoice-file-name";
 import { appendSend, loadSends } from "./invoice-sends";
 import { loadInvoicePdf, loadInvoiceXml } from "./invoice-store";
 import { estimatingRateIn } from "./national-vat";
-
-export class EmailNotConfigured extends Error {
-  constructor() {
-    super("Email is not set up on this server.");
-  }
-}
-
-export class InvoiceEmailNotSent extends Error {
-  constructor(reason: string) {
-    super(`The email could not be sent: ${reason}`);
-  }
-}
 
 export interface InvoiceEmailInput {
   recipients: string[];
@@ -71,12 +59,12 @@ function emailable(invoice: Invoice) {
 async function composed(transaction: Transaction, workspaceId: string, invoice: Exclude<Invoice, { status: "draft" }>, transport: EmailTransport, extraLine: string | null) {
   const sender = await invoiceEmailSenderOf(transaction, workspaceId);
   const client = await invoiceEmailSettingsOfClient(transaction, workspaceId, invoice.client.id);
-  const subject =
+  const kind =
     invoice.status === "credit_note"
       ? { kind: "credit_note" as const, number: invoice.number, creditedNumber: invoice.creditedInvoice.number }
       : { kind: "invoice" as const, number: invoice.number, dueDate: invoice.dueDate };
   const content = invoiceEmailContent({
-    ...subject,
+    ...kind,
     language: invoice.language,
     total: invoice.totals.total,
     workspaceName: sender.name,
@@ -92,10 +80,9 @@ async function composed(transaction: Transaction, workspaceId: string, invoice: 
     email: {
       from: { name: sender.name, address: transport.sendingAddress },
       replyTo: sender.replyTo,
-      to: [],
       ...content,
       attachments,
-    } satisfies Email,
+    } satisfies Omit<Email, "to">,
   };
 }
 

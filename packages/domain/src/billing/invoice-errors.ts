@@ -109,3 +109,15 @@ export class DraftNotEmailable extends Error {
     super("A draft cannot be emailed. Finalise it first.");
   }
 }
+
+export class EmailNotConfigured extends Error {
+  constructor() {
+    super("Email is not set up on this server.");
+  }
+}
+
+export class InvoiceEmailNotSent extends Error {
+  constructor(reason: string) {
+    super(`The email could not be sent: ${reason}`);
+  }
+}

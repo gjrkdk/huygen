@@ -610,7 +610,7 @@ const InvoiceEmail = z
 
 const InvoiceEmailSend = z
   .object({
-    recipients: z.array(z.string(), { error: "Add at least one recipient." }).openapi({
+    recipients: z.array(z.string()).openapi({
       description: "The email addresses to send to, at least one; they may differ from the client's, which do not change",
       example: ["finance@acme.example"],
     }),
