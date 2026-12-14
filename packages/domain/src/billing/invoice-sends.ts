@@ -1,19 +1,12 @@
 import { and, asc, eq, inArray, invoiceSends, peppolSends, type Transaction } from "@huygen/db";
-import type { InvoiceStatus } from "./invoice-store";
 
 export type InvoiceSendMethod = "email" | "peppol" | "manual";
-export type SendStatus = "draft" | "finalised" | "sent";
 
 export interface InvoiceSend {
   id: string;
   method: InvoiceSendMethod;
   occurredAt: Date;
   recipients: string[];
-}
-
-export function sendStatusOf(status: InvoiceStatus, sends: readonly InvoiceSend[]): SendStatus {
-  if (status === "draft") return "draft";
-  return sends.length > 0 ? "sent" : "finalised";
 }
 
 export async function loadSendsByInvoice(transaction: Transaction, workspaceId: string, invoiceIds?: string[]) {

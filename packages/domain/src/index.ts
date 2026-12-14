@@ -27,6 +27,7 @@ export {
   InvoiceFinalised,
   InvoiceLineNotFound,
   InvoiceNotCreditable,
+  InvoiceNotPayable,
   InvoiceNotSendable,
   InvoiceNotFound,
   InvoiceXmlNotFound,
@@ -37,9 +38,12 @@ export {
   TimeEntryNotOnInvoice,
 } from "./billing/invoice-errors";
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
-export { listInvoices } from "./billing/list-invoices";
+export { listInvoices, type InvoiceFilter } from "./billing/list-invoices";
 export { markInvoiceAsSent } from "./billing/mark-invoice-as-sent";
-export { sendStatusOf, type InvoiceSend, type InvoiceSendMethod, type SendStatus } from "./billing/invoice-sends";
+export { type InvoiceSend, type InvoiceSendMethod } from "./billing/invoice-sends";
+export { clearInvoicePayment } from "./billing/clear-invoice-payment";
+export { markInvoiceAsPaid, type Payment } from "./billing/mark-invoice-as-paid";
+export { invoiceProgresses, progressFilters, type InvoiceProgress, type ProgressFilter } from "./billing/invoice-progress";
 export { reorderDraftInvoiceLines } from "./billing/reorder-draft-invoice-lines";
 export { takeTimeEntryOffDraft } from "./billing/take-time-entry-off-draft";
 export { invoiceRoundingDirections, invoiceRoundingSteps, type InvoiceRounding } from "./billing/rounding";

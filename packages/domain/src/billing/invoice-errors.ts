@@ -103,3 +103,9 @@ export class InvoiceNotSendable extends Error {
     super("A draft cannot be marked as sent. Finalise it first.");
   }
 }
+
+export class InvoiceNotPayable extends Error {
+  constructor() {
+    super("Only a finalised invoice can be paid; a draft or a credit note cannot.");
+  }
+}

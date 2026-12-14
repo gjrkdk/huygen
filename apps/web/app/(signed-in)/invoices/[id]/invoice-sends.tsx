@@ -5,7 +5,7 @@ import { useState } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import { localDateOf } from "@/lib/local-date";
-import { sendMethodLabels, type SendMethod } from "../send-labels";
+import { sendMethodLabels, type SendMethod } from "../invoice-labels";
 
 export interface InvoiceSendShown {
   id: string;
