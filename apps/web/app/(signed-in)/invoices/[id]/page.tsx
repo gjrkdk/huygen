@@ -9,9 +9,11 @@ import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
+import { InvoiceSends } from "./invoice-sends";
 import { InvoiceLineActions } from "./invoice-line-actions";
 import { peppolBlockReason, peppolSectionsOf } from "./peppol-block-reason";
 import { PeppolRecipientNotice } from "./peppol-recipient";
+import { sendStatusLabels } from "../send-labels";
 import { PeppolSendingPanel } from "./peppol-sending";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
 
@@ -63,7 +65,7 @@ export default async function InvoicePage({
         <p className="text-sm text-stone-600">
           {formatPeriod(invoice.period)} ·{" "}
           {invoice.status === "draft" && "No invoice number yet; a draft gets one when it is finalised."}
-          {invoice.status === "finalised" && `Finalised. ${dates}`}
+          {invoice.status === "finalised" && `${sendStatusLabels[invoice.sendStatus]}. ${dates}`}
           {invoice.creditNote && (
             <>
               Credited by{" "}
@@ -124,6 +126,7 @@ export default async function InvoicePage({
           .
         </p>
       )}
+      {!isDraft && <InvoiceSends invoiceId={invoice.id} sends={invoice.sends} />}
       {peppolRecipient && <PeppolRecipientNotice recipient={peppolRecipient} clientName={invoice.client.name} />}
       {sending && <PeppolSendingPanel invoiceId={invoice.id} sending={sending} blockedBecause={peppolBlockedBecause} alwaysShowReason={invoice.status === "credited"} />}
       <table className="w-full text-left text-sm">

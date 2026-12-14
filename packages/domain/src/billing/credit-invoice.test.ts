@@ -129,7 +129,7 @@ describe("creditInvoice", () => {
     );
     expect(creditNote.lines.map((line) => line.id)).not.toContain(invoice.lines[0]!.id);
     expect(creditNote).toMatchObject({ datesThatApply: { invoiceDate: "2026-12-10", dueDate: "2026-12-10" } });
-    expect(await getInvoice(database, ours.actor, creditNote.id, "2027-01-01")).toEqual({ ...creditNote, laterInvoice: null });
+    expect(await getInvoice(database, ours.actor, creditNote.id, "2027-01-01")).toEqual({ ...creditNote, laterInvoice: null, sends: [], sendStatus: "finalised" });
   });
 
   it("marks the original as credited by its credit note while it still shows the entries each line held", async () => {
@@ -327,6 +327,8 @@ describe("creditInvoice", () => {
         language: "en",
         currency: "EUR",
         total: { amount: -26471, currency: "EUR" },
+        sendStatus: "finalised",
+        sends: [],
         peppolStatus: null,
       },
       {
@@ -339,6 +341,8 @@ describe("creditInvoice", () => {
         language: "en",
         currency: "EUR",
         total: { amount: 26471, currency: "EUR" },
+        sendStatus: "finalised",
+        sends: [],
         peppolStatus: null,
       },
     ]);

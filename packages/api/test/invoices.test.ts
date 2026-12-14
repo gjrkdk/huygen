@@ -50,6 +50,8 @@ describe("/v1/invoices", () => {
       eInvoice: null,
       eInvoiceFormat: "peppol-bis-3",
       sellerContactMissing: true,
+      sendStatus: "draft",
+      sends: [],
       lines: [
         {
           id: expect.any(String),
@@ -88,6 +90,8 @@ describe("/v1/invoices", () => {
           language: "en",
           currency: "EUR",
           total: euros(11556),
+          sendStatus: "draft",
+          sends: [],
           peppolStatus: null,
         },
       ],

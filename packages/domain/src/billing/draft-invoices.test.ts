@@ -74,6 +74,8 @@ describe("createDraftInvoice", () => {
     expect(draft).toEqual({
       id: expect.any(String),
       status: "draft",
+      sendStatus: "draft",
+      sends: [],
       taxName: "VAT",
       number: null,
       creditNote: null,
@@ -371,6 +373,8 @@ describe("listInvoices", () => {
         language: "en",
         currency: "EUR",
         total: euros(36300),
+        sendStatus: "draft",
+        sends: [],
         peppolStatus: null,
       },
       {
@@ -383,6 +387,8 @@ describe("listInvoices", () => {
         language: "en",
         currency: "EUR",
         total: euros(11556),
+        sendStatus: "draft",
+        sends: [],
         peppolStatus: null,
       },
     ]);

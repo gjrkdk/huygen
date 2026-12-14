@@ -288,6 +288,13 @@
       "when": 1797134649929,
       "tag": "0040_manual_exchange_rate",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797278868931,
+      "tag": "0041_invoice_sends",
+      "breakpoints": true
     }
   ]
 }

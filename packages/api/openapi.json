@@ -1388,6 +1388,22 @@
           "total": {
             "$ref": "#/components/schemas/Money"
           },
+          "sendStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "finalised",
+              "sent"
+            ],
+            "description": "Derived, not stored: draft for a draft; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered"
+          },
+          "sends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceSend"
+            },
+            "description": "Every send, oldest first: emails, delivered Peppol sends and markings as sent. A draft has none"
+          },
           "peppolStatus": {
             "type": [
               "string",
@@ -1414,7 +1430,46 @@
           "language",
           "currency",
           "total",
+          "sendStatus",
+          "sends",
           "peppolStatus"
+        ]
+      },
+      "InvoiceSend": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "email",
+              "peppol",
+              "manual"
+            ],
+            "description": "How the invoice went out: email from Huygen, delivered over Peppol, or marked as sent by the user because it went out another way",
+            "example": "manual"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-03T21:30:00.000Z"
+          },
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The email addresses of an email send; empty for the other methods"
+          }
+        },
+        "required": [
+          "id",
+          "method",
+          "occurredAt",
+          "recipients"
         ]
       },
       "Invoice": {
@@ -1676,6 +1731,22 @@
           "eInvoice": {
             "$ref": "#/components/schemas/EInvoice"
           },
+          "sendStatus": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "finalised",
+              "sent"
+            ],
+            "description": "Derived, not stored: draft for a draft; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered"
+          },
+          "sends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InvoiceSend"
+            },
+            "description": "Every send, oldest first: emails, delivered Peppol sends and markings as sent. A draft has none"
+          },
           "eInvoiceFormat": {
             "type": "string",
             "enum": [
@@ -1713,6 +1784,8 @@
           "totals",
           "nationalVat",
           "eInvoice",
+          "sendStatus",
+          "sends",
           "eInvoiceFormat",
           "sellerContactMissing"
         ]
@@ -4861,6 +4934,78 @@
           },
           "409": {
             "description": "The invoice is a draft or a credit note, or it is already credited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/sends": {
+      "post": {
+        "summary": "Mark a finalised invoice or credit note as sent, because it went out another way than from Huygen. It adds a send with method manual, now; marking again adds another send. Nothing is sent",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "The invoice with its new send",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is a draft",
             "content": {
               "application/json": {
                 "schema": {
