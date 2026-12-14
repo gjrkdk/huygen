@@ -1,0 +1,19 @@
+C2 settings initial value: verifier-1797281137625@example.com equals login: true
+C2 API GET invoiceEmailAddress: verifier-1797281137625@example.com status 200
+C2 invalid UI description: Enter an email address, such as billing@example.com.
+C2 after reload: replies@verifier.example
+C2 API after UI save: replies@verifier.example
+C2 API PUT invalid: 422 {"error":"Some fields are not filled in correctly.","fields":{"invoiceEmailAddress":"Enter an email address, such as billing@example.com."}}
+C2 API PUT valid: 200 -> api@verifier.example
+C2 API PUT omitted keeps: 200 -> api@verifier.example
+C1 new form attach checked by default: false
+C1 invalid add description: Enter each invoice email address as an email address, such as billing@example.com.
+C1 saved textarea: "billing@acme.example\nap@acme.example"
+C1 saved attach: true
+C1 attach after reload: true
+C1 after reload: "billing@acme.example\nap@acme.example"
+C1 API GET: {"invoiceEmailAddresses":["billing@acme.example","ap@acme.example"],"attachEInvoice":true,"keys":["invoiceEmailAddresses","attachEInvoice"]}
+C1 API PUT invalid: 422 {"error":"Some fields are not filled in correctly.","fields":{"invoiceEmailAddresses":"Enter each invoice email address as an email address, such as billing@example.com."}}
+C1 API PUT valid dup: 200 {"a":["x@acme.example"],"b":false}
+C1 API PUT omitted keeps: 200 {"a":["x@acme.example"],"b":false,"note":"attach was true before? no: set false in previous call"}
+C1 API POST: 201 {"a":["a@b.example"],"b":false}

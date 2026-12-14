@@ -1,0 +1,10 @@
+pnpm --filter @huygen/<pkg> test (run on the PR branch, packages the PR touches)
+@huygen/db      Test Files 11 passed (11)            Tests 11 passed (11)
+@huygen/domain  Test Files 49 passed (49)            Tests 801 passed (801)
+@huygen/api     Test Files 30 passed | 1 skipped    Tests 339 passed | 3 skipped
+@huygen/web     Test Files 5 passed (5)              Tests 21 passed (21)  (no-dashes check included)
+typecheck db, domain, api, web: no errors
+eslint packages/db packages/domain packages/api apps/web: exit 0
+pnpm openapi: openapi.json regenerated, no diff against the committed file
+gh pr checks 167: check and e-invoices SKIPPING (PR is a draft), none red
+Full suite not run (CI runs it when the PR is ready for review).
