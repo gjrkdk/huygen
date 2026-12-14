@@ -15,10 +15,13 @@ import {
   getInvoicePdf,
   getInvoiceXml,
   listInvoices,
+  clearInvoicePayment,
+  invoiceProgresses,
+  markInvoiceAsPaid,
   markInvoiceAsSent,
+  progressFilters,
   quantityFromThousandths,
   reorderDraftInvoiceLines,
-  sendStatusOf,
   takeTimeEntryOffDraft,
   eInvoiceFormats,
   exchangeRateSources,
@@ -41,6 +44,8 @@ import { Currency, Language, Money, PeppolSendStatus, Problem, TaxTreatment, inv
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
 
 const today = todayQuery("which is the invoice date of a draft without a chosen one");
+
+const progressDay = todayQuery("on which the progress is derived, so an invoice is overdue from the day after its due date");
 
 const timeSpecificationProblem = { error: "Choose whether the PDF includes the time specification." };
 
@@ -259,9 +264,15 @@ const InvoiceSend = z
   })
   .openapi("InvoiceSend");
 
-const sendStatus = z.enum(["draft", "finalised", "sent"]).openapi({
+const progress = z.enum(invoiceProgresses).openapi({
   description:
-    "Derived, not stored: draft for a draft; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered",
+    "Derived, not stored, on the given day: draft for a draft; paid when the invoice has a payment date; overdue when the invoice is sent, not paid and the day is after its due date; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered. A credited invoice and a credit note are never overdue",
+  example: "sent",
+});
+
+const paidOn = date.nullable().openapi({
+  description: "The day the invoice was paid in full; null when it is not paid. A draft and a credit note have none",
+  example: "2026-12-20",
 });
 
 const sends = z.array(InvoiceSend).openapi({
@@ -329,7 +340,8 @@ const Invoice = z
     totals: Totals,
     nationalVat: NationalVat,
     eInvoice: EInvoice,
-    sendStatus,
+    progress,
+    paidOn,
     sends,
     eInvoiceFormat: z.enum(eInvoiceFormats).openapi({
       description: "The e-invoice format of this invoice: the stored one once finalised, else the one the workspace's country gives",
@@ -353,7 +365,8 @@ const InvoiceSummary = z
     language: Language.openapi({ description: "The language of the invoice, in whose usual notation its amounts are written" }),
     currency: Currency.openapi({ description: "The currency of the invoice; totals of invoices in different currencies are never added up" }),
     total: Money,
-    sendStatus,
+    progress,
+    paidOn,
     sends,
     peppolStatus: PeppolSendStatus.nullable().openapi({
       description: "The status of the last Peppol send event; null when never sent over Peppol",
@@ -411,7 +424,7 @@ function lineRepresentationOf(line: DomainInvoiceLine & { id: string }) {
   return { ...line, vatRate };
 }
 
-type OptionalInRepresentation = "laterInvoice" | "eInvoice" | "sends" | "sendStatus";
+type OptionalInRepresentation = "laterInvoice" | "eInvoice" | "sends" | "progress" | "paidOn";
 
 function sendsRepresentationOf(sends: DomainInvoiceSend[]) {
   return sends.map((send) => ({ ...send, occurredAt: send.occurredAt.toISOString() }));
@@ -432,7 +445,8 @@ function representationOf(
     laterInvoice: invoice.laterInvoice ?? null,
     eInvoice: invoice.eInvoice ?? null,
     sends: sendsRepresentationOf(invoice.sends ?? []),
-    sendStatus: invoice.sendStatus ?? sendStatusOf(invoice.status, []),
+    progress: invoice.progress ?? (invoice.status === "draft" ? "draft" : "finalised"),
+    paidOn: invoice.paidOn ?? null,
     lines: invoice.lines.map(lineRepresentationOf),
     totals: {
       ...invoice.totals,
@@ -444,9 +458,20 @@ function representationOf(
 const list = createRoute({
   method: "get",
   path: "/v1/invoices",
-  summary: "List the invoices of the workspace, newest first, with status, number, client, period, invoice date and total",
+  summary:
+    "List the invoices of the workspace, newest first, with status, progress, number, client, period, invoice date and total; optionally only the open or the overdue ones",
+  request: {
+    query: progressDay.extend({
+      progress: z.enum(progressFilters).optional().openapi({
+        description:
+          "open keeps the invoices that are sent and not paid, overdue or not; overdue keeps those that are sent, not paid and past their due date. Credited invoices and credit notes are never open or overdue",
+        example: "overdue",
+      }),
+    }),
+  },
   responses: {
     200: { description: "The invoices", content: json(z.object({ invoices: z.array(InvoiceSummary) })) },
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -653,6 +678,46 @@ const sendEmail = createRoute({
   },
 });
 
+const Payment = z
+  .object({
+    paidOn: z
+      .string({ error: "Give the payment date, such as 2026-12-10." })
+      .openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-20" }),
+  })
+  .openapi("Payment", { description: "The day the invoice was paid in full; there are no partial payments" });
+
+const paymentRefusals = {
+  404: { description: "The workspace has no such invoice", content: json(Problem) },
+  409: { description: "The invoice is a draft or a credit note, which has no payment", content: json(Problem) },
+} as const;
+
+const pay = createRoute({
+  method: "put",
+  path: "/v1/invoices/{id}/payment",
+  summary:
+    "Mark a finalised invoice as paid in full on the payment date, or change that date. A paid invoice is never overdue. A draft or a credit note cannot be paid",
+  request: { params: z.object({ id: invoiceId }), query: progressDay, body: { content: json(Payment), required: true } },
+  responses: {
+    200: { description: "The paid invoice", content: json(Invoice) },
+    ...paymentRefusals,
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const unpay = createRoute({
+  method: "delete",
+  path: "/v1/invoices/{id}/payment",
+  summary: "Clear the payment date of a finalised invoice, so it is no longer paid",
+  request: { params: z.object({ id: invoiceId }), query: progressDay },
+  responses: {
+    200: { description: "The invoice, no longer paid", content: json(Invoice) },
+    ...paymentRefusals,
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
 const pdf = createRoute({
   method: "get",
   path: "/v1/invoices/{id}/pdf",
@@ -782,7 +847,8 @@ const orderLines = createRoute({
 export function invoiceRoutes(database: Database, fetchReferenceRates: FetchReferenceRates, emailTransport: EmailTransport | null) {
   return createRouter()
     .openapi(list, async (c) => {
-      const invoices = await listInvoices(database, c.get("actor"));
+      const { progress, today } = c.req.valid("query");
+      const invoices = await listInvoices(database, c.get("actor"), { progress }, today);
       return c.json({ invoices: invoices.map((invoice) => ({ ...invoice, sends: sendsRepresentationOf(invoice.sends) })) }, 200);
     })
     .openapi(create, async (c) => {
@@ -821,6 +887,15 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
       const { id } = c.req.valid("param");
       const invoice = await emailInvoice(database, c.get("actor"), id, c.req.valid("json"), emailTransport, c.req.valid("query").today);
       return c.json(representationOf(invoice), 201);
+    })
+    .openapi(pay, async (c) => {
+      const { id } = c.req.valid("param");
+      const invoice = await markInvoiceAsPaid(database, c.get("actor"), id, c.req.valid("json"), c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
+    })
+    .openapi(unpay, async (c) => {
+      const invoice = await clearInvoicePayment(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 200);
     })
     .openapi(pdf, async (c) => {
       const { id } = c.req.valid("param");

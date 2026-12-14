@@ -89,7 +89,7 @@ describe("POST /v1/invoices/{id}/email", () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({
       id,
-      sendStatus: "sent",
+      progress: "sent",
       sends: [{ id: expect.any(String), method: "email", occurredAt: expect.any(String), recipients: [recipient] }],
     });
     const [sent] = sentTo(recipient);
@@ -115,8 +115,8 @@ describe("POST /v1/invoices/{id}/email", () => {
 
     expect(response.status).toBe(502);
     expect(await response.json()).toEqual({ error: "The email could not be sent: 550 Mailbox unavailable: refused@example.com" });
-    const shown = (await (await get(`/v1/invoices/${id}`, { cookie })).json()) as { sendStatus: string; sends: unknown[] };
-    expect(shown).toMatchObject({ sendStatus: "finalised", sends: [] });
+    const shown = (await (await get(`/v1/invoices/${id}`, { cookie })).json()) as { progress: string; sends: unknown[] };
+    expect(shown).toMatchObject({ progress: "finalised", sends: [] });
   });
 
   it("refuses a draft", async () => {

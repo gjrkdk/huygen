@@ -1420,14 +1420,25 @@
           "total": {
             "$ref": "#/components/schemas/Money"
           },
-          "sendStatus": {
+          "progress": {
             "type": "string",
             "enum": [
               "draft",
               "finalised",
-              "sent"
+              "sent",
+              "paid",
+              "overdue"
             ],
-            "description": "Derived, not stored: draft for a draft; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered"
+            "description": "Derived, not stored, on the given day: draft for a draft; paid when the invoice has a payment date; overdue when the invoice is sent, not paid and the day is after its due date; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered. A credited invoice and a credit note are never overdue",
+            "example": "sent"
+          },
+          "paidOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The day the invoice was paid in full; null when it is not paid. A draft and a credit note have none",
+            "example": "2026-12-20"
           },
           "sends": {
             "type": "array",
@@ -1462,7 +1473,8 @@
           "language",
           "currency",
           "total",
-          "sendStatus",
+          "progress",
+          "paidOn",
           "sends",
           "peppolStatus"
         ]
@@ -1763,14 +1775,25 @@
           "eInvoice": {
             "$ref": "#/components/schemas/EInvoice"
           },
-          "sendStatus": {
+          "progress": {
             "type": "string",
             "enum": [
               "draft",
               "finalised",
-              "sent"
+              "sent",
+              "paid",
+              "overdue"
             ],
-            "description": "Derived, not stored: draft for a draft; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered"
+            "description": "Derived, not stored, on the given day: draft for a draft; paid when the invoice has a payment date; overdue when the invoice is sent, not paid and the day is after its due date; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered. A credited invoice and a credit note are never overdue",
+            "example": "sent"
+          },
+          "paidOn": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The day the invoice was paid in full; null when it is not paid. A draft and a credit note have none",
+            "example": "2026-12-20"
           },
           "sends": {
             "type": "array",
@@ -1816,7 +1839,8 @@
           "totals",
           "nationalVat",
           "eInvoice",
-          "sendStatus",
+          "progress",
+          "paidOn",
           "sends",
           "eInvoiceFormat",
           "sellerContactMissing"
@@ -2466,6 +2490,20 @@
         "required": [
           "recipients"
         ]
+      },
+      "Payment": {
+        "type": "object",
+        "properties": {
+          "paidOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-20"
+          }
+        },
+        "required": [
+          "paidOn"
+        ],
+        "description": "The day the invoice was paid in full; there are no partial payments"
       },
       "NewInvoiceLine": {
         "type": "object",
@@ -4642,7 +4680,35 @@
     },
     "/v1/invoices": {
       "get": {
-        "summary": "List the invoices of the workspace, newest first, with status, number, client, period, invoice date and total",
+        "summary": "List the invoices of the workspace, newest first, with status, progress, number, client, period, invoice date and total; optionally only the open or the overdue ones",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, on which the progress is derived, so an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, on which the progress is derived, so an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "overdue"
+              ],
+              "description": "open keeps the invoices that are sent and not paid, overdue or not; overdue keeps those that are sent, not paid and past their due date. Credited invoices and credit notes are never open or overdue",
+              "example": "overdue"
+            },
+            "required": false,
+            "description": "open keeps the invoices that are sent and not paid, overdue or not; overdue keeps those that are sent, not paid and past their due date. Credited invoices and credit notes are never open or overdue",
+            "name": "progress",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The invoices",
@@ -4674,6 +4740,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       },
@@ -5309,6 +5378,158 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/payment": {
+      "put": {
+        "summary": "Mark a finalised invoice as paid in full on the payment date, or change that date. A paid invoice is never overdue. A draft or a credit note cannot be paid",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, on which the progress is derived, so an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, on which the progress is derived, so an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Payment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The paid invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is a draft or a credit note, which has no payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Clear the payment date of a finalised invoice, so it is no longer paid",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, on which the progress is derived, so an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, on which the progress is derived, so an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The invoice, no longer paid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is a draft or a credit note, which has no payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

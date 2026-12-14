@@ -121,3 +121,9 @@ export class InvoiceEmailNotSent extends Error {
     super(`The email could not be sent: ${reason}`);
   }
 }
+
+export class InvoiceNotPayable extends Error {
+  constructor() {
+    super("Only a finalised invoice can be paid; a draft or a credit note cannot.");
+  }
+}

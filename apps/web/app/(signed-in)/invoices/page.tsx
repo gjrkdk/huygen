@@ -2,16 +2,49 @@ import Link from "next/link";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatDate, formatMoney, formatPeriod } from "@huygen/api/format";
+import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { previousMonth } from "@/lib/period";
 import { CreateDraftInvoiceForm } from "./create-draft-invoice-form";
 import { peppolStatusLabels } from "./peppol-status-labels";
-import { sendStatusLabels } from "./send-labels";
+import { progressLabels } from "./invoice-labels";
 
-const statusLabels = { draft: "Draft", finalised: "Finalised", credited: "Credited", credit_note: "Credit note" } as const;
+const kindLabels = { credited: "Credited", credit_note: "Credit note" } as const;
 
-export default async function InvoicesPage() {
+const progressBadgeClass = {
+  draft: "bg-stone-100 text-stone-600",
+  finalised: "bg-stone-100 text-stone-600",
+  sent: "bg-emerald-50 text-emerald-800",
+  paid: "bg-sky-50 text-sky-800",
+  overdue: "bg-red-50 text-red-800",
+} as const;
+
+const filters = [
+  { progress: undefined, label: "All" },
+  { progress: "open", label: "Open" },
+  { progress: "overdue", label: "Overdue" },
+] as const;
+
+type ProgressFilter = (typeof filters)[number]["progress"];
+
+function progressFilterOf(value: string | undefined): ProgressFilter {
+  return value === "open" || value === "overdue" ? value : undefined;
+}
+
+const emptyMessages = {
+  all: "No invoices yet.",
+  open: "No open invoices.",
+  overdue: "No overdue invoices.",
+} as const;
+
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ today?: string; progress?: string }> }) {
+  const { today, progress: requested } = await searchParams;
+  const progress = progressFilterOf(requested);
+  if (!today) return <LocalTodayRedirect path={progress ? `/invoices?progress=${progress}` : "/invoices"} loadingMessage="Loading invoices" />;
   const api = await serverClient();
-  const [invoicesResponse, clientsResponse] = await Promise.all([api.v1.invoices.$get(), api.v1.clients.$get()]);
+  const [invoicesResponse, clientsResponse] = await Promise.all([
+    api.v1.invoices.$get({ query: progress ? { today, progress } : { today } }),
+    api.v1.clients.$get(),
+  ]);
   if (!invoicesResponse.ok || !clientsResponse.ok) return redirectToSignIn();
   const { invoices } = await invoicesResponse.json();
   const { clients } = await clientsResponse.json();
@@ -23,8 +56,20 @@ export default async function InvoicesPage() {
         clients={clients.map(({ id, name }) => ({ id, name }))}
         period={previousMonth(new Date())}
       />
+      <nav aria-label="Filter invoices" className="flex gap-2 text-sm">
+        {filters.map((filter) => (
+          <Link
+            key={filter.label}
+            href={filter.progress ? `/invoices?progress=${filter.progress}&today=${today}` : `/invoices?today=${today}`}
+            aria-current={filter.progress === progress ? "page" : undefined}
+            className="rounded-md border border-stone-300 px-3 py-1 hover:bg-stone-100 aria-[current=page]:bg-stone-900 aria-[current=page]:text-white"
+          >
+            {filter.label}
+          </Link>
+        ))}
+      </nav>
       {invoices.length === 0 ? (
-        <p className="text-sm text-stone-500">No invoices yet.</p>
+        <p className="text-sm text-stone-500">{emptyMessages[progress ?? "all"]}</p>
       ) : (
         <ul aria-label="Invoices" className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
           {invoices.map((invoice) => (
@@ -40,12 +85,12 @@ export default async function InvoicesPage() {
                   {invoice.invoiceDate && (
                     <span className="text-stone-500"> · Invoice date {formatDate(invoice.invoiceDate)}</span>
                   )}
-                  <span className="ml-2 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">
-                    {statusLabels[invoice.status]}
+                  <span className={`ml-2 rounded px-1.5 py-0.5 text-xs ${progressBadgeClass[invoice.progress]}`}>
+                    {progressLabels[invoice.progress]}
                   </span>
-                  {invoice.sendStatus === "sent" && (
-                    <span className="ml-1 rounded bg-emerald-50 px-1.5 py-0.5 text-xs text-emerald-800">
-                      {sendStatusLabels.sent}
+                  {(invoice.status === "credited" || invoice.status === "credit_note") && (
+                    <span className="ml-1 rounded bg-stone-100 px-1.5 py-0.5 text-xs text-stone-600">
+                      {kindLabels[invoice.status]}
                     </span>
                   )}
                   {invoice.peppolStatus && (

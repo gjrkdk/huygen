@@ -117,7 +117,7 @@ describe("emailInvoice", () => {
 
     const sent = await emailInvoice(database, actor, invoiceId, { recipients: chosen, extraLine: null }, transport, "2026-12-02");
 
-    expect(sent.sendStatus).toBe("sent");
+    expect(sent.progress).toBe("sent");
     expect(sent.sends).toEqual([{ id: expect.any(String), method: "email", occurredAt: expect.any(Date), recipients: chosen }]);
     expect(transport.sentEmails()[0]!.to).toEqual(chosen);
   });
@@ -148,7 +148,7 @@ describe("emailInvoice", () => {
     const sent = await emailInvoice(database, actor, creditNote.id, { recipients, extraLine: null }, transport, "2026-12-03");
 
     const [email] = transport.sentEmails();
-    expect(sent.sendStatus).toBe("sent");
+    expect(sent.progress).toBe("sent");
     expect(email!.subject).toBe(`Credit note ${creditNote.number} from Gent Studio BV`);
     expect(email!.text).toContain(`credit note ${creditNote.number} for -€242.00, which credits invoice ${number}.`);
     expect(email!.attachments[0]!.filename).toBe(`credit-note-${creditNote.number}.pdf`);
@@ -174,7 +174,7 @@ describe("emailInvoice", () => {
 
     await expect(sending).rejects.toThrow(InvoiceEmailNotSent);
     await expect(sending).rejects.toThrow("The email could not be sent: Connection refused by smtp.example.com:587");
-    expect(await getInvoice(database, actor, invoiceId, "2026-12-02")).toMatchObject({ sendStatus: "finalised", sends: [] });
+    expect(await getInvoice(database, actor, invoiceId, "2026-12-02")).toMatchObject({ progress: "finalised", sends: [] });
     expect((await listAuditRecords(database, actor, invoiceId)).filter(({ action }) => action === "invoice.emailed")).toEqual([]);
   });
 
