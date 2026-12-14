@@ -97,3 +97,9 @@ export class NoExchangeRate extends Error {
     );
   }
 }
+
+export class InvoiceNotSendable extends Error {
+  constructor() {
+    super("A draft cannot be marked as sent. Finalise it first.");
+  }
+}

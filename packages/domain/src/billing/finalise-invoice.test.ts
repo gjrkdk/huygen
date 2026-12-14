@@ -252,7 +252,7 @@ describe("a finalised invoice", () => {
         cause: { message: expect.stringMatching(/cannot/) },
       });
     }
-    expect(await getInvoice(database, actor, invoice.id, "2026-12-10")).toEqual({ ...invoice, laterInvoice: null });
+    expect(await getInvoice(database, actor, invoice.id, "2026-12-10")).toEqual({ ...invoice, laterInvoice: null, sends: [], sendStatus: "finalised" });
   });
 
   it("cannot be made by a direct query as the application role without a stored PDF", async () => {
@@ -286,6 +286,8 @@ describe("a finalised invoice", () => {
         language: "en",
         currency: "EUR",
         total: { amount: 17333, currency: "EUR" },
+        sendStatus: "draft",
+        sends: [],
         peppolStatus: null,
       },
       {
@@ -298,6 +300,8 @@ describe("a finalised invoice", () => {
         language: "en",
         currency: "EUR",
         total: { amount: 17333, currency: "EUR" },
+        sendStatus: "finalised",
+        sends: [],
         peppolStatus: null,
       },
     ]);

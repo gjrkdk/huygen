@@ -8,6 +8,7 @@ import type { FetchReferenceRates } from "./exchange-rate";
 import { partiesAndDatesOf, validatedToday } from "./invoice-dates";
 import { InvoiceFinalised, InvoiceNotFound } from "./invoice-errors";
 import { sellerContactMissingFrom } from "./invoice-document";
+import { loadSends, sendStatusOf } from "./invoice-sends";
 import { loadEInvoice, loadInvoice, type Invoice } from "./invoice-store";
 import { estimatingRateIn, type RateOf } from "./national-vat";
 
@@ -47,7 +48,8 @@ export async function withDatesThatApply(
   const laterInvoice = invoice.status === "draft" ? await laterInvoiceThan(transaction, workspaceId, datesThatApply.invoiceDate) : null;
   const eInvoice = invoice.status === "draft" ? null : await loadEInvoice(transaction, workspaceId, invoice.id);
   const eInvoiceFormat = eInvoice?.format ?? eInvoiceFormatOf(seller.country).format;
-  return { ...invoice, taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, nationalVat, laterInvoice, eInvoice, eInvoiceFormat, sellerContactMissing: sellerContactMissingFrom(seller) };
+  const sends = invoice.status === "draft" ? [] : await loadSends(transaction, workspaceId, invoice.id);
+  return { ...invoice, sends, sendStatus: sendStatusOf(invoice.status, sends), taxName, taxMention, vatNumbers, paymentTermDays, datesThatApply, nationalVat, laterInvoice, eInvoice, eInvoiceFormat, sellerContactMissing: sellerContactMissingFrom(seller) };
 }
 
 async function laterInvoiceThan(transaction: Transaction, workspaceId: string, invoiceDate: string) {

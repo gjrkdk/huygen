@@ -12,8 +12,10 @@ import {
   getInvoicePdf,
   getInvoiceXml,
   listInvoices,
+  markInvoiceAsSent,
   quantityFromThousandths,
   reorderDraftInvoiceLines,
+  sendStatusOf,
   takeTimeEntryOffDraft,
   eInvoiceFormats,
   exchangeRateSources,
@@ -26,6 +28,7 @@ import {
   type Invoice as DomainInvoice,
   type NationalVat as DomainNationalVat,
   type InvoiceLine as DomainInvoiceLine,
+  type InvoiceSend as DomainInvoiceSend,
   type InvoiceWithDates,
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
@@ -240,6 +243,28 @@ const NationalVat = z
       "The VAT in the national currency of the workspace's EU country, stated when an invoice under standard treatment carries VAT in another currency; null otherwise. A credit note copies it, negated, from the invoice it credits",
   });
 
+const InvoiceSend = z
+  .object({
+    id: z.uuid(),
+    method: z.enum(["email", "peppol", "manual"]).openapi({
+      description:
+        "How the invoice went out: email from Huygen, delivered over Peppol, or marked as sent by the user because it went out another way",
+      example: "manual",
+    }),
+    occurredAt: z.iso.datetime().openapi({ example: "2026-12-03T21:30:00.000Z" }),
+    recipients: z.array(z.string()).openapi({ description: "The email addresses of an email send; empty for the other methods" }),
+  })
+  .openapi("InvoiceSend");
+
+const sendStatus = z.enum(["draft", "finalised", "sent"]).openapi({
+  description:
+    "Derived, not stored: draft for a draft; sent when the invoice or credit note has at least one send; otherwise finalised. A Peppol send counts once it is delivered",
+});
+
+const sends = z.array(InvoiceSend).openapi({
+  description: "Every send, oldest first: emails, delivered Peppol sends and markings as sent. A draft has none",
+});
+
 const Invoice = z
   .object({
     id: z.uuid(),
@@ -301,6 +326,8 @@ const Invoice = z
     totals: Totals,
     nationalVat: NationalVat,
     eInvoice: EInvoice,
+    sendStatus,
+    sends,
     eInvoiceFormat: z.enum(eInvoiceFormats).openapi({
       description: "The e-invoice format of this invoice: the stored one once finalised, else the one the workspace's country gives",
     }),
@@ -323,6 +350,8 @@ const InvoiceSummary = z
     language: Language.openapi({ description: "The language of the invoice, in whose usual notation its amounts are written" }),
     currency: Currency.openapi({ description: "The currency of the invoice; totals of invoices in different currencies are never added up" }),
     total: Money,
+    sendStatus,
+    sends,
     peppolStatus: PeppolSendStatus.nullable().openapi({
       description: "The status of the last Peppol send event; null when never sent over Peppol",
       example: "delivered",
@@ -379,7 +408,11 @@ function lineRepresentationOf(line: DomainInvoiceLine & { id: string }) {
   return { ...line, vatRate };
 }
 
-type OptionalInRepresentation = "laterInvoice" | "eInvoice";
+type OptionalInRepresentation = "laterInvoice" | "eInvoice" | "sends" | "sendStatus";
+
+function sendsRepresentationOf(sends: DomainInvoiceSend[]) {
+  return sends.map((send) => ({ ...send, occurredAt: send.occurredAt.toISOString() }));
+}
 
 function nationalVatRepresentationOf(nationalVat: DomainNationalVat | null, estimate: boolean) {
   if (!nationalVat) return null;
@@ -395,6 +428,8 @@ function representationOf(
     nationalVat: nationalVatRepresentationOf(invoice.nationalVat, invoice.status === "draft"),
     laterInvoice: invoice.laterInvoice ?? null,
     eInvoice: invoice.eInvoice ?? null,
+    sends: sendsRepresentationOf(invoice.sends ?? []),
+    sendStatus: invoice.sendStatus ?? sendStatusOf(invoice.status, []),
     lines: invoice.lines.map(lineRepresentationOf),
     totals: {
       ...invoice.totals,
@@ -539,6 +574,21 @@ const credit = createRoute({
   },
 });
 
+const markSent = createRoute({
+  method: "post",
+  path: "/v1/invoices/{id}/sends",
+  summary:
+    "Mark a finalised invoice or credit note as sent, because it went out another way than from Huygen. It adds a send with method manual, now; marking again adds another send. Nothing is sent",
+  request: { params: z.object({ id: invoiceId }), query: today },
+  responses: {
+    201: { description: "The invoice with its new send", content: json(Invoice) },
+    404: { description: "The workspace has no such invoice", content: json(Problem) },
+    409: { description: "The invoice is a draft", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
 const pdf = createRoute({
   method: "get",
   path: "/v1/invoices/{id}/pdf",
@@ -668,7 +718,8 @@ const orderLines = createRoute({
 export function invoiceRoutes(database: Database, fetchReferenceRates: FetchReferenceRates) {
   return createRouter()
     .openapi(list, async (c) => {
-      return c.json({ invoices: await listInvoices(database, c.get("actor")) }, 200);
+      const invoices = await listInvoices(database, c.get("actor"));
+      return c.json({ invoices: invoices.map((invoice) => ({ ...invoice, sends: sendsRepresentationOf(invoice.sends) })) }, 200);
     })
     .openapi(create, async (c) => {
       const draft = await createDraftInvoice(database, c.get("actor"), c.req.valid("json"), c.req.valid("query").today);
@@ -694,6 +745,10 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
       const { id } = c.req.valid("param");
       const creditNote = await creditInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
       return c.json(representationOf(creditNote), 201);
+    })
+    .openapi(markSent, async (c) => {
+      const invoice = await markInvoiceAsSent(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 201);
     })
     .openapi(pdf, async (c) => {
       const { id } = c.req.valid("param");

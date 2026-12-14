@@ -9,9 +9,11 @@ import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
+import { InvoiceSends } from "./invoice-sends";
 import { InvoiceLineActions } from "./invoice-line-actions";
 import { peppolBlockReason, peppolSectionsOf } from "./peppol-block-reason";
 import { PeppolRecipientNotice } from "./peppol-recipient";
+import { sendStatusLabels } from "../send-labels";
 import { PeppolSendingPanel } from "./peppol-sending";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
 
@@ -29,17 +31,20 @@ export default async function InvoicePage({
   const response = await api.v1.invoices[":id"].$get({ param: { id }, query: { today } });
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();
-  const invoice = await response.json();
-  const isDraft = invoice.status === "draft";
+  const firstRead = await response.json();
+  const isDraft = firstRead.status === "draft";
   const connectionResponse = isDraft ? null : await api.v1.workspace["peppol-connection"].$get();
   const connection = connectionResponse?.ok ? await connectionResponse.json() : null;
-  const peppolSections = peppolSectionsOf(isDraft, connection?.available ?? false, invoice.eInvoiceFormat);
+  const peppolSections = peppolSectionsOf(isDraft, connection?.available ?? false, firstRead.eInvoiceFormat);
   const [recipientResponse, sendingResponse] = await Promise.all([
     peppolSections.recipient ? api.v1.invoices[":id"]["peppol-recipient"].$get({ param: { id } }) : null,
     peppolSections.sending ? api.v1.invoices[":id"]["peppol-sending"].$get({ param: { id } }) : null,
   ]);
   const peppolRecipient = recipientResponse?.ok ? await recipientResponse.json() : null;
   const sending = sendingResponse?.ok ? await sendingResponse.json() : null;
+  const deliveredNotYetShown = sending?.status === "delivered" && !firstRead.sends.some((send) => send.method === "peppol");
+  const refreshedResponse = deliveredNotYetShown ? await api.v1.invoices[":id"].$get({ param: { id }, query: { today } }) : null;
+  const invoice = refreshedResponse?.ok ? await refreshedResponse.json() : firstRead;
   const peppolBlockedBecause = peppolBlockReason(invoice.status === "credited", (sending?.history.length ?? 0) > 0, connection?.status === "verified", invoice.eInvoice, peppolRecipient?.identifier ?? null);
   const title = {
     draft: "Draft invoice",
@@ -63,7 +68,7 @@ export default async function InvoicePage({
         <p className="text-sm text-stone-600">
           {formatPeriod(invoice.period)} ·{" "}
           {invoice.status === "draft" && "No invoice number yet; a draft gets one when it is finalised."}
-          {invoice.status === "finalised" && `Finalised. ${dates}`}
+          {invoice.status === "finalised" && `${sendStatusLabels[invoice.sendStatus]}. ${dates}`}
           {invoice.creditNote && (
             <>
               Credited by{" "}
@@ -124,6 +129,7 @@ export default async function InvoicePage({
           .
         </p>
       )}
+      {!isDraft && <InvoiceSends invoiceId={invoice.id} sends={invoice.sends} />}
       {peppolRecipient && <PeppolRecipientNotice recipient={peppolRecipient} clientName={invoice.client.name} />}
       {sending && <PeppolSendingPanel invoiceId={invoice.id} sending={sending} blockedBecause={peppolBlockedBecause} alwaysShowReason={invoice.status === "credited"} />}
       <table className="w-full text-left text-sm">
