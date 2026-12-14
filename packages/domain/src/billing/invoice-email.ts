@@ -56,7 +56,7 @@ export type InvoiceEmailSubject =
   | { kind: "invoice"; number: string; dueDate: string }
   | { kind: "credit_note"; number: string; creditedNumber: string };
 
-export type InvoiceEmailInput = InvoiceEmailSubject & {
+export type InvoiceEmailWordingInput = InvoiceEmailSubject & {
   language: Language;
   total: { amount: number; currency: string };
   workspaceName: string | null;
@@ -70,7 +70,7 @@ function longDate(language: Language, date: string) {
   return format.format(new Date(`${date}T00:00:00Z`));
 }
 
-export function invoiceEmailContent(input: InvoiceEmailInput) {
+export function invoiceEmailContent(input: InvoiceEmailWordingInput) {
   const wording = wordings[input.language];
   const values = {
     number: input.number,
