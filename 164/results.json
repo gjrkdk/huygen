@@ -1,25 +1,25 @@
 {
-  "draft_has_no_payment_section": true,
-  "api_put_on_draft": {
-    "status": 409,
-    "body": {
-      "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
-    }
-  },
-  "api_delete_on_draft": {
-    "status": 409,
-    "body": {
-      "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
-    }
-  },
-  "inv1_detail": {
+  "inv1": {
     "invoiceDate": "2026-12-14",
-    "dueDate": "2027-01-13",
-    "progress": "sent",
-    "paidOn": null
+    "dueDate": "2027-01-13"
   },
-  "c2_progress_around_due_date_sent_unpaid": {
-    "day_before_due": {
+  "c1_draft": {
+    "put": {
+      "status": 409,
+      "body": {
+        "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+      }
+    },
+    "del": {
+      "status": 409,
+      "body": {
+        "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+      }
+    }
+  },
+  "c2_unsent_far_after_due": "finalised",
+  "c2_around_due": {
+    "day_before": {
       "day": "2027-01-12",
       "progress": "sent"
     },
@@ -27,91 +27,507 @@
       "day": "2027-01-13",
       "progress": "sent"
     },
-    "day_after_due": {
+    "day_after": {
       "day": "2027-01-14",
       "progress": "overdue"
     }
   },
-  "c2_paid_wins_over_overdue": {
-    "progress": "paid",
-    "ui": 1
+  "c3_api": {
+    "open_on_due": [
+      "2026-0001:sent"
+    ],
+    "overdue_on_due": [],
+    "overdue_day_after": [
+      "2026-0001:overdue"
+    ],
+    "invalid_filter": 422
   },
-  "after_undo": "overdue",
-  "api_put_payment": {
-    "status": 200,
-    "progress": "paid",
-    "paidOn": "2027-01-14"
-  },
-  "api_put_payment_again_same": {
-    "status": 200
-  },
-  "api_delete_payment": {
-    "status": 200,
-    "progress": "overdue",
-    "paidOn": null
-  },
-  "api_delete_again_no_change": {
-    "status": 200
-  },
-  "credit_note_has_payment_section": false,
-  "api_put_on_credit_note": {
-    "status": 409,
-    "body": {
-      "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+  "c2_paid_wins": "paid",
+  "c1_api": {
+    "put": {
+      "status": 200,
+      "body": {
+        "id": "3f3f87d5-2dac-4ffb-ac95-047a3057fc0f",
+        "status": "finalised",
+        "number": "2026-0001",
+        "taxName": "VAT",
+        "nationalVat": null,
+        "client": {
+          "id": "6bc98f6e-34f0-48e7-b360-b81b4244508f",
+          "name": "Acme"
+        },
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "invoiceDate": "2026-12-14",
+        "dueDate": "2027-01-13",
+        "creditNote": null,
+        "creditedInvoice": null,
+        "includesTimeSpecification": true,
+        "taxTreatment": {
+          "kind": "standard"
+        },
+        "language": "en",
+        "currency": "EUR",
+        "lines": [
+          {
+            "id": "7f6cb785-f24c-4f14-86d5-9e1ae93cafb8",
+            "description": "Website",
+            "amount": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "vatRate": "21",
+            "taxCategory": "S",
+            "kind": "time",
+            "project": {
+              "id": "14f0ce1e-c4a0-4d2e-9c83-964854c4c9cb",
+              "name": "Website"
+            },
+            "task": null,
+            "minutes": 60,
+            "rate": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "original": null,
+            "entries": [
+              {
+                "id": "511e8d09-3de0-43bd-b03f-12e1438109cc",
+                "date": "2026-11-03",
+                "note": "Work Nov",
+                "durationMinutes": 60,
+                "invoicedMinutes": 60
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "subtotal": {
+            "amount": 10000,
+            "currency": "EUR"
+          },
+          "vat": [
+            {
+              "category": "S",
+              "rate": "21",
+              "base": {
+                "amount": 10000,
+                "currency": "EUR"
+              },
+              "amount": {
+                "amount": 2100,
+                "currency": "EUR"
+              }
+            }
+          ],
+          "total": {
+            "amount": 12100,
+            "currency": "EUR"
+          }
+        },
+        "sends": [
+          {
+            "id": "4323f2cf-96a6-43ec-b6e7-69a4f128ff2b",
+            "method": "manual",
+            "occurredAt": "2026-12-14T22:13:15.902Z",
+            "recipients": []
+          }
+        ],
+        "paidOn": "2027-01-15",
+        "progress": "paid",
+        "taxMention": null,
+        "vatNumbers": {
+          "seller": null,
+          "client": null
+        },
+        "paymentTermDays": 30,
+        "datesThatApply": {
+          "invoiceDate": "2026-12-14",
+          "dueDate": "2027-01-13"
+        },
+        "laterInvoice": null,
+        "eInvoice": {
+          "format": "peppol-bis-3",
+          "rulesVersion": "3.0.22",
+          "sha256": "4fbe47392a8462e7c2c542f3ec39e953ab31c918b42f23750bedd0ef0a4a80e9"
+        },
+        "eInvoiceFormat": "peppol-bis-3",
+        "sellerContactMissing": true
+      }
+    },
+    "put_again": {
+      "status": 200,
+      "body": {
+        "id": "3f3f87d5-2dac-4ffb-ac95-047a3057fc0f",
+        "status": "finalised",
+        "number": "2026-0001",
+        "taxName": "VAT",
+        "nationalVat": null,
+        "client": {
+          "id": "6bc98f6e-34f0-48e7-b360-b81b4244508f",
+          "name": "Acme"
+        },
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "invoiceDate": "2026-12-14",
+        "dueDate": "2027-01-13",
+        "creditNote": null,
+        "creditedInvoice": null,
+        "includesTimeSpecification": true,
+        "taxTreatment": {
+          "kind": "standard"
+        },
+        "language": "en",
+        "currency": "EUR",
+        "lines": [
+          {
+            "id": "7f6cb785-f24c-4f14-86d5-9e1ae93cafb8",
+            "description": "Website",
+            "amount": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "vatRate": "21",
+            "taxCategory": "S",
+            "kind": "time",
+            "project": {
+              "id": "14f0ce1e-c4a0-4d2e-9c83-964854c4c9cb",
+              "name": "Website"
+            },
+            "task": null,
+            "minutes": 60,
+            "rate": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "original": null,
+            "entries": [
+              {
+                "id": "511e8d09-3de0-43bd-b03f-12e1438109cc",
+                "date": "2026-11-03",
+                "note": "Work Nov",
+                "durationMinutes": 60,
+                "invoicedMinutes": 60
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "subtotal": {
+            "amount": 10000,
+            "currency": "EUR"
+          },
+          "vat": [
+            {
+              "category": "S",
+              "rate": "21",
+              "base": {
+                "amount": 10000,
+                "currency": "EUR"
+              },
+              "amount": {
+                "amount": 2100,
+                "currency": "EUR"
+              }
+            }
+          ],
+          "total": {
+            "amount": 12100,
+            "currency": "EUR"
+          }
+        },
+        "sends": [
+          {
+            "id": "4323f2cf-96a6-43ec-b6e7-69a4f128ff2b",
+            "method": "manual",
+            "occurredAt": "2026-12-14T22:13:15.902Z",
+            "recipients": []
+          }
+        ],
+        "paidOn": "2027-01-15",
+        "progress": "paid",
+        "taxMention": null,
+        "vatNumbers": {
+          "seller": null,
+          "client": null
+        },
+        "paymentTermDays": 30,
+        "datesThatApply": {
+          "invoiceDate": "2026-12-14",
+          "dueDate": "2027-01-13"
+        },
+        "laterInvoice": null,
+        "eInvoice": {
+          "format": "peppol-bis-3",
+          "rulesVersion": "3.0.22",
+          "sha256": "4fbe47392a8462e7c2c542f3ec39e953ab31c918b42f23750bedd0ef0a4a80e9"
+        },
+        "eInvoiceFormat": "peppol-bis-3",
+        "sellerContactMissing": true
+      }
+    },
+    "del": {
+      "status": 200,
+      "body": {
+        "id": "3f3f87d5-2dac-4ffb-ac95-047a3057fc0f",
+        "status": "finalised",
+        "number": "2026-0001",
+        "taxName": "VAT",
+        "nationalVat": null,
+        "client": {
+          "id": "6bc98f6e-34f0-48e7-b360-b81b4244508f",
+          "name": "Acme"
+        },
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "invoiceDate": "2026-12-14",
+        "dueDate": "2027-01-13",
+        "creditNote": null,
+        "creditedInvoice": null,
+        "includesTimeSpecification": true,
+        "taxTreatment": {
+          "kind": "standard"
+        },
+        "language": "en",
+        "currency": "EUR",
+        "lines": [
+          {
+            "id": "7f6cb785-f24c-4f14-86d5-9e1ae93cafb8",
+            "description": "Website",
+            "amount": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "vatRate": "21",
+            "taxCategory": "S",
+            "kind": "time",
+            "project": {
+              "id": "14f0ce1e-c4a0-4d2e-9c83-964854c4c9cb",
+              "name": "Website"
+            },
+            "task": null,
+            "minutes": 60,
+            "rate": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "original": null,
+            "entries": [
+              {
+                "id": "511e8d09-3de0-43bd-b03f-12e1438109cc",
+                "date": "2026-11-03",
+                "note": "Work Nov",
+                "durationMinutes": 60,
+                "invoicedMinutes": 60
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "subtotal": {
+            "amount": 10000,
+            "currency": "EUR"
+          },
+          "vat": [
+            {
+              "category": "S",
+              "rate": "21",
+              "base": {
+                "amount": 10000,
+                "currency": "EUR"
+              },
+              "amount": {
+                "amount": 2100,
+                "currency": "EUR"
+              }
+            }
+          ],
+          "total": {
+            "amount": 12100,
+            "currency": "EUR"
+          }
+        },
+        "sends": [
+          {
+            "id": "4323f2cf-96a6-43ec-b6e7-69a4f128ff2b",
+            "method": "manual",
+            "occurredAt": "2026-12-14T22:13:15.902Z",
+            "recipients": []
+          }
+        ],
+        "paidOn": null,
+        "progress": "sent",
+        "taxMention": null,
+        "vatNumbers": {
+          "seller": null,
+          "client": null
+        },
+        "paymentTermDays": 30,
+        "datesThatApply": {
+          "invoiceDate": "2026-12-14",
+          "dueDate": "2027-01-13"
+        },
+        "laterInvoice": null,
+        "eInvoice": {
+          "format": "peppol-bis-3",
+          "rulesVersion": "3.0.22",
+          "sha256": "4fbe47392a8462e7c2c542f3ec39e953ab31c918b42f23750bedd0ef0a4a80e9"
+        },
+        "eInvoiceFormat": "peppol-bis-3",
+        "sellerContactMissing": true
+      }
+    },
+    "del_again": {
+      "status": 200,
+      "body": {
+        "id": "3f3f87d5-2dac-4ffb-ac95-047a3057fc0f",
+        "status": "finalised",
+        "number": "2026-0001",
+        "taxName": "VAT",
+        "nationalVat": null,
+        "client": {
+          "id": "6bc98f6e-34f0-48e7-b360-b81b4244508f",
+          "name": "Acme"
+        },
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "invoiceDate": "2026-12-14",
+        "dueDate": "2027-01-13",
+        "creditNote": null,
+        "creditedInvoice": null,
+        "includesTimeSpecification": true,
+        "taxTreatment": {
+          "kind": "standard"
+        },
+        "language": "en",
+        "currency": "EUR",
+        "lines": [
+          {
+            "id": "7f6cb785-f24c-4f14-86d5-9e1ae93cafb8",
+            "description": "Website",
+            "amount": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "vatRate": "21",
+            "taxCategory": "S",
+            "kind": "time",
+            "project": {
+              "id": "14f0ce1e-c4a0-4d2e-9c83-964854c4c9cb",
+              "name": "Website"
+            },
+            "task": null,
+            "minutes": 60,
+            "rate": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "original": null,
+            "entries": [
+              {
+                "id": "511e8d09-3de0-43bd-b03f-12e1438109cc",
+                "date": "2026-11-03",
+                "note": "Work Nov",
+                "durationMinutes": 60,
+                "invoicedMinutes": 60
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "subtotal": {
+            "amount": 10000,
+            "currency": "EUR"
+          },
+          "vat": [
+            {
+              "category": "S",
+              "rate": "21",
+              "base": {
+                "amount": 10000,
+                "currency": "EUR"
+              },
+              "amount": {
+                "amount": 2100,
+                "currency": "EUR"
+              }
+            }
+          ],
+          "total": {
+            "amount": 12100,
+            "currency": "EUR"
+          }
+        },
+        "sends": [
+          {
+            "id": "4323f2cf-96a6-43ec-b6e7-69a4f128ff2b",
+            "method": "manual",
+            "occurredAt": "2026-12-14T22:13:15.902Z",
+            "recipients": []
+          }
+        ],
+        "paidOn": null,
+        "progress": "sent",
+        "taxMention": null,
+        "vatNumbers": {
+          "seller": null,
+          "client": null
+        },
+        "paymentTermDays": 30,
+        "datesThatApply": {
+          "invoiceDate": "2026-12-14",
+          "dueDate": "2027-01-13"
+        },
+        "laterInvoice": null,
+        "eInvoice": {
+          "format": "peppol-bis-3",
+          "rulesVersion": "3.0.22",
+          "sha256": "4fbe47392a8462e7c2c542f3ec39e953ab31c918b42f23750bedd0ef0a4a80e9"
+        },
+        "eInvoiceFormat": "peppol-bis-3",
+        "sellerContactMissing": true
+      }
     }
   },
-  "api_delete_on_credit_note": {
-    "status": 409,
-    "body": {
-      "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+  "c1_api_bad_date": 422,
+  "c1_credit_note": {
+    "put": {
+      "status": 409,
+      "body": {
+        "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+      }
+    },
+    "del": {
+      "status": 409,
+      "body": {
+        "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+      }
     }
   },
-  "c2_credited_invoice_and_credit_note_never_overdue": {
+  "c2_credited_and_note_never_overdue": {
     "credited": "sent",
-    "creditNote": "finalised"
+    "credit_note": "finalised"
   },
-  "c2_finalised_not_sent_never_overdue": "finalised",
-  "c3_list_all": [
-    "2026-0004 · Acme · 1 Sept 2026 to 30 Sept 2026 · Invoice date 14 Dec 2026Finalised €173.33",
-    "2026-0003 · Acme · 1 Oct 2026 to 31 Oct 2026 · Invoice date 14 Dec 2026FinalisedCredit note -€173.33",
-    "2026-0002 · Acme · 1 Oct 2026 to 31 Oct 2026 · Invoice date 14 Dec 2026SentCredited €173.33",
-    "2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 14 Dec 2026Overdue €173.33"
+  "c2_overdue_list_2030": [
+    "2026-0001:overdue"
   ],
-  "c3_list_open": [
-    "2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 14 Dec 2026Overdue €173.33"
-  ],
-  "c3_list_overdue_ui_today_default": "http://localhost:3000/invoices?progress=overdue&today=2027-01-14",
-  "c3_list_overdue_after_due": [
-    "2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 14 Dec 2026Overdue €173.33"
-  ],
-  "c3_list_overdue_on_due": 1,
-  "c3_api_open": {
-    "status": 200,
-    "rows": [
-      "2026-0001:overdue"
-    ]
+  "credited_pay": 200,
+  "credited_progress_paid": "paid",
+  "c2_finalised_unsent_2030": "finalised",
+  "ids": {
+    "inv1": "3f3f87d5-2dac-4ffb-ac95-047a3057fc0f",
+    "inv2": "d59023fb-6365-496d-8937-9ea44be0f3f7",
+    "inv3": "9f815465-a764-46bb-a09e-e877ecc20fea",
+    "cnId": "2004ba36-0ce0-4ecd-8a20-2cec2767333c",
+    "inv4": "8a8b041c-420c-4254-bf12-b7b4bdb98d19"
   },
-  "c3_api_overdue": {
-    "status": 200,
-    "rows": [
-      "2026-0001:overdue"
-    ]
-  },
-  "c3_api_all": {
-    "status": 200,
-    "rows": [
-      "2026-0004:finalised",
-      "2026-0003:finalised",
-      "2026-0002:sent",
-      "2026-0001:overdue"
-    ]
-  },
-  "c3_list_all_after_paid": [
-    "2026-0004 · Acme · 1 Sept 2026 to 30 Sept 2026 · Invoice date 14 Dec 2026Finalised €173.33",
-    "2026-0003 · Acme · 1 Oct 2026 to 31 Oct 2026 · Invoice date 14 Dec 2026FinalisedCredit note -€173.33",
-    "2026-0002 · Acme · 1 Oct 2026 to 31 Oct 2026 · Invoice date 14 Dec 2026SentCredited €173.33",
-    "2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 14 Dec 2026Paid €173.33"
-  ],
-  "c3_api_overdue_after_paid": [],
-  "inv1_id": "a84dc86d-148e-43f7-84e2-81ef25445699"
+  "other_workspace_put": 404
 }

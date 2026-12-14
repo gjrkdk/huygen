@@ -1,9 +1,10 @@
-         action          | before_paid_on | after_paid_on 
--------------------------+----------------+---------------
- invoice.marked_as_paid  |                | 2027-01-14
- invoice.payment_cleared | 2027-01-14     | 
- invoice.marked_as_paid  |                | 2027-01-14
- invoice.payment_cleared | 2027-01-14     | 
- invoice.marked_as_paid  |                | 2027-01-14
-(5 rows)
+         action          |          before          |          after           
+-------------------------+--------------------------+--------------------------
+ invoice.payment_cleared | {"paidOn": "2027-01-18"} | {"paidOn": null}
+ invoice.marked_as_paid  | {"paidOn": null}         | {"paidOn": "2027-01-15"}
+ invoice.marked_as_paid  | {"paidOn": null}         | {"paidOn": "2026-12-20"}
+ invoice.payment_cleared | {"paidOn": "2027-01-15"} | {"paidOn": null}
+ invoice.marked_as_paid  | {"paidOn": null}         | {"paidOn": "2027-01-18"}
+ invoice.payment_cleared | {"paidOn": "2026-12-20"} | {"paidOn": null}
+(6 rows)
 
