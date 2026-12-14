@@ -6,7 +6,7 @@ import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { previousMonth } from "@/lib/period";
 import { CreateDraftInvoiceForm } from "./create-draft-invoice-form";
 import { peppolStatusLabels } from "./peppol-status-labels";
-import { progressLabels } from "./send-labels";
+import { progressLabels } from "./invoice-labels";
 
 const kindLabels = { credited: "Credited", credit_note: "Credit note" } as const;
 

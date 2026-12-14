@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase } from "@huygen/db";
+import { closeDatabase, createDatabase, eq, inWorkspace, invoicePayments, type Transaction } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
 import { listAuditRecords } from "../audit/list-audit-records";
-import { createIdentity } from "../identity/identity";
+import { createIdentity, type Actor } from "../identity/identity";
 import { InvalidInput } from "../invalid-input";
 import { updateWorkspaceSettings } from "../identity/workspace-settings";
 import { addClient } from "../tracking/add-client";
@@ -52,9 +52,13 @@ const dueDate = "2026-12-31";
 async function draftInvoice() {
   const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, ghent);
-  const { id: clientId } = await addClient(database, actor, antwerp);
+  return draftInvoiceIn(actor);
+}
+
+async function draftInvoiceIn(actor: Actor, date = "2026-11-03") {
+  const { id: clientId } = await addClient(database, actor, { ...antwerp, name: `Antwerpen ${randomUUID()}` });
   const project = await addProject(database, actor, { clientId, name: "Website", hourlyRate: { amount: 10000, currency: "EUR" } });
-  await addTimeEntry(database, actor, { projectId: project.id, date: "2026-11-03", duration: "2:00" });
+  await addTimeEntry(database, actor, { projectId: project.id, date, duration: "2:00" });
   const draft = await createDraftInvoice(database, actor, { clientId, from: "2026-11-01", to: "2026-11-30" }, "2026-12-01");
   return { actor, draftId: draft.id };
 }
@@ -173,6 +177,56 @@ describe("clearInvoicePayment", () => {
     const records = (await listAuditRecords(database, actor, invoiceId)).filter(({ action }) => action === "invoice.payment_cleared");
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ before: { paidOn: "2026-12-10" }, after: { paidOn: null } });
+  });
+});
+
+describe("the payment of a credited invoice", () => {
+  it("is set and cleared, and the credited invoice is paid and never overdue", async () => {
+    const { actor, invoiceId } = await sentInvoice();
+    await creditInvoice(database, actor, invoiceId, renderedAs, "2026-12-03");
+
+    const paid = await markInvoiceAsPaid(database, actor, invoiceId, { paidOn: "2026-12-10" }, "2027-01-01");
+    expect(paid).toMatchObject({ status: "credited", paidOn: "2026-12-10", progress: "paid" });
+
+    const cleared = await clearInvoicePayment(database, actor, invoiceId, "2027-01-01");
+    expect(cleared).toMatchObject({ status: "credited", paidOn: null, progress: "sent" });
+  });
+});
+
+describe("a payment made by a direct query as the application role", () => {
+  async function workspaceWithEveryKind() {
+    const { actor, invoiceId } = await sentInvoice();
+    const { id: creditNoteId } = await creditInvoice(database, actor, invoiceId, renderedAs, "2026-12-03");
+    const { draftId } = await draftInvoiceIn(actor);
+    const { id: paidId } = await finaliseInvoice(database, actor, (await draftInvoiceIn(actor, "2026-11-04")).draftId, renderedAs, "2026-12-01");
+    return { actor, creditNoteId, draftId, paidId };
+  }
+
+  const direct = (actor: { workspaceId: string }, query: (transaction: Transaction) => Promise<unknown>) =>
+    inWorkspace(database, actor.workspaceId, query);
+
+  it("is stored for a finalised invoice", async () => {
+    const { actor, paidId } = await workspaceWithEveryKind();
+
+    await direct(actor, (transaction) => transaction.insert(invoicePayments).values({ workspaceId: actor.workspaceId, invoiceId: paidId, paidOn: "2026-12-10" }));
+
+    expect((await getInvoice(database, actor, paidId, "2026-12-11")).paidOn).toBe("2026-12-10");
+  });
+
+  it("is refused for a draft and a credit note, on insert and on update", async () => {
+    const { actor, creditNoteId, draftId, paidId } = await workspaceWithEveryKind();
+    await markInvoiceAsPaid(database, actor, paidId, { paidOn: "2026-12-10" }, "2026-12-11");
+
+    for (const invoiceId of [draftId, creditNoteId]) {
+      await expect(
+        direct(actor, (transaction) => transaction.insert(invoicePayments).values({ workspaceId: actor.workspaceId, invoiceId, paidOn: "2026-12-10" })),
+      ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/Only a finalised invoice can be paid/) } });
+      await expect(
+        direct(actor, (transaction) => transaction.update(invoicePayments).set({ invoiceId }).where(eq(invoicePayments.invoiceId, paidId))),
+      ).rejects.toMatchObject({ cause: { message: expect.stringMatching(/Only a finalised invoice can be paid/) } });
+    }
+    expect((await getInvoice(database, actor, paidId, "2026-12-11")).paidOn).toBe("2026-12-10");
+    expect((await getInvoice(database, actor, creditNoteId, "2026-12-11")).paidOn).toBeNull();
   });
 });
 

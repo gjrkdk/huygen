@@ -3,7 +3,7 @@ import { isCalendarDate, todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { validatedToday } from "./invoice-dates";
-import { changePayment } from "./invoice-payment";
+import { changePayment } from "./change-payment";
 
 export interface Payment {
   paidOn: string;

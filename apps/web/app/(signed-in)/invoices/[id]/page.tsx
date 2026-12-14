@@ -14,7 +14,7 @@ import { InvoiceSends } from "./invoice-sends";
 import { InvoiceLineActions } from "./invoice-line-actions";
 import { peppolBlockReason, peppolSectionsOf } from "./peppol-block-reason";
 import { PeppolRecipientNotice } from "./peppol-recipient";
-import { progressLabels } from "../send-labels";
+import { progressLabels } from "../invoice-labels";
 import { PeppolSendingPanel } from "./peppol-sending";
 import { TakeTimeEntryOff } from "./take-time-entry-off";
 
