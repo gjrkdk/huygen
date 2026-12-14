@@ -72,7 +72,7 @@ export default async function InvoicePage({
           {invoice.status === "finalised" && `${progressLabels[invoice.progress]}. ${dates}`}
           {invoice.creditNote && (
             <>
-              Credited by{" "}
+              {progressLabels[invoice.progress]}. Credited by{" "}
               <Link href={`/invoices/${invoice.creditNote.id}`} className="font-medium text-stone-900 underline">
                 credit note {invoice.creditNote.number}
               </Link>
@@ -81,7 +81,7 @@ export default async function InvoicePage({
           )}
           {invoice.creditedInvoice && (
             <>
-              Credits{" "}
+              {progressLabels[invoice.progress]}. Credits{" "}
               <Link href={`/invoices/${invoice.creditedInvoice.id}`} className="font-medium text-stone-900 underline">
                 invoice {invoice.creditedInvoice.number}
               </Link>{" "}

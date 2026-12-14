@@ -2,7 +2,7 @@ import { inWorkspace, type Database } from "@huygen/db";
 import { todayInUtc } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { validatedToday } from "./invoice-dates";
-import { hasProgress, type ProgressFilter } from "./invoice-progress";
+import { matchesProgressFilter, type ProgressFilter } from "./invoice-progress";
 import { loadInvoiceSummaries } from "./invoice-store";
 
 export interface InvoiceFilter {
@@ -13,6 +13,6 @@ export function listInvoices(database: Database, actor: Actor, { progress }: Inv
   validatedToday(today);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const summaries = await loadInvoiceSummaries(transaction, actor.workspaceId, today);
-    return progress ? summaries.filter((summary) => hasProgress(progress, summary)) : summaries;
+    return progress ? summaries.filter((summary) => matchesProgressFilter(progress, summary)) : summaries;
   });
 }

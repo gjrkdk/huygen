@@ -15,7 +15,8 @@ import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoice } from "./get-invoice";
 import type { RenderInvoicePdf } from "./invoice-document";
 import { InvoiceNotFound, InvoiceNotPayable } from "./invoice-errors";
-import { clearInvoicePayment, markInvoiceAsPaid } from "./invoice-payment";
+import { clearInvoicePayment } from "./clear-invoice-payment";
+import { markInvoiceAsPaid } from "./mark-invoice-as-paid";
 import { listInvoices } from "./list-invoices";
 import { markInvoiceAsSent } from "./mark-invoice-as-sent";
 
@@ -172,6 +173,20 @@ describe("clearInvoicePayment", () => {
     const records = (await listAuditRecords(database, actor, invoiceId)).filter(({ action }) => action === "invoice.payment_cleared");
     expect(records).toHaveLength(1);
     expect(records[0]).toMatchObject({ before: { paidOn: "2026-12-10" }, after: { paidOn: null } });
+  });
+});
+
+describe("a payment that does not change", () => {
+  it("writes no audit record when an unpaid invoice is cleared or a paid one gets the same date", async () => {
+    const { actor, invoiceId } = await sentInvoice();
+    await clearInvoicePayment(database, actor, invoiceId, "2026-12-11");
+    await markInvoiceAsPaid(database, actor, invoiceId, { paidOn: "2026-12-10" }, "2026-12-11");
+    await markInvoiceAsPaid(database, actor, invoiceId, { paidOn: "2026-12-10" }, "2026-12-11");
+
+    const records = (await listAuditRecords(database, actor, invoiceId)).filter(({ action }) =>
+      ["invoice.marked_as_paid", "invoice.payment_cleared"].includes(action),
+    );
+    expect(records.map(({ action }) => action)).toEqual(["invoice.marked_as_paid"]);
   });
 });
 
