@@ -1,64 +1,27 @@
-== @huygen/db
+== typecheck db
 $ tsc
-
- RUN  v5.1.2 /home/worker/work/huygen/162/packages/db
-
-
- Test Files  10 passed (10)
-      Tests  10 passed (10)
-   Start at  20:59:52
-   Duration  26.82s (tests 75%, import 24%)
-
-    Isolate  10 workers spawned · ~171ms startup each (spawn + environment, per file)
-             at least ~1.53s faster with isolate: false — reuses workers across files instead of one per file
-
-== @huygen/domain
+== test db
+ Test Files  11 passed (11)
+      Tests  11 passed (11)
+== typecheck domain
 $ tsc
-$ vitest run
-
- RUN  v5.1.2 /home/worker/work/huygen/162/packages/domain
-
-
- Test Files  49 passed (49)
-      Tests  793 passed (793)
-   Start at  21:00:38
-   Duration  209.58s (tests 70%, import 30%)
-
-== @huygen/api
+== test domain
+ Test Files  50 passed (50)
+      Tests  811 passed (811)
+== typecheck api
 $ tsc
- RUN  v5.1.2 /home/worker/work/huygen/162/packages/api
-
-
- Test Files  30 passed | 1 skipped (31)
-      Tests  340 passed | 3 skipped (343)
-   Start at  21:04:37
-   Duration  181.43s (tests 62%, import 37%)
-
-     Import  171 modules were evaluated 294 times · 64.05s total, 37% of tracked time
-             ~26.80s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
-== @huygen/web
+== test api
+ Test Files  31 passed | 1 skipped (32)
+      Tests  346 passed | 3 skipped (349)
+== typecheck web
 $ next typegen && tsc
 Generating route types...
 ✓ Types generated successfully
-
- RUN  v5.1.2 /home/worker/work/huygen/162/apps/web
-
-
+== test web
  Test Files  5 passed (5)
       Tests  21 passed (21)
-   Start at  21:07:46
-   Duration  1.18s (import 57%, tests 18%, transform 13%, worker 11%)
-
-    Isolate  5 workers spawned · ~171ms startup each (spawn + environment, per file)
-             at least ~685ms faster with isolate: false — reuses workers across files instead of one per file
-
 == openapi
-$ pnpm --filter @huygen/api openapi
-$ tsx scripts/write-openapi.ts
-Wrote /home/worker/work/huygen/162/packages/api/openapi.json
 == lint
 $ eslint .
-== dashes in diff
+== dashes
 0

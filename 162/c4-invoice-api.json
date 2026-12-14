@@ -1,18 +1,122 @@
 {
+  "id": "33b0da01-cc98-4d37-9c67-4eba01c953e1",
   "status": "finalised",
-  "sendStatus": "sent",
+  "number": "2026-0001",
+  "taxName": "VAT",
+  "nationalVat": null,
+  "client": {
+    "id": "a6472e57-f796-4857-ac13-00ba6ea2686b",
+    "name": "Plain Co"
+  },
+  "period": {
+    "from": "2026-11-01",
+    "to": "2026-11-30"
+  },
+  "invoiceDate": "2026-12-14",
+  "dueDate": "2027-01-13",
+  "creditNote": null,
+  "creditedInvoice": null,
+  "includesTimeSpecification": true,
+  "taxTreatment": {
+    "kind": "standard"
+  },
+  "language": "en",
+  "currency": "EUR",
+  "lines": [
+    {
+      "id": "fb44ef49-a2c9-47b5-a8ce-ce910cba4ab2",
+      "description": "Shop",
+      "amount": {
+        "amount": 20000,
+        "currency": "EUR"
+      },
+      "vatRate": "21",
+      "taxCategory": "S",
+      "kind": "time",
+      "project": {
+        "id": "1713e119-2031-4130-8ab1-41a22133cdaf",
+        "name": "Shop"
+      },
+      "task": null,
+      "minutes": 120,
+      "rate": {
+        "amount": 10000,
+        "currency": "EUR"
+      },
+      "original": null,
+      "entries": [
+        {
+          "id": "3151b4ae-4062-44f2-8a41-b04c3919f052",
+          "date": "2026-11-03",
+          "note": "p1",
+          "durationMinutes": 60,
+          "invoicedMinutes": 60
+        },
+        {
+          "id": "4aebbcfa-9eeb-4550-96aa-0edab980e096",
+          "date": "2026-11-03",
+          "note": "p2",
+          "durationMinutes": 60,
+          "invoicedMinutes": 60
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "subtotal": {
+      "amount": 20000,
+      "currency": "EUR"
+    },
+    "vat": [
+      {
+        "category": "S",
+        "rate": "21",
+        "base": {
+          "amount": 20000,
+          "currency": "EUR"
+        },
+        "amount": {
+          "amount": 4200,
+          "currency": "EUR"
+        }
+      }
+    ],
+    "total": {
+      "amount": 24200,
+      "currency": "EUR"
+    }
+  },
   "sends": [
     {
-      "id": "6f0cc21c-fa58-4d0a-8491-80fb9909c3fd",
+      "id": "454d984b-c5f9-4202-87b6-13aa7058b63c",
       "method": "manual",
-      "occurredAt": "2026-12-14T20:59:12.716Z",
+      "occurredAt": "2026-12-14T21:27:14.623Z",
       "recipients": []
     },
     {
-      "id": "6e8044bb-6b02-4077-a40b-f494ad9354b3",
+      "id": "2424565a-1cb0-4dc9-b360-afc433d57926",
       "method": "manual",
-      "occurredAt": "2026-12-14T20:59:14.431Z",
+      "occurredAt": "2026-12-14T21:27:15.871Z",
       "recipients": []
     }
-  ]
+  ],
+  "sendStatus": "sent",
+  "taxMention": null,
+  "vatNumbers": {
+    "seller": "BE0123456749",
+    "client": "BE0202239951"
+  },
+  "paymentTermDays": 30,
+  "datesThatApply": {
+    "invoiceDate": "2026-12-14",
+    "dueDate": "2027-01-13"
+  },
+  "laterInvoice": null,
+  "eInvoice": {
+    "format": "peppol-bis-3",
+    "rulesVersion": "3.0.22",
+    "sha256": "3c13592b397e882ab38e99c82f49cfdf07266975fefa59589f93e0557ada2169"
+  },
+  "eInvoiceFormat": "peppol-bis-3",
+  "sellerContactMissing": false
 }
