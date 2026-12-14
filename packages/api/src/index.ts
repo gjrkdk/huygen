@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, type CheckVat, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, type CheckVat, type EmailTransport, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { clientRoutes } from "./routes/clients";
@@ -26,6 +26,7 @@ export interface ApiOptions {
   peppolTransport?: PeppolTransport | null | undefined;
   recommandWebhookSecret?: string | null | undefined;
   fetchReferenceRates?: FetchReferenceRates | undefined;
+  emailTransport?: EmailTransport | null | undefined;
 }
 
 export function createApi({
@@ -37,6 +38,7 @@ export function createApi({
   peppolTransport = null,
   recommandWebhookSecret = null,
   fetchReferenceRates = ecbReferenceRates(),
+  emailTransport = null,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl });
@@ -51,7 +53,7 @@ export function createApi({
     .route("/", taskRoutes(database))
     .route("/", timeEntryRoutes(database))
     .route("/", timerRoutes(database))
-    .route("/", invoiceRoutes(database, fetchReferenceRates))
+    .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database))
     .route("/", peppolRoutes(database, peppolTransport))
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
@@ -61,3 +63,4 @@ export function createApi({
 export type Api = ReturnType<typeof createApi>;
 export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configuration";
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
+export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";

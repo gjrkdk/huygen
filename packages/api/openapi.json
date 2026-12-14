@@ -2369,6 +2369,104 @@
         },
         "description": "Leave the body out, or empty, to finalise at the ECB reference rate"
       },
+      "InvoiceEmail": {
+        "type": "object",
+        "properties": {
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The client's invoice email addresses, which the email goes to unless the send names others",
+            "example": [
+              "finance@acme.example"
+            ]
+          },
+          "from": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The workspace's name",
+                "example": "Gent Studio BV"
+              },
+              "address": {
+                "type": "string",
+                "description": "The sending address of this server",
+                "example": "invoices@huygen.example"
+              }
+            },
+            "required": [
+              "name",
+              "address"
+            ],
+            "description": "The sender of the email"
+          },
+          "replyTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The workspace's invoice email address, which replies go to",
+            "example": "billing@gentstudio.example"
+          },
+          "subject": {
+            "type": "string",
+            "example": "Invoice 2026-0001 from Gent Studio BV"
+          },
+          "text": {
+            "type": "string",
+            "description": "The text in the invoice language, without an extra line; an extra line becomes its own paragraph before the closing"
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The file names of the attachments: the stored PDF, and the stored e-invoice when the client has it turned on",
+            "example": [
+              "invoice-2026-0001.pdf"
+            ]
+          }
+        },
+        "required": [
+          "recipients",
+          "from",
+          "replyTo",
+          "subject",
+          "text",
+          "attachments"
+        ]
+      },
+      "InvoiceEmailSend": {
+        "type": "object",
+        "properties": {
+          "recipients": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The email addresses to send to, at least one; they may differ from the client's, which do not change",
+            "example": [
+              "finance@acme.example"
+            ]
+          },
+          "extraLine": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One line of your own, at most 500 characters, added as its own paragraph before the closing",
+            "example": "Thank you for the November work."
+          }
+        },
+        "required": [
+          "recipients"
+        ]
+      },
       "NewInvoiceLine": {
         "type": "object",
         "properties": {
@@ -5063,6 +5161,154 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invoices/{id}/email": {
+      "get": {
+        "summary": "Show the email of a finalised invoice or credit note before it is sent: the client's invoice email addresses, the sender, the subject and text in the invoice language, and the attachments",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The email that would be sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceEmail"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice, or email is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Email a finalised invoice or credit note to the recipients, from this server's sending address in the workspace's name, with replies to the workspace's invoice email address. The stored PDF is attached, and the stored e-invoice when the client has it turned on. A sent email adds a send with method email and its recipients; it can be sent again at any time",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+              "example": "2026-12-10"
+            },
+            "required": false,
+            "description": "The user's local date, which is the invoice date of a draft without a chosen one. When left out, today's date in UTC is used.",
+            "name": "today",
+            "in": "query"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceEmailSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The invoice with its new send",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invoice"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such invoice, or email is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invoice is a draft",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "502": {
+            "description": "The mail server did not take the email; no send was added. The error says why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

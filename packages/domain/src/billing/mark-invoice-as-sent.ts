@@ -6,7 +6,7 @@ import { estimatingRateIn } from "./national-vat";
 import { existingInvoice, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
 import { InvoiceNotSendable } from "./invoice-errors";
-import { appendManualSend, loadSends } from "./invoice-sends";
+import { appendSend, loadSends } from "./invoice-sends";
 
 export function markInvoiceAsSent(database: Database, actor: Actor, invoiceId: string, today = todayInUtc()) {
   validatedToday(today);
@@ -15,7 +15,7 @@ export function markInvoiceAsSent(database: Database, actor: Actor, invoiceId: s
     const invoice = await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true });
     if (invoice.status === "draft") throw new InvoiceNotSendable();
     const before = await loadSends(transaction, workspaceId, invoice.id);
-    const send = await appendManualSend(transaction, workspaceId, invoice.id);
+    const send = await appendSend(transaction, workspaceId, invoice.id, "manual");
     await recordAudit(transaction, actor, {
       action: "invoice.marked_as_sent",
       subjectId: invoice.id,

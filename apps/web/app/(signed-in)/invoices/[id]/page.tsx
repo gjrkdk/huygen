@@ -8,6 +8,7 @@ import { AddInvoiceLineForm } from "./add-invoice-line-form";
 import { CreditInvoice } from "./credit-invoice";
 import { DeleteDraftInvoice } from "./delete-draft-invoice";
 import { DraftDatesForm } from "./draft-dates-form";
+import { EmailInvoice } from "./email-invoice";
 import { FinaliseDraftInvoice } from "./finalise-draft-invoice";
 import { InvoiceSends } from "./invoice-sends";
 import { InvoiceLineActions } from "./invoice-line-actions";
@@ -36,10 +37,12 @@ export default async function InvoicePage({
   const connectionResponse = isDraft ? null : await api.v1.workspace["peppol-connection"].$get();
   const connection = connectionResponse?.ok ? await connectionResponse.json() : null;
   const peppolSections = peppolSectionsOf(isDraft, connection?.available ?? false, firstRead.eInvoiceFormat);
-  const [recipientResponse, sendingResponse] = await Promise.all([
+  const [recipientResponse, sendingResponse, emailResponse] = await Promise.all([
     peppolSections.recipient ? api.v1.invoices[":id"]["peppol-recipient"].$get({ param: { id } }) : null,
     peppolSections.sending ? api.v1.invoices[":id"]["peppol-sending"].$get({ param: { id } }) : null,
+    isDraft ? null : api.v1.invoices[":id"].email.$get({ param: { id } }),
   ]);
+  const email = emailResponse?.ok ? await emailResponse.json() : null;
   const peppolRecipient = recipientResponse?.ok ? await recipientResponse.json() : null;
   const sending = sendingResponse?.ok ? await sendingResponse.json() : null;
   const deliveredNotYetShown = sending?.status === "delivered" && !firstRead.sends.some((send) => send.method === "peppol");
@@ -130,6 +133,7 @@ export default async function InvoicePage({
         </p>
       )}
       {!isDraft && <InvoiceSends invoiceId={invoice.id} sends={invoice.sends} />}
+      {email && <EmailInvoice key={invoice.sends.length} invoiceId={invoice.id} email={email} />}
       {peppolRecipient && <PeppolRecipientNotice recipient={peppolRecipient} clientName={invoice.client.name} />}
       {sending && <PeppolSendingPanel invoiceId={invoice.id} sending={sending} blockedBecause={peppolBlockedBecause} alwaysShowReason={invoice.status === "credited"} />}
       <table className="w-full text-left text-sm">

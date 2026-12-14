@@ -43,6 +43,14 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 | `PEPPOL_FAKE_PARTICIPANTS`          | With the fake: the identifiers that are on Peppol, as `scheme:value` separated by commas, such as `0208:0123456749`                                 |
 | `PEPPOL_FAKE_VERIFIED_AFTER_READS`  | With the fake: a connected workspace is verified after this many reads of its status; left out, it stays pending                                    |
 | `PEPPOL_FAKE_DELIVERED_AFTER_READS` | With the fake: a sent document is delivered after this many reads of its status; left out, it stays sending                                         |
+| `EMAIL_TRANSPORT`                   | How invoices are emailed: `smtp`, or `fake` for development and tests only. Without it the email section is hidden                                  |
+| `EMAIL_FROM`                        | The sending address every invoice email comes from, with the workspace's name as sender name; required with `smtp`                                  |
+| `SMTP_HOST`                         | With `smtp`: the mail server (required)                                                                                                             |
+| `SMTP_PORT`                         | With `smtp`: its port; left out, 587. Port 465 connects over TLS, other ports upgrade with STARTTLS when the server offers it                        |
+| `SMTP_USER`                         | With `smtp`: the user to sign in with; set it with `SMTP_PASSWORD`, or leave both out for a server without sign-in                                  |
+| `SMTP_PASSWORD`                     | With `smtp`: the password of `SMTP_USER`                                                                                                            |
+| `EMAIL_FAKE_OUTBOX`                 | With the fake: a folder where every email it would have sent is written as an `.eml` file; left out, it keeps them in memory only                   |
+| `EMAIL_FAKE_REFUSED_RECIPIENTS`     | With the fake: addresses separated by commas that it refuses, as a mail server would, so a failed send can be tried                                 |
 
 ### Peppol through Recommand
 
