@@ -70,7 +70,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           });
         const workspaceId = randomUUID();
         await enterWorkspace(transaction, workspaceId);
-        await transaction.insert(workspaces).values({ id: workspaceId });
+        await transaction.insert(workspaces).values({ id: workspaceId, invoiceEmailAddress: response.user.email });
         await transaction.insert(members).values({ workspaceId, userId: response.user.id, role: "owner" });
         return {
           actor: { userId: response.user.id, email: response.user.email, workspaceId, role: "owner" },

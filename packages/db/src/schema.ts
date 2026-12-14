@@ -120,6 +120,7 @@ export const workspaces = pgTable(
     contactEmail: text("contact_email"),
     defaultLanguage: text("default_language", { enum: languages }).notNull().default("en"),
     defaultCurrency: text("default_currency").notNull().default("EUR"),
+    invoiceEmailAddress: text("invoice_email_address"),
     peppolCompanyId: text("peppol_company_id"),
     peppolVerificationStatus: text("peppol_verification_status", { enum: peppolVerificationStatuses }),
     peppolVerificationUrl: text("peppol_verification_url"),
@@ -209,6 +210,8 @@ export const clients = pgTable(
     buyerReference: text("buyer_reference"),
     language: text("language", { enum: languages }).notNull().default("en"),
     currency: text("currency").notNull().default("EUR"),
+    invoiceEmailAddresses: text("invoice_email_addresses").array().notNull().default(sql`'{}'::text[]`),
+    attachEInvoice: boolean("attach_e_invoice").notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [

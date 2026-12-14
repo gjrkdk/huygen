@@ -9,6 +9,7 @@ import {
 } from "../billing/peppol-identifier";
 import { isLanguage, languageProblem, type Language } from "../billing/language";
 import { currencyProblem, isCurrency, type Currency } from "../currency";
+import { emailAddressesProblem, isEmailAddress } from "../email-address";
 import { suggestedTaxTreatment, type TaxTreatment } from "../billing/tax";
 import type { Actor } from "../identity/identity";
 import { sellerDetailsOf } from "../identity/workspace-settings";
@@ -28,6 +29,12 @@ export interface ClientDetails {
   buyerReference?: string | null | undefined;
   language?: Language | undefined;
   currency?: Currency | undefined;
+  invoiceEmailAddresses?: string[] | undefined;
+  attachEInvoice?: boolean | undefined;
+}
+
+function nonBlankDistinctAddresses(addresses: string[] | undefined) {
+  return addresses && [...new Set(addresses.map((address) => address.trim()).filter((address) => address !== ""))];
 }
 
 const isoCountry = /^[A-Z]{2}$/;
@@ -47,6 +54,8 @@ export function validatedClient(input: ClientDetails) {
     buyerReference: input.buyerReference?.trim() || null,
     language: input.language,
     currency: input.currency,
+    invoiceEmailAddresses: nonBlankDistinctAddresses(input.invoiceEmailAddresses),
+    attachEInvoice: input.attachEInvoice,
   };
   rejectInvalid<keyof ClientDetails>({
     name: client.name ? undefined : "A client needs a name.",
@@ -63,6 +72,7 @@ export function validatedClient(input: ClientDetails) {
     fixedPeppolIdentifier: isValidPeppolIdentifier(fixedPeppolIdentifier) ? undefined : peppolIdentifierProblem,
     language: client.language === undefined || isLanguage(client.language) ? undefined : languageProblem,
     currency: client.currency === undefined || isCurrency(client.currency) ? undefined : currencyProblem,
+    invoiceEmailAddresses: client.invoiceEmailAddresses?.every(isEmailAddress) === false ? emailAddressesProblem : undefined,
   });
   return client;
 }
@@ -92,7 +102,20 @@ function peppolIdentifiersOfClient(client: Pick<ClientRow, "country" | "vatNumbe
 }
 
 export function auditValuesOfClient(client: ClientRow) {
-  const { name, street, postalCode, city, country, vatNumber, paymentTermDays, buyerReference, language, currency } = client;
+  const {
+    name,
+    street,
+    postalCode,
+    city,
+    country,
+    vatNumber,
+    paymentTermDays,
+    buyerReference,
+    language,
+    currency,
+    invoiceEmailAddresses,
+    attachEInvoice,
+  } = client;
   return {
     name,
     street,
@@ -106,6 +129,8 @@ export function auditValuesOfClient(client: ClientRow) {
     buyerReference,
     language,
     currency,
+    invoiceEmailAddresses,
+    attachEInvoice,
   };
 }
 

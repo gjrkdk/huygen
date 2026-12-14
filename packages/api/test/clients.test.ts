@@ -170,6 +170,8 @@ describe("/v1/clients", () => {
       buyerReference: null,
       language: "en",
       currency: "EUR",
+      invoiceEmailAddresses: [],
+      attachEInvoice: false,
       vatWarning: null,
     });
     expect(listed.status).toBe(200);
@@ -202,6 +204,8 @@ describe("/v1/clients", () => {
       buyerReference: null,
       language: "en",
       currency: "EUR",
+      invoiceEmailAddresses: [],
+      attachEInvoice: false,
     };
     expect(await response.json()).toEqual({ ...shown, vatWarning: null });
     expect(await (await api.request("/v1/clients", { headers: { cookie } })).json()).toEqual({

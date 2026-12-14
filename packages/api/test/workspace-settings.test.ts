@@ -40,7 +40,7 @@ function put(body: unknown, cookie: string) {
 
 describe("workspace settings", () => {
   it("shows a new workspace without company details, with a default tax rate of 21% and the tax name VAT", async () => {
-    const { cookie } = await signUp();
+    const { cookie, email } = await signUp();
 
     const response = await get("/v1/workspace/settings", { cookie });
 
@@ -59,17 +59,19 @@ describe("workspace settings", () => {
       ...noEInvoiceDetails,
       defaultLanguage: "en",
       defaultCurrency: "EUR",
+      invoiceEmailAddress: email,
     });
   });
 
   it("saves the company details and the default VAT rate", async () => {
-    const { cookie } = await signUp();
+    const { cookie, email } = await signUp();
 
     const response = await put({ ...acme, defaultVatRate: "9.5" }, cookie);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ ...savedAcme, defaultVatRate: "9.5" });
-    expect(await (await get("/v1/workspace/settings", { cookie })).json()).toEqual({ ...savedAcme, defaultVatRate: "9.5" });
+    const saved = { ...savedAcme, defaultVatRate: "9.5", invoiceEmailAddress: email };
+    expect(await response.json()).toEqual(saved);
+    expect(await (await get("/v1/workspace/settings", { cookie })).json()).toEqual(saved);
   });
 
   it("stores a Peppol identifier the user set instead of the derived one", async () => {
@@ -82,7 +84,7 @@ describe("workspace settings", () => {
   });
 
   it("accepts a workspace without street, postal code, city, VAT number or invoice details", async () => {
-    const { cookie } = await signUp();
+    const { cookie, email } = await signUp();
 
     const response = await put({ companyName: "Ada", country: "BE", defaultVatRate: "0", taxName: "VAT", paymentTermDays: 30 }, cookie);
 
@@ -100,6 +102,7 @@ describe("workspace settings", () => {
       ...noEInvoiceDetails,
       defaultLanguage: "en",
       defaultCurrency: "EUR",
+      invoiceEmailAddress: email,
     });
   });
 

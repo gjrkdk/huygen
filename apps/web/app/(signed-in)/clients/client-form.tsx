@@ -36,6 +36,8 @@ export interface Client {
   buyerReference: string | null;
   language: LanguageCode;
   currency: Currency;
+  invoiceEmailAddresses: string[];
+  attachEInvoice: boolean;
 }
 
 type TaxTreatment = { kind: "standard" | "reverse_charge" | "outside_scope" } | { kind: "exempt"; reason: string };
@@ -53,7 +55,18 @@ const fields = [
   { name: "buyerReference", label: "Buyer reference for e-invoices (optional)", autoComplete: "off" },
 ] as const;
 
-const fieldNames = [...fields.map(({ name }) => name), "fixedTaxTreatment", "fixedPeppolIdentifier", "language", "currency"] as const;
+const fieldNames = [
+  ...fields.map(({ name }) => name),
+  "fixedTaxTreatment",
+  "fixedPeppolIdentifier",
+  "language",
+  "currency",
+  "invoiceEmailAddresses",
+] as const;
+
+function addressesFrom(text: string) {
+  return text.split(/[\s,;]+/).filter((address) => address !== "");
+}
 
 function fixedTaxTreatmentFrom(kind: string, reason: string): TaxTreatment | null {
   if (kind === "exempt") return { kind, reason };
@@ -80,6 +93,8 @@ function detailsFrom(data: FormData) {
     fixedPeppolIdentifier: fixedPeppolIdentifierFrom(data),
     language: languageCodeFrom(value("language")),
     currency: currencyFrom(value("currency")),
+    invoiceEmailAddresses: addressesFrom(value("invoiceEmailAddresses")),
+    attachEInvoice: data.get("attachEInvoice") === "on",
   };
 }
 
@@ -252,6 +267,25 @@ export function ClientForm({ client }: { client?: Client }) {
         </p>
         {problem.fieldError("currency")}
       </div>
+      <div className="flex flex-col gap-1 text-sm">
+        <label className="flex flex-col gap-1 font-medium">
+          Invoice email addresses (optional)
+          <textarea
+            name="invoiceEmailAddresses"
+            rows={2}
+            autoComplete="off"
+            defaultValue={client?.invoiceEmailAddresses.join("\n") ?? ""}
+            {...problem.describedBy("invoiceEmailAddresses")}
+            className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
+          />
+        </label>
+        <p className="text-stone-600">One per line, or separated by commas. Its invoices are emailed to these addresses.</p>
+        {problem.fieldError("invoiceEmailAddresses")}
+      </div>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <input type="checkbox" name="attachEInvoice" defaultChecked={client?.attachEInvoice ?? false} />
+        Attach the e-invoice to emails
+      </label>
       <PeppolIdentifierFields
         fixed={client?.fixedPeppolIdentifier}
         derived={client ? client.derivedPeppolIdentifier : "derived when saved"}
