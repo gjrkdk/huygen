@@ -1,0 +1,21 @@
+{
+  "2026-0003": {
+    "sendStatus": "sent",
+    "sends": [
+      "peppol"
+    ]
+  },
+  "2026-0002": {
+    "sendStatus": "sent",
+    "sends": [
+      "manual"
+    ]
+  },
+  "2026-0001": {
+    "sendStatus": "sent",
+    "sends": [
+      "manual",
+      "manual"
+    ]
+  }
+}

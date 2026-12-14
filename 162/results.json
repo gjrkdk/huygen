@@ -1,0 +1,90 @@
+{
+  "1": [
+    {
+      "name": "draft invoice page has no Mark as sent button",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "API refuses a draft",
+      "ok": true,
+      "detail": "status 409 {\"error\":\"A draft cannot be marked as sent. Finalise it first.\"}"
+    },
+    {
+      "name": "draft sendStatus is draft with no sends",
+      "ok": true,
+      "detail": "sendStatus=draft"
+    },
+    {
+      "name": "finalised, unsent invoice has sendStatus finalised",
+      "ok": true,
+      "detail": "sendStatus=finalised"
+    },
+    {
+      "name": "UI: marking a finalised invoice shows one send",
+      "ok": true,
+      "detail": "14 Dec 2026, 20:50: Marked as sent by hand"
+    },
+    {
+      "name": "API: sendStatus is sent after marking",
+      "ok": true,
+      "detail": "sendStatus=sent method=manual"
+    },
+    {
+      "name": "a credit note can be marked as sent (UI and API status)",
+      "ok": true,
+      "detail": "sendStatus=sent"
+    }
+  ],
+  "2": [
+    {
+      "name": "a not-on-Peppol (failed) attempt does not count: still finalised, no sends",
+      "ok": true,
+      "detail": "sendStatus=finalised sends=0"
+    },
+    {
+      "name": "a pending Peppol send does not count: finalised, no sends",
+      "ok": true,
+      "detail": "sendStatus=finalised sends=0"
+    },
+    {
+      "name": "a delivered Peppol send counts: sendStatus sent, send with method peppol",
+      "ok": true,
+      "detail": "sendStatus=sent sends=[\"peppol\"]"
+    },
+    {
+      "name": "UI lists the Peppol send on the render that first shows Delivered",
+      "ok": false,
+      "detail": "Sends section on that render: []"
+    },
+    {
+      "name": "UI lists the Peppol send after a further reload",
+      "ok": true,
+      "detail": "[\"14 Dec 2026, 20:51: Delivered over Peppol\"]"
+    }
+  ],
+  "3": [
+    {
+      "name": "marking again adds another send; page lists both with time and method",
+      "ok": true,
+      "detail": "[\"14 Dec 2026, 20:50: Marked as sent by hand\",\"14 Dec 2026, 20:50: Marked as sent by hand\"]"
+    },
+    {
+      "name": "API shows two sends",
+      "ok": true,
+      "detail": "sends=2"
+    }
+  ],
+  "4": [
+    {
+      "name": "API list exposes sendStatus and sends on every entry",
+      "ok": true,
+      "detail": "{\"2026-0003\":{\"sendStatus\":\"sent\",\"sends\":[\"peppol\"]},\"2026-0002\":{\"sendStatus\":\"sent\",\"sends\":[\"manual\"]},\"2026-0001\":{\"sendStatus\":\"sent\",\"sends\":[\"manual\",\"manual\"]}}"
+    },
+    {
+      "name": "UI list shows Sent badge",
+      "ok": true,
+      "detail": "[\"2026-0003 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 9 Dec 2026FinalisedSentPeppol: Delivered\\n€242.00\",\"2026-0002 · Brugge Bakery · 1 Nov 2026 to 30 Nov 2026 · Invoice date 9 Dec 2026Credit noteSent\\n-€121.00\",\"2026-0001 · Brugge Bakery · 1 Nov 2026 to 30 Nov 2026 · Invoice date 9 Dec 2026CreditedSentPeppol: Not on Peppol\\n€121.00\"]"
+    }
+  ]
+}
