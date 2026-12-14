@@ -1,13 +1,1 @@
-{
-  "issue": 162,
-  "pr": 168,
-  "commit": "0b2347b",
-  "criteria": {
-    "1 mark as sent from page and API, draft refused": "passed",
-    "2 delivered Peppol send counts as sent and is listed on the first render; pending and not-on-Peppol do not count": "passed",
-    "3 marking again adds another send, page lists every send": "passed",
-    "4 API exposes sendStatus and sends on invoice and list; OpenAPI up to date": "passed",
-    "5 audit record in the same transaction": "passed (use case test)",
-    "6 use case tests on real Postgres, no en or em dash": "passed"
-  }
-}
+{"issue":162,"pr":168,"commit":"6587c06","criteria":{"1 mark as sent from page and API, draft refused":"passed","2 delivered Peppol send counts as sent and is listed on the first render; pending and not-on-Peppol do not count":"passed","3 marking again adds another send, page lists every send":"passed","4 API exposes sendStatus and sends on invoice and list; OpenAPI up to date":"passed","5 audit record in the same transaction":"passed (use case test)","6 use case tests on real Postgres, no en or em dash":"passed"}}
