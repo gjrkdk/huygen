@@ -50,6 +50,12 @@ describe("invoice email addresses of a client", () => {
     expect(client.invoiceEmailAddresses).toEqual(["billing@acme.example"]);
   });
 
+  it("keeps an address given twice once", async () => {
+    const client = await addClient(database, actor, { ...acme, invoiceEmailAddresses: ["billing@acme.example", " billing@acme.example"] });
+
+    expect(client.invoiceEmailAddresses).toEqual(["billing@acme.example"]);
+  });
+
   it.each(["billing", "billing@acme", "bill ing@acme.example", "billing@@acme.example"])(
     "refuses %s as an invoice email address",
     async (address) => {

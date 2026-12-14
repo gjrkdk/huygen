@@ -279,7 +279,7 @@ export function ClientForm({ client }: { client?: Client }) {
             className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700"
           />
         </label>
-        <p className="text-stone-600">One per line. Its invoices are emailed to these addresses.</p>
+        <p className="text-stone-600">One per line, or separated by commas. Its invoices are emailed to these addresses.</p>
         {problem.fieldError("invoiceEmailAddresses")}
       </div>
       <label className="flex items-center gap-2 text-sm font-medium">

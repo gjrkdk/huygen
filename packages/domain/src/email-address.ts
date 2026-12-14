@@ -5,3 +5,5 @@ export function isEmailAddress(value: string) {
 }
 
 export const emailAddressProblem = "Enter an email address, such as billing@example.com.";
+
+export const emailAddressesProblem = "Enter each invoice email address as an email address, such as billing@example.com.";
