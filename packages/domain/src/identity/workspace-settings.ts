@@ -231,3 +231,11 @@ export async function newClientDefaultsIn(transaction: Transaction, workspaceId:
     .where(eq(workspaces.id, workspaceId));
   return { language: languageOfNewClient(row!), currency: row!.defaultCurrency as Currency };
 }
+
+export async function invoiceEmailSenderOf(transaction: Transaction, workspaceId: string) {
+  const [row] = await transaction
+    .select({ name: workspaces.companyName, replyTo: workspaces.invoiceEmailAddress })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return row!;
+}

@@ -37,7 +37,13 @@ export async function loadSends(transaction: Transaction, workspaceId: string, i
   return (await loadSendsByInvoice(transaction, workspaceId, [invoiceId])).get(invoiceId) ?? [];
 }
 
-export async function appendManualSend(transaction: Transaction, workspaceId: string, invoiceId: string) {
-  const [row] = await transaction.insert(invoiceSends).values({ workspaceId, invoiceId, method: "manual" }).returning();
+export async function appendSend(
+  transaction: Transaction,
+  workspaceId: string,
+  invoiceId: string,
+  method: (typeof invoiceSends.$inferInsert)["method"],
+  recipients: string[] = [],
+) {
+  const [row] = await transaction.insert(invoiceSends).values({ workspaceId, invoiceId, method, recipients }).returning();
   return { id: row!.id, method: row!.method, occurredAt: row!.occurredAt, recipients: row!.recipients };
 }

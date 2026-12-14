@@ -241,3 +241,11 @@ export async function languageOfClient(transaction: Transaction, workspaceId: st
     .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
   return client!.language;
 }
+
+export async function invoiceEmailSettingsOfClient(transaction: Transaction, workspaceId: string, clientId: string) {
+  const [client] = await transaction
+    .select({ invoiceEmailAddresses: clients.invoiceEmailAddresses, attachEInvoice: clients.attachEInvoice })
+    .from(clients)
+    .where(and(eq(clients.workspaceId, workspaceId), eq(clients.id, clientId)));
+  return client!;
+}

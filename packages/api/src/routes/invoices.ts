@@ -7,8 +7,11 @@ import {
   creditInvoice,
   deleteDraftInvoice,
   deleteDraftInvoiceLine,
+  emailInvoice,
+  fileNameOf,
   finaliseInvoice,
   getInvoice,
+  getInvoiceEmail,
   getInvoicePdf,
   getInvoiceXml,
   listInvoices,
@@ -27,8 +30,8 @@ import {
   unitRateOf,
   vatRateFromBasisPoints,
   type Database,
+  type EmailTransport,
   type FetchReferenceRates,
-  type Invoice as DomainInvoice,
   type NationalVat as DomainNationalVat,
   type InvoiceLine as DomainInvoiceLine,
   type InvoiceSend as DomainInvoiceSend,
@@ -452,17 +455,6 @@ function representationOf(
   };
 }
 
-function fileNameOf(invoice: DomainInvoice, extension: "pdf" | "xml") {
-  switch (invoice.status) {
-    case "draft":
-      return `draft-invoice-${invoice.period.from}-${invoice.period.to}.${extension}`;
-    case "credit_note":
-      return `credit-note-${invoice.number}.${extension}`;
-    default:
-      return `invoice-${invoice.number}.${extension}`;
-  }
-}
-
 const list = createRoute({
   method: "get",
   path: "/v1/invoices",
@@ -609,6 +601,78 @@ const markSent = createRoute({
     201: { description: "The invoice with its new send", content: json(Invoice) },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
     409: { description: "The invoice is a draft", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const InvoiceEmail = z
+  .object({
+    recipients: z.array(z.string()).openapi({
+      description: "The client's invoice email addresses, which the email goes to unless the send names others",
+      example: ["finance@acme.example"],
+    }),
+    from: z
+      .object({
+        name: z.string().nullable().openapi({ description: "The workspace's name", example: "Gent Studio BV" }),
+        address: z.string().openapi({ description: "The sending address of this server", example: "invoices@huygen.example" }),
+      })
+      .openapi({ description: "The sender of the email" }),
+    replyTo: z.string().nullable().openapi({
+      description: "The workspace's invoice email address, which replies go to",
+      example: "billing@gentstudio.example",
+    }),
+    subject: z.string().openapi({ example: "Invoice 2026-0001 from Gent Studio BV" }),
+    text: z.string().openapi({
+      description: "The text in the invoice language, without an extra line; an extra line becomes its own paragraph before the closing",
+    }),
+    attachments: z.array(z.string()).openapi({
+      description: "The file names of the attachments: the stored PDF, and the stored e-invoice when the client has it turned on",
+      example: ["invoice-2026-0001.pdf"],
+    }),
+  })
+  .openapi("InvoiceEmail");
+
+const InvoiceEmailSend = z
+  .object({
+    recipients: z.array(z.string()).openapi({
+      description: "The email addresses to send to, at least one; they may differ from the client's, which do not change",
+      example: ["finance@acme.example"],
+    }),
+    extraLine: z.string().nullish().openapi({
+      description: "One line of your own, at most 500 characters, added as its own paragraph before the closing",
+      example: "Thank you for the November work.",
+    }),
+  })
+  .openapi("InvoiceEmailSend");
+
+const emailNotConfigured = "The workspace has no such invoice, or email is not set up on this server";
+
+const showEmail = createRoute({
+  method: "get",
+  path: "/v1/invoices/{id}/email",
+  summary:
+    "Show the email of a finalised invoice or credit note before it is sent: the client's invoice email addresses, the sender, the subject and text in the invoice language, and the attachments",
+  request: { params: z.object({ id: invoiceId }) },
+  responses: {
+    200: { description: "The email that would be sent", content: json(InvoiceEmail) },
+    404: { description: emailNotConfigured, content: json(Problem) },
+    409: { description: "The invoice is a draft", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
+const sendEmail = createRoute({
+  method: "post",
+  path: "/v1/invoices/{id}/email",
+  summary:
+    "Email a finalised invoice or credit note to the recipients, from this server's sending address in the workspace's name, with replies to the workspace's invoice email address. The stored PDF is attached, and the stored e-invoice when the client has it turned on. A sent email adds a send with method email and its recipients; it can be sent again at any time",
+  request: { params: z.object({ id: invoiceId }), query: today, body: { content: json(InvoiceEmailSend), required: true } },
+  responses: {
+    201: { description: "The invoice with its new send", content: json(Invoice) },
+    404: { description: emailNotConfigured, content: json(Problem) },
+    409: { description: "The invoice is a draft", content: json(Problem) },
+    502: { description: "The mail server did not take the email; no send was added. The error says why", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
   },
@@ -780,7 +844,7 @@ const orderLines = createRoute({
   },
 });
 
-export function invoiceRoutes(database: Database, fetchReferenceRates: FetchReferenceRates) {
+export function invoiceRoutes(database: Database, fetchReferenceRates: FetchReferenceRates, emailTransport: EmailTransport | null) {
   return createRouter()
     .openapi(list, async (c) => {
       const { progress, today } = c.req.valid("query");
@@ -814,6 +878,14 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
     })
     .openapi(markSent, async (c) => {
       const invoice = await markInvoiceAsSent(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today);
+      return c.json(representationOf(invoice), 201);
+    })
+    .openapi(showEmail, async (c) => {
+      return c.json(await getInvoiceEmail(database, c.get("actor"), c.req.valid("param").id, emailTransport), 200);
+    })
+    .openapi(sendEmail, async (c) => {
+      const { id } = c.req.valid("param");
+      const invoice = await emailInvoice(database, c.get("actor"), id, c.req.valid("json"), emailTransport, c.req.valid("query").today);
       return c.json(representationOf(invoice), 201);
     })
     .openapi(pay, async (c) => {

@@ -1,16 +1,20 @@
 import "server-only";
-import { createApi, peppolTransportFrom, referenceRatesFrom, type Api } from "@huygen/api";
+import { createApi, emailTransportFrom, peppolTransportFrom, referenceRatesFrom, type Api } from "@huygen/api";
 import { createClient } from "@huygen/api/client";
 import { headers } from "next/headers";
 
 const inProcessBaseUrl = "http://in-process";
 
-const processWide = globalThis as { huygenPeppolTransport?: ReturnType<typeof peppolTransportFrom> };
+const processWide = globalThis as {
+  huygenPeppolTransport?: ReturnType<typeof peppolTransportFrom>;
+  huygenEmailTransport?: ReturnType<typeof emailTransportFrom>;
+};
 
 let api: Api | undefined;
 
 export function getApi() {
   processWide.huygenPeppolTransport ??= peppolTransportFrom(process.env);
+  processWide.huygenEmailTransport ??= emailTransportFrom(process.env);
   api ??= createApi({
     databaseUrl: requiredDatabaseUrl(),
     authSecret: process.env.BETTER_AUTH_SECRET,
@@ -19,6 +23,7 @@ export function getApi() {
     peppolTransport: processWide.huygenPeppolTransport,
     recommandWebhookSecret: process.env.RECOMMAND_WEBHOOK_SECRET?.trim() || null,
     fetchReferenceRates: referenceRatesFrom(process.env),
+    emailTransport: processWide.huygenEmailTransport,
   });
   return api;
 }

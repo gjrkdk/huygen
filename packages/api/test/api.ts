@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, inject } from "vitest";
-import { fakePeppolTransport, type PublishedDay } from "@huygen/domain";
+import { fakeEmailTransport, fakePeppolTransport, type PublishedDay } from "@huygen/domain";
 import { createApi } from "../src/index";
 
 export const password = "correct horse battery";
@@ -14,6 +14,8 @@ export interface Session {
 const authSecret = "a-test-secret-that-is-long-enough-for-better-auth";
 
 export const peppol = fakePeppolTransport();
+
+export const email = fakeEmailTransport({ sendingAddress: "invoices@huygen.example", refusedRecipients: ["refused@example.com"] });
 
 export const webhookSecret = "a-webhook-secret-for-tests";
 
@@ -32,6 +34,7 @@ export const api = createApi({
   checkVat: async () => ({ outcome: "unavailable" }),
   peppolTransport: peppol,
   recommandWebhookSecret: webhookSecret,
+  emailTransport: email,
 });
 
 export const apiWithoutWebhook = createApi({

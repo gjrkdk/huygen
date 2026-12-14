@@ -104,6 +104,24 @@ export class InvoiceNotSendable extends Error {
   }
 }
 
+export class DraftNotEmailable extends Error {
+  constructor() {
+    super("A draft cannot be emailed. Finalise it first.");
+  }
+}
+
+export class EmailNotConfigured extends Error {
+  constructor() {
+    super("Email is not set up on this server.");
+  }
+}
+
+export class InvoiceEmailNotSent extends Error {
+  constructor(reason: string) {
+    super(`The email could not be sent: ${reason}`);
+  }
+}
+
 export class InvoiceNotPayable extends Error {
   constructor() {
     super("Only a finalised invoice can be paid; a draft or a credit note cannot.");
