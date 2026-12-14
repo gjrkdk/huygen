@@ -1,0 +1,114 @@
+=====
+From: Studio Verify <invoices@huygen.example>
+Reply-To: reply@studio.example
+To: billing@acme.example, ap@acme.example
+Subject: Invoice 2026-0001 from Studio Verify
+Attachment: invoice-2026-0001.pdf application/pdf 13459 bytes
+Hello,
+
+Please find attached invoice 2026-0001 for €173.33, due on 13 January 2027.
+
+Extra line en: thank you.
+
+Kind regards,
+Studio Verify
+=====
+From: Studio Verify <invoices@huygen.example>
+Reply-To: reply@studio.example
+To: billing@acme.example
+Subject: Credit note 2026-0002 from Studio Verify
+Attachment: credit-note-2026-0002.pdf application/pdf 11634 bytes
+Hello,
+
+Please find attached credit note 2026-0002 for -€173.33, which credits invoice 2026-0001.
+
+Extra line en: credit.
+
+Kind regards,
+Studio Verify
+=====
+From: Studio Verify <invoices@huygen.example>
+Reply-To: reply@studio.example
+To: billing@acme.example
+Subject: Factuur 2026-0003 van Studio Verify
+Attachment: invoice-2026-0003.pdf application/pdf 13496 bytes
+Beste,
+
+In de bijlage vindt u factuur 2026-0003 van € 173,33, te betalen uiterlijk 13 januari 2027.
+
+Extra line nl: thank you.
+
+Met vriendelijke groet,
+Studio Verify
+=====
+From: Studio Verify <invoices@huygen.example>
+Reply-To: reply@studio.example
+To: billing@acme.example
+Subject: Creditnota 2026-0004 van Studio Verify
+Attachment: credit-note-2026-0004.pdf application/pdf 11931 bytes
+Beste,
+
+In de bijlage vindt u creditnota 2026-0004 van € -173,33, die factuur 2026-0003 crediteert.
+
+Extra line nl: credit.
+
+Met vriendelijke groet,
+Studio Verify
+=====
+From: Studio Verify <invoices@huygen.example>
+Reply-To: reply@studio.example
+To: billing@acme.example
+Subject: Rechnung 2026-0005 von Studio Verify
+Attachment: invoice-2026-0005.pdf application/pdf 13898 bytes
+Attachment: invoice-2026-0005.xml application/xml 3330 bytes
+Guten Tag,
+
+anbei erhalten Sie die Rechnung 2026-0005 über 173,33 €, fällig am 13. Januar 2027.
+
+Extra line de: thank you.
+
+Mit freundlichen Grüßen
+Studio Verify
+=====
+From: Studio Verify <invoices@huygen.example>
+Reply-To: reply@studio.example
+To: billing@acme.example
+Subject: Rechnungskorrektur 2026-0006 von Studio Verify
+Attachment: credit-note-2026-0006.pdf application/pdf 12502 bytes
+Attachment: credit-note-2026-0006.xml application/xml 3732 bytes
+Guten Tag,
+
+anbei erhalten Sie die Rechnungskorrektur 2026-0006 über -173,33 € zur Rechnung 2026-0005.
+
+Extra line de: credit.
+
+Mit freundlichen Grüßen
+Studio Verify
+=====
+From: Studio Verify <invoices@huygen.example>
+Reply-To: reply@studio.example
+To: billing@acme.example
+Subject: Facture 2026-0007 de Studio Verify
+Attachment: invoice-2026-0007.pdf application/pdf 14040 bytes
+Bonjour,
+
+Veuillez trouver ci-joint la facture 2026-0007 d'un montant de 173,33 €, à régler au plus tard le 13 janvier 2027.
+
+Extra line fr: thank you.
+
+Cordialement,
+Studio Verify
+=====
+From: Studio Verify <invoices@huygen.example>
+Reply-To: reply@studio.example
+To: billing@acme.example
+Subject: Avoir 2026-0008 de Studio Verify
+Attachment: credit-note-2026-0008.pdf application/pdf 12041 bytes
+Bonjour,
+
+Veuillez trouver ci-joint l'avoir 2026-0008 d'un montant de -173,33 €, qui annule la facture 2026-0007.
+
+Extra line fr: credit.
+
+Cordialement,
+Studio Verify

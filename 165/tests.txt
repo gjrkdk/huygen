@@ -1,0 +1,5 @@
+pnpm --filter @huygen/domain test : 52 files passed, 835 tests passed
+pnpm --filter @huygen/api test    : 33 files passed (1 skipped), 361 tests passed (3 skipped)
+pnpm --filter @huygen/web test    : 5 files passed, 21 tests passed
+gh pr checks 170: check and e-invoices "skipping" (PR is a draft); none red
+Full suite not run (CI runs it when the PR is ready for review).
