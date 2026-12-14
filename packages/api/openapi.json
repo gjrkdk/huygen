@@ -210,6 +210,20 @@
               "currency": {
                 "$ref": "#/components/schemas/Currency"
               },
+              "invoiceEmailAddresses": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The addresses the client's invoices are emailed to; empty when it has none",
+                "example": [
+                  "billing@acme.example"
+                ]
+              },
+              "attachEInvoice": {
+                "type": "boolean",
+                "description": "Whether an email with an invoice also carries its e-invoice XML; false for a new client"
+              },
               "id": {
                 "type": "string",
                 "format": "uuid"
@@ -251,6 +265,8 @@
               "buyerReference",
               "language",
               "currency",
+              "invoiceEmailAddresses",
+              "attachEInvoice",
               "id",
               "vatCheck",
               "suggestedTaxTreatment",
@@ -531,6 +547,22 @@
                 "description": "The currency of the client's invoices and of the rates of its projects and tasks. Left out on a new client: the workspace's default currency. Left out on a change: the client keeps its currency. A change is refused once the client has a finalised invoice or credit note; until then the rates of its projects and tasks, its unbilled time entries and its open drafts take the new currency with the same numbers, nothing is converted"
               }
             ]
+          },
+          "invoiceEmailAddresses": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 320
+            },
+            "description": "The addresses the client's invoices are emailed to; each must be an email address, and blank ones are left out. Left out on a new client: none. Left out on a change: the client keeps its addresses",
+            "example": [
+              "billing@acme.example"
+            ]
+          },
+          "attachEInvoice": {
+            "type": "boolean",
+            "description": "Whether an email with an invoice also carries its e-invoice XML. Left out on a new client: false. Left out on a change: the client keeps its setting",
+            "example": false
           }
         },
         "required": [
@@ -2551,6 +2583,14 @@
                 "description": "The currency of a new client; EUR for a new workspace"
               }
             ]
+          },
+          "invoiceEmailAddress": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where replies to emailed invoices go; the owner's login address for a new workspace",
+            "example": "invoices@acme.example"
           }
         },
         "required": [
@@ -2574,7 +2614,8 @@
           "contactPhone",
           "contactEmail",
           "defaultLanguage",
-          "defaultCurrency"
+          "defaultCurrency",
+          "invoiceEmailAddress"
         ]
       },
       "WorkspaceSettingsInput": {
@@ -2738,6 +2779,12 @@
                 "description": "The currency of a new client. Left out, the workspace keeps its default currency"
               }
             ]
+          },
+          "invoiceEmailAddress": {
+            "type": "string",
+            "maxLength": 320,
+            "description": "Where replies to emailed invoices go. Left out, the workspace keeps its invoice email address",
+            "example": "invoices@acme.example"
           }
         },
         "required": [
@@ -3237,7 +3284,7 @@
     "/v1/clients/{id}": {
       "put": {
         "summary": "Change the details of a client",
-        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language or currency left out is kept. A new currency is refused once the client has a finalised invoice or credit note; until then its rates, unbilled time entries and open drafts change with it, without converting an amount. GET /v1/clients/{id}/currency-change previews what changes.",
+        "description": "Replaces every detail; a VAT number, payment term or fixed tax treatment left out is removed. A language, currency, list of invoice email addresses or attach setting left out is kept. A new currency is refused once the client has a finalised invoice or credit note; until then its rates, unbilled time entries and open drafts change with it, without converting an amount. GET /v1/clients/{id}/currency-change previews what changes.",
         "parameters": [
           {
             "schema": {
