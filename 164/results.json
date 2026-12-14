@@ -1,0 +1,117 @@
+{
+  "draft_has_no_payment_section": true,
+  "api_put_on_draft": {
+    "status": 409,
+    "body": {
+      "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+    }
+  },
+  "api_delete_on_draft": {
+    "status": 409,
+    "body": {
+      "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+    }
+  },
+  "inv1_detail": {
+    "invoiceDate": "2026-12-14",
+    "dueDate": "2027-01-13",
+    "progress": "sent",
+    "paidOn": null
+  },
+  "c2_progress_around_due_date_sent_unpaid": {
+    "day_before_due": {
+      "day": "2027-01-12",
+      "progress": "sent"
+    },
+    "on_due_date": {
+      "day": "2027-01-13",
+      "progress": "sent"
+    },
+    "day_after_due": {
+      "day": "2027-01-14",
+      "progress": "overdue"
+    }
+  },
+  "c2_paid_wins_over_overdue": {
+    "progress": "paid",
+    "ui": 1
+  },
+  "after_undo": "overdue",
+  "api_put_payment": {
+    "status": 200,
+    "progress": "paid",
+    "paidOn": "2027-01-14"
+  },
+  "api_put_payment_again_same": {
+    "status": 200
+  },
+  "api_delete_payment": {
+    "status": 200,
+    "progress": "overdue",
+    "paidOn": null
+  },
+  "api_delete_again_no_change": {
+    "status": 200
+  },
+  "credit_note_has_payment_section": false,
+  "api_put_on_credit_note": {
+    "status": 409,
+    "body": {
+      "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+    }
+  },
+  "api_delete_on_credit_note": {
+    "status": 409,
+    "body": {
+      "error": "Only a finalised invoice can be paid; a draft or a credit note cannot."
+    }
+  },
+  "c2_credited_invoice_and_credit_note_never_overdue": {
+    "credited": "sent",
+    "creditNote": "finalised"
+  },
+  "c2_finalised_not_sent_never_overdue": "finalised",
+  "c3_list_all": [
+    "2026-0004 · Acme · 1 Sept 2026 to 30 Sept 2026 · Invoice date 14 Dec 2026Finalised €173.33",
+    "2026-0003 · Acme · 1 Oct 2026 to 31 Oct 2026 · Invoice date 14 Dec 2026FinalisedCredit note -€173.33",
+    "2026-0002 · Acme · 1 Oct 2026 to 31 Oct 2026 · Invoice date 14 Dec 2026SentCredited €173.33",
+    "2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 14 Dec 2026Overdue €173.33"
+  ],
+  "c3_list_open": [
+    "2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 14 Dec 2026Overdue €173.33"
+  ],
+  "c3_list_overdue_ui_today_default": "http://localhost:3000/invoices?progress=overdue&today=2027-01-14",
+  "c3_list_overdue_after_due": [
+    "2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 14 Dec 2026Overdue €173.33"
+  ],
+  "c3_list_overdue_on_due": 1,
+  "c3_api_open": {
+    "status": 200,
+    "rows": [
+      "2026-0001:overdue"
+    ]
+  },
+  "c3_api_overdue": {
+    "status": 200,
+    "rows": [
+      "2026-0001:overdue"
+    ]
+  },
+  "c3_api_all": {
+    "status": 200,
+    "rows": [
+      "2026-0004:finalised",
+      "2026-0003:finalised",
+      "2026-0002:sent",
+      "2026-0001:overdue"
+    ]
+  },
+  "c3_list_all_after_paid": [
+    "2026-0004 · Acme · 1 Sept 2026 to 30 Sept 2026 · Invoice date 14 Dec 2026Finalised €173.33",
+    "2026-0003 · Acme · 1 Oct 2026 to 31 Oct 2026 · Invoice date 14 Dec 2026FinalisedCredit note -€173.33",
+    "2026-0002 · Acme · 1 Oct 2026 to 31 Oct 2026 · Invoice date 14 Dec 2026SentCredited €173.33",
+    "2026-0001 · Acme · 1 Nov 2026 to 30 Nov 2026 · Invoice date 14 Dec 2026Paid €173.33"
+  ],
+  "c3_api_overdue_after_paid": [],
+  "inv1_id": "a84dc86d-148e-43f7-84e2-81ef25445699"
+}

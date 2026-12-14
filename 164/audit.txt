@@ -1,0 +1,9 @@
+         action          | before_paid_on | after_paid_on 
+-------------------------+----------------+---------------
+ invoice.marked_as_paid  |                | 2027-01-14
+ invoice.payment_cleared | 2027-01-14     | 
+ invoice.marked_as_paid  |                | 2027-01-14
+ invoice.payment_cleared | 2027-01-14     | 
+ invoice.marked_as_paid  |                | 2027-01-14
+(5 rows)
+

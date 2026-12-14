@@ -1,0 +1,8 @@
+Packages touched by PR #169: db, domain, api, web. Full suite not run (CI).
+@huygen/db         pnpm test                                       11 files passed
+@huygen/domain     vitest run src/billing                          28 files, 430 tests passed
+@huygen/domain     vitest run src/billing/invoice-payment.test.ts  21 tests passed
+@huygen/domain     pnpm typecheck                                  clean
+@huygen/api        vitest run test/invoice-payment.test.ts test/invoices.test.ts   28 tests passed
+@huygen/web        vitest run                                      5 files, 21 tests passed (includes no-dashes test)
+gh pr checks 169: both checks "skipping" (PR is a draft); none red.
