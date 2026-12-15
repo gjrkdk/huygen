@@ -1,8 +1,9 @@
-import { and, asc, clients, eq, gte, inWorkspace, isNotNull, isNull, lte, or, projects, tasks, timeEntries, type Database } from "@huygen/db";
+import { and, asc, clients, eq, gte, inWorkspace, lte, projects, tasks, timeEntries, type Database } from "@huygen/db";
 import { amountOf } from "../billing/invoice";
-import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
+import { periodProblems } from "../period";
+import { invoiceable } from "./invoiceable-time";
 import { isUuid, moneyOf, type Money } from "./project";
 
 export interface TimePeriod {
@@ -61,18 +62,8 @@ interface Entry {
   hourlyRate: Money;
 }
 
-const noFrom = "Enter the first day of the period, such as 2026-11-01.";
-const noTo = "Enter the last day of the period, such as 2026-11-30.";
-const toBeforeFrom = "The last day of the period cannot be before the first.";
 const noClient = "Choose a client.";
 const noProject = "Choose a project.";
-
-function periodProblems(from: string | undefined, to: string | undefined, required: boolean) {
-  const fromProblem = from === undefined ? (required ? noFrom : undefined) : isCalendarDate(from) ? undefined : noFrom;
-  const toProblem = to === undefined ? (required ? noTo : undefined) : isCalendarDate(to) ? undefined : noTo;
-  const reversed = !fromProblem && !toProblem && from !== undefined && to !== undefined && to < from;
-  return { from: fromProblem, to: toProblem ?? (reversed ? toBeforeFrom : undefined) };
-}
 
 function idProblem(id: string | undefined, problem: string) {
   return id === undefined || isUuid(id) ? undefined : problem;
@@ -136,9 +127,7 @@ function selectEntries(database: Database, actor: Actor, filter: UnbilledTimeFil
           filter.projectId === undefined ? undefined : eq(projects.id, filter.projectId),
           filter.from === undefined ? undefined : gte(timeEntries.date, filter.from),
           filter.to === undefined ? undefined : lte(timeEntries.date, filter.to),
-          filter.unbilled
-            ? and(isNull(timeEntries.invoiceLineId), isNotNull(timeEntries.durationMinutes), or(isNull(timeEntries.taskId), eq(tasks.billable, true)))
-            : undefined,
+          filter.unbilled ? invoiceable : undefined,
         ),
       )
       .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt)),
@@ -160,7 +149,7 @@ function selectEntries(database: Database, actor: Actor, filter: UnbilledTimeFil
 export async function summariseTime(database: Database, actor: Actor, filter: TimeSummaryFilter): Promise<TimeSummary> {
   const { from, to, clientId, projectId } = filter;
   rejectInvalid<keyof TimeSummaryFilter>({
-    ...periodProblems(from, to, true),
+    ...periodProblems(from, to, { required: true }),
     clientId: idProblem(clientId, noClient),
     projectId: idProblem(projectId, noProject),
   });
@@ -181,7 +170,7 @@ export async function summariseTime(database: Database, actor: Actor, filter: Ti
 
 export async function listUnbilledTime(database: Database, actor: Actor, filter: UnbilledTimeFilter = {}): Promise<UnbilledTime> {
   const { from, to, clientId } = filter;
-  rejectInvalid<keyof UnbilledTimeFilter>({ ...periodProblems(from, to, false), clientId: idProblem(clientId, noClient) });
+  rejectInvalid<keyof UnbilledTimeFilter>({ ...periodProblems(from, to, { required: false }), clientId: idProblem(clientId, noClient) });
   const entries = await selectEntries(database, actor, { from, to, clientId, unbilled: true });
   const { minutes, amounts } = totalsOf(entries);
   return {

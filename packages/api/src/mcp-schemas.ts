@@ -19,7 +19,11 @@ export const TimeSummary = z.object({
 
 export const UnbilledTime = z.object({
   minutes: z.int(),
-  amounts: z.array(Money).describe("One amount per currency, never added across currencies"),
+  amounts: z
+    .array(Money)
+    .describe(
+      "One amount per currency, never added across currencies. The minutes at one rate are added up before they are rounded, as on an invoice line, so this can differ by a smallest unit from the sum of the amounts of the entries",
+    ),
   entries: z.array(
     z.object({
       id: z.uuid(),

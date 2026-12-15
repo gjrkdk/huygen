@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { inWorkspace, type Database } from "@huygen/db";
 import { todayInUtc } from "../calendar-date";
 import { recordAudit } from "../audit/record-audit";
-import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { defaultVatRateOf } from "../identity/workspace-settings";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import { periodProblems } from "../period";
 import { languageOfClient, lockClientAgainstCurrencyChange, taxTreatmentOfClient } from "../tracking/client";
 import { uninvoicedTimeEntries } from "../tracking/invoiceable-time";
 import { isUuid } from "../tracking/project";
@@ -25,16 +25,9 @@ export interface NewDraftInvoice {
 const noClient = "Choose a client.";
 
 function validated({ clientId, from, to }: NewDraftInvoice) {
-  const fromIsDate = isCalendarDate(from);
-  const toIsDate = isCalendarDate(to);
   rejectInvalid<keyof NewDraftInvoice>({
     clientId: isUuid(clientId) ? undefined : noClient,
-    from: fromIsDate ? undefined : "Enter the first day of the period, such as 2026-11-01.",
-    to: !toIsDate
-      ? "Enter the last day of the period, such as 2026-11-30."
-      : fromIsDate && to < from
-        ? "The last day of the period cannot be before the first."
-        : undefined,
+    ...periodProblems(from, to, { required: true }),
   });
   return { clientId, period: { from, to } };
 }

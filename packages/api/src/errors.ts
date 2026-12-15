@@ -78,6 +78,11 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [DraftNotEmailable, 409],
 ]);
 
+export function isUseCaseProblem(error: unknown): error is Error {
+  if (error instanceof InvalidInput || error instanceof InvoiceEmailNotSent || error instanceof NoExchangeRate) return true;
+  return error instanceof Error && statusOf.has(error.constructor as new () => Error);
+}
+
 export const errorResponse: ErrorHandler = (error, c) => {
   if (error instanceof HTTPException) return error.getResponse();
   if (error instanceof InvalidInput) return c.json({ error: error.message, fields: error.fields }, 422);

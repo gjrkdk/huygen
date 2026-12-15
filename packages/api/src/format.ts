@@ -21,8 +21,12 @@ type FormattedLine =
   | { kind: "time"; minutes: number; rate: { amount: number; currency: string } }
   | { kind: "manual"; quantity: string; unitPrice: { amount: number; currency: string } };
 
+export function formatHours(minutes: number) {
+  return `${formatMinutes(minutes)} h`;
+}
+
 export function formatLineQuantity(line: FormattedLine) {
-  return line.kind === "time" ? `${formatMinutes(line.minutes)} h` : line.quantity;
+  return line.kind === "time" ? formatHours(line.minutes) : line.quantity;
 }
 
 export function formatLinePrice(line: FormattedLine) {

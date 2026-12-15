@@ -1,9 +1,10 @@
-import { formatDate, formatMinutes, formatMoney, formatPeriod } from "./format";
+import type { TimeSummary, UnbilledTime } from "@huygen/domain";
+import { formatDate, formatHours, formatMoney, formatPeriod } from "./format";
 
 type Money = { amount: number; currency: string };
 
-function counted(count: number, noun: string) {
-  return count === 1 ? `1 ${noun}` : `${count} ${noun}s`;
+function counted(count: number, noun: string, plural = `${noun}s`) {
+  return count === 1 ? `1 ${noun}` : `${count} ${plural}`;
 }
 
 export function clientListText({ clients }: { clients: { name: string }[] }) {
@@ -65,34 +66,21 @@ export function invoiceText(invoice: ShownInvoice) {
   ].join("\n");
 }
 
-function hours(minutes: number) {
-  return `${formatMinutes(minutes)} h`;
-}
-
 function forAmounts(amounts: Money[]) {
   return amounts.length === 0 ? "" : ` for ${amounts.map(formatMoney).join(" and ")}`;
 }
 
-interface SummedTime {
-  minutes: number;
-  billableMinutes: number;
-  amounts: Money[];
-}
+type SummedTime = Pick<TimeSummary, "minutes" | "billableMinutes" | "amounts">;
 
 function summedText({ minutes, billableMinutes, amounts }: SummedTime) {
-  return `${hours(minutes)}, ${hours(billableMinutes)} billable${forAmounts(amounts)}`;
+  return `${formatHours(minutes)}, ${formatHours(billableMinutes)} billable${forAmounts(amounts)}`;
 }
 
-interface Summary extends SummedTime {
-  period: { from: string; to: string };
-  clients: (SummedTime & { client: { name: string }; projects: (SummedTime & { project: { name: string } })[] })[];
-}
-
-export function timeSummaryText(summary: Summary) {
+export function timeSummaryText(summary: TimeSummary) {
   const { minutes, billableMinutes, amounts, period, clients } = summary;
   if (minutes === 0) return `No time from ${formatPeriod(period)}.`;
   return [
-    `${hours(minutes)} from ${formatPeriod(period)}, of which ${hours(billableMinutes)} billable${forAmounts(amounts)}.`,
+    `${formatHours(minutes)} from ${formatPeriod(period)}, of which ${formatHours(billableMinutes)} billable${forAmounts(amounts)}.`,
     ...clients.flatMap(({ client, projects, ...clientTime }) => [
       `${client.name}: ${summedText(clientTime)}`,
       ...projects.map(({ project, ...projectTime }) => `  ${project.name}: ${summedText(projectTime)}`),
@@ -100,22 +88,13 @@ export function timeSummaryText(summary: Summary) {
   ].join("\n");
 }
 
-interface UnbilledEntry {
-  date: string;
-  durationMinutes: number;
-  client: { name: string };
-  project: { name: string };
-  task: { name: string } | null;
-  amount: Money;
-}
-
-function unbilledEntryText({ date, durationMinutes, client, project, task, amount }: UnbilledEntry) {
+function unbilledEntryText({ date, durationMinutes, client, project, task, amount }: UnbilledTime["entries"][number]) {
   const where = [formatDate(date), client.name, project.name, ...(task ? [task.name] : [])].join(", ");
-  return `${where}: ${hours(durationMinutes)}, ${formatMoney(amount)}`;
+  return `${where}: ${formatHours(durationMinutes)}, ${formatMoney(amount)}`;
 }
 
-export function unbilledTimeText({ minutes, amounts, entries }: { minutes: number; amounts: Money[]; entries: UnbilledEntry[] }) {
+export function unbilledTimeText({ minutes, amounts, entries }: UnbilledTime) {
   if (entries.length === 0) return "There is no unbilled time.";
-  const counted = entries.length === 1 ? "1 unbilled time entry" : `${entries.length} unbilled time entries`;
-  return [`${counted}, ${hours(minutes)}${forAmounts(amounts)}:`, ...entries.map(unbilledEntryText)].join("\n");
+  const described = counted(entries.length, "unbilled time entry", "unbilled time entries");
+  return [`${described}, ${formatHours(minutes)}${forAmounts(amounts)}:`, ...entries.map(unbilledEntryText)].join("\n");
 }

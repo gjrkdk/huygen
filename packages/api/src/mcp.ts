@@ -12,6 +12,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
+import { isUseCaseProblem } from "./errors";
 import { TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
 import { ClientList, clientList } from "./routes/clients";
@@ -25,9 +26,13 @@ const today = z
     "The user's local date as YYYY-MM-DD, on which an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
   );
 
+const unexpectedProblem = "Huygen could not do this. Try again later.";
+
 function problemText(error: unknown) {
   if (error instanceof InvalidInput) return Object.values(error.fields as Record<string, string>).join(" ");
-  throw error;
+  if (isUseCaseProblem(error)) return error.message;
+  console.error(error);
+  return unexpectedProblem;
 }
 
 async function result<T extends object>(read: () => Promise<T>, textOf: (result: T) => string) {
