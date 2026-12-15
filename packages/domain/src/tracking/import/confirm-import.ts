@@ -54,16 +54,17 @@ async function rememberCreatedRecords(
   if (records.length === 0) return;
   await transaction
     .insert(importedRecords)
-    .values(records.map((record) => ({ workspaceId, importId, source, ...record })))
-    .onConflictDoUpdate({
-      target: [importedRecords.workspaceId, importedRecords.source, importedRecords.kind, importedRecords.sourceId],
-      set: { recordId: sql`excluded.record_id`, importId: sql`excluded.import_id` },
-    });
+    .values(records.map((record) => ({ workspaceId, importId, source, ...record })));
+}
+
+async function oneImportAtATime(transaction: Transaction, workspaceId: string) {
+  await transaction.execute(sql`select pg_advisory_xact_lock(hashtext(${`import ${workspaceId}`}))`);
 }
 
 export function confirmImport(database: Database, actor: Actor, importId: string) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const { workspaceId } = actor;
+    await oneImportAtATime(transaction, workspaceId);
     const staged = await stagedImportOf(transaction, actor, importId);
     const country = await workspaceCountryOf(transaction, workspaceId);
     if (!country) throw new WorkspaceCountryMissing();

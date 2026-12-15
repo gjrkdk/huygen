@@ -55,7 +55,9 @@ function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, { t
     });
     if (response.status === 401 || response.status === 403) throw new HarvestCredentialsRefused();
     if (!response.ok) throw harvestUnavailable();
-    return (await response.json()) as Record<string, unknown>;
+    return (await response.json().catch(() => {
+      throw harvestUnavailable();
+    })) as Record<string, unknown>;
   }
 
   async function all<Item>(path: string, key: string) {

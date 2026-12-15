@@ -308,6 +308,66 @@ describe("confirmImport", () => {
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(4);
   });
 
+  it("writes everything once when staged imports of the same account are confirmed at the same time", async () => {
+    const staged = [];
+    for (let tab = 0; tab < 5; tab++) staged.push(await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest));
+
+    const results = await Promise.all(staged.map(({ id }) => confirmImport(database, actor, id)));
+
+    expect(results.map(({ counts }) => counts.timeEntries.new).toSorted()).toEqual([0, 0, 0, 0, 3]);
+    expect(await listClients(database, actor)).toHaveLength(2);
+    expect(await listProjects(database, actor)).toHaveLength(2);
+    expect(await listTasks(database, actor)).toHaveLength(2);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
+  });
+
+  it("leaves out a project whose client was not fetched, with its time", async () => {
+    const account = harvestAccount();
+    account.projects.push({ sourceId: "203", clientSourceId: "199", name: "Orphan", hourlyRate: null });
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "203", taskSourceId: "301", date: "2026-11-05", minutes: 60, note: null, hourlyRate: { amount: 0, currency: "EUR" } });
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(staged.projects.map(({ name }) => name)).toEqual(["Website", "App"]);
+    expect(staged.counts.timeEntries).toEqual({ new: 3, importedBefore: 0 });
+    await confirmImport(database, actor, staged.id);
+    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["App", "Website"]);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
+  });
+
+  it("leaves out time on a project that was not fetched", async () => {
+    const account = harvestAccount();
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "299", taskSourceId: "301", date: "2026-11-05", minutes: 60, note: null, hourlyRate: { amount: 0, currency: "EUR" } });
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(staged.counts.timeEntries).toEqual({ new: 3, importedBefore: 0 });
+    await confirmImport(database, actor, staged.id);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries).map(({ date }) => date)).not.toContain("2026-11-05");
+  });
+
+  it("imports time whose task was not fetched without a task", async () => {
+    const account = harvestAccount();
+    account.timeEntries = [{ sourceId: "404", projectSourceId: "201", taskSourceId: "399", date: "2026-11-05", minutes: 60, note: null, hourlyRate: { amount: 9500, currency: "EUR" } }];
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    await confirmImport(database, actor, staged.id);
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries.map(({ date, task }) => ({ date, task }))).toEqual([{ date: "2026-11-05", task: null }]);
+    const [website] = (await listProjects(database, actor)).filter(({ name }) => name === "Website");
+    expect(website!.tasks).toEqual([]);
+  });
+
+  it("starts the rate of a new project without imported time today", async () => {
+    const account = harvestAccount();
+    account.timeEntries = account.timeEntries.filter(({ projectSourceId }) => projectSourceId !== "202");
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    await confirmImport(database, actor, staged.id);
+
+    const [app] = (await listProjects(database, actor)).filter(({ name }) => name === "App");
+    expect(app!.rates).toEqual([{ hourlyRate: { amount: 12000, currency: "USD" }, startsOn: new Date().toISOString().slice(0, 10) }]);
+  });
+
   it("confirms a staged import only once", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
     await confirmImport(database, actor, staged.id);

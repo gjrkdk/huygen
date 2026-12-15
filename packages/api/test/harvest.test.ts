@@ -142,7 +142,7 @@ describe("harvestAccount", () => {
     expect(harvest.requests.map(({ url }) => url)).not.toContain("https://elsewhere.example/v2/time_entries?page=2");
   });
 
-  it("skips a running timer, time without a duration and time on a project it did not get", async () => {
+  it("skips a running timer, time without a duration, time over 24 hours and time on a project it did not get", async () => {
     const harvest = fakeHarvest(
       account({
         [entriesOfUser7]: onePage("time_entries", [
@@ -150,13 +150,21 @@ describe("harvestAccount", () => {
           timeEntry(402, { hours: 0 }),
           timeEntry(403),
           timeEntry(404, { project: { id: 299 } }),
+          timeEntry(405, { hours: 24 }),
+          timeEntry(406, { hours: 24.01 }),
         ]),
       }),
     );
 
     const { timeEntries } = await harvestAccount(harvest.fetchImplementation, base)(credentials);
 
-    expect(timeEntries.map((entry) => entry.sourceId)).toEqual(["403"]);
+    expect(timeEntries.map((entry) => entry.sourceId)).toEqual(["403", "405"]);
+  });
+
+  it("reports Harvest as unavailable when it answers with something other than JSON", async () => {
+    const notJson = (async () => new Response("<html>Maintenance</html>", { status: 200, headers: { "content-type": "text/html" } })) as unknown as typeof fetch;
+
+    await expect(harvestAccount(notJson, base)(credentials)).rejects.toBeInstanceOf(ImportSourceUnavailable);
   });
 
   it.each([401, 403])("reports a token or account id that Harvest refuses with %i", async (status) => {
