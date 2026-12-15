@@ -1,0 +1,27 @@
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ next start --port 3197
+
+Running 20 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (5.3s)
+  ✓   2 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (2.7s)
+  ✓   3 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (2.1s)
+  ✓   4 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (2.0s)
+  ✓   5 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (2.0s)
+  ✓   6 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓   7 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (2.3s)
+  ✓   8 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (2.1s)
+  ✓   9 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓  10 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓  11 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (2.0s)
+  ✓  12 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓  13 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓  14 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓  15 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓  16 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓  17 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.8s)
+  ✓  18 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.9s)
+  ✓  19 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.8s)
+  ✓  20 [chromium] › e2e/sign-in.spec.ts:77:1 › signing in returns to the page that was asked for, with its query string (1.8s)
+
+  20 passed (1.1m)

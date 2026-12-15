@@ -1,0 +1,13 @@
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/200/packages/db
+
+
+ Test Files  11 passed (11)
+      Tests  11 passed (11)
+   Start at  19:26:56
+   Duration  51.38s (tests 73%, import 27%)
+
+    Isolate  11 workers spawned · ~284ms startup each (spawn + environment, per file)
+             at least ~2.84s faster with isolate: false — reuses workers across files instead of one per file
+
