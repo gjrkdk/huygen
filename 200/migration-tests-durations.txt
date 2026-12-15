@@ -1,11 +1,13 @@
- ✓ test/invoice-numbering-migration.test.ts > counts the numbers a series already gave out as used 813ms
- ✓ test/invoice-line-edits-migration.test.ts > describes every existing invoice line by its project and task, also on a finalised invoice, and marks none as changed 735ms
- ✓ test/tax-categories-migration.test.ts > gives existing lines the standard or zero rated category and existing invoices the standard treatment, leaving stored PDFs untouched 817ms
- ✓ test/invoice-language-migration.test.ts > puts existing workspaces, clients and invoices in English and leaves the stored PDF alone 730ms
- ✓ test/manual-invoice-lines-migration.test.ts > makes every existing invoice line a time line, also on a finalised invoice, which stays unchangeable 781ms
- ✓ test/invoice-tax-name-migration.test.ts > fixes the tax name VAT on every finalised invoice and credit note, and leaves drafts to follow the workspace 852ms
- ✓ test/project-rates-migration.test.ts > gives every existing project its rate as first rate, from its creation date in UTC, and drops the old columns 739ms
- ✓ test/invoice-email-address-migration.test.ts > gives every existing workspace its owner's login address and every client no invoice email addresses 747ms
- ✓ test/tax-name-migration.test.ts > gives every existing workspace the tax name VAT and keeps its Chamber of Commerce number as its company registration number 778ms
- ✓ test/invoice-currency-migration.test.ts > puts existing workspaces, clients and invoices in euros and leaves the stored PDF alone 957ms
- ✓ test/invoice-rounding-migration.test.ts > gives every entry already on an invoice its real duration as invoiced minutes, and none to the others 755ms
+ ✓ test/tax-categories-migration.test.ts > gives existing lines the standard or zero rated category and existing invoices the standard treatment, leaving stored PDFs untouched 744ms
+ ✓ test/project-rates-migration.test.ts > gives every existing project its rate as first rate, from its creation date in UTC, and drops the old columns 599ms
+ ✓ test/invoice-line-edits-migration.test.ts > describes every existing invoice line by its project and task, also on a finalised invoice, and marks none as changed 781ms
+ ✓ test/tax-name-migration.test.ts > gives every existing workspace the tax name VAT and keeps its Chamber of Commerce number as its company registration number 808ms
+ ✓ test/invoice-email-address-migration.test.ts > gives every existing workspace its owner's login address and every client no invoice email addresses 803ms
+ ✓ test/invoice-numbering-migration.test.ts > counts the numbers a series already gave out as used 818ms
+ ✓ test/invoice-language-migration.test.ts > puts existing workspaces, clients and invoices in English and leaves the stored PDF alone 732ms
+ ✓ test/invoice-tax-name-migration.test.ts > fixes the tax name VAT on every finalised invoice and credit note, and leaves drafts to follow the workspace 911ms
+ ✓ test/manual-invoice-lines-migration.test.ts > makes every existing invoice line a time line, also on a finalised invoice, which stays unchangeable 927ms
+ ✓ test/invoice-rounding-migration.test.ts > gives every entry already on an invoice its real duration as invoiced minutes, and none to the others 843ms
+ ✓ test/invoice-currency-migration.test.ts > puts existing workspaces, clients and invoices in euros and leaves the stored PDF alone 784ms
+ Test Files  11 passed (11)
+      Tests  11 passed (11)

@@ -5,9 +5,9 @@ $ vitest run
 
  Test Files  11 passed (11)
       Tests  11 passed (11)
-   Start at  19:26:56
-   Duration  51.38s (tests 73%, import 27%)
+   Start at  19:42:06
+   Duration  42.50s (tests 74%, import 26%)
 
-    Isolate  11 workers spawned · ~284ms startup each (spawn + environment, per file)
-             at least ~2.84s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  11 workers spawned · ~231ms startup each (spawn + environment, per file)
+             at least ~2.31s faster with isolate: false — reuses workers across files instead of one per file
 
