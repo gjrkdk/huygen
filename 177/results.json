@@ -1,0 +1,1008 @@
+{
+  "checks": {
+    "tools": [
+      "list_clients",
+      "list_projects",
+      "get_time_summary",
+      "list_unbilled_time",
+      "list_invoices",
+      "get_invoice"
+    ],
+    "list_projects_equals_rest": true,
+    "list_invoices_1130_equals_rest": true,
+    "list_invoices_1201_equals_rest": true,
+    "get_invoice_1201_equals_rest": true,
+    "no_other_workspace": true
+  },
+  "results": {
+    "list_projects": {
+      "name": "list_projects",
+      "args": {},
+      "isError": false,
+      "text": "The workspace has 2 projects: App for Bolt at €95.50 an hour, Website for Acme at €100.00 an hour.",
+      "structured": {
+        "projects": [
+          {
+            "id": "7397189c-9ad2-4965-bd05-c9828729700f",
+            "name": "App",
+            "client": {
+              "id": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd",
+              "name": "Bolt"
+            },
+            "hourlyRate": {
+              "amount": 9550,
+              "currency": "EUR"
+            },
+            "rates": [
+              {
+                "hourlyRate": {
+                  "amount": 9550,
+                  "currency": "EUR"
+                },
+                "startsOn": "2026-01-01"
+              }
+            ],
+            "taskRates": [],
+            "tasks": []
+          },
+          {
+            "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+            "name": "Website",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "hourlyRate": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "rates": [
+              {
+                "hourlyRate": {
+                  "amount": 10000,
+                  "currency": "EUR"
+                },
+                "startsOn": "2026-01-01"
+              }
+            ],
+            "taskRates": [],
+            "tasks": []
+          }
+        ]
+      }
+    },
+    "time_summary": {
+      "name": "get_time_summary",
+      "args": {
+        "from": "2026-11-01",
+        "to": "2026-11-30"
+      },
+      "isError": false,
+      "text": "9:30 h from 1 Nov 2026 to 30 Nov 2026, of which 9:30 h billable for €943.25.\nAcme: 8:00 h, 8:00 h billable for €800.00\n  Website: 8:00 h, 8:00 h billable for €800.00\nBolt: 1:30 h, 1:30 h billable for €143.25\n  App: 1:30 h, 1:30 h billable for €143.25",
+      "structured": {
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "minutes": 570,
+        "billableMinutes": 570,
+        "amounts": [
+          {
+            "amount": 94325,
+            "currency": "EUR"
+          }
+        ],
+        "clients": [
+          {
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "minutes": 480,
+            "billableMinutes": 480,
+            "amounts": [
+              {
+                "amount": 80000,
+                "currency": "EUR"
+              }
+            ],
+            "projects": [
+              {
+                "project": {
+                  "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+                  "name": "Website"
+                },
+                "minutes": 480,
+                "billableMinutes": 480,
+                "amounts": [
+                  {
+                    "amount": 80000,
+                    "currency": "EUR"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "client": {
+              "id": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd",
+              "name": "Bolt"
+            },
+            "minutes": 90,
+            "billableMinutes": 90,
+            "amounts": [
+              {
+                "amount": 14325,
+                "currency": "EUR"
+              }
+            ],
+            "projects": [
+              {
+                "project": {
+                  "id": "7397189c-9ad2-4965-bd05-c9828729700f",
+                  "name": "App"
+                },
+                "minutes": 90,
+                "billableMinutes": 90,
+                "amounts": [
+                  {
+                    "amount": 14325,
+                    "currency": "EUR"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "time_summary_client": {
+      "name": "get_time_summary",
+      "args": {
+        "from": "2026-11-01",
+        "to": "2026-11-30",
+        "clientId": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd"
+      },
+      "isError": false,
+      "text": "1:30 h from 1 Nov 2026 to 30 Nov 2026, of which 1:30 h billable for €143.25.\nBolt: 1:30 h, 1:30 h billable for €143.25\n  App: 1:30 h, 1:30 h billable for €143.25",
+      "structured": {
+        "period": {
+          "from": "2026-11-01",
+          "to": "2026-11-30"
+        },
+        "minutes": 90,
+        "billableMinutes": 90,
+        "amounts": [
+          {
+            "amount": 14325,
+            "currency": "EUR"
+          }
+        ],
+        "clients": [
+          {
+            "client": {
+              "id": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd",
+              "name": "Bolt"
+            },
+            "minutes": 90,
+            "billableMinutes": 90,
+            "amounts": [
+              {
+                "amount": 14325,
+                "currency": "EUR"
+              }
+            ],
+            "projects": [
+              {
+                "project": {
+                  "id": "7397189c-9ad2-4965-bd05-c9828729700f",
+                  "name": "App"
+                },
+                "minutes": 90,
+                "billableMinutes": 90,
+                "amounts": [
+                  {
+                    "amount": 14325,
+                    "currency": "EUR"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "unbilled": {
+      "name": "list_unbilled_time",
+      "args": {},
+      "isError": false,
+      "text": "1 unbilled time entry, 1:30 h for €143.25:\n21 Nov 2026, Bolt, App: 1:30 h, €143.25",
+      "structured": {
+        "minutes": 90,
+        "amounts": [
+          {
+            "amount": 14325,
+            "currency": "EUR"
+          }
+        ],
+        "entries": [
+          {
+            "id": "f1f88d02-f842-4bc7-b6cc-1fc51f127dad",
+            "date": "2026-11-21",
+            "durationMinutes": 90,
+            "note": null,
+            "client": {
+              "id": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd",
+              "name": "Bolt"
+            },
+            "project": {
+              "id": "7397189c-9ad2-4965-bd05-c9828729700f",
+              "name": "App"
+            },
+            "task": null,
+            "hourlyRate": {
+              "amount": 9550,
+              "currency": "EUR"
+            },
+            "amount": {
+              "amount": 14325,
+              "currency": "EUR"
+            }
+          }
+        ]
+      }
+    },
+    "invoices_1130": {
+      "name": "list_invoices",
+      "args": {
+        "today": "2026-11-30"
+      },
+      "isError": false,
+      "text": "4 invoices:\nDraft for Acme, €242.00, draft\n2026-0003 for Acme, €242.00, paid on 5 Dec 2026\n2026-0002 for Acme, €242.00, sent\n2026-0001 for Acme, €242.00, sent",
+      "structured": {
+        "invoices": [
+          {
+            "id": "e9708f6a-996e-41eb-aebe-96233cd2e7a5",
+            "status": "draft",
+            "progress": "draft",
+            "paidOn": null,
+            "sends": [],
+            "number": null,
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-20",
+              "to": "2026-11-20"
+            },
+            "invoiceDate": null,
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          },
+          {
+            "id": "ddb4b556-db90-4061-9a23-2c363148f8e1",
+            "status": "finalised",
+            "progress": "paid",
+            "paidOn": "2026-12-05",
+            "sends": [
+              {
+                "id": "f47ebdc5-562d-4778-99f8-7a5a658bb7c3",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:38.745Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0003",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-04",
+              "to": "2026-11-04"
+            },
+            "invoiceDate": "2026-11-04",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          },
+          {
+            "id": "64e8c056-a531-4234-ad7e-ac211d17da1f",
+            "status": "finalised",
+            "progress": "sent",
+            "paidOn": null,
+            "sends": [
+              {
+                "id": "20581a09-9b20-44f3-bfd5-3c0ffc73b058",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:36.416Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0002",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-03",
+              "to": "2026-11-03"
+            },
+            "invoiceDate": "2026-11-03",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          },
+          {
+            "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+            "status": "finalised",
+            "progress": "sent",
+            "paidOn": null,
+            "sends": [
+              {
+                "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:33.625Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0001",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-02",
+              "to": "2026-11-02"
+            },
+            "invoiceDate": "2026-11-02",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          }
+        ]
+      }
+    },
+    "invoices_1201": {
+      "name": "list_invoices",
+      "args": {
+        "today": "2026-12-01"
+      },
+      "isError": false,
+      "text": "4 invoices:\nDraft for Acme, €242.00, draft\n2026-0003 for Acme, €242.00, paid on 5 Dec 2026\n2026-0002 for Acme, €242.00, sent\n2026-0001 for Acme, €242.00, overdue",
+      "structured": {
+        "invoices": [
+          {
+            "id": "e9708f6a-996e-41eb-aebe-96233cd2e7a5",
+            "status": "draft",
+            "progress": "draft",
+            "paidOn": null,
+            "sends": [],
+            "number": null,
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-20",
+              "to": "2026-11-20"
+            },
+            "invoiceDate": null,
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          },
+          {
+            "id": "ddb4b556-db90-4061-9a23-2c363148f8e1",
+            "status": "finalised",
+            "progress": "paid",
+            "paidOn": "2026-12-05",
+            "sends": [
+              {
+                "id": "f47ebdc5-562d-4778-99f8-7a5a658bb7c3",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:38.745Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0003",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-04",
+              "to": "2026-11-04"
+            },
+            "invoiceDate": "2026-11-04",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          },
+          {
+            "id": "64e8c056-a531-4234-ad7e-ac211d17da1f",
+            "status": "finalised",
+            "progress": "sent",
+            "paidOn": null,
+            "sends": [
+              {
+                "id": "20581a09-9b20-44f3-bfd5-3c0ffc73b058",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:36.416Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0002",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-03",
+              "to": "2026-11-03"
+            },
+            "invoiceDate": "2026-11-03",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          },
+          {
+            "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+            "status": "finalised",
+            "progress": "overdue",
+            "paidOn": null,
+            "sends": [
+              {
+                "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:33.625Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0001",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-02",
+              "to": "2026-11-02"
+            },
+            "invoiceDate": "2026-11-02",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          }
+        ]
+      }
+    },
+    "invoices_overdue": {
+      "name": "list_invoices",
+      "args": {
+        "filter": "overdue",
+        "today": "2026-12-01"
+      },
+      "isError": false,
+      "text": "1 overdue invoice:\n2026-0001 for Acme, €242.00, overdue",
+      "structured": {
+        "invoices": [
+          {
+            "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+            "status": "finalised",
+            "progress": "overdue",
+            "paidOn": null,
+            "sends": [
+              {
+                "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:33.625Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0001",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-02",
+              "to": "2026-11-02"
+            },
+            "invoiceDate": "2026-11-02",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          }
+        ]
+      }
+    },
+    "invoices_open": {
+      "name": "list_invoices",
+      "args": {
+        "filter": "open",
+        "today": "2026-12-01"
+      },
+      "isError": false,
+      "text": "2 open invoices:\n2026-0002 for Acme, €242.00, sent\n2026-0001 for Acme, €242.00, overdue",
+      "structured": {
+        "invoices": [
+          {
+            "id": "64e8c056-a531-4234-ad7e-ac211d17da1f",
+            "status": "finalised",
+            "progress": "sent",
+            "paidOn": null,
+            "sends": [
+              {
+                "id": "20581a09-9b20-44f3-bfd5-3c0ffc73b058",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:36.416Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0002",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-03",
+              "to": "2026-11-03"
+            },
+            "invoiceDate": "2026-11-03",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          },
+          {
+            "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+            "status": "finalised",
+            "progress": "overdue",
+            "paidOn": null,
+            "sends": [
+              {
+                "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+                "method": "manual",
+                "occurredAt": "2026-12-15T13:17:33.625Z",
+                "recipients": []
+              }
+            ],
+            "number": "2026-0001",
+            "client": {
+              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "name": "Acme"
+            },
+            "period": {
+              "from": "2026-11-02",
+              "to": "2026-11-02"
+            },
+            "invoiceDate": "2026-11-02",
+            "language": "en",
+            "currency": "EUR",
+            "total": {
+              "amount": 24200,
+              "currency": "EUR"
+            },
+            "peppolStatus": null
+          }
+        ]
+      }
+    },
+    "invoice_1130": {
+      "name": "get_invoice",
+      "args": {
+        "invoiceId": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+        "today": "2026-11-30"
+      },
+      "isError": false,
+      "text": "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: sent.\nInvoice date 2 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026.",
+      "structured": {
+        "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+        "status": "finalised",
+        "number": "2026-0001",
+        "taxName": "VAT",
+        "nationalVat": null,
+        "client": {
+          "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+          "name": "Acme"
+        },
+        "period": {
+          "from": "2026-11-02",
+          "to": "2026-11-02"
+        },
+        "invoiceDate": "2026-11-02",
+        "dueDate": "2026-11-30",
+        "creditNote": null,
+        "creditedInvoice": null,
+        "includesTimeSpecification": true,
+        "taxTreatment": {
+          "kind": "standard"
+        },
+        "language": "en",
+        "currency": "EUR",
+        "lines": [
+          {
+            "id": "7352aead-c580-4ce4-b107-bfe48634f7d4",
+            "description": "Website",
+            "amount": {
+              "amount": 20000,
+              "currency": "EUR"
+            },
+            "vatRate": "21",
+            "taxCategory": "S",
+            "kind": "time",
+            "project": {
+              "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+              "name": "Website"
+            },
+            "task": null,
+            "minutes": 120,
+            "rate": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "original": null,
+            "entries": [
+              {
+                "id": "521d6666-b669-47c2-bd60-5fab4b411546",
+                "date": "2026-11-02",
+                "note": null,
+                "durationMinutes": 120,
+                "invoicedMinutes": 120
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "subtotal": {
+            "amount": 20000,
+            "currency": "EUR"
+          },
+          "vat": [
+            {
+              "category": "S",
+              "rate": "21",
+              "base": {
+                "amount": 20000,
+                "currency": "EUR"
+              },
+              "amount": {
+                "amount": 4200,
+                "currency": "EUR"
+              }
+            }
+          ],
+          "total": {
+            "amount": 24200,
+            "currency": "EUR"
+          }
+        },
+        "sends": [
+          {
+            "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+            "method": "manual",
+            "occurredAt": "2026-12-15T13:17:33.625Z",
+            "recipients": []
+          }
+        ],
+        "paidOn": null,
+        "progress": "sent",
+        "taxMention": null,
+        "vatNumbers": {
+          "seller": null,
+          "client": null
+        },
+        "paymentTermDays": 30,
+        "datesThatApply": {
+          "invoiceDate": "2026-11-02",
+          "dueDate": "2026-11-30"
+        },
+        "laterInvoice": null,
+        "eInvoice": {
+          "format": "peppol-bis-3",
+          "rulesVersion": "3.0.22",
+          "sha256": "f3d070a445a8737ce639dddcc3120d4fff52d9322e3096453bd9d84cf87876c6"
+        },
+        "eInvoiceFormat": "peppol-bis-3",
+        "sellerContactMissing": true
+      }
+    },
+    "invoice_1201": {
+      "name": "get_invoice",
+      "args": {
+        "invoiceId": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+        "today": "2026-12-01"
+      },
+      "isError": false,
+      "text": "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: overdue.\nInvoice date 2 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026.",
+      "structured": {
+        "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+        "status": "finalised",
+        "number": "2026-0001",
+        "taxName": "VAT",
+        "nationalVat": null,
+        "client": {
+          "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+          "name": "Acme"
+        },
+        "period": {
+          "from": "2026-11-02",
+          "to": "2026-11-02"
+        },
+        "invoiceDate": "2026-11-02",
+        "dueDate": "2026-11-30",
+        "creditNote": null,
+        "creditedInvoice": null,
+        "includesTimeSpecification": true,
+        "taxTreatment": {
+          "kind": "standard"
+        },
+        "language": "en",
+        "currency": "EUR",
+        "lines": [
+          {
+            "id": "7352aead-c580-4ce4-b107-bfe48634f7d4",
+            "description": "Website",
+            "amount": {
+              "amount": 20000,
+              "currency": "EUR"
+            },
+            "vatRate": "21",
+            "taxCategory": "S",
+            "kind": "time",
+            "project": {
+              "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+              "name": "Website"
+            },
+            "task": null,
+            "minutes": 120,
+            "rate": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "original": null,
+            "entries": [
+              {
+                "id": "521d6666-b669-47c2-bd60-5fab4b411546",
+                "date": "2026-11-02",
+                "note": null,
+                "durationMinutes": 120,
+                "invoicedMinutes": 120
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "subtotal": {
+            "amount": 20000,
+            "currency": "EUR"
+          },
+          "vat": [
+            {
+              "category": "S",
+              "rate": "21",
+              "base": {
+                "amount": 20000,
+                "currency": "EUR"
+              },
+              "amount": {
+                "amount": 4200,
+                "currency": "EUR"
+              }
+            }
+          ],
+          "total": {
+            "amount": 24200,
+            "currency": "EUR"
+          }
+        },
+        "sends": [
+          {
+            "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+            "method": "manual",
+            "occurredAt": "2026-12-15T13:17:33.625Z",
+            "recipients": []
+          }
+        ],
+        "paidOn": null,
+        "progress": "overdue",
+        "taxMention": null,
+        "vatNumbers": {
+          "seller": null,
+          "client": null
+        },
+        "paymentTermDays": 30,
+        "datesThatApply": {
+          "invoiceDate": "2026-11-02",
+          "dueDate": "2026-11-30"
+        },
+        "laterInvoice": null,
+        "eInvoice": {
+          "format": "peppol-bis-3",
+          "rulesVersion": "3.0.22",
+          "sha256": "f3d070a445a8737ce639dddcc3120d4fff52d9322e3096453bd9d84cf87876c6"
+        },
+        "eInvoiceFormat": "peppol-bis-3",
+        "sellerContactMissing": true
+      }
+    },
+    "invoice_paid": {
+      "name": "get_invoice",
+      "args": {
+        "invoiceId": "ddb4b556-db90-4061-9a23-2c363148f8e1",
+        "today": "2026-12-10"
+      },
+      "isError": false,
+      "text": "Invoice 2026-0003 for Acme, 4 Nov 2026 to 4 Nov 2026: paid on 5 Dec 2026.\nInvoice date 4 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026.",
+      "structured": {
+        "id": "ddb4b556-db90-4061-9a23-2c363148f8e1",
+        "status": "finalised",
+        "number": "2026-0003",
+        "taxName": "VAT",
+        "nationalVat": null,
+        "client": {
+          "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+          "name": "Acme"
+        },
+        "period": {
+          "from": "2026-11-04",
+          "to": "2026-11-04"
+        },
+        "invoiceDate": "2026-11-04",
+        "dueDate": "2026-11-30",
+        "creditNote": null,
+        "creditedInvoice": null,
+        "includesTimeSpecification": true,
+        "taxTreatment": {
+          "kind": "standard"
+        },
+        "language": "en",
+        "currency": "EUR",
+        "lines": [
+          {
+            "id": "abab97a0-6788-4e0a-b3d7-c515e56273f3",
+            "description": "Website",
+            "amount": {
+              "amount": 20000,
+              "currency": "EUR"
+            },
+            "vatRate": "21",
+            "taxCategory": "S",
+            "kind": "time",
+            "project": {
+              "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+              "name": "Website"
+            },
+            "task": null,
+            "minutes": 120,
+            "rate": {
+              "amount": 10000,
+              "currency": "EUR"
+            },
+            "original": null,
+            "entries": [
+              {
+                "id": "d7c8df44-b052-4042-a40f-30a11f47e449",
+                "date": "2026-11-04",
+                "note": null,
+                "durationMinutes": 120,
+                "invoicedMinutes": 120
+              }
+            ]
+          }
+        ],
+        "totals": {
+          "subtotal": {
+            "amount": 20000,
+            "currency": "EUR"
+          },
+          "vat": [
+            {
+              "category": "S",
+              "rate": "21",
+              "base": {
+                "amount": 20000,
+                "currency": "EUR"
+              },
+              "amount": {
+                "amount": 4200,
+                "currency": "EUR"
+              }
+            }
+          ],
+          "total": {
+            "amount": 24200,
+            "currency": "EUR"
+          }
+        },
+        "sends": [
+          {
+            "id": "f47ebdc5-562d-4778-99f8-7a5a658bb7c3",
+            "method": "manual",
+            "occurredAt": "2026-12-15T13:17:38.745Z",
+            "recipients": []
+          }
+        ],
+        "paidOn": "2026-12-05",
+        "progress": "paid",
+        "taxMention": null,
+        "vatNumbers": {
+          "seller": null,
+          "client": null
+        },
+        "paymentTermDays": 30,
+        "datesThatApply": {
+          "invoiceDate": "2026-11-04",
+          "dueDate": "2026-11-30"
+        },
+        "laterInvoice": null,
+        "eInvoice": {
+          "format": "peppol-bis-3",
+          "rulesVersion": "3.0.22",
+          "sha256": "4457f157b993e1ba18d84882c008c756ce670f919b2aadb1cc52b25a40e546db"
+        },
+        "eInvoiceFormat": "peppol-bis-3",
+        "sellerContactMissing": true
+      }
+    },
+    "invoice_other": {
+      "name": "get_invoice",
+      "args": {
+        "invoiceId": "23262c4a-4d23-4f95-9538-a8c590d7c2bc",
+        "today": "2026-12-01"
+      },
+      "isError": true,
+      "text": "There is no such invoice."
+    },
+    "bad_period": {
+      "name": "get_time_summary",
+      "args": {
+        "from": "2026-11-30",
+        "to": "2026-11-01"
+      },
+      "isError": true,
+      "text": "The last day of the period cannot be before the first."
+    }
+  }
+}

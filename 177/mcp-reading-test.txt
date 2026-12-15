@@ -1,0 +1,29 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/177/packages/api
+
+ ✓ test/mcp-reading.test.ts > list_projects > returns the workspace's projects as the REST API gives them, with a short text 765ms
+ ✓ test/mcp-reading.test.ts > list_projects > never returns the projects of another workspace 516ms
+ ✓ test/mcp-reading.test.ts > list_invoices > returns the workspace's invoices as the REST API gives them on the given day, with a short text 1110ms
+ ✓ test/mcp-reading.test.ts > list_invoices > keeps only the overdue ones, as the app does 1112ms
+ ✓ test/mcp-reading.test.ts > list_invoices > keeps only the open ones, as the app does 925ms
+ ✓ test/mcp-reading.test.ts > list_invoices > shows an invoice as sent on its due date and as overdue from the day after 688ms
+ ✓ test/mcp-reading.test.ts > list_invoices > never returns the invoices of another workspace 527ms
+ ✓ test/mcp-reading.test.ts > list_invoices > refuses a day that is not a date with the use case's message 278ms
+ ✓ test/mcp-reading.test.ts > get_invoice > returns the invoice as the REST API gives it on the given day, with a short text 579ms
+ ✓ test/mcp-reading.test.ts > get_invoice > shows the invoice as sent on its due date and as overdue from the day after 576ms
+ ✓ test/mcp-reading.test.ts > get_invoice > shows a paid invoice with its payment date 522ms
+ ✓ test/mcp-reading.test.ts > get_invoice > does not show an invoice of another workspace 571ms
+ ✓ test/mcp-reading.test.ts > get_time_summary > sums the hours and the billable amount per client and per project over the period 528ms
+ ✓ test/mcp-reading.test.ts > get_time_summary > keeps only one client or one project 550ms
+ ✓ test/mcp-reading.test.ts > get_time_summary > counts time that is already on an invoice 445ms
+ ✓ test/mcp-reading.test.ts > get_time_summary > never counts the time of another workspace 592ms
+ ✓ test/mcp-reading.test.ts > get_time_summary > refuses a period that ends before it starts 276ms
+ ✓ test/mcp-reading.test.ts > list_unbilled_time > lists the billable time entries that are not on an invoice yet, with a short text 518ms
+ ✓ test/mcp-reading.test.ts > list_unbilled_time > keeps only one client and the period 433ms
+ ✓ test/mcp-reading.test.ts > list_unbilled_time > never lists the time of another workspace 617ms
+
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Start at  13:12:01
+   Duration  17.80s (tests 81%, import 17%, transform 2%)
+
