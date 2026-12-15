@@ -19,3 +19,7 @@ A provider webhook names the provider's company, not a workspace. Like `own_memb
 ## Amendment, 12 December 2026: shared reference data
 
 The ECB's euro reference rates are the same for every workspace, so `reference_rates` and `reference_rate_fetches` have no `workspace_id` and no policy. They hold nothing about a workspace, its clients or its people. The application role may only read and add to them; a stored rate is never changed or removed, so an invoice that used it can always be explained.
+
+## Amendment, 15 December 2026: tokens for MCP clients
+
+An MCP client gets its token through the OAuth provider of Better Auth, whose tables (`oauth_clients`, `oauth_consents`, `oauth_access_tokens`, `oauth_refresh_tokens` and the like) are identity tables, as `users` and `sessions` are: they have no `workspace_id` and no policy, because Better Auth reads them before any workspace is known. The workspace is bound in the token instead. When the user allows an app, the consent is stored with the user's workspace as its reference, and every access token carries that workspace in its `workspace_id` claim. A call to `/mcp` is served only when the token's user is still a member of that workspace, and from there it runs in the workspace as usual, with `workspace_id` in every query and row-level security as the second net.

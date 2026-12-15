@@ -42,7 +42,12 @@ export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms;
     problem.clear();
     const response = await browserClient().v1[kind].$post({ json });
     if (response.ok) {
-      router.replace(returnPath(askedPath));
+      const next = returnPath(askedPath);
+      if (next.startsWith("/api/")) {
+        window.location.assign(next);
+        return;
+      }
+      router.replace(next);
       router.refresh();
       return;
     }

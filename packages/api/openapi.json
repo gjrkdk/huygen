@@ -3287,6 +3287,69 @@
         "required": [
           "databaseAnsweredAt"
         ]
+      },
+      "ConnectionRequest": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The name the app registered with",
+                "example": "Claude"
+              },
+              "uri": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The app's own website, when it gave one"
+              }
+            },
+            "required": [
+              "name",
+              "uri"
+            ]
+          },
+          "workspace": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The workspace's company name; null when it has none yet"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "required": [
+          "app",
+          "workspace"
+        ]
+      },
+      "ConnectionDecision": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The query of the consent page Huygen sent the user to, as it arrived, signed"
+          },
+          "allow": {
+            "type": "boolean",
+            "description": "true to allow the app full access to the workspace, false to refuse"
+          }
+        },
+        "required": [
+          "query",
+          "allow"
+        ]
       }
     },
     "parameters": {}
@@ -6620,6 +6683,105 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/oauth/consent": {
+      "get": {
+        "summary": "Show which app asks to connect to the workspace",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true,
+            "name": "client_id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The app that asks and the workspace it would reach",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Huygen does not know this app",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      },
+      "post": {
+        "summary": "Allow or refuse an app's request to connect to the workspace",
+        "description": "Allowing gives the app a token for the signed in user and this one workspace. Either way, the answer says where to send the user next: back to the app. A request that has expired or was changed is refused as invalid input on query.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the user next",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "redirectTo": {
+                      "type": "string",
+                      "description": "The app's own address, with the result"
+                    }
+                  },
+                  "required": [
+                    "redirectTo"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

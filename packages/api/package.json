@@ -15,6 +15,7 @@
   "dependencies": {
     "@hono/zod-openapi": "^1.6.3",
     "@huygen/domain": "workspace:*",
+    "@modelcontextprotocol/server": "^2.5.0",
     "@react-pdf/renderer": "^4.9.2",
     "hono": "^4.13.23",
     "nodemailer": "^10.6.7",
@@ -22,6 +23,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@modelcontextprotocol/client": "^2.5.0",
     "@napi-rs/canvas": "^1.2.1",
     "@types/node": "^22.19.0",
     "@types/react": "^19.3.3",

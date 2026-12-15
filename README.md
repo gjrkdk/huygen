@@ -26,13 +26,17 @@ Sign up at <http://localhost:3000/sign-up>; every other page, and every `/v1` en
 
 The REST API is served under `/v1`, for example <http://localhost:3000/v1/session>.
 
+### Connect an MCP client
+
+Huygen serves an MCP server at `/mcp`, for example <http://localhost:3000/mcp>. Add that URL to an MCP client such as Claude, Claude Code or Cursor; nothing else is needed. The client registers itself and sends you to Huygen, which asks you to sign in when you are not, and then shows which app asks for access to which workspace. After you allow it, the app acts as you, in that one workspace. The OAuth endpoints are under `/api/auth`, and the address follows `BETTER_AUTH_URL`.
+
 ### Environment
 
 | Variable                            | What it is for                                                                                                                                      |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                      | A Postgres of your own instead of the local one                                                                                                     |
 | `BETTER_AUTH_SECRET`                | Signs session cookies; required in production, a development default is used otherwise                                                              |
-| `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`                                                                                 |
+| `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`; MCP clients connect to it with `/mcp` after it. Left out, `http://localhost:3000` |
 | `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
 | `ECB_URL`                           | Another address for the ECB's 90 day history of euro reference rates, such as a mirror or a fake; left out, the ECB's own                           |
 | `PEPPOL_TRANSPORT`                  | The Peppol access point: `recommand`, or `fake` for development and tests only. Without it the Peppol actions are hidden and finalising still works |
@@ -66,7 +70,7 @@ RECOMMAND_API_KEY=... RECOMMAND_API_SECRET=... pnpm --filter @huygen/api test re
 
 ### Workspace isolation
 
-The migrations create a role `huygen_app` that does not own the tables, and the app runs every query as that role, so row-level security applies to it (ADR 0004). The user in `DATABASE_URL` runs the migrations, so it needs to be allowed to create that role, or the role has to exist already and be granted to it. A new table that holds workspace data gets its policy in its migration with `select isolate_by_workspace('table_name');`; a test fails for a table with a `workspace_id` column that lacks it. The ECB reference rates are the exception: they are shared reference data, the same for every workspace, so their tables have no `workspace_id` and the app may only add to them (ADR 0004).
+The migrations create a role `huygen_app` that does not own the tables, and the app runs every query as that role, so row-level security applies to it (ADR 0004). The user in `DATABASE_URL` runs the migrations, so it needs to be allowed to create that role, or the role has to exist already and be granted to it. A new table that holds workspace data gets its policy in its migration with `select isolate_by_workspace('table_name');`; a test fails for a table with a `workspace_id` column that lacks it. The ECB reference rates are the exception: they are shared reference data, the same for every workspace, so their tables have no `workspace_id` and the app may only add to them (ADR 0004). The tables of Better Auth (`users`, `sessions`, the OAuth clients, consents and tokens) have no `workspace_id` either: they belong to a user, and a token names its workspace itself.
 
 ## Test and check
 

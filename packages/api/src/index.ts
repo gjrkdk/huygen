@@ -4,6 +4,8 @@ import { errorResponse } from "./errors";
 import { clientRoutes } from "./routes/clients";
 import { identityRoutes } from "./routes/identity";
 import { invoiceRoutes } from "./routes/invoices";
+import { mcpRoutes } from "./mcp";
+import { consentRoutes, oauthServerRoutes } from "./routes/oauth";
 import { peppolRoutes } from "./routes/peppol";
 import { recommandWebhookRoutes } from "./routes/recommand-webhook";
 import { projectRoutes } from "./routes/projects";
@@ -46,6 +48,8 @@ export function createApi({
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
   api.use("/v1/*", sessionGuard(identity));
+  api.route("/", oauthServerRoutes(identity));
+  api.route("/", mcpRoutes(database, identity));
   return api
     .route("/", identityRoutes(identity))
     .route("/", clientRoutes(database, checkVat))
@@ -57,7 +61,8 @@ export function createApi({
     .route("/", workspaceRoutes(database))
     .route("/", peppolRoutes(database, peppolTransport))
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
-    .route("/", statusRoutes(database));
+    .route("/", statusRoutes(database))
+    .route("/", consentRoutes(database, identity));
 }
 
 export type Api = ReturnType<typeof createApi>;

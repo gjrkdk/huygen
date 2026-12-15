@@ -7,6 +7,7 @@ import {
   isEuCountry,
   listClients,
   previewClientCurrencyChange,
+  type Actor,
   type CheckVat,
   type Database,
 } from "@huygen/domain";
@@ -78,7 +79,7 @@ const VatCheck = z
   })
   .openapi("VatCheck");
 
-const Client = NewClient.extend({
+export const Client = NewClient.extend({
   id: z.uuid(),
   vatCheck: VatCheck
     .nullable()
@@ -115,12 +116,17 @@ const SavedClient = Client.extend({
   }),
 }).openapi("SavedClient");
 
+export const ClientList = z.object({
+  clients: z.array(Client),
+  viesChecksApply: z.boolean().openapi({ description: "Whether VAT numbers are checked in VIES, which is only for a workspace in an EU country" }),
+});
+
 const list = createRoute({
   method: "get",
   path: "/v1/clients",
   summary: "List the clients of the workspace, by name",
   responses: {
-    200: { description: "The clients", content: json(z.object({ clients: z.array(Client), viesChecksApply: z.boolean().openapi({ description: "Whether VAT numbers are checked in VIES, which is only for a workspace in an EU country" }) })) },
+    200: { description: "The clients", content: json(ClientList) },
     ...unauthenticated,
   },
 });
@@ -256,14 +262,15 @@ function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" 
   return { ...representation(client), vatWarning: client.vatWarning };
 }
 
+export async function clientList(database: Database, actor: Actor) {
+  const clients = await listClients(database, actor);
+  const { country } = await getWorkspaceSettings(database, actor);
+  return { clients: clients.map(representation), viesChecksApply: isEuCountry(country) };
+}
+
 export function clientRoutes(database: Database, checkVat: CheckVat) {
   return createRouter()
-    .openapi(list, async (c) => {
-      const actor = c.get("actor");
-      const clients = await listClients(database, actor);
-      const { country } = await getWorkspaceSettings(database, actor);
-      return c.json({ clients: clients.map(representation), viesChecksApply: isEuCountry(country) }, 200);
-    })
+    .openapi(list, async (c) => c.json(await clientList(database, c.get("actor")), 200))
     .openapi(add, async (c) => {
       const client = await addClient(database, c.get("actor"), c.req.valid("json"), checkVat);
       return c.json(savedRepresentation(client), 201);
