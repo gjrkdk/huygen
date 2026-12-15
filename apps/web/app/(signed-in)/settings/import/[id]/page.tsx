@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { serverClient } from "@/lib/api";
 import { redirectToSignIn } from "@/lib/sign-in";
+import { ChoosePerson } from "./choose-person";
 import { ConfirmImport } from "./confirm-import";
 import { outcomeLabels } from "./outcome-labels";
 
@@ -23,6 +24,28 @@ function RecordList({ title, records }: { title: string; records: Named[] }) {
               {record.clientName && <span className="text-stone-500"> · {record.clientName}</span>}
             </span>
             <span className="text-stone-600">{outcomeLabels[record.outcome]}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const warningTexts = {
+  fixed_fee: "is a fixed fee project. Its time comes over at rate 0.",
+  without_rate: "has no hourly rate. Its time comes over at rate 0.",
+  running_timer: "has a running timer. It is skipped; stop it in Harvest and import again to bring it over.",
+} as const;
+
+function Warnings({ warnings }: { warnings: { kind: keyof typeof warningTexts; projectName: string; clientName: string }[] }) {
+  if (warnings.length === 0) return null;
+  return (
+    <section aria-label="Warnings" className="flex flex-col gap-2">
+      <h2 className="text-lg font-semibold tracking-tight">Warnings</h2>
+      <ul className="flex flex-col gap-1 text-sm">
+        {warnings.map(({ kind, projectName, clientName }, index) => (
+          <li key={index}>
+            {projectName} <span className="text-stone-500">· {clientName}</span> {warningTexts[kind]}
           </li>
         ))}
       </ul>
@@ -65,6 +88,8 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
           import is never imported twice.
         </p>
       </div>
+      {preview.people.length > 1 && <ChoosePerson id={preview.id} people={preview.people} person={preview.person} />}
+      <Warnings warnings={preview.warnings} />
       <table className="text-sm">
         <caption className="sr-only">What the import creates</caption>
         <thead>

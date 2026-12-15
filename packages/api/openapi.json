@@ -3518,6 +3518,27 @@
                 "outcome"
               ]
             }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportPerson"
+            },
+            "description": "The people whose time the source holds; with more than one the user picks themself, and only that person's time comes over"
+          },
+          "person": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The sourceId of the person whose time is imported",
+            "example": "7"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImportWarning"
+            }
           }
         },
         "required": [
@@ -3528,7 +3549,10 @@
           "counts",
           "clients",
           "projects",
-          "tasks"
+          "tasks",
+          "people",
+          "person",
+          "warnings"
         ],
         "description": "What confirming a staged import writes, worked out again from the staged data each time it is shown. A project matches within its client."
       },
@@ -3632,6 +3656,50 @@
         ],
         "description": "new: the import creates it; matched: a record with the same name, ignoring case and surrounding spaces, already exists and is used without being changed; imported_before: an earlier import created it, so it is skipped"
       },
+      "ImportPerson": {
+        "type": "object",
+        "properties": {
+          "sourceId": {
+            "type": "string",
+            "example": "7"
+          },
+          "name": {
+            "type": "string",
+            "example": "Robin de Vries"
+          }
+        },
+        "required": [
+          "sourceId",
+          "name"
+        ]
+      },
+      "ImportWarning": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "fixed_fee",
+              "without_rate",
+              "running_timer"
+            ],
+            "description": "fixed_fee: a fixed fee project, whose time comes over at rate 0; without_rate: a project without an hourly rate, whose time comes over at rate 0; running_timer: a running timer, which is skipped"
+          },
+          "projectName": {
+            "type": "string",
+            "example": "Website"
+          },
+          "clientName": {
+            "type": "string",
+            "example": "Acme"
+          }
+        },
+        "required": [
+          "kind",
+          "projectName",
+          "clientName"
+        ]
+      },
       "HarvestCredentials": {
         "type": "object",
         "properties": {
@@ -3648,6 +3716,19 @@
         "required": [
           "token",
           "accountId"
+        ]
+      },
+      "ImportChange": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "string",
+            "description": "The sourceId of one of the preview's people",
+            "example": "7"
+          }
+        },
+        "required": [
+          "person"
         ]
       },
       "ImportResult": {
@@ -7188,7 +7269,7 @@
     "/v1/imports/harvest": {
       "post": {
         "summary": "Fetch the user's Harvest account once and stage it as an import for 24 hours",
-        "description": "Fetches the clients, projects and tasks of the Harvest account and the time entries of the token's own user, and writes nothing yet. A running timer is skipped.",
+        "description": "Fetches the Harvest account and writes nothing yet. A token without admin rights brings its own projects and time; an admin token brings the whole account and everyone's time, with its own user chosen until the user picks another. A running timer is skipped. When Harvest answers 429, fetching waits for its Retry-After and continues.",
         "requestBody": {
           "required": true,
           "content": {
@@ -7290,6 +7371,66 @@
                 }
               }
             }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Choose whose time a staged import brings in",
+        "description": "With an admin token the source holds everyone's time; the user picks themself from the preview's people.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The staged import",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such staged import: it expired, was confirmed already or never existed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

@@ -30,3 +30,9 @@
 - Symptom: found in review of the first build of the Harvest import. Two staged imports of one account, confirmed at the same time (two tabs), both inserted every client, project, task and time entry, and the second silently overwrote the mapping of imported records.
 - Cause: `confirmImport` planned which records are new from the imported records it could see, then wrote. Each transaction planned before the other had committed, so both saw nothing imported. The upsert on `imported_records` hid the clash instead of failing.
 - Fix: `confirmImport` takes an advisory transaction lock per workspace before it reads the staged import and plans, so a second confirm plans against what the first wrote; the imported records are inserted without an upsert, so a clash fails. The test confirms five staged imports at once: with two, the race lost often enough to pass without the lock.
+
+## A Harvest token without admin rights was reported as refused
+
+- Symptom: found while building the rates and billability of the Harvest import. With the token of a Harvest member, the import answered "Harvest did not accept this token and account id", although the token was valid.
+- Cause: the first build fetched `/clients`, `/projects` and `/tasks`, which Harvest serves only to administrators and managers; a member gets 403, which Huygen reads as refused credentials. The fake Harvest in the tests served those lists to every token, so nothing failed.
+- Fix: Huygen reads `access_roles` from `/users/me`. An administrator's token fetches the whole account with everyone's time; any other token fetches only what Harvest shows it: `/users/me/project_assignments` and its own time entries, whose projects and clients also bring the archived ones. The member account of the fake Harvest in `packages/api/test/harvest.test.ts`, and the one in the end to end fake services, serve only the paths a member can read.

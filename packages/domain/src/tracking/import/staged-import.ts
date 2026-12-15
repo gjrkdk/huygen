@@ -3,7 +3,7 @@ import type { Actor } from "../../identity/identity";
 import { isUuid } from "../project";
 import type { ImportData } from "./import-data";
 import { ImportNotFound } from "./import-errors";
-import { countsOfPlan, planImport, type ImportPlan } from "./import-plan";
+import { countsOfPlan, planImport, type ImportPlan, type PlannedProject } from "./import-plan";
 
 const keptForHours = 24;
 const keptFor = sql`make_interval(hours => ${keptForHours})`;
@@ -49,6 +49,24 @@ function namedOutcomes(plan: ImportPlan) {
   };
 }
 
+export const importWarnings = ["fixed_fee", "without_rate", "running_timer"] as const;
+
+export type ImportWarning = (typeof importWarnings)[number];
+
+function warningOn(kind: ImportWarning, project: PlannedProject) {
+  return { kind, projectName: project.imported.name, clientName: project.client.imported.name };
+}
+
+function warningsOf(plan: ImportPlan) {
+  const getsNewTime = (project: PlannedProject) => plan.timeEntries.some((entry) => entry.project === project && entry.outcome === "new");
+  return [
+    ...plan.projects
+      .filter((project) => project.warning !== null && (project.outcome === "new" || getsNewTime(project)))
+      .map((project) => warningOn(project.warning!, project)),
+    ...plan.runningTimers.map(({ project }) => warningOn("running_timer", project)),
+  ];
+}
+
 export async function previewOf(transaction: Transaction, workspaceId: string, staged: StagedImport) {
   const plan = await planImport(transaction, workspaceId, staged.source, staged.data);
   return {
@@ -58,6 +76,9 @@ export async function previewOf(transaction: Transaction, workspaceId: string, s
     expiresAt: new Date(staged.stagedAt.getTime() + keptForMilliseconds),
     counts: countsOfPlan(plan),
     ...namedOutcomes(plan),
+    people: staged.data.people ?? [],
+    person: plan.person,
+    warnings: warningsOf(plan),
   };
 }
 

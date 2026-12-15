@@ -43,6 +43,9 @@ describe("/v1/imports", () => {
       clients: [{ name: "Acme", outcome: "new" }],
       projects: [{ name: "Website", clientName: "Acme", outcome: "new" }],
       tasks: [{ name: "Design", outcome: "new" }],
+      people: [],
+      person: null,
+      warnings: [],
     });
     expect(JSON.stringify(preview)).not.toContain(credentials.token);
     expect(await (await get(`/v1/imports/${preview.id}`, { cookie })).json()).toEqual(preview);
@@ -62,6 +65,41 @@ describe("/v1/imports", () => {
 
     expect((await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie)).status).toBe(404);
     expect((await get(`/v1/imports/${preview.id}`, { cookie })).status).toBe(404);
+  });
+
+  it("lets the user pick themself from the people of an admin token, with the warnings for that person", async () => {
+    const cookie = await signedUpWithCountry();
+    const account = harvest.account;
+    harvest.account = {
+      ...account,
+      people: [
+        { sourceId: "7", name: "Robin" },
+        { sourceId: "8", name: "Sam" },
+      ],
+      person: "7",
+      timeEntries: account.timeEntries.map((entry) => ({ ...entry, personSourceId: "7" })),
+      runningTimers: [{ projectSourceId: "201", personSourceId: "8" }],
+    };
+    const preview = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { id: string };
+    harvest.account = account;
+
+    const chosen = await send("PATCH", `/v1/imports/${preview.id}`, { person: "8" }, cookie);
+
+    expect(chosen.status).toBe(200);
+    expect(await chosen.json()).toEqual(
+      expect.objectContaining({
+        person: "8",
+        people: [
+          { sourceId: "7", name: "Robin" },
+          { sourceId: "8", name: "Sam" },
+        ],
+        counts: expect.objectContaining({ timeEntries: { new: 0, importedBefore: 0 } }),
+        warnings: [{ kind: "running_timer", projectName: "Website", clientName: "Acme" }],
+      }),
+    );
+    await expectInvalidInput(await send("PATCH", `/v1/imports/${preview.id}`, { person: "9" }, cookie), {
+      person: "Choose a person from the account.",
+    });
   });
 
   it("refuses without a token or an account id", async () => {

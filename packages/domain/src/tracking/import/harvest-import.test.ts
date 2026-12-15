@@ -17,6 +17,7 @@ import { listAuditRecords } from "../../audit/list-audit-records";
 import { stageHarvestImport } from "./stage-harvest-import";
 import { getImportPreview } from "./get-import-preview";
 import { confirmImport } from "./confirm-import";
+import { choosePerson } from "./choose-person";
 import { ImportNotFound, HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
 import type { FetchHarvest, ImportData } from "./import-data";
 
@@ -95,6 +96,9 @@ describe("stageHarvestImport", () => {
         { name: "Design", outcome: "new" },
         { name: "Admin", outcome: "new" },
       ],
+      people: [],
+      person: null,
+      warnings: [],
     });
     expect(await listClients(database, actor)).toEqual([]);
   });
@@ -426,5 +430,130 @@ describe("confirmImport", () => {
         },
       }),
     ]);
+  });
+});
+
+function entriesOf(entries: Awaited<ReturnType<typeof listTimeEntries>>) {
+  return entries.flatMap((day) => day.entries).map(({ date, hourlyRate, project, task }) => ({ date, hourlyRate, project: project.name, task: task?.name }));
+}
+
+describe("rates and billability", () => {
+  it("links the tasks of a new project with their rates from the start of its time", async () => {
+    const account = harvestAccount();
+    account.projects[0]!.tasks = [
+      { taskSourceId: "301", hourlyRate: { amount: 11000, currency: "EUR" } },
+      { taskSourceId: "302", hourlyRate: null },
+    ];
+    account.projects[1]!.tasks = [{ taskSourceId: "302", hourlyRate: null }];
+
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
+
+    const projects = await listProjects(database, actor);
+    expect(
+      projects.map(({ name, tasks, taskRates }) => ({
+        name,
+        tasks: tasks.map((task) => task.name),
+        taskRates: taskRates.map(({ task, hourlyRate, startsOn }) => ({ task: task.name, hourlyRate, startsOn })),
+      })),
+    ).toEqual([
+      { name: "App", tasks: ["Admin", "Design"], taskRates: [] },
+      { name: "Website", tasks: ["Admin", "Design"], taskRates: [{ task: "Design", hourlyRate: { amount: 11000, currency: "EUR" }, startsOn: "2026-11-02" }] },
+    ]);
+  });
+
+  it("imports the time of a fixed fee project and of a project without a rate at rate 0 and warns about them", async () => {
+    const account = harvestAccount();
+    account.projects[0]!.billing = "fixed_fee";
+    account.projects[1]!.billing = "without_rate";
+    account.projects[1]!.hourlyRate = null;
+    account.projects[1]!.tasks = [{ taskSourceId: "301", hourlyRate: { amount: 15000, currency: "USD" } }];
+
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(staged.warnings).toEqual([
+      { kind: "fixed_fee", projectName: "Website", clientName: "Acme" },
+      { kind: "without_rate", projectName: "App", clientName: "Globex" },
+    ]);
+    await confirmImport(database, actor, staged.id);
+    const projects = await listProjects(database, actor);
+    expect(projects.map(({ name, rates, taskRates }) => ({ name, rates: rates.map(({ hourlyRate }) => hourlyRate), taskRates }))).toEqual([
+      { name: "App", rates: [{ amount: 0, currency: "USD" }], taskRates: [] },
+      { name: "Website", rates: [{ amount: 0, currency: "EUR" }], taskRates: [] },
+    ]);
+    expect(entriesOf(await listTimeEntries(database, actor)).map(({ hourlyRate }) => hourlyRate.amount)).toEqual([0, 0, 0]);
+  });
+
+  it("warns about a skipped running timer", async () => {
+    const account = harvestAccount();
+    account.runningTimers = [{ projectSourceId: "202" }];
+
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(staged.warnings).toEqual([{ kind: "running_timer", projectName: "App", clientName: "Globex" }]);
+  });
+});
+
+describe("choosePerson", () => {
+  function accountOfTwo(): ImportData {
+    const account = harvestAccount();
+    account.people = [
+      { sourceId: "7", name: "Robin" },
+      { sourceId: "8", name: "Sam" },
+    ];
+    account.person = "7";
+    account.projects[1]!.hourlyRate = null;
+    account.projects[1]!.hourlyRateByPerson = { "7": { amount: 12000, currency: "USD" }, "8": { amount: 14000, currency: "USD" } };
+    account.timeEntries = account.timeEntries.map((entry) => ({ ...entry, personSourceId: "7" }));
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "202", taskSourceId: "301", personSourceId: "8", date: "2026-11-06", minutes: 60, note: null, hourlyRate: { amount: 14000, currency: "USD" } });
+    account.runningTimers = [{ projectSourceId: "201", personSourceId: "8" }];
+    return account;
+  }
+
+  it("lets the user pick themself from the people in the account and imports only that person's time", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(accountOfTwo()).fetchHarvest);
+    expect(staged.people).toEqual([
+      { sourceId: "7", name: "Robin" },
+      { sourceId: "8", name: "Sam" },
+    ]);
+    expect(staged.person).toBe("7");
+    expect(staged.counts.timeEntries.new).toBe(3);
+    expect(staged.warnings).toEqual([]);
+
+    const chosen = await choosePerson(database, actor, staged.id, "8");
+
+    expect(chosen.person).toBe("8");
+    expect(chosen.counts.timeEntries.new).toBe(1);
+    expect(chosen.warnings).toEqual([{ kind: "running_timer", projectName: "Website", clientName: "Acme" }]);
+    expect(await getImportPreview(database, actor, staged.id)).toEqual(chosen);
+    await confirmImport(database, actor, staged.id);
+    expect(entriesOf(await listTimeEntries(database, actor))).toEqual([
+      { date: "2026-11-06", hourlyRate: { amount: 14000, currency: "USD" }, project: "App", task: "Design" },
+    ]);
+  });
+
+  it("gives a project billed by person the rate of the chosen person", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(accountOfTwo()).fetchHarvest);
+    await choosePerson(database, actor, staged.id, "8");
+
+    await confirmImport(database, actor, staged.id);
+
+    const [app] = (await listProjects(database, actor)).filter(({ name }) => name === "App");
+    expect(app!.rates).toEqual([{ hourlyRate: { amount: 14000, currency: "USD" }, startsOn: "2026-11-06" }]);
+  });
+
+  it("warns about a project billed by person when the chosen person has no rate on it", async () => {
+    const account = accountOfTwo();
+    account.projects[1]!.hourlyRateByPerson = { "7": null };
+
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(staged.warnings).toEqual([{ kind: "without_rate", projectName: "App", clientName: "Globex" }]);
+  });
+
+  it("refuses a person who is not in the account", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(accountOfTwo()).fetchHarvest);
+
+    expect(await invalidFieldsOf(choosePerson(database, actor, staged.id, "9"))).toEqual({ person: "Choose a person from the account." });
+    await expect(choosePerson(database, actor, randomUUID(), "8")).rejects.toBeInstanceOf(ImportNotFound);
   });
 });

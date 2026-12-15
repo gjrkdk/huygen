@@ -1,9 +1,11 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  choosePerson,
   confirmImport,
   getImportPreview,
   importOutcomes,
   importSources,
+  importWarnings,
   stageHarvestImport,
   type Database,
   type FetchHarvest,
@@ -20,6 +22,21 @@ const outcome = z.enum(importOutcomes).openapi("ImportOutcome", {
 });
 
 const Counts = z.object({ new: z.int(), matched: z.int(), importedBefore: z.int() });
+
+const ImportPerson = z
+  .object({ sourceId: z.string().openapi({ example: "7" }), name: z.string().openapi({ example: "Robin de Vries" }) })
+  .openapi("ImportPerson");
+
+const ImportWarning = z
+  .object({
+    kind: z.enum(importWarnings).openapi({
+      description:
+        "fixed_fee: a fixed fee project, whose time comes over at rate 0; without_rate: a project without an hourly rate, whose time comes over at rate 0; running_timer: a running timer, which is skipped",
+    }),
+    projectName: z.string().openapi({ example: "Website" }),
+    clientName: z.string().openapi({ example: "Acme" }),
+  })
+  .openapi("ImportWarning");
 
 const ImportCounts = z
   .object({
@@ -42,11 +59,20 @@ const ImportPreview = z
       z.object({ name: z.string().openapi({ example: "Website" }), clientName: z.string().openapi({ example: "Acme" }), outcome }),
     ),
     tasks: z.array(z.object({ name: z.string().openapi({ example: "Design" }), outcome })),
+    people: z
+      .array(ImportPerson)
+      .openapi({ description: "The people whose time the source holds; with more than one the user picks themself, and only that person's time comes over" }),
+    person: z.string().nullable().openapi({ description: "The sourceId of the person whose time is imported", example: "7" }),
+    warnings: z.array(ImportWarning),
   })
   .openapi("ImportPreview", {
     description:
       "What confirming a staged import writes, worked out again from the staged data each time it is shown. A project matches within its client.",
   });
+
+const ImportChange = z
+  .object({ person: z.string().openapi({ description: "The sourceId of one of the preview's people", example: "7" }) })
+  .openapi("ImportChange");
 
 const ImportResult = z.object({ id: z.uuid(), source: ImportSource, counts: ImportCounts }).openapi("ImportResult");
 
@@ -68,7 +94,7 @@ const stageHarvest = createRoute({
   path: "/v1/imports/harvest",
   summary: "Fetch the user's Harvest account once and stage it as an import for 24 hours",
   description:
-    "Fetches the clients, projects and tasks of the Harvest account and the time entries of the token's own user, and writes nothing yet. A running timer is skipped.",
+    "Fetches the Harvest account and writes nothing yet. A token without admin rights brings its own projects and time; an admin token brings the whole account and everyone's time, with its own user chosen until the user picks another. A running timer is skipped. When Harvest answers 429, fetching waits for its Retry-After and continues.",
   request: { body: { content: json(HarvestCredentials), required: true } },
   responses: {
     201: { description: "The staged import", content: json(ImportPreview) },
@@ -87,6 +113,20 @@ const preview = createRoute({
   responses: {
     200: { description: "The staged import", content: json(ImportPreview) },
     ...importNotFound,
+    ...unauthenticated,
+  },
+});
+
+const change = createRoute({
+  method: "patch",
+  path: "/v1/imports/{id}",
+  summary: "Choose whose time a staged import brings in",
+  description: "With an admin token the source holds everyone's time; the user picks themself from the preview's people.",
+  request: { params: importId, body: { content: json(ImportChange), required: true } },
+  responses: {
+    200: { description: "The staged import", content: json(ImportPreview) },
+    ...importNotFound,
+    ...invalidInput,
     ...unauthenticated,
   },
 });
@@ -116,6 +156,10 @@ export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
     })
     .openapi(preview, async (c) => {
       return c.json(representation(await getImportPreview(database, c.get("actor"), c.req.valid("param").id)), 200);
+    })
+    .openapi(change, async (c) => {
+      const { id } = c.req.valid("param");
+      return c.json(representation(await choosePerson(database, c.get("actor"), id, c.req.valid("json").person)), 200);
     })
     .openapi(confirm, async (c) => {
       return c.json(await confirmImport(database, c.get("actor"), c.req.valid("param").id), 200);
