@@ -1,6 +1,7 @@
 import { and, asc, clients, desc, eq, gte, inArray, lte, projects, projectTasks, tasks, timeEntries, type TimeEntrySource, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
+import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration, readStartAndEnd } from "./duration";
@@ -50,6 +51,10 @@ export interface TimeEntry {
   onInvoice: boolean;
   source: TimeEntrySource;
   sourceApp: string | null;
+}
+
+export function sourceColumnsOf(actor: Actor) {
+  return { source: actor.channel?.source ?? "web", sourceApp: appOf(actor) };
 }
 
 export function entryOf(actor: Actor, entryId: string) {

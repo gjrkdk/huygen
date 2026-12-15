@@ -1,6 +1,6 @@
 import "server-only";
 import { createApi, emailTransportFrom, peppolTransportFrom, referenceRatesFrom, type Api } from "@huygen/api";
-import { createClient } from "@huygen/api/client";
+import { clientHeader, createClient } from "@huygen/api/client";
 import { headers } from "next/headers";
 
 const inProcessBaseUrl = "http://in-process";
@@ -32,7 +32,7 @@ function forwarded(incoming: Headers) {
   const host = incoming.get("x-forwarded-host") ?? incoming.get("host");
   const values = {
     cookie: incoming.get("cookie"),
-    "x-huygen-client": "web",
+    [clientHeader]: "web",
     "x-forwarded-host": host,
     "x-forwarded-proto": incoming.get("x-forwarded-proto"),
   };

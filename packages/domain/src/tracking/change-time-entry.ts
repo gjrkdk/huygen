@@ -1,6 +1,5 @@
 import { inWorkspace, timeEntries, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { sourceColumnsOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
 import {
@@ -10,6 +9,7 @@ import {
   lockedEditableEntry,
   checkedProjectChange,
   selectTimeEntries,
+  sourceColumnsOf,
   validatedDetails,
   type TimeEntryDetails,
 } from "./time-entry";

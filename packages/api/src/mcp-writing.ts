@@ -13,11 +13,11 @@ function whatAndWhen(entry: LoggedEntry) {
   return `${formatMinutes(entry.durationMinutes ?? 0)} on ${entry.project.name} (${entry.project.client.name}) on ${formatDate(entry.date)}`;
 }
 
-export function loggedText(entry: LoggedEntry) {
+function loggedText(entry: LoggedEntry) {
   return `Logged ${whatAndWhen(entry)}.`;
 }
 
-export function changedText(entry: LoggedEntry) {
+function changedText(entry: LoggedEntry) {
   return `Changed the time entry to ${whatAndWhen(entry)}.`;
 }
 
@@ -76,8 +76,8 @@ export function registerWritingTools(server: McpServer, database: Database, acto
     {
       title: "Create a project",
       description:
-        "Adds a project for a client of the workspace with a name and an hourly rate. The rate is an amount in the smallest unit of the client's currency, such as cents, and becomes the project's first rate from startsOn, today in UTC when left out.",
-      inputSchema: NewProject,
+        "Adds a project for a client of the workspace with a name and an hourly rate. The rate is an amount in the smallest unit of the client's currency, such as cents, and becomes the project's first rate from today.",
+      inputSchema: NewProject.omit({ startsOn: true }),
       outputSchema: Project,
     },
     (details) =>

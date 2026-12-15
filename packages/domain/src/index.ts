@@ -1,4 +1,4 @@
-export { accessLevels, createDatabase, peppolSendStatuses, roles, type Database, type Role } from "@huygen/db";
+export { accessLevels, createDatabase, peppolSendStatuses, roles, timeEntrySources, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";

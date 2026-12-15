@@ -19,7 +19,7 @@ interface Entry {
   hourlyRate: { amount: number; currency: string };
   task: { id: string; name: string; billable: boolean } | null;
   onInvoice: boolean;
-  source: "web" | "api" | "mcp";
+  source: Parameters<typeof formatTimeEntrySource>[0]["source"];
   sourceApp: string | null;
 }
 

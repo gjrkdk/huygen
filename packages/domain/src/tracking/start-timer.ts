@@ -1,6 +1,5 @@
 import { inWorkspace, timeEntries, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { sourceColumnsOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
 import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "./running-timer";
 import {
@@ -8,6 +7,7 @@ import {
   projectAndRate,
   rejectUnavailableTask,
   selectTimeEntries,
+  sourceColumnsOf,
   validatedTimerDetails,
   type TimerDetails,
 } from "./time-entry";

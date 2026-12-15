@@ -1,5 +1,6 @@
 import { currencies, decimalOfMinorUnits, decimalsOf, formattedMoney, minorUnitsFrom, type Currency } from "@huygen/domain/currency";
 import { locales } from "@huygen/domain/locales";
+import type { TimeEntrySource } from "@huygen/domain";
 
 export { currencies, decimalOfMinorUnits, decimalsOf, minorUnitsFrom, type Currency };
 
@@ -84,7 +85,7 @@ export function currencyFrom(value: string) {
   return currencies.find((currency) => currency === value);
 }
 
-export function formatTimeEntrySource({ source, sourceApp }: { source: "web" | "api" | "mcp"; sourceApp: string | null }) {
+export function formatTimeEntrySource({ source, sourceApp }: { source: TimeEntrySource; sourceApp: string | null }) {
   if (source === "mcp") return `via ${sourceApp} (MCP)`;
   if (source === "api") return "via API";
   return null;
