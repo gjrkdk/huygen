@@ -10,7 +10,7 @@ const startsTodayByDefault = startsOn.optional().openapi({
     "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
 });
 
-const NewProject = z
+export const NewProject = z
   .object({
     clientId: z.string().openapi({ format: "uuid" }),
     name: z.string().openapi({ example: "Website" }),
@@ -31,7 +31,7 @@ const TaskRate = z
     description: "A rate of one task on the project, valid from its start date until the next rate of that task",
   });
 
-const Project = z
+export const Project = z
   .object({
     id: z.uuid(),
     name: z.string().openapi({ example: "Website" }),

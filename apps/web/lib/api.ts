@@ -32,6 +32,7 @@ function forwarded(incoming: Headers) {
   const host = incoming.get("x-forwarded-host") ?? incoming.get("host");
   const values = {
     cookie: incoming.get("cookie"),
+    "x-huygen-client": "web",
     "x-forwarded-host": host,
     "x-forwarded-proto": incoming.get("x-forwarded-proto"),
   };

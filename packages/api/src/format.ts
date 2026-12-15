@@ -83,3 +83,9 @@ export function languageCodeFrom(value: string) {
 export function currencyFrom(value: string) {
   return currencies.find((currency) => currency === value);
 }
+
+export function formatTimeEntrySource({ source, sourceApp }: { source: "web" | "api" | "mcp"; sourceApp: string | null }) {
+  if (source === "mcp") return `via ${sourceApp} (MCP)`;
+  if (source === "api") return "via API";
+  return null;
+}

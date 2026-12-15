@@ -1,5 +1,6 @@
 import { inWorkspace, timeEntries, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { sourceColumnsOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
 import {
   auditValuesOf,
@@ -18,7 +19,7 @@ export async function addTimeEntry(database: Database, actor: Actor, input: Time
     await rejectUnavailableTask(transaction, actor.workspaceId, details);
     const [added] = await transaction
       .insert(timeEntries)
-      .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...projectWithRate })
+      .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...projectWithRate, ...sourceColumnsOf(actor) })
       .returning();
     await recordAudit(transaction, actor, {
       action: "time_entry.added",

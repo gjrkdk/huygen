@@ -1,9 +1,9 @@
-import { and, asc, clients, desc, eq, gte, inArray, lte, projects, projectTasks, tasks, timeEntries, type Transaction } from "@huygen/db";
+import { and, asc, clients, desc, eq, gte, inArray, lte, projects, projectTasks, tasks, timeEntries, type TimeEntrySource, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { readDuration } from "./duration";
+import { readDuration, readStartAndEnd } from "./duration";
 import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./project";
 import { rateOfEntry, selectRatesOfProject } from "./project-rate";
 import type { Task } from "./task";
@@ -28,7 +28,9 @@ interface EntryOnProject {
 }
 
 export interface TimeEntryDetails extends EntryDetails {
-  duration: string;
+  duration?: string | undefined;
+  start?: string | undefined;
+  end?: string | undefined;
 }
 
 const noProject = "A time entry needs a project.";
@@ -46,6 +48,8 @@ export interface TimeEntry {
   hourlyRate: Money;
   task: Task | null;
   onInvoice: boolean;
+  source: TimeEntrySource;
+  sourceApp: string | null;
 }
 
 export function entryOf(actor: Actor, entryId: string) {
@@ -110,10 +114,25 @@ export function validatedTimerDetails(details: TimerDetails) {
   return cleaned(details);
 }
 
+const noDuration = "Give a duration, or a start and an end such as 09:00 and 10:30.";
+const durationAndTimes = "Give either a duration or a start and an end, not both.";
+
+function readTime({ duration, start, end }: TimeEntryDetails) {
+  const fromTimes = start !== undefined || end !== undefined;
+  if (duration === undefined && !fromTimes) return { problems: { duration: noDuration } };
+  if (duration !== undefined && fromTimes) return { problems: { duration: durationAndTimes } };
+  if (fromTimes) {
+    const read = readStartAndEnd(start, end);
+    return { minutes: read.minutes, problems: { end: read.problem } };
+  }
+  const read = readDuration(duration!);
+  return { minutes: read.minutes, problems: { duration: read.problem } };
+}
+
 export function validatedDetails(details: TimeEntryDetails) {
-  const durationRead = readDuration(details.duration);
-  rejectInvalid<keyof TimeEntryDetails>({ ...problemsOf(details), duration: durationRead.problem });
-  return { ...cleaned(details), durationMinutes: durationRead.minutes! };
+  const time = readTime(details);
+  rejectInvalid<keyof TimeEntryDetails>({ ...problemsOf(details), ...time.problems });
+  return { ...cleaned(details), durationMinutes: time.minutes! };
 }
 
 export async function rejectUnavailableTask(
@@ -195,6 +214,8 @@ export async function selectTimeEntries(
       taskName: tasks.name,
       taskBillable: tasks.billable,
       taskArchived: tasks.archived,
+      source: timeEntries.source,
+      sourceApp: timeEntries.sourceApp,
     })
     .from(timeEntries)
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))

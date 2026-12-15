@@ -1,0 +1,89 @@
+import { addProject, addTimeEntry, changeTimeEntry, type Actor, type CheckVat, type Database } from "@huygen/domain";
+import type { McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import { formatDate, formatMinutes, formatMoney } from "./format";
+import { toolResult } from "./mcp-result";
+import { addedClient, NewClient, SavedClient } from "./routes/clients";
+import { NewProject, Project } from "./routes/projects";
+import { TimeEntry } from "./schemas";
+
+type LoggedEntry = z.infer<typeof TimeEntry>;
+
+function whatAndWhen(entry: LoggedEntry) {
+  return `${formatMinutes(entry.durationMinutes ?? 0)} on ${entry.project.name} (${entry.project.client.name}) on ${formatDate(entry.date)}`;
+}
+
+export function loggedText(entry: LoggedEntry) {
+  return `Logged ${whatAndWhen(entry)}.`;
+}
+
+export function changedText(entry: LoggedEntry) {
+  return `Changed the time entry to ${whatAndWhen(entry)}.`;
+}
+
+const timeEntryFields = {
+  projectId: z.string().describe("The project, as list_projects gives it"),
+  taskId: z.string().optional().describe("A task available on the project, as list_projects gives it; leave it out for no task"),
+  date: z.string().describe("The day the time was worked, as YYYY-MM-DD"),
+  duration: z
+    .string()
+    .optional()
+    .describe("Hours and minutes such as 1:30, or decimal hours such as 1.5; more than zero, at most 24 hours. Give this or a start and an end"),
+  start: z.string().optional().describe("When the work started on the date, as HH:MM in 24 hours, such as 09:00; give it with an end instead of a duration"),
+  end: z.string().optional().describe("When the work ended on the same date, as HH:MM in 24 hours, such as 10:30; later than the start"),
+  note: z.string().optional().describe("What the time was spent on"),
+};
+
+export function registerWritingTools(server: McpServer, database: Database, actor: Actor, checkVat: CheckVat) {
+  server.registerTool(
+    "log_time",
+    {
+      title: "Log time",
+      description:
+        "Logs time of the user on a project for a day, with a duration or a start and an end, a note and optionally a task. The entry keeps the hourly rate the project has on that day.",
+      inputSchema: z.object(timeEntryFields),
+      outputSchema: TimeEntry,
+    },
+    (details) => toolResult(() => addTimeEntry(database, actor, details), loggedText),
+  );
+
+  server.registerTool(
+    "update_time_entry",
+    {
+      title: "Change a time entry",
+      description:
+        "Changes a time entry of the user: its project, task, date, duration or start and end, and note. Give every field as it should be; a task or note left out is removed. A time entry on an invoice can no longer be changed. With another project or date the entry takes the hourly rate the project has on that day.",
+      inputSchema: z.object({ timeEntryId: z.string().describe("The time entry to change"), ...timeEntryFields }),
+      outputSchema: TimeEntry,
+    },
+    ({ timeEntryId, ...details }) => toolResult(() => changeTimeEntry(database, actor, timeEntryId, details), changedText),
+  );
+
+  server.registerTool(
+    "create_client",
+    {
+      title: "Create a client",
+      description:
+        "Adds a client to the workspace with the same details and checks as the app: a name, an address with a two-letter ISO country code, and optionally a VAT number (checked in VIES for another EU country), a payment term in days, a fixed tax treatment, a fixed Peppol identifier, a buyer reference, the invoice language and currency, the invoice email addresses and whether emails carry the e-invoice.",
+      inputSchema: NewClient,
+      outputSchema: SavedClient,
+    },
+    (details) => toolResult(() => addedClient(database, actor, details, checkVat), (client) => `Added the client ${client.name}.`),
+  );
+
+  server.registerTool(
+    "create_project",
+    {
+      title: "Create a project",
+      description:
+        "Adds a project for a client of the workspace with a name and an hourly rate. The rate is an amount in the smallest unit of the client's currency, such as cents, and becomes the project's first rate from startsOn, today in UTC when left out.",
+      inputSchema: NewProject,
+      outputSchema: Project,
+    },
+    (details) =>
+      toolResult(
+        () => addProject(database, actor, details),
+        (project) => `Added the project ${project.name} for ${project.client.name} at ${formatMoney(project.hourlyRate)} per hour.`,
+      ),
+  );
+}

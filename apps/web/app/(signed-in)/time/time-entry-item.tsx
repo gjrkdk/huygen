@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { formatMinutes, formatMoney } from "@huygen/api/format";
+import { formatMinutes, formatMoney, formatTimeEntrySource } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
 import { useLocalToday } from "@/lib/local-date";
 import { tasksToChooseFrom, type ProjectOption } from "./project-option";
@@ -19,6 +19,8 @@ interface Entry {
   hourlyRate: { amount: number; currency: string };
   task: { id: string; name: string; billable: boolean } | null;
   onInvoice: boolean;
+  source: "web" | "api" | "mcp";
+  sourceApp: string | null;
 }
 
 const minutesInADay = 24 * 60;
@@ -36,6 +38,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
   const today = useLocalToday();
+  const source = formatTimeEntrySource(entry);
 
   async function send(request: () => Promise<Response>, unexpectedFailure: string) {
     setSubmitting(true);
@@ -94,6 +97,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
           <span className="text-stone-500"> · {entry.project.client.name}</span>
           {entry.task && <span className="block text-stone-600">{entry.task.name}</span>}
           {entry.note && <span className="block text-stone-600">{entry.note}</span>}
+          {source && <span className="block text-stone-500">{source}</span>}
         </span>
         <span className="flex items-baseline gap-3">
           <span className="text-stone-500">

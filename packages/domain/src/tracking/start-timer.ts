@@ -1,5 +1,6 @@
 import { inWorkspace, timeEntries, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { sourceColumnsOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
 import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "./running-timer";
 import {
@@ -21,7 +22,7 @@ export async function startTimer(database: Database, actor: Actor, input: TimerD
     await stopRunningTimer(transaction, actor, startsAt);
     const [started] = await transaction
       .insert(timeEntries)
-      .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...projectWithRate, startsAt })
+      .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...projectWithRate, ...sourceColumnsOf(actor), startsAt })
       .returning();
     await recordAudit(transaction, actor, {
       action: "time_entry.timer_started",

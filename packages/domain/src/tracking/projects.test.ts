@@ -282,6 +282,14 @@ describe("changeProjectTasks", () => {
 
     expect(await listAuditRecords(database, ours, project.id)).toEqual([
       {
+        action: "project.added",
+        actorUserId: ours.userId,
+        occurredAt: expect.any(Date),
+        subjectId: project.id,
+        before: null,
+        after: expect.objectContaining({ clientId: project.client.id, name: project.name }),
+      },
+      {
         action: "project.tasks_changed",
         actorUserId: ours.userId,
         occurredAt: expect.any(Date),

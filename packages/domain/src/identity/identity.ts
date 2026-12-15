@@ -6,11 +6,14 @@ import { InvalidInput } from "../invalid-input";
 import { roleAllows } from "./roles";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 
+export type Channel = { source: "web" } | { source: "api" } | { source: "mcp"; app: string };
+
 export interface Actor {
   userId: string;
   email: string;
   workspaceId: string;
   role: Role;
+  channel?: Channel | undefined;
 }
 
 export interface Credentials {
@@ -197,9 +200,9 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           async (verified, claims) => {
             const actor = await connectedActor(String(claims.sub), String(claims.workspace_id));
             if (!actor) return invalidToken(appUrl, noLongerAMember);
-            const access = await accessOfAppToken(database, { ...actor, clientId: String(claims.azp), issuedAt: Number(claims.iat) });
-            if (!access) return invalidToken(appUrl, revoked);
-            return handler(verified, { actor, access });
+            const connection = await accessOfAppToken(database, { ...actor, clientId: String(claims.azp), issuedAt: Number(claims.iat) });
+            if (!connection) return invalidToken(appUrl, revoked);
+            return handler(verified, { actor: { ...actor, channel: { source: "mcp", app: connection.app } }, access: connection.access });
           },
           { resource: mcpResource(appUrl) },
         )(request);

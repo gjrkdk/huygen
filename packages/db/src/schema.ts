@@ -916,6 +916,10 @@ export const invoicePayments = pgTable(
   ],
 );
 
+export const timeEntrySources = ["web", "api", "mcp"] as const;
+
+export type TimeEntrySource = (typeof timeEntrySources)[number];
+
 export const timeEntries = pgTable(
   "time_entries",
   {
@@ -936,6 +940,8 @@ export const timeEntries = pgTable(
     hourlyRateCurrency: text("hourly_rate_currency").notNull(),
     invoiceLineId: uuid("invoice_line_id"),
     invoicedMinutes: integer("invoiced_minutes"),
+    source: text("source", { enum: timeEntrySources }).notNull().default("web"),
+    sourceApp: text("source_app"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -983,6 +989,8 @@ export const timeEntries = pgTable(
     ),
     check("time_entries_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
     check("time_entries_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
+    check("time_entries_source_check", sql`${table.source} in ('web', 'api', 'mcp')`),
+    check("time_entries_source_app_only_for_mcp_check", sql`(${table.sourceApp} is not null) = (${table.source} = 'mcp')`),
   ],
 );
 
@@ -1031,6 +1039,7 @@ export const auditActions = [
   "invoice.emailed",
   "workspace.app_connected",
   "workspace.app_revoked",
+  "project.added",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -1043,6 +1052,7 @@ export const auditRecords = pgTable(
       .references(() => workspaces.id, { onDelete: "cascade" }),
     id: uuid("id").notNull().defaultRandom(),
     actorUserId: text("actor_user_id").notNull(),
+    actorApp: text("actor_app"),
     occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
     action: text("action", { enum: auditActions }).notNull(),
     subjectId: uuid("subject_id").notNull(),
@@ -1054,7 +1064,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added')`,
     ),
   ],
 );

@@ -42,7 +42,12 @@ import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
-const statusOf = new Map<new () => Error, ContentfulStatusCode>([
+type ProblemClass = abstract new (...args: never[]) => Error;
+
+const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
+  [InvalidInput, 422],
+  [InvoiceEmailNotSent, 502],
+  [NoExchangeRate, 503],
   [Unauthenticated, 401],
   [InvalidCredentials, 401],
   [Forbidden, 403],
@@ -80,12 +85,23 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [DraftNotEmailable, 409],
 ]);
 
+function statusOfProblem(error: unknown) {
+  return error instanceof Error ? statusOf.get(error.constructor as ProblemClass) : undefined;
+}
+
+export function isUseCaseProblem(error: unknown): error is Error {
+  return statusOfProblem(error) !== undefined;
+}
+
+function bodyOf(error: Error) {
+  if (error instanceof InvalidInput) return { error: error.message, fields: error.fields };
+  if (error instanceof NoExchangeRate) return { error: error.message, currencies: error.currencies };
+  return { error: error.message };
+}
+
 export const errorResponse: ErrorHandler = (error, c) => {
   if (error instanceof HTTPException) return error.getResponse();
-  if (error instanceof InvalidInput) return c.json({ error: error.message, fields: error.fields }, 422);
-  if (error instanceof InvoiceEmailNotSent) return c.json({ error: error.message }, 502);
-  if (error instanceof NoExchangeRate) return c.json({ error: error.message, currencies: error.currencies }, 503);
-  const status = statusOf.get(error.constructor as new () => Error);
+  const status = statusOfProblem(error);
   if (!status) throw error;
-  return c.json({ error: error.message }, status);
+  return c.json(bodyOf(error), status);
 };

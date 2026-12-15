@@ -1,8 +1,9 @@
-import type { AccessLevel, Actor, Database, Identity } from "@huygen/domain";
+import type { AccessLevel, Actor, CheckVat, Database, Identity } from "@huygen/domain";
 import { createMcpHandler, McpServer, type RegisteredTool, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
+import { registerWritingTools } from "./mcp-writing";
 import { ClientList, clientList } from "./routes/clients";
 
 function names(items: { name: string }[]) {
@@ -43,7 +44,7 @@ function refused(tool: string) {
   return { isError: true, content: [{ type: "text", text: readOnlyRefusal(tool) }] };
 }
 
-function huygenServer(database: Database, actor: Actor, access: AccessLevel) {
+function huygenServer(database: Database, actor: Actor, access: AccessLevel, checkVat: CheckVat) {
   const server = accessBoundServer(access);
 
   server.registerTool(
@@ -62,12 +63,14 @@ function huygenServer(database: Database, actor: Actor, access: AccessLevel) {
     },
   );
 
+  registerWritingTools(server, database, actor, checkVat);
+
   return server;
 }
 
-export function mcpRoutes(database: Database, identity: Identity) {
+export function mcpRoutes(database: Database, identity: Identity, checkVat: CheckVat) {
   const serveAs = identity.protectMcp((request, { actor, access }) =>
-    createMcpHandler(() => huygenServer(database, actor, access)).fetch(request),
+    createMcpHandler(() => huygenServer(database, actor, access, checkVat)).fetch(request),
   );
   return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => serveAs(c.req.raw));
 }
