@@ -62,7 +62,7 @@ function resolved<Existing extends { id: string; name: string }>(
   return { outcome: "new", record: undefined };
 }
 
-function isWritable({ outcome, recordId }: Planned<unknown>) {
+function canBeReferenced({ outcome, recordId }: Planned<unknown>) {
   return outcome === "new" || recordId !== null;
 }
 
@@ -88,7 +88,7 @@ export async function planImport(transaction: Transaction, workspaceId: string, 
 
   const plannedProjects = data.projects.flatMap((imported): PlannedProject[] => {
     const client = plannedClients.find((planned) => planned.imported.sourceId === imported.clientSourceId);
-    if (!client || !isWritable(client)) return [];
+    if (!client) return [];
     const ofClient = existingProjects.filter((project) => project.clientId === client.recordId);
     const { outcome, record } = resolved(importedId("project", imported.sourceId), imported.name, ofClient);
     return [{ imported, outcome, recordId: record?.id ?? null, client }];
@@ -101,8 +101,8 @@ export async function planImport(transaction: Transaction, workspaceId: string, 
 
   const plannedTimeEntries = data.timeEntries.flatMap((imported): PlannedTimeEntry[] => {
     const project = plannedProjects.find((planned) => planned.imported.sourceId === imported.projectSourceId);
-    if (!project || !isWritable(project)) return [];
-    const task = plannedTasks.find((planned) => planned.imported.sourceId === imported.taskSourceId && isWritable(planned)) ?? null;
+    if (!project) return [];
+    const task = plannedTasks.find((planned) => planned.imported.sourceId === imported.taskSourceId && canBeReferenced(planned)) ?? null;
     const outcome = importedId("time_entry", imported.sourceId) === undefined ? "new" : "imported_before";
     return [{ imported, outcome, project, task }];
   });

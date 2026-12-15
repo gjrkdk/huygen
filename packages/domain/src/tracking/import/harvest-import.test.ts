@@ -384,7 +384,7 @@ describe("confirmImport", () => {
     expect((await listTasks(database, actor)).map(({ name }) => name)).toEqual(["Admin", "Design"]);
   });
 
-  it("imports new time on a task the user deleted after an earlier import without a task", async () => {
+  it("imports new time on a deleted imported task without its task", async () => {
     const account = harvestAccount();
     account.tasks.push({ sourceId: "303", name: "Research", billable: true });
     await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
