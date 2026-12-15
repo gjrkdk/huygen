@@ -1,0 +1,12 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/180/packages/db
+
+
+ Test Files  11 passed (11)
+      Tests  11 passed (11)
+   Start at  17:14:11
+   Duration  29.88s (tests 76%, import 23%)
+
+    Isolate  11 workers spawned · ~163ms startup each (spawn + environment, per file)
+             at least ~1.63s faster with isolate: false — reuses workers across files instead of one per file
+
