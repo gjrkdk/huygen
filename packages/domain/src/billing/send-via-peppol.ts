@@ -1,14 +1,17 @@
 import { randomUUID } from "node:crypto";
-import { inWorkspace, type Database } from "@huygen/db";
+import { inWorkspace, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
-import { unlessUnavailable, verifiedPeppolCompanyId } from "../identity/peppol-connection";
+import { claimedConfirmation, issueConfirmation } from "../confirmation/confirmation";
+import { PeppolNotConfigured, unlessUnavailable, verifiedPeppolCompanyId } from "../identity/peppol-connection";
 import { peppolIdentifierOfClient } from "../tracking/client";
 import { existingInvoice } from "./get-invoice";
 import { ClientPeppolIdentifierMissing, CreditedInvoiceNotForPeppol, EInvoiceNotForPeppol, InvoiceAlreadySentOverPeppol, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
 import { loadEInvoice, loadInvoiceXml } from "./invoice-store";
 import { appendPeppolSendEvent, loadPeppolSendLog, sendingOf, type PeppolSendEvent } from "./peppol-send-log";
+import type { PeppolIdentifier } from "./peppol-identifier";
 import type { PeppolDocument, PeppolTransport } from "./peppol-transport";
+import { invoiceToSendOf, sendAction } from "./send-confirmation";
 
 type Outcome = Pick<PeppolSendEvent, "status" | "documentId" | "reason">;
 
@@ -24,33 +27,86 @@ async function handOver(transport: PeppolTransport, document: PeppolDocument): P
   }
 }
 
+async function sendable(transaction: Transaction, workspaceId: string, invoiceId: string) {
+  const invoice = await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true });
+  if (invoice.status === "credited") throw new CreditedInvoiceNotForPeppol();
+  const eInvoice = invoice.status === "draft" ? null : await loadEInvoice(transaction, workspaceId, invoice.id);
+  if (invoice.status === "draft" || !eInvoice) throw new InvoiceXmlNotFound();
+  if (eInvoice.format !== "peppol-bis-3") throw new EInvoiceNotForPeppol();
+  const xml = (await loadInvoiceXml(transaction, workspaceId, invoice.id))!;
+  const companyId = await verifiedPeppolCompanyId(transaction, workspaceId);
+  if (companyId === null) throw new PeppolNotVerified();
+  const recipient = await peppolIdentifierOfClient(transaction, workspaceId, invoice.client.id);
+  if (recipient === null) throw new ClientPeppolIdentifierMissing();
+  const history = await loadPeppolSendLog(transaction, workspaceId, invoice.id);
+  const before = sendingOf(history);
+  if (!before.canSend) throw new InvoiceAlreadySentOverPeppol();
+  return { invoice, xml, companyId, recipient, history, before };
+}
+
+type Sendable = Awaited<ReturnType<typeof sendable>>;
+
+async function attempted(transaction: Transaction, actor: Actor, { invoice, xml, companyId, recipient, history, before }: Sendable, transport: PeppolTransport) {
+  const { canReceive } = await unlessUnavailable(() => transport.lookUpParticipant(recipient));
+  const outcome: Outcome = canReceive
+    ? await handOver(transport, { companyId, recipient, xml })
+    : { status: "not_on_peppol", documentId: null, reason: notOnPeppolReason };
+  const event = await appendPeppolSendEvent(transaction, actor.workspaceId, invoice.id, { attemptId: randomUUID(), recipient, ...outcome });
+  await recordAudit(transaction, actor, {
+    action: "invoice.peppol_send_attempted",
+    subjectId: invoice.id,
+    before: { status: before.status },
+    after: event,
+  });
+  return sendingOf([...history, event]);
+}
+
 export function sendViaPeppol(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport) {
-  const { workspaceId } = actor;
-  return inWorkspace(database, workspaceId, async (transaction) => {
-    const invoice = await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true });
-    if (invoice.status === "credited") throw new CreditedInvoiceNotForPeppol();
-    const eInvoice = invoice.status === "draft" ? null : await loadEInvoice(transaction, workspaceId, invoice.id);
-    if (!eInvoice) throw new InvoiceXmlNotFound();
-    if (eInvoice.format !== "peppol-bis-3") throw new EInvoiceNotForPeppol();
-    const xml = (await loadInvoiceXml(transaction, workspaceId, invoice.id))!;
-    const companyId = await verifiedPeppolCompanyId(transaction, workspaceId);
-    if (companyId === null) throw new PeppolNotVerified();
-    const recipient = await peppolIdentifierOfClient(transaction, workspaceId, invoice.client.id);
-    if (recipient === null) throw new ClientPeppolIdentifierMissing();
-    const history = await loadPeppolSendLog(transaction, workspaceId, invoice.id);
-    const before = sendingOf(history);
-    if (!before.canSend) throw new InvoiceAlreadySentOverPeppol();
-    const { canReceive } = await unlessUnavailable(() => transport.lookUpParticipant(recipient));
-    const outcome: Outcome = canReceive
-      ? await handOver(transport, { companyId, recipient, xml })
-      : { status: "not_on_peppol", documentId: null, reason: notOnPeppolReason };
-    const event = await appendPeppolSendEvent(transaction, workspaceId, invoice.id, { attemptId: randomUUID(), recipient, ...outcome });
-    await recordAudit(transaction, actor, {
-      action: "invoice.peppol_send_attempted",
-      subjectId: invoice.id,
-      before: { status: before.status },
-      after: event,
-    });
-    return sendingOf([...history, event]);
+  return inWorkspace(database, actor.workspaceId, async (transaction) =>
+    attempted(transaction, actor, await sendable(transaction, actor.workspaceId, invoiceId), transport),
+  );
+}
+
+function configured(transport: PeppolTransport | null) {
+  if (transport === null) throw new PeppolNotConfigured();
+  return transport;
+}
+
+function previewOf({ invoice, recipient }: Sendable) {
+  return { via: "peppol" as const, invoice: invoiceToSendOf(invoice), recipient };
+}
+
+async function reachabilityOf(transport: PeppolTransport, recipient: PeppolIdentifier): Promise<PeppolReachability> {
+  try {
+    const { canReceive } = await transport.lookUpParticipant(recipient);
+    return canReceive ? "can_receive" : "not_on_peppol";
+  } catch {
+    return "unavailable";
+  }
+}
+
+export type PeppolReachability = "can_receive" | "not_on_peppol" | "unavailable";
+
+export function previewPeppolSend(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport | null) {
+  const configuredTransport = configured(transport);
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    const toSend = await sendable(transaction, actor.workspaceId, invoiceId);
+    const preview = previewOf(toSend);
+    const confirmation = await issueConfirmation(transaction, actor, { action: sendAction, subjectId: toSend.invoice.id, preview });
+    const reachable = await reachabilityOf(configuredTransport, toSend.recipient);
+    return { via: preview.via, invoice: preview.invoice, peppol: { recipient: toSend.recipient, reachable }, confirmation };
+  });
+}
+
+export function sendConfirmedViaPeppol(database: Database, actor: Actor, invoiceId: string, code: string, transport: PeppolTransport | null) {
+  const configuredTransport = configured(transport);
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    const toSend = await sendable(transaction, actor.workspaceId, invoiceId);
+    const confirmation = await claimedConfirmation(transaction, actor, { action: sendAction, subjectId: toSend.invoice.id, code });
+    const preview = previewOf(toSend);
+    confirmation.rejectIfChanged(preview);
+    const sending = await attempted(transaction, actor, toSend, configuredTransport);
+    const reachable: PeppolReachability = sending.status === "not_on_peppol" ? "not_on_peppol" : "can_receive";
+    return { via: preview.via, invoice: preview.invoice, peppol: { recipient: toSend.recipient, reachable }, sending };
   });
 }

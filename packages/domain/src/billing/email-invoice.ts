@@ -1,6 +1,7 @@
 import { inWorkspace, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { todayInUtc } from "../calendar-date";
+import { claimedConfirmation, issueConfirmation } from "../confirmation/confirmation";
 import { isEmailAddress } from "../email-address";
 import type { Actor } from "../identity/identity";
 import { invoiceEmailSenderOf } from "../identity/workspace-settings";
@@ -16,9 +17,15 @@ import { fileNameOf } from "./invoice-file-name";
 import { appendSend, loadSends } from "./invoice-sends";
 import { loadInvoicePdf, loadInvoiceXml } from "./invoice-store";
 import { estimatingRateIn } from "./national-vat";
+import { invoiceToSendOf, sendAction, type SendableInvoice } from "./send-confirmation";
 
 export interface InvoiceEmailInput {
   recipients: string[];
+  extraLine?: string | null | undefined;
+}
+
+export interface InvoiceEmailSendInput {
+  recipients?: string[] | undefined;
   extraLine?: string | null | undefined;
 }
 
@@ -51,12 +58,12 @@ function configured(transport: EmailTransport | null): EmailTransport {
   return transport;
 }
 
-function emailable(invoice: Invoice) {
+function emailable(invoice: Invoice): SendableInvoice {
   if (invoice.status === "draft") throw new DraftNotEmailable();
   return invoice;
 }
 
-async function composed(transaction: Transaction, workspaceId: string, invoice: Exclude<Invoice, { status: "draft" }>, transport: EmailTransport, extraLine: string | null) {
+async function composed(transaction: Transaction, workspaceId: string, invoice: SendableInvoice, transport: EmailTransport, extraLine: string | null) {
   const sender = await invoiceEmailSenderOf(transaction, workspaceId);
   const client = await invoiceEmailSettingsOfClient(transaction, workspaceId, invoice.client.id);
   const kind =
@@ -97,6 +104,37 @@ export async function getInvoiceEmail(database: Database, actor: Actor, invoiceI
   });
 }
 
+async function emailed(
+  transaction: Transaction,
+  actor: Actor,
+  invoice: SendableInvoice,
+  { email, recipients, extraLine }: { email: Omit<Email, "to">; recipients: string[]; extraLine: string | null },
+  transport: EmailTransport,
+) {
+  const before = await loadSends(transaction, actor.workspaceId, invoice.id);
+  try {
+    await transport.send({ ...email, to: recipients });
+  } catch (error) {
+    throw new InvoiceEmailNotSent(error instanceof Error ? error.message : String(error));
+  }
+  const send = await appendSend(transaction, actor.workspaceId, invoice.id, "email", recipients);
+  await recordAudit(transaction, actor, {
+    action: "invoice.emailed",
+    subjectId: invoice.id,
+    before: { sends: before.length },
+    after: {
+      sendId: send.id,
+      method: send.method,
+      occurredAt: send.occurredAt,
+      recipients,
+      subject: email.subject,
+      extraLine,
+      attachments: email.attachments.map(({ filename }) => filename),
+    },
+  });
+  return send;
+}
+
 export async function emailInvoice(
   database: Database,
   actor: Actor,
@@ -112,27 +150,60 @@ export async function emailInvoice(
   return inWorkspace(database, workspaceId, async (transaction) => {
     const invoice = emailable(await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true }));
     const { email } = await composed(transaction, workspaceId, invoice, configuredTransport, extraLine);
-    const before = await loadSends(transaction, workspaceId, invoice.id);
-    try {
-      await configuredTransport.send({ ...email, to: recipients });
-    } catch (error) {
-      throw new InvoiceEmailNotSent(error instanceof Error ? error.message : String(error));
-    }
-    const send = await appendSend(transaction, workspaceId, invoice.id, "email", recipients);
-    await recordAudit(transaction, actor, {
-      action: "invoice.emailed",
-      subjectId: invoice.id,
-      before: { sends: before.length },
-      after: {
-        sendId: send.id,
-        method: send.method,
-        occurredAt: send.occurredAt,
-        recipients,
-        subject: email.subject,
-        extraLine,
-        attachments: email.attachments.map(({ filename }) => filename),
-      },
-    });
+    await emailed(transaction, actor, invoice, { email, recipients, extraLine }, configuredTransport);
     return withDatesThatApply(transaction, workspaceId, invoice, today, estimatingRateIn(transaction));
+  });
+}
+
+async function preparedEmail(
+  transaction: Transaction,
+  workspaceId: string,
+  invoiceId: string,
+  input: InvoiceEmailSendInput,
+  transport: EmailTransport,
+) {
+  const invoice = emailable(await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true }));
+  const client = await invoiceEmailSettingsOfClient(transaction, workspaceId, invoice.client.id);
+  const { recipients, extraLine } = validated({ recipients: input.recipients ?? client.invoiceEmailAddresses, extraLine: input.extraLine });
+  const { email } = await composed(transaction, workspaceId, invoice, transport, extraLine);
+  const { from, replyTo, subject, text, attachments } = email;
+  const preview = {
+    via: "email" as const,
+    invoice: invoiceToSendOf(invoice),
+    email: { recipients, from, replyTo, subject, text, attachments: attachments.map(({ filename }) => filename) },
+  };
+  return { invoice, email, recipients, extraLine, preview };
+}
+
+export async function previewInvoiceEmailSend(
+  database: Database,
+  actor: Actor,
+  invoiceId: string,
+  input: InvoiceEmailSendInput,
+  transport: EmailTransport | null,
+) {
+  const configuredTransport = configured(transport);
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    const { preview } = await preparedEmail(transaction, actor.workspaceId, invoiceId, input, configuredTransport);
+    const confirmation = await issueConfirmation(transaction, actor, { action: sendAction, subjectId: preview.invoice.id, preview });
+    return { ...preview, confirmation };
+  });
+}
+
+export async function emailConfirmedInvoice(
+  database: Database,
+  actor: Actor,
+  invoiceId: string,
+  input: InvoiceEmailSendInput,
+  code: string,
+  transport: EmailTransport | null,
+) {
+  const configuredTransport = configured(transport);
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    const prepared = await preparedEmail(transaction, actor.workspaceId, invoiceId, input, configuredTransport);
+    const confirmation = await claimedConfirmation(transaction, actor, { action: sendAction, subjectId: prepared.invoice.id, code });
+    confirmation.rejectIfChanged(prepared.preview);
+    const send = await emailed(transaction, actor, prepared.invoice, prepared, configuredTransport);
+    return { ...prepared.preview, send };
   });
 }
