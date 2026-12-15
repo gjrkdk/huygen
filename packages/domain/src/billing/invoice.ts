@@ -217,33 +217,35 @@ function descriptionOf(project: TimeLine["project"], task: TimeLine["task"]) {
   return task ? `${project.name}, ${task.name}` : project.name;
 }
 
+export type InvoicedTime = Pick<TimeLine, "project" | "task" | "minutes" | "rate" | "amount" | "entries">;
+
+export function invoicedTimeOf(entries: UninvoicedTimeEntry[], rounding: InvoiceRounding): InvoicedTime[] {
+  const lines = new Map<string, Omit<InvoicedTime, "amount">>();
+  for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
+    const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
+    const line = lines.get(key) ?? { project, task, minutes: 0, rate: hourlyRate, entries: [] };
+    const invoicedMinutes = roundedMinutes(entry.durationMinutes, rounding);
+    line.minutes += invoicedMinutes;
+    line.entries.push({ id: entry.id, date: entry.date, durationMinutes: entry.durationMinutes, note: entry.note, invoicedMinutes });
+    lines.set(key, line);
+  }
+  return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));
+}
+
 export function linesOf(
   entries: UninvoicedTimeEntry[],
   vatRate: number,
   rounding: InvoiceRounding,
   treatment: TaxTreatment,
 ): TimeLine[] {
-  const lines = new Map<string, Omit<TimeLine, "amount">>();
-  for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
-    const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
-    const line: Omit<TimeLine, "amount"> = lines.get(key) ?? {
-      kind: "time",
-      description: descriptionOf(project, task),
-      project,
-      task,
-      minutes: 0,
-      rate: hourlyRate,
-      vatRate,
-      taxCategory: taxCategoryOf(treatment, vatRate),
-      original: null,
-      entries: [],
-    };
-    const invoicedMinutes = roundedMinutes(entry.durationMinutes, rounding);
-    line.minutes += invoicedMinutes;
-    line.entries.push({ ...entry, invoicedMinutes });
-    lines.set(key, line);
-  }
-  return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));
+  return invoicedTimeOf(entries, rounding).map((time) => ({
+    kind: "time",
+    description: descriptionOf(time.project, time.task),
+    ...time,
+    vatRate,
+    taxCategory: taxCategoryOf(treatment, vatRate),
+    original: null,
+  }));
 }
 
 function byRateThenCategory(a: Omit<VatAmount, "amount">, b: Omit<VatAmount, "amount">) {

@@ -155,6 +155,14 @@ export { TaskInUse } from "./tracking/task-in-use";
 export { TaskNotFound } from "./tracking/task-not-found";
 export type { Task } from "./tracking/task";
 export { listProjects } from "./tracking/list-projects";
+export {
+  listUnbilledTime,
+  summariseTime,
+  type TimeSummary,
+  type TimeSummaryFilter,
+  type UnbilledTime,
+  type UnbilledTimeFilter,
+} from "./tracking/time-overview";
 export { ProjectNotFound } from "./tracking/project-not-found";
 export { type Money, type Project } from "./tracking/project";
 export { currencies, currencyProblem, decimalOfMinorUnits, decimalsOf, formattedMoney, type Currency } from "./currency";
