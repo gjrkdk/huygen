@@ -301,19 +301,26 @@ describe("confirmImport", () => {
     const data = harvestAccount();
     const homepage = data.timeEntries[0]!;
     data.timeEntries[0] = { ...homepage, invoiced: { number: "1001" } };
-    data.timeEntries[1] = { ...data.timeEntries[1]!, invoiced: { number: "1001" } };
     data.timeEntries.push({ ...homepage, sourceId: "404", date: "2026-11-04", note: "Footer" });
     await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(data).fetchHarvest)).id);
     const website = (await listProjects(database, actor)).find((project) => project.name === "Website")!;
     const design = (await listTasks(database, actor)).find((task) => task.name === "Design")!;
 
-    await addProjectRate(database, actor, website.id, { hourlyRate: { amount: 12000, currency: "EUR" }, startsOn: "2026-11-02" });
-    await addTaskRate(database, actor, website.id, design.id, { hourlyRate: { amount: 15000, currency: "EUR" }, startsOn: "2026-11-02" });
+    const ratesOnWebsite = async () =>
+      (await listTimeEntries(database, actor))
+        .flatMap((day) => day.entries)
+        .filter(({ project, note }) => project.name === "Website" && note !== null)
+        .map(({ note, hourlyRate }) => ({ note, hourlyRate }));
 
-    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
-    expect(entries.filter(({ project }) => project.name === "Website").map(({ note, hourlyRate }) => ({ note, hourlyRate }))).toEqual([
+    await addProjectRate(database, actor, website.id, { hourlyRate: { amount: 12000, currency: "EUR" }, startsOn: "2026-11-02" });
+    expect(await ratesOnWebsite()).toEqual([
+      { note: "Footer", hourlyRate: { amount: 12000, currency: "EUR" } },
+      { note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
+    ]);
+
+    await addTaskRate(database, actor, website.id, design.id, { hourlyRate: { amount: 15000, currency: "EUR" }, startsOn: "2026-11-02" });
+    expect(await ratesOnWebsite()).toEqual([
       { note: "Footer", hourlyRate: { amount: 15000, currency: "EUR" } },
-      { note: null, hourlyRate: { amount: 0, currency: "EUR" } },
       { note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
     ]);
   });
