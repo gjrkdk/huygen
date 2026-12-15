@@ -82,6 +82,22 @@ function refusal(text: string) {
 
 const askAgain = "Call the tool again without a code for a new preview and code.";
 
+describe("delete_time_entry on a running timer", () => {
+  it("previews it as a running timer", async () => {
+    const { cookie } = await signUp();
+    const project = await projectFor(cookie);
+    const started = await send("POST", "/v1/timer", { projectId: project.id, date: "2026-12-04" }, cookie);
+    const { id } = (await started.json()) as { id: string };
+    const { client } = await connect(cookie);
+
+    const result = await client.callTool({ name: "delete_time_entry", arguments: { timeEntryId: id } });
+
+    expect(result.content).toEqual([
+      expect.objectContaining({ text: expect.stringMatching(/^Deleting this time entry cannot be undone: a running timer on Website \(Acme\) on 4 Dec 2026\. /) }),
+    ]);
+  });
+});
+
 describe("delete_time_entry with a confirmation code", () => {
   it("carries the destructive hint, so the client asks the user as well", async () => {
     const { cookie } = await signUp();
