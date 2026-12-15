@@ -1,0 +1,20 @@
+ RUN  v5.1.2 /home/worker/work/huygen/178/packages/api
+
+
+ Test Files  10 passed (10)
+      Tests  140 passed (140)
+   Start at  15:36:28
+   Duration  58.57s (tests 66%, import 33%, transform 1%)
+
+
+ Test Files  12 passed (12)
+      Tests  293 passed (293)
+   Start at  15:37:28
+   Duration  66.90s (tests 63%, import 36%)
+
+   Start at  15:38:35
+   Duration  1.45s (import 55%, tests 21%, transform 12%, worker 11%)
+
+    Isolate  6 workers spawned · ~182ms startup each (spawn + environment, per file)
+             at least ~908ms faster with isolate: false — reuses workers across files instead of one per file
+
