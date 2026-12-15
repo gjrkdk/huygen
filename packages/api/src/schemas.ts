@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { currencies, currencyProblem, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments } from "@huygen/domain";
+import { accessLevels, currencies, currencyProblem, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -33,6 +33,10 @@ export const invalidInput = {
 export const forbidden = {
   403: { description: "The role of the session does not allow this", content: { "application/json": { schema: Problem } } },
 } as const;
+
+export const AccessLevel = z
+  .enum(accessLevels, { error: "Choose full access or read only." })
+  .openapi("AccessLevel", { description: "full: every tool; read_only: the reading tools only" });
 
 export const json = <T extends z.ZodType>(schema: T) => ({ "application/json": { schema } });
 

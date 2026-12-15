@@ -1,6 +1,7 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
+import { ConnectedAppsPanel } from "./connected-apps-panel";
 import { InvoiceNumberingForm } from "./invoice-numbering-form";
 import { InvoiceRoundingForm } from "./invoice-rounding-form";
 import { PeppolConnectionPanel } from "./peppol-connection-panel";
@@ -10,13 +11,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const { today } = await searchParams;
   if (!today) return <LocalTodayRedirect path="/settings" loadingMessage="Loading settings" />;
   const client = await serverClient();
-  const [response, rounding, numbering, peppol] = await Promise.all([
+  const [response, rounding, numbering, peppol, connectedApps] = await Promise.all([
     client.v1.workspace.settings.$get(),
     client.v1.workspace["invoice-rounding"].$get(),
     client.v1.workspace["invoice-numbering"].$get({ query: { today } }),
     client.v1.workspace["peppol-connection"].$get(),
+    client.v1["connected-apps"].$get(),
   ]);
-  if (!response.ok || !rounding.ok || !numbering.ok || !peppol.ok) return redirectToSignIn();
+  if (!response.ok || !rounding.ok || !numbering.ok || !peppol.ok || !connectedApps.ok) return redirectToSignIn();
   const peppolConnection = await peppol.json();
 
   return (
@@ -29,6 +31,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <InvoiceNumberingForm numbering={await numbering.json()} />
       <InvoiceRoundingForm rounding={await rounding.json()} />
       {peppolConnection.available && <PeppolConnectionPanel connection={peppolConnection} />}
+      <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />
     </main>
   );
 }
