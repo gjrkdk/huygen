@@ -35,6 +35,7 @@ import {
   TimeEntryOnInvoice,
   TimeEntryRunning,
   Unauthenticated,
+  UnknownApp,
 } from "@huygen/domain";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -44,6 +45,7 @@ const statusOf = new Map<new () => Error, ContentfulStatusCode>([
   [Unauthenticated, 401],
   [InvalidCredentials, 401],
   [Forbidden, 403],
+  [UnknownApp, 404],
   [ClientNotFound, 404],
   [ProjectNotFound, 404],
   [TaskNotFound, 404],

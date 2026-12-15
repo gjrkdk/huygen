@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asc, asMemberUser, enterWorkspace, eq, members, users, workspaces, type Database, type Role } from "@huygen/db";
-import { createBetterAuth, createConnectableAuth, defaultBaseUrl, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
+import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput } from "../invalid-input";
 import { roleAllows } from "./roles";
 
@@ -63,15 +63,42 @@ function connectionRequestInvalid() {
 
 export type Identity = ReturnType<typeof createIdentity>;
 
+const rememberedOrigins = 8;
+
+function originOf(request: Request) {
+  const url = new URL(request.url);
+  const host = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || url.host;
+  const protocol = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || url.protocol.replace(/:$/, "");
+  return `${protocol}://${host}`;
+}
+
 export function createIdentity(database: Database, options: IdentityOptions) {
-  const auth = createConnectableAuth(database, options, {
-    async workspaceOf(userId) {
+  const auth = createBetterAuth(database, options);
+  const binding = {
+    async workspaceOf(userId: string) {
       const membership = await membershipOf(userId);
       if (!membership) throw new Unauthenticated();
       return membership.workspaceId;
     },
-  });
-  const resource = mcpResource(options.baseUrl ?? defaultBaseUrl);
+  };
+  const connectableAuths = new Map<string, ReturnType<typeof createConnectableAuth>>();
+
+  function appUrlOf(request: Request) {
+    return options.baseUrl ?? originOf(request);
+  }
+
+  function connectableAuthAt(appUrl: string) {
+    const known = connectableAuths.get(appUrl);
+    if (known) return known;
+    if (connectableAuths.size >= rememberedOrigins) connectableAuths.delete(connectableAuths.keys().next().value!);
+    const created = createConnectableAuth(database, options.secret, appUrl, binding);
+    connectableAuths.set(appUrl, created);
+    return created;
+  }
+
+  function connectableAuthFor(request: Request) {
+    return connectableAuthAt(appUrlOf(request));
+  }
 
   async function membershipOf(userId: string) {
     const [membership] = await asMemberUser(database, userId, (transaction) =>
@@ -135,31 +162,36 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     handleOAuth(request: Request) {
-      return auth.handler(request);
+      return connectableAuthFor(request).handler(request);
     },
 
     protectMcp(handler: (request: Request, actor: Actor) => Promise<Response>) {
-      return requireMcpAuth(
-        auth,
-        async (request, claims) => {
-          const actor = await connectedActor(String(claims.sub), String(claims.workspace_id));
-          if (!actor) throw new Unauthenticated();
-          return handler(request, actor);
-        },
-        { resource },
-      );
+      return (request: Request) => {
+        const appUrl = appUrlOf(request);
+        return requireMcpAuth(
+          connectableAuthAt(appUrl),
+          async (verified, claims) => {
+            const actor = await connectedActor(String(claims.sub), String(claims.workspace_id));
+            if (!actor) throw new Unauthenticated();
+            return handler(verified, actor);
+          },
+          { resource: mcpResource(appUrl) },
+        )(request);
+      };
     },
 
-    async connectingApp(requestHeaders: Headers, clientId: string): Promise<ConnectingApp> {
-      const client = await auth.api.getOAuthClientPublic({ headers: requestHeaders, query: { client_id: clientId } }).catch((error: unknown) => {
+    async connectingApp(request: Request, clientId: string): Promise<ConnectingApp> {
+      const client = await connectableAuthFor(request)
+        .api.getOAuthClientPublic({ headers: request.headers, query: { client_id: clientId } })
+        .catch((error: unknown) => {
         throw isBetterAuthError(error, "NOT_FOUND") ? new UnknownApp() : error;
       });
       return { name: client.client_name ?? clientId, uri: client.client_uri ?? null };
     },
 
-    async decideConnection(requestHeaders: Headers, oauthQuery: string, allow: boolean) {
-      const { url } = await auth.api
-        .oauth2Consent({ headers: requestHeaders, body: { accept: allow, oauth_query: oauthQuery } })
+    async decideConnection(request: Request, oauthQuery: string, allow: boolean) {
+      const { url } = await connectableAuthFor(request)
+        .api.oauth2Consent({ headers: request.headers, body: { accept: allow, oauth_query: oauthQuery } })
         .catch((error: unknown) => {
           throw isBetterAuthError(error, "BAD_REQUEST") ? connectionRequestInvalid() : error;
         });

@@ -30,6 +30,19 @@ describe("discovery", () => {
     );
   });
 
+  it("follows the address the app is reached at, without a setting", async () => {
+    const response = await api.fetch(
+      new Request("http://localhost:3000/.well-known/oauth-protected-resource/mcp", {
+        headers: { "x-forwarded-host": "huygen.example.com", "x-forwarded-proto": "https" },
+      }),
+    );
+
+    expect(await response.json()).toMatchObject({
+      resource: "https://huygen.example.com/mcp",
+      authorization_servers: ["https://huygen.example.com/api/auth"],
+    });
+  });
+
   it("refuses a token Huygen did not issue", async () => {
     const response = await call("/mcp", {
       method: "POST",
@@ -128,8 +141,16 @@ async function consentPageFor(authorizationUrl: URL, cookie: string) {
   return location;
 }
 
+function decide(consentPage: URL, cookie: string, allow: boolean) {
+  return call("/v1/oauth/consent", {
+    method: "POST",
+    headers: { "content-type": "application/json", cookie },
+    body: JSON.stringify({ query: consentPage.search.slice(1), allow }),
+  });
+}
+
 async function allow(consentPage: URL, cookie: string) {
-  const response = await post("/v1/oauth/consent", { query: consentPage.search.slice(1), allow: true }, cookie);
+  const response = await decide(consentPage, cookie, true);
   expect(response.status).toBe(200);
   const { redirectTo } = (await response.json()) as { redirectTo: string };
   return new URL(redirectTo);
@@ -158,7 +179,7 @@ describe("connecting an MCP client", () => {
     const { authorizationUrl } = await startConnecting();
     const consentPage = await consentPageFor(authorizationUrl, cookie);
 
-    const response = await api.request(`/v1/oauth/consent?client_id=${consentPage.searchParams.get("client_id")}`, {
+    const response = await call(`/v1/oauth/consent?client_id=${consentPage.searchParams.get("client_id")}`, {
       headers: { cookie },
     });
 
@@ -200,13 +221,22 @@ describe("connecting an MCP client", () => {
     await consentPageFor(backTo, cookie);
   });
 
+  it("tells the user when Huygen does not know the app", async () => {
+    const { cookie } = await signUp();
+
+    const response = await call("/v1/oauth/consent?client_id=an-app-that-never-registered", { headers: { cookie } });
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "This app is not known to Huygen. Start connecting it again from the app." });
+  });
+
   it("refuses a consent request that was changed after Huygen signed it", async () => {
     const { cookie } = await signUp();
     const { authorizationUrl } = await startConnecting();
     const consentPage = await consentPageFor(authorizationUrl, cookie);
     consentPage.searchParams.set("redirect_uri", "https://attacker.example/callback");
 
-    const response = await post("/v1/oauth/consent", { query: consentPage.search.slice(1), allow: true }, cookie);
+    const response = await decide(consentPage, cookie, true);
 
     await expectInvalidInput(response, {
       query: "This request to connect an app has expired or is not valid. Start connecting it again from the app.",
@@ -218,7 +248,7 @@ describe("connecting an MCP client", () => {
     const { authorizationUrl } = await startConnecting();
     const consentPage = await consentPageFor(authorizationUrl, cookie);
 
-    const response = await post("/v1/oauth/consent", { query: consentPage.search.slice(1), allow: false }, cookie);
+    const response = await decide(consentPage, cookie, false);
 
     const callback = new URL(((await response.json()) as { redirectTo: string }).redirectTo);
     expect(callback.searchParams.get("error")).toBe("access_denied");

@@ -28,10 +28,19 @@ export function getApi() {
   return api;
 }
 
+function forwarded(incoming: Headers) {
+  const host = incoming.get("x-forwarded-host") ?? incoming.get("host");
+  const values = {
+    cookie: incoming.get("cookie"),
+    "x-forwarded-host": host,
+    "x-forwarded-proto": incoming.get("x-forwarded-proto"),
+  };
+  return Object.fromEntries(Object.entries(values).filter((entry): entry is [string, string] => entry[1] !== null));
+}
+
 export async function serverClient() {
-  const cookie = (await headers()).get("cookie");
   return createClient(inProcessBaseUrl, {
-    headers: cookie ? { cookie } : {},
+    headers: forwarded(await headers()),
     fetch: async (input: RequestInfo | URL, init?: RequestInit) => getApi().fetch(new Request(input, init)),
   });
 }

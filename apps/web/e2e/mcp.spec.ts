@@ -81,6 +81,7 @@ test("a user connects an MCP client with the URL alone and it lists the workspac
 
   await expect(page.getByRole("heading", { name: "Connect Test Agent to Huygen" })).toBeVisible();
   await expect(page.getByText("Test Agent asks for access to your workspace.")).toBeVisible();
+  await expect(page.getByText("Huygen sends you back to 127.0.0.1:33419.")).toBeVisible();
   await page.getByRole("button", { name: "Allow full access" }).click();
   await page.waitForURL(`${redirectUrl}**`);
 

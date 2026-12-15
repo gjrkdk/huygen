@@ -9,9 +9,10 @@ const noFields = [] as const;
 interface Props {
   app: { name: string; uri: string | null };
   workspaceName: string | null;
+  returnsTo: string;
 }
 
-export function ConsentForm({ app, workspaceName }: Props) {
+export function ConsentForm({ app, workspaceName, returnsTo }: Props) {
   const problem = useFormProblem(noFields);
   const [deciding, setDeciding] = useState(false);
   const workspace = workspaceName ?? "your workspace";
@@ -40,6 +41,10 @@ export function ConsentForm({ app, workspaceName }: Props) {
         <p>
           With full access it can do what you can do in this workspace: read and change clients, projects, time and invoices.
           It acts as you, in this workspace only.
+        </p>
+        <p>
+          The app gave its name itself. After you answer, Huygen sends you back to{" "}
+          <span className="font-medium text-stone-900">{returnsTo}</span>. Allow it only if you started connecting this app there.
         </p>
       </div>
       {problem.formError}

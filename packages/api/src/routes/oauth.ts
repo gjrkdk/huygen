@@ -91,12 +91,12 @@ const decide = createRoute({
 export function consentRoutes(database: Database, identity: Identity) {
   return createRouter()
     .openapi(describe, async (c) => {
-      const app = await identity.connectingApp(c.req.raw.headers, c.req.valid("query").client_id);
+      const app = await identity.connectingApp(c.req.raw, c.req.valid("query").client_id);
       const { companyName } = await getWorkspaceSettings(database, c.get("actor"));
       return c.json({ app, workspace: { name: companyName } }, 200);
     })
     .openapi(decide, async (c) => {
       const { query, allow } = c.req.valid("json");
-      return c.json({ redirectTo: await identity.decideConnection(c.req.raw.headers, query, allow) }, 200);
+      return c.json({ redirectTo: await identity.decideConnection(c.req.raw, query, allow) }, 200);
     });
 }

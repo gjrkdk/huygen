@@ -15,12 +15,18 @@ function CannotConnect({ reason }: { reason: string }) {
   );
 }
 
+function hostOf(redirectUri: string | string[] | undefined) {
+  if (typeof redirectUri !== "string" || !URL.canParse(redirectUri)) return undefined;
+  return new URL(redirectUri).host || new URL(redirectUri).protocol;
+}
+
 export default async function ConsentPage({ searchParams }: PageProps<"/oauth/consent">) {
-  const clientId = (await searchParams).client_id;
-  if (typeof clientId !== "string" || clientId === "") return <CannotConnect reason={incomplete} />;
+  const { client_id: clientId, redirect_uri: redirectUri } = await searchParams;
+  const returnsTo = hostOf(redirectUri);
+  if (typeof clientId !== "string" || clientId === "" || !returnsTo) return <CannotConnect reason={incomplete} />;
   const response = await (await serverClient()).v1.oauth.consent.$get({ query: { client_id: clientId } });
   if (response.status === 404) return <CannotConnect reason={(await response.json()).error} />;
   if (!response.ok) return redirectToSignIn();
   const { app, workspace } = await response.json();
-  return <ConsentForm app={app} workspaceName={workspace.name} />;
+  return <ConsentForm app={app} workspaceName={workspace.name} returnsTo={returnsTo} />;
 }

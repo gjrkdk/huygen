@@ -24,8 +24,6 @@ export interface IdentityOptions {
   baseUrl?: string | undefined;
 }
 
-export const defaultBaseUrl = "http://localhost:3000";
-
 export const oauthPages = { signIn: "/oauth/sign-in", consent: "/oauth/consent" };
 
 export interface ConnectionBinding {
@@ -38,10 +36,10 @@ export function mcpResource(baseUrl: string) {
 
 const identitySchema = { user: users, session: sessions, account: accounts, verification: verifications };
 
-function baseOptions(executor: Database | Transaction, secret: string | undefined, baseUrl: string) {
+function baseOptions(executor: Database | Transaction, { secret, baseUrl }: IdentityOptions) {
   return {
     ...(secret ? { secret } : {}),
-    baseURL: baseUrl,
+    ...(baseUrl ? { baseURL: baseUrl } : {}),
     emailAndPassword: { enabled: true, requireEmailVerification: false },
     telemetry: { enabled: false },
     logger: { level: "error" as const },
@@ -62,13 +60,13 @@ function baseOptions(executor: Database | Transaction, secret: string | undefine
   };
 }
 
-export function createBetterAuth(executor: Database | Transaction, { secret, baseUrl = defaultBaseUrl }: IdentityOptions) {
-  return betterAuth(baseOptions(executor, secret, baseUrl));
+export function createBetterAuth(executor: Database | Transaction, options: IdentityOptions) {
+  return betterAuth(baseOptions(executor, options));
 }
 
-export function createConnectableAuth(database: Database, { secret, baseUrl = defaultBaseUrl }: IdentityOptions, binding: ConnectionBinding) {
+export function createConnectableAuth(database: Database, secret: string | undefined, baseUrl: string, binding: ConnectionBinding) {
   return betterAuth({
-    ...baseOptions(database, secret, baseUrl),
+    ...baseOptions(database, { secret, baseUrl }),
     plugins: [
       jwt(),
       mcp({
