@@ -33,17 +33,17 @@ function harvestAccount(): ImportData {
       { sourceId: "102", name: "Globex", currency: "USD" },
     ],
     projects: [
-      { sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: 9500 },
-      { sourceId: "202", clientSourceId: "102", name: "App", hourlyRate: 12000 },
+      { sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: { amount: 9500, currency: "EUR" } },
+      { sourceId: "202", clientSourceId: "102", name: "App", hourlyRate: { amount: 12000, currency: "USD" } },
     ],
     tasks: [
       { sourceId: "301", name: "Design", billable: true },
       { sourceId: "302", name: "Admin", billable: false },
     ],
     timeEntries: [
-      { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: 9500 },
-      { sourceId: "402", projectSourceId: "201", taskSourceId: "302", date: "2026-11-03", minutes: 30, note: null, hourlyRate: 0 },
-      { sourceId: "403", projectSourceId: "202", taskSourceId: "301", date: "2026-11-04", minutes: 90, note: "Screens", hourlyRate: 11000 },
+      { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
+      { sourceId: "402", projectSourceId: "201", taskSourceId: "302", date: "2026-11-03", minutes: 30, note: null, hourlyRate: { amount: 0, currency: "EUR" } },
+      { sourceId: "403", projectSourceId: "202", taskSourceId: "301", date: "2026-11-04", minutes: 90, note: "Screens", hourlyRate: { amount: 11000, currency: "USD" } },
     ],
   };
 }
@@ -265,10 +265,29 @@ describe("confirmImport", () => {
     ]);
   });
 
+  it("keeps the number of a rate in the currency of a matched client, as a currency change does", async () => {
+    await addClient(database, actor, { name: "Globex", ...address, currency: "JPY" });
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+
+    await confirmImport(database, actor, staged.id);
+
+    const [app] = (await listProjects(database, actor)).filter((project) => project.name === "App");
+    expect(app!.rates).toEqual([{ hourlyRate: { amount: 120, currency: "JPY" }, startsOn: "2026-11-04" }]);
+    const onApp = (await listTimeEntries(database, actor)).flatMap((day) => day.entries).filter((entry) => entry.project.id === app!.id);
+    expect(onApp.map((entry) => entry.hourlyRate)).toEqual([{ amount: 110, currency: "JPY" }]);
+  });
+
+  it("refuses to confirm when the workspace lost its country after staging", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await updateWorkspaceSettings(database, actor, { companyName: "Studio", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
+
+    await expect(confirmImport(database, actor, staged.id)).rejects.toBeInstanceOf(WorkspaceCountryMissing);
+  });
+
   it("creates nothing twice when the same account is imported again", async () => {
     await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest)).id);
     const account = harvestAccount();
-    account.timeEntries.push({ sourceId: "404", projectSourceId: "201", taskSourceId: null, date: "2026-11-05", minutes: 15, note: null, hourlyRate: 9500 });
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "201", taskSourceId: null, date: "2026-11-05", minutes: 15, note: null, hourlyRate: { amount: 9500, currency: "EUR" } });
 
     const again = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
 

@@ -84,7 +84,7 @@ describe("harvestAccount", () => {
         { sourceId: "102", name: "Nippon", currency: "JPY" },
       ],
       projects: [
-        { sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: 9550 },
+        { sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } },
         { sourceId: "202", clientSourceId: "102", name: "App", hourlyRate: null },
       ],
       tasks: [
@@ -92,9 +92,9 @@ describe("harvestAccount", () => {
         { sourceId: "302", name: "Admin", billable: false },
       ],
       timeEntries: [
-        { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: 9550 },
-        { sourceId: "402", projectSourceId: "202", taskSourceId: "302", date: "2026-11-02", minutes: 30, note: null, hourlyRate: 0 },
-        { sourceId: "403", projectSourceId: "202", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: 12000 },
+        { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: { amount: 9550, currency: "EUR" } },
+        { sourceId: "402", projectSourceId: "202", taskSourceId: "302", date: "2026-11-02", minutes: 30, note: null, hourlyRate: { amount: 0, currency: "JPY" } },
+        { sourceId: "403", projectSourceId: "202", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: { amount: 12000, currency: "JPY" } },
       ],
     });
   });
@@ -142,9 +142,16 @@ describe("harvestAccount", () => {
     expect(harvest.requests.map(({ url }) => url)).not.toContain("https://elsewhere.example/v2/time_entries?page=2");
   });
 
-  it("skips a running timer and time without a duration", async () => {
+  it("skips a running timer, time without a duration and time on a project it did not get", async () => {
     const harvest = fakeHarvest(
-      account({ [entriesOfUser7]: onePage("time_entries", [timeEntry(401, { is_running: true }), timeEntry(402, { hours: 0 }), timeEntry(403)]) }),
+      account({
+        [entriesOfUser7]: onePage("time_entries", [
+          timeEntry(401, { is_running: true }),
+          timeEntry(402, { hours: 0 }),
+          timeEntry(403),
+          timeEntry(404, { project: { id: 299 } }),
+        ]),
+      }),
     );
 
     const { timeEntries } = await harvestAccount(harvest.fetchImplementation, base)(credentials);

@@ -3,7 +3,9 @@ import { isCurrency, type Currency } from "../../currency";
 import { newClientDefaultsIn } from "../../identity/workspace-settings";
 import type { ImportData, ImportedClient, ImportedProject, ImportedTask, ImportedTimeEntry } from "./import-data";
 
-export type Outcome = "new" | "matched" | "imported_before";
+export const importOutcomes = ["new", "matched", "imported_before"] as const;
+
+export type Outcome = (typeof importOutcomes)[number];
 
 interface Planned<Imported> {
   imported: Imported;
@@ -66,7 +68,8 @@ export async function planImport(transaction: Transaction, workspaceId: string, 
   const existingClients = await transaction
     .select({ id: clients.id, name: clients.name, currency: clients.currency })
     .from(clients)
-    .where(eq(clients.workspaceId, workspaceId));
+    .where(eq(clients.workspaceId, workspaceId))
+    .for("share");
   const existingProjects = await transaction
     .select({ id: projects.id, name: projects.name, clientId: projects.clientId })
     .from(projects)

@@ -6,10 +6,10 @@ const credentials = { token: "a-secret-harvest-token", accountId: "123456" };
 
 harvest.account = {
   clients: [{ sourceId: "101", name: "Acme", currency: "EUR" }],
-  projects: [{ sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: 9500 }],
+  projects: [{ sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: { amount: 9500, currency: "EUR" } }],
   tasks: [{ sourceId: "301", name: "Design", billable: true }],
   timeEntries: [
-    { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: 9500 },
+    { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
   ],
 };
 

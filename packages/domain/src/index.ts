@@ -187,6 +187,6 @@ export { stageHarvestImport } from "./tracking/import/stage-harvest-import";
 export { getImportPreview } from "./tracking/import/get-import-preview";
 export { confirmImport } from "./tracking/import/confirm-import";
 export type { ImportPreview } from "./tracking/import/staged-import";
-export type { ImportCounts, Outcome as ImportOutcome } from "./tracking/import/import-plan";
+export { importOutcomes, type ImportCounts, type Outcome as ImportOutcome } from "./tracking/import/import-plan";
 export type { FetchHarvest, HarvestCredentials, ImportData } from "./tracking/import/import-data";
 export { HarvestCredentialsRefused, ImportNotFound, ImportSourceUnavailable, WorkspaceCountryMissing } from "./tracking/import/import-errors";

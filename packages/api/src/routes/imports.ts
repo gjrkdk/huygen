@@ -1,11 +1,20 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { confirmImport, getImportPreview, importSources, stageHarvestImport, type Database, type FetchHarvest, type ImportPreview as StoredPreview } from "@huygen/domain";
+import {
+  confirmImport,
+  getImportPreview,
+  importOutcomes,
+  importSources,
+  stageHarvestImport,
+  type Database,
+  type FetchHarvest,
+  type ImportPreview as PreviewOfImport,
+} from "@huygen/domain";
 import { createRouter } from "../router";
 import { invalidInput, json, Problem, unauthenticated } from "../schemas";
 
 const ImportSource = z.enum(importSources).openapi("ImportSource", { description: "Where an import comes from", example: "harvest" });
 
-const outcome = z.enum(["new", "matched", "imported_before"]).openapi("ImportOutcome", {
+const outcome = z.enum(importOutcomes).openapi("ImportOutcome", {
   description:
     "new: the import creates it; matched: a record with the same name, ignoring case and surrounding spaces, already exists and is used without being changed; imported_before: an earlier import created it, so it is skipped",
 });
@@ -96,7 +105,7 @@ const confirm = createRoute({
   },
 });
 
-function representation(staged: StoredPreview) {
+function representation(staged: PreviewOfImport) {
   return { ...staged, stagedAt: staged.stagedAt.toISOString(), expiresAt: staged.expiresAt.toISOString() };
 }
 

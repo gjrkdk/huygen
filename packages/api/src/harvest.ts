@@ -29,7 +29,6 @@ interface HarvestTask {
 interface HarvestTimeEntry {
   id: number;
   spent_date: string;
-  client: { id: number };
   project: { id: number };
   task: { id: number } | null;
   hours: number;
@@ -39,21 +38,23 @@ interface HarvestTimeEntry {
   billable_rate: number | null;
 }
 
-function minorUnits(amount: number, currency: string) {
-  return Math.round(amount * 10 ** decimalsOf(currency));
+function amountIn(currency: string, amount: number) {
+  return { amount: Math.round(amount * 10 ** decimalsOf(currency)), currency };
 }
+
+const harvestUnavailable = () => new ImportSourceUnavailable("Harvest");
 
 function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, { token, accountId }: HarvestCredentials) {
   async function get(url: string) {
-    if (!url.startsWith(`${baseUrl}/`)) throw new ImportSourceUnavailable("Harvest");
+    if (!url.startsWith(`${baseUrl}/`)) throw harvestUnavailable();
     const response = await fetchImplementation(url, {
       headers: { authorization: `Bearer ${token}`, "harvest-account-id": accountId, "user-agent": userAgent },
       signal: AbortSignal.timeout(timeoutMilliseconds),
     }).catch(() => {
-      throw new ImportSourceUnavailable("Harvest");
+      throw harvestUnavailable();
     });
     if (response.status === 401 || response.status === 403) throw new HarvestCredentialsRefused();
-    if (!response.ok) throw new ImportSourceUnavailable("Harvest");
+    if (!response.ok) throw harvestUnavailable();
     return (await response.json()) as Record<string, unknown>;
   }
 
@@ -79,28 +80,28 @@ export function harvestAccount(fetchImplementation: typeof fetch = fetch, baseUr
     const projects = await harvest.all<HarvestProject>(`/projects?${perPage}`, "projects");
     const tasks = await harvest.all<HarvestTask>(`/tasks?${perPage}`, "tasks");
     const timeEntries = await harvest.all<HarvestTimeEntry>(`/time_entries?${perPage}&user_id=${me.id}`, "time_entries");
-    const currencyOf = new Map(clients.map((client) => [client.id, client.currency]));
+    const clientCurrencyOf = new Map(clients.map((client) => [client.id, client.currency]));
+    const projectCurrencyOf = new Map(projects.map((project) => [project.id, project.client.currency ?? clientCurrencyOf.get(project.client.id)]));
     return {
       clients: clients.map(({ id, name, currency }) => ({ sourceId: String(id), name, currency })),
       projects: projects.map(({ id, name, client, hourly_rate }) => ({
         sourceId: String(id),
         clientSourceId: String(client.id),
         name,
-        hourlyRate: hourly_rate === null ? null : minorUnits(hourly_rate, client.currency ?? currencyOf.get(client.id) ?? "EUR"),
+        hourlyRate: hourly_rate === null ? null : amountIn(projectCurrencyOf.get(id)!, hourly_rate),
       })),
       tasks: tasks.map(({ id, name, billable_by_default }) => ({ sourceId: String(id), name, billable: billable_by_default })),
       timeEntries: timeEntries
-        .map((entry) => ({ entry, minutes: Math.round(entry.hours * 60) }))
-        .filter(({ entry, minutes }) => !entry.is_running && minutes >= 1 && minutes <= longestDayInMinutes)
-        .map(({ entry, minutes }) => ({
+        .map((entry) => ({ entry, minutes: Math.round(entry.hours * 60), currency: projectCurrencyOf.get(entry.project.id) }))
+        .filter(({ entry, minutes, currency }) => !entry.is_running && minutes >= 1 && minutes <= longestDayInMinutes && currency !== undefined)
+        .map(({ entry, minutes, currency }) => ({
           sourceId: String(entry.id),
           projectSourceId: String(entry.project.id),
           taskSourceId: entry.task ? String(entry.task.id) : null,
           date: entry.spent_date,
           minutes,
           note: entry.notes,
-          hourlyRate:
-            entry.billable && entry.billable_rate !== null ? minorUnits(entry.billable_rate, currencyOf.get(entry.client.id) ?? "EUR") : 0,
+          hourlyRate: amountIn(currency!, entry.billable && entry.billable_rate !== null ? entry.billable_rate : 0),
         })),
     };
   };

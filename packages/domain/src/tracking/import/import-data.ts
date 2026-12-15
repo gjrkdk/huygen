@@ -1,3 +1,8 @@
+export interface ImportedAmount {
+  amount: number;
+  currency: string;
+}
+
 export interface ImportedClient {
   sourceId: string;
   name: string;
@@ -8,7 +13,7 @@ export interface ImportedProject {
   sourceId: string;
   clientSourceId: string;
   name: string;
-  hourlyRate: number | null;
+  hourlyRate: ImportedAmount | null;
 }
 
 export interface ImportedTask {
@@ -24,7 +29,7 @@ export interface ImportedTimeEntry {
   date: string;
   minutes: number;
   note: string | null;
-  hourlyRate: number;
+  hourlyRate: ImportedAmount;
 }
 
 export interface ImportData {
