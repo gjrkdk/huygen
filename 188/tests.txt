@@ -1,0 +1,14 @@
+### @huygen/db
+ Test Files  11 passed (11)
+      Tests  11 passed (11)
+### @huygen/domain
+ Test Files  55 passed (55)
+      Tests  896 passed (896)
+### @huygen/api
+ Test Files  42 passed | 1 skipped (43)
+      Tests  491 passed | 3 skipped (494)
+### @huygen/web
+ Test Files  6 passed (6)
+      Tests  24 passed (24)
+### typecheck
+ Tasks:    4 successful, 4 total
