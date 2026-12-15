@@ -23,10 +23,10 @@
       "structured": {
         "projects": [
           {
-            "id": "7397189c-9ad2-4965-bd05-c9828729700f",
+            "id": "4c73dcff-9c8c-47ef-8c33-01c525be6b85",
             "name": "App",
             "client": {
-              "id": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd",
+              "id": "fcfedf9e-d763-4679-8525-2cd9fea3b543",
               "name": "Bolt"
             },
             "hourlyRate": {
@@ -46,10 +46,10 @@
             "tasks": []
           },
           {
-            "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+            "id": "8517babe-98e2-4902-a222-3ef0a132f06c",
             "name": "Website",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "hourlyRate": {
@@ -95,7 +95,7 @@
         "clients": [
           {
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "minutes": 480,
@@ -109,7 +109,7 @@
             "projects": [
               {
                 "project": {
-                  "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+                  "id": "8517babe-98e2-4902-a222-3ef0a132f06c",
                   "name": "Website"
                 },
                 "minutes": 480,
@@ -125,7 +125,7 @@
           },
           {
             "client": {
-              "id": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd",
+              "id": "fcfedf9e-d763-4679-8525-2cd9fea3b543",
               "name": "Bolt"
             },
             "minutes": 90,
@@ -139,7 +139,7 @@
             "projects": [
               {
                 "project": {
-                  "id": "7397189c-9ad2-4965-bd05-c9828729700f",
+                  "id": "4c73dcff-9c8c-47ef-8c33-01c525be6b85",
                   "name": "App"
                 },
                 "minutes": 90,
@@ -161,7 +161,7 @@
       "args": {
         "from": "2026-11-01",
         "to": "2026-11-30",
-        "clientId": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd"
+        "clientId": "fcfedf9e-d763-4679-8525-2cd9fea3b543"
       },
       "isError": false,
       "text": "1:30 h from 1 Nov 2026 to 30 Nov 2026, of which 1:30 h billable for €143.25.\nBolt: 1:30 h, 1:30 h billable for €143.25\n  App: 1:30 h, 1:30 h billable for €143.25",
@@ -181,7 +181,7 @@
         "clients": [
           {
             "client": {
-              "id": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd",
+              "id": "fcfedf9e-d763-4679-8525-2cd9fea3b543",
               "name": "Bolt"
             },
             "minutes": 90,
@@ -195,7 +195,7 @@
             "projects": [
               {
                 "project": {
-                  "id": "7397189c-9ad2-4965-bd05-c9828729700f",
+                  "id": "4c73dcff-9c8c-47ef-8c33-01c525be6b85",
                   "name": "App"
                 },
                 "minutes": 90,
@@ -216,9 +216,10 @@
       "name": "list_unbilled_time",
       "args": {},
       "isError": false,
-      "text": "1 unbilled time entry, 1:30 h for €143.25:\n21 Nov 2026, Bolt, App: 1:30 h, €143.25",
+      "text": "1 unbilled time entry, 1:30 h for €143.25:\n21 Nov 2026, Bolt, App: 1:30 h",
       "structured": {
         "minutes": 90,
+        "invoicedMinutes": 90,
         "amounts": [
           {
             "amount": 14325,
@@ -227,25 +228,22 @@
         ],
         "entries": [
           {
-            "id": "f1f88d02-f842-4bc7-b6cc-1fc51f127dad",
+            "id": "e5d77026-602f-4ec3-b401-0c475108091c",
             "date": "2026-11-21",
             "durationMinutes": 90,
+            "invoicedMinutes": 90,
             "note": null,
             "client": {
-              "id": "fc8e2ad0-24e7-4566-8177-32b5fc2e56fd",
+              "id": "fcfedf9e-d763-4679-8525-2cd9fea3b543",
               "name": "Bolt"
             },
             "project": {
-              "id": "7397189c-9ad2-4965-bd05-c9828729700f",
+              "id": "4c73dcff-9c8c-47ef-8c33-01c525be6b85",
               "name": "App"
             },
             "task": null,
             "hourlyRate": {
               "amount": 9550,
-              "currency": "EUR"
-            },
-            "amount": {
-              "amount": 14325,
               "currency": "EUR"
             }
           }
@@ -262,14 +260,14 @@
       "structured": {
         "invoices": [
           {
-            "id": "e9708f6a-996e-41eb-aebe-96233cd2e7a5",
+            "id": "4eb5d2ad-2643-4d4c-9f09-b44b953b0192",
             "status": "draft",
             "progress": "draft",
             "paidOn": null,
             "sends": [],
             "number": null,
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -286,21 +284,21 @@
             "peppolStatus": null
           },
           {
-            "id": "ddb4b556-db90-4061-9a23-2c363148f8e1",
+            "id": "b54a0da1-5138-48fd-a939-f43db09707f8",
             "status": "finalised",
             "progress": "paid",
             "paidOn": "2026-12-05",
             "sends": [
               {
-                "id": "f47ebdc5-562d-4778-99f8-7a5a658bb7c3",
+                "id": "2558277f-1d6a-48b4-9185-0391a90876da",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:38.745Z",
+                "occurredAt": "2026-12-15T13:49:48.619Z",
                 "recipients": []
               }
             ],
             "number": "2026-0003",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -317,21 +315,21 @@
             "peppolStatus": null
           },
           {
-            "id": "64e8c056-a531-4234-ad7e-ac211d17da1f",
+            "id": "51b89396-dbe8-4749-a11b-82cb4c408ad9",
             "status": "finalised",
             "progress": "sent",
             "paidOn": null,
             "sends": [
               {
-                "id": "20581a09-9b20-44f3-bfd5-3c0ffc73b058",
+                "id": "a903f25a-f2e5-4fe4-83e7-5ba41480f1fe",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:36.416Z",
+                "occurredAt": "2026-12-15T13:49:47.910Z",
                 "recipients": []
               }
             ],
             "number": "2026-0002",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -348,21 +346,21 @@
             "peppolStatus": null
           },
           {
-            "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+            "id": "31058bd7-4bce-4af2-8f18-92d81f1f0a50",
             "status": "finalised",
             "progress": "sent",
             "paidOn": null,
             "sends": [
               {
-                "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+                "id": "3829470c-54f0-4f10-b514-34e858bcfb8a",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:33.625Z",
+                "occurredAt": "2026-12-15T13:49:47.316Z",
                 "recipients": []
               }
             ],
             "number": "2026-0001",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -391,14 +389,14 @@
       "structured": {
         "invoices": [
           {
-            "id": "e9708f6a-996e-41eb-aebe-96233cd2e7a5",
+            "id": "4eb5d2ad-2643-4d4c-9f09-b44b953b0192",
             "status": "draft",
             "progress": "draft",
             "paidOn": null,
             "sends": [],
             "number": null,
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -415,21 +413,21 @@
             "peppolStatus": null
           },
           {
-            "id": "ddb4b556-db90-4061-9a23-2c363148f8e1",
+            "id": "b54a0da1-5138-48fd-a939-f43db09707f8",
             "status": "finalised",
             "progress": "paid",
             "paidOn": "2026-12-05",
             "sends": [
               {
-                "id": "f47ebdc5-562d-4778-99f8-7a5a658bb7c3",
+                "id": "2558277f-1d6a-48b4-9185-0391a90876da",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:38.745Z",
+                "occurredAt": "2026-12-15T13:49:48.619Z",
                 "recipients": []
               }
             ],
             "number": "2026-0003",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -446,21 +444,21 @@
             "peppolStatus": null
           },
           {
-            "id": "64e8c056-a531-4234-ad7e-ac211d17da1f",
+            "id": "51b89396-dbe8-4749-a11b-82cb4c408ad9",
             "status": "finalised",
             "progress": "sent",
             "paidOn": null,
             "sends": [
               {
-                "id": "20581a09-9b20-44f3-bfd5-3c0ffc73b058",
+                "id": "a903f25a-f2e5-4fe4-83e7-5ba41480f1fe",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:36.416Z",
+                "occurredAt": "2026-12-15T13:49:47.910Z",
                 "recipients": []
               }
             ],
             "number": "2026-0002",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -477,21 +475,21 @@
             "peppolStatus": null
           },
           {
-            "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+            "id": "31058bd7-4bce-4af2-8f18-92d81f1f0a50",
             "status": "finalised",
             "progress": "overdue",
             "paidOn": null,
             "sends": [
               {
-                "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+                "id": "3829470c-54f0-4f10-b514-34e858bcfb8a",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:33.625Z",
+                "occurredAt": "2026-12-15T13:49:47.316Z",
                 "recipients": []
               }
             ],
             "number": "2026-0001",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -521,21 +519,21 @@
       "structured": {
         "invoices": [
           {
-            "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+            "id": "31058bd7-4bce-4af2-8f18-92d81f1f0a50",
             "status": "finalised",
             "progress": "overdue",
             "paidOn": null,
             "sends": [
               {
-                "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+                "id": "3829470c-54f0-4f10-b514-34e858bcfb8a",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:33.625Z",
+                "occurredAt": "2026-12-15T13:49:47.316Z",
                 "recipients": []
               }
             ],
             "number": "2026-0001",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -565,21 +563,21 @@
       "structured": {
         "invoices": [
           {
-            "id": "64e8c056-a531-4234-ad7e-ac211d17da1f",
+            "id": "51b89396-dbe8-4749-a11b-82cb4c408ad9",
             "status": "finalised",
             "progress": "sent",
             "paidOn": null,
             "sends": [
               {
-                "id": "20581a09-9b20-44f3-bfd5-3c0ffc73b058",
+                "id": "a903f25a-f2e5-4fe4-83e7-5ba41480f1fe",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:36.416Z",
+                "occurredAt": "2026-12-15T13:49:47.910Z",
                 "recipients": []
               }
             ],
             "number": "2026-0002",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -596,21 +594,21 @@
             "peppolStatus": null
           },
           {
-            "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+            "id": "31058bd7-4bce-4af2-8f18-92d81f1f0a50",
             "status": "finalised",
             "progress": "overdue",
             "paidOn": null,
             "sends": [
               {
-                "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+                "id": "3829470c-54f0-4f10-b514-34e858bcfb8a",
                 "method": "manual",
-                "occurredAt": "2026-12-15T13:17:33.625Z",
+                "occurredAt": "2026-12-15T13:49:47.316Z",
                 "recipients": []
               }
             ],
             "number": "2026-0001",
             "client": {
-              "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+              "id": "ecb39866-01a3-4df7-befa-d323f717d854",
               "name": "Acme"
             },
             "period": {
@@ -632,19 +630,19 @@
     "invoice_1130": {
       "name": "get_invoice",
       "args": {
-        "invoiceId": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+        "invoiceId": "31058bd7-4bce-4af2-8f18-92d81f1f0a50",
         "today": "2026-11-30"
       },
       "isError": false,
-      "text": "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: sent.\nInvoice date 2 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026.",
+      "text": "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: sent.\nInvoice date 2 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026 at 13:49 UTC.",
       "structured": {
-        "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+        "id": "31058bd7-4bce-4af2-8f18-92d81f1f0a50",
         "status": "finalised",
         "number": "2026-0001",
         "taxName": "VAT",
         "nationalVat": null,
         "client": {
-          "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+          "id": "ecb39866-01a3-4df7-befa-d323f717d854",
           "name": "Acme"
         },
         "period": {
@@ -663,7 +661,7 @@
         "currency": "EUR",
         "lines": [
           {
-            "id": "7352aead-c580-4ce4-b107-bfe48634f7d4",
+            "id": "e6026f0e-8c06-40f9-9098-58ef2cb0c9ec",
             "description": "Website",
             "amount": {
               "amount": 20000,
@@ -673,7 +671,7 @@
             "taxCategory": "S",
             "kind": "time",
             "project": {
-              "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+              "id": "8517babe-98e2-4902-a222-3ef0a132f06c",
               "name": "Website"
             },
             "task": null,
@@ -685,7 +683,7 @@
             "original": null,
             "entries": [
               {
-                "id": "521d6666-b669-47c2-bd60-5fab4b411546",
+                "id": "add002b0-178e-4ee1-ae73-7536e41e2335",
                 "date": "2026-11-02",
                 "note": null,
                 "durationMinutes": 120,
@@ -720,9 +718,9 @@
         },
         "sends": [
           {
-            "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+            "id": "3829470c-54f0-4f10-b514-34e858bcfb8a",
             "method": "manual",
-            "occurredAt": "2026-12-15T13:17:33.625Z",
+            "occurredAt": "2026-12-15T13:49:47.316Z",
             "recipients": []
           }
         ],
@@ -751,19 +749,19 @@
     "invoice_1201": {
       "name": "get_invoice",
       "args": {
-        "invoiceId": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+        "invoiceId": "31058bd7-4bce-4af2-8f18-92d81f1f0a50",
         "today": "2026-12-01"
       },
       "isError": false,
-      "text": "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: overdue.\nInvoice date 2 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026.",
+      "text": "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: overdue.\nInvoice date 2 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026 at 13:49 UTC.",
       "structured": {
-        "id": "92e9b5d7-c03f-4668-84ba-1e7008302c4c",
+        "id": "31058bd7-4bce-4af2-8f18-92d81f1f0a50",
         "status": "finalised",
         "number": "2026-0001",
         "taxName": "VAT",
         "nationalVat": null,
         "client": {
-          "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+          "id": "ecb39866-01a3-4df7-befa-d323f717d854",
           "name": "Acme"
         },
         "period": {
@@ -782,7 +780,7 @@
         "currency": "EUR",
         "lines": [
           {
-            "id": "7352aead-c580-4ce4-b107-bfe48634f7d4",
+            "id": "e6026f0e-8c06-40f9-9098-58ef2cb0c9ec",
             "description": "Website",
             "amount": {
               "amount": 20000,
@@ -792,7 +790,7 @@
             "taxCategory": "S",
             "kind": "time",
             "project": {
-              "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+              "id": "8517babe-98e2-4902-a222-3ef0a132f06c",
               "name": "Website"
             },
             "task": null,
@@ -804,7 +802,7 @@
             "original": null,
             "entries": [
               {
-                "id": "521d6666-b669-47c2-bd60-5fab4b411546",
+                "id": "add002b0-178e-4ee1-ae73-7536e41e2335",
                 "date": "2026-11-02",
                 "note": null,
                 "durationMinutes": 120,
@@ -839,9 +837,9 @@
         },
         "sends": [
           {
-            "id": "c5606071-d7d3-4cb7-8486-18c8c2782c55",
+            "id": "3829470c-54f0-4f10-b514-34e858bcfb8a",
             "method": "manual",
-            "occurredAt": "2026-12-15T13:17:33.625Z",
+            "occurredAt": "2026-12-15T13:49:47.316Z",
             "recipients": []
           }
         ],
@@ -870,19 +868,19 @@
     "invoice_paid": {
       "name": "get_invoice",
       "args": {
-        "invoiceId": "ddb4b556-db90-4061-9a23-2c363148f8e1",
+        "invoiceId": "b54a0da1-5138-48fd-a939-f43db09707f8",
         "today": "2026-12-10"
       },
       "isError": false,
-      "text": "Invoice 2026-0003 for Acme, 4 Nov 2026 to 4 Nov 2026: paid on 5 Dec 2026.\nInvoice date 4 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026.",
+      "text": "Invoice 2026-0003 for Acme, 4 Nov 2026 to 4 Nov 2026: paid on 5 Dec 2026.\nInvoice date 4 Nov 2026, due 30 Nov 2026.\n1 line, subtotal €200.00, VAT €42.00, total €242.00.\nMarked as sent on 15 Dec 2026 at 13:49 UTC.",
       "structured": {
-        "id": "ddb4b556-db90-4061-9a23-2c363148f8e1",
+        "id": "b54a0da1-5138-48fd-a939-f43db09707f8",
         "status": "finalised",
         "number": "2026-0003",
         "taxName": "VAT",
         "nationalVat": null,
         "client": {
-          "id": "cb5e4eb9-8115-4354-817d-f053b768df02",
+          "id": "ecb39866-01a3-4df7-befa-d323f717d854",
           "name": "Acme"
         },
         "period": {
@@ -901,7 +899,7 @@
         "currency": "EUR",
         "lines": [
           {
-            "id": "abab97a0-6788-4e0a-b3d7-c515e56273f3",
+            "id": "1d699574-66f0-4df0-9355-20ae02288980",
             "description": "Website",
             "amount": {
               "amount": 20000,
@@ -911,7 +909,7 @@
             "taxCategory": "S",
             "kind": "time",
             "project": {
-              "id": "00dcce47-07e1-452d-9780-4351b88625b3",
+              "id": "8517babe-98e2-4902-a222-3ef0a132f06c",
               "name": "Website"
             },
             "task": null,
@@ -923,7 +921,7 @@
             "original": null,
             "entries": [
               {
-                "id": "d7c8df44-b052-4042-a40f-30a11f47e449",
+                "id": "bab7da91-e0c1-4e3d-9e7f-5c943b233a7c",
                 "date": "2026-11-04",
                 "note": null,
                 "durationMinutes": 120,
@@ -958,9 +956,9 @@
         },
         "sends": [
           {
-            "id": "f47ebdc5-562d-4778-99f8-7a5a658bb7c3",
+            "id": "2558277f-1d6a-48b4-9185-0391a90876da",
             "method": "manual",
-            "occurredAt": "2026-12-15T13:17:38.745Z",
+            "occurredAt": "2026-12-15T13:49:48.619Z",
             "recipients": []
           }
         ],
@@ -989,7 +987,7 @@
     "invoice_other": {
       "name": "get_invoice",
       "args": {
-        "invoiceId": "23262c4a-4d23-4f95-9538-a8c590d7c2bc",
+        "invoiceId": "13f1cec3-5c3d-4b8c-a6bd-ad5852ad3e72",
         "today": "2026-12-01"
       },
       "isError": true,
