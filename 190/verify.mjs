@@ -6,7 +6,7 @@ const { Client, StreamableHTTPClientTransport, UnauthorizedError } = await impor
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 
-const OUT = "/home/worker/tmp/claude-1001/s/052559349075/scratchpad/ev/";
+const OUT = "/home/worker/tmp/claude-1001/s/689580835611/scratchpad/ev/";
 const BASE = "http://localhost:3407";
 const results = [];
 const note = (k, v) => { results.push(`${k}: ${v}`); console.log(k, v); };

@@ -1,73 +1,26 @@
-# Verification against 89eac2f, packages touched by the PR only
+# Verification against 03cb90d, packages touched by the PR only
 === packages/domain
-$ vitest run
-
  RUN  v5.1.2 /home/worker/work/huygen/190/packages/domain
-
-
  Test Files  55 passed (55)
-      Tests  910 passed (910)
-   Start at  22:34:04
-   Duration  259.30s (tests 66%, import 34%)
-
+      Tests  919 passed (919)
+   Start at  23:09:37
+   Duration  296.33s (tests 64%, import 36%)
+    Isolate  55 workers spawned · ~210ms startup each (spawn + environment, per file)
+             at least ~11.33s faster with isolate: false — reuses workers across files instead of one per file
 === packages/api
-$ vitest run
-
  RUN  v5.1.2 /home/worker/work/huygen/190/packages/api
-
-
  Test Files  44 passed | 1 skipped (45)
-      Tests  535 passed | 3 skipped (538)
-   Start at  22:38:24
-   Duration  318.44s (tests 60%, import 40%)
-
-     Import  231 modules were evaluated 392 times · 121.75s total, 40% of tracked time
-             ~50.00s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+      Tests  550 passed | 3 skipped (553)
+   Start at  23:14:35
+   Duration  372.52s (tests 61%, import 39%)
+     Import  232 modules were evaluated 394 times · 140.10s total, 39% of tracked time
+             ~57.60s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
 === packages/db
-$ vitest run
-
  RUN  v5.1.2 /home/worker/work/huygen/190/packages/db
-
-
  Test Files  11 passed (11)
       Tests  11 passed (11)
-   Start at  22:43:44
-   Duration  53.78s (tests 76%, import 24%)
-
-
-# Playwright scenario output
-c4 preview text: Invoice numbering
-
-Your highest invoice number in Harvest is 1001. Huygen can continue after it.
-
-Continue the invoice numbering after Harvest
-Prefix
-
-Leave empty for a series per year, such as 2026-0001.
-
-Next number
-c4 prefix: ""
-c4 next: 1002
-c2 locked text: Mobile app · Acme | Design | App screens | Imported from Harvest | €120.00 per hour | 1:30 |  | Invoiced in Harvest #1001; it can no longer be changed or deleted.
-c3 locked edit/delete buttons: 0/0
-c3 free edit/delete buttons: 1/1
-c1 api entry: {"note":"App screens","tool":0,"invoicedElsewhere":{"tool":"Harvest","number":"1001"},"onInvoice":true,"status":200}
-c1 other entries invoicedElsewhere: [["Planning call",null],["Homepage design",null]]
-c3 PUT: 409 {"error":"This time entry was invoiced in Harvest #1001 and can no longer be changed or deleted."}
-c3 DELETE: 409 {"error":"This time entry was invoiced in Harvest #1001 and can no longer be changed or deleted."}
-c3 week view row for locked: {"days":[{"date":"2026-11-02","totalMinutes":127},{"date":"2026-11-03","totalMinutes":90},{"date":"2026-11-04","totalMinutes":15},{"date":"2026-11-05","totalMinutes":0},{"date":"2026-11-06","totalMinutes":0},{"date":"2026-11-07","totalMinutes":0},{"date":"2026-11-08","totalMinutes":0}],"previousWeek":"2026-10-26","nextWeek":"2026-11-09","totalMinutes":232,"rows":[{"project":{"id":"92b5b936-ef19-47d5-8a77-20255a582ba1","name":"Mobile app","client":{"id":"b845b863-7433-4225-8ff3-071417124306","name":"Acme"}},"task":{"id":"5c17c393-ef88-4d89-a538-43e877256758","name":
-c3 draft one day (locked + 'A colleague' not mine): There is no uninvoiced time for this client in this period.
-c3 MCP list_unbilled_time: {"homepage":true,"appScreens":false,"isError":false}
-mcp tools: list_clients,list_projects,get_time_summary,list_unbilled_time,list_invoices,get_invoice,log_time,update_time_entry,create_client,create_project,create_invoice_draft,mark_invoice_paid,delete_time_entry,finalise_invoice,credit_invoice,send_invoice
-c3 draft month contains: {"homepage":true,"planning":true,"appScreens":false}
-c4 settings after confirm: The next finalised invoice gets number 2026-1002.
-c6 invoices API: {"invoices":[{"id":"bb42ca37-2775-44a6-a769-631ca68b8b49","status":"draft","progress":"draft","paidOn":null,"sends":[],"number":null,"client":{"id":"b845b863-7433-4225-8ff3-071417124306","name":"Acme"},"period":{"from":"2026-11-01","to":"2026-11-30"},"invoiceDate":null,"language":"en","currency":"EUR","total":{"amount":28089,"currency":"EUR"},"peppolStatus":null}]}
-c4 settings after change: The next finalised invoice gets number HV-2000.
-c4 settings before/after skip: The next finalised invoice gets number 2026-0001. -> The next finalised invoice gets number 2026-0001.
-c5 numbering group count: 0
-c5 preview mentions numbering: false
-c5 settings before/after: The next finalised invoice gets number 2026-0002. -> The next finalised invoice gets number 2026-0002.
-c5 api stage: 201
-c5 api confirm with numbering after finalised: 422 {"error":"Some fields are not filled in correctly.","fields":{"invoiceNumbering":"This import suggests no invoice numbering, so the numbering is left alone. Import without setting it."}}
+   Start at  23:20:49
+   Duration  43.11s (tests 74%, import 26%)
+    Isolate  11 workers spawned · ~227ms startup each (spawn + environment, per file)
+             at least ~2.27s faster with isolate: false — reuses workers across files instead of one per file

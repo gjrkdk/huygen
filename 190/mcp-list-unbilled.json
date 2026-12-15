@@ -9,21 +9,21 @@
   ],
   "entries": [
     {
-      "id": "319f8c1f-c0ef-4e80-992e-847875a6d848",
+      "id": "d9c220cb-7a2f-4a8c-8f84-401d18b5d856",
       "date": "2026-11-02",
       "durationMinutes": 127,
       "invoicedMinutes": 127,
       "note": "Homepage design",
       "client": {
-        "id": "b845b863-7433-4225-8ff3-071417124306",
+        "id": "6001735a-aacb-4cb7-af94-ce1036416a55",
         "name": "Acme"
       },
       "project": {
-        "id": "56ebb69d-d298-406b-8a4c-517fdfe28eb3",
+        "id": "1839d723-e7e8-4bca-b02e-24ee2bb5700a",
         "name": "Website"
       },
       "task": {
-        "id": "5c17c393-ef88-4d89-a538-43e877256758",
+        "id": "e7a79b16-7133-4193-abf8-a7ed65d9907c",
         "name": "Design"
       },
       "hourlyRate": {
@@ -32,21 +32,21 @@
       }
     },
     {
-      "id": "2b56c0cf-b1ce-4260-8d08-844e0c9c0d71",
+      "id": "52a47fb5-b5a4-4abc-8bdc-a62621f3fd61",
       "date": "2026-11-04",
       "durationMinutes": 15,
       "invoicedMinutes": 15,
       "note": "Planning call",
       "client": {
-        "id": "b845b863-7433-4225-8ff3-071417124306",
+        "id": "6001735a-aacb-4cb7-af94-ce1036416a55",
         "name": "Acme"
       },
       "project": {
-        "id": "92b5b936-ef19-47d5-8a77-20255a582ba1",
+        "id": "064c437c-14bd-4e76-87ac-d854082763fd",
         "name": "Mobile app"
       },
       "task": {
-        "id": "7164393f-1513-46d4-98ac-eae457fec608",
+        "id": "3b8a47fa-b626-4951-98d6-41441628d938",
         "name": "Meetings"
       },
       "hourlyRate": {
