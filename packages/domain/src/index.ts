@@ -6,8 +6,8 @@ export { createDraftInvoice, type NewDraftInvoice } from "./billing/create-draft
 export { deleteDraftInvoice } from "./billing/delete-draft-invoice";
 export { deleteDraftInvoiceLine } from "./billing/delete-draft-invoice-line";
 export { getInvoice, type InvoiceWithDates } from "./billing/get-invoice";
-export { creditInvoice } from "./billing/credit-invoice";
-export { finaliseInvoice } from "./billing/finalise-invoice";
+export { creditConfirmedInvoice, creditInvoice, previewInvoiceCredit } from "./billing/credit-invoice";
+export { finaliseConfirmedInvoice, finaliseInvoice, previewInvoiceFinalisation } from "./billing/finalise-invoice";
 export type { InvoiceDocument, RenderInvoicePdf } from "./billing/invoice-document";
 export { getInvoicePdf } from "./billing/get-invoice-pdf";
 export { getInvoiceXml } from "./billing/get-invoice-xml";

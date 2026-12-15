@@ -393,7 +393,7 @@ export const connectedApps = pgTable(
   ],
 );
 
-export const confirmableActions = ["delete_time_entry", "send_invoice"] as const;
+export const confirmableActions = ["delete_time_entry", "finalise_invoice", "credit_invoice", "send_invoice"] as const;
 
 export type ConfirmableAction = (typeof confirmableActions)[number];
 
@@ -419,7 +419,10 @@ export const confirmations = pgTable(
     primaryKey({ columns: [table.workspaceId, table.id] }),
     uniqueIndex("confirmations_workspace_id_code_hash_index").on(table.workspaceId, table.codeHash),
     index("confirmations_user_id_index").on(table.userId),
-    check("confirmations_action_check", sql`${table.action} in ('delete_time_entry', 'send_invoice')`),
+    check(
+      "confirmations_action_check",
+      sql`${table.action} in ('delete_time_entry', 'finalise_invoice', 'credit_invoice', 'send_invoice')`,
+    ),
   ],
 );
 

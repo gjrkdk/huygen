@@ -1,6 +1,17 @@
 import { z } from "@hono/zod-openapi";
 import { Money } from "./schemas";
 
+export const invoiceId = z.string().describe("The id of the invoice, as list_invoices gives it");
+
+export function userToday(what: string) {
+  return z
+    .string()
+    .optional()
+    .describe(`The user's local date as YYYY-MM-DD, ${what}. When left out, today's date in UTC is used.`);
+}
+
+export const overdueToday = userToday("on which an invoice is overdue from the day after its due date");
+
 const Named = z.object({ id: z.uuid(), name: z.string() });
 
 const totals = {
