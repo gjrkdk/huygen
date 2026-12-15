@@ -16,7 +16,7 @@ export function call(path: string, init?: RequestInit) {
   return api.fetch(new Request(`${origin}${path}`, init));
 }
 
-export const fetchInProcess = async (input: string | URL | Request, init?: RequestInit) => api.fetch(new Request(input, init));
+const fetchInProcess = async (input: string | URL | Request, init?: RequestInit) => api.fetch(new Request(input, init));
 
 const redirectUrl = "http://127.0.0.1:33418/callback";
 

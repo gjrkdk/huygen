@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLinePrice, formatMoney, formatRatesPerEuro, formatTimeEntrySource } from "../src/format";
+import { formatLinePrice, formatMoney, formatRatesPerEuro, formatTimeEntrySource, formatTimeInUtc } from "../src/format";
 
 describe("an amount in the app", () => {
   it("is written in the app's English notation whatever the language of its invoice", () => {
@@ -26,5 +26,12 @@ describe("the source of a time entry in the time list", () => {
     expect(formatTimeEntrySource({ source: "mcp", sourceApp: "Claude" })).toBe("via Claude (MCP)");
     expect(formatTimeEntrySource({ source: "api", sourceApp: null })).toBe("via API");
     expect(formatTimeEntrySource({ source: "web", sourceApp: null })).toBeNull();
+  });
+});
+
+describe("a moment in the text for an agent", () => {
+  it("is stated as hours and minutes in UTC, on the 24 hour clock", () => {
+    expect(formatTimeInUtc(new Date("2026-12-15T21:05:42.000Z"))).toBe("21:05 UTC");
+    expect(formatTimeInUtc(new Date("2026-12-16T00:30:00.000+01:00"))).toBe("23:30 UTC");
   });
 });

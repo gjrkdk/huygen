@@ -21,6 +21,12 @@ import { rateOfEntry, selectRates } from "./project-rate";
 import { giveEntriesTheRate, lockProjectAgainstRateChanges } from "./time-entry";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
+export const invoiceable = and(
+  isNull(timeEntries.invoiceLineId),
+  isNotNull(timeEntries.durationMinutes),
+  or(isNull(timeEntries.taskId), eq(tasks.billable, true)),
+);
+
 export interface UninvoicedTimeEntry {
   id: string;
   date: string;
@@ -59,12 +65,10 @@ export async function uninvoicedTimeEntries(
     .where(
       and(
         eq(timeEntries.workspaceId, workspaceId),
-        or(isNull(timeEntries.taskId), eq(tasks.billable, true)),
+        invoiceable,
         eq(clients.id, clientId),
         gte(timeEntries.date, period.from),
         lte(timeEntries.date, period.to),
-        isNull(timeEntries.invoiceLineId),
-        isNotNull(timeEntries.durationMinutes),
       ),
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))

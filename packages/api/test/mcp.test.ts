@@ -5,7 +5,18 @@ import { z } from "zod";
 import { accessBoundServer } from "../src/mcp";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { api, expectInvalidInput, post, send, signUp } from "./api";
-import { allow, call, connect, consentPageFor, decide, origin, startConnecting, transportFor, type Access, type memoryProvider } from "./mcp-client";
+import {
+  allow,
+  call,
+  connect,
+  consentPageFor,
+  decide,
+  memoryProvider,
+  origin,
+  startConnecting,
+  transportFor,
+  type Access,
+} from "./mcp-client";
 
 describe("discovery", () => {
   it("answers an unauthenticated call with the challenge that points to the protected resource metadata", async () => {
@@ -71,7 +82,6 @@ describe("discovery", () => {
     });
   });
 });
-
 
 function claimsOf(accessToken: string) {
   return JSON.parse(Buffer.from(accessToken.split(".")[1]!, "base64url").toString()) as Record<string, unknown>;

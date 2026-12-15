@@ -86,7 +86,8 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
 ]);
 
 function statusOfProblem(error: unknown) {
-  return error instanceof Error ? statusOf.get(error.constructor as ProblemClass) : undefined;
+  for (const [problem, status] of statusOf) if (error instanceof problem) return status;
+  return undefined;
 }
 
 export function isUseCaseProblem(error: unknown): error is Error {
