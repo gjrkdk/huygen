@@ -1,5 +1,5 @@
 {
-  "id": "602a415e-5450-4813-86a9-60d84d5b1700",
+  "id": "2c4f8920-d06a-429b-a5a4-a46354d65a25",
   "prevId": "1cd7c34f-4a11-4796-b093-1037aa030eff",
   "version": "7",
   "dialect": "postgresql",
@@ -618,7 +618,7 @@
       "checkConstraints": {
         "confirmations_action_check": {
           "name": "confirmations_action_check",
-          "value": "\"confirmations\".\"action\" in ('delete_time_entry', 'finalise_invoice', 'credit_invoice')"
+          "value": "\"confirmations\".\"action\" in ('delete_time_entry', 'send_invoice')"
         }
       },
       "isRLSEnabled": false

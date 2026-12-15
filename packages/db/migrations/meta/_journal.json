@@ -348,8 +348,15 @@
     {
       "idx": 49,
       "version": "7",
-      "when": 1797353052277,
-      "tag": "0049_confirmations_for_invoices",
+      "when": 1797355399215,
+      "tag": "0049_confirmations_for_sending",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797365157931,
+      "tag": "0050_confirmations_for_invoices",
       "breakpoints": true
     }
   ]

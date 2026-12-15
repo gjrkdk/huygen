@@ -43,7 +43,15 @@ export {
 export type { Invoice, InvoiceStatus } from "./billing/invoice-store";
 export { listInvoices, type InvoiceFilter } from "./billing/list-invoices";
 export { markInvoiceAsSent } from "./billing/mark-invoice-as-sent";
-export { emailInvoice, getInvoiceEmail, type InvoiceEmailInput } from "./billing/email-invoice";
+export {
+  emailConfirmedInvoice,
+  emailInvoice,
+  getInvoiceEmail,
+  previewInvoiceEmailSend,
+  type InvoiceEmailInput,
+  type InvoiceEmailSendInput,
+} from "./billing/email-invoice";
+export { type InvoiceToSend } from "./billing/invoice-to-send";
 export type { Email, EmailAttachment, EmailTransport } from "./billing/email-transport";
 export { fakeEmailTransport, type FakeEmailOptions, type FakeEmailTransport } from "./billing/fake-email-transport";
 export { fileNameOf } from "./billing/invoice-file-name";
@@ -84,7 +92,7 @@ export {
   type PeppolConnectionStatus,
 } from "./identity/peppol-connection";
 export { getPeppolSending, refreshPeppolDelivery } from "./billing/get-peppol-sending";
-export { sendViaPeppol } from "./billing/send-via-peppol";
+export { previewPeppolSend, sendConfirmedViaPeppol, sendViaPeppol, type PeppolReachability } from "./billing/send-via-peppol";
 export type { PeppolSendEvent, PeppolSendStatus, PeppolSending } from "./billing/peppol-send-log";
 export { lookUpPeppolRecipient, type PeppolRecipient, type PeppolRecipientStatus } from "./billing/peppol-recipient";
 export type {

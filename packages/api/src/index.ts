@@ -50,7 +50,7 @@ export function createApi({
   registerInvalidInput(api.openAPIRegistry);
   api.use("/v1/*", sessionGuard(identity));
   api.route("/", oauthServerRoutes(identity));
-  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat));
+  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
   return api
     .route("/", identityRoutes(identity))
     .route("/", clientRoutes(database, checkVat))

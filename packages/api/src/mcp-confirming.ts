@@ -23,14 +23,14 @@ import { Money, TimeEntry } from "./schemas";
 
 type ShownEntry = z.infer<typeof TimeEntry>;
 
-const confirming = { destructiveHint: true, readOnlyHint: false };
+export const confirming = { destructiveHint: true, readOnlyHint: false };
 
-const confirmationCode = z
+export const confirmationCode = z
   .string()
   .optional()
   .describe("The confirmation code a call without it returned; leave it out to get a preview and a code, which changes nothing");
 
-const IssuedConfirmation = z.object({
+export const IssuedConfirmation = z.object({
   code: z.string().describe("The code that confirms this one preview"),
   expiresAt: z.string().describe(`When the code expires, ${confirmationMinutesValid} minutes after the preview`),
 });
