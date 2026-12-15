@@ -28,7 +28,7 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 
 ### Connect an MCP client
 
-Huygen serves an MCP server at `/mcp`, for example <http://localhost:3000/mcp>. Add that URL to an MCP client such as Claude, Claude Code or Cursor; nothing else is needed. The client registers itself and sends you to Huygen, which asks you to sign in when you are not, and then shows which app asks for access to which workspace. After you allow it, the app acts as you, in that one workspace. The OAuth endpoints are under `/api/auth`, and the address follows `BETTER_AUTH_URL`.
+Huygen serves an MCP server at `/mcp`, for example <http://localhost:3000/mcp>. Add that URL to an MCP client such as Claude, Claude Code or Cursor; nothing else is needed. The client registers itself and sends you to Huygen, which asks you to sign in when you are not, and then shows which app asks for access to which workspace. After you allow it, the app acts as you, in that one workspace. The OAuth endpoints are under `/api/auth`. The address clients see is `BETTER_AUTH_URL` when it is set; without it, Huygen takes the address each request came to, from its `x-forwarded-host` and `x-forwarded-proto` headers when present, else its own host. Set `BETTER_AUTH_URL` when the app is reachable under names you do not control, or behind a proxy that passes those headers on from clients unchecked.
 
 ### Environment
 
@@ -36,7 +36,7 @@ Huygen serves an MCP server at `/mcp`, for example <http://localhost:3000/mcp>. 
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                      | A Postgres of your own instead of the local one                                                                                                     |
 | `BETTER_AUTH_SECRET`                | Signs session cookies; required in production, a development default is used otherwise                                                              |
-| `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`; MCP clients connect to it with `/mcp` after it. Left out, `http://localhost:3000` |
+| `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`; MCP clients connect to it with `/mcp` after it. Left out, the address each request came to |
 | `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
 | `ECB_URL`                           | Another address for the ECB's 90 day history of euro reference rates, such as a mirror or a fake; left out, the ECB's own                           |
 | `PEPPOL_TRANSPORT`                  | The Peppol access point: `recommand`, or `fake` for development and tests only. Without it the Peppol actions are hidden and finalising still works |

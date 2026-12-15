@@ -7,7 +7,8 @@ import {
   type StoredOAuthClientInformation,
   type StoredOAuthTokens,
 } from "@modelcontextprotocol/client";
-import { describe, expect, it } from "vitest";
+import { createDatabase } from "@huygen/domain";
+import { afterAll, describe, expect, inject, it } from "vitest";
 import { api, expectInvalidInput, post, send, signUp } from "./api";
 
 const origin = "http://localhost:3000";
@@ -253,6 +254,71 @@ describe("connecting an MCP client", () => {
     const callback = new URL(((await response.json()) as { redirectTo: string }).redirectTo);
     expect(callback.searchParams.get("error")).toBe("access_denied");
     expect(callback.searchParams.has("code")).toBe(false);
+  });
+});
+
+const database = createDatabase(inject("databaseUrl"));
+
+afterAll(() => database.$client.end());
+
+function leaveWorkspace(userId: string, workspaceId: string) {
+  return database.$client.begin(async (sql) => {
+    await sql`select set_config('huygen.workspace_id', ${workspaceId}, true)`;
+    await sql`delete from members where user_id = ${userId} and workspace_id = ${workspaceId}`;
+  });
+}
+
+function listToolsWith(accessToken: string) {
+  return call("/mcp", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json, text/event-stream",
+      authorization: `Bearer ${accessToken}`,
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+  });
+}
+
+describe("refreshing a token", () => {
+  it("keeps it bound to the same user and workspace", async () => {
+    const { cookie, session } = await signUp();
+    const { provider } = await connect(cookie);
+    const tokens = (await provider.tokens())!;
+    const information = (await provider.clientInformation())!;
+
+    const response = await call("/api/auth/oauth2/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token!,
+        client_id: information.client_id,
+        resource: `${origin}/mcp`,
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    const refreshed = (await response.json()) as { access_token: string };
+    expect(claimsOf(refreshed.access_token)).toMatchObject({ sub: session.user.id, workspace_id: session.workspaceId });
+    expect((await listToolsWith(refreshed.access_token)).status).toBe(200);
+  });
+});
+
+describe("a token whose user left the workspace", () => {
+  it("is refused with the challenge that sends the client to sign in again", async () => {
+    const { cookie, session } = await signUp();
+    const { provider } = await connect(cookie);
+    const accessToken = (await provider.tokens())!.access_token;
+    await leaveWorkspace(session.user.id, session.workspaceId);
+
+    const response = await listToolsWith(accessToken);
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+    expect(response.headers.get("www-authenticate")).toContain(
+      `resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp"`,
+    );
   });
 });
 

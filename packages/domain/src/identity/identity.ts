@@ -63,6 +63,18 @@ function connectionRequestInvalid() {
 
 export type Identity = ReturnType<typeof createIdentity>;
 
+function noLongerAMember(appUrl: string) {
+  const challenge = [
+    'Bearer error="invalid_token"',
+    'error_description="The user who allowed this app is no longer a member of its workspace."',
+    `resource_metadata="${appUrl}/.well-known/oauth-protected-resource/mcp"`,
+  ].join(", ");
+  return Response.json(
+    { jsonrpc: "2.0", error: { code: -32000, message: "Sign in again to continue." }, id: null },
+    { status: 401, headers: { "www-authenticate": challenge } },
+  );
+}
+
 const rememberedOrigins = 8;
 
 function originOf(request: Request) {
@@ -172,8 +184,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           connectableAuthAt(appUrl),
           async (verified, claims) => {
             const actor = await connectedActor(String(claims.sub), String(claims.workspace_id));
-            if (!actor) throw new Unauthenticated();
-            return handler(verified, actor);
+            return actor ? handler(verified, actor) : noLongerAMember(appUrl);
           },
           { resource: mcpResource(appUrl) },
         )(request);

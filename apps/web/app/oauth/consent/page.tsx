@@ -26,7 +26,8 @@ export default async function ConsentPage({ searchParams }: PageProps<"/oauth/co
   if (typeof clientId !== "string" || clientId === "" || !returnsTo) return <CannotConnect reason={incomplete} />;
   const response = await (await serverClient()).v1.oauth.consent.$get({ query: { client_id: clientId } });
   if (response.status === 404) return <CannotConnect reason={(await response.json()).error} />;
-  if (!response.ok) return redirectToSignIn();
+  if ((response.status as number) === 401) return redirectToSignIn();
+  if (!response.ok) return <CannotConnect reason={incomplete} />;
   const { app, workspace } = await response.json();
   return <ConsentForm app={app} workspaceName={workspace.name} returnsTo={returnsTo} />;
 }

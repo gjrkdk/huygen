@@ -8,5 +8,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|v1/|api/|mcp|\\.well-known/|sign-in|sign-up|favicon.ico).*)"],
+  matcher: ["/((?!_next/|v1/|api/|mcp$|mcp/|\\.well-known/|sign-in|sign-up|favicon.ico).*)"],
 };

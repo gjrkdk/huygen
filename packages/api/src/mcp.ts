@@ -38,9 +38,6 @@ function huygenServer(database: Database, actor: Actor) {
 }
 
 export function mcpRoutes(database: Database, identity: Identity) {
-  const handler = createMcpHandler(({ authInfo }) => huygenServer(database, authInfo?.extra?.actor as Actor));
-  const protectedHandler = identity.protectMcp((request, actor) =>
-    handler.fetch(request, { authInfo: { token: "", clientId: "", scopes: [], extra: { actor } } }),
-  );
-  return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => protectedHandler(c.req.raw));
+  const serveAs = identity.protectMcp((request, actor) => createMcpHandler(() => huygenServer(database, actor)).fetch(request));
+  return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => serveAs(c.req.raw));
 }
