@@ -438,7 +438,7 @@ function nationalVatRepresentationOf(nationalVat: DomainNationalVat | null, esti
   return { amount, rate: unitRateOf(rate), ratesPerEuro: ratesPerEuroOf(rate), rateSource: rate.source, rateDate: rate.date, estimate };
 }
 
-function representationOf(
+export function invoiceRepresentationOf(
   invoice: Omit<InvoiceWithDates, OptionalInRepresentation> & Partial<Pick<InvoiceWithDates, OptionalInRepresentation>>,
 ) {
   return {
@@ -471,7 +471,7 @@ export async function invoiceDetail(
   today: string | undefined,
   fetchReferenceRates: FetchReferenceRates,
 ) {
-  return representationOf(await getInvoice(database, actor, id, today, fetchReferenceRates));
+  return invoiceRepresentationOf(await getInvoice(database, actor, id, today, fetchReferenceRates));
 }
 
 const list = createRoute({
@@ -871,7 +871,7 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
     })
     .openapi(create, async (c) => {
       const draft = await createDraftInvoice(database, c.get("actor"), c.req.valid("json"), c.req.valid("query").today);
-      return c.json(representationOf(draft), 201);
+      return c.json(invoiceRepresentationOf(draft), 201);
     })
     .openapi(show, async (c) => {
       const { id } = c.req.valid("param");
@@ -880,23 +880,23 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
     .openapi(change, async (c) => {
       const { id } = c.req.valid("param");
       const draft = await changeDraftInvoice(database, c.get("actor"), id, c.req.valid("json"), c.req.valid("query").today);
-      return c.json(representationOf(draft), 200);
+      return c.json(invoiceRepresentationOf(draft), 200);
     })
     .openapi(finalise, async (c) => {
       const { id } = c.req.valid("param");
       const { manualRate } = c.req.valid("json");
       const { today } = c.req.valid("query");
       const invoice = await finaliseInvoice(database, c.get("actor"), id, renderInvoicePdf, today, fetchReferenceRates, manualRate);
-      return c.json(representationOf(invoice), 200);
+      return c.json(invoiceRepresentationOf(invoice), 200);
     })
     .openapi(credit, async (c) => {
       const { id } = c.req.valid("param");
       const creditNote = await creditInvoice(database, c.get("actor"), id, renderInvoicePdf, c.req.valid("query").today);
-      return c.json(representationOf(creditNote), 201);
+      return c.json(invoiceRepresentationOf(creditNote), 201);
     })
     .openapi(markSent, async (c) => {
       const invoice = await markInvoiceAsSent(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today);
-      return c.json(representationOf(invoice), 201);
+      return c.json(invoiceRepresentationOf(invoice), 201);
     })
     .openapi(showEmail, async (c) => {
       return c.json(await getInvoiceEmail(database, c.get("actor"), c.req.valid("param").id, emailTransport), 200);
@@ -904,16 +904,16 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
     .openapi(sendEmail, async (c) => {
       const { id } = c.req.valid("param");
       const invoice = await emailInvoice(database, c.get("actor"), id, c.req.valid("json"), emailTransport, c.req.valid("query").today);
-      return c.json(representationOf(invoice), 201);
+      return c.json(invoiceRepresentationOf(invoice), 201);
     })
     .openapi(pay, async (c) => {
       const { id } = c.req.valid("param");
       const invoice = await markInvoiceAsPaid(database, c.get("actor"), id, c.req.valid("json"), c.req.valid("query").today);
-      return c.json(representationOf(invoice), 200);
+      return c.json(invoiceRepresentationOf(invoice), 200);
     })
     .openapi(unpay, async (c) => {
       const invoice = await clearInvoicePayment(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today);
-      return c.json(representationOf(invoice), 200);
+      return c.json(invoiceRepresentationOf(invoice), 200);
     })
     .openapi(pdf, async (c) => {
       const { id } = c.req.valid("param");
@@ -937,28 +937,28 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
     .openapi(addLine, async (c) => {
       const { id } = c.req.valid("param");
       const invoice = await addDraftInvoiceLine(database, c.get("actor"), id, c.req.valid("json"), c.req.valid("query").today);
-      return c.json(representationOf(invoice), 201);
+      return c.json(invoiceRepresentationOf(invoice), 201);
     })
     .openapi(changeLine, async (c) => {
       const { id, lineId } = c.req.valid("param");
       const { today } = c.req.valid("query");
       const invoice = await changeDraftInvoiceLine(database, c.get("actor"), id, lineId, c.req.valid("json"), today);
-      return c.json(representationOf(invoice), 200);
+      return c.json(invoiceRepresentationOf(invoice), 200);
     })
     .openapi(deleteLine, async (c) => {
       const { id, lineId } = c.req.valid("param");
       const invoice = await deleteDraftInvoiceLine(database, c.get("actor"), id, lineId, c.req.valid("query").today);
-      return c.json(representationOf(invoice), 200);
+      return c.json(invoiceRepresentationOf(invoice), 200);
     })
     .openapi(takeTimeEntryOff, async (c) => {
       const { id, timeEntryId } = c.req.valid("param");
       const invoice = await takeTimeEntryOffDraft(database, c.get("actor"), id, timeEntryId, c.req.valid("query").today);
-      return c.json(representationOf(invoice), 200);
+      return c.json(invoiceRepresentationOf(invoice), 200);
     })
     .openapi(orderLines, async (c) => {
       const { lineIds } = c.req.valid("json");
       const { id } = c.req.valid("param");
       const invoice = await reorderDraftInvoiceLines(database, c.get("actor"), id, lineIds, c.req.valid("query").today);
-      return c.json(representationOf(invoice), 200);
+      return c.json(invoiceRepresentationOf(invoice), 200);
     });
 }

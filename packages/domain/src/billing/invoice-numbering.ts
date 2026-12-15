@@ -58,6 +58,10 @@ export async function getInvoiceNumbering(database: Database, actor: Actor, toda
   return inWorkspace(database, actor.workspaceId, (transaction) => numberingOf(transaction, actor.workspaceId, today));
 }
 
+export async function nextInvoiceNumber(transaction: Transaction, workspaceId: string, invoiceDate: string) {
+  return (await numberingOf(transaction, workspaceId, invoiceDate)).nextInvoiceNumber;
+}
+
 export async function takeNextInvoiceNumber(transaction: Transaction, workspaceId: string, invoiceDate: string) {
   const series = seriesOf(await prefixOf(transaction, workspaceId), invoiceDate);
   const { nextNumber, lastUsedNumber } = invoiceNumberSeries;

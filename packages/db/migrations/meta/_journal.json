@@ -344,6 +344,13 @@
       "when": 1797350671879,
       "tag": "0048_confirmations",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797353052277,
+      "tag": "0049_confirmations_for_invoices",
+      "breakpoints": true
     }
   ]
 }

@@ -52,6 +52,16 @@ function currencyAuditValuesOf({ currency, lines, totals }: IdentifiedDraft) {
   return { currency, lines: lines.map(lineAuditValuesOf), totals };
 }
 
+export async function draftAsItsClientHasIt(transaction: Transaction, workspaceId: string, draft: IdentifiedDraft) {
+  const inCurrency = withCurrency(draft, await currencyOfClient(transaction, workspaceId, draft.client.id));
+  const treated = withTaxTreatment(
+    inCurrency,
+    await taxTreatmentOfClient(transaction, workspaceId, draft.client.id),
+    await defaultVatRateOf(transaction, workspaceId),
+  );
+  return withLanguage(treated, await languageOfClient(transaction, workspaceId, draft.client.id));
+}
+
 export async function saveDraftAsItsClientHasIt(transaction: Transaction, actor: Actor, draft: IdentifiedDraft) {
   const inCurrency = await inItsClientsCurrency(transaction, actor, draft);
   return inItsClientsLanguage(transaction, actor, await underItsClientsTaxTreatment(transaction, actor, inCurrency));
