@@ -30,6 +30,8 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 
 Huygen serves an MCP server at `/mcp`, for example <http://localhost:3000/mcp>. Add that URL to an MCP client such as Claude, Claude Code or Cursor; nothing else is needed. The client registers itself and sends you to Huygen, which asks you to sign in when you are not, and then shows which app asks for access to which workspace. After you allow it, the app acts as you, in that one workspace. The OAuth endpoints are under `/api/auth`. The address clients see is `BETTER_AUTH_URL` when it is set; without it, Huygen takes the address each request came to, from its `x-forwarded-host` and `x-forwarded-proto` headers when present, else its own host. Set `BETTER_AUTH_URL` when the app is reachable under names you do not control, or behind a proxy that passes those headers on from clients unchecked.
 
+How to connect Claude, Claude Code and Cursor, which tools there are, which ones ask for a confirmation and what read only allows: see [Connect an agent](docs/connect-an-agent.md).
+
 ### Environment
 
 | Variable                            | What it is for                                                                                                                                      |
