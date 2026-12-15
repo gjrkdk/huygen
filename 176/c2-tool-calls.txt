@@ -1,0 +1,4 @@
+read only app, tools/list: ["list_clients"]
+read only app, list_clients: [{"type":"text","text":"The workspace has 1 client: Acme."}] isError=false
+full access app, list_clients: [{"type":"text","text":"The workspace has 1 client: Acme."}] isError=false
+No write tool exists on main yet (#178-#181); the refusal is covered by packages/api/test/mcp.test.ts.
