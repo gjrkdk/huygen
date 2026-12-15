@@ -30,12 +30,20 @@ async function creditPreviewOf(transaction: Transaction, workspaceId: string, in
     date: today,
     total: creditNoteOf(invoice, number, today).totals.total,
   };
-  return { credit, previewed: { ...credit, status: invoice.status, invoiceContent: auditValuesOf(invoice) } };
+  return { credit, fingerprinted: { ...credit, status: invoice.status, invoiceContent: auditValuesOf(invoice) } };
 }
 
-async function credited(transaction: Transaction, actor: Actor, invoice: Identified<FinalisedInvoice>, render: RenderInvoicePdf, today: string) {
+async function credited(
+  transaction: Transaction,
+  actor: Actor,
+  invoice: Identified<FinalisedInvoice>,
+  render: RenderInvoicePdf,
+  today: string,
+  confirmNumber: (number: string) => void = () => undefined,
+) {
   const { workspaceId } = actor;
   const number = await takeNextInvoiceNumber(transaction, workspaceId, today);
+  confirmNumber(number);
   const creditNote = identified(creditNoteOf(invoice, number, today), randomUUID);
   const document = await documentOf(transaction, workspaceId, creditNote, today);
   const pdf = await storedPdfOf(render, document);
@@ -91,8 +99,8 @@ export function previewInvoiceCredit(database: Database, actor: Actor, invoiceId
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
     const invoice = await creditableInvoice(transaction, workspaceId, invoiceId);
-    const { credit, previewed } = await creditPreviewOf(transaction, workspaceId, invoice, today);
-    const confirmation = await issueConfirmation(transaction, actor, { action, subjectId: invoice.id, preview: previewed });
+    const { credit, fingerprinted } = await creditPreviewOf(transaction, workspaceId, invoice, today);
+    const confirmation = await issueConfirmation(transaction, actor, { action, subjectId: invoice.id, preview: fingerprinted });
     return { credit, confirmation };
   });
 }
@@ -110,8 +118,9 @@ export function creditConfirmedInvoice(
   return inWorkspace(database, workspaceId, async (transaction) => {
     const confirmation = await claimedConfirmation(transaction, actor, { action, subjectId: invoiceId, code });
     const invoice = await creditableInvoice(transaction, workspaceId, invoiceId);
-    const { credit, previewed } = await creditPreviewOf(transaction, workspaceId, invoice, today);
-    confirmation.rejectIfChanged(previewed);
-    return { credit, creditNote: await credited(transaction, actor, invoice, render, today) };
+    const { credit, fingerprinted } = await creditPreviewOf(transaction, workspaceId, invoice, today);
+    confirmation.rejectIfChanged(fingerprinted);
+    const confirmNumber = (number: string) => confirmation.rejectIfChanged({ ...fingerprinted, number });
+    return { credit, creditNote: await credited(transaction, actor, invoice, render, today, confirmNumber) };
   });
 }

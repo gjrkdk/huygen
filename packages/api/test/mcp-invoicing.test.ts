@@ -1,6 +1,6 @@
 import { createDatabase } from "@huygen/domain";
 import { afterAll, describe, expect, inject, it } from "vitest";
-import { api, post, send, signUp } from "./api";
+import { api, ecb, post, send, signUp } from "./api";
 import { connect } from "./mcp-client";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
@@ -287,6 +287,19 @@ describe("finalise_invoice with a confirmation code", () => {
     expect(result).toMatchObject(refusal(`What this confirmation code previewed has changed since, so it no longer confirms anything. ${askAgain}`));
   });
 
+  it("refuses a code when the client's language changed after the preview, which the draft follows", async () => {
+    const { cookie } = await signUp();
+    const { id, clientId } = await draftFor(cookie);
+    const { client } = await connect(cookie);
+    const code = await codeFrom(client, "finalise_invoice", id);
+    expect((await send("PUT", `/v1/clients/${clientId}`, { ...acme, language: "nl" }, cookie)).status).toBe(200);
+
+    const result = await client.callTool({ name: "finalise_invoice", arguments: { invoiceId: id, today: "2026-12-10", confirmationCode: code } });
+
+    expect(result).toMatchObject(refusal(`What this confirmation code previewed has changed since, so it no longer confirms anything. ${askAgain}`));
+    expect(await invoices(cookie)).toMatchObject([{ id, status: "draft" }]);
+  });
+
   it("refuses a code that was used before", async () => {
     const { cookie } = await signUp();
     const { id } = await draftFor(cookie);
@@ -474,4 +487,101 @@ describe("invoice tools for an app with read only access", () => {
 
     expect(result).toMatchObject({ isError: true, content: [{ type: "text", text: expect.stringContaining(`${name} is refused`) }] });
   });
+});
+
+async function draftInDollars(country: string) {
+  const { cookie } = await signUp();
+  await send("PUT", "/v1/workspace/settings", { companyName: "Studio", country, defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 }, cookie);
+  const client = (await (await post("/v1/clients", { ...acme, currency: "USD" }, cookie)).json()) as { id: string };
+  const project = (await (
+    await post("/v1/projects", { clientId: client.id, name: "Website", hourlyRate: { amount: 12000, currency: "USD" } }, cookie)
+  ).json()) as { id: string };
+  await post("/v1/time-entries", { projectId: project.id, date: "2019-02-04", duration: "2:00" }, cookie);
+  const draft = (await (await post("/v1/invoices", { clientId: client.id, from: "2019-02-01", to: "2019-02-28" }, cookie)).json()) as {
+    id: string;
+  };
+  return { cookie, id: draft.id };
+}
+
+async function withoutEcb(work: () => Promise<void>) {
+  ecb.reachable = false;
+  try {
+    await work();
+  } finally {
+    ecb.reachable = true;
+  }
+}
+
+const noRate =
+  "Huygen has no ECB reference rate for the invoice date to state the VAT in the national currency and could not get one from the ECB. Enter the rate by hand, or try again later.";
+
+describe("finalise_invoice when Huygen has no ECB rate for the invoice date", () => {
+  it("names the currency to give a rate for", () =>
+    withoutEcb(async () => {
+      const { cookie, id } = await draftInDollars("NL");
+      const { client } = await connect(cookie);
+
+      const result = await client.callTool({ name: "finalise_invoice", arguments: { invoiceId: id, today: "2019-03-13" } });
+
+      expect(result).toMatchObject(
+        refusal(`${noRate} To finalise at a rate entered by hand, give manualRate with the units of each of these currencies for one euro: USD.`),
+      );
+    }));
+
+  it("names both currencies of a cross rate", () =>
+    withoutEcb(async () => {
+      const { cookie, id } = await draftInDollars("SE");
+      const { client } = await connect(cookie);
+
+      const result = await client.callTool({ name: "finalise_invoice", arguments: { invoiceId: id, today: "2019-03-13" } });
+
+      expect(result).toMatchObject(
+        refusal(`${noRate} To finalise at a rate entered by hand, give manualRate with the units of each of these currencies for one euro: USD, SEK.`),
+      );
+    }));
+
+  it("previews and finalises at the rate entered by hand", () =>
+    withoutEcb(async () => {
+      const { cookie, id } = await draftInDollars("NL");
+      const { client } = await connect(cookie);
+      const preview = await client.callTool({
+        name: "finalise_invoice",
+        arguments: { invoiceId: id, today: "2019-03-13", manualRate: { USD: "1.1305" } },
+      });
+      const { code } = (preview.structuredContent as { confirmation: { code: string } }).confirmation;
+
+      const result = await client.callTool({
+        name: "finalise_invoice",
+        arguments: { invoiceId: id, today: "2019-03-13", manualRate: { USD: "1.1305" }, confirmationCode: code },
+      });
+
+      expect(preview.structuredContent).toMatchObject({ finalisation: { total: { amount: 29040, currency: "USD" } } });
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toMatchObject({
+        finalised: true,
+        invoice: {
+          status: "finalised",
+          nationalVat: { amount: { amount: 4458, currency: "EUR" }, ratesPerEuro: [{ currency: "USD", perEuro: "1.1305" }], rateSource: "manual", rateDate: "2019-03-13" },
+        },
+      });
+    }));
+
+  it("refuses a code when the rate entered by hand differs from the preview's", () =>
+    withoutEcb(async () => {
+      const { cookie, id } = await draftInDollars("NL");
+      const { client } = await connect(cookie);
+      const preview = await client.callTool({
+        name: "finalise_invoice",
+        arguments: { invoiceId: id, today: "2019-03-13", manualRate: { USD: "1.1305" } },
+      });
+      const { code } = (preview.structuredContent as { confirmation: { code: string } }).confirmation;
+
+      const result = await client.callTool({
+        name: "finalise_invoice",
+        arguments: { invoiceId: id, today: "2019-03-13", manualRate: { USD: "1.2" }, confirmationCode: code },
+      });
+
+      expect(result).toMatchObject(refusal(`What this confirmation code previewed has changed since, so it no longer confirms anything. ${askAgain}`));
+      expect(await invoices(cookie)).toMatchObject([{ id, status: "draft" }]);
+    }));
 });

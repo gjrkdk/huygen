@@ -45,19 +45,19 @@ function entryText(entry: ShownEntry) {
   return entry.note ? `${whatAndWhen(entry)}, note "${entry.note}"` : whatAndWhen(entry);
 }
 
-interface Confirming {
+interface ConfirmationWords {
   tool: string;
   verb: string;
   done: string;
 }
 
-function confirmText({ tool, verb, done }: Confirming, { code }: ConfirmationCode) {
+function confirmText({ tool, verb, done }: ConfirmationWords, { code }: ConfirmationCode) {
   return `Nothing has been ${done} yet. To ${verb} it, ask the user and call ${tool} again with the confirmation code ${code} within ${confirmationMinutesValid} minutes.`;
 }
 
-const deleting = { tool: "delete_time_entry", verb: "delete", done: "deleted" };
-const finalising = { tool: "finalise_invoice", verb: "finalise", done: "finalised" };
-const crediting = { tool: "credit_invoice", verb: "credit", done: "credited" };
+const deletionWords = { tool: "delete_time_entry", verb: "delete", done: "deleted" };
+const finalisationWords = { tool: "finalise_invoice", verb: "finalise", done: "finalised" };
+const creditWords = { tool: "credit_invoice", verb: "credit", done: "credited" };
 
 const InvoiceClient = z.object({ id: z.string(), name: z.string() });
 
@@ -109,7 +109,7 @@ const manualRate = z
   .record(z.string(), z.string())
   .optional()
   .describe(
-    "Only when the tool says Huygen has no ECB reference rate for the invoice date: for each currency it names other than EUR, the units of that currency for one euro, such as { \"USD\": \"1.0914\" }. Give the same rate in the preview and in the confirming call",
+    "Only when the tool says Huygen has no ECB reference rate for the invoice date: for each currency it names, the units of that currency for one euro, such as { \"USD\": \"1.0914\" }. Give the same rate in the preview and in the confirming call",
   );
 
 export function registerConfirmingTools(server: McpServer, database: Database, actor: Actor, fetchReferenceRates: FetchReferenceRates) {
@@ -128,7 +128,7 @@ export function registerConfirmingTools(server: McpServer, database: Database, a
         ? toolResult(
             async () => ({ deleted: false, ...(await previewTimeEntryDeletion(database, actor, timeEntryId)) }),
             ({ timeEntry, confirmation }) =>
-              `Deleting this time entry cannot be undone: ${entryText(timeEntry)}. ${confirmText(deleting, confirmation)}`,
+              `Deleting this time entry cannot be undone: ${entryText(timeEntry)}. ${confirmText(deletionWords, confirmation)}`,
           )
         : toolResult(
             async () => ({ deleted: true, timeEntry: await deleteConfirmedTimeEntry(database, actor, timeEntryId, confirmationCode) }),
@@ -155,7 +155,7 @@ export function registerConfirmingTools(server: McpServer, database: Database, a
         ? toolResult(
             async () => ({ finalised: false, ...(await previewInvoiceFinalisation(database, actor, invoiceId, today, fetchReferenceRates, manualRate)) }),
             ({ finalisation, confirmation }) =>
-              `Finalising this draft cannot be undone: it becomes ${finalisationText(finalisation)}. ${confirmText(finalising, confirmation)}`,
+              `Finalising this draft cannot be undone: it becomes ${finalisationText(finalisation)}. ${confirmText(finalisationWords, confirmation)}`,
           )
         : toolResult(
             async () => {
@@ -189,7 +189,7 @@ export function registerConfirmingTools(server: McpServer, database: Database, a
         ? toolResult(
             async () => ({ credited: false, ...(await previewInvoiceCredit(database, actor, invoiceId, today)) }),
             ({ credit, confirmation }) =>
-              `Crediting ${creditedInvoiceText(credit)} cannot be undone: it makes ${creditNoteText(credit)}, and frees the invoice's time entries to be invoiced again. ${confirmText(crediting, confirmation)}`,
+              `Crediting ${creditedInvoiceText(credit)} cannot be undone: it makes ${creditNoteText(credit)}, and frees the invoice's time entries to be invoiced again. ${confirmText(creditWords, confirmation)}`,
           )
         : toolResult(
             async () => {

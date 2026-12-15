@@ -14,7 +14,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
 import { toolResult } from "./mcp-result";
-import { invoiceId, overdueToday as today, TimeSummary, UnbilledTime } from "./mcp-schemas";
+import { invoiceId, overdueToday, TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
 import { registerConfirmingTools } from "./mcp-confirming";
 import { registerInvoicingTools } from "./mcp-invoicing";
@@ -122,7 +122,7 @@ function huygenServer(database: Database, actor: Actor, access: AccessLevel, fet
       title: "List invoices",
       description:
         "Lists the invoices and credit notes of the workspace, newest first, with their number, client, period, total and status: draft, finalised (not sent), sent, paid or overdue (sent, not paid and past its due date). The filter open keeps the sent invoices that are not paid, overdue or not; overdue keeps the overdue ones.",
-      inputSchema: z.object({ filter: z.enum(progressFilters).optional(), today }),
+      inputSchema: z.object({ filter: z.enum(progressFilters).optional(), today: overdueToday }),
       outputSchema: InvoiceList,
       annotations: readOnly,
     },
@@ -139,7 +139,7 @@ function huygenServer(database: Database, actor: Actor, access: AccessLevel, fet
       title: "Get an invoice",
       description:
         "Shows one invoice or credit note with its dates, its lines and the time entries on them, its totals, its status, its payment date and every send.",
-      inputSchema: z.object({ invoiceId, today }),
+      inputSchema: z.object({ invoiceId, today: overdueToday }),
       outputSchema: Invoice,
       annotations: readOnly,
     },

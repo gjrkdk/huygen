@@ -51,15 +51,17 @@ async function finalisationPreviewOf(transaction: Transaction, workspaceId: stri
     dueDate,
     total: invoice.totals.total,
   };
-  const previewed = {
+  const fingerprinted = {
     ...finalisation,
     draft: auditValuesOf(invoice),
     includesTimeSpecification: invoice.includesTimeSpecification,
     taxName: invoice.taxName,
     nationalVat: invoice.nationalVat,
   };
-  return { finalisation, previewed };
+  return { finalisation, fingerprinted };
 }
+
+type ConfirmNumber = (number: string) => void;
 
 async function finalisedDraft(
   transaction: Transaction,
@@ -67,11 +69,13 @@ async function finalisedDraft(
   stored: IdentifiedDraft,
   render: RenderInvoicePdf,
   finalising: Finalising,
+  confirmNumber: ConfirmNumber = () => undefined,
 ) {
   const { workspaceId } = actor;
   const draft = await saveDraftAsItsClientHasIt(transaction, actor, stored);
   const { invoice: dated, seller, client } = await finalisableDocumentOf(transaction, workspaceId, draft, finalising);
   const number = await takeNextInvoiceNumber(transaction, workspaceId, dated.datesThatApply.invoiceDate);
+  confirmNumber(number);
   const invoice = finalised(dated, number, { ...dated.datesThatApply, taxName: dated.taxName, nationalVat: dated.nationalVat });
   const pdf = await storedPdfOf(render, { invoice, seller, client });
   const xml = storedXmlOf({ invoice, seller, client });
@@ -128,8 +132,8 @@ export function previewInvoiceFinalisation(
   return inWorkspace(database, workspaceId, async (transaction) => {
     const finalising = finalisingIn(transaction, today, fetchReferenceRates, manualRate);
     const draft = await existingDraft(transaction, workspaceId, invoiceId);
-    const { finalisation, previewed } = await finalisationPreviewOf(transaction, workspaceId, draft, finalising);
-    const confirmation = await issueConfirmation(transaction, actor, { action, subjectId: draft.id, preview: previewed });
+    const { finalisation, fingerprinted } = await finalisationPreviewOf(transaction, workspaceId, draft, finalising);
+    const confirmation = await issueConfirmation(transaction, actor, { action, subjectId: draft.id, preview: fingerprinted });
     return { finalisation, confirmation };
   });
 }
@@ -150,8 +154,9 @@ export function finaliseConfirmedInvoice(
     const finalising = finalisingIn(transaction, today, fetchReferenceRates, manualRate);
     const confirmation = await claimedConfirmation(transaction, actor, { action, subjectId: invoiceId, code });
     const draft = await existingDraft(transaction, workspaceId, invoiceId);
-    const { finalisation, previewed } = await finalisationPreviewOf(transaction, workspaceId, draft, finalising);
-    confirmation.rejectIfChanged(previewed);
-    return { finalisation, invoice: await finalisedDraft(transaction, actor, draft, render, finalising) };
+    const { finalisation, fingerprinted } = await finalisationPreviewOf(transaction, workspaceId, draft, finalising);
+    confirmation.rejectIfChanged(fingerprinted);
+    const confirmNumber = (number: string) => confirmation.rejectIfChanged({ ...fingerprinted, number });
+    return { finalisation, invoice: await finalisedDraft(transaction, actor, draft, render, finalising, confirmNumber) };
   });
 }
