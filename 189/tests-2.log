@@ -1,0 +1,43 @@
+$ tsc
+$ tsc
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+ Test Files  6 passed (6)
+      Tests  24 passed (24)
+   Start at  21:37:45
+   Duration  1.85s (import 58%, tests 19%, worker 12%, transform 11%)
+
+    Isolate  6 workers spawned · ~230ms startup each (spawn + environment, per file)
+             at least ~1.15s faster with isolate: false — reuses workers across files instead of one per file
+
+ ✓ src/tracking/import/harvest-import.test.ts > stageHarvestImport > fetches the account once with the token and shows what the import would create
+ ✓ src/tracking/import/harvest-import.test.ts > stageHarvestImport > matches clients, projects within their client and tasks by name, ignoring case and surrounding spaces
+ ✓ src/tracking/import/harvest-import.test.ts > stageHarvestImport > refuses without a token or an account id, before asking Harvest
+ ✓ src/tracking/import/harvest-import.test.ts > stageHarvestImport > reports a token or account id that Harvest refuses on the token
+ ✓ src/tracking/import/harvest-import.test.ts > stageHarvestImport > refuses while the workspace has no country, which imported clients get
+ ✓ src/tracking/import/harvest-import.test.ts > getImportPreview > shows the staged import again from what was fetched, without asking Harvest
+ ✓ src/tracking/import/harvest-import.test.ts > getImportPreview > never keeps the token
+ ✓ src/tracking/import/harvest-import.test.ts > getImportPreview > discards a staged import after 24 hours
+ ✓ src/tracking/import/harvest-import.test.ts > getImportPreview > does not show another user's staged import
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > writes clients, projects, tasks and time from the staged data
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > never changes a matched record and adds the imported time to it
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > keeps the number of a rate in the currency of a matched client, as a currency change does
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > refuses to confirm when the workspace lost its country after staging
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > creates nothing twice when the same account is imported again
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > writes everything once when staged imports of the same account are confirmed at the same time
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > leaves out a project whose client was not fetched, with its time
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > leaves out time on a project that was not fetched
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > imports time whose task was not fetched without a task
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > starts the rate of a new project without imported time today
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > skips a task it imported before after the user deleted it
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > imports new time on a deleted imported task without its task
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > confirms a staged import only once
+ ✓ src/tracking/import/harvest-import.test.ts > confirmImport > writes one audit record with the source and the counts
+ ✓ src/tracking/import/harvest-import.test.ts > rates and billability > links the tasks of a new project with their rates from the start of its time
+ ✓ src/tracking/import/harvest-import.test.ts > rates and billability > imports the time of a fixed fee project and of a project without a rate at rate 0 and warns about them
+ ✓ src/tracking/import/harvest-import.test.ts > rates and billability > warns about a skipped running timer
+ ✓ src/tracking/import/harvest-import.test.ts > choosePerson > lets the user pick themself from the people in the account and imports only that person's time
+ ✓ src/tracking/import/harvest-import.test.ts > choosePerson > gives a project billed by person the rate of the chosen person
+ ✓ src/tracking/import/harvest-import.test.ts > choosePerson > warns about a project billed by person when the chosen person has no rate on it
+ ✓ src/tracking/import/harvest-import.test.ts > choosePerson > refuses a person who is not in the account

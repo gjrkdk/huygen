@@ -1,0 +1,8 @@
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3397
+[WebServer] $ [WebServer] next start --port 3397
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/harvest-import.spec.ts:26:1 › a user imports their Harvest account, sees the time with its source and imports again without duplicates (10.4s)
+
+  1 passed (18.4s)
