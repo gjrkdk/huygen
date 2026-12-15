@@ -41,6 +41,10 @@ test("a user imports their Harvest account, sees the time with its source and im
   await expect(projects.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Already in Huygen");
   await expect(projects.getByRole("listitem").filter({ hasText: "Mobile app" })).toContainText("New");
 
+  const numbering = page.getByRole("group", { name: "Invoice numbering" });
+  await expect(numbering).toContainText("Your highest invoice number in Harvest is 1001.");
+  await expect(numbering.getByLabel("Prefix")).toHaveValue("");
+  await expect(numbering.getByLabel("Next number")).toHaveValue("1002");
   await page.getByRole("button", { name: "Import into Huygen" }).click();
   await expect(page.getByRole("status")).toHaveText("Imported. 3 time entries were added.");
   await page.getByRole("link", { name: "See your time" }).click();
@@ -49,11 +53,19 @@ test("a user imports their Harvest account, sees the time with its source and im
   await expect(imported).toContainText("Imported from Harvest");
   await expect(imported).toContainText("2:07");
   await expect(page.getByRole("listitem").filter({ hasText: "Planning call" })).toContainText("Mobile app");
+  const invoicedInHarvest = page.getByRole("listitem").filter({ hasText: "App screens" });
+  await expect(invoicedInHarvest).toContainText("Invoiced in Harvest #1001");
+  await expect(invoicedInHarvest.getByRole("button", { name: "Edit" })).toHaveCount(0);
+  await expect(invoicedInHarvest.getByRole("button", { name: "Delete" })).toHaveCount(0);
   await expect(page.getByText("A colleague's work")).toHaveCount(0);
   await expect(page.getByText("Still running")).toHaveCount(0);
 
+  await page.goto("/settings");
+  await expect(page.getByText(/The next finalised invoice gets number \d{4}-1002\./)).toBeVisible();
+
   await fetchFromHarvest(page, "e2e-harvest-token");
   await expect(rowOf(page, "Time entries")).toHaveText(/Time entries\s*0\s*3/);
+  await page.getByLabel("Continue the invoice numbering after Harvest").uncheck();
   await expect(rowOf(page, "Projects")).toHaveText(/Projects\s*0\s*1\s*1/);
   await page.getByRole("button", { name: "Import into Huygen" }).click();
   await expect(page.getByRole("status")).toHaveText("Imported. 0 time entries were added.");

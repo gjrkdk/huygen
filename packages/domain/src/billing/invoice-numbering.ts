@@ -134,6 +134,27 @@ function validated(input: InvoiceNumberingInput) {
   return input;
 }
 
+export async function setInvoiceNumbering(transaction: Transaction, actor: Actor, input: InvoiceNumberingInput, today: string) {
+  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  const { prefix, nextNumber } = validated(input);
+  const { workspaceId } = actor;
+  const before = await numberingOf(transaction, workspaceId, today);
+  await transaction
+    .insert(invoiceNumbering)
+    .values({ workspaceId, prefix })
+    .onConflictDoUpdate({ target: invoiceNumbering.workspaceId, set: { prefix } });
+  if (nextNumber !== undefined) await setNextNumber(transaction, workspaceId, seriesOf(prefix, today), nextNumber);
+  const after = await numberingOf(transaction, workspaceId, today);
+  if (before.prefix === after.prefix && before.nextNumber === after.nextNumber) return after;
+  await recordAudit(transaction, actor, {
+    action: "workspace.invoice_numbering_changed",
+    subjectId: workspaceId,
+    before,
+    after,
+  });
+  return after;
+}
+
 export async function changeInvoiceNumbering(
   database: Database,
   actor: Actor,
@@ -142,23 +163,22 @@ export async function changeInvoiceNumbering(
 ) {
   if (!roleAllows(actor.role, "admin")) throw new Forbidden();
   validatedToday(today);
-  const { prefix, nextNumber } = validated(input);
-  const { workspaceId } = actor;
-  return inWorkspace(database, workspaceId, async (transaction) => {
-    const before = await numberingOf(transaction, workspaceId, today);
-    await transaction
-      .insert(invoiceNumbering)
-      .values({ workspaceId, prefix })
-      .onConflictDoUpdate({ target: invoiceNumbering.workspaceId, set: { prefix } });
-    if (nextNumber !== undefined) await setNextNumber(transaction, workspaceId, seriesOf(prefix, today), nextNumber);
-    const after = await numberingOf(transaction, workspaceId, today);
-    if (before.prefix === after.prefix && before.nextNumber === after.nextNumber) return after;
-    await recordAudit(transaction, actor, {
-      action: "workspace.invoice_numbering_changed",
-      subjectId: workspaceId,
-      before,
-      after,
-    });
-    return after;
+  validated(input);
+  return inWorkspace(database, actor.workspaceId, (transaction) => setInvoiceNumbering(transaction, actor, input, today));
+}
+
+export interface NumberingSuggestion {
+  highestNumber: string;
+  prefix: string | null;
+  nextNumber: number;
+}
+
+export function numberingAfter(invoiceNumbers: string[]): NumberingSuggestion | null {
+  const numbered = invoiceNumbers.flatMap((invoiceNumber) => {
+    const [, prefix, digits] = /^(.*?)(\d+)$/.exec(invoiceNumber.trim()) ?? [];
+    const number = Number(digits);
+    if (digits === undefined || number >= highestNumber) return [];
+    return [{ highestNumber: invoiceNumber, prefix: prefixPattern.test(prefix!) ? prefix! : null, nextNumber: number + 1 }];
   });
+  return numbered.reduce<NumberingSuggestion | null>((highest, next) => (highest && highest.nextNumber >= next.nextNumber ? highest : next), null);
 }

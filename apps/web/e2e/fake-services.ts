@@ -26,12 +26,14 @@ function harvestTimeEntry(id: number, userId: number, spentDate: string, project
     is_running: false,
     billable: true,
     billable_rate: project.id === 21 ? 95.5 : 120,
+    is_billed: false,
+    invoice: null as { id: number; number: string } | null,
   };
 }
 
 const harvestTimeEntries = [
   harvestTimeEntry(41, 7, "2026-11-02", { id: 21 }, { id: 31 }, 2.11, "Homepage design"),
-  harvestTimeEntry(42, 7, "2026-11-03", { id: 22 }, { id: 31 }, 1.5, "App screens"),
+  { ...harvestTimeEntry(42, 7, "2026-11-03", { id: 22 }, { id: 31 }, 1.5, "App screens"), is_billed: true, invoice: { id: 51, number: "1001" } },
   harvestTimeEntry(43, 8, "2026-11-03", { id: 22 }, { id: 31 }, 3, "A colleague's work"),
   harvestTimeEntry(44, 7, "2026-11-04", { id: 22 }, { id: 32 }, 0.25, "Planning call"),
   { ...harvestTimeEntry(45, 7, "2026-11-05", { id: 22 }, { id: 31 }, 0.1, "Still running"), is_running: true },
@@ -53,6 +55,12 @@ function harvestPage(path: string, port: number) {
     return onePage("tasks", [
       { id: 31, name: "Design", billable_by_default: true },
       { id: 32, name: "Meetings", billable_by_default: true },
+    ]);
+  }
+  if (route === "/invoices") {
+    return onePage("invoices", [
+      { id: 51, number: "1001", state: "paid" },
+      { id: 52, number: "1002", state: "draft" },
     ]);
   }
   if (route === "/time_entries") {

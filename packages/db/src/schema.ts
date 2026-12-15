@@ -975,6 +975,8 @@ export const timeEntries = pgTable(
     invoicedMinutes: integer("invoiced_minutes"),
     source: text("source", { enum: timeEntrySources }).notNull().default("web"),
     sourceApp: text("source_app"),
+    invoicedElsewhereIn: text("invoiced_elsewhere_in"),
+    invoicedElsewhereNumber: text("invoiced_elsewhere_number"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1026,6 +1028,14 @@ export const timeEntries = pgTable(
     check(
       "time_entries_source_app_only_for_mcp_and_import_check",
       sql`(${table.sourceApp} is not null) = (${table.source} in ('mcp', 'import'))`,
+    ),
+    check(
+      "time_entries_invoiced_in_one_place_check",
+      sql`${table.invoiceLineId} is null or ${table.invoicedElsewhereIn} is null`,
+    ),
+    check(
+      "time_entries_invoiced_elsewhere_number_check",
+      sql`${table.invoicedElsewhereNumber} is null or ${table.invoicedElsewhereIn} is not null`,
     ),
   ],
 );

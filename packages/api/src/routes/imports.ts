@@ -10,7 +10,8 @@ import {
   type ImportPreview as PreviewOfImport,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { invalidInput, json, Problem, unauthenticated } from "../schemas";
+import { forbidden, invalidInput, json, Problem, unauthenticated } from "../schemas";
+import { InvoiceNumberingInput } from "./workspace";
 
 const ImportSource = z.enum(importSources).openapi("ImportSource", { description: "Where an import comes from", example: "harvest" });
 
@@ -42,6 +43,20 @@ const ImportPreview = z
       z.object({ name: z.string().openapi({ example: "Website" }), clientName: z.string().openapi({ example: "Acme" }), outcome }),
     ),
     tasks: z.array(z.object({ name: z.string().openapi({ example: "Design" }), outcome })),
+    invoiceNumbering: z
+      .object({
+        highestNumber: z.string().openapi({ description: "The highest invoice number in the source", example: "INV-0042" }),
+        prefix: z.string().nullable().openapi({
+          description: "The suggested prefix: the one of the highest number, or null to number per year when Huygen cannot use it",
+          example: "INV-",
+        }),
+        nextNumber: z.int().openapi({ description: "The suggested number of Huygen's next finalised invoice", example: 43 }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "A suggestion to continue Huygen's invoice numbering after the source, only for a workspace without finalised invoices and a source with invoice numbers; otherwise null",
+      }),
   })
   .openapi("ImportPreview", {
     description:
@@ -56,6 +71,17 @@ const HarvestCredentials = z
     accountId: z.string().openapi({ description: "The Harvest account id that belongs to the token", example: "123456" }),
   })
   .openapi("HarvestCredentials");
+
+const ImportConfirmation = z
+  .object({
+    invoiceNumbering: InvoiceNumberingInput.nullable()
+      .optional()
+      .openapi({
+        description:
+          "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused once the workspace has a finalised invoice, and requires the owner or admin role",
+      }),
+  })
+  .openapi("ImportConfirmation");
 
 const importId = z.object({ id: z.string().openapi({ format: "uuid" }) });
 
@@ -96,12 +122,14 @@ const confirm = createRoute({
   path: "/v1/imports/{id}/confirm",
   summary: "Write a staged import",
   description:
-    "Writes what the preview shows, from the staged data: new clients, projects and tasks, and the new time entries with the rate each had in the source. Matched records are never changed. Records an earlier import created are skipped.",
-  request: { params: importId },
+    "Writes what the preview shows, from the staged data: new clients, projects and tasks, and the new time entries with the rate each had in the source. Matched records are never changed. Records an earlier import created are skipped. Time invoiced in the source comes over invoiced there and locked.",
+  request: { params: importId, body: { content: json(ImportConfirmation) } },
   responses: {
     200: { description: "The import was written", content: json(ImportResult) },
     ...importNotFound,
+    ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -118,6 +146,6 @@ export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
       return c.json(representation(await getImportPreview(database, c.get("actor"), c.req.valid("param").id)), 200);
     })
     .openapi(confirm, async (c) => {
-      return c.json(await confirmImport(database, c.get("actor"), c.req.valid("param").id), 200);
+      return c.json(await confirmImport(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json")), 200);
     });
 }

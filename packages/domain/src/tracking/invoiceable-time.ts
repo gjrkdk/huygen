@@ -18,11 +18,11 @@ import {
 import type { Actor } from "../identity/identity";
 import { moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates } from "./project-rate";
-import { giveEntriesTheRate, lockProjectAgainstRateChanges } from "./time-entry";
+import { giveEntriesTheRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export const invoiceable = and(
-  isNull(timeEntries.invoiceLineId),
+  notInvoiced,
   isNotNull(timeEntries.durationMinutes),
   or(isNull(timeEntries.taskId), eq(tasks.billable, true)),
 );
@@ -100,7 +100,7 @@ export async function claimTimeEntries(
         and(
           eq(timeEntries.workspaceId, workspaceId),
           inArray(timeEntries.id, entryIds),
-          isNull(timeEntries.invoiceLineId),
+          notInvoiced,
         ),
       )
       .returning({ id: timeEntries.id });

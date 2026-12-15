@@ -36,6 +36,25 @@ interface HarvestTimeEntry {
   is_running: boolean;
   billable: boolean;
   billable_rate: number | null;
+  is_billed: boolean;
+  invoice: { number: string } | null;
+}
+
+interface HarvestInvoice {
+  number: string;
+  state: string;
+}
+
+function invoicedOf({ is_billed, invoice }: HarvestTimeEntry) {
+  if (invoice) return { invoiced: { number: invoice.number } };
+  return is_billed ? { invoiced: { number: null } } : {};
+}
+
+function invoiceNumbersOf(invoices: HarvestInvoice[] | null, timeEntries: HarvestTimeEntry[]) {
+  const numbers = invoices
+    ? invoices.filter(({ state }) => state !== "draft").map(({ number }) => number)
+    : timeEntries.flatMap(({ invoice }) => (invoice ? [invoice.number] : []));
+  return [...new Set(numbers)];
 }
 
 function amountIn(currency: string, amount: number) {
@@ -82,6 +101,10 @@ export function harvestAccount(fetchImplementation: typeof fetch = fetch, baseUr
     const projects = await harvest.all<HarvestProject>(`/projects?${perPage}`, "projects");
     const tasks = await harvest.all<HarvestTask>(`/tasks?${perPage}`, "tasks");
     const timeEntries = await harvest.all<HarvestTimeEntry>(`/time_entries?${perPage}&user_id=${me.id}`, "time_entries");
+    const invoices = await harvest.all<HarvestInvoice>(`/invoices?${perPage}`, "invoices").catch((error: unknown) => {
+      if (error instanceof HarvestCredentialsRefused) return null;
+      throw error;
+    });
     const clientCurrencyOf = new Map(clients.map((client) => [client.id, client.currency]));
     const projectCurrencyOf = new Map(projects.map((project) => [project.id, project.client.currency ?? clientCurrencyOf.get(project.client.id)]));
     return {
@@ -104,7 +127,9 @@ export function harvestAccount(fetchImplementation: typeof fetch = fetch, baseUr
           minutes,
           note: entry.notes,
           hourlyRate: amountIn(currency!, entry.billable && entry.billable_rate !== null ? entry.billable_rate : 0),
+          ...invoicedOf(entry),
         })),
+      invoiceNumbers: invoiceNumbersOf(invoices, timeEntries),
     };
   };
 }

@@ -3,6 +3,7 @@ import {
   eq,
   inArray,
   inWorkspace,
+  isNull,
   projectRates,
   projects,
   taskRates,
@@ -30,7 +31,7 @@ interface MovedRate {
 type TableWithAnHourlyRate = typeof projectRates | typeof taskRates | typeof timeEntries;
 
 function ofProjects(table: TableWithAnHourlyRate, workspaceId: string, projectIds: string[]) {
-  return and(eq(table.workspaceId, workspaceId), inArray(table.projectId, projectIds));
+  return and(eq(table.workspaceId, workspaceId), inArray(table.projectId, projectIds), table === timeEntries ? isNull(timeEntries.invoicedElsewhereIn) : undefined);
 }
 
 async function projectIdsOf(transaction: Transaction, workspaceId: string, clientId: string, { forUpdate = false } = {}) {

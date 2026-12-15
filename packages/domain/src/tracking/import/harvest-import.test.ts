@@ -19,6 +19,17 @@ import { getImportPreview } from "./get-import-preview";
 import { confirmImport } from "./confirm-import";
 import { ImportNotFound, HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
 import type { FetchHarvest, ImportData } from "./import-data";
+import { changeTimeEntry } from "../change-time-entry";
+import { deleteTimeEntry } from "../delete-time-entry";
+import { listUnbilledTime } from "../time-overview";
+import { createDraftInvoice } from "../../billing/create-draft-invoice";
+import { NothingToInvoice } from "../../billing/invoice-errors";
+import { TimeEntryOnInvoice } from "../time-entry-on-invoice";
+import { changeClient } from "../change-client";
+import { previewClientCurrencyChange } from "../client-currency";
+import { addTimeEntry } from "../add-time-entry";
+import { finaliseInvoice } from "../../billing/finalise-invoice";
+import { getInvoiceNumbering } from "../../billing/invoice-numbering";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -95,6 +106,7 @@ describe("stageHarvestImport", () => {
         { name: "Design", outcome: "new" },
         { name: "Admin", outcome: "new" },
       ],
+      invoiceNumbering: null,
     });
     expect(await listClients(database, actor)).toEqual([]);
   });
@@ -240,6 +252,53 @@ describe("confirmImport", () => {
       { date: "2026-11-04", durationMinutes: 90, note: "Screens", hourlyRate: { amount: 11000, currency: "USD" }, project: "App", task: "Design", source: "import", sourceApp: "Harvest" },
       { date: "2026-11-03", durationMinutes: 30, note: null, hourlyRate: { amount: 0, currency: "EUR" }, project: "Website", task: "Admin", source: "import", sourceApp: "Harvest" },
       { date: "2026-11-02", durationMinutes: 127, note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" }, project: "Website", task: "Design", source: "import", sourceApp: "Harvest" },
+    ]);
+  });
+
+  it("brings time invoiced in Harvest over invoiced there, with its invoice number", async () => {
+    const data = harvestAccount();
+    data.timeEntries[0] = { ...data.timeEntries[0]!, invoiced: { number: "1001" } };
+    data.timeEntries[2] = { ...data.timeEntries[2]!, invoiced: { number: null } };
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(data).fetchHarvest)).id);
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+
+    expect(entries.map(({ note, onInvoice, invoicedElsewhere }) => ({ note, onInvoice, invoicedElsewhere }))).toEqual([
+      { note: "Screens", onInvoice: true, invoicedElsewhere: { tool: "Harvest", number: null } },
+      { note: null, onInvoice: false, invoicedElsewhere: null },
+      { note: "Homepage", onInvoice: true, invoicedElsewhere: { tool: "Harvest", number: "1001" } },
+    ]);
+  });
+
+  it("locks time invoiced in Harvest: it cannot be changed or deleted, is not unbilled and no draft takes it", async () => {
+    const data = harvestAccount();
+    data.timeEntries[0] = { ...data.timeEntries[0]!, invoiced: { number: "1001" } };
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(data).fetchHarvest)).id);
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    const invoiced = entries.find((entry) => entry.note === "Homepage")!;
+
+    await expect(changeTimeEntry(database, actor, invoiced.id, { projectId: invoiced.project.id, date: "2026-11-02", duration: "1:00" })).rejects.toThrow(
+      new TimeEntryOnInvoice(),
+    );
+    await expect(deleteTimeEntry(database, actor, invoiced.id)).rejects.toThrow(new TimeEntryOnInvoice());
+    expect((await listUnbilledTime(database, actor)).entries.map(({ note }) => note)).toEqual(["Screens"]);
+    const acme = (await listClients(database, actor)).find((client) => client.name === "Acme")!;
+    await expect(createDraftInvoice(database, actor, { clientId: acme.id, from: "2026-11-01", to: "2026-11-30" })).rejects.toThrow(NothingToInvoice);
+  });
+
+  it("keeps the rate of time invoiced in Harvest when its client changes currency", async () => {
+    const data = harvestAccount();
+    data.timeEntries[0] = { ...data.timeEntries[0]!, invoiced: { number: "1001" } };
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(data).fetchHarvest)).id);
+    const acme = (await listClients(database, actor)).find((client) => client.name === "Acme")!;
+
+    expect((await previewClientCurrencyChange(database, actor, acme.id)).unbilledTimeEntries).toBe(1);
+    await changeClient(database, actor, acme.id, { name: "Acme", ...address, currency: "USD" });
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries.filter(({ project }) => project.name === "Website").map(({ note, hourlyRate }) => ({ note, hourlyRate }))).toEqual([
+      { note: null, hourlyRate: { amount: 0, currency: "USD" } },
+      { note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
     ]);
   });
 
@@ -426,5 +485,84 @@ describe("confirmImport", () => {
         },
       }),
     ]);
+  });
+});
+
+describe("invoice numbering after Harvest", () => {
+  function accountWithInvoices(invoiceNumbers: string[]) {
+    return fakeHarvest({ ...harvestAccount(), invoiceNumbers }).fetchHarvest;
+  }
+
+  async function finaliseAnInvoice() {
+    const client = await addClient(database, actor, { name: "Initech", ...address });
+    const project = await addProject(database, actor, { clientId: client.id, name: "Portal", hourlyRate: { amount: 10000, currency: "EUR" } });
+    await addTimeEntry(database, actor, { projectId: project.id, date: "2026-11-02", duration: "1:00" });
+    const draft = await createDraftInvoice(database, actor, { clientId: client.id, from: "2026-11-01", to: "2026-11-30" });
+    await finaliseInvoice(database, actor, draft.id, async () => new TextEncoder().encode(randomUUID()), "2026-12-10");
+  }
+
+  it("suggests continuing after the highest Harvest invoice number with its prefix", async () => {
+    const preview = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["INV-0041", "INV-0042", "INV-0009"]));
+
+    expect(preview.invoiceNumbering).toEqual({ highestNumber: "INV-0042", prefix: "INV-", nextNumber: 43 });
+  });
+
+  it("suggests the numbering by year when the Harvest numbers have no prefix Huygen can use", async () => {
+    const preview = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["998", "1001", "Draft"]));
+
+    expect(preview.invoiceNumbering).toEqual({ highestNumber: "1001", prefix: null, nextNumber: 1002 });
+  });
+
+  it("suggests nothing when Harvest has no invoice numbers", async () => {
+    expect((await stageHarvestImport(database, actor, credentials, accountWithInvoices([]))).invoiceNumbering).toBeNull();
+    expect((await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest)).invoiceNumbering).toBeNull();
+  });
+
+  it("suggests nothing in a workspace with a finalised invoice", async () => {
+    await finaliseAnInvoice();
+
+    expect((await stageHarvestImport(database, actor, credentials, accountWithInvoices(["1001"]))).invoiceNumbering).toBeNull();
+  });
+
+  it("sets Huygen's numbering as confirmed with the import", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["INV-0042"]));
+
+    await confirmImport(database, actor, staged.id, { invoiceNumbering: { prefix: "INV-", nextNumber: 43 } });
+
+    expect(await getInvoiceNumbering(database, actor, "2026-12-15")).toEqual({ prefix: "INV-", nextNumber: 43, nextInvoiceNumber: "INV-0043" });
+    const actions = (await listAuditRecords(database, actor, actor.workspaceId)).map((record) => record.action);
+    expect(actions).toContain("workspace.invoice_numbering_changed");
+  });
+
+  it("sets a numbering the user changed and leaves the numbering alone when they skip it", async () => {
+    const changed = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["INV-0042"]));
+    await confirmImport(database, actor, changed.id, { invoiceNumbering: { prefix: "HUY-", nextNumber: 100 } });
+    expect(await getInvoiceNumbering(database, actor, "2026-12-15")).toMatchObject({ prefix: "HUY-", nextNumber: 100 });
+
+    ({ actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" }));
+    await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
+    const skipped = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["INV-0042"]));
+    await confirmImport(database, actor, skipped.id);
+    expect(await getInvoiceNumbering(database, actor, "2026-12-15")).toMatchObject({ prefix: null, nextNumber: 1 });
+  });
+
+  it("refuses a numbering that Huygen's invoice numbering settings refuse, writing nothing", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["INV-0042"]));
+
+    expect(await invalidFieldsOf(confirmImport(database, actor, staged.id, { invoiceNumbering: { prefix: "INV-1", nextNumber: 0 } }))).toEqual({
+      prefix: expect.stringMatching(/^Enter a prefix/),
+      nextNumber: expect.stringMatching(/^Enter a whole number/),
+    });
+    expect(await listClients(database, actor)).toEqual([]);
+  });
+
+  it("refuses to set the numbering once the workspace has a finalised invoice, writing nothing", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["INV-0042"]));
+    await finaliseAnInvoice();
+
+    expect(await invalidFieldsOf(confirmImport(database, actor, staged.id, { invoiceNumbering: { prefix: "INV-", nextNumber: 43 } }))).toEqual({
+      invoiceNumbering: "Your workspace has a finalised invoice now, so its numbering is left alone. Import without setting the numbering.",
+    });
+    expect((await listClients(database, actor)).map(({ name }) => name)).toEqual(["Initech"]);
   });
 });

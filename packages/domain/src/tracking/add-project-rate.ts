@@ -4,7 +4,6 @@ import {
   asc,
   eq,
   inWorkspace,
-  isNull,
   projectRates,
   timeEntries,
   type Database,
@@ -16,7 +15,7 @@ import { rejectInvalid } from "../invalid-input";
 import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
 import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem } from "./project-rate";
-import { giveEntriesTheRate } from "./time-entry";
+import { giveEntriesTheRate, notInvoiced } from "./time-entry";
 
 export interface NewProjectRate {
   hourlyRate: Money;
@@ -84,7 +83,7 @@ async function uninvoicedEntriesCoveredBy(
       and(
         eq(timeEntries.workspaceId, workspaceId),
         eq(timeEntries.projectId, projectId),
-        isNull(timeEntries.invoiceLineId),
+        notInvoiced,
       ),
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))

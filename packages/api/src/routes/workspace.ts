@@ -165,7 +165,7 @@ const prefixProblem = {
 };
 const nextNumberProblem = { error: "Enter a whole number from 1 to 999999999." };
 
-const InvoiceNumberingInput = z
+export const InvoiceNumberingInput = z
   .object({
     prefix: z.string(prefixProblem).nullable().openapi({ description: prefixDescription, example: "INV-" }),
     nextNumber: z

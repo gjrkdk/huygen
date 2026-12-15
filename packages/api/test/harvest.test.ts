@@ -24,6 +24,8 @@ function timeEntry(id: number, overrides: Record<string, unknown> = {}) {
     is_running: false,
     billable: true,
     billable_rate: 95.5,
+    is_billed: false,
+    invoice: null,
     ...overrides,
   };
 }
@@ -35,6 +37,7 @@ function fakeHarvest(pages: Record<string, unknown>, status = 200) {
     if (status !== 200) return new Response("{}", { status });
     const path = url.slice(base.length);
     const page = pages[path];
+    if (typeof page === "number") return new Response("{}", { status: page });
     if (!page) return new Response("{}", { status: 404 });
     return Response.json(page);
   }) as unknown as typeof fetch;
@@ -44,6 +47,8 @@ function fakeHarvest(pages: Record<string, unknown>, status = 200) {
 function onePage<Key extends string>(key: Key, records: unknown[]) {
   return { [key]: records, links: { next: null } };
 }
+
+const invoicesPath = "/invoices?per_page=2000";
 
 function account(entries: Record<string, unknown>) {
   return {
@@ -60,6 +65,7 @@ function account(entries: Record<string, unknown>) {
       { id: 301, name: "Design", billable_by_default: true },
       { id: 302, name: "Admin", billable_by_default: false },
     ]),
+    [invoicesPath]: onePage("invoices", []),
     ...entries,
   };
 }
@@ -96,6 +102,7 @@ describe("harvestAccount", () => {
         { sourceId: "402", projectSourceId: "202", taskSourceId: "302", date: "2026-11-02", minutes: 30, note: null, hourlyRate: { amount: 0, currency: "JPY" } },
         { sourceId: "403", projectSourceId: "202", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: { amount: 12000, currency: "JPY" } },
       ],
+      invoiceNumbers: [],
     });
   });
 
@@ -110,12 +117,63 @@ describe("harvestAccount", () => {
       "/projects?per_page=2000",
       "/tasks?per_page=2000",
       entriesOfUser7,
+      invoicesPath,
     ]);
     for (const { headers } of harvest.requests) {
       expect(headers.get("authorization")).toBe("Bearer a-secret-harvest-token");
       expect(headers.get("harvest-account-id")).toBe("123456");
       expect(headers.get("user-agent")).toMatch(/^Huygen/);
     }
+  });
+
+  it("brings the invoice of time invoiced in Harvest, also time marked as invoiced without one", async () => {
+    const harvest = fakeHarvest(
+      account({
+        [entriesOfUser7]: onePage("time_entries", [
+          timeEntry(401, { is_billed: true, invoice: { id: 9001, number: "1001" } }),
+          timeEntry(402, { is_billed: true }),
+          timeEntry(403),
+        ]),
+      }),
+    );
+
+    const { timeEntries } = await harvestAccount(harvest.fetchImplementation, base)(credentials);
+
+    expect(timeEntries.map(({ sourceId, invoiced }) => ({ sourceId, invoiced }))).toEqual([
+      { sourceId: "401", invoiced: { number: "1001" } },
+      { sourceId: "402", invoiced: { number: null } },
+      { sourceId: "403", invoiced: undefined },
+    ]);
+  });
+
+  it("brings the numbers of the invoices Harvest issued, leaving out drafts", async () => {
+    const harvest = fakeHarvest(
+      account({
+        [entriesOfUser7]: onePage("time_entries", []),
+        [invoicesPath]: onePage("invoices", [
+          { id: 9003, number: "INV-0043", state: "draft" },
+          { id: 9002, number: "INV-0042", state: "open" },
+          { id: 9001, number: "INV-0041", state: "paid" },
+        ]),
+      }),
+    );
+
+    const { invoiceNumbers } = await harvestAccount(harvest.fetchImplementation, base)(credentials);
+
+    expect(invoiceNumbers).toEqual(["INV-0042", "INV-0041"]);
+  });
+
+  it("takes the invoice numbers from the time when the token may not read invoices", async () => {
+    const harvest = fakeHarvest(
+      account({
+        [entriesOfUser7]: onePage("time_entries", [timeEntry(401, { is_billed: true, invoice: { id: 9001, number: "1001" } }), timeEntry(402)]),
+        [invoicesPath]: 403,
+      }),
+    );
+
+    const { invoiceNumbers } = await harvestAccount(harvest.fetchImplementation, base)(credentials);
+
+    expect(invoiceNumbers).toEqual(["1001"]);
   });
 
   it("follows the next page links", async () => {

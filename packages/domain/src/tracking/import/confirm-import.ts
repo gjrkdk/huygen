@@ -18,6 +18,9 @@ import {
   type Transaction,
 } from "@huygen/db";
 import { recordAudit } from "../../audit/record-audit";
+import { setInvoiceNumbering, type InvoiceNumberingInput } from "../../billing/invoice-numbering";
+import { workspaceHasFinalisedInvoices } from "../../billing/invoice-store";
+import { InvalidInput } from "../../invalid-input";
 import { todayInUtc } from "../../calendar-date";
 import { sameNumberIn, type Currency } from "../../currency";
 import type { Actor } from "../../identity/identity";
@@ -61,11 +64,26 @@ async function oneImportAtATime(transaction: Transaction, workspaceId: string) {
   await transaction.execute(sql`select pg_advisory_xact_lock(hashtext(${`import ${workspaceId}`}))`);
 }
 
-export function confirmImport(database: Database, actor: Actor, importId: string) {
+export interface ImportConfirmation {
+  invoiceNumbering?: InvoiceNumberingInput | null | undefined;
+}
+
+const numberingLeftAlone =
+  "Your workspace has a finalised invoice now, so its numbering is left alone. Import without setting the numbering.";
+
+async function setNumberingAfterImport(transaction: Transaction, actor: Actor, invoiceNumbering: InvoiceNumberingInput) {
+  if (await workspaceHasFinalisedInvoices(transaction, actor.workspaceId)) {
+    throw new InvalidInput<keyof ImportConfirmation>({ invoiceNumbering: numberingLeftAlone });
+  }
+  await setInvoiceNumbering(transaction, actor, invoiceNumbering, todayInUtc());
+}
+
+export function confirmImport(database: Database, actor: Actor, importId: string, { invoiceNumbering }: ImportConfirmation = {}) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const { workspaceId } = actor;
     await oneImportAtATime(transaction, workspaceId);
     const staged = await stagedImportOf(transaction, actor, importId);
+    if (invoiceNumbering) await setNumberingAfterImport(transaction, actor, invoiceNumbering);
     const country = await workspaceCountryOf(transaction, workspaceId);
     if (!country) throw new WorkspaceCountryMissing();
     const plan = await planImport(transaction, workspaceId, staged.source, staged.data);
@@ -138,6 +156,8 @@ export function confirmImport(database: Database, actor: Actor, importId: string
           ...rateIn(project.client.currency, imported.hourlyRate),
           source: "import" as const,
           sourceApp: sourceNames[staged.source],
+          invoicedElsewhereIn: imported.invoiced ? sourceNames[staged.source] : null,
+          invoicedElsewhereNumber: imported.invoiced?.number ?? null,
         })),
       );
     }
