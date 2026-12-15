@@ -507,7 +507,7 @@ describe("the PDF of a finalised invoice", () => {
 
     expect(first.status).toBe(200);
     expect(first.headers.get("content-type")).toBe("application/pdf");
-    expect(first.headers.get("content-disposition")).toBe('attachment; filename="invoice-2026-0001.pdf"');
+    expect(first.headers.get("content-disposition")).toBe('attachment; filename="Invoice-2026-0001.pdf"');
     const bytes = new Uint8Array(await first.arrayBuffer());
     expect(new Uint8Array(await second.arrayBuffer())).toEqual(bytes);
     const text = (await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })).text;
@@ -541,7 +541,7 @@ describe("the PDF of a credit note", () => {
     const second = await get(`/v1/invoices/${creditNote.id}/pdf`, { cookie });
 
     expect(first.status).toBe(200);
-    expect(first.headers.get("content-disposition")).toBe('attachment; filename="credit-note-2026-0002.pdf"');
+    expect(first.headers.get("content-disposition")).toBe('attachment; filename="Credit-note-2026-0002.pdf"');
     const bytes = new Uint8Array(await first.arrayBuffer());
     expect(new Uint8Array(await second.arrayBuffer())).toEqual(bytes);
     const text = (await extractText(await getDocumentProxy(bytes.slice()), { mergePages: true })).text;
@@ -577,7 +577,7 @@ describe("the PDF of a credit note", () => {
     await send("POST", `/v1/invoices/${draft.id}/credit?today=2026-12-10`, {}, cookie);
 
     const after = await get(`/v1/invoices/${draft.id}/pdf`, { cookie });
-    expect(after.headers.get("content-disposition")).toBe('attachment; filename="invoice-2026-0001.pdf"');
+    expect(after.headers.get("content-disposition")).toBe('attachment; filename="Invoice-2026-0001.pdf"');
     expect(new Uint8Array(await after.arrayBuffer())).toEqual(before);
   });
 });

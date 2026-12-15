@@ -95,7 +95,7 @@ describe("emailInvoice", () => {
 
     const { content } = await getInvoicePdf(database, actor, invoiceId, renderedAs, "2026-12-02");
     expect(transport.sentEmails()[0]!.attachments).toEqual([
-      { filename: `invoice-${number}.pdf`, contentType: "application/pdf", content },
+      { filename: `Factuur-${number}.pdf`, contentType: "application/pdf", content },
     ]);
   });
 
@@ -106,8 +106,8 @@ describe("emailInvoice", () => {
     await emailInvoice(database, actor, invoiceId, { recipients, extraLine: null }, transport, "2026-12-02");
 
     const { content } = await getInvoiceXml(database, actor, invoiceId);
-    expect(transport.sentEmails()[0]!.attachments.map(({ filename }) => filename)).toEqual([`invoice-${number}.pdf`, `invoice-${number}.xml`]);
-    expect(transport.sentEmails()[0]!.attachments[1]).toEqual({ filename: `invoice-${number}.xml`, contentType: "application/xml", content });
+    expect(transport.sentEmails()[0]!.attachments.map(({ filename }) => filename)).toEqual([`Factuur-${number}.pdf`, `Factuur-${number}.xml`]);
+    expect(transport.sentEmails()[0]!.attachments[1]).toEqual({ filename: `Factuur-${number}.xml`, contentType: "application/xml", content });
   });
 
   it("adds an email send with its recipients, which makes the invoice sent", async () => {
@@ -151,7 +151,7 @@ describe("emailInvoice", () => {
     expect(sent.progress).toBe("sent");
     expect(email!.subject).toBe(`Credit note ${creditNote.number} from Gent Studio BV`);
     expect(email!.text).toContain(`credit note ${creditNote.number} for -€242.00, which credits invoice ${number}.`);
-    expect(email!.attachments[0]!.filename).toBe(`credit-note-${creditNote.number}.pdf`);
+    expect(email!.attachments[0]!.filename).toBe(`Credit-note-${creditNote.number}.pdf`);
   });
 
   it("can send an invoice again, adding another send", async () => {
@@ -266,8 +266,8 @@ describe("emailInvoice in each invoice language", () => {
       expect(creditNoteEmail!.subject).toBe(`${wording.creditNote} ${creditNote.number} ${wording.from} Gent Studio BV`);
       expect(creditNoteEmail!.text).toContain(number);
       for (const [email, id, name] of [
-        [invoiceEmail!, invoiceId, `invoice-${number}`],
-        [creditNoteEmail!, creditNote.id, `credit-note-${creditNote.number}`],
+        [invoiceEmail!, invoiceId, `${wording.invoice}-${number}`],
+        [creditNoteEmail!, creditNote.id, `${wording.creditNote.replaceAll(" ", "-")}-${creditNote.number}`],
       ] as const) {
         const pdf = (await getInvoicePdf(database, actor, id, renderedAs, "2026-12-03")).content;
         const xml = (await getInvoiceXml(database, actor, id)).content;
@@ -291,7 +291,7 @@ describe("getInvoiceEmail", () => {
       replyTo: "billing@gentstudio.example",
       subject: `Factuur ${number} van Gent Studio BV`,
       text: expect.stringContaining(`factuur ${number} van € 242,00`),
-      attachments: [`invoice-${number}.pdf`, `invoice-${number}.xml`],
+      attachments: [`Factuur-${number}.pdf`, `Factuur-${number}.xml`],
     });
   });
 
