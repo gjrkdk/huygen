@@ -43,10 +43,11 @@ test("an agency emails an invoice with a line of its own, sees it go overdue, ma
 
   const sent = await emailsTo(billing);
   expect(sent).toHaveLength(1);
-  expect(sent[0]).toContain("Subject: Invoice 2026-0001");
-  expect(sent[0]).toContain("Thank you for a good start.");
-  expect(sent[0]).toContain("invoice-2026-0001.pdf");
-  expect(sent[0]).not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`));
+  const [{ raw, text }] = sent as [(typeof sent)[number]];
+  expect(raw).toContain("Subject: Invoice 2026-0001");
+  expect(raw).toContain("filename=invoice-2026-0001.pdf");
+  expect(text).toContain("Please find attached invoice 2026-0001 for €173.33, due on 8 January 2027.\n\nThank you for a good start.\n\nKind regards,");
+  expect(text).not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`));
 
   await page.getByRole("link", { name: "← Invoices" }).click();
   const invoices = page.getByRole("list", { name: "Invoices" }).getByRole("listitem");
@@ -79,6 +80,8 @@ test("an agency emails an invoice with a line of its own, sees it go overdue, ma
   await page.getByRole("link", { name: "Overdue", exact: true }).click();
   await expect(invoices).toHaveCount(1);
   await expect(invoices.filter({ hasText: "2026-0001" })).toContainText("Overdue");
+  await page.getByRole("link", { name: "Open", exact: true }).click();
+  await expect(invoices.filter({ hasText: "2026-0001" })).toBeVisible();
 
   await page.goto(invoiceUrl);
   await expect(page.getByText(/Overdue\. Invoice date 9 Dec 2026/)).toBeVisible();
