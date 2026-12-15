@@ -40,6 +40,8 @@ test("a user imports their Harvest account, sees the time with its source and im
   const projects = page.getByRole("region", { name: "Projects" });
   await expect(projects.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Already in Huygen");
   await expect(projects.getByRole("listitem").filter({ hasText: "Mobile app" })).toContainText("New");
+  await expect(page.getByText("Harvest does not show a token without admin rights how a project bills")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Warnings" })).toContainText("Mobile app · Acme has a running timer. It is skipped");
 
   const numbering = page.getByRole("group", { name: "Invoice numbering" });
   await expect(numbering).toContainText("Your highest invoice number in Harvest is 1001.");

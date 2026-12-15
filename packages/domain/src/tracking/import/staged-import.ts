@@ -6,7 +6,7 @@ import { workspaceHasFinalisedInvoices } from "../../billing/invoice-store";
 import { isUuid } from "../project";
 import type { ImportData } from "./import-data";
 import { ImportNotFound } from "./import-errors";
-import { countsOfPlan, planImport, type ImportPlan } from "./import-plan";
+import { countsOfPlan, planImport, type ImportPlan, type PlannedProject } from "./import-plan";
 
 const keptForHours = 24;
 const keptFor = sql`make_interval(hours => ${keptForHours})`;
@@ -48,8 +48,26 @@ function namedOutcomes(plan: ImportPlan) {
   return {
     clients: plan.clients.map(({ imported, outcome }) => ({ name: imported.name, outcome })),
     projects: plan.projects.map(({ imported, outcome, client }) => ({ name: imported.name, clientName: client.imported.name, outcome })),
-    tasks: plan.tasks.map(({ imported, outcome }) => ({ name: imported.name, outcome })),
+    tasks: plan.tasks.map(({ name, outcome }) => ({ name, outcome })),
   };
+}
+
+export const importWarnings = ["fixed_fee", "without_rate", "running_timer"] as const;
+
+export type ImportWarning = (typeof importWarnings)[number];
+
+function warningOn(kind: ImportWarning, project: PlannedProject) {
+  return { kind, projectName: project.imported.name, clientName: project.client.imported.name };
+}
+
+function warningsOf(plan: ImportPlan) {
+  const getsNewTime = (project: PlannedProject) => plan.timeEntries.some((entry) => entry.project === project && entry.outcome === "new");
+  return [
+    ...plan.projects.flatMap((project) =>
+      project.warning !== null && (project.outcome === "new" || getsNewTime(project)) ? [warningOn(project.warning, project)] : [],
+    ),
+    ...plan.runningTimers.map(({ project }) => warningOn("running_timer", project)),
+  ];
 }
 
 export async function numberingSuggestionOf(transaction: Transaction, actor: Actor, data: ImportData) {
@@ -69,6 +87,10 @@ export async function previewOf(transaction: Transaction, actor: Actor, staged: 
     expiresAt: new Date(staged.stagedAt.getTime() + keptForMilliseconds),
     counts: countsOfPlan(plan),
     ...namedOutcomes(plan),
+    people: staged.data.people ?? [],
+    billingSettingsHidden: staged.data.billingSettingsHidden ?? false,
+    person: plan.person,
+    warnings: warningsOf(plan),
     invoiceNumbering: await numberingSuggestionOf(transaction, actor, staged.data),
   };
 }
