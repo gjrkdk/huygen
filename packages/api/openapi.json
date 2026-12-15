@@ -3343,12 +3343,75 @@
           },
           "allow": {
             "type": "boolean",
-            "description": "true to allow the app full access to the workspace, false to refuse"
+            "description": "true to allow the app access to the workspace, false to refuse"
+          },
+          "access": {
+            "$ref": "#/components/schemas/AccessLevel"
           }
         },
         "required": [
           "query",
           "allow"
+        ]
+      },
+      "AccessLevel": {
+        "type": "string",
+        "enum": [
+          "full",
+          "read_only"
+        ],
+        "description": "How much the app may do; required when allowing"
+      },
+      "ConnectedApp": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name the app registered with",
+            "example": "Claude"
+          },
+          "workspaceName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The workspace's company name; null when it has none yet"
+          },
+          "access": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AccessLevel"
+              },
+              {
+                "description": "full: every tool; read_only: the reading tools only"
+              }
+            ]
+          },
+          "connectedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-15T09:30:00.000Z"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the app last called Huygen; null when it has not yet"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "workspaceName",
+          "access",
+          "connectedAt",
+          "lastUsedAt"
         ]
       }
     },
@@ -6739,7 +6802,7 @@
       },
       "post": {
         "summary": "Allow or refuse an app's request to connect to the workspace",
-        "description": "Allowing gives the app a token for the signed in user and this one workspace. Either way, the answer says where to send the user next: back to the app. A request that has expired or was changed is refused as invalid input on query.",
+        "description": "Allowing gives the app a token for the signed in user and this one workspace, with the chosen access level: with read only it can use the reading tools only. Either way, the answer says where to send the user next: back to the app. A request that has expired or was changed is refused as invalid input on query.",
         "requestBody": {
           "required": true,
           "content": {
@@ -6782,6 +6845,86 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/connected-apps": {
+      "get": {
+        "summary": "List the apps the signed in user connected to the workspace",
+        "responses": {
+          "200": {
+            "description": "The connected apps, oldest connection first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "apps": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ConnectedApp"
+                      }
+                    }
+                  },
+                  "required": [
+                    "apps"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/connected-apps/{id}": {
+      "delete": {
+        "summary": "Revoke a connected app",
+        "description": "Ends the app's tokens at once: its next call is refused. To use it again, the user connects it anew.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The app was revoked"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such app connected to the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

@@ -4,6 +4,7 @@ import { and, asc, asMemberUser, enterWorkspace, eq, members, users, workspaces,
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput } from "../invalid-input";
 import { roleAllows } from "./roles";
+import { accessLevelMissing, connectApp, useConnectedApp, type AccessLevel } from "./connected-apps";
 
 export interface Actor {
   userId: string;
@@ -63,10 +64,21 @@ function connectionRequestInvalid() {
 
 export type Identity = ReturnType<typeof createIdentity>;
 
-function noLongerAMember(appUrl: string) {
+export type ConnectionDecision = { allow: false } | { allow: true; access?: AccessLevel | undefined };
+
+export interface McpCaller {
+  actor: Actor;
+  access: AccessLevel;
+}
+
+const noLongerAMember = "The user who allowed this app is no longer a member of its workspace.";
+
+const revoked = "This app was revoked in the settings of the workspace.";
+
+function invalidToken(appUrl: string, reason: string) {
   const challenge = [
     'Bearer error="invalid_token"',
-    'error_description="The user who allowed this app is no longer a member of its workspace."',
+    `error_description="${reason}"`,
     `resource_metadata="${appUrl}/.well-known/oauth-protected-resource/mcp"`,
   ].join(", ");
   return Response.json(
@@ -177,14 +189,17 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return connectableAuthFor(request).handler(request);
     },
 
-    protectMcp(handler: (request: Request, actor: Actor) => Promise<Response>) {
+    protectMcp(handler: (request: Request, caller: McpCaller) => Promise<Response>) {
       return (request: Request) => {
         const appUrl = appUrlOf(request);
         return requireMcpAuth(
           connectableAuthAt(appUrl),
           async (verified, claims) => {
             const actor = await connectedActor(String(claims.sub), String(claims.workspace_id));
-            return actor ? handler(verified, actor) : noLongerAMember(appUrl);
+            if (!actor) return invalidToken(appUrl, noLongerAMember);
+            const access = await useConnectedApp(database, { ...actor, clientId: String(claims.azp) });
+            if (!access) return invalidToken(appUrl, revoked);
+            return handler(verified, { actor, access });
           },
           { resource: mcpResource(appUrl) },
         )(request);
@@ -200,12 +215,14 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return { name: client.client_name ?? clientId, uri: client.client_uri ?? null };
     },
 
-    async decideConnection(request: Request, oauthQuery: string, allow: boolean) {
+    async decideConnection(request: Request, actor: Actor, oauthQuery: string, decision: ConnectionDecision) {
+      if (decision.allow && !decision.access) throw accessLevelMissing();
       const { url } = await connectableAuthFor(request)
-        .api.oauth2Consent({ headers: request.headers, body: { accept: allow, oauth_query: oauthQuery } })
+        .api.oauth2Consent({ headers: request.headers, body: { accept: decision.allow, oauth_query: oauthQuery } })
         .catch((error: unknown) => {
           throw isBetterAuthError(error, "BAD_REQUEST") ? connectionRequestInvalid() : error;
         });
+      if (decision.allow) await connectApp(database, actor, new URLSearchParams(oauthQuery).get("client_id")!, decision.access!);
       return url;
     },
 

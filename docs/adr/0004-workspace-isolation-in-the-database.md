@@ -23,3 +23,7 @@ The ECB's euro reference rates are the same for every workspace, so `reference_r
 ## Amendment, 15 December 2026: tokens for MCP clients
 
 An MCP client gets its token through the OAuth provider of Better Auth, whose tables (`oauth_clients`, `oauth_consents`, `oauth_access_tokens`, `oauth_refresh_tokens` and the like) are identity tables, as `users` and `sessions` are: they have no `workspace_id` and no policy, because Better Auth reads them before any workspace is known. The workspace is bound in the token instead. When the user allows an app, the consent is stored with the user's workspace as its reference, and every access token carries that workspace in its `workspace_id` claim. A call to `/mcp` is served only when the token's user is still a member of that workspace, and from there it runs in the workspace as usual, with `workspace_id` in every query and row-level security as the second net.
+
+## Amendment, 15 December 2026: connected apps
+
+A token alone no longer opens `/mcp`. When the user allows an app, Huygen stores a connected app in `connected_apps`, a workspace table with its policy as usual: the user, the workspace, the app's client id and the access level the user chose, full access or read only. Every call to `/mcp` looks up that row for the token's user, workspace and client, notes when the app was last used, and serves the call only when the row is there. Revoking an app deletes the row, its consent and its refresh tokens in one transaction, so its next call is refused even while its access token has not expired yet.

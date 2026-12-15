@@ -35,6 +35,9 @@ function memoryProvider(): OAuthClientProvider & { authorizationUrl?: URL } {
     saveTokens: (saved) => {
       tokens = saved;
     },
+    invalidateCredentials: (scope) => {
+      if (scope === "tokens" || scope === "all") tokens = undefined;
+    },
     redirectToAuthorization(url) {
       this.authorizationUrl = url;
     },
@@ -82,7 +85,8 @@ test("a user connects an MCP client with the URL alone and it lists the workspac
   await expect(page.getByRole("heading", { name: "Connect Test Agent to Huygen" })).toBeVisible();
   await expect(page.getByText("Test Agent asks for access to your workspace.")).toBeVisible();
   await expect(page.getByText("Huygen sends you back to 127.0.0.1:33419.")).toBeVisible();
-  await page.getByRole("button", { name: "Allow full access" }).click();
+  await page.getByRole("radio", { name: /Full access/ }).check();
+  await page.getByRole("button", { name: "Allow" }).click();
   await page.waitForURL(`${redirectUrl}**`);
 
   await transport.finishAuth(new URL(page.url()).searchParams);
@@ -91,5 +95,38 @@ test("a user connects an MCP client with the URL alone and it lists the workspac
   const result = await client.callTool({ name: "list_clients", arguments: {} });
 
   expect(result.content).toEqual([{ type: "text", text: "The workspace has 1 client: Acme." }]);
+  await client.close();
+});
+
+test("a user connects an app with read only access, sees it in the settings and revokes it", async ({ page, baseURL }) => {
+  const email = `${randomUUID()}@example.com`;
+  await page.goto("/sign-up");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL("/time");
+
+  const mcpUrl = new URL("/mcp", baseURL);
+  const provider = memoryProvider();
+  const transport = new StreamableHTTPClientTransport(mcpUrl, { authProvider: provider });
+  await expect(new Client({ name: "test-agent", version: "1.0.0" }).connect(transport)).rejects.toThrow(UnauthorizedError);
+  await page.route(`${redirectUrl}**`, (route) => route.fulfill({ body: "Connected" }));
+  await page.goto(provider.authorizationUrl!.toString());
+  await expect(page.getByRole("radio", { name: /Read only/ })).toBeChecked();
+  await page.getByRole("button", { name: "Allow" }).click();
+  await page.waitForURL(`${redirectUrl}**`);
+  await transport.finishAuth(new URL(page.url()).searchParams);
+  const client = new Client({ name: "test-agent", version: "1.0.0" });
+  await client.connect(new StreamableHTTPClientTransport(mcpUrl, { authProvider: provider }));
+  expect((await client.callTool({ name: "list_clients", arguments: {} })).isError).toBeFalsy();
+
+  await page.goto("/settings");
+  const app = page.getByRole("region", { name: "Connected apps" }).getByRole("listitem", { name: "Test Agent" });
+  await expect(app).toContainText("Read only to your workspace");
+  await expect(app).toContainText("Last used");
+  await app.getByRole("button", { name: "Revoke" }).click();
+  await expect(page.getByText("No apps are connected.")).toBeVisible();
+
+  await expect(client.callTool({ name: "list_clients", arguments: {} })).rejects.toThrow();
   await client.close();
 });

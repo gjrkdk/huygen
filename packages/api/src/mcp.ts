@@ -1,5 +1,5 @@
-import type { Actor, Database, Identity } from "@huygen/domain";
-import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import type { AccessLevel, Actor, Database, Identity } from "@huygen/domain";
+import { createMcpHandler, McpServer, type RegisteredTool, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
@@ -15,8 +15,28 @@ export function clientListText({ clients }: { clients: { name: string }[] }) {
   return `The workspace has ${clients.length} clients: ${names(clients)}.`;
 }
 
-function huygenServer(database: Database, actor: Actor) {
+export function readOnlyRefusal(tool: string) {
+  return `${tool} is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.`;
+}
+
+type RegisterTool = (name: string, config: { annotations?: ToolAnnotations }, callback: unknown) => RegisteredTool;
+
+export function accessBoundServer(access: AccessLevel) {
   const server = new McpServer({ name: "huygen", version: "0.1.0" });
+  if (access === "full") return server;
+  const register = server.registerTool.bind(server) as RegisterTool;
+  const registerReadingOnly: RegisterTool = (name, config, callback) =>
+    register(name, config, config.annotations?.readOnlyHint ? callback : () => refused(name));
+  server.registerTool = registerReadingOnly as McpServer["registerTool"];
+  return server;
+}
+
+function refused(tool: string) {
+  return { isError: true, content: [{ type: "text", text: readOnlyRefusal(tool) }] };
+}
+
+function huygenServer(database: Database, actor: Actor, access: AccessLevel) {
+  const server = accessBoundServer(access);
 
   server.registerTool(
     "list_clients",
@@ -38,6 +58,8 @@ function huygenServer(database: Database, actor: Actor) {
 }
 
 export function mcpRoutes(database: Database, identity: Identity) {
-  const serveAs = identity.protectMcp((request, actor) => createMcpHandler(() => huygenServer(database, actor)).fetch(request));
+  const serveAs = identity.protectMcp((request, { actor, access }) =>
+    createMcpHandler(() => huygenServer(database, actor, access)).fetch(request),
+  );
   return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => serveAs(c.req.raw));
 }
