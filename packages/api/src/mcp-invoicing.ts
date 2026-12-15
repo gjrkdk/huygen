@@ -2,17 +2,9 @@ import { createDraftInvoice, markInvoiceAsPaid, type Actor, type Database } from
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { toolResult } from "./mcp-result";
+import { invoiceId, overdueToday, userToday } from "./mcp-schemas";
 import { invoiceText } from "./mcp-texts";
 import { Invoice, invoiceRepresentationOf } from "./routes/invoices";
-
-export const invoiceId = z.string().describe("The id of the invoice, as list_invoices gives it");
-
-export function userToday(what: string) {
-  return z
-    .string()
-    .optional()
-    .describe(`The user's local date as YYYY-MM-DD, ${what}. When left out, today's date in UTC is used.`);
-}
 
 export function registerInvoicingTools(server: McpServer, database: Database, actor: Actor) {
   server.registerTool(
@@ -42,7 +34,7 @@ export function registerInvoicingTools(server: McpServer, database: Database, ac
       inputSchema: z.object({
         invoiceId,
         paidOn: z.string().describe("The day the invoice was paid in full, as YYYY-MM-DD"),
-        today: userToday("on which an invoice is overdue from the day after its due date"),
+        today: overdueToday,
       }),
       outputSchema: Invoice,
     },

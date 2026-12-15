@@ -14,8 +14,8 @@ import {
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { formatDate, formatMoney } from "./format";
-import { invoiceId, userToday } from "./mcp-invoicing";
 import { toolResult } from "./mcp-result";
+import { invoiceId, userToday } from "./mcp-schemas";
 import { whatAndWhen } from "./mcp-writing";
 import { renderInvoicePdf } from "./pdf/invoice-pdf";
 import { Invoice, invoiceRepresentationOf } from "./routes/invoices";
@@ -57,14 +57,13 @@ function confirmText({ tool, verb, done }: Confirming, { code }: ConfirmationCod
 
 const deleting = { tool: "delete_time_entry", verb: "delete", done: "deleted" };
 const finalising = { tool: "finalise_invoice", verb: "finalise", done: "finalised" };
-
 const crediting = { tool: "credit_invoice", verb: "credit", done: "credited" };
 
-const client = z.object({ id: z.string(), name: z.string() });
+const InvoiceClient = z.object({ id: z.string(), name: z.string() });
 
 const Finalisation = z.object({
   invoiceId: z.string(),
-  client,
+  client: InvoiceClient,
   number: z.string().describe("The invoice number the draft gets, or got, when it is finalised"),
   invoiceDate: z.string().describe("The invoice date, fixed by finalising"),
   dueDate: z.string().describe("The due date, fixed by finalising"),
@@ -84,7 +83,7 @@ function finalisationText({ number, client, invoiceDate, dueDate, total }: z.inf
 
 const Credit = z.object({
   invoice: z
-    .object({ id: z.string(), number: z.string(), invoiceDate: z.string(), client })
+    .object({ id: z.string(), number: z.string(), invoiceDate: z.string(), client: InvoiceClient })
     .describe("The finalised invoice the credit note credits in full"),
   number: z.string().describe("The number the credit note gets, or got"),
   date: z.string().describe("The credit note's date"),
@@ -197,7 +196,7 @@ export function registerConfirmingTools(server: McpServer, database: Database, a
               const { credit, creditNote } = await creditConfirmedInvoice(database, actor, invoiceId, confirmationCode, renderInvoicePdf, today);
               return { credited: true, credit, creditNote: invoiceRepresentationOf(creditNote) };
             },
-            (credit) => `Credited ${creditedInvoiceText(credit.credit)} with ${creditNoteText(credit.credit)}. It has not been sent.`,
+            ({ credit }) => `Credited ${creditedInvoiceText(credit)} with ${creditNoteText(credit)}. It has not been sent.`,
           ),
   );
 }

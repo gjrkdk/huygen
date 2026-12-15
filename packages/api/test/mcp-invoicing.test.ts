@@ -394,6 +394,43 @@ describe("credit_invoice with a confirmation code", () => {
     expect(await invoiceShown(cookie, first.id)).toMatchObject({ status: "finalised" });
   });
 
+  it("refuses a code it never gave and changes nothing", async () => {
+    const { cookie } = await signUp();
+    const { id } = await finalisedInvoiceFor(cookie);
+    const { client } = await connect(cookie);
+
+    const result = await client.callTool({ name: "credit_invoice", arguments: { invoiceId: id, confirmationCode: "not-a-code" } });
+
+    expect(result).toMatchObject(refusal(`This confirmation code is not valid for this action. ${askAgain}`));
+    expect(await invoiceShown(cookie, id)).toMatchObject({ status: "finalised" });
+  });
+
+  it("refuses a code that was used before", async () => {
+    const { cookie } = await signUp();
+    const { id } = await finalisedInvoiceFor(cookie);
+    const { client } = await connect(cookie);
+    const code = await codeFrom(client, "credit_invoice", id, "2026-12-11");
+    await client.callTool({ name: "credit_invoice", arguments: { invoiceId: id, today: "2026-12-11", confirmationCode: code } });
+
+    const result = await client.callTool({ name: "credit_invoice", arguments: { invoiceId: id, today: "2026-12-11", confirmationCode: code } });
+
+    expect(result).toMatchObject(refusal(`This confirmation code has already been used. ${askAgain}`));
+    expect((await invoices(cookie)).filter(({ status }) => status === "credit_note")).toHaveLength(1);
+  });
+
+  it("refuses a code after 10 minutes", async () => {
+    const { cookie, session } = await signUp();
+    const { id } = await finalisedInvoiceFor(cookie);
+    const { client } = await connect(cookie);
+    const code = await codeFrom(client, "credit_invoice", id, "2026-12-11");
+    await inWorkspaceOf(session.workspaceId, (sql) => sql`update confirmations set expires_at = now() - interval '1 second'`);
+
+    const result = await client.callTool({ name: "credit_invoice", arguments: { invoiceId: id, today: "2026-12-11", confirmationCode: code } });
+
+    expect(result).toMatchObject(refusal(`This confirmation code has expired: a code is valid for 10 minutes. ${askAgain}`));
+    expect(await invoiceShown(cookie, id)).toMatchObject({ status: "finalised" });
+  });
+
   it("refuses a code when the invoice was credited after the preview, with the app's message", async () => {
     const { cookie } = await signUp();
     const { id } = await finalisedInvoiceFor(cookie);

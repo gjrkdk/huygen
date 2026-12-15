@@ -14,7 +14,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
 import { toolResult } from "./mcp-result";
-import { TimeSummary, UnbilledTime } from "./mcp-schemas";
+import { invoiceId, overdueToday as today, TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
 import { registerConfirmingTools } from "./mcp-confirming";
 import { registerInvoicingTools } from "./mcp-invoicing";
@@ -22,13 +22,6 @@ import { registerWritingTools } from "./mcp-writing";
 import { ClientList, clientList } from "./routes/clients";
 import { Invoice, InvoiceList, invoiceDetail, invoiceList } from "./routes/invoices";
 import { ProjectList, projectList } from "./routes/projects";
-
-const today = z
-  .string()
-  .optional()
-  .describe(
-    "The user's local date as YYYY-MM-DD, on which an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
-  );
 
 export function readOnlyRefusal(tool: string) {
   return `${tool} is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.`;
@@ -146,7 +139,7 @@ function huygenServer(database: Database, actor: Actor, access: AccessLevel, fet
       title: "Get an invoice",
       description:
         "Shows one invoice or credit note with its dates, its lines and the time entries on them, its totals, its status, its payment date and every send.",
-      inputSchema: z.object({ invoiceId: z.string().describe("The id of the invoice, as list_invoices gives it"), today }),
+      inputSchema: z.object({ invoiceId, today }),
       outputSchema: Invoice,
       annotations: readOnly,
     },
