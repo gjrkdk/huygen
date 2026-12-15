@@ -1,0 +1,8 @@
+ RUN  v5.1.2 /home/worker/work/huygen/181/packages/domain
+
+
+ Test Files  54 passed (54)
+      Tests  873 passed (873)
+   Start at  17:51:09
+   Duration  218.19s (tests 64%, import 35%)
+

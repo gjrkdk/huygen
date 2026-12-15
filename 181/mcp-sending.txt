@@ -1,0 +1,32 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/181/packages/api
+
+ ✓ test/mcp-sending.test.ts > send_invoice by email without a confirmation code > sends nothing and previews the email to the client's invoice addresses with a code 987ms
+ ✓ test/mcp-sending.test.ts > send_invoice by email with a confirmation code > emails the stored PDF and XML, adds the send and writes the audit record with the app 639ms
+ ✓ test/mcp-sending.test.ts > send_invoice by email with a confirmation code > sends only the PDF when the client has the e-invoice turned off, to the recipients given for this send 480ms
+ ✓ test/mcp-sending.test.ts > send_invoice by email with a code for another email > refuses the code and sends nothing when the recipients differ from the preview 485ms
+ ✓ test/mcp-sending.test.ts > send_invoice by email with a code for another email > refuses the code when the extra line differs from the preview 478ms
+ ✓ test/mcp-sending.test.ts > send_invoice by email with a code for another email > refuses the code when the client's invoice addresses changed after the preview 541ms
+ ✓ test/mcp-sending.test.ts > send_invoice by email that the mail server does not take > returns the error and adds no send 761ms
+ ✓ test/mcp-sending.test.ts > send_invoice over Peppol without a confirmation code > sends nothing and previews the client's Peppol identifier and that it can receive 540ms
+ ✓ test/mcp-sending.test.ts > send_invoice over Peppol without a confirmation code > says when the client cannot receive on Peppol 437ms
+ ✓ test/mcp-sending.test.ts > send_invoice over Peppol with a confirmation code > hands the stored XML to the provider as the app does and writes the audit record with the app 486ms
+ ✓ test/mcp-sending.test.ts > send_invoice over Peppol with a confirmation code > records that the client is not on Peppol and says to send the PDF, as the app does 466ms
+ ✓ test/mcp-sending.test.ts > send_invoice over Peppol with a confirmation code > refuses a code from an email preview 424ms
+ ✓ test/mcp-sending.test.ts > send_invoice over Peppol with a confirmation code > refuses with the app's message when the client has no Peppol identifier 395ms
+ ✓ test/mcp-sending.test.ts > send_invoice > carries the destructive hint, so the client asks the user as well 254ms
+ ✓ test/mcp-sending.test.ts > send_invoice > is refused for an app with read only access 402ms
+ ✓ test/mcp-sending.test.ts > send_invoice > refuses a draft with the app's message 245ms
+ ✓ test/mcp-sending.test.ts > send_invoice for a credit note > emails the credit note with its own subject and text 501ms
+ ✓ test/mcp-sending.test.ts > send_invoice with a code that was used > refuses it and sends nothing more 418ms
+ ✓ test/mcp-sending.test.ts > send_invoice over Peppol when Peppol cannot be reached > still previews, saying the lookup could not be done 412ms
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  17:50:21
+   Duration  13.59s (tests 81%, import 17%, transform 2%)
+
+
+real	0m14.451s
+user	0m14.543s
+sys	0m1.912s

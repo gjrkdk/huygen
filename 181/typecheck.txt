@@ -1,0 +1,3 @@
+typecheck db ok
+typecheck domain ok
+typecheck api ok
