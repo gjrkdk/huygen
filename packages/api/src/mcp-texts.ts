@@ -1,18 +1,23 @@
 import type { TimeSummary, UnbilledTime } from "@huygen/domain";
+import type { z } from "zod";
 import { formatDate, formatHours, formatMoney, formatPeriod } from "./format";
+import type { ClientList } from "./routes/clients";
+import type { Invoice, InvoiceList } from "./routes/invoices";
+import type { ProjectList } from "./routes/projects";
+import type { Money } from "./schemas";
 
-type Money = { amount: number; currency: string };
+type Amount = z.infer<typeof Money>;
 
 function counted(count: number, noun: string, plural = `${noun}s`) {
   return count === 1 ? `1 ${noun}` : `${count} ${plural}`;
 }
 
-export function clientListText({ clients }: { clients: { name: string }[] }) {
+export function clientListText({ clients }: z.infer<typeof ClientList>) {
   if (clients.length === 0) return "The workspace has no clients yet.";
   return `The workspace has ${counted(clients.length, "client")}: ${clients.map(({ name }) => name).join(", ")}.`;
 }
 
-export function projectListText({ projects }: { projects: { name: string; client: { name: string }; hourlyRate: Money }[] }) {
+export function projectListText({ projects }: z.infer<typeof ProjectList>) {
   if (projects.length === 0) return "The workspace has no projects yet.";
   const described = projects.map(({ name, client, hourlyRate }) => `${name} for ${client.name} at ${formatMoney(hourlyRate)} an hour`);
   return `The workspace has ${counted(projects.length, "project")}: ${described.join(", ")}.`;
@@ -22,15 +27,7 @@ function progressText({ progress, paidOn }: { progress: string; paidOn: string |
   return paidOn === null ? progress : `${progress} on ${formatDate(paidOn)}`;
 }
 
-interface ListedInvoice {
-  number: string | null;
-  client: { name: string };
-  total: Money;
-  progress: string;
-  paidOn: string | null;
-}
-
-export function invoiceListText({ invoices }: { invoices: ListedInvoice[] }, filter: "open" | "overdue" | undefined) {
+export function invoiceListText({ invoices }: z.infer<typeof InvoiceList>, filter: "open" | "overdue" | undefined) {
   const kind = filter ? `${filter} invoice` : "invoice";
   if (invoices.length === 0) return `There are no ${kind}s.`;
   const lines = invoices.map(
@@ -39,20 +36,13 @@ export function invoiceListText({ invoices }: { invoices: ListedInvoice[] }, fil
   return [`${counted(invoices.length, kind)}:`, ...lines].join("\n");
 }
 
-const sendMethods = { email: "Emailed", peppol: "Delivered over Peppol", manual: "Marked as sent" } as const;
+type ShownInvoice = z.infer<typeof Invoice>;
 
-interface ShownInvoice extends Omit<ListedInvoice, "total"> {
-  period: { from: string; to: string };
-  datesThatApply: { invoiceDate: string; dueDate: string };
-  lines: unknown[];
-  taxName: string;
-  totals: { subtotal: Money; vat: { amount: Money }[]; total: Money };
-  sends: { method: keyof typeof sendMethods; occurredAt: string; recipients: string[] }[];
-}
+const sendMethods = { email: "Emailed", peppol: "Delivered over Peppol", manual: "Marked as sent" } as const;
 
 function sendText({ method, occurredAt, recipients }: ShownInvoice["sends"][number]) {
   const to = recipients.length > 0 ? ` to ${recipients.join(", ")}` : "";
-  return `${sendMethods[method]}${to} on ${formatDate(new Date(occurredAt))}.`;
+  return `${sendMethods[method]}${to} on ${formatDate(new Date(occurredAt))} at ${occurredAt.slice(11, 16)} UTC.`;
 }
 
 export function invoiceText(invoice: ShownInvoice) {
@@ -66,7 +56,7 @@ export function invoiceText(invoice: ShownInvoice) {
   ].join("\n");
 }
 
-function forAmounts(amounts: Money[]) {
+function forAmounts(amounts: Amount[]) {
   return amounts.length === 0 ? "" : ` for ${amounts.map(formatMoney).join(" and ")}`;
 }
 
@@ -88,13 +78,17 @@ export function timeSummaryText(summary: TimeSummary) {
   ].join("\n");
 }
 
-function unbilledEntryText({ date, durationMinutes, client, project, task, amount }: UnbilledTime["entries"][number]) {
-  const where = [formatDate(date), client.name, project.name, ...(task ? [task.name] : [])].join(", ");
-  return `${where}: ${formatHours(durationMinutes)}, ${formatMoney(amount)}`;
+function hoursInvoiced(minutes: number, invoicedMinutes: number) {
+  return invoicedMinutes === minutes ? formatHours(minutes) : `${formatHours(minutes)}, invoiced as ${formatHours(invoicedMinutes)}`;
 }
 
-export function unbilledTimeText({ minutes, amounts, entries }: UnbilledTime) {
+function unbilledEntryText({ date, durationMinutes, invoicedMinutes, client, project, task }: UnbilledTime["entries"][number]) {
+  const where = [formatDate(date), client.name, project.name, ...(task ? [task.name] : [])].join(", ");
+  return `${where}: ${hoursInvoiced(durationMinutes, invoicedMinutes)}`;
+}
+
+export function unbilledTimeText({ minutes, invoicedMinutes, amounts, entries }: UnbilledTime) {
   if (entries.length === 0) return "There is no unbilled time.";
   const described = counted(entries.length, "unbilled time entry", "unbilled time entries");
-  return [`${described}, ${formatHours(minutes)}${forAmounts(amounts)}:`, ...entries.map(unbilledEntryText)].join("\n");
+  return [`${described}, ${hoursInvoiced(minutes, invoicedMinutes)}${forAmounts(amounts)}:`, ...entries.map(unbilledEntryText)].join("\n");
 }

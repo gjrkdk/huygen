@@ -184,7 +184,7 @@ describe("get_invoice", () => {
           "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: overdue.",
           "Invoice date 2 Nov 2026, due 30 Nov 2026.",
           "1 line, subtotal €200.00, VAT €42.00, total €242.00.",
-          `Marked as sent on ${formatDate(new Date(rest.sends[0]!.occurredAt))}.`,
+          `Marked as sent on ${formatDate(new Date(rest.sends[0]!.occurredAt))} at ${rest.sends[0]!.occurredAt.slice(11, 16)} UTC.`,
         ].join("\n"),
       },
     ]);
@@ -234,6 +234,11 @@ async function taskOn(cookie: string, projectId: string, name: string, billable:
   const task = await created<{ id: string }>(await post("/v1/tasks", { name, billable }, cookie));
   expect((await send("PUT", `/v1/projects/${projectId}/tasks`, { taskIds: [task.id] }, cookie)).status).toBe(200);
   return task;
+}
+
+async function resumedTimer(cookie: string, projectId: string) {
+  const entry = await timeOn(cookie, projectId, "2026-12-04", "1:00");
+  expect((await send("POST", `/v1/time-entries/${entry.id}/resume`, { today: "2026-12-04" }, cookie)).status).toBe(200);
 }
 
 async function trackedWorkspace() {
@@ -363,6 +368,71 @@ describe("get_time_summary", () => {
     expect(result.content).toEqual([{ type: "text", text: "No time from 1 Dec 2026 to 31 Dec 2026." }]);
   });
 
+  it("counts a running timer with the minutes it had before its current run", async () => {
+    const { cookie, website } = await trackedWorkspace();
+    await resumedTimer(cookie, website.id);
+    const { client } = await connect(cookie);
+
+    const result = await client.callTool({ name: "get_time_summary", arguments: { from: "2026-12-01", to: "2026-12-31" } });
+
+    expect(result.structuredContent).toMatchObject({ minutes: 60, billableMinutes: 60, amounts: [{ amount: 10000, currency: "EUR" }] });
+  });
+
+  it("keeps the amounts per currency and never adds them up", async () => {
+    const { cookie, website } = await trackedWorkspace();
+    const { id: dollarClient } = await created<{ id: string }>(
+      await post("/v1/clients", { ...acme, name: "Initech", currency: "USD" }, cookie),
+    );
+    const { id: dollarProject } = await created<{ id: string }>(
+      await post(
+        "/v1/projects",
+        { clientId: dollarClient, name: "Portal", hourlyRate: { amount: 15000, currency: "USD" }, startsOn: "2026-01-01" },
+        cookie,
+      ),
+    );
+    await timeOn(cookie, website.id, "2026-12-01", "1:00");
+    await timeOn(cookie, dollarProject, "2026-12-01", "2:00");
+    const { client } = await connect(cookie);
+
+    const result = await client.callTool({ name: "get_time_summary", arguments: { from: "2026-12-01", to: "2026-12-31" } });
+
+    expect(result.structuredContent).toMatchObject({
+      minutes: 180,
+      amounts: [
+        { amount: 10000, currency: "EUR" },
+        { amount: 30000, currency: "USD" },
+      ],
+    });
+    expect((result.content as { text: string }[])[0]!.text.split("\n")[0]).toBe(
+      "3:00 h from 1 Dec 2026 to 31 Dec 2026, of which 3:00 h billable for €100.00 and US$300.00.",
+    );
+  });
+
+  it("adds up the minutes at one rate before it rounds the amount", async () => {
+    const { cookie, acme: acmeClient } = await trackedWorkspace();
+    const { id: cheap } = await projectOf(cookie, acmeClient.id, "Support", 100);
+    await timeOn(cookie, cheap, "2026-12-01", "0:10");
+    await timeOn(cookie, cheap, "2026-12-02", "0:10");
+    await timeOn(cookie, cheap, "2026-12-03", "0:10");
+    const { client } = await connect(cookie);
+
+    const result = await client.callTool({ name: "get_time_summary", arguments: { from: "2026-12-01", to: "2026-12-31" } });
+
+    expect(result.structuredContent).toMatchObject({ minutes: 30, amounts: [{ amount: 50, currency: "EUR" }] });
+  });
+
+  it("refuses a client or project that is not an id, with every message", async () => {
+    const { cookie } = await signUp();
+    const { client } = await connect(cookie);
+
+    const result = await client.callTool({
+      name: "get_time_summary",
+      arguments: { from: "2026-12-01", to: "2026-12-31", clientId: "Acme", projectId: "Website" },
+    });
+
+    expect(result).toMatchObject({ isError: true, content: [{ type: "text", text: "Choose a client. Choose a project." }] });
+  });
+
   it("refuses a period that ends before it starts", async () => {
     const { cookie } = await signUp();
     const { client } = await connect(cookie);
@@ -388,29 +458,30 @@ describe("list_unbilled_time", () => {
 
     expect(result.structuredContent).toEqual({
       minutes: 135,
+      invoicedMinutes: 135,
       amounts: [{ amount: 21000, currency: "EUR" }],
       entries: [
         {
           id: onShop.id,
           date: "2026-12-01",
           durationMinutes: 45,
+          invoicedMinutes: 45,
           note: null,
           client: { id: globex.id, name: "Globex" },
           project: { id: shop.id, name: "Shop" },
           task: null,
           hourlyRate: { amount: 8000, currency: "EUR" },
-          amount: { amount: 6000, currency: "EUR" },
         },
         {
           id: onWebsite.id,
           date: "2026-12-02",
           durationMinutes: 90,
+          invoicedMinutes: 90,
           note: null,
           client: { id: acmeClient.id, name: "Acme" },
           project: { id: website.id, name: "Website" },
           task: null,
           hourlyRate: { amount: 10000, currency: "EUR" },
-          amount: { amount: 15000, currency: "EUR" },
         },
       ],
     });
@@ -419,11 +490,75 @@ describe("list_unbilled_time", () => {
         type: "text",
         text: [
           "2 unbilled time entries, 2:15 h for €210.00:",
-          "1 Dec 2026, Globex, Shop: 0:45 h, €60.00",
-          "2 Dec 2026, Acme, Website: 1:30 h, €150.00",
+          "1 Dec 2026, Globex, Shop: 0:45 h",
+          "2 Dec 2026, Acme, Website: 1:30 h",
         ].join("\n"),
       },
     ]);
+  });
+
+  it("rounds the entries and bills them as a draft invoice of the same time would", async () => {
+    const { cookie, acme: acmeClient, website, app } = await trackedWorkspace();
+    const rounding = { stepMinutes: 15, direction: "up" };
+    expect((await send("PUT", "/v1/workspace/invoice-rounding", rounding, cookie)).status).toBe(200);
+    const fifty = await timeOn(cookie, website.id, "2026-12-01", "0:50");
+    const seven = await timeOn(cookie, website.id, "2026-12-02", "0:07");
+    await timeOn(cookie, app.id, "2026-12-03", "0:20");
+    const { client } = await connect(cookie);
+
+    const result = await client.callTool({ name: "list_unbilled_time", arguments: { clientId: acmeClient.id } });
+    const draft = await created<{ totals: { subtotal: unknown } }>(
+      await post("/v1/invoices", { clientId: acmeClient.id, from: "2026-12-01", to: "2026-12-31" }, cookie),
+    );
+
+    expect(result.structuredContent).toMatchObject({
+      minutes: 77,
+      invoicedMinutes: 105,
+      amounts: [{ amount: 18500, currency: "EUR" }],
+      entries: [
+        { id: fifty.id, durationMinutes: 50, invoicedMinutes: 60 },
+        { id: seven.id, durationMinutes: 7, invoicedMinutes: 15 },
+        { durationMinutes: 20, invoicedMinutes: 30 },
+      ],
+    });
+    expect((result.structuredContent as { amounts: unknown[] }).amounts).toEqual([draft.totals.subtotal]);
+    expect((result.content as { text: string }[])[0]!.text).toBe(
+      [
+        "3 unbilled time entries, 1:17 h, invoiced as 1:45 h for €185.00:",
+        "1 Dec 2026, Acme, Website: 0:50 h, invoiced as 1:00 h",
+        "2 Dec 2026, Acme, Website: 0:07 h, invoiced as 0:15 h",
+        "3 Dec 2026, Acme, App: 0:20 h, invoiced as 0:30 h",
+      ].join("\n"),
+    );
+  });
+
+  it("leaves out a running timer", async () => {
+    const { cookie, website } = await trackedWorkspace();
+    await resumedTimer(cookie, website.id);
+    const { client } = await connect(cookie);
+
+    const result = await client.callTool({ name: "list_unbilled_time", arguments: {} });
+
+    expect(result.structuredContent).toEqual({ minutes: 0, invoicedMinutes: 0, amounts: [], entries: [] });
+  });
+
+  it("refuses a client that is not an id and a period that is not one", async () => {
+    const { cookie } = await signUp();
+    const { client } = await connect(cookie);
+
+    const notAnId = await client.callTool({ name: "list_unbilled_time", arguments: { clientId: "Acme" } });
+    const reversed = await client.callTool({ name: "list_unbilled_time", arguments: { from: "2026-12-31", to: "2026-12-01" } });
+    const notADate = await client.callTool({ name: "list_unbilled_time", arguments: { from: "December" } });
+
+    expect(notAnId).toMatchObject({ isError: true, content: [{ type: "text", text: "Choose a client." }] });
+    expect(reversed).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "The last day of the period cannot be before the first." }],
+    });
+    expect(notADate).toMatchObject({
+      isError: true,
+      content: [{ type: "text", text: "Enter the first day of the period, such as 2026-11-01." }],
+    });
   });
 
   it("keeps only one client and the period", async () => {
@@ -450,7 +585,7 @@ describe("list_unbilled_time", () => {
 
     const result = await client.callTool({ name: "list_unbilled_time", arguments: {} });
 
-    expect(result.structuredContent).toEqual({ minutes: 0, amounts: [], entries: [] });
+    expect(result.structuredContent).toEqual({ minutes: 0, invoicedMinutes: 0, amounts: [], entries: [] });
     expect(result.content).toEqual([{ type: "text", text: "There is no unbilled time." }]);
   });
 });

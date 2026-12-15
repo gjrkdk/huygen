@@ -1,5 +1,4 @@
 import {
-  InvalidInput,
   listUnbilledTime,
   progressFilters,
   summariseTime,
@@ -12,7 +11,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
-import { isUseCaseProblem } from "./errors";
+import { toolResult } from "./mcp-result";
 import { TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
 import { ClientList, clientList } from "./routes/clients";
@@ -25,24 +24,6 @@ const today = z
   .describe(
     "The user's local date as YYYY-MM-DD, on which an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
   );
-
-const unexpectedProblem = "Huygen could not do this. Try again later.";
-
-function problemText(error: unknown) {
-  if (error instanceof InvalidInput) return Object.values(error.fields as Record<string, string>).join(" ");
-  if (isUseCaseProblem(error)) return error.message;
-  console.error(error);
-  return unexpectedProblem;
-}
-
-async function result<T extends object>(read: () => Promise<T>, textOf: (result: T) => string) {
-  try {
-    const structuredContent = await read();
-    return { content: [{ type: "text" as const, text: textOf(structuredContent) }], structuredContent };
-  } catch (error) {
-    return { content: [{ type: "text" as const, text: problemText(error) }], isError: true };
-  }
-}
 
 function huygenServer(database: Database, actor: Actor, fetchReferenceRates: FetchReferenceRates) {
   const server = new McpServer({ name: "huygen", version: "0.1.0" });
@@ -58,7 +39,7 @@ function huygenServer(database: Database, actor: Actor, fetchReferenceRates: Fet
       outputSchema: ClientList,
       annotations: readOnly,
     },
-    () => result(() => clientList(database, actor), clientListText),
+    () => toolResult(() => clientList(database, actor), clientListText),
   );
 
   server.registerTool(
@@ -71,7 +52,7 @@ function huygenServer(database: Database, actor: Actor, fetchReferenceRates: Fet
       outputSchema: ProjectList,
       annotations: readOnly,
     },
-    () => result(() => projectList(database, actor), projectListText),
+    () => toolResult(() => projectList(database, actor), projectListText),
   );
 
   server.registerTool(
@@ -89,7 +70,7 @@ function huygenServer(database: Database, actor: Actor, fetchReferenceRates: Fet
       outputSchema: TimeSummary,
       annotations: readOnly,
     },
-    (filter) => result(() => summariseTime(database, actor, filter), timeSummaryText),
+    (filter) => toolResult(() => summariseTime(database, actor, filter), timeSummaryText),
   );
 
   server.registerTool(
@@ -106,7 +87,7 @@ function huygenServer(database: Database, actor: Actor, fetchReferenceRates: Fet
       outputSchema: UnbilledTime,
       annotations: readOnly,
     },
-    (filter) => result(() => listUnbilledTime(database, actor, filter), unbilledTimeText),
+    (filter) => toolResult(() => listUnbilledTime(database, actor, filter), unbilledTimeText),
   );
 
   server.registerTool(
@@ -120,7 +101,7 @@ function huygenServer(database: Database, actor: Actor, fetchReferenceRates: Fet
       annotations: readOnly,
     },
     ({ filter, today }) =>
-      result(
+      toolResult(
         () => invoiceList(database, actor, { progress: filter }, today),
         (list) => invoiceListText(list, filter),
       ),
@@ -136,7 +117,7 @@ function huygenServer(database: Database, actor: Actor, fetchReferenceRates: Fet
       outputSchema: Invoice,
       annotations: readOnly,
     },
-    ({ invoiceId, today }) => result(() => invoiceDetail(database, actor, invoiceId, today, fetchReferenceRates), invoiceText),
+    ({ invoiceId, today }) => toolResult(() => invoiceDetail(database, actor, invoiceId, today, fetchReferenceRates), invoiceText),
   );
 
   return server;
