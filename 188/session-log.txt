@@ -1,8 +1,6 @@
-seeded client ACME and project website rate 50
+PREVIEW URL http://localhost:3297/settings/import/dc4abc02-bdc6-4541-8517-b665b61827a4
 
-wrong token message: shown
-
-preview text:
+PREVIEW TEXT
 Import
 Import from Harvest
 
@@ -32,75 +30,9 @@ New
 
 Import into Huygen
 
-staged import id abc57bf1-6dc0-4c65-a24e-42dcb6ea36e1
-
-staged_data contains token: f
-
-imports columns: counts,id,confirmed_at,workspace_id,staged_data,staged_at,user_id,source
-
-staged_data keys: tasks,clients,projects,timeEntries
-
-status: Imported. 3 time entries were added.
-
-time list:
-Time
-Week view
-Timer
-Project
-Mobile app · ACME
-website · ACME
-Task
-No task
-Design
-Meetings
-Note
-Start timer
-Add a time entry
-Project
-Mobile app · ACME
-website · ACME
-Task
-No task
-Design
-Meetings
-Date
-Duration
-Note
-Add entry
-Wednesday 4 November 2026
-Total 0:15
-Mobile app · ACME
-Meetings
-Planning call
-Imported from Harvest
-€120.00 per hour
-0:15
-Edit
-Delete
-Tuesday 3 November 2026
-Total 1:30
-Mobile app · ACME
-Design
-App screens
-Imported from Harvest
-€120.00 per hour
-1:30
-Edit
-Delete
-Monday 2 November 2026
-Total 2:07
-website · ACME
-Design
-Homepage design
-Imported from Harvest
-€95.50 per hour
-2:07
-Edit
-Delete
-
-projects:
+PROJECTS
 Projects
-Mobile app · ACME
+Mobile app · Acme
 €120.00 per hour
 €120.00 per hour from 3 Nov 2026 (applies today)
 New hourly rate for Mobile app (EUR)
@@ -119,148 +51,198 @@ Tasks on Mobile app
 Design
 Meetings
 Save tasks
-website · ACME
-€50.00 per hour
-€50.00 per hour from 15 Dec 2026 (applies today)
-New hourly rate for website (EUR)
-New rate for website
+Website · Acme
+€95.50 per hour
+€95.50 per hour from 15 Dec 2026 (applies today)
+New hourly rate for Website (EUR)
+New rate for Website
 starts on
 Add rate
 
 No tasks
 
-Tasks on website
+Tasks on Website
 Design
 Meetings
 Save tasks
 Add a project
 Client
 Choose a client
-ACME
+Acme
 Name
 Hourly rate
 Add project
 
-imported_records: project:harvest:22, task:harvest:31, task:harvest:32, time_entry:harvest:41, time_entry:harvest:42, time_entry:harvest:44
-
-time entries: App screens=90min rate 12000 EUR | Homepage design=127min rate 9550 EUR | Planning call=15min rate 12000 EUR
-
-audit: import.confirmed {"counts": {"tasks": {"new": 2, "matched": 0, "importedBefore": 0}, "clients": {"new": 0, "matched": 1, "importedBefore": 0}, "projects": {"new": 1, "matched": 1, "importedBefore": 0}, "timeEntries": {"new": 3, "importedBefore": 0}}, "source": "harvest"}
-
-website project after: website 5000 from 2026-12-15 | Mobile app 12000 from 2026-11-03
-
-second preview:
-Import
-Import from Harvest
-
-Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier import is never imported twice.
-
-What the import creates
-Kind	New	Existing	Imported before
-Clients	0	1	0
-Projects	0	1	1
-Tasks	0	0	2
-Time entries	0		3
-Clients
-Acme
-Already in Huygen
-Projects
-Website · Acme
-Already in Huygen
-Mobile app · Acme
-Imported before
-Tasks
-Design
-Imported before
-Meetings
-Imported before
-
-0 time entries will be added to your time.
-
-Import into Huygen
-
-second status: Imported. 0 time entries were added.
-
-Homepage design count: 1
-
-audit rows: 2
-
-tasks left: Design
-
-preview after delete:
-Import
-Import from Harvest
-
-Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier import is never imported twice.
-
-What the import creates
-Kind	New	Existing	Imported before
-Clients	0	1	0
-Projects	0	1	1
-Tasks	0	0	2
-Time entries	0		3
-Clients
-Acme
-Already in Huygen
-Projects
-Website · Acme
-Already in Huygen
-Mobile app · Acme
-Imported before
-Tasks
-Design
-Imported before
-Meetings
-Imported before
-
-0 time entries will be added to your time.
-
-Import into Huygen
-
-status after delete: Import
-Import from Harvest
-
-Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier import is never imported twice.
-
-What the import creates
-Kind	New	Existing	Imported before
-Clients	0	1	0
-Projects	0	1	1
-Tasks	0	0	2
-Time entries	0		3
-Clients
-Acme
-Already in Huygen
-Projects
-Website · Acme
-Already in Huygen
-Mobile app · Acme
-Imported before
-Tasks
-Design
-Imported before
-Meetings
-Imported before
-
-Imported. 0 time entries were added.
-
-See your time
-
-tasks after: Design
-
-audit rows: 3
-
-staged retention column: staged_at,confirmed_at
-
-expired page: Huygen
+TIME
 Time
-Clients
-Projects
-Tasks
-Invoices
-Settings
-Signed in as verifier-1797365219460@example.com
-Sign out
-Import
+Week view
+Timer
+Project
+Mobile app · Acme
+Website · Acme
+Task
+No task
+Design
+Meetings
+Note
+Start timer
+Add a time entry
+Project
+Mobile app · Acme
+Website · Acme
+Task
+No task
+Design
+Meetings
+Date
+Duration
+Note
+Add entry
+Wednesday 4 November 2026
+Total 0:15
+Mobile app · Acme
+Meetings
+Planning call
+Imported from Harvest
+€120.00 per hour
+0:15
+Edit
+Delete
+Tuesday 3 November 2026
+Total 1:30
+Mobile app · Acme
+Design
+App screens
+Imported from Harvest
+€120.00 per hour
+1:30
+Edit
+Delete
+Monday 2 November 2026
+Total 2:07
+Website · Acme
+Design
+Homepage design
+Imported from Harvest
+€95.50 per hour
+2:07
+Edit
+Delete
 
-This import has expired, was confirmed already or does not exist. Start the import
+SECOND PREVIEW
+Import
+Import from Harvest
+
+Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier import is never imported twice.
+
+What the import creates
+Kind	New	Existing	Imported before
+Clients	0	1	0
+Projects	0	1	1
+Tasks	0	0	2
+Time entries	0		3
+Clients
+Acme
+Already in Huygen
+Projects
+Website · Acme
+Already in Huygen
+Mobile app · Acme
+Imported before
+Tasks
+Design
+Imported before
+Meetings
+Imported before
+
+0 time entries will be added to your time.
+
+Import into Huygen
+
+TIME AFTER SECOND
+Time
+Week view
+Timer
+Project
+Mobile app · Acme
+Website · Acme
+Task
+No task
+Design
+Meetings
+Note
+Start timer
+Add a time entry
+Project
+Mobile app · Acme
+Website · Acme
+Task
+No task
+Design
+Meetings
+Date
+Duration
+Note
+Add entry
+Wednesday 4 November 2026
+Total 0:15
+Mobile app · Acme
+Meetings
+Planning call
+Imported from Harvest
+€120.00 per hour
+0:15
+Edit
+Delete
+Tuesday 3 November 2026
+Total 1:30
+Mobile app · Acme
+Design
+App screens
+Imported from Harvest
+€120.00 per hour
+1:30
+Edit
+Delete
+Monday 2 November 2026
+Total 2:07
+Website · Acme
+Design
+Homepage design
+Imported from Harvest
+€95.50 per hour
+2:07
+Edit
+Delete
+
+AFTER DELETE PREVIEW
+Import
+Import from Harvest
+
+Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier import is never imported twice.
+
+What the import creates
+Kind	New	Existing	Imported before
+Clients	0	1	0
+Projects	0	1	1
+Tasks	0	0	2
+Time entries	0		3
+Clients
+Acme
+Already in Huygen
+Projects
+Website · Acme
+Already in Huygen
+Mobile app · Acme
+Imported before
+Tasks
+Design
+Imported before
+Meetings
+Imported before
+
+0 time entries will be added to your time.
+
+Import into Huygen
+
+AFTER DELETE STATUS Imported. 0 time entries were added.

@@ -1,0 +1,19 @@
+== @huygen/db
+ Test Files  11 passed (11)
+      Tests  11 passed (11)
+== @huygen/domain
+ Test Files  55 passed (55)
+      Tests  896 passed (896)
+== @huygen/api
+ Test Files  43 passed | 1 skipped (44)
+      Tests  526 passed | 3 skipped (529)
+== @huygen/web
+ Test Files  6 passed (6)
+      Tests  24 passed (24)
+== typecheck
+@huygen/web:typecheck: ✓ Types generated successfully
+
+ Tasks:    4 successful, 4 total
+Cached:    0 cached, 4 total
+  Time:    53.378s 
+

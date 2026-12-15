@@ -1,0 +1,10 @@
+staged keys: tasks,clients,projects,timeEntries
+staged time entry user ids: n/a
+rows containing the token across 38 tables: 0 
+imported_records: [{"workspace_id":"f93ff5cf-251f-4ef6-8623-9aa85c2a00fb","import_id":"26674f18-26ac-4878-abae-a8e9f232a436","kind":"project","record_id":"0b080aae-7a2e-4d17-994b-ed643b48146b","source":"harvest","source_id":"22"},{"workspace_id":"f93ff5cf-251f-4ef6-8623-9aa85c2a00fb","import_id":"26674f18-26ac-4878-abae-a8e9f232a436","kind":"task","record_id":"29621490-658a-4c37-a64b-0353c83ae7d0","source":"harvest","source_id":"31"},{"workspace_id":"f93ff5cf-251f-4ef6-8623-9aa85c2a00fb","import_id":"26674f18-26ac-4878-abae-a8e9f232a436","kind":"task","record_id":"b9ebdee7-2dc5-415d-bf3e-570be2c0640d","source":"harvest","source_id":"32"},{"workspace_id":"f93ff5cf-251f-4ef6-8623-9aa85c2a00fb","import_id":"26674f18-26ac-4878-abae-a8e9f232a436","kind":"time_entry","record_id":"2cf86ca5-7610-4174-8968-5c3c6f83c726","source":"harvest","source_id":"41"},{"workspace_id":"f93ff5cf-251f-4ef6-8623-9aa85c2a00fb","import_id":"26674f18-26ac-4878-abae-a8e9f232a436","kind":"time_entry","record_id":"ad9741a6-c8f8-486d-a1d8-bc3cd5df7d51","source":"harvest","source_id":"42"},{"workspace_id":"f93ff5cf-251f-4ef6-8623-9aa85c2a00fb","import_id":"26674f18-26ac-4878-abae-a8e9f232a436","kind":"time_entry","record_id":"75a34749-6e8c-45cb-9d07-955762d350d5","source":"harvest","source_id":"44"}]
+imported_records columns: workspace_id,import_id,record_id,kind,source,source_id
+audit: [{"workspace_id":"f93ff5cf-251f-4ef6-8623-9aa85c2a00fb","id":"8acefef3-c70b-4ec9-81d2-56b34b23da70","actor_user_id":"aYR9gT7EuYbRdKK5M7FBx22QHL2Ues9Q","occurred_at":"2026-12-15T20:41:55.207Z","action":"import.confirmed","subject_id":"26674f18-26ac-4878-abae-a8e9f232a436","before":null,"after":{"counts":{"tasks":{"new":2,"matched":0,"importedBefore":0},"clients":{"new":0,"matched":1,"importedBefore":0},"projects":{"new":1,"matched":1,"importedBefore":0},"timeEntries":{"new":3,"importedBefore":0}},"source":"harvest"},"actor_app":null}]
+te query err column "rate_amount" does not exist
+time_entries: []
+expired preview text shown
+imports rows: [{"n":2}]
