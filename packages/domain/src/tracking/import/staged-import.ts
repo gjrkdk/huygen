@@ -5,8 +5,9 @@ import type { ImportData } from "./import-data";
 import { ImportNotFound } from "./import-errors";
 import { countsOfPlan, planImport, type ImportPlan } from "./import-plan";
 
-const keptFor = sql`interval '24 hours'`;
-const keptForMilliseconds = 24 * 60 * 60 * 1000;
+const keptForHours = 24;
+const keptFor = sql`make_interval(hours => ${keptForHours})`;
+const keptForMilliseconds = keptForHours * 60 * 60 * 1000;
 
 export interface StagedImport {
   id: string;

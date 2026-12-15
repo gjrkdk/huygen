@@ -257,7 +257,7 @@ describe("confirmImport", () => {
     const clients = await listClients(database, actor);
     expect(clients.filter((client) => client.id === acme.id)).toEqual([expect.objectContaining({ name: "acme", street: "Keizersgracht 1" })]);
     const [project] = (await listProjects(database, actor)).filter((each) => each.id === website.id);
-    expect(project).toEqual(expect.objectContaining({ name: "WEBSITE", rates: website.rates }));
+    expect(project).toEqual(expect.objectContaining({ name: "WEBSITE", rates: website.rates, tasks: [] }));
     const onWebsite = (await listTimeEntries(database, actor)).flatMap((day) => day.entries).filter((entry) => entry.project.id === website.id);
     expect(onWebsite.map((entry) => [entry.date, entry.hourlyRate])).toEqual([
       ["2026-11-03", { amount: 0, currency: "EUR" }],

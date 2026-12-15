@@ -117,7 +117,7 @@ export function confirmImport(database: Database, actor: Actor, importId: string
 
     const tasksOnProjects = new Map<string, { workspaceId: string; projectId: string; taskId: string }>();
     for (const { project, task } of created.timeEntries) {
-      if (!task) continue;
+      if (!task || project.outcome !== "new") continue;
       const pair = { workspaceId, projectId: idOf.get(project)!, taskId: idOf.get(task)! };
       tasksOnProjects.set(`${pair.projectId} ${pair.taskId}`, pair);
     }
