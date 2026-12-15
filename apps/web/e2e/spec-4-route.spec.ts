@@ -45,7 +45,7 @@ test("an agency emails an invoice with a line of its own, sees it go overdue, ma
   expect(sent).toHaveLength(1);
   const [{ raw, text }] = sent as [(typeof sent)[number]];
   expect(raw).toContain("Subject: Invoice 2026-0001");
-  expect(raw).toContain("filename=invoice-2026-0001.pdf");
+  expect(raw).toContain("filename=Invoice-2026-0001.pdf");
   expect(text).toContain("Please find attached invoice 2026-0001 for €173.33, due on 8 January 2027.\n\nThank you for a good start.\n\nKind regards,");
   expect(text).not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`));
 

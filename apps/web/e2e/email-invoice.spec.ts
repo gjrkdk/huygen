@@ -30,7 +30,7 @@ test("a user emails a finalised invoice to the client's addresses, and sees why 
   const preview = email.getByRole("definition");
   await expect(preview.filter({ hasText: "invoices@huygen.example" })).toBeVisible();
   await expect(preview.filter({ hasText: `Invoice ${number}` })).toBeVisible();
-  await expect(preview.filter({ hasText: `invoice-${number}.pdf` })).toBeVisible();
+  await expect(preview.filter({ hasText: `Invoice-${number}.pdf` })).toBeVisible();
   await expect(email.getByLabel("Email text")).toContainText(`Please find attached invoice ${number} for €`);
 
   await email.getByLabel("Recipients").fill("");
@@ -43,6 +43,7 @@ test("a user emails a finalised invoice to the client's addresses, and sees why 
 
   await email.getByLabel("Recipients").fill("billing@acme.example, ap@acme.example");
   await email.getByLabel("Extra line (optional)").fill("Thank you for a good start.");
+  await expect(email.getByLabel("Email text")).toContainText("Thank you for a good start.");
   await email.getByRole("button", { name: "Send email" }).click();
   const sends = page.getByRole("list", { name: "Send history" }).getByRole("listitem");
   await expect(sends).toHaveCount(1);

@@ -55,7 +55,7 @@ describe("GET /v1/invoices/{id}/xml", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("application/xml");
-    expect(response.headers.get("content-disposition")).toBe('attachment; filename="invoice-2026-0001.xml"');
+    expect(response.headers.get("content-disposition")).toBe('attachment; filename="Invoice-2026-0001.xml"');
     const content = new Uint8Array(await response.arrayBuffer());
     expect(new TextDecoder().decode(content)).toContain("<cbc:BuyerReference>PO-7</cbc:BuyerReference>");
     expect(invoice.eInvoice).toEqual({
@@ -77,7 +77,7 @@ describe("GET /v1/invoices/{id}/xml", () => {
     const response = await get(`/v1/invoices/${creditNote.id}/xml`, { cookie });
 
     expect(response.status).toBe(200);
-    expect(response.headers.get("content-disposition")).toBe('attachment; filename="credit-note-2026-0002.xml"');
+    expect(response.headers.get("content-disposition")).toBe('attachment; filename="Credit-note-2026-0002.xml"');
     expect(await response.text()).toContain("<CreditNote ");
     expect(creditNote.eInvoice).toMatchObject({ format: "peppol-bis-3" });
   });

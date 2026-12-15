@@ -36,10 +36,15 @@ const emptyMessages = {
   overdue: "No overdue invoices.",
 } as const;
 
-export default async function InvoicesPage({ searchParams }: { searchParams: Promise<{ today?: string; progress?: string }> }) {
-  const { today, progress: requested } = await searchParams;
+export default async function InvoicesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const { today, progress: requested, ...others } = await searchParams;
   const progress = progressFilterOf(requested);
-  if (!today) return <LocalTodayRedirect path={progress ? `/invoices?progress=${progress}` : "/invoices"} loadingMessage="Loading invoices" />;
+  if (!today) {
+    const kept = new URLSearchParams(Object.entries(others).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]])));
+    if (progress) kept.set("progress", progress);
+    const query = kept.toString();
+    return <LocalTodayRedirect path={query ? `/invoices?${query}` : "/invoices"} loadingMessage="Loading invoices" />;
+  }
   const api = await serverClient();
   const [invoicesResponse, clientsResponse] = await Promise.all([
     api.v1.invoices.$get({ query: progress ? { today, progress } : { today } }),

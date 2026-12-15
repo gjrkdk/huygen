@@ -86,7 +86,7 @@ test("a user walks the whole route: invoice settings, a changed draft with a dis
 
   const first = await downloadPdf(page);
   const second = await downloadPdf(page);
-  expect(first.suggestedFilename()).toBe("invoice-2026-0001.pdf");
+  expect(first.suggestedFilename()).toBe("Invoice-2026-0001.pdf");
   const invoiceBytes = await bytesOf(first);
   expect(await bytesOf(second)).toEqual(invoiceBytes);
   const invoiceText = await textOf(invoiceBytes);
@@ -114,7 +114,7 @@ test("a user walks the whole route: invoice settings, a changed draft with a dis
   await page.getByRole("button", { name: "Yes, credit" }).click();
   await expect(page.getByRole("heading", { name: "Credit note 2026-0002 for Acme" })).toBeVisible();
   const creditDownload = await downloadPdf(page);
-  expect(creditDownload.suggestedFilename()).toBe("credit-note-2026-0002.pdf");
+  expect(creditDownload.suggestedFilename()).toBe("Credit-note-2026-0002.pdf");
   const creditText = await textOf(await bytesOf(creditDownload));
   for (const expected of [
     "CREDIT NOTE",
