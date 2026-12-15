@@ -83,7 +83,7 @@ test("signing in returns to the page that was asked for, with its query string",
   await fillCredentials(page, email);
   await page.getByRole("button", { name: "Sign in" }).click();
 
-  await expect(page).toHaveURL(/\/invoices\?client=acme&period=2026-11$/);
+  await expect(page).toHaveURL(/\/invoices\?client=acme&period=2026-11&today=\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByRole("heading", { name: "Invoices" })).toBeVisible();
 });
 

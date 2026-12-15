@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import { returnPath, withReturnPath } from "@/lib/return-path";
@@ -30,9 +29,11 @@ const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-n
 
 export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms; askedPath: string | undefined }) {
   const form = forms[kind];
-  const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => setHydrated(true), []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,13 +43,7 @@ export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms;
     problem.clear();
     const response = await browserClient().v1[kind].$post({ json });
     if (response.ok) {
-      const next = returnPath(askedPath);
-      if (next.startsWith("/api/")) {
-        window.location.assign(next);
-        return;
-      }
-      router.replace(next);
-      router.refresh();
+      window.location.assign(returnPath(askedPath));
       return;
     }
     await problem.report(response, invalidInput);
@@ -92,7 +87,7 @@ export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms;
         </div>
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !hydrated}
           className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-60"
         >
           {form.action}
