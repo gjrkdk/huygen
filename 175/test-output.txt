@@ -1,62 +1,43 @@
-# Tests of the packages PR #183 touches
-
-## api-test
-$ vitest run
-
- RUN  v5.1.2 /home/worker/work/huygen/175/packages/api
-
-
+=== @huygen/db typecheck
+$ tsc
+exit 0
+=== @huygen/db test
+ Test Files  11 passed (11)
+      Tests  11 passed (11)
+=== @huygen/domain typecheck
+$ tsc
+exit 0
+=== @huygen/domain test
+ Test Files  54 passed (54)
+      Tests  869 passed (869)
+=== @huygen/api typecheck
+$ tsc
+exit 0
+=== @huygen/api test
  Test Files  35 passed | 1 skipped (36)
-      Tests  382 passed | 3 skipped (385)
-   Start at  11:32:25
-   Duration  281.97s (tests 56%, import 44%)
+      Tests  384 passed | 3 skipped (387)
+=== @huygen/web typecheck
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+exit 0
+=== @huygen/web test
+ Test Files  6 passed (6)
+      Tests  24 passed (24)
+=== mcp.test.ts
 
-     Import  196 modules were evaluated 333 times · 117.70s total, 44% of tracked time
-             ~48.42s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
-
-## mcp-test
  RUN  v5.1.2 /home/worker/work/huygen/175/packages/api
 
 
  Test Files  1 passed (1)
-      Tests  13 passed (13)
-   Start at  11:37:13
-   Duration  11.30s (import 49%, tests 45%, transform 6%)
+      Tests  15 passed (15)
+   Start at  12:16:54
+   Duration  8.94s (tests 55%, import 38%, transform 6%)
 
-
-## web-test
-
- RUN  v5.1.2 /home/worker/work/huygen/175/apps/web
-
-
- Test Files  6 passed (6)
-      Tests  24 passed (24)
-   Start at  11:37:10
-   Duration  2.23s (import 61%, tests 22%, worker 10%, transform 7%)
-
-    Isolate  6 workers spawned · ~268ms startup each (spawn + environment, per file)
-             at least ~1.34s faster with isolate: false — reuses workers across files instead of one per file
-
-
-## domain-test
-
-
- Test Files  54 passed (54)
-      Tests  869 passed (869)
-   Start at  11:37:29
-   Duration  387.28s (tests 65%, import 34%)
-
-    Isolate  54 workers spawned · ~266ms startup each (spawn + environment, per file)
-             at least ~14.08s faster with isolate: false — reuses workers across files instead of one per file
-
-
-## typecheck
-typecheck db ok
-typecheck domain ok
-typecheck api ok
-typecheck web ok
-
-## db
-Test Files 11 passed (11), Tests 11 passed (11)
+=== dash grep
+packages/api/test/invoice-pdf-languages.test.ts:76:    expect(text).not.toMatch(/[–—]/);
+packages/api/test/invoice-pdf-national-vat.test.ts:89:    expect(text).not.toMatch(/[–—]/);
+grep exit done
+=== pr checks
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49535878200/job/152511912022	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49535878200/job/152511981862	
