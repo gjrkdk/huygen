@@ -9,8 +9,9 @@ import { TimeEntry } from "./schemas";
 
 type LoggedEntry = z.infer<typeof TimeEntry>;
 
-function whatAndWhen(entry: LoggedEntry) {
-  return `${formatMinutes(entry.durationMinutes ?? 0)} on ${entry.project.name} (${entry.project.client.name}) on ${formatDate(entry.date)}`;
+export function whatAndWhen(entry: LoggedEntry) {
+  const time = entry.durationMinutes === null ? "a running timer" : formatMinutes(entry.durationMinutes);
+  return `${time} on ${entry.project.name} (${entry.project.client.name}) on ${formatDate(entry.date)}`;
 }
 
 function loggedText(entry: LoggedEntry) {

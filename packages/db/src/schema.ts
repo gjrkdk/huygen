@@ -393,6 +393,36 @@ export const connectedApps = pgTable(
   ],
 );
 
+export const confirmableActions = ["delete_time_entry"] as const;
+
+export type ConfirmableAction = (typeof confirmableActions)[number];
+
+export const confirmations = pgTable(
+  "confirmations",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    action: text("action", { enum: confirmableActions }).notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    previewFingerprint: text("preview_fingerprint").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    uniqueIndex("confirmations_workspace_id_code_hash_index").on(table.workspaceId, table.codeHash),
+    index("confirmations_user_id_index").on(table.userId),
+    check("confirmations_action_check", sql`${table.action} in ('delete_time_entry')`),
+  ],
+);
+
 export const taxTreatments = ["standard", "reverse_charge", "outside_scope", "exempt"] as const;
 
 export const clients = pgTable(
