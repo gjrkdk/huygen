@@ -169,7 +169,9 @@ export { currencies, currencyProblem, decimalOfMinorUnits, decimalsOf, formatted
 export type { ProjectRate, TaskRate } from "./tracking/project-rate";
 export { addTimeEntry } from "./tracking/add-time-entry";
 export { changeTimeEntry } from "./tracking/change-time-entry";
-export { deleteTimeEntry } from "./tracking/delete-time-entry";
+export { deleteConfirmedTimeEntry, deleteTimeEntry, previewTimeEntryDeletion } from "./tracking/delete-time-entry";
+export { ConfirmationRefused } from "./confirmation/confirmation-refused";
+export { minutesValid as confirmationMinutesValid, type ConfirmationCode } from "./confirmation/confirmation";
 export { listTimeEntries, type Day } from "./tracking/list-time-entries";
 export { getWeek, type Week, type WeekCell, type WeekRow } from "./tracking/get-week";
 export { TimeEntryNotFound } from "./tracking/time-entry-not-found";
