@@ -1,0 +1,15 @@
+# Test output for #190 (PR #206)
+
+Domain:
+ Test Files  55 passed (55)
+      Tests  909 passed (909)
+
+API:
+ Test Files  44 passed | 1 skipped (45)
+      Tests  535 passed | 3 skipped (538)
+
+DB:
+ Test Files  11 passed (11)
+      Tests  11 passed (11)
+
+Note: a first API run failed on 'could not open shared memory segment' because another Postgres ran on the server at the same time; the rerun alone passed.
