@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { fakeEmailOutbox } from "./e2e/fake-email-outbox";
 
 const port = Number(process.env.E2E_PORT ?? 3197);
 const fakeServicesPort = port + 1;
@@ -30,6 +31,7 @@ export default defineConfig({
         EMAIL_TRANSPORT: "fake",
         EMAIL_FROM: "invoices@huygen.example",
         EMAIL_FAKE_REFUSED_RECIPIENTS: "refused@example.com",
+        EMAIL_FAKE_OUTBOX: fakeEmailOutbox,
       },
       reuseExistingServer: false,
       gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
