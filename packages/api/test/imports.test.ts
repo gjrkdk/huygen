@@ -59,6 +59,41 @@ describe("/v1/imports", () => {
     expect(days[0]!.entries[0]).toEqual(expect.objectContaining({ source: "import", sourceApp: "Harvest" }));
   });
 
+  it("lists the confirmed imports and undoes one, so it can run again", async () => {
+    const cookie = await signedUpWithCountry();
+    const preview = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { id: string };
+    await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie);
+
+    const listed = await get("/v1/imports", { cookie });
+
+    expect(listed.status).toBe(200);
+    expect(await listed.json()).toEqual({ imports: [{ id: preview.id, source: "harvest", confirmedAt: expect.any(String), counts }] });
+
+    const undone = await send("POST", `/v1/imports/${preview.id}/undo`, {}, cookie);
+
+    expect(undone.status).toBe(200);
+    expect(await undone.json()).toEqual({ id: preview.id, source: "harvest", removed: { clients: 1, projects: 1, tasks: 1, timeEntries: 1 } });
+    expect(await (await get("/v1/imports", { cookie })).json()).toEqual({ imports: [] });
+    expect((await send("POST", `/v1/imports/${preview.id}/undo`, {}, cookie)).status).toBe(404);
+    const again = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { counts: unknown };
+    expect(again.counts).toEqual(counts);
+  });
+
+  it("refuses to undo an import whose time is on an invoice, and says why", async () => {
+    const cookie = await signedUpWithCountry();
+    const preview = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { id: string };
+    await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie);
+    const { clients } = (await (await get("/v1/clients", { cookie })).json()) as { clients: { id: string }[] };
+    expect((await send("POST", "/v1/invoices", { clientId: clients[0]!.id, from: "2026-11-01", to: "2026-11-30" }, cookie)).status).toBe(201);
+
+    const refused = await send("POST", `/v1/imports/${preview.id}/undo`, {}, cookie);
+
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({
+      error: "Time from this import is on an invoice, so the import cannot be undone. Take that time off the draft, or credit the invoice, first.",
+    });
+  });
+
   it("answers 404 for an import that was confirmed already or does not exist", async () => {
     const cookie = await signedUpWithCountry();
     const preview = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { id: string };

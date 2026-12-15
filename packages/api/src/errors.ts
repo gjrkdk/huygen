@@ -4,6 +4,7 @@ import {
   ClientPeppolIdentifierMissing,
   ConnectedAppNotFound,
   ImportNotFound,
+  ImportOnInvoice,
   ImportSourceUnavailable,
   WorkspaceCountryMissing,
   DraftNotEmailable,
@@ -89,6 +90,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [EmailNotConfigured, 404],
   [DraftNotEmailable, 409],
   [ImportNotFound, 404],
+  [ImportOnInvoice, 409],
   [WorkspaceCountryMissing, 409],
   [ImportSourceUnavailable, 502],
 ]);

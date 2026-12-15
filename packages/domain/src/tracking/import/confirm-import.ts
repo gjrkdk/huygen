@@ -27,6 +27,7 @@ import { workspaceCountryOf } from "../client";
 import { hourlyRateColumns } from "../project";
 import type { ImportedAmount } from "./import-data";
 import { WorkspaceCountryMissing } from "./import-errors";
+import { oneImportAtATime } from "./import-lock";
 import { countsOfPlan, planImport, type Outcome, type PlannedClient, type PlannedProject, type PlannedTask } from "./import-plan";
 import { stagedImportOf } from "./staged-import";
 
@@ -56,10 +57,6 @@ async function rememberCreatedRecords(
   await transaction
     .insert(importedRecords)
     .values(records.map((record) => ({ workspaceId, importId, source, ...record })));
-}
-
-async function oneImportAtATime(transaction: Transaction, workspaceId: string) {
-  await transaction.execute(sql`select pg_advisory_xact_lock(hashtext(${`import ${workspaceId}`}))`);
 }
 
 export function confirmImport(database: Database, actor: Actor, importId: string) {

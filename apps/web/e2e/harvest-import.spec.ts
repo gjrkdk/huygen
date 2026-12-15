@@ -23,7 +23,7 @@ function rowOf(page: Page, kind: string) {
   return page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: kind, exact: true }) });
 }
 
-test("a user imports their Harvest account, sees the time with its source and imports again without duplicates", async ({ page }) => {
+test("a user imports their Harvest account, sees the time with its source and imports again without duplicates and undoes the import", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
   await giveTheWorkspaceACountry(page);
 
@@ -61,4 +61,16 @@ test("a user imports their Harvest account, sees the time with its source and im
   await expect(page.getByRole("status")).toHaveText("Imported. 0 time entries were added.");
   await page.goto("/time");
   await expect(page.getByRole("listitem").filter({ hasText: "Homepage design" })).toHaveCount(1);
+
+  await page.goto("/settings/import");
+  const pastImports = page.getByRole("region", { name: "Past imports" });
+  await expect(pastImports.getByRole("listitem")).toHaveCount(2);
+  const first = pastImports.getByRole("listitem").filter({ hasText: "3 time entries" });
+  await expect(first).toContainText("Harvest");
+  await first.getByRole("button", { name: "Undo", exact: true }).click();
+  await first.getByRole("button", { name: "Undo import" }).click();
+  await expect(pastImports.getByRole("listitem")).toHaveCount(1);
+  await page.goto("/time");
+  await expect(page.getByRole("listitem").filter({ hasText: "Homepage design" })).toHaveCount(0);
+  await expect(page.getByRole("listitem").filter({ hasText: "Planning call" })).toHaveCount(0);
 });

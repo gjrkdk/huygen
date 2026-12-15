@@ -197,6 +197,8 @@ export { stageHarvestImport } from "./tracking/import/stage-harvest-import";
 export { getImportPreview } from "./tracking/import/get-import-preview";
 export { confirmImport } from "./tracking/import/confirm-import";
 export { choosePerson } from "./tracking/import/choose-person";
+export { listImports } from "./tracking/import/list-imports";
+export { undoImport } from "./tracking/import/undo-import";
 export { importWarnings, type ImportPreview } from "./tracking/import/staged-import";
 export { importOutcomes, type ImportCounts, type Outcome as ImportOutcome } from "./tracking/import/import-plan";
 export type {
@@ -210,4 +212,10 @@ export type {
   ImportedTask,
   ImportedTimeEntry,
 } from "./tracking/import/import-data";
-export { HarvestCredentialsRefused, ImportNotFound, ImportSourceUnavailable, WorkspaceCountryMissing } from "./tracking/import/import-errors";
+export {
+  HarvestCredentialsRefused,
+  ImportNotFound,
+  ImportOnInvoice,
+  ImportSourceUnavailable,
+  WorkspaceCountryMissing,
+} from "./tracking/import/import-errors";

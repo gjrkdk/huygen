@@ -6,7 +6,9 @@ import {
   importOutcomes,
   importSources,
   importWarnings,
+  listImports,
   stageHarvestImport,
+  undoImport,
   type Database,
   type FetchHarvest,
   type ImportPreview as PreviewOfImport,
@@ -80,6 +82,27 @@ const ImportChange = z
 
 const ImportResult = z.object({ id: z.uuid(), source: ImportSource, counts: ImportCounts }).openapi("ImportResult");
 
+const PastImport = z
+  .object({
+    id: z.uuid(),
+    source: ImportSource,
+    confirmedAt: z.iso.datetime().openapi({ description: "When the import was written" }),
+    counts: ImportCounts,
+  })
+  .openapi("PastImport");
+
+const PastImports = z.object({ imports: z.array(PastImport) }).openapi("PastImports");
+
+const UndoneImport = z
+  .object({
+    id: z.uuid(),
+    source: ImportSource,
+    removed: z
+      .object({ clients: z.int(), projects: z.int(), tasks: z.int(), timeEntries: z.int() })
+      .openapi({ description: "How many records of each kind the undo removed" }),
+  })
+  .openapi("UndoneImport");
+
 const HarvestCredentials = z
   .object({
     token: z.string().openapi({ description: "A Harvest personal access token; used only while fetching and never stored" }),
@@ -149,12 +172,42 @@ const confirm = createRoute({
   },
 });
 
+const list = createRoute({
+  method: "get",
+  path: "/v1/imports",
+  summary: "List the user's past imports",
+  description: "The imports the user confirmed and did not undo, newest first, with their source, when they were written and their counts.",
+  responses: {
+    200: { description: "The past imports", content: json(PastImports) },
+    ...unauthenticated,
+  },
+});
+
+const undo = createRoute({
+  method: "post",
+  path: "/v1/imports/{id}/undo",
+  summary: "Undo an import as a whole",
+  description:
+    "Removes the time entries, tasks, projects and clients the import created, and nothing that existed before: a matched client, project or task stays, without the imported time. A client, project or task the import created that has since been used outside it, such as a project with time the user added, stays too, and so do the tasks of a project that stays. Refused while any of the import's time is on an invoice, draft or final. Afterwards the same import can run again.",
+  request: { params: importId },
+  responses: {
+    200: { description: "The import was undone", content: json(UndoneImport) },
+    404: { description: "The user has no such confirmed import: it was undone already or never existed", content: json(Problem) },
+    409: { description: "Time from the import is on an invoice", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
 function representation(staged: PreviewOfImport) {
   return { ...staged, stagedAt: staged.stagedAt.toISOString(), expiresAt: staged.expiresAt.toISOString() };
 }
 
 export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
   return createRouter()
+    .openapi(list, async (c) => {
+      const past = await listImports(database, c.get("actor"));
+      return c.json({ imports: past.map(({ confirmedAt, ...rest }) => ({ ...rest, confirmedAt: confirmedAt.toISOString() })) }, 200);
+    })
     .openapi(stageHarvest, async (c) => {
       return c.json(representation(await stageHarvestImport(database, c.get("actor"), c.req.valid("json"), fetchHarvest)), 201);
     })
@@ -167,5 +220,8 @@ export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
     })
     .openapi(confirm, async (c) => {
       return c.json(await confirmImport(database, c.get("actor"), c.req.valid("param").id), 200);
+    })
+    .openapi(undo, async (c) => {
+      return c.json(await undoImport(database, c.get("actor"), c.req.valid("param").id), 200);
     });
 }
