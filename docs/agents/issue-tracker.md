@@ -13,6 +13,13 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
+## Blocking edges between tickets
+
+Every "Blocked by" in a ticket is also a GitHub **native issue dependency**. The factory only reads those (`issue_dependencies_summary.blocked_by`) and picks up a `ready-for-agent` ticket as soon as it has no open native blocker, whatever its body says. Spec 5 was published with the blockers only in the body, so the factory started #176 while #175 was still open.
+
+- **Add an edge** right after creating the tickets, before the next factory tick: `gh api --method POST repos/<owner>/<repo>/issues/<ticket>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is `gh api repos/<owner>/<repo>/issues/<n> --jq .id` (the database id, not the `#number` or `node_id`).
+- **Check** every ticket with `gh api repos/<owner>/<repo>/issues/<ticket>/dependencies/blocked_by --jq '[.[].number]'`.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
