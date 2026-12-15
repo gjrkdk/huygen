@@ -68,6 +68,8 @@ describe("startTimer", () => {
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,
       onInvoice: false,
+      source: "web",
+      sourceApp: null,
     });
     expect(await listTimeEntries(database, actor)).toEqual([{ date: "2026-12-04", totalMinutes: 0, entries: [running] }]);
   });

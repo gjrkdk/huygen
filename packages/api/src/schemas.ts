@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { accessLevels, currencies, currencyProblem, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments } from "@huygen/domain";
+import { accessLevels, currencies, currencyProblem, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments, timeEntrySources } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -117,6 +117,15 @@ export const TimeEntry = z
     }),
     task: Task.nullable(),
     onInvoice: z.boolean().openapi({ description: "Whether the entry is on an invoice; then it can no longer be changed or deleted" }),
+    source: z.enum(timeEntrySources).openapi({
+      description:
+        "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP. It never appears on an invoice",
+      example: "web",
+    }),
+    sourceApp: z.string().nullable().openapi({
+      description: "The name of the app connected through MCP that last added or changed the entry; null for any other source",
+      example: null,
+    }),
   })
   .openapi("TimeEntry");
 

@@ -188,6 +188,12 @@ describe("a project rate with a start date in the past", () => {
     const records = await listAuditRecords(database, actor, project.id);
     expect(records.map(({ action, actorUserId, before, after }) => ({ action, actorUserId, before, after }))).toEqual([
       {
+        action: "project.added",
+        actorUserId: actor.userId,
+        before: null,
+        after: { clientId: client.id, name: "Website", hourlyRate: euros(9550), startsOn: expect.any(String) },
+      },
+      {
         action: "project.rate_added",
         actorUserId: actor.userId,
         before: null,
@@ -225,7 +231,7 @@ describe("a project rate with a start date in the past", () => {
 
     await addProjectRate(database, actor, project.id, { hourlyRate: euros(8500), startsOn: "2026-01-01" });
 
-    const [, replacing] = await listAuditRecords(database, actor, project.id);
+    const [, , replacing] = await listAuditRecords(database, actor, project.id);
     expect(replacing!.before).toEqual({ startsOn: "2026-01-01", hourlyRate: euros(8000) });
   });
 });

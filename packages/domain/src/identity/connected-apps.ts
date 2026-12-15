@@ -91,18 +91,23 @@ async function endGrants(transaction: Transaction, connection: AppConnection) {
   await transaction.update(oauthAccessTokens).set({ revoked: sql`now()` }).where(grantedTo(oauthAccessTokens, connection));
 }
 
-export async function accessOfAppToken(database: Database, token: AppToken): Promise<AccessLevel | undefined> {
+export async function accessOfAppToken(database: Database, token: AppToken): Promise<{ access: AccessLevel; app: string } | undefined> {
   return inWorkspace(database, token.workspaceId, async (transaction) => {
     const [used] = await transaction
       .update(connectedApps)
       .set({ lastUsedAt: sql`now()` })
       .where(and(ownConnection(token, token.clientId), sql`date_trunc('second', ${connectedApps.connectedAt}) <= to_timestamp(${token.issuedAt})`))
       .returning({ access: connectedApps.access });
-    if (used) return used.access;
+    if (used) return { access: used.access, app: await appNameOf(transaction, token.clientId) };
     const [connected] = await transaction.select({ id: connectedApps.id }).from(connectedApps).where(ownConnection(token, token.clientId));
     if (!connected) await endGrants(transaction, token);
     return undefined;
   });
+}
+
+async function appNameOf(transaction: Transaction, clientId: string) {
+  const [client] = await transaction.select({ name: oauthClients.name }).from(oauthClients).where(eq(oauthClients.clientId, clientId));
+  return client?.name ?? clientId;
 }
 
 export function listConnectedApps(database: Database, actor: Actor): Promise<ConnectedApp[]> {

@@ -7,6 +7,7 @@ import {
   projectAndRate,
   rejectUnavailableTask,
   selectTimeEntries,
+  sourceColumnsOf,
   validatedTimerDetails,
   type TimerDetails,
 } from "./time-entry";
@@ -21,7 +22,7 @@ export async function startTimer(database: Database, actor: Actor, input: TimerD
     await stopRunningTimer(transaction, actor, startsAt);
     const [started] = await transaction
       .insert(timeEntries)
-      .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...projectWithRate, startsAt })
+      .values({ workspaceId: actor.workspaceId, userId: actor.userId, ...details, ...projectWithRate, ...sourceColumnsOf(actor), startsAt })
       .returning();
     await recordAudit(transaction, actor, {
       action: "time_entry.timer_started",

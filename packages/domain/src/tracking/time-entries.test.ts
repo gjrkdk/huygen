@@ -49,6 +49,45 @@ beforeAll(async () => {
   website = await projectOf(ours);
 });
 
+describe("a time entry from a start and an end", () => {
+  const startAndEnd = "Enter a start and an end such as 09:00 and 10:30.";
+
+  function attempt(time: { duration?: string; start?: string; end?: string }) {
+    return invalidFieldsOf(addTimeEntry(database, ours, { projectId: website.id, date: "2026-12-04", ...time }));
+  }
+
+  it("gets the minutes from the start to the end on its date, when added or changed", async () => {
+    const added = await addTimeEntry(database, ours, { projectId: website.id, date: "2026-12-04", start: "09:15", end: "10:45" });
+    const changed = await changeTimeEntry(database, ours, added.id, { projectId: website.id, date: "2026-12-04", start: "13:00", end: "17:20" });
+
+    expect(added).toMatchObject({ date: "2026-12-04", durationMinutes: 90, startsAt: null });
+    expect(changed).toMatchObject({ durationMinutes: 260 });
+  });
+
+  it("needs a duration, or a start and an end, but not both", async () => {
+    expect(await attempt({})).toEqual({ duration: "Give a duration, or a start and an end such as 09:00 and 10:30." });
+    expect(await attempt({ duration: "1", start: "09:00", end: "10:00" })).toEqual({
+      duration: "Give either a duration or a start and an end, not both.",
+    });
+    expect(await attempt({ duration: "1", start: "09:00" })).toEqual({
+      duration: "Give either a duration or a start and an end, not both.",
+    });
+  });
+
+  it("needs both a start and an end as HH:MM on the 24 hour clock, and names the one that is wrong", async () => {
+    expect(await attempt({ start: "09:00" })).toEqual({ end: startAndEnd });
+    expect(await attempt({ end: "10:00" })).toEqual({ start: startAndEnd });
+    expect(await attempt({ start: "9:00", end: "10:00" })).toEqual({ start: startAndEnd });
+    expect(await attempt({ start: "09:00", end: "25:00" })).toEqual({ end: startAndEnd });
+    expect(await attempt({ start: "09:60", end: "24:00" })).toEqual({ start: startAndEnd, end: startAndEnd });
+  });
+
+  it("needs the end later than the start on the same day", async () => {
+    expect(await attempt({ start: "11:00", end: "10:00" })).toEqual({ end: "The end must be later than the start." });
+    expect(await attempt({ start: "10:00", end: "10:00" })).toEqual({ end: "The end must be later than the start." });
+  });
+});
+
 describe("addTimeEntry", () => {
   it("adds an entry on a project with a date, a duration and a note", async () => {
     const actor = await signUp();
@@ -72,6 +111,8 @@ describe("addTimeEntry", () => {
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,
       onInvoice: false,
+      source: "web",
+      sourceApp: null,
     });
     expect(await listTimeEntries(database, actor)).toEqual([
       { date: "2026-12-04", totalMinutes: 90, entries: [entry] },

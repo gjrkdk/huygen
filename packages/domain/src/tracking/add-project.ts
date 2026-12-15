@@ -1,5 +1,6 @@
 import { todayInUtc } from "../calendar-date";
 import { inWorkspace, projectRates, projects, type Database } from "@huygen/db";
+import { recordAudit } from "../audit/record-audit";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { lockClientAgainstCurrencyChange } from "./client";
@@ -41,6 +42,12 @@ export async function addProject(database: Database, actor: Actor, input: NewPro
       projectId: added!.id,
       startsOn,
       ...hourlyRateColumns(input.hourlyRate),
+    });
+    await recordAudit(transaction, actor, {
+      action: "project.added",
+      subjectId: added!.id,
+      before: null,
+      after: { clientId: client.id, name, hourlyRate: input.hourlyRate, startsOn },
     });
     const [project] = await selectProjects(transaction, actor.workspaceId, added!.id);
     return project!;

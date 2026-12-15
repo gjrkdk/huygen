@@ -25,7 +25,7 @@ import {
   unauthenticated,
 } from "../schemas";
 
-const NewClient = z
+export const NewClient = z
   .object({
     name: z.string().openapi({ example: "Acme" }),
     street: z.string().openapi({ example: "Keizersgracht 1" }),
@@ -109,7 +109,7 @@ export const Client = NewClient.extend({
   attachEInvoice: z.boolean().openapi({ description: "Whether an email with an invoice also carries its e-invoice XML; false for a new client" }),
 }).openapi("Client");
 
-const SavedClient = Client.extend({
+export const SavedClient = Client.extend({
   vatWarning: z.enum(["vat_invalid", "vat_unavailable"]).nullable().openapi({
     description:
       "vat_invalid: VIES says the VAT number is not valid. vat_unavailable: VIES could not be reached and nothing was stored. The client is saved either way.",
@@ -268,13 +268,14 @@ export async function clientList(database: Database, actor: Actor) {
   return { clients: clients.map(representation), viesChecksApply: isEuCountry(country) };
 }
 
+export async function addedClient(database: Database, actor: Actor, input: z.infer<typeof NewClient>, checkVat: CheckVat) {
+  return savedRepresentation(await addClient(database, actor, input, checkVat));
+}
+
 export function clientRoutes(database: Database, checkVat: CheckVat) {
   return createRouter()
     .openapi(list, async (c) => c.json(await clientList(database, c.get("actor")), 200))
-    .openapi(add, async (c) => {
-      const client = await addClient(database, c.get("actor"), c.req.valid("json"), checkVat);
-      return c.json(savedRepresentation(client), 201);
-    })
+    .openapi(add, async (c) => c.json(await addedClient(database, c.get("actor"), c.req.valid("json"), checkVat), 201))
     .openapi(change, async (c) => {
       const client = await changeClient(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json"), checkVat);
       return c.json(savedRepresentation(client), 200);

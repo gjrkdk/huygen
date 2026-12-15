@@ -9,6 +9,7 @@ import {
   lockedEditableEntry,
   checkedProjectChange,
   selectTimeEntries,
+  sourceColumnsOf,
   validatedDetails,
   type TimeEntryDetails,
 } from "./time-entry";
@@ -26,7 +27,7 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
     const newProjectAndRate = await checkedProjectChange(transaction, actor.workspaceId, before, details);
     const [after] = await transaction
       .update(timeEntries)
-      .set({ ...details, ...newProjectAndRate })
+      .set({ ...details, ...newProjectAndRate, ...sourceColumnsOf(actor) })
       .where(entryOf(actor, entryId))
       .returning();
     await recordAudit(transaction, actor, {

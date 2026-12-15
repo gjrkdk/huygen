@@ -40,6 +40,8 @@ describe("/v1/time-entries", () => {
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,
       onInvoice: false,
+      source: "api",
+      sourceApp: null,
     });
 
     const changed = await send(
@@ -164,6 +166,22 @@ describe("/v1/time-entries", () => {
     expect((await (await get("/v1/time-entries", { cookie: theirs.cookie })).json()) as unknown).toMatchObject({
       days: [{ entries: [{ id: entry.id, durationMinutes: 60 }] }],
     });
+  });
+
+  it("stores whether an entry came from the REST API or the web app", async () => {
+    const { cookie } = await signUp();
+    const project = await projectFor(cookie);
+    const details = { projectId: project.id, date: "2026-12-04", duration: "1" };
+
+    const throughApi = await send("POST", "/v1/time-entries", details, cookie);
+    const fromWebApp = await api.request("/v1/time-entries", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie, "x-huygen-client": "web" },
+      body: JSON.stringify(details),
+    });
+
+    expect(await throughApi.json()).toMatchObject({ source: "api", sourceApp: null });
+    expect(await fromWebApp.json()).toMatchObject({ source: "web", sourceApp: null });
   });
 
   it("refuses a visitor without a session", async () => {

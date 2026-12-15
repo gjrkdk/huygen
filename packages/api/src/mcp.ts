@@ -4,6 +4,7 @@ import {
   summariseTime,
   type AccessLevel,
   type Actor,
+  type CheckVat,
   type Database,
   type FetchReferenceRates,
   type Identity,
@@ -15,6 +16,7 @@ import type { ApiEnv } from "./env";
 import { toolResult } from "./mcp-result";
 import { TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
+import { registerWritingTools } from "./mcp-writing";
 import { ClientList, clientList } from "./routes/clients";
 import { Invoice, InvoiceList, invoiceDetail, invoiceList } from "./routes/invoices";
 import { ProjectList, projectList } from "./routes/projects";
@@ -54,7 +56,7 @@ function refused(tool: string) {
   return { isError: true, content: [{ type: "text", text: readOnlyRefusal(tool) }] };
 }
 
-function huygenServer(database: Database, actor: Actor, access: AccessLevel, fetchReferenceRates: FetchReferenceRates) {
+function huygenServer(database: Database, actor: Actor, access: AccessLevel, fetchReferenceRates: FetchReferenceRates, checkVat: CheckVat) {
   const server = accessBoundServer(access);
   const readOnly = { readOnlyHint: true };
 
@@ -149,12 +151,14 @@ function huygenServer(database: Database, actor: Actor, access: AccessLevel, fet
     ({ invoiceId, today }) => toolResult(() => invoiceDetail(database, actor, invoiceId, today, fetchReferenceRates), invoiceText),
   );
 
+  registerWritingTools(server, database, actor, checkVat);
+
   return server;
 }
 
-export function mcpRoutes(database: Database, identity: Identity, fetchReferenceRates: FetchReferenceRates) {
+export function mcpRoutes(database: Database, identity: Identity, fetchReferenceRates: FetchReferenceRates, checkVat: CheckVat) {
   const serveAs = identity.protectMcp((request, { actor, access }) =>
-    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates)).fetch(request),
+    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates, checkVat)).fetch(request),
   );
   return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => serveAs(c.req.raw));
 }

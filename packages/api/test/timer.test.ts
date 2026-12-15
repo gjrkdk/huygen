@@ -35,6 +35,8 @@ describe("/v1/timer", () => {
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,
       onInvoice: false,
+      source: "api",
+      sourceApp: null,
     });
     expect(Date.now() - Date.parse(running.startsAt)).toBeLessThan(60_000);
     expect(await (await get("/v1/timer", { cookie })).json()).toEqual({ timer: running });

@@ -1031,6 +1031,24 @@
           "onInvoice": {
             "type": "boolean",
             "description": "Whether the entry is on an invoice; then it can no longer be changed or deleted"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "web",
+              "api",
+              "mcp"
+            ],
+            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP. It never appears on an invoice",
+            "example": "web"
+          },
+          "sourceApp": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the app connected through MCP that last added or changed the entry; null for any other source",
+            "example": null
           }
         },
         "required": [
@@ -1043,7 +1061,9 @@
           "project",
           "hourlyRate",
           "task",
-          "onInvoice"
+          "onInvoice",
+          "source",
+          "sourceApp"
         ]
       },
       "Week": {

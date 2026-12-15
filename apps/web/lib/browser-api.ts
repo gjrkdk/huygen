@@ -1,5 +1,5 @@
-import { createClient } from "@huygen/api/client";
+import { clientHeader, createClient } from "@huygen/api/client";
 
 export function browserClient() {
-  return createClient(window.location.origin);
+  return createClient(window.location.origin, { headers: { [clientHeader]: "web" } });
 }

@@ -42,3 +42,30 @@ export function elapsedMinutes(startsAt: Date, endsAt: Date) {
   const minutes = roundedHalfUp((endsAt.getTime() - startsAt.getTime()) / 60_000);
   return withinADay(Math.max(minutes, 1));
 }
+
+const timeOfDay = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+function minutesSinceMidnight(text: string | undefined) {
+  const time = timeOfDay.exec(text?.trim() ?? "");
+  return time ? Number(time[1]) * 60 + Number(time[2]) : undefined;
+}
+
+const startAndEndExample = "Enter a start and an end such as 09:00 and 10:30.";
+
+export function readStartAndEnd(
+  start: string | undefined,
+  end: string | undefined,
+): { minutes: number; problems?: undefined } | { minutes?: undefined; problems: { start?: string | undefined; end?: string | undefined } } {
+  const from = minutesSinceMidnight(start);
+  const to = minutesSinceMidnight(end);
+  if (from === undefined || to === undefined) {
+    return {
+      problems: {
+        start: from === undefined ? startAndEndExample : undefined,
+        end: to === undefined ? startAndEndExample : undefined,
+      },
+    };
+  }
+  if (to <= from) return { problems: { end: "The end must be later than the start." } };
+  return { minutes: to - from };
+}
