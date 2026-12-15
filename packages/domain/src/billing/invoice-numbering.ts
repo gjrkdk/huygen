@@ -116,22 +116,43 @@ export interface InvoiceNumberingInput {
 }
 
 const prefixPattern = /^(?=.*[A-Za-z])[A-Za-z0-9./_-]{0,19}[A-Za-z./_-]$/;
-const highestNumber = 999_999_999;
+const largestNumber = 999_999_999;
 
 const prefixProblem =
   "Enter a prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit.";
-const nextNumberProblem = `Enter a whole number from 1 to ${highestNumber}.`;
+const nextNumberProblem = `Enter a whole number from 1 to ${largestNumber}.`;
 
 function validated(input: InvoiceNumberingInput) {
   const { prefix, nextNumber } = input;
   rejectInvalid({
     prefix: prefix === null || prefixPattern.test(prefix) ? undefined : prefixProblem,
     nextNumber:
-      nextNumber === undefined || (Number.isInteger(nextNumber) && nextNumber >= firstNumber && nextNumber <= highestNumber)
+      nextNumber === undefined || (Number.isInteger(nextNumber) && nextNumber >= firstNumber && nextNumber <= largestNumber)
         ? undefined
         : nextNumberProblem,
   });
   return input;
+}
+
+export async function setInvoiceNumbering(transaction: Transaction, actor: Actor, input: InvoiceNumberingInput, today: string) {
+  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  const { prefix, nextNumber } = validated(input);
+  const { workspaceId } = actor;
+  const before = await numberingOf(transaction, workspaceId, today);
+  await transaction
+    .insert(invoiceNumbering)
+    .values({ workspaceId, prefix })
+    .onConflictDoUpdate({ target: invoiceNumbering.workspaceId, set: { prefix } });
+  if (nextNumber !== undefined) await setNextNumber(transaction, workspaceId, seriesOf(prefix, today), nextNumber);
+  const after = await numberingOf(transaction, workspaceId, today);
+  if (before.prefix === after.prefix && before.nextNumber === after.nextNumber) return after;
+  await recordAudit(transaction, actor, {
+    action: "workspace.invoice_numbering_changed",
+    subjectId: workspaceId,
+    before,
+    after,
+  });
+  return after;
 }
 
 export async function changeInvoiceNumbering(
@@ -140,25 +161,22 @@ export async function changeInvoiceNumbering(
   input: InvoiceNumberingInput,
   today = todayInUtc(),
 ) {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
   validatedToday(today);
-  const { prefix, nextNumber } = validated(input);
-  const { workspaceId } = actor;
-  return inWorkspace(database, workspaceId, async (transaction) => {
-    const before = await numberingOf(transaction, workspaceId, today);
-    await transaction
-      .insert(invoiceNumbering)
-      .values({ workspaceId, prefix })
-      .onConflictDoUpdate({ target: invoiceNumbering.workspaceId, set: { prefix } });
-    if (nextNumber !== undefined) await setNextNumber(transaction, workspaceId, seriesOf(prefix, today), nextNumber);
-    const after = await numberingOf(transaction, workspaceId, today);
-    if (before.prefix === after.prefix && before.nextNumber === after.nextNumber) return after;
-    await recordAudit(transaction, actor, {
-      action: "workspace.invoice_numbering_changed",
-      subjectId: workspaceId,
-      before,
-      after,
-    });
-    return after;
+  return inWorkspace(database, actor.workspaceId, (transaction) => setInvoiceNumbering(transaction, actor, input, today));
+}
+
+export interface NumberingSuggestion {
+  highestNumber: string;
+  prefix: string | null;
+  nextNumber: number;
+}
+
+export function numberingAfter(invoiceNumbers: string[]): NumberingSuggestion | null {
+  const numbered = invoiceNumbers.flatMap((invoiceNumber) => {
+    const [, prefix, digits] = /^(.*?)(\d+)$/.exec(invoiceNumber.trim()) ?? [];
+    const number = Number(digits);
+    if (digits === undefined || number >= largestNumber) return [];
+    return [{ highestNumber: invoiceNumber, prefix: prefixPattern.test(prefix!) ? prefix! : null, nextNumber: number + 1 }];
   });
+  return numbered.reduce<NumberingSuggestion | null>((highest, next) => (highest && highest.nextNumber >= next.nextNumber ? highest : next), null);
 }

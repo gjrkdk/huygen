@@ -35,6 +35,7 @@ describe("/v1/timer", () => {
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,
       onInvoice: false,
+      invoicedElsewhere: null,
       source: "api",
       sourceApp: null,
     });

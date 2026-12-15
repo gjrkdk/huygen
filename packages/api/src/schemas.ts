@@ -116,7 +116,19 @@ export const TimeEntry = z
       description: "The project's hourly rate when the entry was added or moved to that project",
     }),
     task: Task.nullable(),
-    onInvoice: z.boolean().openapi({ description: "Whether the entry is on an invoice; then it can no longer be changed or deleted" }),
+    onInvoice: z.boolean().openapi({
+      description: "Whether the entry is on an invoice, in Huygen or in another tool; then it can no longer be changed or deleted",
+    }),
+    invoicedElsewhere: z
+      .object({
+        tool: z.string().openapi({ description: "The tool the entry was invoiced in", example: "Harvest" }),
+        number: z.string().nullable().openapi({ description: "The number of the invoice in that tool, if the tool gave one", example: "1001" }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "Where the entry was invoiced before it was imported; such an entry is locked, is not unbilled time and no draft takes it. null for an entry not invoiced in another tool",
+      }),
     source: z.enum(timeEntrySources).openapi({
       description:
         "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since. It never appears on an invoice",

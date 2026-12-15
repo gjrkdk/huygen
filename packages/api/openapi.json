@@ -1030,7 +1030,33 @@
           },
           "onInvoice": {
             "type": "boolean",
-            "description": "Whether the entry is on an invoice; then it can no longer be changed or deleted"
+            "description": "Whether the entry is on an invoice, in Huygen or in another tool; then it can no longer be changed or deleted"
+          },
+          "invoicedElsewhere": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "tool": {
+                "type": "string",
+                "description": "The tool the entry was invoiced in",
+                "example": "Harvest"
+              },
+              "number": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The number of the invoice in that tool, if the tool gave one",
+                "example": "1001"
+              }
+            },
+            "required": [
+              "tool",
+              "number"
+            ],
+            "description": "Where the entry was invoiced before it was imported; such an entry is locked, is not unbilled time and no draft takes it. null for an entry not invoiced in another tool"
           },
           "source": {
             "type": "string",
@@ -1063,6 +1089,7 @@
           "hourlyRate",
           "task",
           "onInvoice",
+          "invoicedElsewhere",
           "source",
           "sourceApp"
         ]
@@ -3543,6 +3570,38 @@
             "items": {
               "$ref": "#/components/schemas/ImportWarning"
             }
+          },
+          "invoiceNumbering": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "highestNumber": {
+                "type": "string",
+                "description": "The highest invoice number in the source",
+                "example": "INV-0042"
+              },
+              "prefix": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The suggested prefix: the one of the highest number, or null to number per year when Huygen cannot use it",
+                "example": "INV-"
+              },
+              "nextNumber": {
+                "type": "integer",
+                "description": "The suggested number of Huygen's next finalised invoice",
+                "example": 43
+              }
+            },
+            "required": [
+              "highestNumber",
+              "prefix",
+              "nextNumber"
+            ],
+            "description": "A suggestion to continue Huygen's invoice numbering after the source, only for a workspace without finalised invoices and a source with invoice numbers; otherwise null"
           }
         },
         "required": [
@@ -3557,7 +3616,8 @@
           "people",
           "person",
           "billingSettingsHidden",
-          "warnings"
+          "warnings",
+          "invoiceNumbering"
         ],
         "description": "What confirming a staged import writes, worked out again from the staged data each time it is shown. A project matches within its client."
       },
@@ -3755,6 +3815,36 @@
           "source",
           "counts"
         ]
+      },
+      "ImportConfirmation": {
+        "type": "object",
+        "properties": {
+          "invoiceNumbering": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "prefix": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "A prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit, for one continuous series such as INV-0001; null numbers in a series per year, such as 2026-0001",
+                "example": "INV-"
+              },
+              "nextNumber": {
+                "type": "number",
+                "description": "The number the next finalised invoice of the series gets, from 1 to 999999999; it must be above every number already used in the series. Left out, the series keeps counting where it is",
+                "example": 120
+              }
+            },
+            "required": [
+              "prefix"
+            ],
+            "description": "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused whenever the preview suggests none: once the workspace has a finalised invoice, for a member, who may not change the numbering, or when the source has no invoice numbers"
+          }
+        }
       }
     },
     "parameters": {}
@@ -7443,7 +7533,7 @@
     "/v1/imports/{id}/confirm": {
       "post": {
         "summary": "Write a staged import",
-        "description": "Writes what the preview shows, from the staged data: new clients, projects and tasks, and the new time entries with the rate each had in the source. Matched records are never changed. Records an earlier import created are skipped.",
+        "description": "Writes what the preview shows, from the staged data: new clients, projects and tasks, and the new time entries with the rate each had in the source. Matched records are never changed. Records an earlier import created are skipped. Time invoiced in the source comes over invoiced there and locked.",
         "parameters": [
           {
             "schema": {
@@ -7455,6 +7545,15 @@
             "in": "path"
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportConfirmation"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The import was written",
@@ -7485,6 +7584,9 @@
                 }
               }
             }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatLinePrice, formatMoney, formatRatesPerEuro, formatTimeEntrySource, formatTimeInUtc } from "../src/format";
+import { formatLinePrice, formatMoney, formatRatesPerEuro, formatInvoicedElsewhere, formatTimeEntrySource, formatTimeInUtc } from "../src/format";
 
 describe("an amount in the app", () => {
   it("is written in the app's English notation whatever the language of its invoice", () => {
@@ -27,6 +27,13 @@ describe("the source of a time entry in the time list", () => {
     expect(formatTimeEntrySource({ source: "api", sourceApp: null })).toBe("via API");
     expect(formatTimeEntrySource({ source: "web", sourceApp: null })).toBeNull();
     expect(formatTimeEntrySource({ source: "import", sourceApp: "Harvest" })).toBe("Imported from Harvest");
+  });
+});
+
+describe("time invoiced in another tool in the time list", () => {
+  it("names the tool and the invoice number when the tool gave one", () => {
+    expect(formatInvoicedElsewhere({ tool: "Harvest", number: "1001" })).toBe("Invoiced in Harvest #1001");
+    expect(formatInvoicedElsewhere({ tool: "Harvest", number: null })).toBe("Invoiced in Harvest");
   });
 });
 

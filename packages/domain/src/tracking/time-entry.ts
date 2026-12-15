@@ -1,4 +1,4 @@
-import { and, asc, clients, desc, eq, gte, inArray, lte, projects, projectTasks, tasks, timeEntries, type TimeEntrySource, type Transaction } from "@huygen/db";
+import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, projects, projectTasks, tasks, timeEntries, type TimeEntrySource, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import { appOf } from "../identity/channel";
@@ -9,7 +9,7 @@ import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./
 import { rateOfEntry, selectRatesOfProject } from "./project-rate";
 import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
-import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
+import { TimeEntryInvoicedElsewhere, TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export interface EntryDetails {
   projectId: string;
@@ -49,8 +49,26 @@ export interface TimeEntry {
   hourlyRate: Money;
   task: Task | null;
   onInvoice: boolean;
+  invoicedElsewhere: InvoicedElsewhere | null;
   source: TimeEntrySource;
   sourceApp: string | null;
+}
+
+export interface InvoicedElsewhere {
+  tool: string;
+  number: string | null;
+}
+
+export const notInvoicedElsewhere = isNull(timeEntries.invoicedElsewhereIn);
+
+export const notInvoiced = and(isNull(timeEntries.invoiceLineId), notInvoicedElsewhere);
+
+function invoicedElsewhereOf(entry: { invoicedElsewhereIn: string | null; invoicedElsewhereNumber: string | null }): InvoicedElsewhere | null {
+  return entry.invoicedElsewhereIn === null ? null : { tool: entry.invoicedElsewhereIn, number: entry.invoicedElsewhereNumber };
+}
+
+function isOnAnInvoice(entry: { invoiceLineId: string | null; invoicedElsewhereIn: string | null }) {
+  return entry.invoiceLineId !== null || entry.invoicedElsewhereIn !== null;
 }
 
 export function sourceColumnsOf(actor: Actor) {
@@ -68,7 +86,9 @@ export function entryOf(actor: Actor, entryId: string) {
 export async function lockedEditableEntry(transaction: Transaction, actor: Actor, entryId: string) {
   const [entry] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
   if (!entry) throw new TimeEntryNotFound();
-  if (entry.invoiceLineId) throw new TimeEntryOnInvoice();
+  const invoicedElsewhere = invoicedElsewhereOf(entry);
+  if (invoicedElsewhere) throw new TimeEntryInvoicedElsewhere(invoicedElsewhere);
+  if (entry.invoiceLineId !== null) throw new TimeEntryOnInvoice();
   return entry;
 }
 
@@ -215,6 +235,8 @@ export async function selectTimeEntries(
       amount: timeEntries.hourlyRateAmount,
       currency: timeEntries.hourlyRateCurrency,
       invoiceLineId: timeEntries.invoiceLineId,
+      invoicedElsewhereIn: timeEntries.invoicedElsewhereIn,
+      invoicedElsewhereNumber: timeEntries.invoicedElsewhereNumber,
       taskId: tasks.id,
       taskName: tasks.name,
       taskBillable: tasks.billable,
@@ -237,13 +259,30 @@ export async function selectTimeEntries(
     )
     .orderBy(desc(timeEntries.date), asc(timeEntries.createdAt));
   return rows.map(
-    ({ startsAt, projectId, projectName, clientId, clientName, amount, currency, invoiceLineId, taskId, taskName, taskBillable, taskArchived, ...entry }) => ({
+    ({
+      startsAt,
+      projectId,
+      projectName,
+      clientId,
+      clientName,
+      amount,
+      currency,
+      invoiceLineId,
+      invoicedElsewhereIn,
+      invoicedElsewhereNumber,
+      taskId,
+      taskName,
+      taskBillable,
+      taskArchived,
+      ...entry
+    }) => ({
       ...entry,
       startsAt: startsAt?.toISOString() ?? null,
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },
-      onInvoice: invoiceLineId !== null,
+      onInvoice: isOnAnInvoice({ invoiceLineId, invoicedElsewhereIn }),
+      invoicedElsewhere: invoicedElsewhereOf({ invoicedElsewhereIn, invoicedElsewhereNumber }),
     }),
   );
 }

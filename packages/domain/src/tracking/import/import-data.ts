@@ -46,6 +46,7 @@ export interface ImportedTimeEntry {
   minutes: number;
   note: string | null;
   hourlyRate: ImportedAmount;
+  invoiced?: { number: string | null };
 }
 
 export interface ImportedRunningTimer {
@@ -61,6 +62,7 @@ export interface ImportData {
   projects: ImportedProject[];
   tasks: ImportedTask[];
   timeEntries: ImportedTimeEntry[];
+  invoiceNumbers?: string[];
   runningTimers?: ImportedRunningTimer[];
 }
 

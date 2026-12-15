@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { formatMinutes, formatMoney, formatTimeEntrySource } from "@huygen/api/format";
+import { formatInvoicedElsewhere, formatMinutes, formatMoney, formatTimeEntrySource } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
 import { useLocalToday } from "@/lib/local-date";
 import { tasksToChooseFrom, type ProjectOption } from "./project-option";
@@ -19,6 +19,7 @@ interface Entry {
   hourlyRate: { amount: number; currency: string };
   task: { id: string; name: string; billable: boolean } | null;
   onInvoice: boolean;
+  invoicedElsewhere: { tool: string; number: string | null } | null;
   source: Parameters<typeof formatTimeEntrySource>[0]["source"];
   sourceApp: string | null;
 }
@@ -113,7 +114,9 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
         </span>
       </div>
       {problem.formError}
-      {entry.onInvoice ? (
+      {entry.invoicedElsewhere ? (
+        <p className="text-stone-500">{formatInvoicedElsewhere(entry.invoicedElsewhere)}; it can no longer be changed or deleted.</p>
+      ) : entry.onInvoice ? (
         <p className="text-stone-500">On an invoice; it can no longer be changed or deleted.</p>
       ) : editing && entry.durationMinutes !== null ? (
         <form onSubmit={save} className="flex flex-wrap items-end gap-2">

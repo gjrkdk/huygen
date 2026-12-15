@@ -1,10 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { expectInvalidInput, get, harvest, send, signUp } from "./api";
+import { connect } from "./mcp-client";
 
 const settings = { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 };
 const credentials = { token: "a-secret-harvest-token", accountId: "123456" };
 
-harvest.account = {
+const account = {
   clients: [{ sourceId: "101", name: "Acme", currency: "EUR" }],
   projects: [{ sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: { amount: 9500, currency: "EUR" } }],
   tasks: [{ sourceId: "301", name: "Design", billable: true }],
@@ -12,6 +13,12 @@ harvest.account = {
     { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
   ],
 };
+
+harvest.account = account;
+
+beforeEach(() => {
+  harvest.account = account;
+});
 
 async function signedUpWithCountry() {
   const { cookie } = await signUp();
@@ -47,6 +54,7 @@ describe("/v1/imports", () => {
       person: null,
       billingSettingsHidden: false,
       warnings: [],
+      invoiceNumbering: null,
     });
     expect(JSON.stringify(preview)).not.toContain(credentials.token);
     expect(await (await get(`/v1/imports/${preview.id}`, { cookie })).json()).toEqual(preview);
@@ -57,6 +65,61 @@ describe("/v1/imports", () => {
     expect(await confirmed.json()).toEqual({ id: preview.id, source: "harvest", counts });
     const { days } = (await (await get("/v1/time-entries", { cookie })).json()) as { days: { entries: unknown[] }[] };
     expect(days[0]!.entries[0]).toEqual(expect.objectContaining({ source: "import", sourceApp: "Harvest" }));
+  });
+
+  it("brings time invoiced in Harvest over locked and leaves it out of the unbilled time of the API and MCP", async () => {
+    harvest.account = {
+      ...account,
+      timeEntries: [
+        { ...account.timeEntries[0]!, invoiced: { number: "1001" } },
+        { ...account.timeEntries[0]!, sourceId: "402", date: "2026-11-03", note: "Footer" },
+      ],
+    };
+    const cookie = await signedUpWithCountry();
+    const preview = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { id: string };
+    await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie);
+
+    const { days } = (await (await get("/v1/time-entries", { cookie })).json()) as {
+      days: { entries: { id: string; note: string; onInvoice: boolean; invoicedElsewhere: unknown; project: { id: string } }[] }[];
+    };
+    const entries = days.flatMap((day) => day.entries);
+    const invoiced = entries.find((entry) => entry.note === "Homepage")!;
+    expect(entries.map(({ note, onInvoice, invoicedElsewhere }) => ({ note, onInvoice, invoicedElsewhere }))).toEqual([
+      { note: "Footer", onInvoice: false, invoicedElsewhere: null },
+      { note: "Homepage", onInvoice: true, invoicedElsewhere: { tool: "Harvest", number: "1001" } },
+    ]);
+    expect((await send("PUT", `/v1/time-entries/${invoiced.id}`, { projectId: invoiced.project.id, date: "2026-11-02", duration: "1:00" }, cookie)).status).toBe(409);
+    expect((await send("DELETE", `/v1/time-entries/${invoiced.id}`, undefined, cookie)).status).toBe(409);
+    expect((await send("POST", `/v1/time-entries/${invoiced.id}/resume`, { today: "2026-11-02" }, cookie)).status).toBe(409);
+    const { client } = await connect(cookie);
+    const unbilled = await client.callTool({ name: "list_unbilled_time", arguments: {} });
+    expect((unbilled.structuredContent as { entries: { note: string }[] }).entries.map(({ note }) => note)).toEqual(["Footer"]);
+  });
+
+  it("suggests continuing after the highest Harvest invoice number and sets it when confirmed", async () => {
+    harvest.account = { ...account, invoiceNumbers: ["INV-0041", "INV-0042"] };
+    const cookie = await signedUpWithCountry();
+
+    const preview = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { id: string; invoiceNumbering: unknown };
+
+    expect(preview.invoiceNumbering).toEqual({ highestNumber: "INV-0042", prefix: "INV-", nextNumber: 43 });
+    const confirmed = await send("POST", `/v1/imports/${preview.id}/confirm`, { invoiceNumbering: { prefix: "INV-", nextNumber: 43 } }, cookie);
+    expect(confirmed.status).toBe(200);
+    expect(await (await get("/v1/workspace/invoice-numbering?today=2026-12-15", { cookie })).json()).toEqual({
+      prefix: "INV-",
+      nextNumber: 43,
+      nextInvoiceNumber: "INV-0043",
+    });
+  });
+
+  it("refuses a numbering that the invoice numbering settings refuse", async () => {
+    harvest.account = { ...account, invoiceNumbers: ["INV-0042"] };
+    const cookie = await signedUpWithCountry();
+    const preview = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { id: string };
+
+    await expectInvalidInput(await send("POST", `/v1/imports/${preview.id}/confirm`, { invoiceNumbering: { prefix: "INV-1", nextNumber: 43 } }, cookie), {
+      prefix: expect.stringMatching(/^Enter a prefix/),
+    });
   });
 
   it("answers 404 for an import that was confirmed already or does not exist", async () => {
