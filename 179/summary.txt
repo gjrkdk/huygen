@@ -1,0 +1,7 @@
+Issue 179, PR 196. Verifier run 2026-12-15, local, temporary Postgres.
+db tests: 11 passed. domain (time-entries + confirmation): 79 passed.
+api test/mcp-confirmation.test.ts: 13 passed (see api-mcp-confirmation-test.txt).
+typecheck db, domain, api: clean. web no-dashes + api invoice-pdf dash tests: pass.
+Added lines scanned for U+2013/U+2014: none.
+gh pr checks 196: check and e-invoices skipping (draft PR), no red.
+The feature is an MCP tool without UI, so there is no browser flow to record.

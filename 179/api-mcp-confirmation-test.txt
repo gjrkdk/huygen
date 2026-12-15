@@ -1,0 +1,22 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/179/packages/api
+
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry without a confirmation code > changes nothing and returns a preview of the entry with a confirmation code 922ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry on a running timer > previews it as a running timer 512ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > carries the destructive hint, so the client asks the user as well 478ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > deletes the entry it previewed and writes the audit record with the app 614ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code it never gave 492ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses the code of another time entry 513ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses the code of another user's preview 876ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code that was used before 512ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code after 10 minutes 508ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code when the entry changed after the preview, and gives a new one 564ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry on a finalised invoice > gives no preview or code, with the message the app gives 1142ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry on a finalised invoice > refuses a code when the entry went onto an invoice after the preview 540ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry for an app with read only access > is refused without a preview or a code 395ms
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  16:21:27
+   Duration  15.25s (tests 68%, import 30%, transform 2%)
+
