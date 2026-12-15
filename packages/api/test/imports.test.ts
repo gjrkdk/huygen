@@ -74,7 +74,9 @@ describe("/v1/imports", () => {
     expect(undone.status).toBe(200);
     expect(await undone.json()).toEqual({ id: preview.id, source: "harvest", removed: { clients: 1, projects: 1, tasks: 1, timeEntries: 1 } });
     expect(await (await get("/v1/imports", { cookie })).json()).toEqual({ imports: [] });
-    expect((await send("POST", `/v1/imports/${preview.id}/undo`, {}, cookie)).status).toBe(404);
+    const undoneTwice = await send("POST", `/v1/imports/${preview.id}/undo`, {}, cookie);
+    expect(undoneTwice.status).toBe(404);
+    expect(await undoneTwice.json()).toEqual({ error: "This import was undone already or does not exist." });
     const again = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { counts: unknown };
     expect(again.counts).toEqual(counts);
   });

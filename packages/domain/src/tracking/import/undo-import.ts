@@ -22,11 +22,11 @@ import {
 import { recordAudit } from "../../audit/record-audit";
 import type { Actor } from "../../identity/identity";
 import { isUuid } from "../project";
-import { ImportNotFound, ImportOnInvoice } from "./import-errors";
+import { ImportNotUndoable, ImportOnInvoice } from "./import-errors";
 import { oneImportAtATime } from "./import-lock";
 
 async function lockedConfirmedImport(transaction: Transaction, actor: Actor, importId: string) {
-  if (!isUuid(importId)) throw new ImportNotFound();
+  if (!isUuid(importId)) throw new ImportNotUndoable();
   const [confirmed] = await transaction
     .select({ id: imports.id, source: imports.source })
     .from(imports)
@@ -34,7 +34,7 @@ async function lockedConfirmedImport(transaction: Transaction, actor: Actor, imp
       and(eq(imports.workspaceId, actor.workspaceId), eq(imports.userId, actor.userId), eq(imports.id, importId), isNotNull(imports.confirmedAt)),
     )
     .for("update");
-  if (!confirmed) throw new ImportNotFound();
+  if (!confirmed) throw new ImportNotUndoable();
   return confirmed;
 }
 
@@ -64,9 +64,9 @@ async function lockCreatedRecords(transaction: Transaction, workspaceId: string,
   await transaction.select({ id: tasks.id }).from(tasks).where(and(eq(tasks.workspaceId, workspaceId), inArray(tasks.id, created.tasks))).for("update");
 }
 
-function withoutUsed(ids: string[], used: { id: string | null }[]) {
-  const usedIds = new Set(used.map(({ id }) => id));
-  return ids.filter((id) => !usedIds.has(id));
+function withoutReferenced(ids: string[], references: { id: string | null }[]) {
+  const referenced = new Set(references.map(({ id }) => id));
+  return ids.filter((id) => !referenced.has(id));
 }
 
 async function removeTimeEntries(transaction: Transaction, workspaceId: string, ids: string[]) {
@@ -78,7 +78,7 @@ async function removeTimeEntries(transaction: Transaction, workspaceId: string, 
 }
 
 async function unusedProjects(transaction: Transaction, workspaceId: string, ids: string[]) {
-  return withoutUsed(ids, [
+  return withoutReferenced(ids, [
     ...(await transaction
       .select({ id: timeEntries.projectId })
       .from(timeEntries)
@@ -102,7 +102,7 @@ async function removeProjects(transaction: Transaction, workspaceId: string, ids
 }
 
 async function unusedTasks(transaction: Transaction, workspaceId: string, ids: string[]) {
-  return withoutUsed(ids, [
+  return withoutReferenced(ids, [
     ...(await transaction
       .select({ id: timeEntries.taskId })
       .from(timeEntries)
@@ -128,7 +128,7 @@ async function removeTasks(transaction: Transaction, workspaceId: string, ids: s
 }
 
 async function unusedClients(transaction: Transaction, workspaceId: string, ids: string[]) {
-  return withoutUsed(ids, [
+  return withoutReferenced(ids, [
     ...(await transaction
       .select({ id: projects.clientId })
       .from(projects)

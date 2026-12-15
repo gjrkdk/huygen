@@ -22,6 +22,12 @@ export class WorkspaceCountryMissing extends Error {
   }
 }
 
+export class ImportNotUndoable extends Error {
+  constructor() {
+    super("This import was undone already or does not exist.");
+  }
+}
+
 export class ImportOnInvoice extends Error {
   constructor() {
     super("Time from this import is on an invoice, so the import cannot be undone. Take that time off the draft, or credit the invoice, first.");

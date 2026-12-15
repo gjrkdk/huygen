@@ -3807,28 +3807,7 @@
             "$ref": "#/components/schemas/ImportSource"
           },
           "removed": {
-            "type": "object",
-            "properties": {
-              "clients": {
-                "type": "integer"
-              },
-              "projects": {
-                "type": "integer"
-              },
-              "tasks": {
-                "type": "integer"
-              },
-              "timeEntries": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "clients",
-              "projects",
-              "tasks",
-              "timeEntries"
-            ],
-            "description": "How many records of each kind the undo removed"
+            "$ref": "#/components/schemas/RemovedCounts"
           }
         },
         "required": [
@@ -3836,6 +3815,30 @@
           "source",
           "removed"
         ]
+      },
+      "RemovedCounts": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "integer"
+          },
+          "projects": {
+            "type": "integer"
+          },
+          "tasks": {
+            "type": "integer"
+          },
+          "timeEntries": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clients",
+          "projects",
+          "tasks",
+          "timeEntries"
+        ],
+        "description": "How many records of each kind an undo removed"
       }
     },
     "parameters": {}

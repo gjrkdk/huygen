@@ -215,6 +215,7 @@ export type {
 export {
   HarvestCredentialsRefused,
   ImportNotFound,
+  ImportNotUndoable,
   ImportOnInvoice,
   ImportSourceUnavailable,
   WorkspaceCountryMissing,

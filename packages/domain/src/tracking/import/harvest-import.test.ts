@@ -20,10 +20,11 @@ import { confirmImport } from "./confirm-import";
 import { choosePerson } from "./choose-person";
 import { undoImport } from "./undo-import";
 import { listImports } from "./list-imports";
-import { ImportNotFound, HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
+import { ImportNotFound, ImportNotUndoable, HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
 import { addTimeEntry } from "../add-time-entry";
 import { createDraftInvoice } from "../../billing/create-draft-invoice";
 import { finaliseInvoice } from "../../billing/finalise-invoice";
+import { creditInvoice } from "../../billing/credit-invoice";
 import type { RenderInvoicePdf } from "../../billing/invoice-document";
 import type { FetchHarvest, ImportData } from "./import-data";
 
@@ -650,11 +651,74 @@ describe("undoImport", () => {
       removed: { clients: 2, projects: 2, tasks: 2, timeEntries: 3 },
     });
 
-    await expect(undoImport(database, actor, staged.id)).rejects.toBeInstanceOf(ImportNotFound);
+    await expect(undoImport(database, actor, staged.id)).rejects.toBeInstanceOf(ImportNotUndoable);
     expect((await listAuditRecords(database, actor, staged.id)).map(({ action, before, after }) => ({ action, before, after }))).toEqual([
       expect.objectContaining({ action: "import.confirmed" }),
       { action: "import.undone", before: null, after: { source: "harvest", removed: { clients: 2, projects: 2, tasks: 2, timeEntries: 3 } } },
     ]);
+  });
+
+  it("removes credited time and keeps the client, project and task the credited invoice names", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, staged.id);
+    const [acme] = (await listClients(database, actor)).filter(({ name }) => name === "Acme");
+    const draft = await createDraftInvoice(database, actor, { clientId: acme!.id, from: "2026-11-01", to: "2026-11-30" });
+    await finaliseInvoice(database, actor, draft.id, render, "2026-12-01");
+    await creditInvoice(database, actor, draft.id, render, "2026-12-02");
+
+    const undone = await undoImport(database, actor, staged.id);
+
+    expect(await listTimeEntries(database, actor)).toEqual([]);
+    expect((await listClients(database, actor)).map(({ name }) => name)).toEqual(["Acme"]);
+    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
+    expect((await listTasks(database, actor)).map(({ name }) => name)).toEqual(["Admin", "Design"]);
+    expect(undone.removed).toEqual({ clients: 1, projects: 1, tasks: 0, timeEntries: 3 });
+  });
+
+  it("keeps a project and its task that a later import added time to, and that import can still be undone", async () => {
+    const first = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, first.id);
+    const account = harvestAccount();
+    const later = await stageHarvestImport(
+      database,
+      actor,
+      credentials,
+      fakeHarvest({
+        ...account,
+        timeEntries: [
+          ...account.timeEntries,
+          { sourceId: "404", projectSourceId: "201", taskSourceId: "301", date: "2026-11-09", minutes: 60, note: "Later", hourlyRate: { amount: 9500, currency: "EUR" } },
+        ],
+      }).fetchHarvest,
+    );
+    await confirmImport(database, actor, later.id);
+
+    const undone = await undoImport(database, actor, first.id);
+
+    expect(undone.removed).toEqual({ clients: 1, projects: 1, tasks: 0, timeEntries: 3 });
+    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
+    expect((await listTasks(database, actor)).map(({ name }) => name)).toEqual(["Admin", "Design"]);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries).map(({ note }) => note)).toEqual(["Later"]);
+    expect((await undoImport(database, actor, later.id)).removed).toEqual({ clients: 0, projects: 0, tasks: 0, timeEntries: 1 });
+  });
+
+  it("says an import that was undone already cannot be undone again", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, staged.id);
+    await undoImport(database, actor, staged.id);
+
+    await expect(undoImport(database, actor, staged.id)).rejects.toThrow("This import was undone already or does not exist.");
+    await expect(undoImport(database, actor, randomUUID())).rejects.toThrow("This import was undone already or does not exist.");
+  });
+
+  it("does not undo another user's import", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, staged.id);
+    const { actor: stranger } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+
+    await expect(undoImport(database, stranger, staged.id)).rejects.toBeInstanceOf(ImportNotUndoable);
+    expect(await listImports(database, stranger)).toEqual([]);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
   });
 
   it("lets the same import run again afterwards", async () => {

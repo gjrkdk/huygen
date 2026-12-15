@@ -93,13 +93,15 @@ const PastImport = z
 
 const PastImports = z.object({ imports: z.array(PastImport) }).openapi("PastImports");
 
+const RemovedCounts = z
+  .object({ clients: z.int(), projects: z.int(), tasks: z.int(), timeEntries: z.int() })
+  .openapi("RemovedCounts", { description: "How many records of each kind an undo removed" });
+
 const UndoneImport = z
   .object({
     id: z.uuid(),
     source: ImportSource,
-    removed: z
-      .object({ clients: z.int(), projects: z.int(), tasks: z.int(), timeEntries: z.int() })
-      .openapi({ description: "How many records of each kind the undo removed" }),
+    removed: RemovedCounts,
   })
   .openapi("UndoneImport");
 
