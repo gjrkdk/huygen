@@ -88,7 +88,7 @@ export async function lockedEditableEntry(transaction: Transaction, actor: Actor
   if (!entry) throw new TimeEntryNotFound();
   const invoicedElsewhere = invoicedElsewhereOf(entry);
   if (invoicedElsewhere) throw new TimeEntryInvoicedElsewhere(invoicedElsewhere);
-  if (isOnAnInvoice(entry)) throw new TimeEntryOnInvoice();
+  if (entry.invoiceLineId !== null) throw new TimeEntryOnInvoice();
   return entry;
 }
 

@@ -93,6 +93,13 @@ function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, { t
   return { get, all };
 }
 
+function invoicesIfTheTokenMayReadThem(harvest: ReturnType<typeof harvestRequests>) {
+  return harvest.all<HarvestInvoice>(`/invoices?${perPage}`, "invoices").catch((error: unknown) => {
+    if (error instanceof HarvestCredentialsRefused) return null;
+    throw error;
+  });
+}
+
 export function harvestAccount(fetchImplementation: typeof fetch = fetch, baseUrl = officialApi): FetchHarvest {
   return async (credentials): Promise<ImportData> => {
     const harvest = harvestRequests(fetchImplementation, baseUrl, credentials);
@@ -101,10 +108,7 @@ export function harvestAccount(fetchImplementation: typeof fetch = fetch, baseUr
     const projects = await harvest.all<HarvestProject>(`/projects?${perPage}`, "projects");
     const tasks = await harvest.all<HarvestTask>(`/tasks?${perPage}`, "tasks");
     const timeEntries = await harvest.all<HarvestTimeEntry>(`/time_entries?${perPage}&user_id=${me.id}`, "time_entries");
-    const invoices = await harvest.all<HarvestInvoice>(`/invoices?${perPage}`, "invoices").catch((error: unknown) => {
-      if (error instanceof HarvestCredentialsRefused) return null;
-      throw error;
-    });
+    const invoices = await invoicesIfTheTokenMayReadThem(harvest);
     const clientCurrencyOf = new Map(clients.map((client) => [client.id, client.currency]));
     const projectCurrencyOf = new Map(projects.map((project) => [project.id, project.client.currency ?? clientCurrencyOf.get(project.client.id)]));
     return {

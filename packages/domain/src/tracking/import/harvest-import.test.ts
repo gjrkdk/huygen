@@ -27,6 +27,9 @@ import { NothingToInvoice } from "../../billing/invoice-errors";
 import { TimeEntryOnInvoice } from "../time-entry-on-invoice";
 import { changeClient } from "../change-client";
 import { previewClientCurrencyChange } from "../client-currency";
+import { addProjectRate } from "../add-project-rate";
+import { addTaskRate } from "../add-task-rate";
+import { resumeTimer } from "../resume-timer";
 import { addTimeEntry } from "../add-time-entry";
 import { finaliseInvoice } from "../../billing/finalise-invoice";
 import { getInvoiceNumbering } from "../../billing/invoice-numbering";
@@ -283,9 +286,31 @@ describe("confirmImport", () => {
     );
     await expect(deleteTimeEntry(database, actor, invoiced.id)).rejects.toThrow(refused);
     await expect(deleteTimeEntry(database, actor, invoiced.id)).rejects.toBeInstanceOf(TimeEntryOnInvoice);
+    await expect(resumeTimer(database, actor, invoiced.id, { today: invoiced.date })).rejects.toThrow(refused);
     expect((await listUnbilledTime(database, actor)).entries.map(({ note }) => note)).toEqual(["Screens"]);
     const acme = (await listClients(database, actor)).find((client) => client.name === "Acme")!;
     await expect(createDraftInvoice(database, actor, { clientId: acme.id, from: "2026-11-01", to: "2026-11-30" })).rejects.toThrow(NothingToInvoice);
+  });
+
+  it("keeps the rate of time invoiced in Harvest when a project or task rate covering its date is added", async () => {
+    const data = harvestAccount();
+    const homepage = data.timeEntries[0]!;
+    data.timeEntries[0] = { ...homepage, invoiced: { number: "1001" } };
+    data.timeEntries[1] = { ...data.timeEntries[1]!, invoiced: { number: "1001" } };
+    data.timeEntries.push({ ...homepage, sourceId: "404", date: "2026-11-04", note: "Footer" });
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(data).fetchHarvest)).id);
+    const website = (await listProjects(database, actor)).find((project) => project.name === "Website")!;
+    const design = (await listTasks(database, actor)).find((task) => task.name === "Design")!;
+
+    await addProjectRate(database, actor, website.id, { hourlyRate: { amount: 12000, currency: "EUR" }, startsOn: "2026-11-02" });
+    await addTaskRate(database, actor, website.id, design.id, { hourlyRate: { amount: 15000, currency: "EUR" }, startsOn: "2026-11-02" });
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries.filter(({ project }) => project.name === "Website").map(({ note, hourlyRate }) => ({ note, hourlyRate }))).toEqual([
+      { note: "Footer", hourlyRate: { amount: 15000, currency: "EUR" } },
+      { note: null, hourlyRate: { amount: 0, currency: "EUR" } },
+      { note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
+    ]);
   });
 
   it("keeps the rate of time invoiced in Harvest when its client changes currency", async () => {

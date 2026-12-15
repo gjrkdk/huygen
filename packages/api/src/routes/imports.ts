@@ -10,7 +10,7 @@ import {
   type ImportPreview as PreviewOfImport,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, Problem, unauthenticated } from "../schemas";
+import { invalidInput, json, Problem, unauthenticated } from "../schemas";
 import { InvoiceNumberingInput } from "./workspace";
 
 const ImportSource = z.enum(importSources).openapi("ImportSource", { description: "Where an import comes from", example: "harvest" });
@@ -78,7 +78,7 @@ const ImportConfirmation = z
       .optional()
       .openapi({
         description:
-          "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused once the workspace has a finalised invoice, and requires the owner or admin role",
+          "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused whenever the preview suggests none: once the workspace has a finalised invoice, for a member, who may not change the numbering, or when the source has no invoice numbers",
       }),
   })
   .openapi("ImportConfirmation");
@@ -129,7 +129,6 @@ const confirm = createRoute({
     ...importNotFound,
     ...invalidInput,
     ...unauthenticated,
-    ...forbidden,
   },
 });
 

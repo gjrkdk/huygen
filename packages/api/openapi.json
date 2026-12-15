@@ -3756,7 +3756,7 @@
             "required": [
               "prefix"
             ],
-            "description": "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused once the workspace has a finalised invoice, and requires the owner or admin role"
+            "description": "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused whenever the preview suggests none: once the workspace has a finalised invoice, for a member, who may not change the numbering, or when the source has no invoice numbers"
           }
         }
       }
@@ -7421,16 +7421,6 @@
           },
           "401": {
             "description": "There is no valid session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {

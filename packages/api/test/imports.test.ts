@@ -86,6 +86,7 @@ describe("/v1/imports", () => {
     ]);
     expect((await send("PUT", `/v1/time-entries/${invoiced.id}`, { projectId: invoiced.project.id, date: "2026-11-02", duration: "1:00" }, cookie)).status).toBe(409);
     expect((await send("DELETE", `/v1/time-entries/${invoiced.id}`, undefined, cookie)).status).toBe(409);
+    expect((await send("POST", `/v1/time-entries/${invoiced.id}/resume`, { today: "2026-11-02" }, cookie)).status).toBe(409);
     const { client } = await connect(cookie);
     const unbilled = await client.callTool({ name: "list_unbilled_time", arguments: {} });
     expect((unbilled.structuredContent as { entries: { note: string }[] }).entries.map(({ note }) => note)).toEqual(["Footer"]);
