@@ -99,7 +99,7 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
                     </span>
                   )}
                 </span>
-                <span className="font-medium tabular-nums">{formatMoney(invoice.total)}</span>
+                <span className="font-medium whitespace-nowrap tabular-nums">{formatMoney(invoice.total)}</span>
               </Link>
             </li>
           ))}
