@@ -2,14 +2,11 @@ import Link from "next/link";
 import { formatDate } from "@huygen/api/format";
 import { serverClient } from "@/lib/api";
 import { redirectToSignIn } from "@/lib/sign-in";
+import { plural } from "./plural";
 import { HarvestImportForm } from "./harvest-import-form";
 import { UndoImport } from "./undo-import";
 
 const sourceNames = { harvest: "Harvest" } as const;
-
-function plural(count: number, one: string, many: string) {
-  return `${count} ${count === 1 ? one : many}`;
-}
 
 export default async function ImportPage() {
   const response = await (await serverClient()).v1.imports.$get();
@@ -42,10 +39,7 @@ export default async function ImportPage() {
                   {plural(counts.clients.new, "new client", "new clients")}, {plural(counts.projects.new, "new project", "new projects")},{" "}
                   {plural(counts.tasks.new, "new task", "new tasks")} and {plural(counts.timeEntries.new, "time entry", "time entries")}
                 </span>
-                <UndoImport
-                  id={id}
-                  description="Undoing removes the time entries, tasks, projects and clients this import created. Clients, projects and tasks that were already in Huygen stay. You can import again afterwards."
-                />
+                <UndoImport id={id} />
               </li>
             ))}
           </ul>

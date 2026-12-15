@@ -7,7 +7,7 @@ import { useFormProblem } from "@/lib/form-problem";
 
 const unexpectedFailure = "The import could not be undone. Try again.";
 
-export function UndoImport({ id, description }: { id: string; description: string }) {
+export function UndoImport({ id }: { id: string }) {
   const router = useRouter();
   const problem = useFormProblem([]);
   const [asking, setAsking] = useState(false);
@@ -42,7 +42,11 @@ export function UndoImport({ id, description }: { id: string; description: strin
   return (
     <div className="flex flex-col gap-2 text-sm">
       {problem.formError}
-      <p>{description}</p>
+      <p>
+        Undoing removes the time entries, tasks, projects and clients this import created. Clients, projects and tasks that were
+        already in Huygen stay, and so does one it created that now has your own time or an invoice. You can import again
+        afterwards.
+      </p>
       <div className="flex gap-2">
         <button
           type="button"

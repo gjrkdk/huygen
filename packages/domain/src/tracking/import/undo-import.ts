@@ -56,6 +56,14 @@ async function rejectIfOnAnInvoice(transaction: Transaction, workspaceId: string
   if (entries.some(({ invoiceLineId }) => invoiceLineId !== null)) throw new ImportOnInvoice();
 }
 
+type CreatedRecords = Awaited<ReturnType<typeof createdRecordsOf>>;
+
+async function lockCreatedRecords(transaction: Transaction, workspaceId: string, created: CreatedRecords) {
+  await transaction.select({ id: clients.id }).from(clients).where(and(eq(clients.workspaceId, workspaceId), inArray(clients.id, created.clients))).for("update");
+  await transaction.select({ id: projects.id }).from(projects).where(and(eq(projects.workspaceId, workspaceId), inArray(projects.id, created.projects))).for("update");
+  await transaction.select({ id: tasks.id }).from(tasks).where(and(eq(tasks.workspaceId, workspaceId), inArray(tasks.id, created.tasks))).for("update");
+}
+
 function withoutUsed(ids: string[], used: { id: string | null }[]) {
   const usedIds = new Set(used.map(({ id }) => id));
   return ids.filter((id) => !usedIds.has(id));
@@ -148,14 +156,14 @@ export function undoImport(database: Database, actor: Actor, importId: string) {
     const created = await createdRecordsOf(transaction, workspaceId, confirmed.id);
     await rejectIfOnAnInvoice(transaction, workspaceId, created.timeEntries);
 
-    const removed = {
-      timeEntries: await removeTimeEntries(transaction, workspaceId, created.timeEntries),
-      projects: await removeProjects(transaction, workspaceId, await unusedProjects(transaction, workspaceId, created.projects)),
-    };
+    await lockCreatedRecords(transaction, workspaceId, created);
+
+    const timeEntriesRemoved = await removeTimeEntries(transaction, workspaceId, created.timeEntries);
+    const projectsRemoved = await removeProjects(transaction, workspaceId, await unusedProjects(transaction, workspaceId, created.projects));
     const tasksRemoved = await removeTasks(transaction, workspaceId, await unusedTasks(transaction, workspaceId, created.tasks));
     const clientsRemoved = await removeClients(transaction, workspaceId, await unusedClients(transaction, workspaceId, created.clients));
     await transaction.delete(imports).where(and(eq(imports.workspaceId, workspaceId), eq(imports.id, confirmed.id)));
-    const counts = { clients: clientsRemoved, projects: removed.projects, tasks: tasksRemoved, timeEntries: removed.timeEntries };
+    const counts = { clients: clientsRemoved, projects: projectsRemoved, tasks: tasksRemoved, timeEntries: timeEntriesRemoved };
     await recordAudit(transaction, actor, {
       action: "import.undone",
       subjectId: confirmed.id,
