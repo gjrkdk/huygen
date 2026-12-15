@@ -97,11 +97,13 @@ export type {
 } from "./billing/peppol-transport";
 export { fakePeppolTransport, type FakePeppolOptions, type FakePeppolTransport } from "./billing/fake-peppol-transport";
 export { daysBetween } from "./calendar-date";
-export type { IdentityOptions } from "./identity/better-auth";
+export { oauthPages, type IdentityOptions } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";
 export {
   createIdentity,
   Forbidden,
+  UnknownApp,
+  type ConnectingApp,
   InvalidCredentials,
   Unauthenticated,
   type Actor,
