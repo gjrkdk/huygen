@@ -1,36 +1,9 @@
 
  RUN  v5.1.2 /home/worker/work/huygen/177/packages/api
 
- ✓ test/mcp-reading.test.ts > list_projects > returns the workspace's projects as the REST API gives them, with a short text 771ms
- ✓ test/mcp-reading.test.ts > list_projects > never returns the projects of another workspace 498ms
- ✓ test/mcp-reading.test.ts > list_invoices > returns the workspace's invoices as the REST API gives them on the given day, with a short text 1250ms
- ✓ test/mcp-reading.test.ts > list_invoices > keeps only the overdue ones, as the app does 1386ms
- ✓ test/mcp-reading.test.ts > list_invoices > keeps only the open ones, as the app does 1085ms
- ✓ test/mcp-reading.test.ts > list_invoices > shows an invoice as sent on its due date and as overdue from the day after 696ms
- ✓ test/mcp-reading.test.ts > list_invoices > never returns the invoices of another workspace 617ms
- ✓ test/mcp-reading.test.ts > list_invoices > refuses a day that is not a date with the use case's message 343ms
- ✓ test/mcp-reading.test.ts > get_invoice > returns the invoice as the REST API gives it on the given day, with a short text 670ms
- ✓ test/mcp-reading.test.ts > get_invoice > shows the invoice as sent on its due date and as overdue from the day after 584ms
- ✓ test/mcp-reading.test.ts > get_invoice > shows a paid invoice with its payment date 572ms
- ✓ test/mcp-reading.test.ts > get_invoice > does not show an invoice of another workspace 567ms
- ✓ test/mcp-reading.test.ts > get_time_summary > sums the hours and the billable amount per client and per project over the period 544ms
- ✓ test/mcp-reading.test.ts > get_time_summary > keeps only one client or one project 473ms
- ✓ test/mcp-reading.test.ts > get_time_summary > counts time that is already on an invoice 430ms
- ✓ test/mcp-reading.test.ts > get_time_summary > never counts the time of another workspace 578ms
- ✓ test/mcp-reading.test.ts > get_time_summary > counts a running timer with the minutes it had before its current run 412ms
- ✓ test/mcp-reading.test.ts > get_time_summary > keeps the amounts per currency and never adds them up 459ms
- ✓ test/mcp-reading.test.ts > get_time_summary > adds up the minutes at one rate before it rounds the amount 564ms
- ✓ test/mcp-reading.test.ts > get_time_summary > refuses a client or project that is not an id, with every message 328ms
- ✓ test/mcp-reading.test.ts > get_time_summary > refuses a period that ends before it starts 241ms
- ✓ test/mcp-reading.test.ts > list_unbilled_time > lists the billable time entries that are not on an invoice yet, with a short text 497ms
- ✓ test/mcp-reading.test.ts > list_unbilled_time > rounds the entries and bills them as a draft invoice of the same time would 530ms
- ✓ test/mcp-reading.test.ts > list_unbilled_time > leaves out a running timer 474ms
- ✓ test/mcp-reading.test.ts > list_unbilled_time > refuses a client that is not an id and a period that is not one 285ms
- ✓ test/mcp-reading.test.ts > list_unbilled_time > keeps only one client and the period 508ms
- ✓ test/mcp-reading.test.ts > list_unbilled_time > never lists the time of another workspace 552ms
 
  Test Files  1 passed (1)
       Tests  27 passed (27)
-   Start at  13:50:26
-   Duration  21.33s (tests 85%, import 13%, transform 2%)
+   Start at  14:47:31
+   Duration  42.56s (tests 83%, import 14%, transform 2%)
 

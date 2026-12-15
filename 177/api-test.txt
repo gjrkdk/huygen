@@ -4,11 +4,11 @@ $ vitest run
 
 
  Test Files  37 passed | 1 skipped (38)
-      Tests  414 passed | 3 skipped (417)
-   Start at  13:50:49
-   Duration  322.85s (tests 59%, import 40%)
+      Tests  429 passed | 3 skipped (432)
+   Start at  14:44:17
+   Duration  387.79s (tests 63%, import 37%)
 
-     Import  204 modules were evaluated 346 times · 125.41s total, 40% of tracked time
-             ~51.47s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+     Import  206 modules were evaluated 350 times · 136.18s total, 37% of tracked time
+             ~56.03s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
