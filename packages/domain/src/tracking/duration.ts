@@ -50,13 +50,22 @@ function minutesSinceMidnight(text: string | undefined) {
   return time ? Number(time[1]) * 60 + Number(time[2]) : undefined;
 }
 
+const startAndEndExample = "Enter a start and an end such as 09:00 and 10:30.";
+
 export function readStartAndEnd(
   start: string | undefined,
   end: string | undefined,
-): { minutes: number; problem?: undefined } | { minutes?: undefined; problem: string } {
+): { minutes: number; problems?: undefined } | { minutes?: undefined; problems: { start?: string | undefined; end?: string | undefined } } {
   const from = minutesSinceMidnight(start);
   const to = minutesSinceMidnight(end);
-  if (from === undefined || to === undefined) return { problem: "Enter a start and an end such as 09:00 and 10:30." };
-  if (to <= from) return { problem: "The end must be later than the start." };
+  if (from === undefined || to === undefined) {
+    return {
+      problems: {
+        start: from === undefined ? startAndEndExample : undefined,
+        end: to === undefined ? startAndEndExample : undefined,
+      },
+    };
+  }
+  if (to <= from) return { problems: { end: "The end must be later than the start." } };
   return { minutes: to - from };
 }

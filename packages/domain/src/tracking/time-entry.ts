@@ -124,13 +124,13 @@ const durationAndTimes = "Give either a duration or a start and an end, not both
 
 function readTime({ duration, start, end }: TimeEntryDetails) {
   const fromTimes = start !== undefined || end !== undefined;
-  if (duration === undefined && !fromTimes) return { problems: { duration: noDuration } };
   if (duration !== undefined && fromTimes) return { problems: { duration: durationAndTimes } };
   if (fromTimes) {
     const read = readStartAndEnd(start, end);
-    return { minutes: read.minutes, problems: { end: read.problem } };
+    return { minutes: read.minutes, problems: read.problems };
   }
-  const read = readDuration(duration!);
+  if (duration === undefined) return { problems: { duration: noDuration } };
+  const read = readDuration(duration);
   return { minutes: read.minutes, problems: { duration: read.problem } };
 }
 
