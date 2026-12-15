@@ -1,5 +1,5 @@
 {
-  "id": "6ac9fe4f-b001-497d-872e-f2289e6890fc",
+  "id": "352c6f61-b12f-4139-bff3-b6df58b35e6a",
   "prevId": "2c4f8920-d06a-429b-a5a4-a46354d65a25",
   "version": "7",
   "dialect": "postgresql",
@@ -240,7 +240,7 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added', 'import.confirmed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added')"
         }
       },
       "isRLSEnabled": false
@@ -618,7 +618,7 @@
       "checkConstraints": {
         "confirmations_action_check": {
           "name": "confirmations_action_check",
-          "value": "\"confirmations\".\"action\" in ('delete_time_entry', 'send_invoice')"
+          "value": "\"confirmations\".\"action\" in ('delete_time_entry', 'finalise_invoice', 'credit_invoice', 'send_invoice')"
         }
       },
       "isRLSEnabled": false
@@ -882,266 +882,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.imported_records": {
-      "name": "imported_records",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "import_id": {
-          "name": "import_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "record_id": {
-          "name": "record_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_id": {
-          "name": "source_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "imported_records_source_id_index": {
-          "name": "imported_records_source_id_index",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "source",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "kind",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "source_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "imported_records_workspace_id_import_id_index": {
-          "name": "imported_records_workspace_id_import_id_index",
-          "columns": [
-            {
-              "expression": "workspace_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "import_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "imported_records_workspace_id_workspaces_id_fk": {
-          "name": "imported_records_workspace_id_workspaces_id_fk",
-          "tableFrom": "imported_records",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "imported_records_workspace_id_import_id_imports_workspace_id_id_fk": {
-          "name": "imported_records_workspace_id_import_id_imports_workspace_id_id_fk",
-          "tableFrom": "imported_records",
-          "tableTo": "imports",
-          "columnsFrom": [
-            "workspace_id",
-            "import_id"
-          ],
-          "columnsTo": [
-            "workspace_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "imported_records_workspace_id_kind_record_id_pk": {
-          "name": "imported_records_workspace_id_kind_record_id_pk",
-          "columns": [
-            "workspace_id",
-            "kind",
-            "record_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "imported_records_kind_check": {
-          "name": "imported_records_kind_check",
-          "value": "\"imported_records\".\"kind\" in ('client', 'project', 'task', 'time_entry')"
-        },
-        "imported_records_source_check": {
-          "name": "imported_records_source_check",
-          "value": "\"imported_records\".\"source\" in ('harvest')"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.imports": {
-      "name": "imports",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "staged_data": {
-          "name": "staged_data",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "staged_at": {
-          "name": "staged_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "confirmed_at": {
-          "name": "confirmed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "counts": {
-          "name": "counts",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "imports_workspace_id_workspaces_id_fk": {
-          "name": "imports_workspace_id_workspaces_id_fk",
-          "tableFrom": "imports",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "imports_workspace_id_user_id_members_workspace_id_user_id_fk": {
-          "name": "imports_workspace_id_user_id_members_workspace_id_user_id_fk",
-          "tableFrom": "imports",
-          "tableTo": "members",
-          "columnsFrom": [
-            "workspace_id",
-            "user_id"
-          ],
-          "columnsTo": [
-            "workspace_id",
-            "user_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "imports_workspace_id_id_pk": {
-          "name": "imports_workspace_id_id_pk",
-          "columns": [
-            "workspace_id",
-            "id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "imports_source_check": {
-          "name": "imports_source_check",
-          "value": "\"imports\".\"source\" in ('harvest')"
-        },
-        "imports_staged_or_confirmed_check": {
-          "name": "imports_staged_or_confirmed_check",
-          "value": "(\"imports\".\"staged_data\" is null) = (\"imports\".\"confirmed_at\" is not null) and (\"imports\".\"counts\" is null) = (\"imports\".\"confirmed_at\" is null)"
-        }
-      },
       "isRLSEnabled": false
     },
     "public.invoice_lines": {
@@ -4736,11 +4476,11 @@
         },
         "time_entries_source_check": {
           "name": "time_entries_source_check",
-          "value": "\"time_entries\".\"source\" in ('web', 'api', 'mcp', 'import')"
+          "value": "\"time_entries\".\"source\" in ('web', 'api', 'mcp')"
         },
-        "time_entries_source_app_only_for_mcp_and_import_check": {
-          "name": "time_entries_source_app_only_for_mcp_and_import_check",
-          "value": "(\"time_entries\".\"source_app\" is not null) = (\"time_entries\".\"source\" in ('mcp', 'import'))"
+        "time_entries_source_app_only_for_mcp_check": {
+          "name": "time_entries_source_app_only_for_mcp_check",
+          "value": "(\"time_entries\".\"source_app\" is not null) = (\"time_entries\".\"source\" = 'mcp')"
         }
       },
       "isRLSEnabled": false

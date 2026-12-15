@@ -14,21 +14,15 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
 import { toolResult } from "./mcp-result";
-import { TimeSummary, UnbilledTime } from "./mcp-schemas";
+import { invoiceId, overdueToday, TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
 import { registerConfirmingTools } from "./mcp-confirming";
+import { registerInvoicingTools } from "./mcp-invoicing";
 import { registerSendingTool, type SendingTransports } from "./mcp-sending";
 import { registerWritingTools } from "./mcp-writing";
 import { ClientList, clientList } from "./routes/clients";
 import { Invoice, InvoiceList, invoiceDetail, invoiceList } from "./routes/invoices";
 import { ProjectList, projectList } from "./routes/projects";
-
-const today = z
-  .string()
-  .optional()
-  .describe(
-    "The user's local date as YYYY-MM-DD, on which an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
-  );
 
 export function readOnlyRefusal(tool: string) {
   return `${tool} is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.`;
@@ -136,7 +130,7 @@ function huygenServer(
       title: "List invoices",
       description:
         "Lists the invoices and credit notes of the workspace, newest first, with their number, client, period, total and status: draft, finalised (not sent), sent, paid or overdue (sent, not paid and past its due date). The filter open keeps the sent invoices that are not paid, overdue or not; overdue keeps the overdue ones.",
-      inputSchema: z.object({ filter: z.enum(progressFilters).optional(), today }),
+      inputSchema: z.object({ filter: z.enum(progressFilters).optional(), today: overdueToday }),
       outputSchema: InvoiceList,
       annotations: readOnly,
     },
@@ -153,7 +147,7 @@ function huygenServer(
       title: "Get an invoice",
       description:
         "Shows one invoice or credit note with its dates, its lines and the time entries on them, its totals, its status, its payment date and every send.",
-      inputSchema: z.object({ invoiceId: z.string().describe("The id of the invoice, as list_invoices gives it"), today }),
+      inputSchema: z.object({ invoiceId, today: overdueToday }),
       outputSchema: Invoice,
       annotations: readOnly,
     },
@@ -161,7 +155,8 @@ function huygenServer(
   );
 
   registerWritingTools(server, database, actor, checkVat);
-  registerConfirmingTools(server, database, actor);
+  registerInvoicingTools(server, database, actor);
+  registerConfirmingTools(server, database, actor, fetchReferenceRates);
   registerSendingTool(server, database, actor, transports);
 
   return server;
