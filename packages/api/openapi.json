@@ -3472,6 +3472,11 @@
           "source": {
             "$ref": "#/components/schemas/ImportSource"
           },
+          "tool": {
+            "type": "string",
+            "description": "The tool the time comes from, the name time invoiced there is shown with",
+            "example": "Toggl"
+          },
           "stagedAt": {
             "type": "string",
             "format": "date-time"
@@ -3565,6 +3570,91 @@
             "type": "boolean",
             "description": "The source did not show how its projects bill, as Harvest does not for a token without admin rights: projects get the user's own rate and the task rates of their assignments, and fixed fee projects cannot be recognised"
           },
+          "dateOrder": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "choices": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/DateOrder"
+                }
+              },
+              "chosen": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/DateOrder"
+                  },
+                  {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                ]
+              }
+            },
+            "required": [
+              "choices",
+              "chosen"
+            ],
+            "description": "For a file whose dates can be read in more than one order, such as 03/04/2026: the orders they fit and the one the user chose. Until the user chooses, the preview holds no time entries and confirming is refused. Otherwise null"
+          },
+          "projectRates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "project": {
+                  "type": "string",
+                  "description": "The project's id in the staged import, to enter its rate with"
+                },
+                "projectName": {
+                  "type": "string",
+                  "example": "Website"
+                },
+                "clientName": {
+                  "type": "string",
+                  "example": "Acme"
+                },
+                "currency": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Currency"
+                    },
+                    {
+                      "description": "The currency of the project's client, which the rate is in",
+                      "example": "EUR"
+                    }
+                  ]
+                },
+                "hourlyRate": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Money"
+                    },
+                    {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "The rate the user entered, or null; without one the project's time comes over at rate 0"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "project",
+                "projectName",
+                "clientName",
+                "currency",
+                "hourlyRate"
+              ]
+            },
+            "description": "The projects of a file without a rate or an amount for them, whose hourly rate the user enters in the preview"
+          },
           "warnings": {
             "type": "array",
             "items": {
@@ -3607,6 +3697,7 @@
         "required": [
           "id",
           "source",
+          "tool",
           "stagedAt",
           "expiresAt",
           "counts",
@@ -3616,6 +3707,8 @@
           "people",
           "person",
           "billingSettingsHidden",
+          "dateOrder",
+          "projectRates",
           "warnings",
           "invoiceNumbering"
         ],
@@ -3624,7 +3717,8 @@
       "ImportSource": {
         "type": "string",
         "enum": [
-          "harvest"
+          "harvest",
+          "csv"
         ],
         "description": "Where an import comes from",
         "example": "harvest"
@@ -3738,6 +3832,16 @@
           "name"
         ]
       },
+      "DateOrder": {
+        "type": "string",
+        "enum": [
+          "year_month_day",
+          "day_month_year",
+          "month_day_year"
+        ],
+        "description": "How a file writes its dates: year_month_day such as 2026-03-04, day_month_year such as 04/03/2026, month_day_year such as 03/04/2026",
+        "example": "day_month_year"
+      },
       "ImportWarning": {
         "type": "object",
         "properties": {
@@ -3783,6 +3887,120 @@
           "accountId"
         ]
       },
+      "CsvColumns": {
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "Date",
+              "Project",
+              "Duration"
+            ]
+          }
+        },
+        "required": [
+          "columns"
+        ]
+      },
+      "CsvFile": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "The CSV export as text, with a header row, separated by commas, semicolons or tabs"
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "CsvUpload": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CsvFile"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tool": {
+                "type": "string",
+                "description": "The tool the file was exported from, shown with the time it brings",
+                "example": "Toggl"
+              },
+              "mapping": {
+                "$ref": "#/components/schemas/CsvMapping"
+              }
+            },
+            "required": [
+              "tool",
+              "mapping"
+            ]
+          }
+        ]
+      },
+      "CsvMapping": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "client": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "person": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string"
+          },
+          "end": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "billable": {
+            "type": "string"
+          },
+          "rate": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "invoiced": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "description": "The column of the file for each field. date, project and duration, or start and end, are needed. Durations such as 1.5, 1,5, 1:30 and 01:30:00 are read. Without client, time goes to a client named No client. Without person every row is the user's. Without billable every row is billable. invoiced holds yes or no, or the invoice number. rate is per hour; with an amount instead, the rate is derived from the duration. Without currency, amounts are in the workspace's default currency. Without id, a row is recognised again by its date, project, task, duration, note and start",
+        "example": {
+          "date": "Date",
+          "client": "Client",
+          "project": "Project",
+          "task": "Task",
+          "duration": "Duration",
+          "note": "Description"
+        }
+      },
       "ImportChange": {
         "type": "object",
         "properties": {
@@ -3790,11 +4008,48 @@
             "type": "string",
             "description": "The sourceId of one of the preview's people",
             "example": "7"
+          },
+          "dateOrder": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DateOrder"
+              },
+              {
+                "description": "One of the preview's dateOrder choices"
+              }
+            ]
+          },
+          "projectRates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "project": {
+                  "type": "string",
+                  "description": "The project of one of the preview's projectRates"
+                },
+                "hourlyRate": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Money"
+                    },
+                    {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "description": "In the currency the preview gives; null takes an entered rate away"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "project",
+                "hourlyRate"
+              ]
+            }
           }
-        },
-        "required": [
-          "person"
-        ]
+        }
       },
       "ImportResult": {
         "type": "object",
@@ -7422,6 +7677,97 @@
         }
       }
     },
+    "/v1/imports/csv/columns": {
+      "post": {
+        "summary": "Read the columns of a CSV export, to map them to Huygen's fields",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsvFile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The columns of the header row",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CsvColumns"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/imports/csv": {
+      "post": {
+        "summary": "Read a CSV export with its column mapping and stage it as an import for 24 hours",
+        "description": "Reads every row once and writes nothing yet. A row that cannot be read is refused on the field of its column. When the dates fit more than one order, or the file holds more than one person, the preview asks the user to choose before it brings in time.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CsvUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The staged import",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workspace has no country yet, which imported clients get",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
     "/v1/imports/{id}": {
       "get": {
         "summary": "Preview a staged import",
@@ -7470,8 +7816,8 @@
         }
       },
       "patch": {
-        "summary": "Choose whose time a staged import brings in",
-        "description": "With an admin token the source holds everyone's time; the user picks themself from the preview's people.",
+        "summary": "Make the choices a staged import asks for",
+        "description": "Picks whose time comes over from the preview's people, as with an admin Harvest token or a file with a person column; the order of the dates of a file; and the hourly rates of the projects of a file without rates.",
         "parameters": [
           {
             "schema": {

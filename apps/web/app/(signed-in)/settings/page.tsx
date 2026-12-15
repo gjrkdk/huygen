@@ -37,9 +37,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2 id="import" className="text-lg font-semibold tracking-tight">
           Import
         </h2>
-        <p className="text-sm text-stone-600">Switching from Harvest? Bring your clients, projects, tasks and time over.</p>
+        <p className="text-sm text-stone-600">Switching from Harvest or another tool? Bring your clients, projects, tasks and time over.</p>
         <Link href="/settings/import" className="self-start text-sm font-medium underline">
-          Import from Harvest
+          Import from Harvest or a CSV file
         </Link>
       </section>
     </main>

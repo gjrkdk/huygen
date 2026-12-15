@@ -1,3 +1,6 @@
+import type { ImportSource } from "@huygen/db";
+import type { DateOrder } from "./csv/csv-values";
+
 export interface ImportedAmount {
   amount: number;
   currency: string;
@@ -28,6 +31,7 @@ export interface ImportedProject {
   hourlyRate: ImportedAmount | null;
   hourlyRateByPerson?: Record<string, ImportedAmount | null>;
   billing?: ImportedBilling;
+  hourlyRateAsked?: boolean;
   tasks?: ImportedProjectTask[];
 }
 
@@ -54,7 +58,14 @@ export interface ImportedRunningTimer {
   personSourceId?: string;
 }
 
+export interface DateOrderChoice {
+  choices: DateOrder[];
+  chosen: DateOrder | null;
+}
+
 export interface ImportData {
+  tool?: string;
+  dateOrderChoice?: DateOrderChoice | null;
   people?: ImportedPerson[];
   person?: string;
   billingSettingsHidden?: boolean;
@@ -64,6 +75,12 @@ export interface ImportData {
   timeEntries: ImportedTimeEntry[];
   invoiceNumbers?: string[];
   runningTimers?: ImportedRunningTimer[];
+}
+
+const sourceNames: Record<ImportSource, string> = { harvest: "Harvest", csv: "CSV" };
+
+export function toolOf(source: ImportSource, data: ImportData) {
+  return data.tool ?? sourceNames[source];
 }
 
 export interface HarvestCredentials {

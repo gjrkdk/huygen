@@ -12,7 +12,7 @@ async function giveTheWorkspaceACountry(page: Page) {
 
 async function fetchFromHarvest(page: Page, token: string) {
   await page.goto("/settings");
-  await page.getByRole("link", { name: "Import from Harvest" }).click();
+  await page.getByRole("link", { name: "Import from Harvest or a CSV file" }).click();
   await expect(page.getByRole("heading", { name: "Import", exact: true })).toBeVisible();
   await page.getByLabel("Personal access token").fill(token);
   await page.getByLabel("Account id").fill("1000");

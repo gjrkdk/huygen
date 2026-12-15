@@ -1,0 +1,44 @@
+import { imports, inWorkspace, type Database } from "@huygen/db";
+import type { Actor } from "../../../identity/identity";
+import { newClientDefaultsIn } from "../../../identity/workspace-settings";
+import { rejectInvalid } from "../../../invalid-input";
+import { workspaceCountryOf } from "../../client";
+import { WorkspaceCountryMissing } from "../import-errors";
+import { discardExpiredImports, previewOf, stagedImport } from "../staged-import";
+import { readCsvRows, type CsvMapping } from "./csv-rows";
+import type { StagedCsv } from "./csv-source";
+import { csvTableOf } from "./read-csv-columns";
+
+export type { CsvMapping } from "./csv-rows";
+
+export interface CsvUpload {
+  file: string;
+  tool: string;
+  mapping: CsvMapping;
+}
+
+const longestToolName = 100;
+
+export async function stageCsvImport(database: Database, actor: Actor, upload: CsvUpload) {
+  const tool = upload.tool.trim();
+  rejectInvalid<keyof CsvUpload>({
+    tool: tool
+      ? tool.length > longestToolName
+        ? `The name of the tool is at most ${longestToolName} characters.`
+        : undefined
+      : "Enter the name of the tool the file comes from.",
+  });
+  const { columns, rows: records } = csvTableOf(upload.file);
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    if (!(await workspaceCountryOf(transaction, actor.workspaceId))) throw new WorkspaceCountryMissing();
+    const { currency } = await newClientDefaultsIn(transaction, actor.workspaceId);
+    const { rows, dateOrders } = readCsvRows(columns, records, upload.mapping, currency);
+    const stored: StagedCsv = { tool, rows, dateOrders };
+    await discardExpiredImports(transaction, actor.workspaceId);
+    const [staged] = await transaction
+      .insert(imports)
+      .values({ workspaceId: actor.workspaceId, userId: actor.userId, source: "csv", stagedData: stored })
+      .returning({ id: imports.id, source: imports.source, stagedAt: imports.stagedAt });
+    return previewOf(transaction, actor, stagedImport(staged!, stored));
+  });
+}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CsvImportForm } from "./csv-import-form";
 import { HarvestImportForm } from "./harvest-import-form";
 
 export default function ImportPage() {
@@ -10,11 +11,12 @@ export default function ImportPage() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Import</h1>
         <p className="text-sm text-stone-600">
-          Bring your clients, projects, tasks and time over from Harvest. Huygen fetches them once and shows you what it will
-          create before it writes anything.
+          Bring your clients, projects, tasks and time over from Harvest or from the CSV export of another tool. Huygen reads
+          them once and shows you what it will create before it writes anything.
         </p>
       </div>
       <HarvestImportForm />
+      <CsvImportForm />
     </main>
   );
 }

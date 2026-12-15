@@ -1,0 +1,45 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { signUpWithProject } from "./steps";
+
+const csv = [
+  "Date;Person;Client;Project;Task;Hours;Description;Billed",
+  "03/04/2026;Robin;Acme;Website;Design;1,5;Homepage sketches;INV-7",
+  "05/04/2026;Robin;Initech;Reports;;0:45;TPS cover sheets;",
+  "05/04/2026;Sam;Initech;Reports;;2;Not mine;",
+].join("\n");
+
+test("a user uploads a CSV, maps its columns, makes the preview's choices and imports their time", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  await page.goto("/settings");
+  await page.getByLabel("Company name").fill("Studio B.V.");
+  await page.getByLabel("Country").fill("NL");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
+
+  await page.getByRole("link", { name: "Import from Harvest or a CSV file" }).click();
+  await page.getByLabel("Export", { exact: true }).setInputFiles({ name: "export.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
+  await page.getByLabel("Exported from").fill("Timely");
+  const columns = page.getByRole("group", { name: "Columns" });
+  await expect(columns.getByLabel("Date")).toHaveValue("Date");
+  await columns.getByLabel("Duration").selectOption("Hours");
+  await columns.getByLabel("Note").selectOption("Description");
+  await columns.getByLabel("Invoiced").selectOption("Billed");
+  await page.getByRole("button", { name: "Read the file" }).click();
+
+  await expect(page.getByRole("heading", { name: "Import from Timely" })).toBeVisible();
+  await page.getByLabel("How does the file write its dates?").selectOption("day_month_year");
+  await page.getByLabel("Which person in the file are you?").selectOption("Robin");
+  await expect(page.getByRole("row").filter({ hasText: "Time entries" })).toHaveText(/Time entries\s*2\s*0/);
+  await page.getByLabel(/Website · Acme/).fill("95");
+  await page.getByLabel(/Reports · Initech/).fill("80,50");
+  await page.getByRole("button", { name: "Use these rates" }).click();
+  await expect(page.getByRole("region", { name: "Warnings" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Import into Huygen" }).click();
+  await expect(page.getByRole("status")).toHaveText("Imported. 2 time entries were added.");
+  await page.getByRole("link", { name: "See your time" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Homepage sketches" })).toContainText("Invoiced in Timely #INV-7");
+  await expect(page.getByRole("listitem").filter({ hasText: "TPS cover sheets" })).toContainText("Imported from Timely");
+  await expect(page.getByText("Not mine")).toHaveCount(0);
+});

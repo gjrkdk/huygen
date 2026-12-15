@@ -17,7 +17,7 @@ import { listAuditRecords } from "../../audit/list-audit-records";
 import { stageHarvestImport } from "./stage-harvest-import";
 import { getImportPreview } from "./get-import-preview";
 import { confirmImport } from "./confirm-import";
-import { choosePerson } from "./choose-person";
+import { changeImport } from "./change-import";
 import { ImportNotFound, HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
 import type { FetchHarvest, ImportData } from "./import-data";
 import { changeTimeEntry } from "../change-time-entry";
@@ -90,6 +90,7 @@ describe("stageHarvestImport", () => {
     expect(preview).toEqual({
       id: expect.any(String),
       source: "harvest",
+      tool: "Harvest",
       stagedAt: expect.any(Date),
       expiresAt: new Date(preview.stagedAt.getTime() + 24 * 60 * 60 * 1000),
       counts: {
@@ -113,6 +114,8 @@ describe("stageHarvestImport", () => {
       people: [],
       person: null,
       billingSettingsHidden: false,
+      dateOrder: null,
+      projectRates: [],
       warnings: [],
       invoiceNumbering: null,
     });
@@ -515,6 +518,7 @@ describe("confirmImport", () => {
         before: null,
         after: {
           source: "harvest",
+          tool: "Harvest",
           counts: {
             clients: { new: 2, matched: 0, importedBefore: 0 },
             projects: { new: 2, matched: 0, importedBefore: 0 },
@@ -715,7 +719,7 @@ describe("rates and billability", () => {
   });
 });
 
-describe("choosePerson", () => {
+describe("changeImport with a person", () => {
   function accountOfTwo(): ImportData {
     const account = harvestAccount();
     account.people = [
@@ -741,7 +745,7 @@ describe("choosePerson", () => {
     expect(staged.counts.timeEntries.new).toBe(3);
     expect(staged.warnings).toEqual([]);
 
-    const chosen = await choosePerson(database, actor, staged.id, "8");
+    const chosen = await changeImport(database, actor, staged.id, { person: "8" });
 
     expect(chosen.person).toBe("8");
     expect(chosen.counts.timeEntries.new).toBe(1);
@@ -755,7 +759,7 @@ describe("choosePerson", () => {
 
   it("gives a project billed by person the rate of the chosen person", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(accountOfTwo()).fetchHarvest);
-    await choosePerson(database, actor, staged.id, "8");
+    await changeImport(database, actor, staged.id, { person: "8" });
 
     await confirmImport(database, actor, staged.id);
 
@@ -775,7 +779,7 @@ describe("choosePerson", () => {
   it("refuses a person who is not in the account", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(accountOfTwo()).fetchHarvest);
 
-    expect(await invalidFieldsOf(choosePerson(database, actor, staged.id, "9"))).toEqual({ person: "Choose a person from the account." });
-    await expect(choosePerson(database, actor, randomUUID(), "8")).rejects.toBeInstanceOf(ImportNotFound);
+    expect(await invalidFieldsOf(changeImport(database, actor, staged.id, { person: "9" }))).toEqual({ person: "Choose a person from the account." });
+    await expect(changeImport(database, actor, randomUUID(), { person: "8" })).rejects.toBeInstanceOf(ImportNotFound);
   });
 });

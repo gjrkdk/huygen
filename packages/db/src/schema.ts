@@ -1142,7 +1142,7 @@ export const referenceRateFetches = pgTable(
   (table) => [check("reference_rate_fetches_days_check", sql`${table.firstDay} <= ${table.lastDay}`)],
 );
 
-export const importSources = ["harvest"] as const;
+export const importSources = ["harvest", "csv"] as const;
 
 export type ImportSource = (typeof importSources)[number];
 
@@ -1166,7 +1166,7 @@ export const imports = pgTable(
       columns: [table.workspaceId, table.userId],
       foreignColumns: [members.workspaceId, members.userId],
     }).onDelete("cascade"),
-    check("imports_source_check", sql`${table.source} in ('harvest')`),
+    check("imports_source_check", sql`${table.source} in ('harvest', 'csv')`),
     check(
       "imports_staged_or_confirmed_check",
       sql`(${table.stagedData} is null) = (${table.confirmedAt} is not null) and (${table.counts} is null) = (${table.confirmedAt} is null)`,
@@ -1199,6 +1199,6 @@ export const importedRecords = pgTable(
     uniqueIndex("imported_records_source_id_index").on(table.workspaceId, table.source, table.kind, table.sourceId),
     index("imported_records_workspace_id_import_id_index").on(table.workspaceId, table.importId),
     check("imported_records_kind_check", sql`${table.kind} in ('client', 'project', 'task', 'time_entry')`),
-    check("imported_records_source_check", sql`${table.source} in ('harvest')`),
+    check("imported_records_source_check", sql`${table.source} in ('harvest', 'csv')`),
   ],
 );

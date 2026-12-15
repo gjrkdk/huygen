@@ -4,7 +4,7 @@ import { InvalidInput, rejectInvalid } from "../../invalid-input";
 import { workspaceCountryOf } from "../client";
 import type { FetchHarvest, HarvestCredentials } from "./import-data";
 import { HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
-import { discardExpiredImports, previewOf } from "./staged-import";
+import { discardExpiredImports, previewOf, stagedImport } from "./staged-import";
 
 export async function stageHarvestImport(database: Database, actor: Actor, credentials: HarvestCredentials, fetchHarvest: FetchHarvest) {
   const token = credentials.token.trim();
@@ -25,6 +25,6 @@ export async function stageHarvestImport(database: Database, actor: Actor, crede
       .insert(imports)
       .values({ workspaceId: actor.workspaceId, userId: actor.userId, source: "harvest", stagedData: data })
       .returning({ id: imports.id, source: imports.source, stagedAt: imports.stagedAt });
-    return previewOf(transaction, actor, { ...staged!, data });
+    return previewOf(transaction, actor, stagedImport(staged!, data));
   });
 }

@@ -3,8 +3,9 @@ import type { Actor } from "../../identity/identity";
 import { roleAllows } from "../../identity/roles";
 import { numberingAfter } from "../../billing/invoice-numbering";
 import { workspaceHasFinalisedInvoices } from "../../billing/invoice-store";
-import { isUuid } from "../project";
-import type { ImportData } from "./import-data";
+import { isUuid, moneyOf } from "../project";
+import { csvImportData, type StagedCsv } from "./csv/csv-source";
+import { toolOf, type ImportData } from "./import-data";
 import { ImportNotFound } from "./import-errors";
 import { countsOfPlan, planImport, type ImportPlan, type PlannedProject } from "./import-plan";
 
@@ -12,11 +13,19 @@ const keptForHours = 24;
 const keptFor = sql`make_interval(hours => ${keptForHours})`;
 const keptForMilliseconds = keptForHours * 60 * 60 * 1000;
 
+export type StoredImport = ImportData | StagedCsv;
+
 export interface StagedImport {
   id: string;
   source: ImportSource;
   stagedAt: Date;
+  stored: StoredImport;
   data: ImportData;
+}
+
+export function stagedImport(staged: { id: string; source: ImportSource; stagedAt: Date }, stored: StoredImport): StagedImport {
+  const data = staged.source === "csv" ? csvImportData(stored as StagedCsv) : (stored as ImportData);
+  return { ...staged, stored, data };
 }
 
 export async function discardExpiredImports(transaction: Transaction, workspaceId: string) {
@@ -29,7 +38,7 @@ export async function stagedImportOf(transaction: Transaction, actor: Actor, imp
   if (!isUuid(importId)) throw new ImportNotFound();
   await discardExpiredImports(transaction, actor.workspaceId);
   const [staged] = await transaction
-    .select({ id: imports.id, source: imports.source, stagedAt: imports.stagedAt, data: imports.stagedData })
+    .select({ id: imports.id, source: imports.source, stagedAt: imports.stagedAt, stored: imports.stagedData })
     .from(imports)
     .where(
       and(
@@ -41,7 +50,8 @@ export async function stagedImportOf(transaction: Transaction, actor: Actor, imp
     )
     .for("update");
   if (!staged) throw new ImportNotFound();
-  return { ...staged, data: staged.data as ImportData };
+  const { stored, ...rest } = staged;
+  return stagedImport(rest, stored as StoredImport);
 }
 
 function namedOutcomes(plan: ImportPlan) {
@@ -58,6 +68,18 @@ export type ImportWarning = (typeof importWarnings)[number];
 
 function warningOn(kind: ImportWarning, project: PlannedProject) {
   return { kind, projectName: project.imported.name, clientName: project.client.imported.name };
+}
+
+function projectRatesOf(plan: ImportPlan) {
+  return plan.projects
+    .filter(({ imported }) => imported.hourlyRateAsked)
+    .map(({ imported, client }) => ({
+      project: imported.sourceId,
+      projectName: imported.name,
+      clientName: client.imported.name,
+      currency: client.currency,
+      hourlyRate: imported.hourlyRate && moneyOf(imported.hourlyRate.amount, imported.hourlyRate.currency),
+    }));
 }
 
 function warningsOf(plan: ImportPlan) {
@@ -83,6 +105,7 @@ export async function previewOf(transaction: Transaction, actor: Actor, staged: 
   return {
     id: staged.id,
     source: staged.source,
+    tool: toolOf(staged.source, staged.data),
     stagedAt: staged.stagedAt,
     expiresAt: new Date(staged.stagedAt.getTime() + keptForMilliseconds),
     counts: countsOfPlan(plan),
@@ -90,6 +113,8 @@ export async function previewOf(transaction: Transaction, actor: Actor, staged: 
     people: staged.data.people ?? [],
     billingSettingsHidden: staged.data.billingSettingsHidden ?? false,
     person: plan.person,
+    dateOrder: staged.data.dateOrderChoice ?? null,
+    projectRates: projectRatesOf(plan),
     warnings: warningsOf(plan),
     invoiceNumbering: await numberingSuggestionOf(transaction, actor, staged.data),
   };

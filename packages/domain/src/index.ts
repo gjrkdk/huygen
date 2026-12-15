@@ -196,7 +196,11 @@ export { stopTimer } from "./tracking/stop-timer";
 export { stageHarvestImport } from "./tracking/import/stage-harvest-import";
 export { getImportPreview } from "./tracking/import/get-import-preview";
 export { confirmImport } from "./tracking/import/confirm-import";
-export { choosePerson } from "./tracking/import/choose-person";
+export { changeImport, type ImportChange } from "./tracking/import/change-import";
+export { stageCsvImport, type CsvMapping, type CsvUpload } from "./tracking/import/csv/stage-csv-import";
+export { readCsvColumns } from "./tracking/import/csv/read-csv-columns";
+export { csvFields } from "./tracking/import/csv/csv-rows";
+export { dateOrders, type DateOrder } from "./tracking/import/csv/csv-values";
 export { importWarnings, type ImportPreview } from "./tracking/import/staged-import";
 export { importOutcomes, type ImportCounts, type Outcome as ImportOutcome } from "./tracking/import/import-plan";
 export type {

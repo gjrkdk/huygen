@@ -44,6 +44,7 @@ describe("/v1/imports", () => {
     expect(preview).toEqual({
       id: expect.any(String),
       source: "harvest",
+      tool: "Harvest",
       stagedAt: expect.any(String),
       expiresAt: new Date(new Date(preview.stagedAt).getTime() + 24 * 60 * 60 * 1000).toISOString(),
       counts,
@@ -53,6 +54,8 @@ describe("/v1/imports", () => {
       people: [],
       person: null,
       billingSettingsHidden: false,
+      dateOrder: null,
+      projectRates: [],
       warnings: [],
       invoiceNumbering: null,
     });
@@ -185,5 +188,80 @@ describe("/v1/imports", () => {
 
   it("needs a session", async () => {
     expect((await send("POST", "/v1/imports/harvest", credentials)).status).toBe(401);
+  });
+});
+
+describe("/v1/imports/csv", () => {
+  const file = ["Date,Who,Client,Project,Hours,Note", "03/04/2026,Robin,Acme,Website,1:30,Homepage", "05/04/2026,Sam,Acme,Website,2,Logo"].join("\n");
+  const mapping = { date: "Date", person: "Who", client: "Client", project: "Project", duration: "Hours", note: "Note" };
+
+  it("reads the columns of a file", async () => {
+    const cookie = await signedUpWithCountry();
+
+    const response = await send("POST", "/v1/imports/csv/columns", { file }, cookie);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ columns: ["Date", "Who", "Client", "Project", "Hours", "Note"] });
+    await expectInvalidInput(await send("POST", "/v1/imports/csv/columns", { file: "" }, cookie), {
+      file: "The file is empty. Upload a CSV export with a header row.",
+    });
+  });
+
+  it("stages a file with its mapping, takes the choices of the preview and confirms it", async () => {
+    const cookie = await signedUpWithCountry();
+
+    const staged = await send("POST", "/v1/imports/csv", { file, tool: "Toggl", mapping }, cookie);
+
+    expect(staged.status).toBe(201);
+    const preview = (await staged.json()) as { id: string; projectRates: { project: string }[] };
+    expect(preview).toMatchObject({
+      source: "csv",
+      tool: "Toggl",
+      people: [
+        { sourceId: "Robin", name: "Robin" },
+        { sourceId: "Sam", name: "Sam" },
+      ],
+      person: null,
+      dateOrder: { choices: ["day_month_year", "month_day_year"], chosen: null },
+      projectRates: [{ project: expect.any(String), projectName: "Website", clientName: "Acme", currency: "EUR", hourlyRate: null }],
+      warnings: [{ kind: "without_rate", projectName: "Website", clientName: "Acme" }],
+    });
+    await expectInvalidInput(await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie), {
+      dateOrder: "Choose how the file writes its dates.",
+      person: "Choose which person in the file you are.",
+    });
+
+    const changed = await send(
+      "PATCH",
+      `/v1/imports/${preview.id}`,
+      { person: "Robin", dateOrder: "day_month_year", projectRates: [{ project: preview.projectRates[0]!.project, hourlyRate: { amount: 9000, currency: "EUR" } }] },
+      cookie,
+    );
+
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toMatchObject({
+      person: "Robin",
+      dateOrder: { chosen: "day_month_year" },
+      projectRates: [{ hourlyRate: { amount: 9000, currency: "EUR" } }],
+      warnings: [],
+      counts: { timeEntries: { new: 1, importedBefore: 0 } },
+    });
+    const confirmed = await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie);
+    expect(confirmed.status).toBe(200);
+    const { days } = (await (await get("/v1/time-entries", { cookie })).json()) as {
+      days: { entries: { date: string; durationMinutes: number; hourlyRate: unknown; sourceApp: string }[] }[];
+    };
+    expect(days.flatMap((day) => day.entries).map(({ date, durationMinutes, hourlyRate, sourceApp }) => ({ date, durationMinutes, hourlyRate, sourceApp }))).toEqual([
+      { date: "2026-04-03", durationMinutes: 90, hourlyRate: { amount: 9000, currency: "EUR" }, sourceApp: "Toggl" },
+    ]);
+  });
+
+  it("refuses a mapping that misses a field or names a column the file does not have", async () => {
+    const cookie = await signedUpWithCountry();
+
+    await expectInvalidInput(await send("POST", "/v1/imports/csv", { file, tool: "Toggl", mapping: { date: "Day", project: "Project" } }, cookie), {
+      date: 'The file has no column "Day".',
+      duration: "Choose the column with the duration, or the columns with the start and the end.",
+    });
   });
 });
