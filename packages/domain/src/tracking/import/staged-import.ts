@@ -1,0 +1,63 @@
+import { and, eq, imports, isNull, lt, sql, type ImportSource, type Transaction } from "@huygen/db";
+import type { Actor } from "../../identity/identity";
+import { isUuid } from "../project";
+import type { ImportData } from "./import-data";
+import { ImportNotFound } from "./import-errors";
+import { countsOfPlan, planImport, type ImportPlan } from "./import-plan";
+
+const keptFor = sql`interval '24 hours'`;
+const keptForMilliseconds = 24 * 60 * 60 * 1000;
+
+export interface StagedImport {
+  id: string;
+  source: ImportSource;
+  stagedAt: Date;
+  data: ImportData;
+}
+
+export async function discardExpiredImports(transaction: Transaction, workspaceId: string) {
+  await transaction
+    .delete(imports)
+    .where(and(eq(imports.workspaceId, workspaceId), isNull(imports.confirmedAt), lt(imports.stagedAt, sql`now() - ${keptFor}`)));
+}
+
+export async function stagedImportOf(transaction: Transaction, actor: Actor, importId: string): Promise<StagedImport> {
+  if (!isUuid(importId)) throw new ImportNotFound();
+  await discardExpiredImports(transaction, actor.workspaceId);
+  const [staged] = await transaction
+    .select({ id: imports.id, source: imports.source, stagedAt: imports.stagedAt, data: imports.stagedData })
+    .from(imports)
+    .where(
+      and(
+        eq(imports.workspaceId, actor.workspaceId),
+        eq(imports.userId, actor.userId),
+        eq(imports.id, importId),
+        isNull(imports.confirmedAt),
+      ),
+    )
+    .for("update");
+  if (!staged) throw new ImportNotFound();
+  return { ...staged, data: staged.data as ImportData };
+}
+
+function namedOutcomes(plan: ImportPlan) {
+  return {
+    clients: plan.clients.map(({ imported, outcome }) => ({ name: imported.name, outcome })),
+    projects: plan.projects.map(({ imported, outcome, client }) => ({ name: imported.name, clientName: client.imported.name, outcome })),
+    tasks: plan.tasks.map(({ imported, outcome }) => ({ name: imported.name, outcome })),
+  };
+}
+
+export async function previewOf(transaction: Transaction, workspaceId: string, staged: StagedImport) {
+  const plan = await planImport(transaction, workspaceId, staged.source, staged.data);
+  return {
+    id: staged.id,
+    source: staged.source,
+    stagedAt: staged.stagedAt,
+    expiresAt: new Date(staged.stagedAt.getTime() + keptForMilliseconds),
+    counts: countsOfPlan(plan),
+    ...namedOutcomes(plan),
+  };
+}
+
+export type ImportPreview = Awaited<ReturnType<typeof previewOf>>;

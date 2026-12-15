@@ -9,6 +9,62 @@ const perEuro = { USD: "1.1652", GBP: "0.8743", JPY: "181.27", SEK: "10.9345" };
 
 let ecbIsUp = false;
 
+const harvestBase = "/harvest/v2";
+const harvestToken = "e2e-harvest-token";
+const harvestAccountId = "1000";
+
+function harvestTimeEntry(id: number, userId: number, spentDate: string, project: { id: number }, task: { id: number }, hours: number, notes: string) {
+  return {
+    id,
+    spent_date: spentDate,
+    user: { id: userId },
+    client: { id: 11 },
+    project,
+    task,
+    hours,
+    notes,
+    is_running: false,
+    billable: true,
+    billable_rate: project.id === 21 ? 95.5 : 120,
+  };
+}
+
+const harvestTimeEntries = [
+  harvestTimeEntry(41, 7, "2026-11-02", { id: 21 }, { id: 31 }, 2.11, "Homepage design"),
+  harvestTimeEntry(42, 7, "2026-11-03", { id: 22 }, { id: 31 }, 1.5, "App screens"),
+  harvestTimeEntry(43, 8, "2026-11-03", { id: 22 }, { id: 31 }, 3, "A colleague's work"),
+  harvestTimeEntry(44, 7, "2026-11-04", { id: 22 }, { id: 32 }, 0.25, "Planning call"),
+  { ...harvestTimeEntry(45, 7, "2026-11-05", { id: 22 }, { id: 31 }, 0.1, "Still running"), is_running: true },
+];
+
+function harvestPage(path: string, port: number) {
+  const url = new URL(path, `http://localhost:${port}`);
+  const route = url.pathname.slice(harvestBase.length);
+  const onePage = (key: string, records: unknown[]) => ({ [key]: records, links: { next: null } });
+  if (route === "/users/me") return { id: 7, first_name: "Robin" };
+  if (route === "/clients") return onePage("clients", [{ id: 11, name: "Acme", currency: "EUR", address: "Keizersgracht 1" }]);
+  if (route === "/projects") {
+    return onePage("projects", [
+      { id: 21, name: "Website", client: { id: 11, name: "Acme", currency: "EUR" }, hourly_rate: 95.5 },
+      { id: 22, name: "Mobile app", client: { id: 11, name: "Acme", currency: "EUR" }, hourly_rate: 120 },
+    ]);
+  }
+  if (route === "/tasks") {
+    return onePage("tasks", [
+      { id: 31, name: "Design", billable_by_default: true },
+      { id: 32, name: "Meetings", billable_by_default: true },
+    ]);
+  }
+  if (route === "/time_entries") {
+    const ofUser = harvestTimeEntries.filter((entry) => String(entry.user.id) === url.searchParams.get("user_id"));
+    const page = Number(url.searchParams.get("page") ?? "1");
+    const next = new URL(url);
+    next.searchParams.set("page", String(page + 1));
+    return { time_entries: ofUser.slice((page - 1) * 2, page * 2), links: { next: page * 2 < ofUser.length ? next.toString() : null } };
+  }
+  return undefined;
+}
+
 function weekdaysFrom(first: string, last: string) {
   const days: string[] = [];
   for (let day = new Date(`${last}T00:00:00Z`); day >= new Date(`${first}T00:00:00Z`); day.setUTCDate(day.getUTCDate() - 1)) {
@@ -36,6 +92,16 @@ function bodyOf(request: IncomingMessage) {
 }
 
 createServer(async (request, response) => {
+  if (request.url?.startsWith(`${harvestBase}/`)) {
+    if (request.headers.authorization !== `Bearer ${harvestToken}` || request.headers["harvest-account-id"] !== harvestAccountId) {
+      response.writeHead(401, { "content-type": "application/json" }).end(JSON.stringify({ error: "invalid_token" }));
+      return;
+    }
+    const page = harvestPage(request.url, port);
+    if (page) response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(page));
+    else response.writeHead(404).end();
+    return;
+  }
   if (request.url === ecbHistory) {
     if (ecbIsUp) response.writeHead(200, { "content-type": "text/xml" }).end(historyXml());
     else response.writeHead(503).end("fake ECB that is down");

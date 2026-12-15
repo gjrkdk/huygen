@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
@@ -32,6 +33,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <InvoiceRoundingForm rounding={await rounding.json()} />
       {peppolConnection.available && <PeppolConnectionPanel connection={peppolConnection} />}
       <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />
+      <section aria-labelledby="import" className="flex flex-col gap-1">
+        <h2 id="import" className="text-lg font-semibold tracking-tight">
+          Import
+        </h2>
+        <p className="text-sm text-stone-600">Switching from Harvest? Bring your clients, projects, tasks and time over.</p>
+        <Link href="/settings/import" className="self-start text-sm font-medium underline">
+          Import from Harvest
+        </Link>
+      </section>
     </main>
   );
 }

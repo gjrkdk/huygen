@@ -916,7 +916,7 @@ export const invoicePayments = pgTable(
   ],
 );
 
-export const timeEntrySources = ["web", "api", "mcp"] as const;
+export const timeEntrySources = ["web", "api", "mcp", "import"] as const;
 
 export type TimeEntrySource = (typeof timeEntrySources)[number];
 
@@ -989,8 +989,11 @@ export const timeEntries = pgTable(
     ),
     check("time_entries_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
     check("time_entries_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
-    check("time_entries_source_check", sql`${table.source} in ('web', 'api', 'mcp')`),
-    check("time_entries_source_app_only_for_mcp_check", sql`(${table.sourceApp} is not null) = (${table.source} = 'mcp')`),
+    check("time_entries_source_check", sql`${table.source} in ('web', 'api', 'mcp', 'import')`),
+    check(
+      "time_entries_source_app_only_for_mcp_and_import_check",
+      sql`(${table.sourceApp} is not null) = (${table.source} in ('mcp', 'import'))`,
+    ),
   ],
 );
 
@@ -1040,6 +1043,7 @@ export const auditActions = [
   "workspace.app_connected",
   "workspace.app_revoked",
   "project.added",
+  "import.confirmed",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -1064,7 +1068,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added', 'import.confirmed')`,
     ),
   ],
 );
@@ -1093,4 +1097,65 @@ export const referenceRateFetches = pgTable(
     createdAt: createdAt(),
   },
   (table) => [check("reference_rate_fetches_days_check", sql`${table.firstDay} <= ${table.lastDay}`)],
+);
+
+export const importSources = ["harvest"] as const;
+
+export type ImportSource = (typeof importSources)[number];
+
+export const imports = pgTable(
+  "imports",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    userId: text("user_id").notNull(),
+    source: text("source", { enum: importSources }).notNull(),
+    stagedData: jsonb("staged_data"),
+    stagedAt: timestamp("staged_at", { withTimezone: true }).notNull().defaultNow(),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    counts: jsonb("counts"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    foreignKey({
+      columns: [table.workspaceId, table.userId],
+      foreignColumns: [members.workspaceId, members.userId],
+    }).onDelete("cascade"),
+    check("imports_source_check", sql`${table.source} in ('harvest')`),
+    check(
+      "imports_staged_or_confirmed_check",
+      sql`(${table.stagedData} is null) = (${table.confirmedAt} is not null) and (${table.counts} is null) = (${table.confirmedAt} is null)`,
+    ),
+  ],
+);
+
+export const importedRecordKinds = ["client", "project", "task", "time_entry"] as const;
+
+export type ImportedRecordKind = (typeof importedRecordKinds)[number];
+
+export const importedRecords = pgTable(
+  "imported_records",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    importId: uuid("import_id").notNull(),
+    kind: text("kind", { enum: importedRecordKinds }).notNull(),
+    recordId: uuid("record_id").notNull(),
+    source: text("source", { enum: importSources }).notNull(),
+    sourceId: text("source_id").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.kind, table.recordId] }),
+    foreignKey({
+      columns: [table.workspaceId, table.importId],
+      foreignColumns: [imports.workspaceId, imports.id],
+    }).onDelete("cascade"),
+    uniqueIndex("imported_records_source_id_index").on(table.workspaceId, table.source, table.kind, table.sourceId),
+    index("imported_records_workspace_id_import_id_index").on(table.workspaceId, table.importId),
+    check("imported_records_kind_check", sql`${table.kind} in ('client', 'project', 'task', 'time_entry')`),
+    check("imported_records_source_check", sql`${table.source} in ('harvest')`),
+  ],
 );

@@ -1,9 +1,11 @@
-import { createDatabase, createIdentity, type CheckVat, type EmailTransport, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, type CheckVat, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
+import { harvestAccount } from "./harvest";
 import { clientRoutes } from "./routes/clients";
 import { connectedAppRoutes } from "./routes/connected-apps";
 import { identityRoutes } from "./routes/identity";
+import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
 import { mcpRoutes } from "./mcp";
 import { consentRoutes, oauthServerRoutes } from "./routes/oauth";
@@ -30,6 +32,7 @@ export interface ApiOptions {
   recommandWebhookSecret?: string | null | undefined;
   fetchReferenceRates?: FetchReferenceRates | undefined;
   emailTransport?: EmailTransport | null | undefined;
+  fetchHarvest?: FetchHarvest | undefined;
 }
 
 export function createApi({
@@ -42,6 +45,7 @@ export function createApi({
   recommandWebhookSecret = null,
   fetchReferenceRates = ecbReferenceRates(),
   emailTransport = null,
+  fetchHarvest = harvestAccount(),
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl });
@@ -64,10 +68,12 @@ export function createApi({
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
     .route("/", statusRoutes(database))
     .route("/", consentRoutes(database, identity))
-    .route("/", connectedAppRoutes(database));
+    .route("/", connectedAppRoutes(database))
+    .route("/", importRoutes(database, fetchHarvest));
 }
 
 export type Api = ReturnType<typeof createApi>;
 export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configuration";
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
+export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";

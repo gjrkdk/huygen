@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, inject } from "vitest";
-import { fakeEmailTransport, fakePeppolTransport, type PublishedDay } from "@huygen/domain";
+import { fakeEmailTransport, fakePeppolTransport, type HarvestCredentials, type ImportData, type PublishedDay } from "@huygen/domain";
 import { createApi } from "../src/index";
 
 export const password = "correct horse battery";
@@ -24,6 +24,11 @@ export const ecb = {
   reachable: true,
 };
 
+export const harvest = {
+  account: { clients: [], projects: [], tasks: [], timeEntries: [] } as ImportData,
+  fetched: [] as HarvestCredentials[],
+};
+
 export const api = createApi({
   databaseUrl: inject("databaseUrl"),
   authSecret,
@@ -35,6 +40,10 @@ export const api = createApi({
   peppolTransport: peppol,
   recommandWebhookSecret: webhookSecret,
   emailTransport: email,
+  fetchHarvest: async (credentials) => {
+    harvest.fetched.push(credentials);
+    return harvest.account;
+  },
 });
 
 export const apiWithoutWebhook = createApi({

@@ -22,10 +22,11 @@ describe("the rate of a conversion in the app", () => {
 });
 
 describe("the source of a time entry in the time list", () => {
-  it("names the app for MCP, says API for the REST API and says nothing for the web app", () => {
+  it("names the app for MCP, says API for the REST API, names the tool of an import and says nothing for the web app", () => {
     expect(formatTimeEntrySource({ source: "mcp", sourceApp: "Claude" })).toBe("via Claude (MCP)");
     expect(formatTimeEntrySource({ source: "api", sourceApp: null })).toBe("via API");
     expect(formatTimeEntrySource({ source: "web", sourceApp: null })).toBeNull();
+    expect(formatTimeEntrySource({ source: "import", sourceApp: "Harvest" })).toBe("Imported from Harvest");
   });
 });
 

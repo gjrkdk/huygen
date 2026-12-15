@@ -1037,9 +1037,10 @@
             "enum": [
               "web",
               "api",
-              "mcp"
+              "mcp",
+              "import"
             ],
-            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP. It never appears on an invoice",
+            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since. It never appears on an invoice",
             "example": "web"
           },
           "sourceApp": {
@@ -1047,7 +1048,7 @@
               "string",
               "null"
             ],
-            "description": "The name of the app connected through MCP that last added or changed the entry; null for any other source",
+            "description": "The name of the app connected through MCP that last added or changed the entry, or of the tool an imported entry came from, such as Harvest; null for any other source",
             "example": null
           }
         },
@@ -3432,6 +3433,241 @@
           "access",
           "connectedAt",
           "lastUsedAt"
+        ]
+      },
+      "ImportPreview": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ImportSource"
+          },
+          "stagedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the staged import is discarded unless it is confirmed"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ImportCounts"
+          },
+          "clients": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "Acme"
+                },
+                "outcome": {
+                  "$ref": "#/components/schemas/ImportOutcome"
+                }
+              },
+              "required": [
+                "name",
+                "outcome"
+              ]
+            }
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "Website"
+                },
+                "clientName": {
+                  "type": "string",
+                  "example": "Acme"
+                },
+                "outcome": {
+                  "$ref": "#/components/schemas/ImportOutcome"
+                }
+              },
+              "required": [
+                "name",
+                "clientName",
+                "outcome"
+              ]
+            }
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "example": "Design"
+                },
+                "outcome": {
+                  "$ref": "#/components/schemas/ImportOutcome"
+                }
+              },
+              "required": [
+                "name",
+                "outcome"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "stagedAt",
+          "expiresAt",
+          "counts",
+          "clients",
+          "projects",
+          "tasks"
+        ],
+        "description": "What confirming a staged import writes, worked out again from the staged data each time it is shown. A project matches within its client."
+      },
+      "ImportSource": {
+        "type": "string",
+        "enum": [
+          "harvest"
+        ],
+        "description": "Where an import comes from",
+        "example": "harvest"
+      },
+      "ImportCounts": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "matched": {
+                "type": "integer"
+              },
+              "importedBefore": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "new",
+              "matched",
+              "importedBefore"
+            ]
+          },
+          "projects": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "matched": {
+                "type": "integer"
+              },
+              "importedBefore": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "new",
+              "matched",
+              "importedBefore"
+            ]
+          },
+          "tasks": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "matched": {
+                "type": "integer"
+              },
+              "importedBefore": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "new",
+              "matched",
+              "importedBefore"
+            ]
+          },
+          "timeEntries": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "importedBefore": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "new",
+              "importedBefore"
+            ]
+          }
+        },
+        "required": [
+          "clients",
+          "projects",
+          "tasks",
+          "timeEntries"
+        ]
+      },
+      "ImportOutcome": {
+        "type": "string",
+        "enum": [
+          "new",
+          "matched",
+          "imported_before"
+        ],
+        "description": "new: the import creates it; matched: a record with the same name, ignoring case and surrounding spaces, already exists and is used without being changed; imported_before: an earlier import created it, so it is skipped"
+      },
+      "HarvestCredentials": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string",
+            "description": "A Harvest personal access token; used only while fetching and never stored"
+          },
+          "accountId": {
+            "type": "string",
+            "description": "The Harvest account id that belongs to the token",
+            "example": "123456"
+          }
+        },
+        "required": [
+          "token",
+          "accountId"
+        ]
+      },
+      "ImportResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ImportSource"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ImportCounts"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "counts"
         ]
       }
     },
@@ -6938,6 +7174,164 @@
           },
           "404": {
             "description": "The user has no such app connected to the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/imports/harvest": {
+      "post": {
+        "summary": "Fetch the user's Harvest account once and stage it as an import for 24 hours",
+        "description": "Fetches the clients, projects and tasks of the Harvest account and the time entries of the token's own user, and writes nothing yet. A running timer is skipped.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HarvestCredentials"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The staged import",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workspace has no country yet, which imported clients get",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "502": {
+            "description": "Harvest could not be reached or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/imports/{id}": {
+      "get": {
+        "summary": "Preview a staged import",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The staged import",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such staged import: it expired, was confirmed already or never existed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/imports/{id}/confirm": {
+      "post": {
+        "summary": "Write a staged import",
+        "description": "Writes what the preview shows, from the staged data: new clients, projects and tasks, and the new time entries with the rate each had in the source. Matched records are never changed. Records an earlier import created are skipped.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import was written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such staged import: it expired, was confirmed already or never existed",
             "content": {
               "application/json": {
                 "schema": {
