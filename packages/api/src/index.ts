@@ -49,7 +49,7 @@ export function createApi({
   registerInvalidInput(api.openAPIRegistry);
   api.use("/v1/*", sessionGuard(identity));
   api.route("/", oauthServerRoutes(identity));
-  api.route("/", mcpRoutes(database, identity));
+  api.route("/", mcpRoutes(database, identity, fetchReferenceRates));
   return api
     .route("/", identityRoutes(identity))
     .route("/", clientRoutes(database, checkVat))

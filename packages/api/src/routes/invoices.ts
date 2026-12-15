@@ -29,12 +29,14 @@ import {
   taxCategories,
   unitRateOf,
   vatRateFromBasisPoints,
+  type Actor,
   type Database,
   type EmailTransport,
   type FetchReferenceRates,
   type NationalVat as DomainNationalVat,
   type InvoiceLine as DomainInvoiceLine,
   type InvoiceSend as DomainInvoiceSend,
+  type InvoiceFilter,
   type InvoiceWithDates,
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
@@ -279,7 +281,7 @@ const sends = z.array(InvoiceSend).openapi({
   description: "Every send, oldest first: emails, delivered Peppol sends and markings as sent. A draft has none",
 });
 
-const Invoice = z
+export const Invoice = z
   .object({
     id: z.uuid(),
     status,
@@ -455,6 +457,23 @@ function representationOf(
   };
 }
 
+export const InvoiceList = z.object({ invoices: z.array(InvoiceSummary) });
+
+export async function invoiceList(database: Database, actor: Actor, filter: InvoiceFilter, today: string | undefined) {
+  const invoices = await listInvoices(database, actor, filter, today);
+  return { invoices: invoices.map((invoice) => ({ ...invoice, sends: sendsRepresentationOf(invoice.sends) })) };
+}
+
+export async function invoiceDetail(
+  database: Database,
+  actor: Actor,
+  id: string,
+  today: string | undefined,
+  fetchReferenceRates: FetchReferenceRates,
+) {
+  return representationOf(await getInvoice(database, actor, id, today, fetchReferenceRates));
+}
+
 const list = createRoute({
   method: "get",
   path: "/v1/invoices",
@@ -470,7 +489,7 @@ const list = createRoute({
     }),
   },
   responses: {
-    200: { description: "The invoices", content: json(z.object({ invoices: z.array(InvoiceSummary) })) },
+    200: { description: "The invoices", content: json(InvoiceList) },
     ...invalidInput,
     ...unauthenticated,
   },
@@ -848,16 +867,15 @@ export function invoiceRoutes(database: Database, fetchReferenceRates: FetchRefe
   return createRouter()
     .openapi(list, async (c) => {
       const { progress, today } = c.req.valid("query");
-      const invoices = await listInvoices(database, c.get("actor"), { progress }, today);
-      return c.json({ invoices: invoices.map((invoice) => ({ ...invoice, sends: sendsRepresentationOf(invoice.sends) })) }, 200);
+      return c.json(await invoiceList(database, c.get("actor"), { progress }, today), 200);
     })
     .openapi(create, async (c) => {
       const draft = await createDraftInvoice(database, c.get("actor"), c.req.valid("json"), c.req.valid("query").today);
       return c.json(representationOf(draft), 201);
     })
     .openapi(show, async (c) => {
-      const invoice = await getInvoice(database, c.get("actor"), c.req.valid("param").id, c.req.valid("query").today, fetchReferenceRates);
-      return c.json(representationOf(invoice), 200);
+      const { id } = c.req.valid("param");
+      return c.json(await invoiceDetail(database, c.get("actor"), id, c.req.valid("query").today, fetchReferenceRates), 200);
     })
     .openapi(change, async (c) => {
       const { id } = c.req.valid("param");

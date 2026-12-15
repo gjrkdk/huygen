@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addProject, addProjectRate, addTaskRate, changeProjectTasks, listProjects, type Database } from "@huygen/domain";
+import { addProject, addProjectRate, addTaskRate, changeProjectTasks, listProjects, type Actor, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
 import { Money, Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
 
@@ -74,12 +74,18 @@ const projectNotFound = {
   404: { description: "The workspace has no such project", content: json(Problem) },
 } as const;
 
+export const ProjectList = z.object({ projects: z.array(Project) });
+
+export async function projectList(database: Database, actor: Actor) {
+  return { projects: await listProjects(database, actor) };
+}
+
 const list = createRoute({
   method: "get",
   path: "/v1/projects",
   summary: "List the projects of the workspace, by name, each with its client",
   responses: {
-    200: { description: "The projects", content: json(z.object({ projects: z.array(Project) })) },
+    200: { description: "The projects", content: json(ProjectList) },
     ...unauthenticated,
   },
 });
@@ -146,7 +152,7 @@ const changeTasks = createRoute({
 export function projectRoutes(database: Database) {
   return createRouter()
     .openapi(list, async (c) => {
-      return c.json({ projects: await listProjects(database, c.get("actor")) }, 200);
+      return c.json(await projectList(database, c.get("actor")), 200);
     })
     .openapi(add, async (c) => {
       return c.json(await addProject(database, c.get("actor"), c.req.valid("json")), 201);
