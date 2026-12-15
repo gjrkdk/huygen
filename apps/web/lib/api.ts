@@ -1,5 +1,5 @@
 import "server-only";
-import { createApi, emailTransportFrom, peppolTransportFrom, referenceRatesFrom, type Api } from "@huygen/api";
+import { createApi, emailTransportFrom, harvestAccountFrom, peppolTransportFrom, referenceRatesFrom, type Api } from "@huygen/api";
 import { clientHeader, createClient } from "@huygen/api/client";
 import { headers } from "next/headers";
 
@@ -24,6 +24,7 @@ export function getApi() {
     recommandWebhookSecret: process.env.RECOMMAND_WEBHOOK_SECRET?.trim() || null,
     fetchReferenceRates: referenceRatesFrom(process.env),
     emailTransport: processWide.huygenEmailTransport,
+    fetchHarvest: harvestAccountFrom(process.env),
   });
   return api;
 }

@@ -98,5 +98,6 @@ export function currencyFrom(value: string) {
 export function formatTimeEntrySource({ source, sourceApp }: { source: TimeEntrySource; sourceApp: string | null }) {
   if (source === "mcp") return `via ${sourceApp} (MCP)`;
   if (source === "api") return "via API";
+  if (source === "import") return `Imported from ${sourceApp}`;
   return null;
 }

@@ -1,4 +1,4 @@
-export { accessLevels, createDatabase, peppolSendStatuses, roles, timeEntrySources, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, createDatabase, importSources, peppolSendStatuses, roles, timeEntrySources, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -193,3 +193,10 @@ export { NoRunningTimer } from "./tracking/no-running-timer";
 export { resumeTimer, type Resumption } from "./tracking/resume-timer";
 export { startTimer } from "./tracking/start-timer";
 export { stopTimer } from "./tracking/stop-timer";
+export { stageHarvestImport } from "./tracking/import/stage-harvest-import";
+export { getImportPreview } from "./tracking/import/get-import-preview";
+export { confirmImport } from "./tracking/import/confirm-import";
+export type { ImportPreview } from "./tracking/import/staged-import";
+export { importOutcomes, type ImportCounts, type Outcome as ImportOutcome } from "./tracking/import/import-plan";
+export type { FetchHarvest, HarvestCredentials, ImportData } from "./tracking/import/import-data";
+export { HarvestCredentialsRefused, ImportNotFound, ImportSourceUnavailable, WorkspaceCountryMissing } from "./tracking/import/import-errors";

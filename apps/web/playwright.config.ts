@@ -24,6 +24,7 @@ export default defineConfig({
         BETTER_AUTH_URL: `http://localhost:${port}`,
         VIES_URL: `http://localhost:${fakeServicesPort}/check-vat-number`,
         ECB_URL: `http://localhost:${fakeServicesPort}/ecb/eurofxref-hist-90d.xml`,
+        HARVEST_URL: `http://localhost:${fakeServicesPort}/harvest/v2`,
         PEPPOL_TRANSPORT: "fake",
         PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
         PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",

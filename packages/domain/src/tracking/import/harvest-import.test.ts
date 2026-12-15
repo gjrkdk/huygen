@@ -1,0 +1,430 @@
+import { randomUUID } from "node:crypto";
+import { closeDatabase, createDatabase, inWorkspace, sql } from "@huygen/db";
+import { afterAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { testIdentityOptions } from "../../../test/identity";
+import { invalidFieldsOf } from "../../../test/invalid-input";
+import { createIdentity, type Actor } from "../../identity/identity";
+import { updateWorkspaceSettings } from "../../identity/workspace-settings";
+import { addClient } from "../add-client";
+import { addProject } from "../add-project";
+import { addTask } from "../add-task";
+import { deleteTask } from "../delete-task";
+import { listTimeEntries } from "../list-time-entries";
+import { listProjects } from "../list-projects";
+import { listClients } from "../list-clients";
+import { listTasks } from "../list-tasks";
+import { listAuditRecords } from "../../audit/list-audit-records";
+import { stageHarvestImport } from "./stage-harvest-import";
+import { getImportPreview } from "./get-import-preview";
+import { confirmImport } from "./confirm-import";
+import { ImportNotFound, HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
+import type { FetchHarvest, ImportData } from "./import-data";
+
+const database = createDatabase(inject("databaseUrl"));
+const identity = createIdentity(database, testIdentityOptions);
+afterAll(() => closeDatabase(database));
+
+const credentials = { token: "a-secret-harvest-token", accountId: "123456" };
+const address = { street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
+
+function harvestAccount(): ImportData {
+  return {
+    clients: [
+      { sourceId: "101", name: "Acme", currency: "EUR" },
+      { sourceId: "102", name: "Globex", currency: "USD" },
+    ],
+    projects: [
+      { sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: { amount: 9500, currency: "EUR" } },
+      { sourceId: "202", clientSourceId: "102", name: "App", hourlyRate: { amount: 12000, currency: "USD" } },
+    ],
+    tasks: [
+      { sourceId: "301", name: "Design", billable: true },
+      { sourceId: "302", name: "Admin", billable: false },
+    ],
+    timeEntries: [
+      { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
+      { sourceId: "402", projectSourceId: "201", taskSourceId: "302", date: "2026-11-03", minutes: 30, note: null, hourlyRate: { amount: 0, currency: "EUR" } },
+      { sourceId: "403", projectSourceId: "202", taskSourceId: "301", date: "2026-11-04", minutes: 90, note: "Screens", hourlyRate: { amount: 11000, currency: "USD" } },
+    ],
+  };
+}
+
+function fakeHarvest(data: ImportData = harvestAccount()) {
+  const calls: { token: string; accountId: string }[] = [];
+  const fetchHarvest: FetchHarvest = async (given) => {
+    calls.push(given);
+    return data;
+  };
+  return { fetchHarvest, calls };
+}
+
+let actor: Actor;
+
+beforeEach(async () => {
+  ({ actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" }));
+  await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
+});
+
+describe("stageHarvestImport", () => {
+  it("fetches the account once with the token and shows what the import would create", async () => {
+    const harvest = fakeHarvest();
+
+    const preview = await stageHarvestImport(database, actor, credentials, harvest.fetchHarvest);
+
+    expect(harvest.calls).toEqual([credentials]);
+    expect(preview).toEqual({
+      id: expect.any(String),
+      source: "harvest",
+      stagedAt: expect.any(Date),
+      expiresAt: new Date(preview.stagedAt.getTime() + 24 * 60 * 60 * 1000),
+      counts: {
+        clients: { new: 2, matched: 0, importedBefore: 0 },
+        projects: { new: 2, matched: 0, importedBefore: 0 },
+        tasks: { new: 2, matched: 0, importedBefore: 0 },
+        timeEntries: { new: 3, importedBefore: 0 },
+      },
+      clients: [
+        { name: "Acme", outcome: "new" },
+        { name: "Globex", outcome: "new" },
+      ],
+      projects: [
+        { name: "Website", clientName: "Acme", outcome: "new" },
+        { name: "App", clientName: "Globex", outcome: "new" },
+      ],
+      tasks: [
+        { name: "Design", outcome: "new" },
+        { name: "Admin", outcome: "new" },
+      ],
+    });
+    expect(await listClients(database, actor)).toEqual([]);
+  });
+
+  it("matches clients, projects within their client and tasks by name, ignoring case and surrounding spaces", async () => {
+    const acme = await addClient(database, actor, { name: "  ACME ", ...address });
+    await addProject(database, actor, { clientId: acme.id, name: "website", hourlyRate: { amount: 5000, currency: "EUR" } });
+    await addTask(database, actor, { name: "design ", billable: true });
+    const globex = await addClient(database, actor, { name: "Globex", ...address });
+    await addProject(database, actor, { clientId: globex.id, name: "Website", hourlyRate: { amount: 5000, currency: "EUR" } });
+
+    const preview = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+
+    expect(preview.clients).toEqual([
+      { name: "Acme", outcome: "matched" },
+      { name: "Globex", outcome: "matched" },
+    ]);
+    expect(preview.projects).toEqual([
+      { name: "Website", clientName: "Acme", outcome: "matched" },
+      { name: "App", clientName: "Globex", outcome: "new" },
+    ]);
+    expect(preview.tasks).toEqual([
+      { name: "Design", outcome: "matched" },
+      { name: "Admin", outcome: "new" },
+    ]);
+  });
+
+  it("refuses without a token or an account id, before asking Harvest", async () => {
+    const harvest = fakeHarvest();
+
+    expect(await invalidFieldsOf(stageHarvestImport(database, actor, { token: " ", accountId: "" }, harvest.fetchHarvest))).toEqual({
+      token: "Enter a Harvest personal access token.",
+      accountId: "Enter your Harvest account id.",
+    });
+    expect(harvest.calls).toEqual([]);
+  });
+
+  it("reports a token or account id that Harvest refuses on the token", async () => {
+    const refusing: FetchHarvest = async () => {
+      throw new HarvestCredentialsRefused();
+    };
+
+    expect(await invalidFieldsOf(stageHarvestImport(database, actor, credentials, refusing))).toEqual({
+      token: "Harvest did not accept this token and account id.",
+    });
+  });
+
+  it("refuses while the workspace has no country, which imported clients get", async () => {
+    const other = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+
+    await expect(stageHarvestImport(database, other, credentials, fakeHarvest().fetchHarvest)).rejects.toBeInstanceOf(
+      WorkspaceCountryMissing,
+    );
+  });
+});
+
+describe("getImportPreview", () => {
+  it("shows the staged import again from what was fetched, without asking Harvest", async () => {
+    const harvest = fakeHarvest();
+    const staged = await stageHarvestImport(database, actor, credentials, harvest.fetchHarvest);
+
+    expect(await getImportPreview(database, actor, staged.id)).toEqual(staged);
+    expect(harvest.calls).toHaveLength(1);
+  });
+
+  it("never keeps the token", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+
+    expect(JSON.stringify(await getImportPreview(database, actor, staged.id))).not.toContain(credentials.token);
+    const rows = await inWorkspace(database, actor.workspaceId, (transaction) =>
+      transaction.execute(sql`select * from imports where id = ${staged.id}`),
+    );
+    expect(JSON.stringify(rows)).not.toContain(credentials.token);
+  });
+
+  it("discards a staged import after 24 hours", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await inWorkspace(database, actor.workspaceId, (transaction) =>
+      transaction.execute(sql`update imports set staged_at = now() - interval '24 hours 1 second' where id = ${staged.id}`),
+    );
+
+    await expect(getImportPreview(database, actor, staged.id)).rejects.toBeInstanceOf(ImportNotFound);
+    await expect(confirmImport(database, actor, staged.id)).rejects.toBeInstanceOf(ImportNotFound);
+  });
+
+  it("does not show another user's staged import", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    const other = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+
+    await expect(getImportPreview(database, other, staged.id)).rejects.toBeInstanceOf(ImportNotFound);
+    await expect(getImportPreview(database, actor, "not-a-uuid")).rejects.toBeInstanceOf(ImportNotFound);
+  });
+});
+
+describe("confirmImport", () => {
+  it("writes clients, projects, tasks and time from the staged data", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+
+    const result = await confirmImport(database, actor, staged.id);
+
+    expect(result).toEqual({
+      id: staged.id,
+      source: "harvest",
+      counts: {
+        clients: { new: 2, matched: 0, importedBefore: 0 },
+        projects: { new: 2, matched: 0, importedBefore: 0 },
+        tasks: { new: 2, matched: 0, importedBefore: 0 },
+        timeEntries: { new: 3, importedBefore: 0 },
+      },
+    });
+    const clients = await listClients(database, actor);
+    expect(clients.map(({ name, currency, country }) => ({ name, currency, country }))).toEqual([
+      { name: "Acme", currency: "EUR", country: "NL" },
+      { name: "Globex", currency: "USD", country: "NL" },
+    ]);
+    const projects = await listProjects(database, actor);
+    expect(projects.map(({ name, client, rates, tasks }) => ({ name, client: client.name, rates, tasks: tasks.map((task) => task.name) }))).toEqual([
+      { name: "App", client: "Globex", rates: [{ hourlyRate: { amount: 12000, currency: "USD" }, startsOn: "2026-11-04" }], tasks: ["Design"] },
+      {
+        name: "Website",
+        client: "Acme",
+        rates: [{ hourlyRate: { amount: 9500, currency: "EUR" }, startsOn: "2026-11-02" }],
+        tasks: ["Admin", "Design"],
+      },
+    ]);
+    expect((await listTasks(database, actor)).map(({ name, billable }) => ({ name, billable }))).toEqual([
+      { name: "Admin", billable: false },
+      { name: "Design", billable: true },
+    ]);
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(
+      entries.map(({ date, durationMinutes, note, hourlyRate, project, task, source, sourceApp }) => ({
+        date,
+        durationMinutes,
+        note,
+        hourlyRate,
+        project: project.name,
+        task: task?.name,
+        source,
+        sourceApp,
+      })),
+    ).toEqual([
+      { date: "2026-11-04", durationMinutes: 90, note: "Screens", hourlyRate: { amount: 11000, currency: "USD" }, project: "App", task: "Design", source: "import", sourceApp: "Harvest" },
+      { date: "2026-11-03", durationMinutes: 30, note: null, hourlyRate: { amount: 0, currency: "EUR" }, project: "Website", task: "Admin", source: "import", sourceApp: "Harvest" },
+      { date: "2026-11-02", durationMinutes: 127, note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" }, project: "Website", task: "Design", source: "import", sourceApp: "Harvest" },
+    ]);
+  });
+
+  it("never changes a matched record and adds the imported time to it", async () => {
+    const acme = await addClient(database, actor, { name: "acme", ...address, currency: "EUR" });
+    const website = await addProject(database, actor, {
+      clientId: acme.id,
+      name: "WEBSITE",
+      hourlyRate: { amount: 5000, currency: "EUR" },
+      startsOn: "2026-01-01",
+    });
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+
+    await confirmImport(database, actor, staged.id);
+
+    const clients = await listClients(database, actor);
+    expect(clients.filter((client) => client.id === acme.id)).toEqual([expect.objectContaining({ name: "acme", street: "Keizersgracht 1" })]);
+    const [project] = (await listProjects(database, actor)).filter((each) => each.id === website.id);
+    expect(project).toEqual(expect.objectContaining({ name: "WEBSITE", rates: website.rates, tasks: [] }));
+    const onWebsite = (await listTimeEntries(database, actor)).flatMap((day) => day.entries).filter((entry) => entry.project.id === website.id);
+    expect(onWebsite.map((entry) => [entry.date, entry.hourlyRate])).toEqual([
+      ["2026-11-03", { amount: 0, currency: "EUR" }],
+      ["2026-11-02", { amount: 9500, currency: "EUR" }],
+    ]);
+  });
+
+  it("keeps the number of a rate in the currency of a matched client, as a currency change does", async () => {
+    await addClient(database, actor, { name: "Globex", ...address, currency: "JPY" });
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+
+    await confirmImport(database, actor, staged.id);
+
+    const [app] = (await listProjects(database, actor)).filter((project) => project.name === "App");
+    expect(app!.rates).toEqual([{ hourlyRate: { amount: 120, currency: "JPY" }, startsOn: "2026-11-04" }]);
+    const onApp = (await listTimeEntries(database, actor)).flatMap((day) => day.entries).filter((entry) => entry.project.id === app!.id);
+    expect(onApp.map((entry) => entry.hourlyRate)).toEqual([{ amount: 110, currency: "JPY" }]);
+  });
+
+  it("refuses to confirm when the workspace lost its country after staging", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await updateWorkspaceSettings(database, actor, { companyName: "Studio", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
+
+    await expect(confirmImport(database, actor, staged.id)).rejects.toBeInstanceOf(WorkspaceCountryMissing);
+  });
+
+  it("creates nothing twice when the same account is imported again", async () => {
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest)).id);
+    const account = harvestAccount();
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "201", taskSourceId: null, date: "2026-11-05", minutes: 15, note: null, hourlyRate: { amount: 9500, currency: "EUR" } });
+
+    const again = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(again.counts).toEqual({
+      clients: { new: 0, matched: 0, importedBefore: 2 },
+      projects: { new: 0, matched: 0, importedBefore: 2 },
+      tasks: { new: 0, matched: 0, importedBefore: 2 },
+      timeEntries: { new: 1, importedBefore: 3 },
+    });
+    expect(again.clients).toEqual([
+      { name: "Acme", outcome: "imported_before" },
+      { name: "Globex", outcome: "imported_before" },
+    ]);
+    await confirmImport(database, actor, again.id);
+    expect(await listClients(database, actor)).toHaveLength(2);
+    expect(await listProjects(database, actor)).toHaveLength(2);
+    expect(await listTasks(database, actor)).toHaveLength(2);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(4);
+  });
+
+  it("writes everything once when staged imports of the same account are confirmed at the same time", async () => {
+    const staged = [];
+    for (let tab = 0; tab < 5; tab++) staged.push(await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest));
+
+    const results = await Promise.all(staged.map(({ id }) => confirmImport(database, actor, id)));
+
+    expect(results.map(({ counts }) => counts.timeEntries.new).toSorted()).toEqual([0, 0, 0, 0, 3]);
+    expect(await listClients(database, actor)).toHaveLength(2);
+    expect(await listProjects(database, actor)).toHaveLength(2);
+    expect(await listTasks(database, actor)).toHaveLength(2);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
+  });
+
+  it("leaves out a project whose client was not fetched, with its time", async () => {
+    const account = harvestAccount();
+    account.projects.push({ sourceId: "203", clientSourceId: "199", name: "Orphan", hourlyRate: null });
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "203", taskSourceId: "301", date: "2026-11-05", minutes: 60, note: null, hourlyRate: { amount: 0, currency: "EUR" } });
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(staged.projects.map(({ name }) => name)).toEqual(["Website", "App"]);
+    expect(staged.counts.timeEntries).toEqual({ new: 3, importedBefore: 0 });
+    await confirmImport(database, actor, staged.id);
+    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["App", "Website"]);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
+  });
+
+  it("leaves out time on a project that was not fetched", async () => {
+    const account = harvestAccount();
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "299", taskSourceId: "301", date: "2026-11-05", minutes: 60, note: null, hourlyRate: { amount: 0, currency: "EUR" } });
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(staged.counts.timeEntries).toEqual({ new: 3, importedBefore: 0 });
+    await confirmImport(database, actor, staged.id);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries).map(({ date }) => date)).not.toContain("2026-11-05");
+  });
+
+  it("imports time whose task was not fetched without a task", async () => {
+    const account = harvestAccount();
+    account.timeEntries = [{ sourceId: "404", projectSourceId: "201", taskSourceId: "399", date: "2026-11-05", minutes: 60, note: null, hourlyRate: { amount: 9500, currency: "EUR" } }];
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    await confirmImport(database, actor, staged.id);
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries.map(({ date, task }) => ({ date, task }))).toEqual([{ date: "2026-11-05", task: null }]);
+    const [website] = (await listProjects(database, actor)).filter(({ name }) => name === "Website");
+    expect(website!.tasks).toEqual([]);
+  });
+
+  it("starts the rate of a new project without imported time today", async () => {
+    const account = harvestAccount();
+    account.timeEntries = account.timeEntries.filter(({ projectSourceId }) => projectSourceId !== "202");
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    await confirmImport(database, actor, staged.id);
+
+    const [app] = (await listProjects(database, actor)).filter(({ name }) => name === "App");
+    expect(app!.rates).toEqual([{ hourlyRate: { amount: 12000, currency: "USD" }, startsOn: new Date().toISOString().slice(0, 10) }]);
+  });
+
+  it("skips a task it imported before after the user deleted it", async () => {
+    const account = harvestAccount();
+    account.tasks.push({ sourceId: "303", name: "Research", billable: true });
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
+    const [research] = (await listTasks(database, actor)).filter(({ name }) => name === "Research");
+    await deleteTask(database, actor, research!.id);
+
+    const again = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(again.tasks).toContainEqual({ name: "Research", outcome: "imported_before" });
+    expect(again.counts.tasks).toEqual({ new: 0, matched: 0, importedBefore: 3 });
+    await confirmImport(database, actor, again.id);
+    expect((await listTasks(database, actor)).map(({ name }) => name)).toEqual(["Admin", "Design"]);
+  });
+
+  it("imports new time on a deleted imported task without its task", async () => {
+    const account = harvestAccount();
+    account.tasks.push({ sourceId: "303", name: "Research", billable: true });
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
+    const [research] = (await listTasks(database, actor)).filter(({ name }) => name === "Research");
+    await deleteTask(database, actor, research!.id);
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "201", taskSourceId: "303", date: "2026-11-05", minutes: 45, note: null, hourlyRate: { amount: 9500, currency: "EUR" } });
+
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries.filter(({ date }) => date === "2026-11-05").map(({ task }) => task)).toEqual([null]);
+  });
+
+  it("confirms a staged import only once", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, staged.id);
+
+    await expect(confirmImport(database, actor, staged.id)).rejects.toBeInstanceOf(ImportNotFound);
+    expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
+  });
+
+  it("writes one audit record with the source and the counts", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, staged.id);
+
+    expect(await listAuditRecords(database, actor, staged.id)).toEqual([
+      expect.objectContaining({
+        action: "import.confirmed",
+        actorUserId: actor.userId,
+        before: null,
+        after: {
+          source: "harvest",
+          counts: {
+            clients: { new: 2, matched: 0, importedBefore: 0 },
+            projects: { new: 2, matched: 0, importedBefore: 0 },
+            tasks: { new: 2, matched: 0, importedBefore: 0 },
+            timeEntries: { new: 3, importedBefore: 0 },
+          },
+        },
+      }),
+    ]);
+  });
+});

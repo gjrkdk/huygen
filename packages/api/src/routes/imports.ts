@@ -1,0 +1,123 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import {
+  confirmImport,
+  getImportPreview,
+  importOutcomes,
+  importSources,
+  stageHarvestImport,
+  type Database,
+  type FetchHarvest,
+  type ImportPreview as PreviewOfImport,
+} from "@huygen/domain";
+import { createRouter } from "../router";
+import { invalidInput, json, Problem, unauthenticated } from "../schemas";
+
+const ImportSource = z.enum(importSources).openapi("ImportSource", { description: "Where an import comes from", example: "harvest" });
+
+const outcome = z.enum(importOutcomes).openapi("ImportOutcome", {
+  description:
+    "new: the import creates it; matched: a record with the same name, ignoring case and surrounding spaces, already exists and is used without being changed; imported_before: an earlier import created it, so it is skipped",
+});
+
+const Counts = z.object({ new: z.int(), matched: z.int(), importedBefore: z.int() });
+
+const ImportCounts = z
+  .object({
+    clients: Counts,
+    projects: Counts,
+    tasks: Counts,
+    timeEntries: z.object({ new: z.int(), importedBefore: z.int() }),
+  })
+  .openapi("ImportCounts");
+
+const ImportPreview = z
+  .object({
+    id: z.uuid(),
+    source: ImportSource,
+    stagedAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime().openapi({ description: "When the staged import is discarded unless it is confirmed" }),
+    counts: ImportCounts,
+    clients: z.array(z.object({ name: z.string().openapi({ example: "Acme" }), outcome })),
+    projects: z.array(
+      z.object({ name: z.string().openapi({ example: "Website" }), clientName: z.string().openapi({ example: "Acme" }), outcome }),
+    ),
+    tasks: z.array(z.object({ name: z.string().openapi({ example: "Design" }), outcome })),
+  })
+  .openapi("ImportPreview", {
+    description:
+      "What confirming a staged import writes, worked out again from the staged data each time it is shown. A project matches within its client.",
+  });
+
+const ImportResult = z.object({ id: z.uuid(), source: ImportSource, counts: ImportCounts }).openapi("ImportResult");
+
+const HarvestCredentials = z
+  .object({
+    token: z.string().openapi({ description: "A Harvest personal access token; used only while fetching and never stored" }),
+    accountId: z.string().openapi({ description: "The Harvest account id that belongs to the token", example: "123456" }),
+  })
+  .openapi("HarvestCredentials");
+
+const importId = z.object({ id: z.string().openapi({ format: "uuid" }) });
+
+const importNotFound = {
+  404: { description: "The user has no such staged import: it expired, was confirmed already or never existed", content: json(Problem) },
+} as const;
+
+const stageHarvest = createRoute({
+  method: "post",
+  path: "/v1/imports/harvest",
+  summary: "Fetch the user's Harvest account once and stage it as an import for 24 hours",
+  description:
+    "Fetches the clients, projects and tasks of the Harvest account and the time entries of the token's own user, and writes nothing yet. A running timer is skipped.",
+  request: { body: { content: json(HarvestCredentials), required: true } },
+  responses: {
+    201: { description: "The staged import", content: json(ImportPreview) },
+    409: { description: "The workspace has no country yet, which imported clients get", content: json(Problem) },
+    502: { description: "Harvest could not be reached or failed", content: json(Problem) },
+    ...invalidInput,
+    ...unauthenticated,
+  },
+});
+
+const preview = createRoute({
+  method: "get",
+  path: "/v1/imports/{id}",
+  summary: "Preview a staged import",
+  request: { params: importId },
+  responses: {
+    200: { description: "The staged import", content: json(ImportPreview) },
+    ...importNotFound,
+    ...unauthenticated,
+  },
+});
+
+const confirm = createRoute({
+  method: "post",
+  path: "/v1/imports/{id}/confirm",
+  summary: "Write a staged import",
+  description:
+    "Writes what the preview shows, from the staged data: new clients, projects and tasks, and the new time entries with the rate each had in the source. Matched records are never changed. Records an earlier import created are skipped.",
+  request: { params: importId },
+  responses: {
+    200: { description: "The import was written", content: json(ImportResult) },
+    ...importNotFound,
+    ...unauthenticated,
+  },
+});
+
+function representation(staged: PreviewOfImport) {
+  return { ...staged, stagedAt: staged.stagedAt.toISOString(), expiresAt: staged.expiresAt.toISOString() };
+}
+
+export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
+  return createRouter()
+    .openapi(stageHarvest, async (c) => {
+      return c.json(representation(await stageHarvestImport(database, c.get("actor"), c.req.valid("json"), fetchHarvest)), 201);
+    })
+    .openapi(preview, async (c) => {
+      return c.json(representation(await getImportPreview(database, c.get("actor"), c.req.valid("param").id)), 200);
+    })
+    .openapi(confirm, async (c) => {
+      return c.json(await confirmImport(database, c.get("actor"), c.req.valid("param").id), 200);
+    });
+}

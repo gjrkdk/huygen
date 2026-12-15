@@ -24,3 +24,9 @@
 - Symptom: found in review before release. After a user revoked an app and connected it again, an access token from before the revoke was accepted at `/mcp`, now at the new access level.
 - Cause: MCP access tokens are JWTs that `requireMcpAuth` checks by signature alone, so marking them revoked in `oauth_access_tokens` changes nothing. The only refusal was the missing `connected_apps` row, and reconnecting brings that row back. The first test missed it, because `connect()` in `mcp.test.ts` registers a new client each time, so the "same" app was a different one.
 - Fix: a token is served only when it was issued at or after its app was connected (`iat` against `connected_apps.connected_at`, to the second). Tests that reconnect an app use `reconnect(provider, ...)`, which keeps the same client.
+
+## Two confirms of the same Harvest account imported everything twice
+
+- Symptom: found in review of the first build of the Harvest import. Two staged imports of one account, confirmed at the same time (two tabs), both inserted every client, project, task and time entry, and the second silently overwrote the mapping of imported records.
+- Cause: `confirmImport` planned which records are new from the imported records it could see, then wrote. Each transaction planned before the other had committed, so both saw nothing imported. The upsert on `imported_records` hid the clash instead of failing.
+- Fix: `confirmImport` takes an advisory transaction lock per workspace before it reads the staged import and plans, so a second confirm plans against what the first wrote; the imported records are inserted without an upsert, so a clash fails. The test confirms five staged imports at once: with two, the race lost often enough to pass without the lock.

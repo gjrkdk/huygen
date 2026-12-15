@@ -41,6 +41,7 @@ How to connect Claude, Claude Code and Cursor, which tools there are, which ones
 | `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`; MCP clients connect to it with `/mcp` after it. Left out, the address each request came to |
 | `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
 | `ECB_URL`                           | Another address for the ECB's 90 day history of euro reference rates, such as a mirror or a fake; left out, the ECB's own                           |
+| `HARVEST_URL`                       | Another address for the Harvest API v2, such as a fake; left out, `https://api.harvestapp.com/v2`                                                   |
 | `PEPPOL_TRANSPORT`                  | The Peppol access point: `recommand`, or `fake` for development and tests only. Without it the Peppol actions are hidden and finalising still works |
 | `RECOMMAND_API_KEY`                 | With `recommand`: the API key from the Recommand dashboard (required)                                                                               |
 | `RECOMMAND_API_SECRET`              | With `recommand`: the secret that belongs to that API key (required)                                                                                |

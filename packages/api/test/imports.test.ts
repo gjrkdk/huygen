@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { expectInvalidInput, get, harvest, send, signUp } from "./api";
+
+const settings = { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 };
+const credentials = { token: "a-secret-harvest-token", accountId: "123456" };
+
+harvest.account = {
+  clients: [{ sourceId: "101", name: "Acme", currency: "EUR" }],
+  projects: [{ sourceId: "201", clientSourceId: "101", name: "Website", hourlyRate: { amount: 9500, currency: "EUR" } }],
+  tasks: [{ sourceId: "301", name: "Design", billable: true }],
+  timeEntries: [
+    { sourceId: "401", projectSourceId: "201", taskSourceId: "301", date: "2026-11-02", minutes: 127, note: "Homepage", hourlyRate: { amount: 9500, currency: "EUR" } },
+  ],
+};
+
+async function signedUpWithCountry() {
+  const { cookie } = await signUp();
+  expect((await send("PUT", "/v1/workspace/settings", settings, cookie)).status).toBe(200);
+  return cookie;
+}
+
+const counts = {
+  clients: { new: 1, matched: 0, importedBefore: 0 },
+  projects: { new: 1, matched: 0, importedBefore: 0 },
+  tasks: { new: 1, matched: 0, importedBefore: 0 },
+  timeEntries: { new: 1, importedBefore: 0 },
+};
+
+describe("/v1/imports", () => {
+  it("stages a Harvest import, previews it and confirms it", async () => {
+    const cookie = await signedUpWithCountry();
+
+    const staged = await send("POST", "/v1/imports/harvest", credentials, cookie);
+
+    expect(staged.status).toBe(201);
+    const preview = (await staged.json()) as { id: string; stagedAt: string };
+    expect(preview).toEqual({
+      id: expect.any(String),
+      source: "harvest",
+      stagedAt: expect.any(String),
+      expiresAt: new Date(new Date(preview.stagedAt).getTime() + 24 * 60 * 60 * 1000).toISOString(),
+      counts,
+      clients: [{ name: "Acme", outcome: "new" }],
+      projects: [{ name: "Website", clientName: "Acme", outcome: "new" }],
+      tasks: [{ name: "Design", outcome: "new" }],
+    });
+    expect(JSON.stringify(preview)).not.toContain(credentials.token);
+    expect(await (await get(`/v1/imports/${preview.id}`, { cookie })).json()).toEqual(preview);
+
+    const confirmed = await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie);
+
+    expect(confirmed.status).toBe(200);
+    expect(await confirmed.json()).toEqual({ id: preview.id, source: "harvest", counts });
+    const { days } = (await (await get("/v1/time-entries", { cookie })).json()) as { days: { entries: unknown[] }[] };
+    expect(days[0]!.entries[0]).toEqual(expect.objectContaining({ source: "import", sourceApp: "Harvest" }));
+  });
+
+  it("answers 404 for an import that was confirmed already or does not exist", async () => {
+    const cookie = await signedUpWithCountry();
+    const preview = (await (await send("POST", "/v1/imports/harvest", credentials, cookie)).json()) as { id: string };
+    await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie);
+
+    expect((await send("POST", `/v1/imports/${preview.id}/confirm`, {}, cookie)).status).toBe(404);
+    expect((await get(`/v1/imports/${preview.id}`, { cookie })).status).toBe(404);
+  });
+
+  it("refuses without a token or an account id", async () => {
+    const cookie = await signedUpWithCountry();
+
+    await expectInvalidInput(await send("POST", "/v1/imports/harvest", { token: "", accountId: "" }, cookie), {
+      token: "Enter a Harvest personal access token.",
+      accountId: "Enter your Harvest account id.",
+    });
+  });
+
+  it("answers 409 while the workspace has no country", async () => {
+    const { cookie } = await signUp();
+
+    const refused = await send("POST", "/v1/imports/harvest", credentials, cookie);
+
+    expect(refused.status).toBe(409);
+  });
+
+  it("needs a session", async () => {
+    expect((await send("POST", "/v1/imports/harvest", credentials)).status).toBe(401);
+  });
+});

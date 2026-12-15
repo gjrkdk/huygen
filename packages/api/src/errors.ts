@@ -3,6 +3,9 @@ import {
   ConfirmationRefused,
   ClientPeppolIdentifierMissing,
   ConnectedAppNotFound,
+  ImportNotFound,
+  ImportSourceUnavailable,
+  WorkspaceCountryMissing,
   DraftNotEmailable,
   EmailNotConfigured,
   InvoiceEmailNotSent,
@@ -85,6 +88,9 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [EInvoiceNotForPeppol, 409],
   [EmailNotConfigured, 404],
   [DraftNotEmailable, 409],
+  [ImportNotFound, 404],
+  [WorkspaceCountryMissing, 409],
+  [ImportSourceUnavailable, 502],
 ]);
 
 function statusOfProblem(error: unknown) {
