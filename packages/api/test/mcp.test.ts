@@ -1,7 +1,23 @@
+import { Client, UnauthorizedError } from "@modelcontextprotocol/client";
 import { createDatabase } from "@huygen/domain";
+import { InMemoryTransport, type McpServer } from "@modelcontextprotocol/server";
+import { z } from "zod";
+import { accessBoundServer } from "../src/mcp";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { api, expectInvalidInput, post, send, signUp } from "./api";
-import { call, connect, consentPageFor, decide, origin, startConnecting } from "./mcp-client";
+import {
+  allow,
+  call,
+  connect,
+  consentPageFor,
+  decide,
+  memoryProvider,
+  origin,
+  startConnecting,
+  transportFor,
+  type Access,
+} from "./mcp-client";
+
 describe("discovery", () => {
   it("answers an unauthenticated call with the challenge that points to the protected resource metadata", async () => {
     const response = await call("/mcp", {
@@ -138,7 +154,7 @@ describe("connecting an MCP client", () => {
     const consentPage = await consentPageFor(authorizationUrl, cookie);
     consentPage.searchParams.set("redirect_uri", "https://attacker.example/callback");
 
-    const response = await decide(consentPage, cookie, true);
+    const response = await decide(consentPage, cookie, { allow: true, access: "full" });
 
     await expectInvalidInput(response, {
       query: "This request to connect an app has expired or is not valid. Start connecting it again from the app.",
@@ -150,7 +166,7 @@ describe("connecting an MCP client", () => {
     const { authorizationUrl } = await startConnecting();
     const consentPage = await consentPageFor(authorizationUrl, cookie);
 
-    const response = await decide(consentPage, cookie, false);
+    const response = await decide(consentPage, cookie, { allow: false });
 
     const callback = new URL(((await response.json()) as { redirectTo: string }).redirectTo);
     expect(callback.searchParams.get("error")).toBe("access_denied");
@@ -166,6 +182,13 @@ function leaveWorkspace(userId: string, workspaceId: string) {
   return database.$client.begin(async (sql) => {
     await sql`select set_config('huygen.workspace_id', ${workspaceId}, true)`;
     await sql`delete from members where user_id = ${userId} and workspace_id = ${workspaceId}`;
+  });
+}
+
+function forgetConnections(userId: string, workspaceId: string) {
+  return database.$client.begin(async (sql) => {
+    await sql`select set_config('huygen.workspace_id', ${workspaceId}, true)`;
+    await sql`delete from connected_apps where user_id = ${userId} and workspace_id = ${workspaceId}`;
   });
 }
 
@@ -247,5 +270,244 @@ describe("list_clients", () => {
 
     expect(result.structuredContent).toMatchObject({ clients: [] });
     expect(result.content).toEqual([{ type: "text", text: "The workspace has no clients yet." }]);
+  });
+});
+
+describe("access levels", () => {
+  it("asks the user to choose an access level before allowing an app", async () => {
+    const { cookie } = await signUp();
+    const { authorizationUrl } = await startConnecting();
+    const consentPage = await consentPageFor(authorizationUrl, cookie);
+
+    const response = await decide(consentPage, cookie, { allow: true });
+
+    await expectInvalidInput(response, { access: "Choose full access or read only." });
+  });
+
+  it("lets an app with read only access use the reading tools", async () => {
+    const { cookie } = await signUp();
+    await post("/v1/clients", acme, cookie);
+    const { client } = await connect(cookie, "read_only");
+
+    const result = await client.callTool({ name: "list_clients", arguments: {} });
+
+    expect(result.isError).toBeFalsy();
+    expect(result.content).toEqual([{ type: "text", text: "The workspace has 1 client: Acme." }]);
+  });
+});
+
+function readOnlyRefusal(tool: string) {
+  return `${tool} is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.`;
+}
+
+async function toolClientOn(server: McpServer) {
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: "test-agent", version: "1.0.0" });
+  await client.connect(clientSide);
+  return client;
+}
+
+function withWriteTool(server: McpServer) {
+  let calls = 0;
+  server.registerTool(
+    "log_something",
+    { inputSchema: z.object({}), outputSchema: z.object({ logged: z.boolean() }), annotations: { readOnlyHint: false } },
+    async () => {
+      calls += 1;
+      return { content: [{ type: "text", text: "Logged." }], structuredContent: { logged: true } };
+    },
+  );
+  server.registerTool("change_something", { inputSchema: z.object({ hours: z.number().positive() }) }, async () => {
+    calls += 1;
+    return { content: [{ type: "text", text: "Changed." }] };
+  });
+  return { calls: () => calls };
+}
+
+describe("a tool that changes something", () => {
+  it("is refused to an app with read only access, also when it is added later, and does nothing", async () => {
+    const server = accessBoundServer("read_only");
+    const tool = withWriteTool(server);
+    const client = await toolClientOn(server);
+
+    const logged = await client.callTool({ name: "log_something", arguments: {} });
+    const changed = await client.callTool({ name: "change_something", arguments: { hours: "not a number" } });
+
+    expect(logged).toEqual({ isError: true, content: [{ type: "text", text: readOnlyRefusal("log_something") }] });
+    expect(changed).toEqual({ isError: true, content: [{ type: "text", text: readOnlyRefusal("change_something") }] });
+    expect(tool.calls()).toBe(0);
+  });
+
+  it("works for an app with full access", async () => {
+    const server = accessBoundServer("full");
+    const tool = withWriteTool(server);
+    const client = await toolClientOn(server);
+
+    const result = await client.callTool({ name: "log_something", arguments: {} });
+
+    expect(result.structuredContent).toEqual({ logged: true });
+    expect(tool.calls()).toBe(1);
+  });
+});
+
+interface ConnectedAppView {
+  id: string;
+  name: string;
+  workspaceName: string | null;
+  access: Access;
+  connectedAt: string;
+  lastUsedAt: string | null;
+}
+
+async function connectedApps(cookie: string) {
+  const response = await call("/v1/connected-apps", { headers: { cookie } });
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { apps: ConnectedAppView[] }).apps;
+}
+
+async function reconnect(provider: ReturnType<typeof memoryProvider>, cookie: string, access: Access) {
+  const transport = transportFor(provider);
+  await expect(new Client({ name: "test-agent", version: "1.0.0" }).connect(transport)).rejects.toThrow(UnauthorizedError);
+  const consentPage = await consentPageFor(provider.authorizationUrl!, cookie);
+  await transport.finishAuth((await allow(consentPage, cookie, access)).searchParams);
+  const client = new Client({ name: "test-agent", version: "1.0.0" });
+  await client.connect(transportFor(provider));
+  return client;
+}
+
+function revoke(id: string, cookie: string) {
+  return call(`/v1/connected-apps/${id}`, { method: "DELETE", headers: { cookie } });
+}
+
+describe("connected apps", () => {
+  it("lists each app the user connected to the workspace, with its access level and last use", async () => {
+    const { cookie } = await signUp();
+    const settings = { companyName: "Studio Huygens", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 };
+    expect((await send("PUT", "/v1/workspace/settings", settings, cookie)).status).toBe(200);
+    const before = Date.now();
+    const full = await connect(cookie, "full");
+    await connect(cookie, "read_only");
+
+    await full.client.callTool({ name: "list_clients", arguments: {} });
+
+    const [first, second] = await connectedApps(cookie);
+    expect(first).toMatchObject({ name: "Test Agent", workspaceName: "Studio Huygens", access: "full" });
+    expect(second).toMatchObject({ name: "Test Agent", workspaceName: "Studio Huygens", access: "read_only" });
+    expect(Date.parse(first!.lastUsedAt!)).toBeGreaterThanOrEqual(before - 1000);
+    expect(Date.parse(first!.connectedAt)).toBeGreaterThanOrEqual(before - 1000);
+  });
+
+  it("shows when an app was last used, and that a newly connected app was not used yet", async () => {
+    const { cookie } = await signUp();
+    const { authorizationUrl, transport } = await startConnecting();
+    const callback = await allow(await consentPageFor(authorizationUrl, cookie), cookie, "read_only");
+    await transport.finishAuth(callback.searchParams);
+
+    const [app] = await connectedApps(cookie);
+
+    expect(app).toMatchObject({ access: "read_only", lastUsedAt: null });
+  });
+
+  it("does not show the apps of another workspace", async () => {
+    const other = await signUp();
+    await connect(other.cookie);
+    const { cookie } = await signUp();
+
+    expect(await connectedApps(cookie)).toEqual([]);
+  });
+});
+
+describe("revoking an app", () => {
+  it("refuses its next call at once, with the challenge that sends the client to sign in again", async () => {
+    const { cookie } = await signUp();
+    const { provider } = await connect(cookie);
+    const accessToken = (await provider.tokens())!.access_token;
+    expect((await listToolsWith(accessToken)).status).toBe(200);
+    const [app] = await connectedApps(cookie);
+
+    expect((await revoke(app!.id, cookie)).status).toBe(204);
+
+    const response = await listToolsWith(accessToken);
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain('error="invalid_token"');
+    expect(await connectedApps(cookie)).toEqual([]);
+  });
+
+  it("ends its refresh token too", async () => {
+    const { cookie } = await signUp();
+    const { provider } = await connect(cookie);
+    const tokens = (await provider.tokens())!;
+    const information = (await provider.clientInformation())!;
+    const [app] = await connectedApps(cookie);
+    await revoke(app!.id, cookie);
+
+    const response = await call("/api/auth/oauth2/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        refresh_token: tokens.refresh_token!,
+        client_id: information.client_id,
+        resource: `${origin}/mcp`,
+      }),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("asks the user again when the app connects anew, and keeps the new access level", async () => {
+    const { cookie } = await signUp();
+    const { provider } = await connect(cookie, "full");
+    const [app] = await connectedApps(cookie);
+    await revoke(app!.id, cookie);
+
+    const client = await reconnect(provider, cookie, "read_only");
+
+    expect((await client.callTool({ name: "list_clients", arguments: {} })).isError).toBeFalsy();
+    expect(await connectedApps(cookie)).toMatchObject([{ access: "read_only" }]);
+  });
+
+  it("cannot reach an app of another workspace", async () => {
+    const other = await signUp();
+    await connect(other.cookie);
+    const [app] = await connectedApps(other.cookie);
+    const { cookie } = await signUp();
+
+    const response = await revoke(app!.id, cookie);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "This app is not connected to the workspace." });
+    expect(await connectedApps(other.cookie)).toHaveLength(1);
+  });
+
+  it("does not let a token from before the revoke work again once the app is connected anew", async () => {
+    const { cookie } = await signUp();
+    const { provider } = await connect(cookie, "full");
+    const oldAccessToken = (await provider.tokens())!.access_token;
+    const [app] = await connectedApps(cookie);
+    await revoke(app!.id, cookie);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+
+    await reconnect(provider, cookie, "read_only");
+
+    expect((await listToolsWith(oldAccessToken)).status).toBe(401);
+  });
+
+  it("asks the user again when an app's token has no connection behind it", async () => {
+    const { cookie, session } = await signUp();
+    const { provider } = await connect(cookie);
+    await forgetConnections(session.user.id, session.workspaceId);
+
+    expect((await listToolsWith((await provider.tokens())!.access_token)).status).toBe(401);
+
+    await reconnect(provider, cookie, "full");
+    expect(await connectedApps(cookie)).toMatchObject([{ access: "full" }]);
+  });
+
+  it("answers an unknown app as not found", async () => {
+    const { cookie } = await signUp();
+
+    expect((await revoke("not-an-id", cookie)).status).toBe(404);
   });
 });

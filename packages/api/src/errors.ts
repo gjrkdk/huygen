@@ -1,6 +1,7 @@
 import {
   ClientNotFound,
   ClientPeppolIdentifierMissing,
+  ConnectedAppNotFound,
   DraftNotEmailable,
   EmailNotConfigured,
   InvoiceEmailNotSent,
@@ -51,6 +52,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [InvalidCredentials, 401],
   [Forbidden, 403],
   [UnknownApp, 404],
+  [ConnectedAppNotFound, 404],
   [ClientNotFound, 404],
   [ProjectNotFound, 404],
   [TaskNotFound, 404],

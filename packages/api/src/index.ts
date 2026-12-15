@@ -2,6 +2,7 @@ import { createDatabase, createIdentity, type CheckVat, type EmailTransport, typ
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { clientRoutes } from "./routes/clients";
+import { connectedAppRoutes } from "./routes/connected-apps";
 import { identityRoutes } from "./routes/identity";
 import { invoiceRoutes } from "./routes/invoices";
 import { mcpRoutes } from "./mcp";
@@ -62,7 +63,8 @@ export function createApi({
     .route("/", peppolRoutes(database, peppolTransport))
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
     .route("/", statusRoutes(database))
-    .route("/", consentRoutes(database, identity));
+    .route("/", consentRoutes(database, identity))
+    .route("/", connectedAppRoutes(database));
 }
 
 export type Api = ReturnType<typeof createApi>;

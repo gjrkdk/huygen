@@ -2,12 +2,13 @@ import {
   listUnbilledTime,
   progressFilters,
   summariseTime,
+  type AccessLevel,
   type Actor,
   type Database,
   type FetchReferenceRates,
   type Identity,
 } from "@huygen/domain";
-import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
+import { createMcpHandler, McpServer, type RegisteredTool, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
@@ -25,8 +26,36 @@ const today = z
     "The user's local date as YYYY-MM-DD, on which an invoice is overdue from the day after its due date. When left out, today's date in UTC is used.",
   );
 
-function huygenServer(database: Database, actor: Actor, fetchReferenceRates: FetchReferenceRates) {
+export function readOnlyRefusal(tool: string) {
+  return `${tool} is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.`;
+}
+
+interface ToolConfig {
+  annotations?: ToolAnnotations;
+  inputSchema?: unknown;
+  outputSchema?: unknown;
+}
+
+type RegisterTool = (name: string, config: ToolConfig, callback: unknown) => RegisteredTool;
+
+export function accessBoundServer(access: AccessLevel) {
   const server = new McpServer({ name: "huygen", version: "0.1.0" });
+  if (access === "full") return server;
+  const register = server.registerTool.bind(server) as RegisterTool;
+  const registerReadingOnly: RegisterTool = (name, config, callback) => {
+    if (config.annotations?.readOnlyHint) return register(name, config, callback);
+    return register(name, { ...config, inputSchema: undefined, outputSchema: undefined }, () => refused(name));
+  };
+  server.registerTool = registerReadingOnly as McpServer["registerTool"];
+  return server;
+}
+
+function refused(tool: string) {
+  return { isError: true, content: [{ type: "text", text: readOnlyRefusal(tool) }] };
+}
+
+function huygenServer(database: Database, actor: Actor, access: AccessLevel, fetchReferenceRates: FetchReferenceRates) {
+  const server = accessBoundServer(access);
   const readOnly = { readOnlyHint: true };
 
   server.registerTool(
@@ -78,7 +107,7 @@ function huygenServer(database: Database, actor: Actor, fetchReferenceRates: Fet
     {
       title: "List unbilled time",
       description:
-        "Lists the time entries of the workspace that a draft invoice would take: not on an invoice yet, not running, and without a task or on a billable task; oldest first, each with its client, project, task, hourly rate and amount. Optionally only one client, and only from one date to another, both included.",
+        "Lists the time entries of the workspace that a draft invoice would take: not on an invoice yet, not running, and without a task or on a billable task; oldest first, each with its client, project, task, hourly rate, real minutes and the minutes a draft would invoice after the workspace's invoice rounding, and in total what draft invoices would bill before tax. Optionally only one client, and only from one date to another, both included.",
       inputSchema: z.object({
         clientId: z.string().optional().describe("Only the time of this client, as list_clients gives it"),
         from: z.string().optional().describe("The first day as YYYY-MM-DD"),
@@ -124,8 +153,8 @@ function huygenServer(database: Database, actor: Actor, fetchReferenceRates: Fet
 }
 
 export function mcpRoutes(database: Database, identity: Identity, fetchReferenceRates: FetchReferenceRates) {
-  const serveAs = identity.protectMcp((request, actor) =>
-    createMcpHandler(() => huygenServer(database, actor, fetchReferenceRates)).fetch(request),
+  const serveAs = identity.protectMcp((request, { actor, access }) =>
+    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates)).fetch(request),
   );
   return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => serveAs(c.req.raw));
 }

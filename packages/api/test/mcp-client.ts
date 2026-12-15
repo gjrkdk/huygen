@@ -20,7 +20,7 @@ const fetchInProcess = async (input: string | URL | Request, init?: RequestInit)
 
 const redirectUrl = "http://127.0.0.1:33418/callback";
 
-function memoryProvider(): OAuthClientProvider & { authorizationUrl?: URL } {
+export function memoryProvider(): OAuthClientProvider & { authorizationUrl?: URL } {
   let information: StoredOAuthClientInformation | undefined;
   let tokens: StoredOAuthTokens | undefined;
   let verifier = "";
@@ -43,6 +43,9 @@ function memoryProvider(): OAuthClientProvider & { authorizationUrl?: URL } {
     saveTokens: (saved) => {
       tokens = saved;
     },
+    invalidateCredentials: (scope) => {
+      if (scope === "tokens" || scope === "all") tokens = undefined;
+    },
     redirectToAuthorization(url) {
       this.authorizationUrl = url;
     },
@@ -57,7 +60,7 @@ function memoryProvider(): OAuthClientProvider & { authorizationUrl?: URL } {
   };
 }
 
-function transportFor(provider: OAuthClientProvider) {
+export function transportFor(provider: OAuthClientProvider) {
   return new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), { authProvider: provider, fetch: fetchInProcess });
 }
 
@@ -76,24 +79,26 @@ export async function consentPageFor(authorizationUrl: URL, cookie: string) {
   return location;
 }
 
-export function decide(consentPage: URL, cookie: string, allow: boolean) {
+export type Access = "full" | "read_only";
+
+export function decide(consentPage: URL, cookie: string, decision: { allow: false } | { allow: true; access?: Access }) {
   return call("/v1/oauth/consent", {
     method: "POST",
     headers: { "content-type": "application/json", cookie },
-    body: JSON.stringify({ query: consentPage.search.slice(1), allow }),
+    body: JSON.stringify({ query: consentPage.search.slice(1), ...decision }),
   });
 }
 
-async function allow(consentPage: URL, cookie: string) {
-  const response = await decide(consentPage, cookie, true);
+export async function allow(consentPage: URL, cookie: string, access: Access = "full") {
+  const response = await decide(consentPage, cookie, { allow: true, access });
   expect(response.status).toBe(200);
   const { redirectTo } = (await response.json()) as { redirectTo: string };
   return new URL(redirectTo);
 }
 
-export async function connect(cookie: string) {
+export async function connect(cookie: string, access: Access = "full") {
   const { provider, transport, authorizationUrl } = await startConnecting();
-  const callback = await allow(await consentPageFor(authorizationUrl, cookie), cookie);
+  const callback = await allow(await consentPageFor(authorizationUrl, cookie), cookie, access);
   await transport.finishAuth(callback.searchParams);
   const client = new Client({ name: "test-agent", version: "1.0.0" });
   await client.connect(transportFor(provider));

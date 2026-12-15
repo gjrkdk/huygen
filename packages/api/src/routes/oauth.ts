@@ -3,7 +3,7 @@ import { getWorkspaceSettings, oauthPages, type Database, type Identity } from "
 import { Hono } from "hono";
 import type { ApiEnv } from "../env";
 import { createRouter } from "../router";
-import { invalidInput, json, Problem, unauthenticated } from "../schemas";
+import { AccessLevel, invalidInput, json, Problem, unauthenticated } from "../schemas";
 
 const authorizePath = "/api/auth/oauth2/authorize";
 
@@ -54,7 +54,8 @@ const ConnectionRequest = z
 const ConnectionDecision = z
   .object({
     query: z.string().min(1).openapi({ description: "The query of the consent page Huygen sent the user to, as it arrived, signed" }),
-    allow: z.boolean().openapi({ description: "true to allow the app full access to the workspace, false to refuse" }),
+    allow: z.boolean().openapi({ description: "true to allow the app access to the workspace, false to refuse" }),
+    access: AccessLevel.optional().openapi({ description: "How much the app may do; required when allowing" }),
   })
   .openapi("ConnectionDecision");
 
@@ -76,7 +77,7 @@ const decide = createRoute({
   path: "/v1/oauth/consent",
   summary: "Allow or refuse an app's request to connect to the workspace",
   description:
-    "Allowing gives the app a token for the signed in user and this one workspace. Either way, the answer says where to send the user next: back to the app. A request that has expired or was changed is refused as invalid input on query.",
+    "Allowing gives the app a token for the signed in user and this one workspace, with the chosen access level: with read only it can use the reading tools only. Either way, the answer says where to send the user next: back to the app. A request that has expired or was changed is refused as invalid input on query.",
   request: { body: { content: json(ConnectionDecision), required: true } },
   responses: {
     200: {
@@ -96,7 +97,8 @@ export function consentRoutes(database: Database, identity: Identity) {
       return c.json({ app, workspace: { name: companyName } }, 200);
     })
     .openapi(decide, async (c) => {
-      const { query, allow } = c.req.valid("json");
-      return c.json({ redirectTo: await identity.decideConnection(c.req.raw, query, allow) }, 200);
+      const { query, allow, access } = c.req.valid("json");
+      const decision = allow ? { allow, access } : { allow };
+      return c.json({ redirectTo: await identity.decideConnection(c.req.raw, c.get("actor"), query, decision) }, 200);
     });
 }

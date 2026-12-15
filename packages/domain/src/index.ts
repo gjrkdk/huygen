@@ -1,4 +1,4 @@
-export { createDatabase, peppolSendStatuses, roles, type Database, type Role } from "@huygen/db";
+export { accessLevels, createDatabase, peppolSendStatuses, roles, type Database, type Role } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -108,9 +108,18 @@ export {
   Unauthenticated,
   type Actor,
   type Credentials,
+  type ConnectionDecision,
   type Identity,
+  type McpCaller,
   type SignedIn,
 } from "./identity/identity";
+export {
+  ConnectedAppNotFound,
+  listConnectedApps,
+  revokeConnectedApp,
+  type AccessLevel,
+  type ConnectedApp,
+} from "./identity/connected-apps";
 export {
   changeInvoiceRounding,
   getInvoiceRounding,

@@ -18,3 +18,9 @@
 - Symptom: with the MCP plugin of Better Auth configured, signing up in `next start` stayed on the sign-up page; the server logged a duplicate key on `oauth_resources_identifier_unique` and then `current transaction is aborted` on the next query.
 - Cause: `signUp` builds a second Better Auth instance on its own transaction, so the user and the workspace are written together. Every instance with the OAuth provider seeds its protected resource when it starts, so that instance tried to insert the `/mcp` resource inside the sign-up transaction, hit the row the main instance had stored, and the failed insert aborted the transaction.
 - Fix: only the instance in `createIdentity` gets the `jwt` and `mcp` plugins (`createConnectableAuth`); the one for the sign-up transaction has none. The end-to-end test `apps/web/e2e/mcp.spec.ts` signs up before it connects a client.
+
+## A revoked app's old access token worked again after it reconnected
+
+- Symptom: found in review before release. After a user revoked an app and connected it again, an access token from before the revoke was accepted at `/mcp`, now at the new access level.
+- Cause: MCP access tokens are JWTs that `requireMcpAuth` checks by signature alone, so marking them revoked in `oauth_access_tokens` changes nothing. The only refusal was the missing `connected_apps` row, and reconnecting brings that row back. The first test missed it, because `connect()` in `mcp.test.ts` registers a new client each time, so the "same" app was a different one.
+- Fix: a token is served only when it was issued at or after its app was connected (`iat` against `connected_apps.connected_at`, to the second). Tests that reconnect an app use `reconnect(provider, ...)`, which keeps the same client.
