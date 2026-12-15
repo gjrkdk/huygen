@@ -16,6 +16,7 @@ import type { ApiEnv } from "./env";
 import { toolResult } from "./mcp-result";
 import { TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
+import { registerConfirmingTools } from "./mcp-confirming";
 import { registerWritingTools } from "./mcp-writing";
 import { ClientList, clientList } from "./routes/clients";
 import { Invoice, InvoiceList, invoiceDetail, invoiceList } from "./routes/invoices";
@@ -152,6 +153,7 @@ function huygenServer(database: Database, actor: Actor, access: AccessLevel, fet
   );
 
   registerWritingTools(server, database, actor, checkVat);
+  registerConfirmingTools(server, database, actor);
 
   return server;
 }
