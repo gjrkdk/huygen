@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { Client, StreamableHTTPClientTransport, UnauthorizedError } from "@modelcontextprotocol/client";
+import { UnauthorizedError } from "@modelcontextprotocol/client";
 import { expect, test } from "@playwright/test";
-import { memoryProvider, redirectUrl } from "./mcp-client";
+import { allowAndConnect, openConsent } from "./mcp-client";
 import { password, signUpWithProject } from "./steps";
 
 interface Named {
@@ -15,25 +15,15 @@ test("a user connects Claude with full access, it logs time and drafts an invoic
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/sign-in");
 
-  const mcpUrl = new URL("/mcp", baseURL);
-  const provider = memoryProvider("Claude");
-  const firstTry = new StreamableHTTPClientTransport(mcpUrl, { authProvider: provider });
-  await expect(new Client({ name: "claude", version: "1.0.0" }).connect(firstTry)).rejects.toThrow(UnauthorizedError);
-
-  await page.route(`${redirectUrl}**`, (route) => route.fulfill({ body: "Connected" }));
-  await page.goto(provider.authorizationUrl!.toString());
+  const connecting = await openConsent(page, baseURL, "Claude");
   await expect(page.getByRole("heading", { name: "Sign in to Huygen" })).toBeVisible();
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Connect Claude to Huygen" })).toBeVisible();
   await page.getByRole("radio", { name: /Full access/ }).check();
-  await page.getByRole("button", { name: "Allow" }).click();
-  await page.waitForURL(`${redirectUrl}**`);
-  await firstTry.finishAuth(new URL(page.url()).searchParams);
+  const claude = await allowAndConnect(page, connecting);
 
-  const claude = new Client({ name: "claude", version: "1.0.0" });
-  await claude.connect(new StreamableHTTPClientTransport(mcpUrl, { authProvider: provider }));
   const { projects } = (await claude.callTool({ name: "list_projects", arguments: {} })).structuredContent as { projects: Named[] };
   const website = projects.find(({ name }) => name === "Website")!;
   const { clients } = (await claude.callTool({ name: "list_clients", arguments: {} })).structuredContent as { clients: Named[] };

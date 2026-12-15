@@ -49,7 +49,7 @@ Open **Cursor Settings**, then **MCP**. Huygen shows as needing a login; choose 
 
 ## The consent page
 
-Huygen shows which app asks for access, to which workspace, and the address it sends you back to. The app's name is what the app says about itself, so check that the address is the one you expect. Choose one of two access levels and allow it:
+Huygen shows which app asks for access, to which workspace, and the host it sends you back to. The app's name is what the app says about itself, so check that the host is the one you expect. Choose one of two access levels and allow it:
 
 - **Read only:** the app can read clients, projects, time and invoices, and change nothing. Every tool that is not a reading tool is refused with a message that says the app has read only access.
 - **Full access:** the app can do what you can do in this workspace, with every tool below.
@@ -81,7 +81,7 @@ Free to use, also with read only access.
 
 ### Writing tools
 
-Need full access. They change only what can be changed back in the app, so they run without a confirmation.
+Need full access. They prepare and record work, and touch neither money nor clients, so they run without a confirmation.
 
 | Tool | What it does |
 | --- | --- |
@@ -99,7 +99,7 @@ Need full access. What they do touches money or clients, or cannot be undone, so
 1. Called without a confirmation code, the tool changes nothing. It answers with a preview of what would happen and a confirmation code.
 2. Called again with that code, it does what the preview showed.
 
-A code is valid for 10 minutes and works once, for that one tool and that one invoice or time entry. It is refused when what the preview showed has changed in the meantime, such as other recipients or another total. These tools also carry the MCP hint that they are destructive, so most clients ask you before every call as well.
+A code is valid for 10 minutes and works once, for that one tool and that one invoice, credit note or time entry. It is refused when what the preview showed has changed in the meantime, such as other recipients or another total. These tools also carry the MCP hint that they are destructive, so most clients ask you before every call as well.
 
 | Tool | What it does |
 | --- | --- |

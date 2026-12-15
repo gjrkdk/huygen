@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { signUp } from "./api";
 import { connect } from "./mcp-client";
 
-const page = readFileSync(join(import.meta.dirname, "../../../docs/connect-an-agent.md"), "utf8");
+const markdown = readFileSync(join(import.meta.dirname, "../../../docs/connect-an-agent.md"), "utf8");
 
 const sections = {
   "Reading tools": "read",
@@ -14,9 +14,10 @@ const sections = {
 
 function documentedTools() {
   return Object.entries(sections).flatMap(([heading, kind]) => {
-    const start = page.indexOf(`### ${heading}\n`);
+    const title = `### ${heading}\n`;
+    const start = markdown.indexOf(title);
     expect(start, `the section ${heading}`).toBeGreaterThanOrEqual(0);
-    const rest = page.slice(start + heading.length + 5);
+    const rest = markdown.slice(start + title.length);
     const section = rest.slice(0, rest.search(/\n#{2,3} |$/));
     return [...section.matchAll(/^\| `([a-z_]+)` \|/gm)].map(([, name]) => ({ name: name!, kind }));
   });
@@ -39,6 +40,6 @@ describe("the page on connecting an agent", () => {
   });
 
   it("contains no en dash or em dash", () => {
-    expect(page).not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`));
+    expect(markdown).not.toMatch(new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`));
   });
 });
