@@ -1,0 +1,78 @@
+TOOLS ["list_clients","log_time","update_time_entry","create_client","create_project"]
+CALL create_client {"name":" ","street":"Keizersgracht 1","postalCode":"1015 CJ","city":"Amsterdam","country":"Netherlands"} => {"isError":true,"text":"A client needs a name. A client needs a country as a two-letter ISO code, such as NL."}
+CALL create_client {"name":"Acme","street":"Keizersgracht 1","postalCode":"1015 CJ","city":"Amsterdam","country":"NL"} => {"isError":false,"text":"Added the client Acme.","structured":{"id":"765e7f71-c7b3-4ad9-9cab-90639fb6f02c","name":"Acme","street":"Keizersgracht 1","postalCode":"1015 CJ","city":"Amsterdam","country":"NL","vatNumber":null,"paymentTermDays":null,"vatCheck":null,"fixedTaxTreatment":null,"suggestedTaxTreatment":{"kind":"standard"},"fixedPeppolIdentifier":null,"derivedPeppolIdentifier":null,"peppolIdentifier":null,"buyerReference":null,"language":"en","currency":"EUR","invoiceEmailAddresses":[],"attachEInvoice":false,"vatWarning":null}}
+CALL create_project {"clientId":"765e7f71-c7b3-4ad9-9cab-90639fb6f02c","name":"Website","hourlyRate":{"amount":9500,"currency":"EUR"}} => {"isError":false,"text":"Added the project Website for Acme at €95.00 per hour.","structured":{"id":"d51258a4-66a7-4529-8237-1737eb28cfa6","name":"Website","client":{"id":"765e7f71-c7b3-4ad9-9cab-90639fb6f02c","name":"Acme"},"hourlyRate":{"amount":9500,"currency":"EUR"},"rates":[{"hourlyRate":{"amount":9500,"currency":"EUR"},"startsOn":"2026-12-15"}],"taskRates":[],"tasks":[]}}
+REST invalid client 422 {"error":"Some fields are not filled in correctly.","fields":{"name":"A client needs a name.","country":"A client needs a country as a two-letter ISO code, such as NL."}}
+CALL log_time {"projectId":"d51258a4-66a7-4529-8237-1737eb28cfa6","date":"2026-12-15","duration":"1:30","note":"Via duration"} => {"isError":false,"text":"Logged 1:30 on Website (Acme) on 15 Dec 2026.","structured":{"id":"f0769c7a-f0b6-4dd7-9972-8d3f4a47ca8b","date":"2026-12-15","durationMinutes":90,"minutesBeforeRun":0,"note":"Via duration","source":"mcp","sourceApp":"Claude","startsAt":null,"project":{"id":"d51258a4-66a7-4529-8237-1737eb28cfa6","name":"Website","client":{"id":"765e7f71-c7b3-4ad9-9cab-90639fb6f02c","name":"Acme"}},"hourlyRate":{"amount":9500,"currency":"EUR"},"task":null,"onInvoice":false}}
+CALL log_time {"projectId":"d51258a4-66a7-4529-8237-1737eb28cfa6","date":"2026-12-15","start":"09:00","end":"10:15","note":"Via start and end"} => {"isError":false,"text":"Logged 1:15 on Website (Acme) on 15 Dec 2026.","structured":{"id":"b4ed0042-22d5-4d05-8d90-03a020439248","date":"2026-12-15","durationMinutes":75,"minutesBeforeRun":0,"note":"Via start and end","source":"mcp","sourceApp":"Claude","startsAt":null,"project":{"id":"d51258a4-66a7-4529-8237-1737eb28cfa6","name":"Website","client":{"id":"765e7f71-c7b3-4ad9-9cab-90639fb6f02c","name":"Acme"}},"hourlyRate":{"amount":9500,"currency":"EUR"},"task":null,"onInvoice":false}}
+CALL log_time {"projectId":"d51258a4-66a7-4529-8237-1737eb28cfa6","date":"2026-12-15","duration":"abc"} => {"isError":true,"text":"Enter a duration such as 1:30 or 1.5."}
+CALL log_time {"projectId":"d51258a4-66a7-4529-8237-1737eb28cfa6","date":"2026-12-15"} => {"isError":true,"text":"Give a duration, or a start and an end such as 09:00 and 10:30."}
+CALL log_time {"projectId":"d51258a4-66a7-4529-8237-1737eb28cfa6","date":"2026-12-15","duration":"0:45","note":"To be changed"} => {"isError":false,"text":"Logged 0:45 on Website (Acme) on 15 Dec 2026.","structured":{"id":"ac29533d-04ff-4579-bc42-7ad6fc987ad4","date":"2026-12-15","durationMinutes":45,"minutesBeforeRun":0,"note":"To be changed","source":"mcp","sourceApp":"Claude","startsAt":null,"project":{"id":"d51258a4-66a7-4529-8237-1737eb28cfa6","name":"Website","client":{"id":"765e7f71-c7b3-4ad9-9cab-90639fb6f02c","name":"Acme"}},"hourlyRate":{"amount":9500,"currency":"EUR"},"task":null,"onInvoice":false}}
+CALL update_time_entry {"timeEntryId":"ac29533d-04ff-4579-bc42-7ad6fc987ad4","projectId":"d51258a4-66a7-4529-8237-1737eb28cfa6","date":"2026-12-15","duration":"2","note":"Changed by agent"} => {"isError":false,"text":"Changed the time entry to 2:00 on Website (Acme) on 15 Dec 2026.","structured":{"id":"ac29533d-04ff-4579-bc42-7ad6fc987ad4","date":"2026-12-15","durationMinutes":120,"minutesBeforeRun":0,"note":"Changed by agent","source":"mcp","sourceApp":"Claude","startsAt":null,"project":{"id":"d51258a4-66a7-4529-8237-1737eb28cfa6","name":"Website","client":{"id":"765e7f71-c7b3-4ad9-9cab-90639fb6f02c","name":"Acme"}},"hourlyRate":{"amount":9500,"currency":"EUR"},"task":null,"onInvoice":false}}
+REST POST time entry 201
+TIME LIST TEXT Time
+Week view
+Timer
+Project
+Website · Acme
+Task
+No task
+Note
+Start timer
+Add a time entry
+Project
+Website · Acme
+Task
+No task
+Date
+Duration
+Note
+Add entry
+Tuesday 15 December 2026
+Total 5:15
+Website · Acme
+Via duration
+via Claude (MCP)
+€95.00 per hour
+1:30
+Edit
+Resume
+Delete
+Website · Acme
+Via start and end
+via Claude (MCP)
+€95.00 per hour
+1:15
+Edit
+Resume
+Delete
+Website · Acme
+Changed by agent
+via Claude (MCP)
+€95.00 per hour
+2:00
+Edit
+Resume
+Delete
+Website · Acme
+Entered with the REST API
+via API
+€95.00 per hour
+0:20
+Edit
+Resume
+Delete
+Website · Acme
+Entered in the web app
+€95.00 per hour
+0:10
+Edit
+Resume
+Delete
+REST create invoice 201
+CALL update_time_entry {"timeEntryId":"f0769c7a-f0b6-4dd7-9972-8d3f4a47ca8b","projectId":"d51258a4-66a7-4529-8237-1737eb28cfa6","date":"2026-12-15","duration":"1","note":"x"} => {"isError":true,"text":"This time entry is on an invoice and can no longer be changed or deleted."}
+REST locked PUT 409 {"error":"This time entry is on an invoice and can no longer be changed or deleted."}
+REST finalise 200 {"id":"d7d7adea-1815-4aba-ba64-9d6b7c6a7f6e","status":"finalised","number":"2026-0001","client":{"id":"765e7f71-c7b3-4ad9-9cab-90639fb6f02c","name":"Acme"},"period":{"from":"2026-12-15","to":"2026-12-15"},"invoiceDate":"2026-12-15","dueDate":"2027-01-14","creditNote":null,"creditedInvoice":null,"inc
+PDF 200
+PDF contains 'via'? true contains 'MCP'? false contains 'API'? true
+SESSION EMAIL (test account) redacted

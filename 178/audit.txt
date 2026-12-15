@@ -1,0 +1,26 @@
+== audit records of the verification workspace (latest)
+         action          | actor_app | has_subject | occurred_at 
+-------------------------+-----------+-------------+-------------
+ workspace.app_connected |           | t           | 15:14:10
+ client.added            | Claude    | t           | 15:14:12
+ project.added           | Claude    | t           | 15:14:12
+ time_entry.added        | Claude    | t           | 15:14:18
+ time_entry.added        | Claude    | t           | 15:14:18
+ time_entry.added        | Claude    | t           | 15:14:19
+ time_entry.changed      | Claude    | t           | 15:14:19
+ time_entry.added        |           | t           | 15:14:19
+ time_entry.added        |           | t           | 15:14:20
+ invoice.draft_created   |           | t           | 15:14:22
+ invoice.finalised       |           | t           | 15:14:23
+(11 rows)
+
+== time entry sources
+           note            | source | source_app 
+---------------------------+--------+------------
+ Via duration              | mcp    | Claude
+ Via start and end         | mcp    | Claude
+ Changed by agent          | mcp    | Claude
+ Entered with the REST API | api    | 
+ Entered in the web app    | web    | 
+(5 rows)
+

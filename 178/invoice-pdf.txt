@@ -1,0 +1,23 @@
+INVOICE
+Bill to
+Acme
+Keizersgracht 1
+1015 CJ Amsterdam
+Netherlands
+Invoice number 2026-0001
+Invoice date 15 Dec 2026
+Due date 14 Jan 2027
+Period 15 Dec 2026 to 15 Dec 2026
+Description Quantity Price VAT Amount
+Website 5:15 h €95.00 21% €498.75
+Subtotal €498.75
+VAT 21% over €498.75 €104.74
+Total €603.49
+Please pay within 30 days, by 14 Jan 2027, quoting invoice number 2026-0001.
+Time specification
+Website 5:15
+15 Dec 2026 Via duration 1:30
+15 Dec 2026 Via start and end 1:15
+15 Dec 2026 Changed by agent 2:00
+15 Dec 2026 Entered with the REST API 0:20
+15 Dec 2026 Entered in the web app 0:10
