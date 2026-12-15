@@ -56,11 +56,14 @@ function resolved<Existing extends { id: string; name: string }>(
   name: string,
   existing: Existing[],
 ): { outcome: Outcome; record: Existing | undefined } {
-  const imported = existing.find((record) => record.id === importedId);
-  if (imported) return { outcome: "imported_before", record: imported };
+  if (importedId !== undefined) return { outcome: "imported_before", record: existing.find((record) => record.id === importedId) };
   const match = existing.find((record) => sameName(record.name, name));
   if (match) return { outcome: "matched", record: match };
   return { outcome: "new", record: undefined };
+}
+
+function isWritable({ outcome, recordId }: Planned<unknown>) {
+  return outcome === "new" || recordId !== null;
 }
 
 export async function planImport(transaction: Transaction, workspaceId: string, source: ImportSource, data: ImportData): Promise<ImportPlan> {
@@ -85,7 +88,7 @@ export async function planImport(transaction: Transaction, workspaceId: string, 
 
   const plannedProjects = data.projects.flatMap((imported): PlannedProject[] => {
     const client = plannedClients.find((planned) => planned.imported.sourceId === imported.clientSourceId);
-    if (!client) return [];
+    if (!client || !isWritable(client)) return [];
     const ofClient = existingProjects.filter((project) => project.clientId === client.recordId);
     const { outcome, record } = resolved(importedId("project", imported.sourceId), imported.name, ofClient);
     return [{ imported, outcome, recordId: record?.id ?? null, client }];
@@ -98,8 +101,8 @@ export async function planImport(transaction: Transaction, workspaceId: string, 
 
   const plannedTimeEntries = data.timeEntries.flatMap((imported): PlannedTimeEntry[] => {
     const project = plannedProjects.find((planned) => planned.imported.sourceId === imported.projectSourceId);
-    if (!project) return [];
-    const task = plannedTasks.find((planned) => planned.imported.sourceId === imported.taskSourceId) ?? null;
+    if (!project || !isWritable(project)) return [];
+    const task = plannedTasks.find((planned) => planned.imported.sourceId === imported.taskSourceId && isWritable(planned)) ?? null;
     const outcome = importedId("time_entry", imported.sourceId) === undefined ? "new" : "imported_before";
     return [{ imported, outcome, project, task }];
   });

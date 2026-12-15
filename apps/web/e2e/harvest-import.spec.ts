@@ -36,7 +36,7 @@ test("a user imports their Harvest account, sees the time with its source and im
   await expect(rowOf(page, "Clients")).toHaveText(/Clients\s*0\s*1\s*0/);
   await expect(rowOf(page, "Projects")).toHaveText(/Projects\s*1\s*1\s*0/);
   await expect(rowOf(page, "Tasks")).toHaveText(/Tasks\s*2\s*0\s*0/);
-  await expect(rowOf(page, "Time entries")).toHaveText(/Time entries\s*3\s*0\s*0/);
+  await expect(rowOf(page, "Time entries")).toHaveText(/Time entries\s*3\s*0/);
   const projects = page.getByRole("region", { name: "Projects" });
   await expect(projects.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Already in Huygen");
   await expect(projects.getByRole("listitem").filter({ hasText: "Mobile app" })).toContainText("New");
@@ -53,7 +53,7 @@ test("a user imports their Harvest account, sees the time with its source and im
   await expect(page.getByText("Still running")).toHaveCount(0);
 
   await fetchFromHarvest(page, "e2e-harvest-token");
-  await expect(rowOf(page, "Time entries")).toHaveText(/Time entries\s*0\s*0\s*3/);
+  await expect(rowOf(page, "Time entries")).toHaveText(/Time entries\s*0\s*3/);
   await expect(rowOf(page, "Projects")).toHaveText(/Projects\s*0\s*1\s*1/);
   await page.getByRole("button", { name: "Import into Huygen" }).click();
   await expect(page.getByRole("status")).toHaveText("Imported. 0 time entries were added.");

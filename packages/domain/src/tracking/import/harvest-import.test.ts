@@ -8,6 +8,7 @@ import { updateWorkspaceSettings } from "../../identity/workspace-settings";
 import { addClient } from "../add-client";
 import { addProject } from "../add-project";
 import { addTask } from "../add-task";
+import { deleteTask } from "../delete-task";
 import { listTimeEntries } from "../list-time-entries";
 import { listProjects } from "../list-projects";
 import { listClients } from "../list-clients";
@@ -366,6 +367,35 @@ describe("confirmImport", () => {
 
     const [app] = (await listProjects(database, actor)).filter(({ name }) => name === "App");
     expect(app!.rates).toEqual([{ hourlyRate: { amount: 12000, currency: "USD" }, startsOn: new Date().toISOString().slice(0, 10) }]);
+  });
+
+  it("skips a task it imported before after the user deleted it", async () => {
+    const account = harvestAccount();
+    account.tasks.push({ sourceId: "303", name: "Research", billable: true });
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
+    const [research] = (await listTasks(database, actor)).filter(({ name }) => name === "Research");
+    await deleteTask(database, actor, research!.id);
+
+    const again = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(again.tasks).toContainEqual({ name: "Research", outcome: "imported_before" });
+    expect(again.counts.tasks).toEqual({ new: 0, matched: 0, importedBefore: 3 });
+    await confirmImport(database, actor, again.id);
+    expect((await listTasks(database, actor)).map(({ name }) => name)).toEqual(["Admin", "Design"]);
+  });
+
+  it("imports new time on a task the user deleted after an earlier import without a task", async () => {
+    const account = harvestAccount();
+    account.tasks.push({ sourceId: "303", name: "Research", billable: true });
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
+    const [research] = (await listTasks(database, actor)).filter(({ name }) => name === "Research");
+    await deleteTask(database, actor, research!.id);
+    account.timeEntries.push({ sourceId: "404", projectSourceId: "201", taskSourceId: "303", date: "2026-11-05", minutes: 45, note: null, hourlyRate: { amount: 9500, currency: "EUR" } });
+
+    await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
+
+    const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+    expect(entries.filter(({ date }) => date === "2026-11-05").map(({ task }) => task)).toEqual([null]);
   });
 
   it("confirms a staged import only once", async () => {

@@ -8,7 +8,7 @@ Every table that holds workspace data has a `workspace_id`, a row-level security
 
 One column is a deliberate exception: `credited_time_entries.time_entry_id` has no foreign key to `time_entries`. The table keeps a copy of the entries a credited invoice held, and crediting frees those entries, after which they can be changed or deleted. The copy has to outlive them.
 
-A second exception: `imported_records.record_id` has no foreign key. One row remembers which Harvest record became which client, project, task or time entry, so the column points at one of four tables, named by `kind`. The row keeps its composite foreign keys to the workspace and to its import; a record deleted after the import leaves its row behind, so a later import does not bring a deleted time entry back.
+A second exception: `imported_records.record_id` has no foreign key. One row remembers which Harvest record became which client, project, task or time entry, so the column points at one of four tables, named by `kind`. The row keeps its composite foreign keys to the workspace and to its import; a record deleted after the import leaves its row behind, so a later import does not bring a deleted task or time entry back.
 
 ## Why
 

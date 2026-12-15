@@ -6,6 +6,8 @@ Date: 2026-12-03
 
 State lives in ordinary tables. Every change to a time entry or an invoice is also written to an append-only audit log. The system is not event sourced.
 
+An import is one change: confirming it writes a single `import.confirmed` record with its source and counts, not one record per client, project, task or time entry it adds. Each record it adds points back to that import through `imported_records.import_id`.
+
 ## Why
 
 The requirement is to answer "why is this on the invoice?" and to show who changed what. An audit log answers both. Event sourcing would answer them too, at the cost of projections, replay and a much higher barrier for contributors.

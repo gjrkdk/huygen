@@ -81,7 +81,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
               ["Clients", counts.clients],
               ["Projects", counts.projects],
               ["Tasks", counts.tasks],
-              ["Time entries", { ...counts.timeEntries, matched: 0 }],
+              ["Time entries", { ...counts.timeEntries, matched: null }],
             ] as const
           ).map(([kind, count]) => (
             <tr key={kind}>
