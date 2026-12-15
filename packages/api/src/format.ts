@@ -5,6 +5,8 @@ export { currencies, decimalOfMinorUnits, decimalsOf, minorUnitsFrom, type Curre
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
+const timeFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "UTC" });
+
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 export function formatMoney(money: { amount: number; currency: string }) {
@@ -35,6 +37,10 @@ export function formatLinePrice(line: FormattedLine) {
 
 export function formatDate(date: string | Date) {
   return dateFormat.format(typeof date === "string" ? new Date(`${date}T00:00:00Z`) : date);
+}
+
+export function formatTimeInUtc(moment: Date) {
+  return `${timeFormat.format(moment)} UTC`;
 }
 
 export function formatPeriod({ from, to }: { from: string; to: string }) {

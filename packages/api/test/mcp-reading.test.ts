@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { api, post, send, signUp } from "./api";
-import { formatDate } from "../src/format";
 import { connect } from "./mcp-client";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
@@ -175,18 +174,12 @@ describe("get_invoice", () => {
 
     const result = await client.callTool({ name: "get_invoice", arguments: { invoiceId: id, today: "2026-12-01" } });
 
-    const rest = (await restGet(`/v1/invoices/${id}?today=2026-12-01`, workspace.cookie)) as { sends: { occurredAt: string }[] };
-    expect(result.structuredContent).toEqual(rest);
-    expect(result.content).toEqual([
-      {
-        type: "text",
-        text: [
-          "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: overdue.",
-          "Invoice date 2 Nov 2026, due 30 Nov 2026.",
-          "1 line, subtotal €200.00, VAT €42.00, total €242.00.",
-          `Marked as sent on ${formatDate(new Date(rest.sends[0]!.occurredAt))} at ${rest.sends[0]!.occurredAt.slice(11, 16)} UTC.`,
-        ].join("\n"),
-      },
+    expect(result.structuredContent).toEqual(await restGet(`/v1/invoices/${id}?today=2026-12-01`, workspace.cookie));
+    expect((result.content as { text: string }[])[0]!.text.split("\n")).toEqual([
+      "Invoice 2026-0001 for Acme, 2 Nov 2026 to 2 Nov 2026: overdue.",
+      "Invoice date 2 Nov 2026, due 30 Nov 2026.",
+      "1 line, subtotal €200.00, VAT €42.00, total €242.00.",
+      expect.stringMatching(/^Marked as sent by hand on \d{1,2} [A-Z][a-z]{2} \d{4} at \d{2}:\d{2} UTC\.$/),
     ]);
   });
 

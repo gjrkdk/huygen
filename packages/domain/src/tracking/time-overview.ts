@@ -1,6 +1,5 @@
 import { and, asc, clients, eq, gte, inWorkspace, lte, projects, tasks, timeEntries, type Database, type SQL, type Transaction } from "@huygen/db";
-import { amountOf, linesOf } from "../billing/invoice";
-import { standardTreatment } from "../billing/tax";
+import { amountOf, invoicedTimeOf } from "../billing/invoice";
 import type { Actor } from "../identity/identity";
 import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { rejectInvalid } from "../invalid-input";
@@ -62,7 +61,7 @@ export interface UnbilledTime {
 interface Entry {
   id: string;
   date: string;
-  minutes: number;
+  durationMinutes: number;
   note: string | null;
   client: Named;
   project: Named;
@@ -95,13 +94,13 @@ function perCurrency(amounts: Money[]) {
 function totalsOf(entries: Entry[]): Totals {
   const billable = entries.filter((entry) => entry.billable);
   const minutesByRate = new Map<string, { rate: Money; minutes: number }>();
-  for (const { hourlyRate, minutes } of billable) {
+  for (const { hourlyRate, durationMinutes } of billable) {
     const key = `${hourlyRate.currency} ${hourlyRate.amount}`;
-    minutesByRate.set(key, { rate: hourlyRate, minutes: (minutesByRate.get(key)?.minutes ?? 0) + minutes });
+    minutesByRate.set(key, { rate: hourlyRate, minutes: (minutesByRate.get(key)?.minutes ?? 0) + durationMinutes });
   }
   return {
-    minutes: sumOf(entries.map(({ minutes }) => minutes)),
-    billableMinutes: sumOf(billable.map(({ minutes }) => minutes)),
+    minutes: sumOf(entries.map(({ durationMinutes }) => durationMinutes)),
+    billableMinutes: sumOf(billable.map(({ durationMinutes }) => durationMinutes)),
     amounts: perCurrency([...minutesByRate.values()].map(({ minutes, rate }) => amountOf(minutes, rate))),
   };
 }
@@ -151,7 +150,7 @@ async function selectEntries(transaction: Transaction, workspaceId: string, filt
   return rows.map((row) => ({
     id: row.id,
     date: row.date,
-    minutes: row.durationMinutes ?? row.minutesBeforeRun,
+    durationMinutes: row.durationMinutes ?? row.minutesBeforeRun,
     note: row.note,
     client: { id: row.clientId, name: row.clientName },
     project: { id: row.projectId, name: row.projectName },
@@ -192,22 +191,17 @@ export async function listUnbilledTime(database: Database, actor: Actor, filter:
     entries: await selectEntries(transaction, actor.workspaceId, { from, to, clientId }, invoiceable),
     rounding: await invoiceRoundingOf(transaction, actor.workspaceId),
   }));
-  const asDraftLines = linesOf(
-    entries.map(({ minutes, ...entry }) => ({ ...entry, durationMinutes: minutes })),
-    0,
-    rounding,
-    standardTreatment,
-  );
-  const invoicedMinutesOf = new Map(asDraftLines.flatMap(({ entries: onLine }) => onLine.map(({ id, invoicedMinutes }) => [id, invoicedMinutes])));
+  const invoicedTime = invoicedTimeOf(entries, rounding);
+  const invoicedMinutesOf = new Map(invoicedTime.flatMap((line) => line.entries.map(({ id, invoicedMinutes }) => [id, invoicedMinutes])));
   return {
-    minutes: sumOf(entries.map(({ minutes }) => minutes)),
-    invoicedMinutes: sumOf(asDraftLines.map(({ minutes }) => minutes)),
-    amounts: perCurrency(asDraftLines.map(({ amount }) => amount)),
-    entries: entries.map(({ id, date, minutes, note, client, project, task, hourlyRate }) => ({
+    minutes: sumOf(entries.map(({ durationMinutes }) => durationMinutes)),
+    invoicedMinutes: sumOf(invoicedTime.map(({ minutes }) => minutes)),
+    amounts: perCurrency(invoicedTime.map(({ amount }) => amount)),
+    entries: entries.map(({ id, date, durationMinutes, note, client, project, task, hourlyRate }) => ({
       id,
       date,
-      durationMinutes: minutes,
-      invoicedMinutes: invoicedMinutesOf.get(id) ?? minutes,
+      durationMinutes,
+      invoicedMinutes: invoicedMinutesOf.get(id)!,
       note,
       client,
       project,

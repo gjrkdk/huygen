@@ -1,6 +1,6 @@
 import type { TimeSummary, UnbilledTime } from "@huygen/domain";
 import type { z } from "zod";
-import { formatDate, formatHours, formatMoney, formatPeriod } from "./format";
+import { formatDate, formatHours, formatMoney, formatPeriod, formatTimeInUtc } from "./format";
 import type { ClientList } from "./routes/clients";
 import type { Invoice, InvoiceList } from "./routes/invoices";
 import type { ProjectList } from "./routes/projects";
@@ -38,11 +38,12 @@ export function invoiceListText({ invoices }: z.infer<typeof InvoiceList>, filte
 
 type ShownInvoice = z.infer<typeof Invoice>;
 
-const sendMethods = { email: "Emailed", peppol: "Delivered over Peppol", manual: "Marked as sent" } as const;
+const sendMethods = { email: "Sent by email", peppol: "Delivered over Peppol", manual: "Marked as sent by hand" } as const;
 
 function sendText({ method, occurredAt, recipients }: ShownInvoice["sends"][number]) {
   const to = recipients.length > 0 ? ` to ${recipients.join(", ")}` : "";
-  return `${sendMethods[method]}${to} on ${formatDate(new Date(occurredAt))} at ${occurredAt.slice(11, 16)} UTC.`;
+  const moment = new Date(occurredAt);
+  return `${sendMethods[method]}${to} on ${formatDate(moment)} at ${formatTimeInUtc(moment)}.`;
 }
 
 export function invoiceText(invoice: ShownInvoice) {
