@@ -113,7 +113,7 @@ export function confirmImport(database: Database, actor: Actor, importId: string
     for (const task of created.tasks) {
       const [added] = await transaction
         .insert(tasks)
-        .values({ workspaceId, name: task.imported.name.trim(), billable: task.imported.billable })
+        .values({ workspaceId, name: task.name.trim(), billable: task.imported.billable })
         .returning({ id: tasks.id });
       idOf.set(task, added!.id);
     }

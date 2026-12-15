@@ -204,8 +204,9 @@ describe("harvestAccount with an admin token", () => {
       }),
     );
 
-    const { projects } = await fetchWith(harvest);
+    const { projects, billingSettingsHidden } = await fetchWith(harvest);
 
+    expect(billingSettingsHidden).toBe(false);
     expect(projects).toEqual([
       { sourceId: "201", clientSourceId: "101", name: "By project", billing: "hourly", hourlyRate: { amount: 9550, currency: "EUR" }, tasks: [{ taskSourceId: "301", hourlyRate: null }] },
       {
@@ -289,6 +290,25 @@ describe("harvestAccount with an admin token", () => {
     ]);
   });
 
+  it("gives no task rate to the non-billable side of a task on a project billed by tasks", async () => {
+    const harvest = fakeHarvest(
+      adminAccount({
+        "/projects?per_page=2000": onePage("projects", [project(201, { bill_by: "Tasks", hourly_rate: null })]),
+        "/task_assignments?per_page=2000": onePage("task_assignments", [
+          { project: { id: 201 }, task: { id: 301 }, billable: true, hourly_rate: 110 },
+          { project: { id: 201 }, task: { id: 302 }, billable: false, hourly_rate: 110 },
+        ]),
+      }),
+    );
+
+    const { projects } = await fetchWith(harvest);
+
+    expect(projects[0]!.tasks).toEqual([
+      { taskSourceId: "301", hourlyRate: { amount: 11000, currency: "EUR" } },
+      { taskSourceId: "302:non-billable", hourlyRate: null },
+    ]);
+  });
+
   it("treats a task on a non-billable project as non-billable", async () => {
     const harvest = fakeHarvest(
       adminAccount({
@@ -339,6 +359,7 @@ describe("harvestAccount with a token without admin rights", () => {
       { sourceId: "102", name: "Nippon", currency: "JPY" },
       { sourceId: "105", name: "Old client", currency: "USD" },
     ]);
+    expect(data.billingSettingsHidden).toBe(true);
     expect(data.projects).toEqual([
       {
         sourceId: "201",
@@ -347,12 +368,12 @@ describe("harvestAccount with a token without admin rights", () => {
         billing: "hourly",
         hourlyRate: { amount: 9000, currency: "EUR" },
         tasks: [
-          { taskSourceId: "301", hourlyRate: null },
+          { taskSourceId: "301", hourlyRate: { amount: 11000, currency: "EUR" } },
           { taskSourceId: "302:non-billable", hourlyRate: null },
         ],
       },
       { sourceId: "202", clientSourceId: "102", name: "App", billing: "hourly", hourlyRate: { amount: 12000, currency: "JPY" }, tasks: [{ taskSourceId: "301:non-billable", hourlyRate: null }] },
-      { sourceId: "205", clientSourceId: "105", name: "Archived", billing: "hourly", hourlyRate: null, tasks: [] },
+      { sourceId: "205", clientSourceId: "105", name: "Archived", billing: "without_rate", hourlyRate: null, tasks: [] },
     ]);
     expect(data.tasks).toEqual([
       { sourceId: "301", name: "Design", billable: true },
@@ -364,6 +385,36 @@ describe("harvestAccount with a token without admin rights", () => {
       ["401", "201", "301", { amount: 9550, currency: "EUR" }],
       ["402", "202", "301:non-billable", { amount: 0, currency: "JPY" }],
       ["403", "205", "309", { amount: 9550, currency: "USD" }],
+    ]);
+  });
+
+  it("marks a project on which neither the user nor any task has a rate as one without a rate", async () => {
+    const harvest = fakeHarvest(
+      memberAccount({
+        "/users/me/project_assignments?per_page=2000": onePage("project_assignments", [
+          {
+            project: { id: 201, name: "Website" },
+            client: { id: 101, name: "Acme", currency: "EUR" },
+            use_default_rates: false,
+            hourly_rate: null,
+            task_assignments: [{ task: { id: 301, name: "Design" }, billable: true, hourly_rate: null }],
+          },
+          {
+            project: { id: 202, name: "App" },
+            client: { id: 101, name: "Acme", currency: "EUR" },
+            use_default_rates: false,
+            hourly_rate: null,
+            task_assignments: [{ task: { id: 301, name: "Design" }, billable: true, hourly_rate: 110 }],
+          },
+        ]),
+      }),
+    );
+
+    const { projects } = await fetchWith(harvest);
+
+    expect(projects.map(({ sourceId, billing, hourlyRate }) => [sourceId, billing, hourlyRate])).toEqual([
+      ["201", "without_rate", null],
+      ["202", "hourly", null],
     ]);
   });
 
@@ -408,6 +459,30 @@ describe("harvestAccount fetching", () => {
 
     expect(waits).toEqual([3000, 3000]);
     expect(timeEntries.map((entry) => entry.sourceId)).toEqual(["401"]);
+  });
+
+  it.each([
+    ["without a Retry-After", null, 15_000],
+    ["with a Retry-After it cannot read", "soon", 15_000],
+    ["with a Retry-After as a date", "Tue, 15 Dec 2026 21:00:20 GMT", 20_000],
+  ])("waits on a 429 %s", async (_case, retryAfter, expected) => {
+    let throttled = true;
+    const harvest = fakeHarvest(
+      memberAccount({
+        [entriesOfUser7]: () => {
+          if (!throttled) return Response.json(onePage("time_entries", []));
+          throttled = false;
+          return new Response("{}", { status: 429, headers: retryAfter === null ? {} : { "retry-after": retryAfter } });
+        },
+      }),
+    );
+    const waits: number[] = [];
+
+    await harvestAccount(harvest.fetchImplementation, base, async (milliseconds) => {
+      waits.push(milliseconds);
+    }, () => new Date("2026-12-15T21:00:00Z"))(credentials);
+
+    expect(waits).toEqual([expected]);
   });
 
   it("reports Harvest as unavailable when it keeps refusing with 429", async () => {

@@ -6,7 +6,6 @@ import {
   type ImportData,
   type ImportedAmount,
   type ImportedBilling,
-  type ImportedProject,
   type ImportedTask,
 } from "@huygen/domain";
 import { decimalsOf } from "@huygen/domain/currency";
@@ -40,9 +39,11 @@ interface HarvestProject {
   client: { id: number; currency?: string };
   is_billable: boolean;
   is_fixed_fee: boolean;
-  bill_by: string;
+  bill_by: BillBy;
   hourly_rate: number | null;
 }
+
+type BillBy = "Project" | "Tasks" | "People" | "none";
 
 interface HarvestTask {
   id: number;
@@ -92,17 +93,23 @@ interface Assignment {
   hourlyRate: number | null;
 }
 
+interface AccountProject {
+  sourceId: string;
+  clientSourceId: string;
+  name: string;
+  currency: string | undefined;
+  billing: ImportedBilling;
+  hourlyRate: number | null;
+  hourlyRateByPerson?: Map<string, number | null>;
+  assignments: Assignment[];
+}
+
 interface Account {
   people: HarvestUser[];
   me: HarvestUser;
+  billingSettingsHidden: boolean;
   clients: HarvestClient[];
-  projects: (Omit<ImportedProject, "hourlyRate" | "hourlyRateByPerson" | "tasks" | "billing"> & {
-    currency: string;
-    billing: ImportedBilling;
-    hourlyRate: number | null;
-    hourlyRateByPerson?: Map<string, number | null>;
-    assignments: Assignment[];
-  })[];
+  projects: AccountProject[];
   tasks: HarvestTask[];
   timeEntries: HarvestTimeEntry[];
 }
@@ -123,14 +130,22 @@ function nameOf({ first_name, last_name }: HarvestUser) {
   return `${first_name} ${last_name ?? ""}`.trim();
 }
 
-function retryAfterOf(response: Response) {
-  const seconds = Number(response.headers.get("retry-after"));
-  return (Number.isFinite(seconds) && seconds >= 0 ? seconds : defaultRetryAfterSeconds) * 1000;
+function retryAfterOf(response: Response, now: Date) {
+  const header = response.headers.get("retry-after")?.trim() ?? "";
+  if (/^\d+$/.test(header)) return Number(header) * 1000;
+  const date = Date.parse(header);
+  if (!Number.isNaN(date)) return Math.max(0, date - now.getTime());
+  return defaultRetryAfterSeconds * 1000;
 }
 
 const harvestUnavailable = () => new ImportSourceUnavailable("Harvest");
 
-function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, wait: Wait, { token, accountId }: HarvestCredentials) {
+interface Pace {
+  wait: Wait;
+  now: () => Date;
+}
+
+function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, { wait, now }: Pace, { token, accountId }: HarvestCredentials) {
   async function request(url: string) {
     return fetchImplementation(url, {
       headers: { authorization: `Bearer ${token}`, "harvest-account-id": accountId, "user-agent": userAgent },
@@ -145,7 +160,7 @@ function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, wai
     let response = await request(url);
     for (let attempt = 1; response.status === 429; attempt++) {
       if (attempt >= throttledAttempts) throw harvestUnavailable();
-      await wait(retryAfterOf(response));
+      await wait(retryAfterOf(response, now()));
       response = await request(url);
     }
     if (response.status === 401 || response.status === 403) throw new HarvestCredentialsRefused();
@@ -171,13 +186,21 @@ function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, wai
 
 type Harvest = ReturnType<typeof harvestRequests>;
 
+function withRate(hourlyRate: number | null, assignments: Assignment[]): ImportedBilling {
+  return hourlyRate !== null || assignments.some((assignment) => assignment.hourlyRate !== null) ? "hourly" : "without_rate";
+}
+
 function billingOf(project: HarvestProject, assignments: Assignment[]): { billing: ImportedBilling; hourlyRate: number | null } {
   if (!project.is_billable) return { billing: "hourly", hourlyRate: null };
   if (project.is_fixed_fee) return { billing: "fixed_fee", hourlyRate: null };
-  if (project.bill_by === "Project") return { billing: project.hourly_rate === null ? "without_rate" : "hourly", hourlyRate: project.hourly_rate };
-  if (project.bill_by === "Tasks") return { billing: assignments.some(({ hourlyRate }) => hourlyRate !== null) ? "hourly" : "without_rate", hourlyRate: null };
+  if (project.bill_by === "Project") return { billing: withRate(project.hourly_rate, []), hourlyRate: project.hourly_rate };
+  if (project.bill_by === "Tasks") return { billing: withRate(null, assignments), hourlyRate: null };
   if (project.bill_by === "People") return { billing: "hourly", hourlyRate: null };
   return { billing: "without_rate", hourlyRate: null };
+}
+
+function taskRateOn(billBy: BillBy, billable: boolean, hourlyRate: number | null) {
+  return billBy === "Tasks" && billable ? hourlyRate : null;
 }
 
 async function adminAccount(harvest: Harvest, me: HarvestUser): Promise<Account> {
@@ -194,17 +217,17 @@ async function adminAccount(harvest: Harvest, me: HarvestUser): Promise<Account>
   return {
     people,
     me,
+    billingSettingsHidden: false,
     clients,
     tasks,
     timeEntries,
-    projects: projects.map((project) => {
+    projects: projects.map((project): AccountProject => {
       const assignments = taskAssignments
         .filter((assignment) => assignment.project.id === project.id)
-        .map((assignment) => ({
-          taskId: assignment.task.id,
-          billable: project.is_billable && assignment.billable,
-          hourlyRate: project.bill_by === "Tasks" ? assignment.hourly_rate : null,
-        }));
+        .map((assignment) => {
+          const billable = project.is_billable && assignment.billable;
+          return { taskId: assignment.task.id, billable, hourlyRate: taskRateOn(project.bill_by, billable, assignment.hourly_rate) };
+        });
       const { billing, hourlyRate } = billingOf(project, assignments);
       const hourlyRateByPerson =
         project.bill_by === "People" && billing === "hourly"
@@ -221,7 +244,7 @@ async function adminAccount(harvest: Harvest, me: HarvestUser): Promise<Account>
         sourceId: String(project.id),
         clientSourceId: String(project.client.id),
         name: project.name,
-        currency: project.client.currency ?? clientCurrencyOf.get(project.client.id) ?? "",
+        currency: project.client.currency ?? clientCurrencyOf.get(project.client.id),
         billing,
         hourlyRate,
         ...(hourlyRateByPerson && { hourlyRateByPerson }),
@@ -231,120 +254,147 @@ async function adminAccount(harvest: Harvest, me: HarvestUser): Promise<Account>
   };
 }
 
+function memberProject(
+  project: { id: number; name: string },
+  client: { id: number },
+  clients: Map<number, HarvestClient>,
+  hourlyRate: number | null,
+  assignments: Assignment[],
+): AccountProject {
+  return {
+    sourceId: String(project.id),
+    clientSourceId: String(client.id),
+    name: project.name,
+    currency: clients.get(client.id)?.currency,
+    billing: withRate(hourlyRate, assignments),
+    hourlyRate,
+    assignments,
+  };
+}
+
 async function memberAccount(harvest: Harvest, me: HarvestUser): Promise<Account> {
   const assigned = await harvest.all<HarvestProjectAssignment>(`/users/me/project_assignments?${perPage}`, "project_assignments");
   const timeEntries = await harvest.all<HarvestTimeEntry>(`/time_entries?${perPage}&user_id=${me.id}`, "time_entries");
   const clients = new Map<number, HarvestClient>();
-  const addClient = (client: { id: number; name?: string; currency?: string } | undefined) => {
+  for (const { client } of [...assigned, ...timeEntries]) {
     if (client?.name !== undefined && client.currency !== undefined && !clients.has(client.id)) {
       clients.set(client.id, { id: client.id, name: client.name, currency: client.currency });
     }
-  };
-  for (const { client } of assigned) addClient(client);
-  for (const { client } of timeEntries) addClient(client);
+  }
 
-  const projects: Account["projects"] = assigned.map((assignment) => ({
-    sourceId: String(assignment.project.id),
-    clientSourceId: String(assignment.client.id),
-    name: assignment.project.name,
-    currency: clients.get(assignment.client.id)?.currency ?? "",
-    billing: "hourly",
-    hourlyRate: assignment.use_default_rates ? (me.default_hourly_rate ?? null) : assignment.hourly_rate,
-    assignments: assignment.task_assignments.map(({ task, billable }) => ({ taskId: task.id, billable, hourlyRate: null })),
-  }));
+  const projects = assigned.map((assignment) =>
+    memberProject(
+      assignment.project,
+      assignment.client,
+      clients,
+      assignment.use_default_rates ? (me.default_hourly_rate ?? null) : assignment.hourly_rate,
+      assignment.task_assignments.map(({ task, billable, hourly_rate }) => ({ taskId: task.id, billable, hourlyRate: billable ? hourly_rate : null })),
+    ),
+  );
   for (const { project, client } of timeEntries) {
     if (!client || project.name === undefined || projects.some(({ sourceId }) => sourceId === String(project.id))) continue;
-    projects.push({
-      sourceId: String(project.id),
-      clientSourceId: String(client.id),
-      name: project.name,
-      currency: clients.get(client.id)?.currency ?? "",
-      billing: "hourly",
-      hourlyRate: null,
-      assignments: [],
-    });
+    projects.push(memberProject({ id: project.id, name: project.name }, client, clients, null, []));
   }
 
   const tasks = new Map<number, HarvestTask>();
-  const addTask = (task: { id: number; name?: string } | null, billable: boolean) => {
+  const tasksSeen = [
+    ...assigned.flatMap(({ task_assignments }) => task_assignments),
+    ...timeEntries.map(({ task, billable }) => ({ task, billable })),
+  ];
+  for (const { task, billable } of tasksSeen) {
     if (task?.name !== undefined && !tasks.has(task.id)) tasks.set(task.id, { id: task.id, name: task.name, billable_by_default: billable });
-  };
-  for (const { task_assignments } of assigned) for (const { task, billable } of task_assignments) addTask(task, billable);
-  for (const { task, billable } of timeEntries) addTask(task, billable);
+  }
 
-  return { people: [me], me, clients: [...clients.values()], projects, tasks: [...tasks.values()], timeEntries };
+  return { people: [me], me, billingSettingsHidden: true, clients: [...clients.values()], projects, tasks: [...tasks.values()], timeEntries };
 }
 
 function taskSourceIdOf(taskId: number, billable: boolean) {
   return billable ? String(taskId) : `${taskId}${nonBillable}`;
 }
 
-function tasksOf(account: Account): ImportedTask[] {
-  const billabilities = new Map<number, Set<boolean>>();
-  const used = (taskId: number, billable: boolean) => billabilities.set(taskId, (billabilities.get(taskId) ?? new Set()).add(billable));
-  for (const { assignments } of account.projects) for (const { taskId, billable } of assignments) used(taskId, billable);
-  for (const { task, billable } of account.timeEntries) if (task) used(task.id, billable);
+function billableSidesOfTasks(account: Account) {
+  const sides = new Map<number, Set<boolean>>();
+  const addSide = (taskId: number, billable: boolean) => sides.set(taskId, (sides.get(taskId) ?? new Set()).add(billable));
+  for (const { assignments } of account.projects) for (const { taskId, billable } of assignments) addSide(taskId, billable);
+  for (const { task, billable } of account.timeEntries) if (task) addSide(task.id, billable);
+  return sides;
+}
 
+function tasksOf(account: Account): ImportedTask[] {
+  const sidesOf = billableSidesOfTasks(account);
   return account.tasks.flatMap(({ id, name, billable_by_default }) => {
-    const sides = billabilities.get(id) ?? new Set([billable_by_default]);
+    const sides = sidesOf.get(id) ?? new Set([billable_by_default]);
+    const isSplit = sides.size === 2;
     return [true, false]
       .filter((billable) => sides.has(billable))
       .map((billable) => ({
         sourceId: taskSourceIdOf(id, billable),
-        name: !billable && sides.size === 2 ? `${name} (non-billable)` : name,
+        name: isSplit && !billable ? `${name} (non-billable)` : name,
         billable,
       }));
   });
 }
 
+type ProjectWithCurrency = AccountProject & { currency: string };
+
+function hasCurrency(project: AccountProject | undefined): project is ProjectWithCurrency {
+  return project?.currency !== undefined;
+}
+
 function importDataOf(account: Account): ImportData {
-  const projectOf = new Map(account.projects.map((project) => [project.sourceId, project]));
-  const entries = account.timeEntries
-    .map((entry) => ({ entry, minutes: Math.round(entry.hours * 60), project: projectOf.get(String(entry.project.id)) }))
-    .filter(({ project }) => project !== undefined && project.currency !== "");
+  const projects = account.projects.filter(hasCurrency);
+  const projectOf = new Map(projects.map((project) => [project.sourceId, project]));
+  const entries = account.timeEntries.flatMap((entry) => {
+    const project = projectOf.get(String(entry.project.id));
+    return project ? [{ entry, minutes: Math.round(entry.hours * 60), project }] : [];
+  });
 
   return {
     people: account.people.map((person) => ({ sourceId: String(person.id), name: nameOf(person) })),
     person: String(account.me.id),
+    billingSettingsHidden: account.billingSettingsHidden,
     clients: account.clients.map(({ id, name, currency }) => ({ sourceId: String(id), name, currency })),
-    projects: account.projects
-      .filter(({ currency }) => currency !== "")
-      .map(({ sourceId, clientSourceId, name, currency, billing, hourlyRate, hourlyRateByPerson, assignments }) => ({
-        sourceId,
-        clientSourceId,
-        name,
-        billing,
-        hourlyRate: optionalAmountIn(currency, hourlyRate),
-        ...(hourlyRateByPerson && {
-          hourlyRateByPerson: Object.fromEntries([...hourlyRateByPerson].map(([person, rate]) => [person, optionalAmountIn(currency, rate)])),
-        }),
-        tasks: assignments.map(({ taskId, billable, hourlyRate: taskRate }) => ({
-          taskSourceId: taskSourceIdOf(taskId, billable),
-          hourlyRate: optionalAmountIn(currency, taskRate),
-        })),
+    projects: projects.map(({ sourceId, clientSourceId, name, currency, billing, hourlyRate, hourlyRateByPerson, assignments }) => ({
+      sourceId,
+      clientSourceId,
+      name,
+      billing,
+      hourlyRate: optionalAmountIn(currency, hourlyRate),
+      ...(hourlyRateByPerson && {
+        hourlyRateByPerson: Object.fromEntries([...hourlyRateByPerson].map(([person, rate]) => [person, optionalAmountIn(currency, rate)])),
+      }),
+      tasks: assignments.map(({ taskId, billable, hourlyRate: taskRate }) => ({
+        taskSourceId: taskSourceIdOf(taskId, billable),
+        hourlyRate: optionalAmountIn(currency, taskRate),
       })),
+    })),
     tasks: tasksOf(account),
     timeEntries: entries
       .filter(({ entry, minutes }) => !entry.is_running && minutes >= 1 && minutes <= longestDayInMinutes)
       .map(({ entry, minutes, project }) => ({
         sourceId: String(entry.id),
-        projectSourceId: project!.sourceId,
+        projectSourceId: project.sourceId,
         taskSourceId: entry.task ? taskSourceIdOf(entry.task.id, entry.billable) : null,
         personSourceId: String(entry.user.id),
         date: entry.spent_date,
         minutes,
         note: entry.notes,
-        hourlyRate: amountIn(project!.currency, entry.billable && entry.billable_rate !== null ? entry.billable_rate : 0),
+        hourlyRate: amountIn(project.currency, entry.billable && entry.billable_rate !== null ? entry.billable_rate : 0),
       })),
     runningTimers: entries
       .filter(({ entry }) => entry.is_running)
-      .map(({ entry, project }) => ({ projectSourceId: project!.sourceId, personSourceId: String(entry.user.id) })),
+      .map(({ entry, project }) => ({ projectSourceId: project.sourceId, personSourceId: String(entry.user.id) })),
   };
 }
 
-export function harvestAccount(fetchImplementation: typeof fetch = fetch, baseUrl = officialApi, wait: Wait = waitFor): FetchHarvest {
+export function harvestAccount(
+  fetchImplementation: typeof fetch = fetch,
+  baseUrl = officialApi,
+  wait: Wait = waitFor,
+  now: () => Date = () => new Date(),
+): FetchHarvest {
   return async (credentials): Promise<ImportData> => {
-    const harvest = harvestRequests(fetchImplementation, baseUrl, wait, credentials);
+    const harvest = harvestRequests(fetchImplementation, baseUrl, { wait, now }, credentials);
     const me = (await harvest.get(`${baseUrl}/users/me`)) as unknown as HarvestUser;
     const isAdmin = me.access_roles?.includes("administrator") ?? false;
     return importDataOf(isAdmin ? await adminAccount(harvest, me) : await memberAccount(harvest, me));

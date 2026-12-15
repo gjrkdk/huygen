@@ -98,6 +98,7 @@ describe("stageHarvestImport", () => {
       ],
       people: [],
       person: null,
+      billingSettingsHidden: false,
       warnings: [],
     });
     expect(await listClients(database, actor)).toEqual([]);
@@ -481,6 +482,35 @@ describe("rates and billability", () => {
       { name: "Website", rates: [{ amount: 0, currency: "EUR" }], taskRates: [] },
     ]);
     expect(entriesOf(await listTimeEntries(database, actor)).map(({ hourlyRate }) => hourlyRate.amount)).toEqual([0, 0, 0]);
+  });
+
+  it("matches a task only to an existing task of the same billability", async () => {
+    await addTask(database, actor, { name: "Admin", billable: true });
+    await addTask(database, actor, { name: "design", billable: false });
+    await addTask(database, actor, { name: "Design (billable)", billable: true });
+
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+
+    expect(staged.tasks).toEqual([
+      { name: "Design (billable)", outcome: "matched" },
+      { name: "Admin (non-billable)", outcome: "new" },
+    ]);
+    await confirmImport(database, actor, staged.id);
+    expect(entriesOf(await listTimeEntries(database, actor)).map(({ date, task }) => [date, task])).toEqual([
+      ["2026-11-04", "Design (billable)"],
+      ["2026-11-03", "Admin (non-billable)"],
+      ["2026-11-02", "Design (billable)"],
+    ]);
+    expect((await listTasks(database, actor)).map(({ name, billable }) => [name, billable])).toContainEqual(["Admin (non-billable)", false]);
+  });
+
+  it("says when the source does not show how its projects bill", async () => {
+    const account = harvestAccount();
+    account.billingSettingsHidden = true;
+
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest);
+
+    expect(staged.billingSettingsHidden).toBe(true);
   });
 
   it("warns about a skipped running timer", async () => {

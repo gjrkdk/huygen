@@ -3534,6 +3534,10 @@
             "description": "The sourceId of the person whose time is imported",
             "example": "7"
           },
+          "billingSettingsHidden": {
+            "type": "boolean",
+            "description": "The source did not show how its projects bill, as Harvest does not for a token without admin rights: projects get the user's own rate and the task rates of their assignments, and fixed fee projects cannot be recognised"
+          },
           "warnings": {
             "type": "array",
             "items": {
@@ -3552,6 +3556,7 @@
           "tasks",
           "people",
           "person",
+          "billingSettingsHidden",
           "warnings"
         ],
         "description": "What confirming a staged import writes, worked out again from the staged data each time it is shown. A project matches within its client."

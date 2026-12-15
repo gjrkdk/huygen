@@ -89,6 +89,12 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
         </p>
       </div>
       {preview.people.length > 1 && <ChoosePerson id={preview.id} people={preview.people} person={preview.person} />}
+      {preview.billingSettingsHidden && (
+        <p className="text-sm text-stone-600">
+          Harvest does not show a token without admin rights how a project bills or whether it is a fixed fee project. Projects get
+          your own rate and the task rates of your assignments; import with an admin token to bring them over as Harvest bills them.
+        </p>
+      )}
       <Warnings warnings={preview.warnings} />
       <table className="text-sm">
         <caption className="sr-only">What the import creates</caption>

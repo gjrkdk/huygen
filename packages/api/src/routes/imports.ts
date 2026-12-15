@@ -63,6 +63,10 @@ const ImportPreview = z
       .array(ImportPerson)
       .openapi({ description: "The people whose time the source holds; with more than one the user picks themself, and only that person's time comes over" }),
     person: z.string().nullable().openapi({ description: "The sourceId of the person whose time is imported", example: "7" }),
+    billingSettingsHidden: z.boolean().openapi({
+      description:
+        "The source did not show how its projects bill, as Harvest does not for a token without admin rights: projects get the user's own rate and the task rates of their assignments, and fixed fee projects cannot be recognised",
+    }),
     warnings: z.array(ImportWarning),
   })
   .openapi("ImportPreview", {

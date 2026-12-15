@@ -45,6 +45,7 @@ describe("/v1/imports", () => {
       tasks: [{ name: "Design", outcome: "new" }],
       people: [],
       person: null,
+      billingSettingsHidden: false,
       warnings: [],
     });
     expect(JSON.stringify(preview)).not.toContain(credentials.token);

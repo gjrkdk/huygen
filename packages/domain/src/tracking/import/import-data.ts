@@ -56,6 +56,7 @@ export interface ImportedRunningTimer {
 export interface ImportData {
   people?: ImportedPerson[];
   person?: string;
+  billingSettingsHidden?: boolean;
   clients: ImportedClient[];
   projects: ImportedProject[];
   tasks: ImportedTask[];

@@ -45,7 +45,7 @@ function namedOutcomes(plan: ImportPlan) {
   return {
     clients: plan.clients.map(({ imported, outcome }) => ({ name: imported.name, outcome })),
     projects: plan.projects.map(({ imported, outcome, client }) => ({ name: imported.name, clientName: client.imported.name, outcome })),
-    tasks: plan.tasks.map(({ imported, outcome }) => ({ name: imported.name, outcome })),
+    tasks: plan.tasks.map(({ name, outcome }) => ({ name, outcome })),
   };
 }
 
@@ -60,9 +60,9 @@ function warningOn(kind: ImportWarning, project: PlannedProject) {
 function warningsOf(plan: ImportPlan) {
   const getsNewTime = (project: PlannedProject) => plan.timeEntries.some((entry) => entry.project === project && entry.outcome === "new");
   return [
-    ...plan.projects
-      .filter((project) => project.warning !== null && (project.outcome === "new" || getsNewTime(project)))
-      .map((project) => warningOn(project.warning!, project)),
+    ...plan.projects.flatMap((project) =>
+      project.warning !== null && (project.outcome === "new" || getsNewTime(project)) ? [warningOn(project.warning, project)] : [],
+    ),
     ...plan.runningTimers.map(({ project }) => warningOn("running_timer", project)),
   ];
 }
@@ -77,6 +77,7 @@ export async function previewOf(transaction: Transaction, workspaceId: string, s
     counts: countsOfPlan(plan),
     ...namedOutcomes(plan),
     people: staged.data.people ?? [],
+    billingSettingsHidden: staged.data.billingSettingsHidden ?? false,
     person: plan.person,
     warnings: warningsOf(plan),
   };

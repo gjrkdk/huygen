@@ -17,7 +17,9 @@ export interface PlannedClient extends Planned<ImportedClient> {
   currency: Currency;
 }
 
-export type PlannedTask = Planned<ImportedTask>;
+export interface PlannedTask extends Planned<ImportedTask> {
+  name: string;
+}
 
 export type ProjectWarning = "fixed_fee" | "without_rate";
 
@@ -74,8 +76,18 @@ function canBeReferenced({ outcome, recordId }: Planned<unknown>) {
   return outcome === "new" || recordId !== null;
 }
 
-function isOf(person: string | null) {
+function belongsTo(person: string | null) {
   return ({ personSourceId }: { personSourceId?: string }) => person === null || personSourceId === undefined || personSourceId === person;
+}
+
+function taskName(imported: ImportedTask, existing: { name: string; billable: boolean }[]) {
+  const holders = existing.filter((task) => sameName(task.name, imported.name));
+  const onlyOtherSideHoldsName = holders.length > 0 && holders.every((task) => task.billable !== imported.billable);
+  return onlyOtherSideHoldsName ? `${imported.name} (${imported.billable ? "billable" : "non-billable"})` : imported.name;
+}
+
+function rateUnless<Rate extends ImportedAmount | null>(warning: ProjectWarning | null, hourlyRate: Rate) {
+  return warning === null ? hourlyRate : null;
 }
 
 function rateOf(imported: ImportedProject, person: string | null) {
@@ -101,7 +113,10 @@ export async function planImport(transaction: Transaction, workspaceId: string, 
     .select({ id: projects.id, name: projects.name, clientId: projects.clientId })
     .from(projects)
     .where(eq(projects.workspaceId, workspaceId));
-  const existingTasks = await transaction.select({ id: tasks.id, name: tasks.name }).from(tasks).where(eq(tasks.workspaceId, workspaceId));
+  const existingTasks = await transaction
+    .select({ id: tasks.id, name: tasks.name, billable: tasks.billable })
+    .from(tasks)
+    .where(eq(tasks.workspaceId, workspaceId));
   const { currency: defaultCurrency } = await newClientDefaultsIn(transaction, workspaceId);
   const person = data.person ?? null;
 
@@ -112,8 +127,11 @@ export async function planImport(transaction: Transaction, workspaceId: string, 
   });
 
   const plannedTasks = data.tasks.map((imported): PlannedTask => {
-    const { outcome, record } = resolved(importedId("task", imported.sourceId), imported.name, existingTasks);
-    return { imported, outcome, recordId: record?.id ?? null };
+    const name = taskName(imported, existingTasks);
+    const importedBefore = importedId("task", imported.sourceId);
+    const sameSide = existingTasks.filter((task) => task.billable === imported.billable);
+    const { outcome, record } = resolved(importedBefore, name, importedBefore === undefined ? sameSide : existingTasks);
+    return { imported, outcome, recordId: record?.id ?? null, name };
   });
   const referencedTask = (sourceId: string | null) =>
     plannedTasks.find((planned) => planned.imported.sourceId === sourceId && canBeReferenced(planned)) ?? null;
@@ -127,22 +145,22 @@ export async function planImport(transaction: Transaction, workspaceId: string, 
     const warning = warningOf(imported, hourlyRate);
     const tasks = (imported.tasks ?? []).flatMap(({ taskSourceId, hourlyRate: taskRate }) => {
       const task = referencedTask(taskSourceId);
-      return task ? [{ task, hourlyRate: warning ? null : taskRate }] : [];
+      return task ? [{ task, hourlyRate: rateUnless(warning, taskRate) }] : [];
     });
-    return [{ imported, outcome, recordId: record?.id ?? null, client, hourlyRate: warning ? null : hourlyRate, warning, tasks }];
+    return [{ imported, outcome, recordId: record?.id ?? null, client, hourlyRate: rateUnless(warning, hourlyRate), warning, tasks }];
   });
   const projectOf = (sourceId: string) => plannedProjects.find((planned) => planned.imported.sourceId === sourceId);
 
-  const plannedTimeEntries = data.timeEntries.filter(isOf(person)).flatMap((imported): PlannedTimeEntry[] => {
+  const plannedTimeEntries = data.timeEntries.filter(belongsTo(person)).flatMap((imported): PlannedTimeEntry[] => {
     const project = projectOf(imported.projectSourceId);
     if (!project) return [];
     const task = referencedTask(imported.taskSourceId);
     const outcome = importedId("time_entry", imported.sourceId) === undefined ? "new" : "imported_before";
-    const hourlyRate = project.warning ? { amount: 0, currency: imported.hourlyRate.currency } : imported.hourlyRate;
+    const hourlyRate = rateUnless(project.warning, imported.hourlyRate) ?? { amount: 0, currency: imported.hourlyRate.currency };
     return [{ imported, outcome, project, task, hourlyRate }];
   });
 
-  const runningTimers = (data.runningTimers ?? []).filter(isOf(person)).flatMap((timer) => {
+  const runningTimers = (data.runningTimers ?? []).filter(belongsTo(person)).flatMap((timer) => {
     const project = projectOf(timer.projectSourceId);
     return project ? [{ project }] : [];
   });
