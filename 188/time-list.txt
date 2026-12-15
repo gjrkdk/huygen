@@ -1,0 +1,54 @@
+Time
+Week view
+Timer
+Project
+Mobile app · acme
+website · acme
+Task
+No task
+Design
+Meetings
+Note
+Start timer
+Add a time entry
+Project
+Mobile app · acme
+website · acme
+Task
+No task
+Design
+Meetings
+Date
+Duration
+Note
+Add entry
+Wednesday 4 November 2026
+Total 0:15
+Mobile app · acme
+Meetings
+Planning call
+Imported from Harvest
+€120.00 per hour
+0:15
+Edit
+Delete
+Tuesday 3 November 2026
+Total 1:30
+Mobile app · acme
+Design
+App screens
+Imported from Harvest
+€120.00 per hour
+1:30
+Edit
+Delete
+Monday 2 November 2026
+Total 2:07
+website · acme
+Design
+Homepage design
+Imported from Harvest
+€95.50 per hour
+2:07
+Edit
+Delete
