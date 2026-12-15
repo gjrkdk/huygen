@@ -41,19 +41,19 @@ function harvestPage(path: string, port: number) {
   const url = new URL(path, `http://localhost:${port}`);
   const route = url.pathname.slice(harvestBase.length);
   const onePage = (key: string, records: unknown[]) => ({ [key]: records, links: { next: null } });
-  if (route === "/users/me") return { id: 7, first_name: "Robin" };
-  if (route === "/clients") return onePage("clients", [{ id: 11, name: "Acme", currency: "EUR", address: "Keizersgracht 1" }]);
-  if (route === "/projects") {
-    return onePage("projects", [
-      { id: 21, name: "Website", client: { id: 11, name: "Acme", currency: "EUR" }, hourly_rate: 95.5 },
-      { id: 22, name: "Mobile app", client: { id: 11, name: "Acme", currency: "EUR" }, hourly_rate: 120 },
-    ]);
-  }
-  if (route === "/tasks") {
-    return onePage("tasks", [
-      { id: 31, name: "Design", billable_by_default: true },
-      { id: 32, name: "Meetings", billable_by_default: true },
-    ]);
+  if (route === "/users/me") return { id: 7, first_name: "Robin", access_roles: ["member"], default_hourly_rate: 95.5 };
+  if (route === "/users/me/project_assignments") {
+    const assignment = (project: { id: number; name: string }, hourlyRate: number) => ({
+      project,
+      client: { id: 11, name: "Acme", currency: "EUR" },
+      use_default_rates: false,
+      hourly_rate: hourlyRate,
+      task_assignments: [
+        { task: { id: 31, name: "Design" }, billable: true, hourly_rate: null },
+        { task: { id: 32, name: "Meetings" }, billable: true, hourly_rate: null },
+      ],
+    });
+    return onePage("project_assignments", [assignment({ id: 21, name: "Website" }, 95.5), assignment({ id: 22, name: "Mobile app" }, 120)]);
   }
   if (route === "/time_entries") {
     const ofUser = harvestTimeEntries.filter((entry) => String(entry.user.id) === url.searchParams.get("user_id"));

@@ -10,6 +10,7 @@ import {
   projects,
   projectTasks,
   sql,
+  taskRates,
   tasks,
   timeEntries,
   type Database,
@@ -88,6 +89,7 @@ export function confirmImport(database: Database, actor: Actor, importId: string
       idOf.set(client, added!.id);
     }
 
+    const startOf = new Map<PlannedProject, string>();
     for (const project of created.projects) {
       const [added] = await transaction
         .insert(projects)
@@ -99,34 +101,45 @@ export function confirmImport(database: Database, actor: Actor, importId: string
         .map((entry) => entry.imported.date)
         .toSorted()[0];
       const currency = project.client.currency;
+      startOf.set(project, firstDate ?? todayInUtc());
       await transaction.insert(projectRates).values({
         workspaceId,
         projectId: added!.id,
-        startsOn: firstDate ?? todayInUtc(),
-        ...rateIn(currency, project.imported.hourlyRate ?? { amount: 0, currency }),
+        startsOn: startOf.get(project)!,
+        ...rateIn(currency, project.hourlyRate ?? { amount: 0, currency }),
       });
     }
 
     for (const task of created.tasks) {
       const [added] = await transaction
         .insert(tasks)
-        .values({ workspaceId, name: task.imported.name.trim(), billable: task.imported.billable })
+        .values({ workspaceId, name: task.name.trim(), billable: task.imported.billable })
         .returning({ id: tasks.id });
       idOf.set(task, added!.id);
     }
 
     const tasksOnProjects = new Map<string, { workspaceId: string; projectId: string; taskId: string }>();
-    for (const { project, task } of created.timeEntries) {
-      if (!task || project.outcome !== "new") continue;
+    const linkTask = (project: PlannedProject, task: PlannedTask) => {
       const pair = { workspaceId, projectId: idOf.get(project)!, taskId: idOf.get(task)! };
       tasksOnProjects.set(`${pair.projectId} ${pair.taskId}`, pair);
-    }
+    };
+    for (const project of created.projects) for (const { task } of project.tasks) linkTask(project, task);
+    for (const { project, task } of created.timeEntries) if (task && project.outcome === "new") linkTask(project, task);
     if (tasksOnProjects.size > 0) await transaction.insert(projectTasks).values([...tasksOnProjects.values()]).onConflictDoNothing();
+
+    const ratesOfTasks = created.projects.flatMap((project) =>
+      project.tasks.flatMap(({ task, hourlyRate }) =>
+        hourlyRate === null
+          ? []
+          : [{ workspaceId, projectId: idOf.get(project)!, taskId: idOf.get(task)!, startsOn: startOf.get(project)!, ...rateIn(project.client.currency, hourlyRate) }],
+      ),
+    );
+    if (ratesOfTasks.length > 0) await transaction.insert(taskRates).values(ratesOfTasks).onConflictDoNothing();
 
     const entryIds = created.timeEntries.map(() => randomUUID());
     if (created.timeEntries.length > 0) {
       await transaction.insert(timeEntries).values(
-        created.timeEntries.map(({ imported, project, task }, index) => ({
+        created.timeEntries.map(({ imported, project, task, hourlyRate }, index) => ({
           workspaceId,
           id: entryIds[index]!,
           userId: actor.userId,
@@ -135,7 +148,7 @@ export function confirmImport(database: Database, actor: Actor, importId: string
           date: imported.date,
           durationMinutes: imported.minutes,
           note: imported.note?.trim() || null,
-          ...rateIn(project.client.currency, imported.hourlyRate),
+          ...rateIn(project.client.currency, hourlyRate),
           source: "import" as const,
           sourceApp: sourceNames[staged.source],
         })),

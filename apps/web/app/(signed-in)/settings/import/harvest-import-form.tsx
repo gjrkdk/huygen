@@ -42,7 +42,7 @@ export function HarvestImportForm() {
         </h2>
         <p className="text-sm text-stone-600">
           Create a personal access token in Harvest under Developers. Huygen uses it only while fetching and never stores it.
-          Only your own time comes over.
+          Only your own time comes over; with an admin token you pick yourself in the next step.
         </p>
       </div>
       {problem.formError}
@@ -74,7 +74,8 @@ export function HarvestImportForm() {
         {problem.fieldError("accountId")}
       </div>
       <p role="status" className="text-sm text-stone-600">
-        {submitting && "Fetching your Harvest account. This can take a while for years of time."}
+        {submitting &&
+          "Fetching your Harvest account. This can take a while for years of time; when Harvest asks Huygen to slow down, it waits and continues."}
       </p>
       <button
         type="submit"
