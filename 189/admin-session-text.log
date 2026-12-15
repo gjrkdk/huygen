@@ -1,0 +1,561 @@
+fetching text: Import
+Import from Harvest
+
+Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier import is never imported twice.
+
+Which person in Harvest are you?
+Robin Tester
+Casey Colleague
+
+Only this person's time comes over.
+
+Warnings
+Fixed price build · Acme is a fixed fee project. Its time comes over at rate 0.
+No rate project · Acme has no hourly rate. Its time comes over at rate 0.
+Website · Acme has a running timer. It is skipped; stop it in Harvest and import again to bring it over.
+What the import creates
+Kind	New	Existing	Imported before
+Clients	2	0	0
+Projects	7	0	0
+Tasks	5	0	0
+Time entries	9		0
+Clients
+Acme
+New
+Globex
+New
+Projects
+Website · Acme
+New
+Mobile app · Acme
+New
+Retainer · Globex
+New
+Fixed price build · Acme
+New
+No rate project · Acme
+New
+Internal · Acme
+New
+Old archived project · Globex
+New
+Tasks
+Design
+New
+Design (non-billable)
+New
+Meetings
+New
+Meetings (non-billable)
+New
+Admin
+New
+
+9 time entries will be added to your time.
+
+Import into Huygen
+
+=== colleague ===
+Import
+Import from Harvest
+
+Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier import is never imported twice.
+
+Which person in Harvest are you?
+Robin Tester
+Casey Colleague
+
+Only this person's time comes over.
+
+Warnings
+Fixed price build · Acme is a fixed fee project. Its time comes over at rate 0.
+No rate project · Acme has no hourly rate. Its time comes over at rate 0.
+What the import creates
+Kind	New	Existing	Imported before
+Clients	2	0	0
+Projects	7	0	0
+Tasks	5	0	0
+Time entries	1		0
+Clients
+Acme
+New
+Globex
+New
+Projects
+Website · Acme
+New
+Mobile app · Acme
+New
+Retainer · Globex
+New
+Fixed price build · Acme
+New
+No rate project · Acme
+New
+Internal · Acme
+New
+Old archived project · Globex
+New
+Tasks
+Design
+New
+Design (non-billable)
+New
+Meetings
+New
+Meetings (non-billable)
+New
+Admin
+New
+
+1 time entry will be added to your time.
+
+Import into Huygen
+
+=== imported ===
+Import
+Import from Harvest
+
+Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier import is never imported twice.
+
+Which person in Harvest are you?
+Robin Tester
+Casey Colleague
+
+Only this person's time comes over.
+
+Warnings
+Fixed price build · Acme is a fixed fee project. Its time comes over at rate 0.
+No rate project · Acme has no hourly rate. Its time comes over at rate 0.
+Website · Acme has a running timer. It is skipped; stop it in Harvest and import again to bring it over.
+What the import creates
+Kind	New	Existing	Imported before
+Clients	2	0	0
+Projects	7	0	0
+Tasks	5	0	0
+Time entries	9		0
+Clients
+Acme
+New
+Globex
+New
+Projects
+Website · Acme
+New
+Mobile app · Acme
+New
+Retainer · Globex
+New
+Fixed price build · Acme
+New
+No rate project · Acme
+New
+Internal · Acme
+New
+Old archived project · Globex
+New
+Tasks
+Design
+New
+Design (non-billable)
+New
+Meetings
+New
+Meetings (non-billable)
+New
+Admin
+New
+
+Imported. 9 time entries were added.
+
+See your time
+
+=== clients ===
+Clients
+Acme · Standard · English · EUR
+Globex · Standard · English · USD
+Add a client
+Name
+Street
+Postal code
+City
+Country (ISO code)
+VAT number (optional)
+Payment term in days (optional)
+Buyer reference for e-invoices (optional)
+Tax treatment
+Suggested
+Standard
+Reverse charge
+Outside the scope of EU VAT
+Exempt
+Invoice language
+Workspace default
+English
+Dutch
+German
+French
+Currency
+Workspace default
+EUR
+AUD
+BRL
+CAD
+CHF
+CNY
+CZK
+DKK
+GBP
+HKD
+HUF
+IDR
+ILS
+INR
+ISK
+JPY
+KRW
+MXN
+MYR
+NOK
+NZD
+PHP
+PLN
+RON
+SEK
+SGD
+THB
+TRY
+USD
+ZAR
+
+Its invoices and the rates of its projects are in this currency.
+
+Invoice email addresses (optional)
+
+One per line, or separated by commas. Its invoices are emailed to these addresses.
+
+Attach the e-invoice to emails
+Peppol identifier
+
+Leave both empty to derive it from the country and the VAT or registration number.
+
+Scheme
+Identifier
+Add client
+
+=== projects ===
+Projects
+Fixed price build · Acme
+€0.00 per hour
+€0.00 per hour from 6 Nov 2026 (applies today)
+New hourly rate for Fixed price build (EUR)
+New rate for Fixed price build
+starts on
+New rate for Fixed price build
+applies to
+the whole project
+Design
+Add rate
+
+Tasks: Design
+
+Tasks on Fixed price build
+Admin
+Design
+Design (non-billable)
+Meetings
+Meetings (non-billable)
+Save tasks
+Internal · Acme
+€0.00 per hour
+€0.00 per hour from 10 Nov 2026 (applies today)
+New hourly rate for Internal (EUR)
+New rate for Internal
+starts on
+New rate for Internal
+applies to
+the whole project
+Admin
+Design (non-billable)
+Add rate
+
+Tasks: Admin, Design (non-billable)
+
+Tasks on Internal
+Admin
+Design
+Design (non-billable)
+Meetings
+Meetings (non-billable)
+Save tasks
+Mobile app · Acme
+€0.00 per hour
+€0.00 per hour from 3 Nov 2026 (applies today)
+€100.00 per hour for Design from 3 Nov 2026 (applies today)
+€80.00 per hour for Meetings from 3 Nov 2026 (applies today)
+New hourly rate for Mobile app (EUR)
+New rate for Mobile app
+starts on
+New rate for Mobile app
+applies to
+the whole project
+Design
+Meetings
+Add rate
+
+Tasks: Design, Meetings
+
+Tasks on Mobile app
+Admin
+Design
+Design (non-billable)
+Meetings
+Meetings (non-billable)
+Save tasks
+No rate project · Acme
+€0.00 per hour
+€0.00 per hour from 9 Nov 2026 (applies today)
+New hourly rate for No rate project (EUR)
+New rate for No rate project
+starts on
+New rate for No rate project
+applies to
+the whole project
+Design
+Add rate
+
+Tasks: Design
+
+Tasks on No rate project
+Admin
+Design
+Design (non-billable)
+Meetings
+Meetings (non-billable)
+Save tasks
+Old archived project · Globex
+US$60.00 per hour
+US$60.00 per hour from 11 Nov 2026 (applies today)
+New hourly rate for Old archived project (USD)
+New rate for Old archived project
+starts on
+New rate for Old archived project
+applies to
+the whole project
+Design
+Add rate
+
+Tasks: Design
+
+Tasks on Old archived project
+Admin
+Design
+Design (non-billable)
+Meetings
+Meetings (non-billable)
+Save tasks
+Retainer · Globex
+US$130.00 per hour
+US$130.00 per hour from 5 Nov 2026 (applies today)
+New hourly rate for Retainer (USD)
+New rate for Retainer
+starts on
+New rate for Retainer
+applies to
+the whole project
+Design
+Add rate
+
+Tasks: Design
+
+Tasks on Retainer
+Admin
+Design
+Design (non-billable)
+Meetings
+Meetings (non-billable)
+Save tasks
+Website · Acme
+€95.50 per hour
+€95.50 per hour from 2 Nov 2026 (applies today)
+New hourly rate for Website (EUR)
+New rate for Website
+starts on
+New rate for Website
+applies to
+the whole project
+Design
+Meetings (non-billable)
+Add rate
+
+Tasks: Design, Meetings (non-billable)
+
+Tasks on Website
+Admin
+Design
+Design (non-billable)
+Meetings
+Meetings (non-billable)
+Save tasks
+Add a project
+Client
+Choose a client
+Acme
+Globex
+Name
+Hourly rate
+Add project
+
+=== tasks ===
+Tasks
+Admin
+Not billable
+Edit
+Archive
+Delete
+Design
+Billable
+Edit
+Archive
+Delete
+Design (non-billable)
+Not billable
+Edit
+Archive
+Delete
+Meetings
+Billable
+Edit
+Archive
+Delete
+Meetings (non-billable)
+Not billable
+Edit
+Archive
+Delete
+Add a task
+Name
+Billable
+Add task
+
+=== time ===
+Time
+Week view
+Timer
+Project
+Fixed price build · Acme
+Internal · Acme
+Mobile app · Acme
+No rate project · Acme
+Old archived project · Globex
+Retainer · Globex
+Website · Acme
+Task
+No task
+Design
+Note
+Start timer
+Add a time entry
+Project
+Fixed price build · Acme
+Internal · Acme
+Mobile app · Acme
+No rate project · Acme
+Old archived project · Globex
+Retainer · Globex
+Website · Acme
+Task
+No task
+Design
+Date
+Duration
+Note
+Add entry
+Wednesday 11 November 2026
+Total 2:00
+Old archived project · Globex
+Design
+Old project work
+Imported from Harvest
+US$60.00 per hour
+2:00
+Edit
+Delete
+Tuesday 10 November 2026
+Total 1:00
+Internal · Acme
+Admin
+Admin chores
+Imported from Harvest
+Not billable
+1:00
+Edit
+Delete
+Monday 9 November 2026
+Total 1:00
+No rate project · Acme
+Design
+Work without rate
+Imported from Harvest
+€0.00 per hour
+1:00
+Edit
+Delete
+Friday 6 November 2026
+Total 4:00
+Fixed price build · Acme
+Design
+Fixed fee build work
+Imported from Harvest
+€0.00 per hour
+4:00
+Edit
+Delete
+Thursday 5 November 2026
+Total 3:00
+Retainer · Globex
+Design
+Retainer work
+Imported from Harvest
+US$130.00 per hour
+3:00
+Edit
+Delete
+Wednesday 4 November 2026
+Total 0:15
+Mobile app · Acme
+Meetings
+Planning call
+Imported from Harvest
+€80.00 per hour
+0:15
+Edit
+Delete
+Tuesday 3 November 2026
+Total 2:00
+Mobile app · Acme
+Design
+App screens
+Imported from Harvest
+€100.00 per hour
+1:30
+Edit
+Delete
+Website · Acme
+Meetings (non-billable)
+Internal sync
+Imported from Harvest
+Not billable
+0:30
+Edit
+Delete
+Monday 2 November 2026
+Total 2:00
+Website · Acme
+Design
+Homepage design
+Imported from Harvest
+€95.50 per hour
+2:00
+Edit
+Delete

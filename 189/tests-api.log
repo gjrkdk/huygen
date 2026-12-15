@@ -1,0 +1,10 @@
+$ tsc
+
+ RUN  v5.1.2 /home/worker/work/huygen/189/packages/api
+
+
+ Test Files  2 passed (2)
+      Tests  30 passed (30)
+   Start at  22:14:47
+   Duration  9.08s (import 76%, tests 19%, transform 5%)
+
