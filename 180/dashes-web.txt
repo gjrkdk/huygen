@@ -1,8 +1,9 @@
+
  RUN  v5.1.2 /home/worker/work/huygen/180/apps/web
 
 
  Test Files  1 passed (1)
       Tests  1 passed (1)
-   Start at  17:14:44
-   Duration  355ms (transform 55%, import 29%, tests 10%, worker 6%)
+   Start at  17:46:20
+   Duration  440ms (import 38%, tests 28%, transform 19%, worker 14%, environment 1%)
 

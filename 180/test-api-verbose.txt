@@ -1,0 +1,57 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/180/packages/api
+
+ ✓ test/mcp-invoicing.test.ts > create_invoice_draft > makes a draft of the client's uninvoiced time in the period, as the app does, with its audit record naming the app 1242ms
+ ✓ test/mcp-invoicing.test.ts > create_invoice_draft > returns the app's message when there is no time to invoice 547ms
+ ✓ test/mcp-invoicing.test.ts > mark_invoice_paid > marks a finalised invoice as paid on the date, as the app does, with its audit record naming the app 1061ms
+ ✓ test/mcp-invoicing.test.ts > mark_invoice_paid > refuses a draft with the app's message 560ms
+ ✓ test/mcp-invoicing.test.ts > mark_invoice_paid > refuses a credit note with the app's message 798ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice without a confirmation code > changes nothing and previews the number, the dates and the total with a code 540ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice without a confirmation code > gives no code for an invoice that is already finalised, with the app's message 671ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > carries the destructive hint 409ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > finalises the draft it previewed, as the app does, with its audit record naming the app 686ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code it never gave and changes nothing 487ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses the code of another tool 545ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code when the draft's total changed after the preview 673ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code when the draft's dates changed after the preview 508ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code when the number it previewed was taken by another invoice since 871ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code when the client's language changed after the preview, which the draft follows 592ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code that was used before 579ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code after 10 minutes 500ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice without a confirmation code > changes nothing and previews the credit note's amount and the invoice it credits with a code 585ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice without a confirmation code > gives no code for a draft, with the app's message 528ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > carries the destructive hint 412ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > credits the invoice it previewed, as the app does, with its audit records naming the app 895ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses the code of another invoice 688ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code it never gave and changes nothing 702ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code that was used before 731ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code after 10 minutes 851ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code when the invoice was credited after the preview, with the app's message 798ms
+ ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code when the credit note's number changed after the preview 919ms
+ ✓ test/mcp-invoicing.test.ts > invoice tools for an app with read only access > refuses create_invoice_draft 319ms
+ ✓ test/mcp-invoicing.test.ts > invoice tools for an app with read only access > refuses mark_invoice_paid 342ms
+ ✓ test/mcp-invoicing.test.ts > invoice tools for an app with read only access > refuses finalise_invoice 409ms
+ ✓ test/mcp-invoicing.test.ts > invoice tools for an app with read only access > refuses credit_invoice 316ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice when Huygen has no ECB rate for the invoice date > names the currency to give a rate for 436ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice when Huygen has no ECB rate for the invoice date > names both currencies of a cross rate 457ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice when Huygen has no ECB rate for the invoice date > previews and finalises at the rate entered by hand 616ms
+ ✓ test/mcp-invoicing.test.ts > finalise_invoice when Huygen has no ECB rate for the invoice date > refuses a code when the rate entered by hand differs from the preview's 469ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry without a confirmation code > changes nothing and returns a preview of the entry with a confirmation code 970ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry on a running timer > previews it as a running timer 461ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > carries the destructive hint, so the client asks the user as well 475ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > deletes the entry it previewed and writes the audit record with the app 573ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code it never gave 596ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses the code of another time entry 576ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses the code of another user's preview 796ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code that was used before 436ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code after 10 minutes 494ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code when the entry changed after the preview, and gives a new one 542ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry on a finalised invoice > gives no preview or code, with the message the app gives 1089ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry on a finalised invoice > refuses a code when the entry went onto an invoice after the preview 593ms
+ ✓ test/mcp-confirmation.test.ts > delete_time_entry for an app with read only access > is refused without a preview or a code 561ms
+
+ Test Files  2 passed (2)
+      Tests  48 passed (48)
+   Start at  17:44:28
+   Duration  40.83s (tests 80%, import 19%, transform 1%)
+

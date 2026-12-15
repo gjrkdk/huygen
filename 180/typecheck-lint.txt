@@ -1,3 +1,2 @@
-typecheck api: exit 0
-typecheck domain: exit 0
-eslint packages/api packages/domain packages/db: exit 0
+$ tsc
+$ tsc

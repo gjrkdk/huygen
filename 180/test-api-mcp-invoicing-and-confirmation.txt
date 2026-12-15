@@ -1,52 +1,9 @@
 
  RUN  v5.1.2 /home/worker/work/huygen/180/packages/api
 
- ✓ test/mcp-invoicing.test.ts > create_invoice_draft > makes a draft of the client's uninvoiced time in the period, as the app does, with its audit record naming the app 2496ms
- ✓ test/mcp-invoicing.test.ts > create_invoice_draft > returns the app's message when there is no time to invoice 1255ms
- ✓ test/mcp-invoicing.test.ts > mark_invoice_paid > marks a finalised invoice as paid on the date, as the app does, with its audit record naming the app 2211ms
- ✓ test/mcp-invoicing.test.ts > mark_invoice_paid > refuses a draft with the app's message 1112ms
- ✓ test/mcp-invoicing.test.ts > mark_invoice_paid > refuses a credit note with the app's message 1450ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice without a confirmation code > changes nothing and previews the number, the dates and the total with a code 1197ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice without a confirmation code > gives no code for an invoice that is already finalised, with the app's message 1183ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > carries the destructive hint 798ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > finalises the draft it previewed, as the app does, with its audit record naming the app 1715ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code it never gave and changes nothing 1230ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses the code of another tool 1194ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code when the draft's total changed after the preview 1334ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code when the draft's dates changed after the preview 1330ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code when the number it previewed was taken by another invoice since 1751ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code that was used before 1459ms
- ✓ test/mcp-invoicing.test.ts > finalise_invoice with a confirmation code > refuses a code after 10 minutes 1164ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice without a confirmation code > changes nothing and previews the credit note's amount and the invoice it credits with a code 1512ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice without a confirmation code > gives no code for a draft, with the app's message 1056ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > carries the destructive hint 895ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > credits the invoice it previewed, as the app does, with its audit records naming the app 2115ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses the code of another invoice 1774ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code it never gave and changes nothing 1383ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code that was used before 1674ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code after 10 minutes 1342ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code when the invoice was credited after the preview, with the app's message 1743ms
- ✓ test/mcp-invoicing.test.ts > credit_invoice with a confirmation code > refuses a code when the credit note's number changed after the preview 1949ms
- ✓ test/mcp-invoicing.test.ts > invoice tools for an app with read only access > refuses create_invoice_draft 769ms
- ✓ test/mcp-invoicing.test.ts > invoice tools for an app with read only access > refuses mark_invoice_paid 670ms
- ✓ test/mcp-invoicing.test.ts > invoice tools for an app with read only access > refuses finalise_invoice 1018ms
- ✓ test/mcp-invoicing.test.ts > invoice tools for an app with read only access > refuses credit_invoice 734ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry without a confirmation code > changes nothing and returns a preview of the entry with a confirmation code 4365ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry on a running timer > previews it as a running timer 2227ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > carries the destructive hint, so the client asks the user as well 1986ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > deletes the entry it previewed and writes the audit record with the app 1488ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code it never gave 1436ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses the code of another time entry 1252ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses the code of another user's preview 2301ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code that was used before 1258ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code after 10 minutes 1095ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry with a confirmation code > refuses a code when the entry changed after the preview, and gives a new one 1818ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry on a finalised invoice > gives no preview or code, with the message the app gives 1924ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry on a finalised invoice > refuses a code when the entry went onto an invoice after the preview 570ms
- ✓ test/mcp-confirmation.test.ts > delete_time_entry for an app with read only access > is refused without a preview or a code 415ms
 
- Test Files  2 passed (2)
-      Tests  43 passed (43)
-   Start at  17:11:14
-   Duration  90.59s (tests 77%, import 22%, transform 1%)
+ Test Files  6 passed (6)
+      Tests  133 passed (133)
+   Start at  17:37:43
+   Duration  113.13s (tests 73%, import 27%)
 
