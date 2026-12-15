@@ -1,30 +1,31 @@
+## domain billing
 
  RUN  v5.1.2 /home/worker/work/huygen/172/packages/domain
 
 
  Test Files  31 passed (31)
       Tests  467 passed (467)
-   Start at  10:02:22
-   Duration  155.32s (tests 76%, import 23%)
+   Start at  10:35:45
+   Duration  161.58s (tests 76%, import 23%)
 
+## api
 
  RUN  v5.1.2 /home/worker/work/huygen/172/packages/api
 
 
- Test Files  7 passed (7)
-      Tests  102 passed (102)
-   Start at  10:04:58
-   Duration  50.19s (tests 71%, import 28%, transform 1%)
+ Test Files  4 passed (4)
+      Tests  76 passed (76)
+   Start at  10:38:28
+   Duration  46.47s (tests 80%, import 19%, transform 1%)
 
-
- RUN  v5.1.2 /home/worker/work/huygen/172/apps/web
+## web
 
 
  Test Files  6 passed (6)
       Tests  24 passed (24)
-   Start at  10:05:49
-   Duration  1.53s (import 54%, tests 18%, transform 16%, worker 11%, environment 1%)
+   Start at  10:39:15
+   Duration  1.73s (import 55%, tests 18%, transform 16%, worker 10%)
 
-    Isolate  6 workers spawned · ~185ms startup each (spawn + environment, per file)
-             at least ~923ms faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  6 workers spawned · ~211ms startup each (spawn + environment, per file)
+             at least ~1.06s faster with isolate: false — reuses workers across files instead of one per file
 
