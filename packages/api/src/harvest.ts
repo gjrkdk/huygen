@@ -172,6 +172,7 @@ function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, wai
 type Harvest = ReturnType<typeof harvestRequests>;
 
 function billingOf(project: HarvestProject, assignments: Assignment[]): { billing: ImportedBilling; hourlyRate: number | null } {
+  if (!project.is_billable) return { billing: "hourly", hourlyRate: null };
   if (project.is_fixed_fee) return { billing: "fixed_fee", hourlyRate: null };
   if (project.bill_by === "Project") return { billing: project.hourly_rate === null ? "without_rate" : "hourly", hourlyRate: project.hourly_rate };
   if (project.bill_by === "Tasks") return { billing: assignments.some(({ hourlyRate }) => hourlyRate !== null) ? "hourly" : "without_rate", hourlyRate: null };

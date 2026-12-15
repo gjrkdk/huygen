@@ -228,11 +228,11 @@ describe("harvestAccount with an admin token", () => {
         hourlyRateByPerson: { "7": { amount: 13000, currency: "EUR" }, "8": { amount: 8000, currency: "EUR" } },
         tasks: [{ taskSourceId: "301", hourlyRate: null }],
       },
-      { sourceId: "204", clientSourceId: "101", name: "Not billed", billing: "without_rate", hourlyRate: null, tasks: [] },
+      { sourceId: "204", clientSourceId: "101", name: "Not billed", billing: "hourly", hourlyRate: null, tasks: [] },
     ]);
   });
 
-  it("marks fixed fee projects and projects without a rate", async () => {
+  it("marks fixed fee projects and billable projects without a rate, but not a project that is not billable", async () => {
     const harvest = fakeHarvest(
       adminAccount({
         "/projects?per_page=2000": onePage("projects", [
