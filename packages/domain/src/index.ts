@@ -51,7 +51,7 @@ export {
   type InvoiceEmailInput,
   type InvoiceEmailSendInput,
 } from "./billing/email-invoice";
-export { type InvoiceToSend } from "./billing/send-confirmation";
+export { type InvoiceToSend } from "./billing/invoice-to-send";
 export type { Email, EmailAttachment, EmailTransport } from "./billing/email-transport";
 export { fakeEmailTransport, type FakeEmailOptions, type FakeEmailTransport } from "./billing/fake-email-transport";
 export { fileNameOf } from "./billing/invoice-file-name";

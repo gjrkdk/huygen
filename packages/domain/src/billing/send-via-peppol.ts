@@ -10,8 +10,9 @@ import { ClientPeppolIdentifierMissing, CreditedInvoiceNotForPeppol, EInvoiceNot
 import { loadEInvoice, loadInvoiceXml } from "./invoice-store";
 import { appendPeppolSendEvent, loadPeppolSendLog, sendingOf, type PeppolSendEvent } from "./peppol-send-log";
 import type { PeppolIdentifier } from "./peppol-identifier";
+import type { PeppolRecipientStatus } from "./peppol-recipient";
 import type { PeppolDocument, PeppolTransport } from "./peppol-transport";
-import { invoiceToSendOf, sendAction } from "./send-confirmation";
+import { invoiceToSendOf, sendAction } from "./invoice-to-send";
 
 type Outcome = Pick<PeppolSendEvent, "status" | "documentId" | "reason">;
 
@@ -76,6 +77,8 @@ function previewOf({ invoice, recipient }: Sendable) {
   return { via: "peppol" as const, invoice: invoiceToSendOf(invoice), recipient };
 }
 
+export type PeppolReachability = Exclude<PeppolRecipientStatus, "no_identifier">;
+
 async function reachabilityOf(transport: PeppolTransport, recipient: PeppolIdentifier): Promise<PeppolReachability> {
   try {
     const { canReceive } = await transport.lookUpParticipant(recipient);
@@ -85,17 +88,14 @@ async function reachabilityOf(transport: PeppolTransport, recipient: PeppolIdent
   }
 }
 
-export type PeppolReachability = "can_receive" | "not_on_peppol" | "unavailable";
-
-export function previewPeppolSend(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport | null) {
+export async function previewPeppolSend(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport | null) {
   const configuredTransport = configured(transport);
-  return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const toSend = await sendable(transaction, actor.workspaceId, invoiceId);
-    const preview = previewOf(toSend);
-    const confirmation = await issueConfirmation(transaction, actor, { action: sendAction, subjectId: toSend.invoice.id, preview });
-    const reachable = await reachabilityOf(configuredTransport, toSend.recipient);
-    return { via: preview.via, invoice: preview.invoice, peppol: { recipient: toSend.recipient, reachable }, confirmation };
+  const { preview, confirmation } = await inWorkspace(database, actor.workspaceId, async (transaction) => {
+    const toSend = previewOf(await sendable(transaction, actor.workspaceId, invoiceId));
+    return { preview: toSend, confirmation: await issueConfirmation(transaction, actor, { action: sendAction, subjectId: toSend.invoice.id, preview: toSend }) };
   });
+  const reachable = await reachabilityOf(configuredTransport, preview.recipient);
+  return { via: preview.via, invoice: preview.invoice, peppol: { recipient: preview.recipient, reachable }, confirmation };
 }
 
 export function sendConfirmedViaPeppol(database: Database, actor: Actor, invoiceId: string, code: string, transport: PeppolTransport | null) {

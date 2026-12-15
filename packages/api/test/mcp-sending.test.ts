@@ -414,3 +414,63 @@ describe("send_invoice", () => {
     expect(email.sentEmails().filter(({ subject }) => subject.includes(id))).toEqual([]);
   });
 });
+
+describe("send_invoice for a credit note", () => {
+  it("emails the credit note with its own subject and text", async () => {
+    const { cookie } = await workspace();
+    const address = uniqueAddress();
+    const { id: invoiceId, number: creditedNumber } = await finalisedInvoiceFor(cookie, { invoiceEmailAddresses: [address] });
+    const creditNote = (await (await post(`/v1/invoices/${invoiceId}/credit?today=2026-12-03`, {}, cookie)).json()) as { id: string; number: string };
+    const { client } = await connect(cookie);
+    const args = { invoiceId: creditNote.id, via: "email" as const };
+    const code = await codeFor(client, args);
+
+    const result = await sendWith(client, args, code);
+
+    expect(result.structuredContent).toMatchObject({
+      sent: true,
+      invoice: { kind: "credit_note", number: creditNote.number, total: { amount: -24200, currency: "EUR" } },
+      email: { subject: `Credit note ${creditNote.number} from Gent Studio BV` },
+    });
+    expect(sentTo(address).map(({ text }) => text)).toEqual([expect.stringContaining(`which credits invoice ${creditedNumber}.`)]);
+    expect(result.content).toEqual([
+      { type: "text", text: `Emailed credit note ${creditNote.number} for Antwerpen NV, total -€242.00, to ${address}.` },
+    ]);
+  });
+});
+
+describe("send_invoice with a code that was used", () => {
+  it("refuses it and sends nothing more", async () => {
+    const { cookie } = await workspace();
+    const address = uniqueAddress();
+    const { id } = await finalisedInvoiceFor(cookie, { invoiceEmailAddresses: [address] });
+    const { client } = await connect(cookie);
+    const args = { invoiceId: id, via: "email" as const };
+    const code = await codeFor(client, args);
+    await sendWith(client, args, code);
+
+    const result = await sendWith(client, args, code);
+
+    expect(result).toMatchObject(refusal("This confirmation code has already been used. Call the tool again without a code for a new preview and code."));
+    expect(sentTo(address)).toHaveLength(1);
+  });
+});
+
+describe("send_invoice over Peppol when Peppol cannot be reached", () => {
+  it("still previews, saying the lookup could not be done", async () => {
+    const { cookie } = await peppolWorkspace();
+    const { id } = await invoiceForPeppol(cookie, { onPeppol: true });
+    const { client } = await connect(cookie);
+    peppol.failWith(new Error("Service unavailable"));
+    try {
+      const result = await client.callTool({ name: "send_invoice", arguments: { invoiceId: id, via: "peppol" } });
+
+      expect(result.structuredContent).toMatchObject({ sent: false, peppol: { reachable: "unavailable" } });
+      expect(result.content).toEqual([
+        expect.objectContaining({ text: expect.stringContaining("whose Peppol status could not be looked up now") }),
+      ]);
+    } finally {
+      peppol.failWith(null);
+    }
+  });
+});

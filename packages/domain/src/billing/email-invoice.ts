@@ -17,7 +17,7 @@ import { fileNameOf } from "./invoice-file-name";
 import { appendSend, loadSends } from "./invoice-sends";
 import { loadInvoicePdf, loadInvoiceXml } from "./invoice-store";
 import { estimatingRateIn } from "./national-vat";
-import { invoiceToSendOf, sendAction, type SendableInvoice } from "./send-confirmation";
+import { invoiceToSendOf, sendAction, type SendableInvoice } from "./invoice-to-send";
 
 export interface InvoiceEmailInput {
   recipients: string[];
