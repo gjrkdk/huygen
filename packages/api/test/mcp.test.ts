@@ -276,6 +276,13 @@ function leaveWorkspace(userId: string, workspaceId: string) {
   });
 }
 
+function forgetConnections(userId: string, workspaceId: string) {
+  return database.$client.begin(async (sql) => {
+    await sql`select set_config('huygen.workspace_id', ${workspaceId}, true)`;
+    await sql`delete from connected_apps where user_id = ${userId} and workspace_id = ${workspaceId}`;
+  });
+}
+
 function listToolsWith(accessToken: string) {
   return call("/mcp", {
     method: "POST",
@@ -378,18 +385,6 @@ describe("access levels", () => {
     expect(result.isError).toBeFalsy();
     expect(result.content).toEqual([{ type: "text", text: "The workspace has 1 client: Acme." }]);
   });
-
-  it("refuses every tool that changes something to an app with read only access", async () => {
-    const { cookie } = await signUp();
-    const { client } = await connect(cookie, "read_only");
-    const { tools } = await client.listTools();
-
-    for (const tool of tools.filter(({ annotations }) => !annotations?.readOnlyHint)) {
-      const result = await client.callTool({ name: tool.name, arguments: {} });
-
-      expect(result).toEqual({ isError: true, content: [{ type: "text", text: readOnlyRefusal(tool.name) }] });
-    }
-  });
 });
 
 function readOnlyRefusal(tool: string) {
@@ -414,7 +409,7 @@ function withWriteTool(server: McpServer) {
       return { content: [{ type: "text", text: "Logged." }], structuredContent: { logged: true } };
     },
   );
-  server.registerTool("change_something", { inputSchema: z.object({}) }, async () => {
+  server.registerTool("change_something", { inputSchema: z.object({ hours: z.number().positive() }) }, async () => {
     calls += 1;
     return { content: [{ type: "text", text: "Changed." }] };
   });
@@ -428,7 +423,7 @@ describe("a tool that changes something", () => {
     const client = await toolClientOn(server);
 
     const logged = await client.callTool({ name: "log_something", arguments: {} });
-    const changed = await client.callTool({ name: "change_something", arguments: {} });
+    const changed = await client.callTool({ name: "change_something", arguments: { hours: "not a number" } });
 
     expect(logged).toEqual({ isError: true, content: [{ type: "text", text: readOnlyRefusal("log_something") }] });
     expect(changed).toEqual({ isError: true, content: [{ type: "text", text: readOnlyRefusal("change_something") }] });
@@ -460,6 +455,16 @@ async function connectedApps(cookie: string) {
   const response = await call("/v1/connected-apps", { headers: { cookie } });
   expect(response.status).toBe(200);
   return ((await response.json()) as { apps: ConnectedAppView[] }).apps;
+}
+
+async function reconnect(provider: ReturnType<typeof memoryProvider>, cookie: string, access: Access) {
+  const transport = transportFor(provider);
+  await expect(new Client({ name: "test-agent", version: "1.0.0" }).connect(transport)).rejects.toThrow(UnauthorizedError);
+  const consentPage = await consentPageFor(provider.authorizationUrl!, cookie);
+  await transport.finishAuth((await allow(consentPage, cookie, access)).searchParams);
+  const client = new Client({ name: "test-agent", version: "1.0.0" });
+  await client.connect(transportFor(provider));
+  return client;
 }
 
 function revoke(id: string, cookie: string) {
@@ -548,12 +553,7 @@ describe("revoking an app", () => {
     const [app] = await connectedApps(cookie);
     await revoke(app!.id, cookie);
 
-    const transport = transportFor(provider);
-    await expect(new Client({ name: "test-agent", version: "1.0.0" }).connect(transport)).rejects.toThrow(UnauthorizedError);
-    const consentPage = await consentPageFor(provider.authorizationUrl!, cookie);
-    await transport.finishAuth((await allow(consentPage, cookie, "read_only")).searchParams);
-    const client = new Client({ name: "test-agent", version: "1.0.0" });
-    await client.connect(transportFor(provider));
+    const client = await reconnect(provider, cookie, "read_only");
 
     expect((await client.callTool({ name: "list_clients", arguments: {} })).isError).toBeFalsy();
     expect(await connectedApps(cookie)).toMatchObject([{ access: "read_only" }]);
@@ -570,6 +570,30 @@ describe("revoking an app", () => {
     expect(response.status).toBe(404);
     expect(await response.json()).toEqual({ error: "This app is not connected to the workspace." });
     expect(await connectedApps(other.cookie)).toHaveLength(1);
+  });
+
+  it("does not let a token from before the revoke work again once the app is connected anew", async () => {
+    const { cookie } = await signUp();
+    const { provider } = await connect(cookie, "full");
+    const oldAccessToken = (await provider.tokens())!.access_token;
+    const [app] = await connectedApps(cookie);
+    await revoke(app!.id, cookie);
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+
+    await reconnect(provider, cookie, "read_only");
+
+    expect((await listToolsWith(oldAccessToken)).status).toBe(401);
+  });
+
+  it("asks the user again when an app's token has no connection behind it", async () => {
+    const { cookie, session } = await signUp();
+    const { provider } = await connect(cookie);
+    await forgetConnections(session.user.id, session.workspaceId);
+
+    expect((await listToolsWith((await provider.tokens())!.access_token)).status).toBe(401);
+
+    await reconnect(provider, cookie, "full");
+    expect(await connectedApps(cookie)).toMatchObject([{ access: "full" }]);
   });
 
   it("answers an unknown app as not found", async () => {

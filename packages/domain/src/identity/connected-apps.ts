@@ -12,6 +12,7 @@ import {
   workspaces,
   type AccessLevel,
   type Database,
+  type Transaction,
 } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { InvalidInput } from "../invalid-input";
@@ -76,15 +77,32 @@ function ownConnection(actor: Pick<Actor, "workspaceId" | "userId">, clientId: s
   );
 }
 
-export async function useConnectedApp(database: Database, connection: AppConnection): Promise<AccessLevel | undefined> {
-  const [used] = await inWorkspace(database, connection.workspaceId, (transaction) =>
-    transaction
+export interface AppToken extends AppConnection {
+  issuedAt: number;
+}
+
+function grantedTo(table: typeof oauthConsents | typeof oauthRefreshTokens | typeof oauthAccessTokens, connection: AppConnection) {
+  return and(eq(table.clientId, connection.clientId), eq(table.userId, connection.userId), eq(table.referenceId, connection.workspaceId));
+}
+
+async function endGrants(transaction: Transaction, connection: AppConnection) {
+  await transaction.delete(oauthConsents).where(grantedTo(oauthConsents, connection));
+  await transaction.update(oauthRefreshTokens).set({ revoked: sql`now()` }).where(grantedTo(oauthRefreshTokens, connection));
+  await transaction.update(oauthAccessTokens).set({ revoked: sql`now()` }).where(grantedTo(oauthAccessTokens, connection));
+}
+
+export async function accessOfAppToken(database: Database, token: AppToken): Promise<AccessLevel | undefined> {
+  return inWorkspace(database, token.workspaceId, async (transaction) => {
+    const [used] = await transaction
       .update(connectedApps)
       .set({ lastUsedAt: sql`now()` })
-      .where(ownConnection(connection, connection.clientId))
-      .returning({ access: connectedApps.access }),
-  );
-  return used?.access;
+      .where(and(ownConnection(token, token.clientId), sql`date_trunc('second', ${connectedApps.connectedAt}) <= to_timestamp(${token.issuedAt})`))
+      .returning({ access: connectedApps.access });
+    if (used) return used.access;
+    const [connected] = await transaction.select({ id: connectedApps.id }).from(connectedApps).where(ownConnection(token, token.clientId));
+    if (!connected) await endGrants(transaction, token);
+    return undefined;
+  });
 }
 
 export function listConnectedApps(database: Database, actor: Actor): Promise<ConnectedApp[]> {
@@ -114,35 +132,7 @@ export function revokeConnectedApp(database: Database, actor: Actor, id: string)
       .where(and(eq(connectedApps.workspaceId, actor.workspaceId), eq(connectedApps.userId, actor.userId), eq(connectedApps.id, id)))
       .returning({ clientId: connectedApps.clientId, access: connectedApps.access });
     if (!revoked) throw new ConnectedAppNotFound();
-    await transaction
-      .delete(oauthConsents)
-      .where(
-        and(
-          eq(oauthConsents.clientId, revoked.clientId),
-          eq(oauthConsents.userId, actor.userId),
-          eq(oauthConsents.referenceId, actor.workspaceId),
-        ),
-      );
-    await transaction
-      .update(oauthRefreshTokens)
-      .set({ revoked: sql`now()` })
-      .where(
-        and(
-          eq(oauthRefreshTokens.clientId, revoked.clientId),
-          eq(oauthRefreshTokens.userId, actor.userId),
-          eq(oauthRefreshTokens.referenceId, actor.workspaceId),
-        ),
-      );
-    await transaction
-      .update(oauthAccessTokens)
-      .set({ revoked: sql`now()` })
-      .where(
-        and(
-          eq(oauthAccessTokens.clientId, revoked.clientId),
-          eq(oauthAccessTokens.userId, actor.userId),
-          eq(oauthAccessTokens.referenceId, actor.workspaceId),
-        ),
-      );
+    await endGrants(transaction, { ...actor, clientId: revoked.clientId });
     await recordAudit(transaction, actor, {
       action: "workspace.app_revoked",
       subjectId: id,

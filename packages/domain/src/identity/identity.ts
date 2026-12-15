@@ -4,7 +4,7 @@ import { and, asc, asMemberUser, enterWorkspace, eq, members, users, workspaces,
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput } from "../invalid-input";
 import { roleAllows } from "./roles";
-import { accessLevelMissing, connectApp, useConnectedApp, type AccessLevel } from "./connected-apps";
+import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 
 export interface Actor {
   userId: string;
@@ -73,7 +73,7 @@ export interface McpCaller {
 
 const noLongerAMember = "The user who allowed this app is no longer a member of its workspace.";
 
-const revoked = "This app was revoked in the settings of the workspace.";
+const revoked = "This app is no longer connected to the workspace. Connect it again to continue.";
 
 function invalidToken(appUrl: string, reason: string) {
   const challenge = [
@@ -197,7 +197,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           async (verified, claims) => {
             const actor = await connectedActor(String(claims.sub), String(claims.workspace_id));
             if (!actor) return invalidToken(appUrl, noLongerAMember);
-            const access = await useConnectedApp(database, { ...actor, clientId: String(claims.azp) });
+            const access = await accessOfAppToken(database, { ...actor, clientId: String(claims.azp), issuedAt: Number(claims.iat) });
             if (!access) return invalidToken(appUrl, revoked);
             return handler(verified, { actor, access });
           },

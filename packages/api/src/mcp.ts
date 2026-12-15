@@ -19,14 +19,22 @@ export function readOnlyRefusal(tool: string) {
   return `${tool} is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.`;
 }
 
-type RegisterTool = (name: string, config: { annotations?: ToolAnnotations }, callback: unknown) => RegisteredTool;
+interface ToolConfig {
+  annotations?: ToolAnnotations;
+  inputSchema?: unknown;
+  outputSchema?: unknown;
+}
+
+type RegisterTool = (name: string, config: ToolConfig, callback: unknown) => RegisteredTool;
 
 export function accessBoundServer(access: AccessLevel) {
   const server = new McpServer({ name: "huygen", version: "0.1.0" });
   if (access === "full") return server;
   const register = server.registerTool.bind(server) as RegisterTool;
-  const registerReadingOnly: RegisterTool = (name, config, callback) =>
-    register(name, config, config.annotations?.readOnlyHint ? callback : () => refused(name));
+  const registerReadingOnly: RegisterTool = (name, config, callback) => {
+    if (config.annotations?.readOnlyHint) return register(name, config, callback);
+    return register(name, { ...config, inputSchema: undefined, outputSchema: undefined }, () => refused(name));
+  };
   server.registerTool = registerReadingOnly as McpServer["registerTool"];
   return server;
 }
