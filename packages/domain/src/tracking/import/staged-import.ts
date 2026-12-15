@@ -1,5 +1,6 @@
 import { and, eq, imports, isNull, lt, sql, type ImportSource, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
+import { roleAllows } from "../../identity/roles";
 import { numberingAfter } from "../../billing/invoice-numbering";
 import { workspaceHasFinalisedInvoices } from "../../billing/invoice-store";
 import { isUuid } from "../project";
@@ -51,13 +52,15 @@ function namedOutcomes(plan: ImportPlan) {
   };
 }
 
-async function numberingSuggestionOf(transaction: Transaction, workspaceId: string, data: ImportData) {
+export async function numberingSuggestionOf(transaction: Transaction, actor: Actor, data: ImportData) {
   const suggestion = numberingAfter(data.invoiceNumbers ?? []);
-  if (!suggestion || (await workspaceHasFinalisedInvoices(transaction, workspaceId))) return null;
+  if (!suggestion || !roleAllows(actor.role, "admin")) return null;
+  if (await workspaceHasFinalisedInvoices(transaction, actor.workspaceId)) return null;
   return suggestion;
 }
 
-export async function previewOf(transaction: Transaction, workspaceId: string, staged: StagedImport) {
+export async function previewOf(transaction: Transaction, actor: Actor, staged: StagedImport) {
+  const { workspaceId } = actor;
   const plan = await planImport(transaction, workspaceId, staged.source, staged.data);
   return {
     id: staged.id,
@@ -66,7 +69,7 @@ export async function previewOf(transaction: Transaction, workspaceId: string, s
     expiresAt: new Date(staged.stagedAt.getTime() + keptForMilliseconds),
     counts: countsOfPlan(plan),
     ...namedOutcomes(plan),
-    invoiceNumbering: await numberingSuggestionOf(transaction, workspaceId, staged.data),
+    invoiceNumbering: await numberingSuggestionOf(transaction, actor, staged.data),
   };
 }
 

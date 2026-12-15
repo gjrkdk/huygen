@@ -9,7 +9,7 @@ import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./
 import { rateOfEntry, selectRatesOfProject } from "./project-rate";
 import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
-import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
+import { TimeEntryInvoicedElsewhere, TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export interface EntryDetails {
   projectId: string;
@@ -59,7 +59,17 @@ export interface InvoicedElsewhere {
   number: string | null;
 }
 
-export const notInvoiced = and(isNull(timeEntries.invoiceLineId), isNull(timeEntries.invoicedElsewhereIn));
+export const notInvoicedElsewhere = isNull(timeEntries.invoicedElsewhereIn);
+
+export const notInvoiced = and(isNull(timeEntries.invoiceLineId), notInvoicedElsewhere);
+
+function invoicedElsewhereOf(entry: { invoicedElsewhereIn: string | null; invoicedElsewhereNumber: string | null }): InvoicedElsewhere | null {
+  return entry.invoicedElsewhereIn === null ? null : { tool: entry.invoicedElsewhereIn, number: entry.invoicedElsewhereNumber };
+}
+
+function isOnAnInvoice(entry: { invoiceLineId: string | null; invoicedElsewhereIn: string | null }) {
+  return entry.invoiceLineId !== null || entry.invoicedElsewhereIn !== null;
+}
 
 export function sourceColumnsOf(actor: Actor) {
   return { source: actor.channel?.source ?? "web", sourceApp: appOf(actor) };
@@ -76,7 +86,9 @@ export function entryOf(actor: Actor, entryId: string) {
 export async function lockedEditableEntry(transaction: Transaction, actor: Actor, entryId: string) {
   const [entry] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
   if (!entry) throw new TimeEntryNotFound();
-  if (entry.invoiceLineId || entry.invoicedElsewhereIn) throw new TimeEntryOnInvoice();
+  const invoicedElsewhere = invoicedElsewhereOf(entry);
+  if (invoicedElsewhere) throw new TimeEntryInvoicedElsewhere(invoicedElsewhere);
+  if (isOnAnInvoice(entry)) throw new TimeEntryOnInvoice();
   return entry;
 }
 
@@ -269,8 +281,8 @@ export async function selectTimeEntries(
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },
-      onInvoice: invoiceLineId !== null || invoicedElsewhereIn !== null,
-      invoicedElsewhere: invoicedElsewhereIn === null ? null : { tool: invoicedElsewhereIn, number: invoicedElsewhereNumber },
+      onInvoice: isOnAnInvoice({ invoiceLineId, invoicedElsewhereIn }),
+      invoicedElsewhere: invoicedElsewhereOf({ invoicedElsewhereIn, invoicedElsewhereNumber }),
     }),
   );
 }

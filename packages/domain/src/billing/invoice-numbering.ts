@@ -116,18 +116,18 @@ export interface InvoiceNumberingInput {
 }
 
 const prefixPattern = /^(?=.*[A-Za-z])[A-Za-z0-9./_-]{0,19}[A-Za-z./_-]$/;
-const highestNumber = 999_999_999;
+const largestNumber = 999_999_999;
 
 const prefixProblem =
   "Enter a prefix of up to 20 letters, digits and the signs - / . _ with at least one letter, not ending in a digit.";
-const nextNumberProblem = `Enter a whole number from 1 to ${highestNumber}.`;
+const nextNumberProblem = `Enter a whole number from 1 to ${largestNumber}.`;
 
 function validated(input: InvoiceNumberingInput) {
   const { prefix, nextNumber } = input;
   rejectInvalid({
     prefix: prefix === null || prefixPattern.test(prefix) ? undefined : prefixProblem,
     nextNumber:
-      nextNumber === undefined || (Number.isInteger(nextNumber) && nextNumber >= firstNumber && nextNumber <= highestNumber)
+      nextNumber === undefined || (Number.isInteger(nextNumber) && nextNumber >= firstNumber && nextNumber <= largestNumber)
         ? undefined
         : nextNumberProblem,
   });
@@ -161,9 +161,7 @@ export async function changeInvoiceNumbering(
   input: InvoiceNumberingInput,
   today = todayInUtc(),
 ) {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
   validatedToday(today);
-  validated(input);
   return inWorkspace(database, actor.workspaceId, (transaction) => setInvoiceNumbering(transaction, actor, input, today));
 }
 
@@ -177,7 +175,7 @@ export function numberingAfter(invoiceNumbers: string[]): NumberingSuggestion | 
   const numbered = invoiceNumbers.flatMap((invoiceNumber) => {
     const [, prefix, digits] = /^(.*?)(\d+)$/.exec(invoiceNumber.trim()) ?? [];
     const number = Number(digits);
-    if (digits === undefined || number >= highestNumber) return [];
+    if (digits === undefined || number >= largestNumber) return [];
     return [{ highestNumber: invoiceNumber, prefix: prefixPattern.test(prefix!) ? prefix! : null, nextNumber: number + 1 }];
   });
   return numbered.reduce<NumberingSuggestion | null>((highest, next) => (highest && highest.nextNumber >= next.nextNumber ? highest : next), null);

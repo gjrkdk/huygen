@@ -277,10 +277,12 @@ describe("confirmImport", () => {
     const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
     const invoiced = entries.find((entry) => entry.note === "Homepage")!;
 
+    const refused = "This time entry was invoiced in Harvest #1001 and can no longer be changed or deleted.";
     await expect(changeTimeEntry(database, actor, invoiced.id, { projectId: invoiced.project.id, date: "2026-11-02", duration: "1:00" })).rejects.toThrow(
-      new TimeEntryOnInvoice(),
+      refused,
     );
-    await expect(deleteTimeEntry(database, actor, invoiced.id)).rejects.toThrow(new TimeEntryOnInvoice());
+    await expect(deleteTimeEntry(database, actor, invoiced.id)).rejects.toThrow(refused);
+    await expect(deleteTimeEntry(database, actor, invoiced.id)).rejects.toBeInstanceOf(TimeEntryOnInvoice);
     expect((await listUnbilledTime(database, actor)).entries.map(({ note }) => note)).toEqual(["Screens"]);
     const acme = (await listClients(database, actor)).find((client) => client.name === "Acme")!;
     await expect(createDraftInvoice(database, actor, { clientId: acme.id, from: "2026-11-01", to: "2026-11-30" })).rejects.toThrow(NothingToInvoice);
@@ -489,6 +491,8 @@ describe("confirmImport", () => {
 });
 
 describe("invoice numbering after Harvest", () => {
+  const numberingLeftAlone = "This import suggests no invoice numbering, so the numbering is left alone. Import without setting it.";
+
   function accountWithInvoices(invoiceNumbers: string[]) {
     return fakeHarvest({ ...harvestAccount(), invoiceNumbers }).fetchHarvest;
   }
@@ -522,6 +526,24 @@ describe("invoice numbering after Harvest", () => {
     await finaliseAnInvoice();
 
     expect((await stageHarvestImport(database, actor, credentials, accountWithInvoices(["1001"]))).invoiceNumbering).toBeNull();
+  });
+
+  it("suggests nothing to a member, who may not change the numbering, and imports without it", async () => {
+    const member = { ...actor, role: "member" as const };
+
+    const staged = await stageHarvestImport(database, member, credentials, accountWithInvoices(["1001"]));
+
+    expect(staged.invoiceNumbering).toBeNull();
+    expect((await confirmImport(database, member, staged.id)).counts.timeEntries.new).toBe(3);
+  });
+
+  it("refuses a numbering when the preview suggests none, writing nothing", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, accountWithInvoices([]));
+
+    expect(await invalidFieldsOf(confirmImport(database, actor, staged.id, { invoiceNumbering: { prefix: "INV-", nextNumber: 43 } }))).toEqual({
+      invoiceNumbering: numberingLeftAlone,
+    });
+    expect(await listClients(database, actor)).toEqual([]);
   });
 
   it("sets Huygen's numbering as confirmed with the import", async () => {
@@ -561,7 +583,7 @@ describe("invoice numbering after Harvest", () => {
     await finaliseAnInvoice();
 
     expect(await invalidFieldsOf(confirmImport(database, actor, staged.id, { invoiceNumbering: { prefix: "INV-", nextNumber: 43 } }))).toEqual({
-      invoiceNumbering: "Your workspace has a finalised invoice now, so its numbering is left alone. Import without setting the numbering.",
+      invoiceNumbering: numberingLeftAlone,
     });
     expect((await listClients(database, actor)).map(({ name }) => name)).toEqual(["Initech"]);
   });
