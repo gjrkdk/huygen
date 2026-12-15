@@ -1,56 +1,8 @@
 import { randomUUID } from "node:crypto";
-import {
-  Client,
-  StreamableHTTPClientTransport,
-  UnauthorizedError,
-  type OAuthClientProvider,
-  type OAuthDiscoveryState,
-  type StoredOAuthClientInformation,
-  type StoredOAuthTokens,
-} from "@modelcontextprotocol/client";
+import { Client, StreamableHTTPClientTransport, UnauthorizedError } from "@modelcontextprotocol/client";
 import { expect, test } from "@playwright/test";
+import { memoryProvider, redirectUrl } from "./mcp-client";
 import { addTimeEntry, password, signUpWithProject } from "./steps";
-
-const redirectUrl = "http://127.0.0.1:33419/callback";
-
-function memoryProvider(): OAuthClientProvider & { authorizationUrl?: URL } {
-  let information: StoredOAuthClientInformation | undefined;
-  let tokens: StoredOAuthTokens | undefined;
-  let verifier = "";
-  let discovery: OAuthDiscoveryState | undefined;
-  return {
-    redirectUrl,
-    clientMetadata: {
-      client_name: "Test Agent",
-      redirect_uris: [redirectUrl],
-      grant_types: ["authorization_code", "refresh_token"],
-      response_types: ["code"],
-      token_endpoint_auth_method: "none",
-    },
-    clientInformation: () => information,
-    saveClientInformation: (saved) => {
-      information = saved;
-    },
-    tokens: () => tokens,
-    saveTokens: (saved) => {
-      tokens = saved;
-    },
-    invalidateCredentials: (scope) => {
-      if (scope === "tokens" || scope === "all") tokens = undefined;
-    },
-    redirectToAuthorization(url) {
-      this.authorizationUrl = url;
-    },
-    saveCodeVerifier: (saved) => {
-      verifier = saved;
-    },
-    codeVerifier: () => verifier,
-    saveDiscoveryState: (saved) => {
-      discovery = saved;
-    },
-    discoveryState: () => discovery,
-  };
-}
 
 test("a user connects an MCP client with the URL alone and it lists the workspace's clients", async ({ page, baseURL }) => {
   const email = `${randomUUID()}@example.com`;
