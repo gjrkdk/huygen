@@ -628,7 +628,7 @@ const InvoiceEmail = z
     }),
     attachments: z.array(z.string()).openapi({
       description: "The file names of the attachments: the stored PDF, and the stored e-invoice when the client has it turned on",
-      example: ["invoice-2026-0001.pdf"],
+      example: ["Invoice-2026-0001.pdf"],
     }),
   })
   .openapi("InvoiceEmail");

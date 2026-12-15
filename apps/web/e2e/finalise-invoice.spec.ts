@@ -36,13 +36,13 @@ test("a user finalises a draft, which gets a number and keeps the same PDF", asy
     await page.getByRole("link", { name: "Download PDF" }).click();
     downloads.push(await downloading);
   }
-  expect(downloads[0]!.suggestedFilename()).toBe(`invoice-${year}-0001.pdf`);
+  expect(downloads[0]!.suggestedFilename()).toBe(`Invoice-${year}-0001.pdf`);
   expect(await bytesOf(downloads[1]!)).toEqual(await bytesOf(downloads[0]!));
 
   const downloadingXml = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download XML" }).click();
   const xml = await downloadingXml;
-  expect(xml.suggestedFilename()).toBe(`invoice-${year}-0001.xml`);
+  expect(xml.suggestedFilename()).toBe(`Invoice-${year}-0001.xml`);
   expect((await bytesOf(xml)).toString("utf8")).toContain(`<cbc:ID>${year}-0001</cbc:ID>`);
 
   await page.getByRole("link", { name: "← Invoices" }).click();

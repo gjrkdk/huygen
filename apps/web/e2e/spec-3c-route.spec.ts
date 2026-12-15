@@ -96,7 +96,7 @@ test("a Belgian user sends an invoice over Peppol and sees it delivered, and see
   const downloading = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download XML" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe("invoice-2026-0001.xml");
+  expect(download.suggestedFilename()).toBe("Invoice-2026-0001.xml");
   const xml = await readFile(await download.path(), "utf8");
   for (const expected of [
     "<cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0</cbc:CustomizationID>",

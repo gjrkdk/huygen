@@ -96,7 +96,7 @@ test("a user invoices a business in another EU country under the suggested rever
   const downloading = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download PDF" }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toBe("invoice-2026-0001.pdf");
+  expect(download.suggestedFilename()).toBe("Invoice-2026-0001.pdf");
   const pdf = await getDocumentProxy(new Uint8Array(await readFile(await download.path())));
   const text = (await extractText(pdf, { mergePages: true })).text.replace(/\s+/g, " ");
   expect(text).not.toMatch(/[\u2013\u2014]/);

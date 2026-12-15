@@ -56,7 +56,7 @@ describe("GET /v1/invoices/{id}/email", () => {
       replyTo: "billing@gentstudio.example",
       subject: `Facture ${number} de Gent Studio BV`,
       text: expect.stringContaining(`la facture ${number} d'un montant de 242,00 €, à régler au plus tard le 31 décembre 2026.`),
-      attachments: [`invoice-${number}.pdf`, `invoice-${number}.xml`],
+      attachments: [`Facture-${number}.pdf`, `Facture-${number}.xml`],
     });
   });
 

@@ -26,7 +26,7 @@ test("a user credits a finalised invoice and invoices its freed time again", asy
   await expect(page.getByText("-€173.33").first()).toBeVisible();
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download PDF" }).click();
-  expect((await download).suggestedFilename()).toBe(`credit-note-${year}-0002.pdf`);
+  expect((await download).suggestedFilename()).toBe(`Credit-note-${year}-0002.pdf`);
 
   await page.getByRole("link", { name: `invoice ${year}-0001` }).click();
   await expect(page.getByRole("heading", { name: `Invoice ${year}-0001 for Acme` })).toBeVisible();
