@@ -1,0 +1,2 @@
+ALTER TABLE "confirmations" DROP CONSTRAINT "confirmations_action_check";--> statement-breakpoint
+ALTER TABLE "confirmations" ADD CONSTRAINT "confirmations_action_check" CHECK ("confirmations"."action" in ('delete_time_entry', 'send_invoice'));

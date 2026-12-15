@@ -17,6 +17,7 @@ import { toolResult } from "./mcp-result";
 import { TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
 import { registerConfirmingTools } from "./mcp-confirming";
+import { registerSendingTool, type SendingTransports } from "./mcp-sending";
 import { registerWritingTools } from "./mcp-writing";
 import { ClientList, clientList } from "./routes/clients";
 import { Invoice, InvoiceList, invoiceDetail, invoiceList } from "./routes/invoices";
@@ -57,7 +58,14 @@ function refused(tool: string) {
   return { isError: true, content: [{ type: "text", text: readOnlyRefusal(tool) }] };
 }
 
-function huygenServer(database: Database, actor: Actor, access: AccessLevel, fetchReferenceRates: FetchReferenceRates, checkVat: CheckVat) {
+function huygenServer(
+  database: Database,
+  actor: Actor,
+  access: AccessLevel,
+  fetchReferenceRates: FetchReferenceRates,
+  checkVat: CheckVat,
+  transports: SendingTransports,
+) {
   const server = accessBoundServer(access);
   const readOnly = { readOnlyHint: true };
 
@@ -154,13 +162,20 @@ function huygenServer(database: Database, actor: Actor, access: AccessLevel, fet
 
   registerWritingTools(server, database, actor, checkVat);
   registerConfirmingTools(server, database, actor);
+  registerSendingTool(server, database, actor, transports);
 
   return server;
 }
 
-export function mcpRoutes(database: Database, identity: Identity, fetchReferenceRates: FetchReferenceRates, checkVat: CheckVat) {
+export function mcpRoutes(
+  database: Database,
+  identity: Identity,
+  fetchReferenceRates: FetchReferenceRates,
+  checkVat: CheckVat,
+  transports: SendingTransports,
+) {
   const serveAs = identity.protectMcp((request, { actor, access }) =>
-    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates, checkVat)).fetch(request),
+    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates, checkVat, transports)).fetch(request),
   );
   return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => serveAs(c.req.raw));
 }
