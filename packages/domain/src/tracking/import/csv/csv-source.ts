@@ -70,13 +70,14 @@ export function csvImportData(staged: StagedCsv): ImportData {
       .toSorted((a, b) => (dateOf(a) ?? "").localeCompare(dateOf(b) ?? ""));
     const fileRate = rated.at(-1)?.hourlyRate ?? null;
     const hourlyRate = fileRate ?? staged.projectRates?.[sourceId] ?? null;
+    const asked = fileRate === null && rows.some((row) => ids.project(row) === sourceId && row.billable);
     return {
       sourceId,
       clientSourceId: ids.client(first),
       name: first.project,
       hourlyRate,
-      billing: hourlyRate === null ? "without_rate" : "hourly",
-      ...(fileRate === null && { hourlyRateAsked: true }),
+      billing: asked && hourlyRate === null ? "without_rate" : "hourly",
+      ...(asked && { hourlyRateAsked: true }),
     };
   });
   const projectOf = new Map(projects.map((project) => [project.sourceId, project]));

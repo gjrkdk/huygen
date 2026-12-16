@@ -13,6 +13,10 @@ import { listAuditRecords } from "../../../audit/list-audit-records";
 import { confirmImport } from "../confirm-import";
 import { changeImport } from "../change-import";
 import { getImportPreview } from "../get-import-preview";
+import { listImports } from "../list-imports";
+import { undoImport } from "../undo-import";
+import { addClient } from "../../add-client";
+import { addProject } from "../../add-project";
 import { readCsvColumns } from "./read-csv-columns";
 import { stageCsvImport, type CsvMapping } from "./stage-csv-import";
 
@@ -311,7 +315,32 @@ describe("confirmImport from a CSV", () => {
       await invalidFieldsOf(
         stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" } }),
       ),
-    ).toEqual({ currency: "Row 3 is in EUR, but the earlier rows of acme are in USD. A client's time is in one currency." });
+    ).toEqual({ currency: "Row 3 is in EUR, but other rows of acme that can be imported with it are in USD. A client's time is in one currency." });
+  });
+
+  it("checks the currency only among rows that can be imported together", async () => {
+    const file = ["Day,Who,Client,Job,Hours,Rate,Currency", "2026-11-02,Sam,Acme,Website,1,100,USD", "2026-11-03,Robin,Acme,Website,1,90,EUR"].join("\n");
+    const mapping = { date: "Day", person: "Who", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" };
+
+    const staged = await stageCsvImport(database, actor, { file, tool: "Timely", mapping });
+    await changeImport(database, actor, staged.id, { person: "Robin" });
+    await confirmImport(database, actor, staged.id);
+
+    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
+    const withoutPerson = file + "\n2026-11-04,,Acme,Website,1,80,USD";
+    expect(await invalidFieldsOf(stageCsvImport(database, actor, { file: withoutPerson, tool: "Timely", mapping }))).toEqual({
+      currency: "Row 4 is in USD, but other rows of Acme that can be imported with it are in EUR. A client's time is in one currency.",
+    });
+  });
+
+  it("treats an empty client and a client named No client as one client for its currency", async () => {
+    const file = ["Day,Client,Job,Hours,Rate,Currency", "2026-11-02,,Website,1,100,USD", "2026-11-03,No client,Website,1,90,EUR"].join("\n");
+
+    expect(
+      await invalidFieldsOf(
+        stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" } }),
+      ),
+    ).toEqual({ currency: "Row 3 is in EUR, but other rows of No client that can be imported with it are in USD. A client's time is in one currency." });
   });
 
   it("refuses an invoiced value that is neither yes, no nor an invoice number", async () => {
@@ -328,6 +357,14 @@ describe("confirmImport from a CSV", () => {
     const again = await stageCsvImport(database, actor, { file: custom.replace(";yes", ";no"), tool: "Timely app", mapping: customMapping });
 
     expect(again.counts.timeEntries).toEqual({ new: 0, importedBefore: 3 });
+  });
+
+  it("refuses a file larger than 10 MB", async () => {
+    const file = ["Day,Job,Hours", "2026-11-02,Website,1"].join("\n") + " ".repeat(10 * 1024 * 1024);
+
+    expect(await invalidFieldsOf(stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", project: "Job", duration: "Hours" } }))).toEqual({
+      file: "The file is larger than 10 MB. Export a shorter period and import it in parts.",
+    });
   });
 
   it("refuses a billable value it cannot read", async () => {
@@ -398,6 +435,34 @@ describe("choices in the preview of a CSV", () => {
   const withoutRates = ["Day,Client,Job,Hours,Billable", "2026-11-02,Acme,Website,1.5,yes", "2026-11-03,Acme,Website,1,no", "2026-11-04,Globex,App,1,yes"].join("\n");
   const withoutRatesMapping = { date: "Day", client: "Client", project: "Job", duration: "Hours", billable: "Billable" };
 
+  it("asks no rate for a project whose time is all non-billable", async () => {
+    const file = ["Day,Job,Hours,Billable", "2026-11-02,Internal,1,no"].join("\n");
+
+    const staged = await stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", project: "Job", duration: "Hours", billable: "Billable" } });
+
+    expect(staged.projectRates).toEqual([]);
+    expect(staged.warnings).toEqual([]);
+  });
+
+  it("imports rows without a person for whoever the user picks", async () => {
+    const file = ["Day,Who,Job,Hours", "2026-11-02,Robin,Website,1", "2026-11-03,Sam,Website,2", "2026-11-04,,Website,3"].join("\n");
+    const staged = await stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", person: "Who", project: "Job", duration: "Hours" } });
+
+    const chosen = await changeImport(database, actor, staged.id, { person: "Sam" });
+
+    expect(chosen.counts.timeEntries.new).toBe(2);
+  });
+
+  it("takes an entered rate away again", async () => {
+    const staged = await stageCsvImport(database, actor, { file: withoutRates, tool: "Timely", mapping: withoutRatesMapping });
+    const website = staged.projectRates[0]!.project;
+    await changeImport(database, actor, staged.id, { projectRates: [{ project: website, hourlyRate: { amount: 9000, currency: "EUR" } }] });
+
+    const cleared = await changeImport(database, actor, staged.id, { projectRates: [{ project: website, hourlyRate: null }] });
+
+    expect(cleared.projectRates[0]!.hourlyRate).toBeNull();
+  });
+
   it("asks for an hourly rate per project when the file has no rate or amount, and warns until one is given", async () => {
     const staged = await stageCsvImport(database, actor, { file: withoutRates, tool: "Timely", mapping: withoutRatesMapping });
 
@@ -441,5 +506,40 @@ describe("choices in the preview of a CSV", () => {
     await changeImport(database, actor, staged.id, { person: "Sam" });
 
     expect((await getImportPreview(database, actor, staged.id)).person).toBe("Sam");
+  });
+});
+
+describe("undoImport of a CSV", () => {
+  it("removes only what the import created, including fingerprinted and invoiced time, and names the tool", async () => {
+    const acme = await addClient(database, actor, { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" });
+    await addProject(database, actor, { clientId: acme.id, name: "Website", hourlyRate: { amount: 9500, currency: "EUR" } });
+    const file = ["Id,Day,Client,Job,Task,Hours,Rate,Invoiced", ",2026-11-02,Acme,Website,Design,1,95,", "7,2026-11-03,Acme,Website,Design,2,95,1001", ",2026-11-04,Globex,App,,1,80,"].join("\n");
+    const staged = await stageCsvImport(database, actor, {
+      file,
+      tool: "Timely",
+      mapping: { id: "Id", date: "Day", client: "Client", project: "Job", task: "Task", duration: "Hours", rate: "Rate", invoiced: "Invoiced" },
+    });
+    await confirmImport(database, actor, staged.id);
+    expect(await listImports(database, actor)).toMatchObject([{ id: staged.id, source: "csv", tool: "Timely" }]);
+
+    const undone = await undoImport(database, actor, staged.id);
+
+    expect(undone).toEqual({ id: staged.id, source: "csv", tool: "Timely", removed: { clients: 1, projects: 1, tasks: 1, timeEntries: 3 } });
+    expect(await listTimeEntries(database, actor)).toEqual([]);
+    expect((await listClients(database, actor)).map(({ name }) => name)).toEqual(["Acme"]);
+    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
+    expect(await listTasks(database, actor)).toEqual([]);
+    expect(await listImports(database, actor)).toEqual([]);
+    expect((await listAuditRecords(database, actor, staged.id)).map(({ action, after }) => ({ action, after }))).toEqual([
+      expect.objectContaining({ action: "import.confirmed" }),
+      { action: "import.undone", after: { source: "csv", tool: "Timely", removed: { clients: 1, projects: 1, tasks: 1, timeEntries: 3 } } },
+    ]);
+
+    const again = await stageCsvImport(database, actor, {
+      file,
+      tool: "Timely",
+      mapping: { id: "Id", date: "Day", client: "Client", project: "Job", task: "Task", duration: "Hours", rate: "Rate", invoiced: "Invoiced" },
+    });
+    expect(again.counts.timeEntries).toEqual({ new: 3, importedBefore: 0 });
   });
 });

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { serverClient } from "@/lib/api";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { ChooseDateOrder } from "./choose-date-order";
+import { plural } from "../plural";
 import { ChoosePerson } from "./choose-person";
 import { ConfirmImport } from "./confirm-import";
 import { outcomeLabels } from "./outcome-labels";
@@ -58,10 +59,6 @@ function Warnings({ tool, warnings }: { tool: string; warnings: { kind: WarningK
       </ul>
     </section>
   );
-}
-
-function plural(count: number, one: string, many: string) {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 export default async function ImportPreviewPage({ params }: { params: Promise<{ id: string }> }) {

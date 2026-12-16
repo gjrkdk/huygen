@@ -42,4 +42,13 @@ test("a user uploads a CSV, maps its columns, makes the preview's choices and im
   await expect(page.getByRole("listitem").filter({ hasText: "Homepage sketches" })).toContainText("Invoiced in Timely #INV-7");
   await expect(page.getByRole("listitem").filter({ hasText: "TPS cover sheets" })).toContainText("Imported from Timely");
   await expect(page.getByText("Not mine")).toHaveCount(0);
+
+  await page.goto("/settings/import");
+  const imported = page.getByRole("region", { name: "Past imports" }).getByRole("listitem");
+  await expect(imported).toContainText("Timely");
+  await imported.getByRole("button", { name: "Undo", exact: true }).click();
+  await imported.getByRole("button", { name: "Undo import" }).click();
+  await expect(page.getByRole("region", { name: "Past imports" })).toHaveCount(0);
+  await page.goto("/time");
+  await expect(page.getByRole("listitem").filter({ hasText: "Homepage sketches" })).toHaveCount(0);
 });

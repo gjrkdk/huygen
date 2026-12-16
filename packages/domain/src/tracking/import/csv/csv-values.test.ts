@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateOrdersOf, readDate, readDuration } from "./csv-values";
+import { dateOrdersOf, readDate, readDuration, readTime, readYesOrNo } from "./csv-values";
 
 describe("readDuration", () => {
   it.each([
@@ -53,5 +53,38 @@ describe("readDate", () => {
 
   it("does not read a date in an order it is not written in", () => {
     expect(readDate("13/04/2026", "month_day_year")).toBeNull();
+  });
+});
+
+describe("readTime", () => {
+  it.each([
+    ["09:15", 555],
+    ["9:15:30", 555],
+    ["11:30 PM", 1410],
+    ["12:05 am", 5],
+    ["2026-11-04 13:00:00", 780],
+    ["2026-11-04T13:00:00Z", 780],
+  ])("reads %j as minute %i of the day", (text, minute) => {
+    expect(readTime(text)).toBe(minute);
+  });
+
+  it.each(["", "123:45", "24:00", "13:00 PM", "9:60", "noon"])("does not read %j", (text) => {
+    expect(readTime(text)).toBeNull();
+  });
+});
+
+describe("readYesOrNo", () => {
+  it.each([
+    ["Yes", true],
+    [" TRUE ", true],
+    ["1", true],
+    ["x", true],
+    ["Billable", true],
+    ["no", false],
+    ["0", false],
+    ["Non-billable", false],
+    ["maybe", null],
+  ])("reads %j as %j", (text, value) => {
+    expect(readYesOrNo(text)).toBe(value);
   });
 });

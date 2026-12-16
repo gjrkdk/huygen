@@ -201,6 +201,8 @@ export { stageCsvImport, type CsvMapping, type CsvUpload } from "./tracking/impo
 export { readCsvColumns } from "./tracking/import/csv/read-csv-columns";
 export { csvFields } from "./tracking/import/csv/csv-rows";
 export { dateOrders, type DateOrder } from "./tracking/import/csv/csv-values";
+export { listImports } from "./tracking/import/list-imports";
+export { undoImport } from "./tracking/import/undo-import";
 export { importWarnings, type ImportPreview } from "./tracking/import/staged-import";
 export { importOutcomes, type ImportCounts, type Outcome as ImportOutcome } from "./tracking/import/import-plan";
 export type {
@@ -214,4 +216,11 @@ export type {
   ImportedTask,
   ImportedTimeEntry,
 } from "./tracking/import/import-data";
-export { HarvestCredentialsRefused, ImportNotFound, ImportSourceUnavailable, WorkspaceCountryMissing } from "./tracking/import/import-errors";
+export {
+  HarvestCredentialsRefused,
+  ImportNotFound,
+  ImportNotUndoable,
+  ImportOnInvoice,
+  ImportSourceUnavailable,
+  WorkspaceCountryMissing,
+} from "./tracking/import/import-errors";

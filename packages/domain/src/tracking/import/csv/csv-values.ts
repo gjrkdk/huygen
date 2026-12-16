@@ -37,7 +37,7 @@ export function dateOrdersOf(text: string): DateOrder[] {
   return dateOrders.filter((order) => readDate(text, order) !== null);
 }
 
-const clockTime = /(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([AaPp][Mm])?\s*(?:Z|[+-]\d{2}:?\d{2})?$/;
+const clockTime = /(?:^|[\sT])(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([AaPp][Mm])?\s*(?:Z|[+-]\d{2}:?\d{2})?$/;
 
 export function readTime(text: string): number | null {
   const parts = clockTime.exec(text.trim());

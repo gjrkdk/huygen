@@ -80,7 +80,7 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
   };
   const indexOf = Object.fromEntries(csvFields.map((field) => [field, mapping[field] ? columns.indexOf(mapping[field].trim()) : -1]));
   let orders: DateOrder[] = [...dateOrders];
-  const currencyOfClient = new Map<string, string>();
+  const currenciesOfClient = new Map<string, { person: string | null; currency: string }[]>();
   const rows = records.flatMap((record, index): CsvRow[] => {
     const row = index + 2;
     const cell = (field: CsvField) => (indexOf[field]! >= 0 ? (record[indexOf[field]!] ?? "").trim() : "");
@@ -101,11 +101,19 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
 
     const currency = (cell("currency") || defaultCurrency).toUpperCase();
     if (!isCurrency(currency)) fail("currency", row, `has a currency Huygen cannot use: "${cell("currency")}".`);
-    const clientKey = cell("client").toLowerCase();
-    const clientCurrency = currencyOfClient.get(clientKey) ?? currency;
-    currencyOfClient.set(clientKey, clientCurrency);
-    if (clientCurrency !== currency) {
-      fail("currency", row, `is in ${currency}, but the earlier rows of ${cell("client") || noClient} are in ${clientCurrency}. A client's time is in one currency.`);
+    const client = cell("client") || noClient;
+    const person = optional("person");
+    const ofClient = currenciesOfClient.get(client.toLowerCase()) ?? [];
+    const importedTogether = ofClient.find((other) => other.currency !== currency && (other.person === null || person === null || other.person === person));
+    if (importedTogether) {
+      fail(
+        "currency",
+        row,
+        `is in ${currency}, but other rows of ${client} that can be imported with it are in ${importedTogether.currency}. A client's time is in one currency.`,
+      );
+    }
+    if (!ofClient.some((other) => other.person === person && other.currency === currency)) {
+      currenciesOfClient.set(client.toLowerCase(), [...ofClient, { person, currency }]);
     }
 
     const billable = cell("billable") ? readYesOrNo(cell("billable")) : true;
@@ -115,7 +123,7 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
     if (cell("rate") && (rate === undefined || rate < 0)) fail("rate", row, `has an hourly rate Huygen cannot read: "${cell("rate")}".`);
     const amount = cell("amount") ? minorUnitsFrom(cell("amount"), currency) : undefined;
     if (cell("amount") && (amount === undefined || amount < 0)) fail("amount", row, `has an amount Huygen cannot read: "${cell("amount")}".`);
-    const rateFromAmount = amount !== undefined && amount >= 0 && minutes > 0 ? Math.round((amount * 60) / minutes) : undefined;
+    const rateFromAmount = amount !== undefined && minutes > 0 ? Math.round((amount * 60) / minutes) : undefined;
     const hourlyRate = rate ?? rateFromAmount;
     const invoiced = invoicedOf(cell("invoiced"));
     if (invoiced === undefined) {
@@ -127,15 +135,15 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
       {
         id: optional("id"),
         date,
-        client: cell("client") || noClient,
+        client,
         project: cell("project") || noProject,
         task: optional("task"),
-        person: optional("person"),
+        person,
         minutes,
         start,
         note: optional("note"),
         billable: billable ?? true,
-        hourlyRate: hourlyRate === undefined || hourlyRate < 0 ? null : { amount: hourlyRate, currency },
+        hourlyRate: hourlyRate === undefined ? null : { amount: hourlyRate, currency },
         currency,
         invoiced: invoiced ?? null,
       },

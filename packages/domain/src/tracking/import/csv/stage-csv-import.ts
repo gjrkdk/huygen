@@ -19,15 +19,15 @@ export interface CsvUpload {
 
 const longestToolName = 100;
 
+function toolProblem(tool: string) {
+  if (!tool) return "Enter the name of the tool the file comes from.";
+  if (tool.length > longestToolName) return `The name of the tool is at most ${longestToolName} characters.`;
+  return undefined;
+}
+
 export async function stageCsvImport(database: Database, actor: Actor, upload: CsvUpload) {
   const tool = upload.tool.trim();
-  rejectInvalid<keyof CsvUpload>({
-    tool: tool
-      ? tool.length > longestToolName
-        ? `The name of the tool is at most ${longestToolName} characters.`
-        : undefined
-      : "Enter the name of the tool the file comes from.",
-  });
+  rejectInvalid<keyof CsvUpload>({ tool: toolProblem(tool) });
   const { columns, rows: records } = csvTableOf(upload.file);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     if (!(await workspaceCountryOf(transaction, actor.workspaceId))) throw new WorkspaceCountryMissing();
@@ -37,7 +37,7 @@ export async function stageCsvImport(database: Database, actor: Actor, upload: C
     await discardExpiredImports(transaction, actor.workspaceId);
     const [staged] = await transaction
       .insert(imports)
-      .values({ workspaceId: actor.workspaceId, userId: actor.userId, source: "csv", stagedData: stored })
+      .values({ workspaceId: actor.workspaceId, userId: actor.userId, source: "csv", tool, stagedData: stored })
       .returning({ id: imports.id, source: imports.source, stagedAt: imports.stagedAt });
     return previewOf(transaction, actor, stagedImport(staged!, stored));
   });
