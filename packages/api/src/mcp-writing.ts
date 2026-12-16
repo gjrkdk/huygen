@@ -12,7 +12,7 @@ type LoggedEntry = z.infer<typeof TimeEntry>;
 const FixedTaxTreatmentInput = z
   .object({
     kind: z.enum(taxTreatments),
-    reason: z.string().optional().describe("Needed for exempt: why the invoice is exempt, as it goes on the invoice. Ignored for the other treatments"),
+    reason: z.string().optional().describe("Needed for exempt: why the invoice is exempt, as it goes on the invoice after the exempt prefix of the invoice language, such as \"Exempt from VAT: \". Ignored for the other treatments"),
   })
   .describe(
     "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Open drafts of the client follow a change; finalised invoices keep theirs",
