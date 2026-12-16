@@ -1,0 +1,21 @@
+owner time page shows rate: true
+C1 member sees own note: true
+C1 member sees owner note: false
+C2 time page shows a rate/amount: false
+time page text: "Huygen\nTime\nClients\nProjects\nTasks\nInvoices\nSettings\nSigned in as member-216@example.com\nSign out\nTime\nWeek view\nTimer\nProject\nWebsite · Acme\nTask\nNo task\nNote\nStart timer\nAdd a time entry\nProject\nWebsite · Acme\nTask\nNo task\nDate\nDuration\nNote\nAdd entry\nWednesday 16 December 2026\nTotal 1:30\nWebsite · Acme\nMEMBER-OWN-NOTE\n1:30\nEdit\nResume\nDelete"
+entry buttons: ["Edit","Resume","Delete"]
+buttons on time page: ["Sign out","Start timer","Add entry","Edit","Resume","Delete",""]
+C1 week text: "Huygen\nTime\nClients\nProjects\nTasks\nInvoices\nSettings\nSigned in as member-216@example.com\nSign out\n\nLoading week"
+C2 week shows rate/amount: false
+clients text: "Huygen\nTime\nClients\nProjects\nTasks\nInvoices\nSettings\nSigned in as member-216@example.com\nSign out\nClients\nAcme"
+C3 add client form visible: 0
+projects text: "Huygen\nTime\nClients\nProjects\nTasks\nInvoices\nSettings\nSigned in as member-216@example.com\nSign out\nProjects\nWebsite · Acme\n\nNo tasks"
+C2 projects show rate: false
+C3 add project/rate form: 0
+tasks text: "Huygen\nTime\nClients\nProjects\nTasks\nInvoices\nSettings\nSigned in as member-216@example.com\nSign out\nTasks\n\nNo tasks yet."
+C3 add task form: 0
+GET /v1/clients: {"s":200,"b":"{\"clients\":[{\"id\":\"904100e5-b5e6-430e-a5cb-b802eafe30da\",\"name\":\"Acme\"}],\"viesChecksApply\":false}"}
+GET /v1/projects: {"s":200,"b":"{\"projects\":[{\"id\":\"39a3b6c9-baa8-4413-8393-8cad45219a13\",\"name\":\"Website\",\"client\":{\"id\":\"904100e5-b5e6-430e-a5cb-b802eafe30da\",\"name\":\"Acme\"},\"tasks\":[]}]}"}
+GET /v1/time-entries: {"s":200,"b":"{\"days\":[{\"date\":\"2026-12-16\",\"totalMinutes\":90,\"entries\":[{\"id\":\"e4c26419-9e8b-40d8-8846-65f376be028b\",\"date\":\"2026-12-16\",\"durationMinutes\":90,\"minutesBeforeRun\":0,\"note\":\"MEMBER-OWN-NOTE\",\"source\":\"web\",\"sourceApp\":null,\"startsAt\":null,\"project\":{\"id\":\"39a3b6c9-baa8-4413-8393-8cad45219a13\",\"name\":\"Website\",\"client\":{\"id\":\"904100e5-b5e6-430e-a5cb-b802eafe30da\",\"name\":\"Acme\"}},\"task\":null,\"onInvo"}
+POST /v1/clients: {"s":422,"b":"{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"street\":\"Invalid input: expected string, received undefined\",\"postalCode\":\"Invalid input: expected string, received undefined\",\"city\":\"Invalid input: expected string, received undefined\",\"country\":\"Invalid input: expected string, receive"}
+POST /v1/projects: {"s":422,"b":"{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"hourlyRate\":\"Invalid input: expected object, received undefined\"}}"}
