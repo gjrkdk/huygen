@@ -1,11 +1,21 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addProject, addProjectRate, addTaskRate, changeProjectTasks, listProjects, type Actor, type Database } from "@huygen/domain";
+import {
+  addProject,
+  addProjectRate,
+  addTaskRate,
+  billingModes,
+  changeProjectBillingMode,
+  changeProjectTasks,
+  listProjects,
+  type Actor,
+  type Database,
+} from "@huygen/domain";
 import { createRouter } from "../router";
 import { Money, Problem, Task, forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
-const startsOn = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-01" });
+export const startsOn = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-01" });
 
-const startsTodayByDefault = startsOn.optional().openapi({
+export const startsTodayByDefault = startsOn.optional().openapi({
   description:
     "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
 });
@@ -31,11 +41,17 @@ const TaskRate = z
     description: "A rate of one task on the project, valid from its start date until the next rate of that task",
   });
 
+const BillingMode = z.enum(billingModes, { error: "Choose project or person." }).openapi("BillingMode", {
+  description:
+    "project: every entry gets the project rate. person: an entry gets its person's default rate valid on its date, else the project rate. A task rate wins in both modes.",
+});
+
 export const Project = z
   .object({
     id: z.uuid(),
     name: z.string().openapi({ example: "Website" }),
     client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
+    billingMode: BillingMode.optional().openapi({ description: "How the project bills; left out for a member" }),
     hourlyRate: Money.optional().openapi({ description: "The rate valid today; left out for a member, who sees no rates" }),
     rates: z
       .array(ProjectRate)
@@ -48,7 +64,7 @@ export const Project = z
   })
   .openapi("Project", {
     description:
-      "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one, otherwise the project rate valid on that date.",
+      "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one; otherwise, on a project billing by person, the default rate of its person valid on that date if there is one; otherwise the project rate valid on that date.",
   });
 
 const NewProjectRate = z
@@ -64,6 +80,8 @@ const NewTaskRate = z
     startsOn: startsTodayByDefault,
   })
   .openapi("NewTaskRate");
+
+const ProjectBillingMode = z.object({ billingMode: BillingMode }).openapi("ProjectBillingMode");
 
 const ProjectTasks = z
   .object({ taskIds: z.array(z.string().openapi({ format: "uuid" })) })
@@ -156,6 +174,21 @@ const changeTasks = createRoute({
   },
 });
 
+const changeBillingMode = createRoute({
+  method: "put",
+  path: "/v1/projects/{id}/billing-mode",
+  summary:
+    "Bill a project at the project rate or by person. Entries of the project that are not on an invoice and whose rate comes from the project rate or a person's default rate get the rate of the new mode.",
+  request: { params: projectId, body: { content: json(ProjectBillingMode), required: true } },
+  responses: {
+    200: { description: "The project with its billing mode", content: json(Project) },
+    ...projectNotFound,
+    ...invalidInput,
+    ...forbidden,
+    ...unauthenticated,
+  },
+});
+
 export function projectRoutes(database: Database) {
   return createRouter()
     .openapi(list, async (c) => {
@@ -170,6 +203,9 @@ export function projectRoutes(database: Database) {
     .openapi(addTaskRateRoute, async (c) => {
       const { id, taskId } = c.req.valid("param");
       return c.json(await addTaskRate(database, c.get("actor"), id, taskId, c.req.valid("json")), 201);
+    })
+    .openapi(changeBillingMode, async (c) => {
+      return c.json(await changeProjectBillingMode(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json")), 200);
     })
     .openapi(changeTasks, async (c) => {
       const { taskIds } = c.req.valid("json");

@@ -1,4 +1,4 @@
-export { accessLevels, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, timeEntrySources, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, billingModes, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -173,6 +173,9 @@ export { listClients } from "./tracking/list-clients";
 export { addProject, type NewProject } from "./tracking/add-project";
 export { addProjectRate, type NewProjectRate } from "./tracking/add-project-rate";
 export { addTaskRate, type NewTaskRate } from "./tracking/add-task-rate";
+export { addMemberRate, MemberNotFound, type NewMemberRate } from "./tracking/add-member-rate";
+export { changeProjectBillingMode, type BillingModeChange } from "./tracking/change-project-billing-mode";
+export type { MemberRates } from "./tracking/member-rate";
 export { changeProjectTasks } from "./tracking/change-project-tasks";
 export { addTask, type NewTask } from "./tracking/add-task";
 export { archiveTask, unarchiveTask } from "./tracking/archive-task";

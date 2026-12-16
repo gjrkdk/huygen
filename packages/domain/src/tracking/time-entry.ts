@@ -24,6 +24,7 @@ export type TimerDetails = EntryDetails;
 export type TimerChange = Omit<EntryDetails, "date">;
 
 interface EntryOnProject {
+  userId: string;
   projectId: string;
   taskId: string | null;
   date: string;
@@ -200,11 +201,11 @@ export async function lockProjectAgainstRateChanges(transaction: Transaction, wo
 export async function projectAndRate(
   transaction: Transaction,
   workspaceId: string,
-  entry: { projectId: string; taskId: string | null; date: string },
+  entry: EntryOnProject,
 ) {
   await lockProjectAgainstRateChanges(transaction, workspaceId, entry.projectId);
   const rates = await selectRatesOfProject(transaction, workspaceId, entry.projectId);
-  if (rates.project.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
+  if (!rates || rates.project.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
   return { projectId: entry.projectId, ...hourlyRateColumns(rateOfEntry(rates, entry).hourlyRate) };
 }
 
@@ -212,11 +213,13 @@ export async function checkedProjectChange(
   transaction: Transaction,
   workspaceId: string,
   before: EntryOnProject,
-  change: EntryOnProject,
+  change: Omit<EntryOnProject, "userId">,
 ) {
   const keepsTask = change.projectId === before.projectId && change.taskId === before.taskId;
   const newProjectAndRate =
-    keepsTask && change.date === before.date ? {} : await projectAndRate(transaction, workspaceId, change);
+    keepsTask && change.date === before.date
+      ? {}
+      : await projectAndRate(transaction, workspaceId, { ...change, userId: before.userId });
   if (!keepsTask) await rejectUnavailableTask(transaction, workspaceId, change);
   return newProjectAndRate;
 }

@@ -369,6 +369,29 @@ export const members = pgTable(
   ],
 );
 
+export const memberRates = pgTable(
+  "member_rates",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    hourlyRateAmount: integer("hourly_rate_amount").notNull(),
+    hourlyRateCurrency: text("hourly_rate_currency").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.id] }),
+    unique("member_rates_user_starts_on_unique").on(table.workspaceId, table.userId, table.startsOn),
+    check("member_rates_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
+    check("member_rates_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
+  ],
+);
+
 export const invitableRoles = ["admin", "member"] as const;
 
 export type InvitableRole = (typeof invitableRoles)[number];
@@ -514,6 +537,10 @@ export const clients = pgTable(
   ],
 );
 
+export const billingModes = ["project", "person"] as const;
+
+export type BillingMode = (typeof billingModes)[number];
+
 export const projects = pgTable(
   "projects",
   {
@@ -523,6 +550,7 @@ export const projects = pgTable(
     id: uuid("id").notNull().defaultRandom(),
     clientId: uuid("client_id").notNull(),
     name: text("name").notNull(),
+    billingMode: text("billing_mode", { enum: billingModes }).notNull().default("project"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -533,6 +561,7 @@ export const projects = pgTable(
     }),
     index("projects_workspace_id_client_id_index").on(table.workspaceId, table.clientId),
     check("projects_name_check", sql`btrim(${table.name}) <> ''`),
+    check("projects_billing_mode_check", sql`${table.billingMode} in ('project', 'person')`),
   ],
 );
 
@@ -1123,6 +1152,8 @@ export const auditActions = [
   "workspace.member_invited",
   "workspace.invitation_accepted",
   "workspace.invitation_revoked",
+  "workspace.member_rate_added",
+  "project.billing_mode_changed",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -1147,7 +1178,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added', 'import.confirmed', 'import.undone', 'workspace.member_invited', 'workspace.invitation_accepted', 'workspace.invitation_revoked')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added', 'import.confirmed', 'import.undone', 'workspace.member_invited', 'workspace.invitation_accepted', 'workspace.invitation_revoked', 'workspace.member_rate_added', 'project.billing_mode_changed')`,
     ),
   ],
 );

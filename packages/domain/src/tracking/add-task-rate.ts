@@ -112,7 +112,7 @@ async function uninvoicedEntriesCoveredBy(
   taskId: string,
   startsOn: string,
 ) {
-  const rates = await selectRatesOfProject(transaction, workspaceId, projectId);
+  const rates = (await selectRatesOfProject(transaction, workspaceId, projectId))!;
   const uninvoiced = await transaction
     .select()
     .from(timeEntries)
@@ -128,6 +128,6 @@ async function uninvoicedEntriesCoveredBy(
     .for("update");
   return uninvoiced.filter((entry) => {
     const rate = rateOfEntry(rates, entry);
-    return rate.taskId === taskId && rate.startsOn === startsOn;
+    return rate.by === "task" && rate.startsOn === startsOn;
   });
 }
