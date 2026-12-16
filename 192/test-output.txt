@@ -1,17 +1,33 @@
-Packages touched by PR #208: domain, api, db, web. Full suite not run (CI does that when the PR is ready for review).
+## domain
+tsc ok
 
-$ pnpm --filter @huygen/domain exec vitest run src/tracking/import
+ RUN  v5.1.2 /home/worker/work/huygen/192/packages/domain
+
+
  Test Files  3 passed (3)
-      Tests  110 passed (110)
+      Tests  151 passed (151)
+   Start at  00:38:03
+   Duration  32.74s (tests 82%, import 17%, transform 1%)
 
-$ pnpm --filter @huygen/api exec vitest run test/imports.test.ts test/openapi.test.ts
+## api
+tsc ok
+
  Test Files  2 passed (2)
-      Tests  14 passed (14)
+      Tests  16 passed (16)
+   Start at  00:39:09
+   Duration  20.32s (import 54%, tests 43%, transform 3%)
 
-tsc --noEmit: domain and api, no errors.
+     Import  196 modules were evaluated 368 times · 9.05s total, 54% of tracked time
+             ~4.23s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
-$ gh pr checks 208
-check       skipping (draft PR)
-e-invoices  skipping (draft PR)
+## db
+tsc ok
+ RUN  v5.1.2 /home/worker/work/huygen/192/packages/db
 
-OpenAPI paths in packages/api/openapi.json: /v1/imports/csv/columns, /v1/imports/csv, /v1/imports/{id}, /v1/imports/{id}/confirm
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  00:39:45
+   Duration  4.98s (tests 62%, import 37%, transform 1%)
+
