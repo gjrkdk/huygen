@@ -1,0 +1,53 @@
+[
+ {
+  "n": "C3 first import offers numbering (default, no finalised invoices)",
+  "ok": true,
+  "d": "Invoice numbering | Your highest invoice number in Harvest is 1001. Huygen can continue after it. | Continue the invoice numbering after Harvest | Prefix | Leave empty for a series per year, such as 2026-0001. | Next number | The next finalised invoice gets number 2026-1002."
+ },
+ {
+  "n": "C1 initial next number shown",
+  "ok": true
+ },
+ {
+  "n": "C1 follows prefix typed (INV-0..1002)",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "C1 follows number field (INV-0043)",
+  "ok": true
+ },
+ {
+  "n": "C1 hidden for invalid prefix",
+  "ok": true
+ },
+ {
+  "n": "C1 hidden for empty number",
+  "ok": true
+ },
+ {
+  "n": "C1 empty prefix is per year, padded",
+  "ok": true
+ },
+ {
+  "n": "C1 confirmed number matches settings",
+  "ok": true
+ },
+ {
+  "n": "C2 later import after an import-set numbering offers none",
+  "ok": true
+ },
+ {
+  "n": "C2 numbering left alone after later import",
+  "ok": true
+ },
+ {
+  "n": "C2 numbering changed in settings: import offers none",
+  "ok": true
+ },
+ {
+  "n": "C2 settings numbering untouched by import (ACME-0050)",
+  "ok": true,
+  "d": "gets number ACME-0050."
+ }
+]
