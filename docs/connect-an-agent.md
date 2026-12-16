@@ -74,6 +74,7 @@ Free to use, also with read only access.
 | --- | --- |
 | `list_clients` | Lists the clients with their address, VAT number, tax treatment, invoice language, currency and invoice email addresses. |
 | `list_projects` | Lists the projects with their client, their hourly rate today, every rate with its start date and the tasks on them. |
+| `list_team` | Lists the members of the workspace with their user id, name and role. For the owner and admins. |
 | `get_time_summary` | Sums the time in a period per client and per project: all hours, billable hours and their amount, optionally for one client or project. |
 | `list_unbilled_time` | Lists the time a draft invoice would take, with what it would bill before tax, optionally for one client and period. |
 | `list_invoices` | Lists invoices and credit notes with their number, client, period, total and status, optionally only the open or the overdue ones. |
@@ -85,8 +86,8 @@ Need full access. They prepare and record work, and touch neither money nor clie
 
 | Tool | What it does |
 | --- | --- |
-| `log_time` | Logs your time on a project for a day, with a duration or a start and an end, a note and optionally a task. |
-| `update_time_entry` | Changes one of your time entries, as long as it is not on an invoice. |
+| `log_time` | Logs your time on a project for a day, with a duration or a start and an end, a note and optionally a task. The owner and admins can log it for another member. |
+| `update_time_entry` | Changes one of your time entries, as long as it is not on an invoice. The owner and admins can change anyone's. |
 | `create_client` | Adds a client, with the same details and checks as the app. |
 | `create_project` | Adds a project for a client with an hourly rate. |
 | `create_invoice_draft` | Makes a draft invoice for a client and a period, as the app does. It never finalises or sends it. |
@@ -106,7 +107,7 @@ A code is valid for 10 minutes and works once, for that one tool and that one in
 | `finalise_invoice` | Finalises a draft: it gets the next invoice number, its dates are fixed and its PDF and e-invoice are made. The preview shows the number, the dates and the total. |
 | `send_invoice` | Sends a finalised invoice or credit note by email or over Peppol. The preview shows how, to whom (the email addresses, or the Peppol identifier and whether the client can receive on Peppol), the subject and the amount. |
 | `credit_invoice` | Credits a finalised invoice in full with a credit note, which frees its time to be changed and invoiced again. The preview shows the credit note's number, date and amount. |
-| `delete_time_entry` | Deletes one of your time entries, as long as it is not on an invoice. The preview shows the entry. |
+| `delete_time_entry` | Deletes one of your time entries, as long as it is not on an invoice. The owner and admins can delete anyone's. The preview shows the entry. |
 
 ## Asking your agent
 

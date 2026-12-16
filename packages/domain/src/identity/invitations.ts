@@ -29,6 +29,7 @@ import { isUuid } from "../tracking/project";
 import { Forbidden, type Actor } from "./identity";
 import { invoiceEmailSenderOf } from "./workspace-settings";
 import { refuseUnlessAdmin } from "./admins-only";
+import { displayName } from "./display-name";
 
 export interface Invitation {
   id: string;
@@ -71,6 +72,7 @@ export class NoOpenInvitation extends Error {
 export interface TeamMember extends MemberRates {
   userId: string;
   name: string;
+  displayName: string;
   email: string;
   role: Role;
 }
@@ -260,7 +262,7 @@ export async function listTeam(database: Database, actor: Actor, now = new Date(
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
     const people = await transaction
-      .select({ userId: members.userId, name: users.name, email: users.email, role: members.role })
+      .select({ userId: members.userId, name: users.name, displayName, email: users.email, role: members.role })
       .from(members)
       .innerJoin(users, eq(users.id, members.userId))
       .where(eq(members.workspaceId, workspaceId))

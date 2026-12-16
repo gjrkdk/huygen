@@ -104,8 +104,8 @@ describe("GET /v1/team and DELETE /v1/team/invitations/{id}", () => {
     expect(team.status).toBe(200);
     expect(await team.json()).toEqual({
       members: [
-        { userId: session.user.id, name: "", email: ownerAddress, role: "owner", hourlyRate: null, rates: [] },
-        { userId: member.session.user.id, name: "Grace Hopper", email: member.email, role: "member", hourlyRate: null, rates: [] },
+        { userId: session.user.id, name: "", displayName: ownerAddress, email: ownerAddress, role: "owner", hourlyRate: null, rates: [] },
+        { userId: member.session.user.id, name: "Grace Hopper", displayName: "Grace Hopper", email: member.email, role: "member", hourlyRate: null, rates: [] },
       ],
       invitations: [{ id, email: address, role: "admin", expiresAt: expect.any(String) }],
     });

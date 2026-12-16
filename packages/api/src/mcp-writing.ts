@@ -32,8 +32,8 @@ export function whatAndWhen(entry: LoggedEntry) {
   return `${time} on ${entry.project.name} (${entry.project.client.name}) on ${formatDate(entry.date)}`;
 }
 
-function loggedText(entry: LoggedEntry) {
-  return `Logged ${whatAndWhen(entry)}.`;
+function loggedTextFor(actor: Actor) {
+  return (entry: LoggedEntry) => `Logged ${whatAndWhen(entry)}${entry.person.id === actor.userId ? "" : ` for ${entry.person.name}`}.`;
 }
 
 function changedText(entry: LoggedEntry) {
@@ -59,11 +59,17 @@ export function registerWritingTools(server: McpServer, database: Database, acto
     {
       title: "Log time",
       description:
-        "Logs time of the user on a project for a day, with a duration or a start and an end, a note and optionally a task. The entry keeps the hourly rate the project has on that day.",
-      inputSchema: z.object(timeEntryFields),
+        "Logs time on a project for a day, with a duration or a start and an end, a note and optionally a task. The entry keeps the hourly rate the project has on that day. The time is the user's own, unless the owner or an admin names another member of the workspace; the entry is then that member's.",
+      inputSchema: z.object({
+        ...timeEntryFields,
+        personId: z
+          .string()
+          .optional()
+          .describe("Log the time for this member, by the user id list_team gives; leave it out for the user's own time. Only the owner and admins can name someone else"),
+      }),
       outputSchema: TimeEntry,
     },
-    (details) => toolResult(() => addTimeEntry(database, actor, details), loggedText),
+    (details) => toolResult(() => addTimeEntry(database, actor, details), loggedTextFor(actor)),
   );
 
   server.registerTool(
@@ -71,7 +77,7 @@ export function registerWritingTools(server: McpServer, database: Database, acto
     {
       title: "Change a time entry",
       description:
-        "Changes a time entry of the user: its project, task, date, duration or start and end, and note. Give every field as it should be; a task or note left out is removed. A time entry on an invoice can no longer be changed. With another project or date the entry takes the hourly rate the project has on that day.",
+        "Changes a time entry of the user, or for the owner and admins of anyone in the workspace, which stays with its person: its project, task, date, duration or start and end, and note. Give every field as it should be; a task or note left out is removed. A time entry on an invoice can no longer be changed. With another project or date the entry takes the hourly rate the project has on that day.",
       inputSchema: z.object({ timeEntryId: z.string().describe("The time entry to change"), ...timeEntryFields }),
       outputSchema: TimeEntry,
     },

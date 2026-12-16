@@ -31,6 +31,7 @@ describe("/v1/timer", () => {
       minutesBeforeRun: 0,
       startsAt: expect.any(String),
       note: "Kick-off",
+      person: { id: expect.any(String), name: expect.any(String) },
       project: { id: project.id, name: "Website", client: project.client },
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,

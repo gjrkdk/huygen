@@ -42,7 +42,7 @@ interface Rate {
 
 interface TeamProps {
   team: {
-    members: { userId: string; name: string; email: string; role: keyof typeof roleText; rates: Rate[] }[];
+    members: { userId: string; name: string; displayName: string; email: string; role: keyof typeof roleText; rates: Rate[] }[];
     invitations: { id: string; email: string; role: "admin" | "member"; expiresAt: string }[];
   };
   invitesAdmins: boolean;
@@ -58,18 +58,18 @@ function Team({ team, invitesAdmins, currency }: TeamProps) {
         </h2>
         <ul className="flex flex-col divide-y divide-stone-200">
           {team.members.map((member) => (
-            <li key={member.userId} aria-label={member.name || member.email} className="flex flex-col gap-2 py-3 text-sm">
+            <li key={member.userId} aria-label={member.displayName} className="flex flex-col gap-2 py-3 text-sm">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex flex-col gap-0.5">
-                  <span className="font-medium text-stone-900">{member.name || member.email}</span>
-                  {member.name && <span className="text-stone-600">{member.email}</span>}
+                  <span className="font-medium text-stone-900">{member.displayName}</span>
+                  {member.displayName !== member.email && <span className="text-stone-600">{member.email}</span>}
                 </div>
                 <span className="text-stone-600">{roleText[member.role]}</span>
               </div>
               {member.rates.length === 0 ? (
                 <p className="text-stone-600">No default rate</p>
               ) : (
-                <ul aria-label={`Default rates of ${member.name || member.email}`} className="flex flex-col gap-0.5 text-stone-600">
+                <ul aria-label={`Default rates of ${member.displayName}`} className="flex flex-col gap-0.5 text-stone-600">
                   {member.rates.map((rate) => (
                     <li key={rate.startsOn} className="tabular-nums">
                       {formatMoney(rate.hourlyRate)} per hour from {formatDate(rate.startsOn)}
@@ -77,7 +77,7 @@ function Team({ team, invitesAdmins, currency }: TeamProps) {
                   ))}
                 </ul>
               )}
-              <DefaultRateForm key={JSON.stringify(member.rates)} member={{ userId: member.userId, name: member.name || member.email }} currency={currency} />
+              <DefaultRateForm key={JSON.stringify(member.rates)} member={{ userId: member.userId, name: member.displayName }} currency={currency} />
             </li>
           ))}
         </ul>

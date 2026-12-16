@@ -4,6 +4,7 @@ import { formatDate, formatHours, formatMoney, formatPeriod, formatTimeInUtc } f
 import type { ClientList } from "./routes/clients";
 import type { Invoice, InvoiceList } from "./routes/invoices";
 import type { ProjectList } from "./routes/projects";
+import type { TeamMember } from "./routes/team";
 import type { Money } from "./schemas";
 
 type Amount = z.infer<typeof Money>;
@@ -15,6 +16,11 @@ function counted(count: number, noun: string, plural = `${noun}s`) {
 export function clientListText({ clients }: z.infer<typeof ClientList>) {
   if (clients.length === 0) return "The workspace has no clients yet.";
   return `The workspace has ${counted(clients.length, "client")}: ${clients.map(({ name }) => name).join(", ")}.`;
+}
+
+export function teamListText({ members }: { members: z.infer<typeof TeamMember>[] }) {
+  const described = members.map(({ displayName, role }) => `${displayName} (${role})`);
+  return `The workspace has ${counted(members.length, "member")}: ${described.join(", ")}.`;
 }
 
 export function projectListText({ projects }: z.infer<typeof ProjectList>) {

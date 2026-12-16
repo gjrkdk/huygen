@@ -87,6 +87,17 @@ export const EntryDetails = z.object({
   note: z.string().nullish().openapi({ example: "Kick-off meeting" }),
 });
 
+export const Person = z
+  .object({
+    id: z.string().openapi({ description: "The user id of the member whose time it is" }),
+    name: z.string().openapi({ description: "The person's name, or their email address while they have none", example: "Grace Hopper" }),
+  })
+  .openapi("Person");
+
+export const personId = z.string().optional().openapi({
+  description: "A member of the workspace, by user id. Only the owner and admins can name someone other than themselves",
+});
+
 export const TimeEntry = z
   .object({
     id: z.uuid(),
@@ -107,6 +118,7 @@ export const TimeEntry = z
         description: "When the latest run of the timer of the entry started; null for an entry added with a duration and never resumed",
       }),
     note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
+    person: Person,
     project: z.object({
       id: z.uuid(),
       name: z.string().openapi({ example: "Website" }),

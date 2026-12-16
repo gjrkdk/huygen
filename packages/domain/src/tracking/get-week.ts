@@ -3,7 +3,7 @@ import { isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import type { Task } from "./task";
-import { minutesCounted, selectTimeEntries, type TimeEntry } from "./time-entry";
+import { minutesCounted, selectTimeEntries, timeOfPerson, type Person, type PersonFilter, type TimeEntry } from "./time-entry";
 
 export interface WeekCell {
   date: string;
@@ -13,6 +13,7 @@ export interface WeekCell {
 }
 
 export interface WeekRow {
+  person: Person;
   project: TimeEntry["project"];
   task: Task | null;
   cells: WeekCell[];
@@ -59,7 +60,7 @@ function cellOf(date: string, task: Task | null, entries: TimeEntry[]): WeekCell
 }
 
 function rowKey(entry: TimeEntry) {
-  return `${entry.project.id}/${entry.task?.id ?? ""}`;
+  return `${entry.project.id}/${entry.task?.id ?? ""}/${entry.person.id}`;
 }
 
 function groupedByRow(entries: TimeEntry[]) {
@@ -68,34 +69,38 @@ function groupedByRow(entries: TimeEntry[]) {
   return groups;
 }
 
-function byProjectThenTask(a: WeekRow, b: WeekRow) {
+function byProjectTaskThenPerson(a: WeekRow, b: WeekRow) {
   return (
     a.project.name.localeCompare(b.project.name) ||
     a.project.client.name.localeCompare(b.project.client.name) ||
     a.project.id.localeCompare(b.project.id) ||
-    (a.task?.name ?? "").localeCompare(b.task?.name ?? "")
+    (a.task?.name ?? "").localeCompare(b.task?.name ?? "") ||
+    a.person.name.localeCompare(b.person.name) ||
+    a.person.id.localeCompare(b.person.id)
   );
 }
 
-export async function getWeek(database: Database, actor: Actor, date: string): Promise<Week> {
+export async function getWeek(database: Database, actor: Actor, date: string, filter: PersonFilter = {}): Promise<Week> {
   rejectInvalid({ date: isCalendarDate(date) ? undefined : "Enter a date in the week, such as 2026-12-04." });
   const monday = mondayOf(date);
   const dates = Array.from({ length: 7 }, (_, day) => daysAfter(monday, day));
+  const people = timeOfPerson(actor, filter);
   const entries = await inWorkspace(database, actor.workspaceId, (transaction) =>
-    selectTimeEntries(transaction, actor, { from: monday, to: daysAfter(monday, 6) }),
+    selectTimeEntries(transaction, actor, { from: monday, to: daysAfter(monday, 6), people }),
   );
 
   const rows = [...groupedByRow(entries).values()]
     .map((rowEntries) => {
-      const { project, task } = rowEntries[0]!;
+      const { person, project, task } = rowEntries[0]!;
       return {
+        person,
         project,
         task,
         cells: dates.map((day) => cellOf(day, task, rowEntries.filter((entry) => entry.date === day))),
         totalMinutes: minutesOf(rowEntries),
       };
     })
-    .sort(byProjectThenTask);
+    .sort(byProjectTaskThenPerson);
 
   return {
     days: dates.map((day) => ({ date: day, totalMinutes: minutesOf(entries.filter((entry) => entry.date === day)) })),

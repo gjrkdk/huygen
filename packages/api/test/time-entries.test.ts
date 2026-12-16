@@ -36,6 +36,7 @@ describe("/v1/time-entries", () => {
       minutesBeforeRun: 0,
       startsAt: null,
       note: "Kick-off",
+      person: { id: expect.any(String), name: expect.any(String) },
       project: { id: project.id, name: "Website", client: project.client },
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,
@@ -219,7 +220,7 @@ describe("/v1/time-entries/week", () => {
       previousWeek: "2026-11-23",
       nextWeek: "2026-12-07",
       totalMinutes: 90,
-      rows: [{ project: { id: project.id, name: "Website", client: project.client }, task: null, cells, totalMinutes: 90 }],
+      rows: [{ person: { id: expect.any(String), name: expect.any(String) }, project: { id: project.id, name: "Website", client: project.client }, task: null, cells, totalMinutes: 90 }],
     });
   });
 

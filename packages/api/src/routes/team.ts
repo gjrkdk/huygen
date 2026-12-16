@@ -33,10 +33,11 @@ const DefaultRate = z
   .object({ hourlyRate: Money, startsOn })
   .openapi("DefaultRate");
 
-const TeamMember = z
+export const TeamMember = z
   .object({
     userId: z.string(),
     name: z.string().openapi({ description: "Empty until the person gives a name", example: "Grace Hopper" }),
+    displayName: z.string().openapi({ description: "How Huygen shows the person: their name, or their email address while they have none", example: "Grace Hopper" }),
     email: z.email(),
     role: z.enum(roles),
     hourlyRate: Money.nullable().openapi({ description: "The default rate valid today; null when none is" }),

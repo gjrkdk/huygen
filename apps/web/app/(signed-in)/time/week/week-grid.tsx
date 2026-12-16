@@ -8,6 +8,8 @@ import { browserClient } from "@/lib/browser-api";
 import { formatMinutes } from "@huygen/api/format";
 import { useFormProblem } from "@/lib/form-problem";
 import type { ProjectOption } from "../project-option";
+import type { Person } from "@/lib/time-viewer";
+import { PersonSelect } from "../person-select";
 import { TaskSelect } from "../task-select";
 
 interface Cell {
@@ -21,6 +23,7 @@ interface Week {
   days: { date: string; totalMinutes: number }[];
   totalMinutes: number;
   rows: {
+    person: Person;
     project: { id: string; name: string; client: { name: string } };
     task: { id: string; name: string } | null;
     cells: Cell[];
@@ -33,8 +36,15 @@ interface SavedCell {
   duration: string;
 }
 
+interface NewRow {
+  personId: string;
+  projectId: string;
+  taskId: string | null;
+}
+
 interface Row {
   key: string;
+  personId: string;
   projectId: string;
   taskId: string | null;
   label: string;
@@ -43,8 +53,8 @@ interface Row {
 }
 
 const columnFormat = new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" });
-function rowKey(projectId: string, taskId: string | null) {
-  return `${projectId}/${taskId ?? ""}`;
+function rowKey({ personId, projectId, taskId }: NewRow) {
+  return `${projectId}/${taskId ?? ""}/${personId}`;
 }
 
 function cellKey(row: Row, cell: Cell) {
@@ -55,25 +65,31 @@ function displayedMinutes(minutes: number) {
   return minutes === 0 ? "" : formatMinutes(minutes);
 }
 
-function rowsOf(week: Week, added: { projectId: string; taskId: string | null }[], projects: ProjectOption[]): Row[] {
-  const rows: Row[] = week.rows.map(({ project, task, cells, totalMinutes }) => ({
-    key: rowKey(project.id, task?.id ?? null),
+function labelOf(person: string | undefined, project: string | undefined, task: string | undefined) {
+  const label = [project, task].filter(Boolean).join(", ");
+  return person ? `${person}: ${label}` : label;
+}
+
+function rowsOf(week: Week, added: NewRow[], projects: ProjectOption[], people: Person[] | null): Row[] {
+  const rows: Row[] = week.rows.map(({ person, project, task, cells, totalMinutes }) => ({
+    key: rowKey({ personId: person.id, projectId: project.id, taskId: task?.id ?? null }),
+    personId: person.id,
     projectId: project.id,
     taskId: task?.id ?? null,
-    label: [`${project.name} · ${project.client.name}`, task?.name].filter(Boolean).join(", "),
+    label: labelOf(people ? person.name : undefined, `${project.name} · ${project.client.name}`, task?.name),
     cells,
     totalMinutes,
   }));
-  for (const { projectId, taskId } of added) {
-    const key = rowKey(projectId, taskId);
+  for (const newRow of added) {
+    const key = rowKey(newRow);
     if (rows.some((row) => row.key === key)) continue;
-    const project = projects.find(({ id }) => id === projectId);
-    const task = project?.tasks.find(({ id }) => id === taskId);
+    const project = projects.find(({ id }) => id === newRow.projectId);
+    const task = project?.tasks.find(({ id }) => id === newRow.taskId);
+    const person = people?.find(({ id }) => id === newRow.personId);
     rows.push({
       key,
-      projectId,
-      taskId,
-      label: [project?.label, task?.name].filter(Boolean).join(", "),
+      ...newRow,
+      label: labelOf(person?.name, project?.label, task?.name),
       cells: week.days.map(({ date }) => ({ date, totalMinutes: 0, editable: true, entry: null })),
       totalMinutes: 0,
     });
@@ -92,9 +108,19 @@ function DurationInput({ minutes, ...props }: { minutes: number } & ComponentPro
 const cellClass = "w-16 rounded-md border border-stone-300 bg-white px-2 py-1 text-right tabular-nums aria-invalid:border-red-700";
 const unexpectedFailure = "The time could not be saved. Try again.";
 
-export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOption[] }) {
+export function WeekGrid({
+  week,
+  projects,
+  people,
+  personId,
+}: {
+  week: Week;
+  projects: ProjectOption[];
+  people: Person[] | null;
+  personId: string;
+}) {
   const router = useRouter();
-  const [added, setAdded] = useState<{ projectId: string; taskId: string | null }[]>([]);
+  const [added, setAdded] = useState<NewRow[]>([]);
   const [newRowProjectId, setNewRowProjectId] = useState(projects[0]?.id ?? "");
   const [failedCell, setFailedCell] = useState<string>();
   const failed = useRef<string>(undefined);
@@ -102,7 +128,7 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
   const savedCells = useRef(new Map<string, SavedCell>());
   const savedSinceRefresh = useRef(false);
   const problem = useFormProblem(["duration"] as const);
-  const rows = rowsOf(week, added, projects);
+  const rows = rowsOf(week, added, projects, people);
 
   function markFailed(key: string | undefined) {
     failed.current = key;
@@ -118,7 +144,7 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
       const client = browserClient().v1["time-entries"];
       const response = saved.entry
         ? await client[":id"].$put({ param: { id: saved.entry.id }, json: { ...details, note: saved.entry.note } })
-        : await client.$post({ json: details });
+        : await client.$post({ json: { ...details, personId: row.personId } });
       if (response.ok) {
         const { id, note, durationMinutes } = await response.json();
         const formatted = formatMinutes(durationMinutes ?? 0);
@@ -156,8 +182,10 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
 
   function addRow(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const taskId = String(new FormData(event.currentTarget).get("taskId")) || null;
-    setAdded((rows) => [...rows, { projectId: newRowProjectId, taskId }]);
+    const data = new FormData(event.currentTarget);
+    const taskId = String(data.get("taskId")) || null;
+    const rowPersonId = String(data.get("personId") ?? personId);
+    setAdded((rows) => [...rows, { personId: rowPersonId, projectId: newRowProjectId, taskId }]);
   }
 
   const tasks = projects.find((project) => project.id === newRowProjectId)?.tasks ?? [];
@@ -243,6 +271,16 @@ export function WeekGrid({ week, projects }: { week: Week; projects: ProjectOpti
         <h2 id="add-row" className="basis-full text-lg font-semibold tracking-tight">
           Add a row
         </h2>
+        {people && (
+          <label className="flex flex-col gap-1 font-medium">
+            Person
+            <PersonSelect
+              people={people}
+              defaultValue={personId}
+              className="rounded-md border border-stone-300 bg-white px-3 py-2 font-normal"
+            />
+          </label>
+        )}
         <label className="flex flex-col gap-1 font-medium">
           Project
           <select

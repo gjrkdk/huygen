@@ -26,7 +26,7 @@ export async function resumeTimer(
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     await waitForOtherTimerActionsOfMember(transaction, actor);
-    const before = await lockedEditableEntry(transaction, actor, entryId);
+    const before = await lockedEditableEntry(transaction, entryOf(actor, entryId));
     const resumable = before.durationMinutes !== null && before.durationMinutes < minutesInADay && before.date === today;
     if (!resumable) throw new TimeEntryNotResumable();
     await stopRunningTimer(transaction, actor, startsAt);

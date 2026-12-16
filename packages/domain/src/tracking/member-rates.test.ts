@@ -65,7 +65,7 @@ function auditOf(admin: Actor, action: AuditAction) {
 }
 
 async function ratesOf(actor: Actor) {
-  const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
+  const entries = (await listTimeEntries(database, actor, { personId: actor.userId })).flatMap((day) => day.entries);
   return Object.fromEntries(entries.map((entry) => [`${entry.date}${entry.onInvoice ? " invoiced" : ""}`, entry.hourlyRate?.amount]));
 }
 
