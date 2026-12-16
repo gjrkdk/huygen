@@ -1,11 +1,19 @@
-import { randomUUID } from "node:crypto";
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asc, asMemberUser, enterWorkspace, eq, isNull, members, users, workspaces, type Database, type Role } from "@huygen/db";
+import { and, asMemberUser, eq, isNull, members, users, type Database, type Role } from "@huygen/db";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { acceptInvitation, invitationForAnotherAddress, openInvitation } from "./invitations";
+import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
+import {
+  currentWorkspace,
+  createOwnedWorkspace,
+  holdWorkspaceInSession,
+  lastUsedWorkspace,
+  switchToWorkspace,
+  validatedWorkspaceName,
+  type NewWorkspace,
+} from "./workspaces";
 
 export type Channel = { source: "web" } | { source: "api" } | { source: "mcp"; app: string };
 
@@ -17,6 +25,8 @@ export interface Actor {
   channel?: Channel | undefined;
 }
 
+export type WorkspaceMember = Pick<Actor, "workspaceId" | "userId">;
+
 export interface Credentials {
   email: string;
   password: string;
@@ -25,6 +35,10 @@ export interface Credentials {
 export interface InvitedSignUp extends Credentials {
   token: string;
   name: string;
+}
+
+export interface InvitedSignIn extends Credentials {
+  token: string;
 }
 
 const maxNameLength = 100;
@@ -118,8 +132,8 @@ function originOf(request: Request) {
 export function createIdentity(database: Database, options: IdentityOptions) {
   const auth = createBetterAuth(database, options);
   const binding = {
-    async workspaceOf(userId: string) {
-      const membership = await membershipOf(userId);
+    async workspaceOf(userId: string, sessionToken: string) {
+      const membership = await currentWorkspace(database, userId, sessionToken);
       if (!membership) throw new Unauthenticated();
       return membership.workspaceId;
     },
@@ -143,16 +157,10 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     return connectableAuthAt(appUrlOf(request));
   }
 
-  async function membershipOf(userId: string) {
-    const [membership] = await asMemberUser(database, userId, (transaction) =>
-      transaction
-        .select({ workspaceId: members.workspaceId, role: members.role })
-        .from(members)
-        .where(and(eq(members.userId, userId), isNull(members.endedAt)))
-        .orderBy(asc(members.createdAt))
-        .limit(1),
-    );
-    return membership;
+  async function sessionOf(requestHeaders: Headers) {
+    const session = await auth.api.getSession({ headers: requestHeaders });
+    if (!session) throw new Unauthenticated();
+    return { user: session.user, token: session.session.token };
   }
 
   async function connectedActor(userId: string, workspaceId: string): Promise<Actor | undefined> {
@@ -174,14 +182,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           .catch((error: unknown) => {
             throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
           });
-        const workspaceId = randomUUID();
-        await enterWorkspace(transaction, workspaceId);
-        await transaction.insert(workspaces).values({ id: workspaceId, invoiceEmailAddress: response.user.email });
-        await transaction.insert(members).values({ workspaceId, userId: response.user.id, role: "owner" });
-        return {
-          actor: { userId: response.user.id, email: response.user.email, workspaceId, role: "owner" },
-          sessionCookies: headers.getSetCookie(),
-        };
+        const actor = await createOwnedWorkspace(transaction, response.user, response.token!, null);
+        return { actor, sessionCookies: headers.getSetCookie() };
       });
     },
 
@@ -189,15 +191,54 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       const validName = validatedName(name);
       return database.transaction(async (transaction) => {
         const invitation = await openInvitation(transaction, token, now);
-        if (email.trim().toLowerCase() !== invitation.email) throw invitationForAnotherAddress();
+        refuseAnotherAddress(invitation, email, "Sign up");
         const { headers, response } = await createBetterAuth(transaction, options)
           .api.signUpEmail({ body: { email, password, name: validName }, returnHeaders: true })
           .catch((error: unknown) => {
             throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
           });
         const actor = await acceptInvitation(transaction, invitation, response.user, now);
+        await holdWorkspaceInSession(transaction, actor.userId, response.token!, actor.workspaceId);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
+    },
+
+    async signInThroughInvitation({ token, email, password }: InvitedSignIn, now = new Date()): Promise<SignedIn> {
+      return database.transaction(async (transaction) => {
+        const invitation = await openInvitation(transaction, token, now);
+        refuseAnotherAddress(invitation, email, "Sign in");
+        const { headers, response } = await createBetterAuth(transaction, options)
+          .api.signInEmail({ body: { email, password }, returnHeaders: true })
+          .catch((error: unknown) => {
+            throw isBetterAuthError(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
+          });
+        const actor = await acceptInvitation(transaction, invitation, response.user, now);
+        await holdWorkspaceInSession(transaction, actor.userId, response.token, actor.workspaceId);
+        return { actor, sessionCookies: headers.getSetCookie() };
+      });
+    },
+
+    async acceptInvitation(requestHeaders: Headers, token: string, now = new Date()): Promise<Actor> {
+      const session = await sessionOf(requestHeaders);
+      return database.transaction(async (transaction) => {
+        const invitation = await openInvitation(transaction, token, now);
+        refuseAnotherAddress(invitation, session.user.email, "Sign in");
+        const actor = await acceptInvitation(transaction, invitation, session.user, now);
+        await holdWorkspaceInSession(transaction, actor.userId, session.token, actor.workspaceId);
+        return actor;
+      });
+    },
+
+    async switchWorkspace(requestHeaders: Headers, workspaceId: string): Promise<Actor> {
+      const { user, token } = await sessionOf(requestHeaders);
+      const membership = await asMemberUser(database, user.id, (transaction) => switchToWorkspace(transaction, user.id, token, workspaceId));
+      return { userId: user.id, email: user.email, ...membership };
+    },
+
+    async createWorkspace(requestHeaders: Headers, workspace: NewWorkspace): Promise<Actor> {
+      const name = validatedWorkspaceName(workspace);
+      const { user, token } = await sessionOf(requestHeaders);
+      return database.transaction((transaction) => createOwnedWorkspace(transaction, user, token, name));
     },
 
     async signIn({ email, password }: Credentials): Promise<SignedIn> {
@@ -206,7 +247,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         .catch((error: unknown) => {
           throw isBetterAuthError(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
         });
-      const membership = await membershipOf(response.user.id);
+      const membership = await lastUsedWorkspace(database, response.user.id, response.token);
       if (!membership) throw new Unauthenticated();
       return {
         actor: { userId: response.user.id, email: response.user.email, ...membership },
@@ -263,12 +304,11 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async authenticate(requestHeaders: Headers, required: Role = "member"): Promise<Actor> {
-      const session = await auth.api.getSession({ headers: requestHeaders });
-      if (!session) throw new Unauthenticated();
-      const membership = await membershipOf(session.user.id);
+      const { user, token } = await sessionOf(requestHeaders);
+      const membership = await currentWorkspace(database, user.id, token);
       if (!membership) throw new Unauthenticated();
       if (!roleAllows(membership.role, required)) throw new Forbidden();
-      return { userId: session.user.id, email: session.user.email, ...membership };
+      return { userId: user.id, email: user.email, ...membership };
     },
   };
 }

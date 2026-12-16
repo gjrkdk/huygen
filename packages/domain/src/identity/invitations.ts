@@ -6,7 +6,6 @@ import {
   enterWorkspace,
   eq,
   gt,
-  invitableRoles,
   inWorkspace,
   invitations,
   isNotNull,
@@ -29,6 +28,7 @@ import { isUuid } from "../tracking/project";
 import { Forbidden, type Actor } from "./identity";
 import { invoiceEmailSenderOf } from "./workspace-settings";
 import { refuseUnlessAdmin } from "./admins-only";
+import { isInvitableRole, noInvitableRole } from "./roles";
 
 export interface Invitation {
   id: string;
@@ -113,9 +113,6 @@ function invitationEmailText(workspaceName: string, link: string, expiresAt: Dat
   ].join("\n");
 }
 
-function isInvitableRole(role: string): role is InvitableRole {
-  return (invitableRoles as readonly string[]).includes(role);
-}
 
 function refuseUnlessAllowedToInvite(actor: Actor, role: InvitableRole) {
   refuseUnlessAdmin(actor, "team");
@@ -124,12 +121,6 @@ function refuseUnlessAllowedToInvite(actor: Actor, role: InvitableRole) {
 
 const alreadyAMember = "This person is already a member of the workspace.";
 
-const noInvitableRole = "Choose admin or member.";
-
-export function validatedRole(role: InvitableRole) {
-  rejectInvalid<"role">({ role: isInvitableRole(role) ? undefined : noInvitableRole });
-  return role;
-}
 
 function validated({ email, role }: NewInvitation) {
   const address = email.trim().toLowerCase();
@@ -238,8 +229,10 @@ export function getInvitation(database: Database, token: string, now = new Date(
   });
 }
 
-export function invitationForAnotherAddress() {
-  return new InvalidInput<"email">({ email: "This invitation is for another email address. Sign up with the address it was sent to." });
+export function refuseAnotherAddress(invitation: OpenInvitation, email: string, way: "Sign up" | "Sign in") {
+  if (email.trim().toLowerCase() !== invitation.email) {
+    throw new InvalidInput<"email">({ email: `This invitation is for another email address. ${way} with the address it was sent to.` });
+  }
 }
 
 export async function acceptInvitation(transaction: Transaction, invitation: OpenInvitation, user: { id: string; email: string }, now: Date) {
@@ -253,7 +246,7 @@ export async function acceptInvitation(transaction: Transaction, invitation: Ope
       setWhere: isNotNull(members.endedAt),
     })
     .returning({ userId: members.userId });
-  if (!joined) throw new InvalidInput<"email">({ email: alreadyAMember });
+  if (!joined) throw new InvalidInput<"email">({ email: "You are already a member of this workspace." });
   await transaction
     .update(invitations)
     .set({ acceptedAt: now, acceptedByUserId: user.id })

@@ -46,6 +46,7 @@ export const sessions = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
+    currentWorkspaceId: uuid("current_workspace_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -361,6 +362,7 @@ export const members = pgTable(
     role: text("role", { enum: roles }).notNull(),
     endedAt: timestamp("ended_at", { withTimezone: true }),
     createdAt: createdAt(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     primaryKey({ columns: [table.workspaceId, table.userId] }),

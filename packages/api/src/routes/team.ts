@@ -79,6 +79,13 @@ const memberNotFound = {
   404: { description: "The person is not a member of the workspace", content: json(Problem) },
 } as const;
 
+const InvitedSignIn = z
+  .object({
+    email: z.email().openapi({ example: "grace@example.com" }),
+    password: z.string().min(8).max(128).openapi({ example: "correct horse battery" }),
+  })
+  .openapi("InvitedSignIn");
+
 const tokenParam = z.object({ token: z.string().openapi({ description: "The token from the link in the invitation email" }) });
 
 const invitationNotOpen = {
@@ -183,6 +190,34 @@ const signUpThroughInvitation = createRoute({
   },
 });
 
+const signInThroughInvitation = createRoute({
+  method: "post",
+  path: "/v1/invitations/{token}/sign-in",
+  summary: "Sign in with an existing account through an invitation, and join its workspace",
+  description: "Needs no session. The account must have the invited email address; the joined workspace becomes the current one.",
+  request: { params: tokenParam, body: { content: json(InvitedSignIn), required: true } },
+  responses: {
+    200: { description: "Signed in and joined; the session cookie is set", content: json(Session) },
+    ...invalidInput,
+    401: { description: "The email address or password is wrong", content: json(Problem) },
+    ...invitationNotOpen,
+  },
+});
+
+const acceptInvitation = createRoute({
+  method: "post",
+  path: "/v1/invitations/{token}/accept",
+  summary: "Join the invitation's workspace with the signed in account",
+  description: "The account must have the invited email address. The joined workspace becomes the current one of the session.",
+  request: { params: tokenParam },
+  responses: {
+    200: { description: "Joined; the session is now in the joined workspace", content: json(Session) },
+    ...invalidInput,
+    ...invitationNotOpen,
+    ...unauthenticated,
+  },
+});
+
 function representation(invitation: StoredInvitation) {
   return { ...invitation, expiresAt: invitation.expiresAt.toISOString() };
 }
@@ -223,5 +258,13 @@ export function teamRoutes(database: Database, identity: Identity, transport: Em
       const { actor, sessionCookies } = await identity.signUpThroughInvitation({ token: c.req.valid("param").token, ...c.req.valid("json") });
       setCookies(c, sessionCookies);
       return c.json(session(actor), 201);
-    });
+    })
+    .openapi(signInThroughInvitation, async (c) => {
+      const { actor, sessionCookies } = await identity.signInThroughInvitation({ token: c.req.valid("param").token, ...c.req.valid("json") });
+      setCookies(c, sessionCookies);
+      return c.json(session(actor), 200);
+    })
+    .openapi(acceptInvitation, async (c) =>
+      c.json(session(await identity.acceptInvitation(c.req.raw.headers, c.req.valid("param").token)), 200),
+    );
 }
