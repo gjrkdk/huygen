@@ -6,7 +6,7 @@ import { workspaceCountryOf } from "../../client";
 import { WorkspaceCountryMissing } from "../import-errors";
 import { discardExpiredImports, previewOf, stagedImport } from "../staged-import";
 import { readCsvRows, type CsvMapping } from "./csv-rows";
-import type { StagedCsv } from "./csv-source";
+import { currencyClashOf, peopleOf, type StagedCsv } from "./csv-source";
 import { csvTableOf } from "./read-csv-columns";
 
 export type { CsvMapping } from "./csv-rows";
@@ -33,6 +33,7 @@ export async function stageCsvImport(database: Database, actor: Actor, upload: C
     if (!(await workspaceCountryOf(transaction, actor.workspaceId))) throw new WorkspaceCountryMissing();
     const { currency } = await newClientDefaultsIn(transaction, actor.workspaceId);
     const { rows, dateOrders } = readCsvRows(columns, records, upload.mapping, currency);
+    if (peopleOf(rows).length <= 1) rejectInvalid<"currency">({ currency: currencyClashOf(rows) });
     const stored: StagedCsv = { tool, rows, dateOrders };
     await discardExpiredImports(transaction, actor.workspaceId);
     const [staged] = await transaction

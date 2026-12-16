@@ -315,7 +315,7 @@ describe("confirmImport from a CSV", () => {
       await invalidFieldsOf(
         stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" } }),
       ),
-    ).toEqual({ currency: "Row 3 is in EUR, but other rows of acme that can be imported with it are in USD. A client's time is in one currency." });
+    ).toEqual({ currency: "The time of Acme you would import is in USD and EUR. A client's time is in one currency." });
   });
 
   it("checks the currency only among rows that can be imported together", async () => {
@@ -327,10 +327,40 @@ describe("confirmImport from a CSV", () => {
     await confirmImport(database, actor, staged.id);
 
     expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
-    const withoutPerson = file + "\n2026-11-04,,Acme,Website,1,80,USD";
-    expect(await invalidFieldsOf(stageCsvImport(database, actor, { file: withoutPerson, tool: "Timely", mapping }))).toEqual({
-      currency: "Row 4 is in USD, but other rows of Acme that can be imported with it are in EUR. A client's time is in one currency.",
+  });
+
+  it("refuses the person whose rows, with the rows without a person, are in different currencies for one client", async () => {
+    const file = ["Day,Who,Client,Job,Hours,Rate,Currency", "2026-11-02,Sam,Acme,Website,1,100,USD", "2026-11-03,Robin,Acme,Website,1,90,EUR", "2026-11-04,,Acme,Website,1,80,USD"].join("\n");
+    const mapping = { date: "Day", person: "Who", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" };
+    const staged = await stageCsvImport(database, actor, { file, tool: "Timely", mapping });
+
+    expect(await invalidFieldsOf(changeImport(database, actor, staged.id, { person: "Robin" }))).toEqual({
+      person: "The time of Acme you would import is in EUR and USD. A client's time is in one currency.",
     });
+    await changeImport(database, actor, staged.id, { person: "Sam" });
+    await confirmImport(database, actor, staged.id);
+    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "USD" }]);
+  });
+
+  it("does not let a row without a person that matches your currency clash with another person's rows", async () => {
+    const file = ["Day,Who,Client,Job,Hours,Rate,Currency", "2026-11-02,Sam,Acme,Website,1,100,USD", "2026-11-03,Robin,Acme,Website,1,90,EUR", "2026-11-04,,Acme,Website,1,80,EUR"].join("\n");
+    const mapping = { date: "Day", person: "Who", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" };
+
+    const staged = await stageCsvImport(database, actor, { file, tool: "Timely", mapping });
+    await changeImport(database, actor, staged.id, { person: "Robin" });
+    await confirmImport(database, actor, staged.id);
+
+    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
+    expect(entriesOf(await listTimeEntries(database, actor))).toHaveLength(2);
+  });
+
+  it("does not let a skipped row decide the currency of a client", async () => {
+    const file = ["Day,Client,Job,Hours,Rate,Currency", "2026-11-02,Acme,Website,0,100,USD", "2026-11-03,Acme,Website,1,90,EUR"].join("\n");
+
+    const staged = await stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" } });
+    await confirmImport(database, actor, staged.id);
+
+    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
   });
 
   it("treats an empty client and a client named No client as one client for its currency", async () => {
@@ -340,7 +370,7 @@ describe("confirmImport from a CSV", () => {
       await invalidFieldsOf(
         stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" } }),
       ),
-    ).toEqual({ currency: "Row 3 is in EUR, but other rows of No client that can be imported with it are in USD. A client's time is in one currency." });
+    ).toEqual({ currency: "The time of No client you would import is in USD and EUR. A client's time is in one currency." });
   });
 
   it("refuses an invoiced value that is neither yes, no nor an invoice number", async () => {

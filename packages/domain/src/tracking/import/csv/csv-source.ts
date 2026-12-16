@@ -38,8 +38,24 @@ function sourceIds(tool: string) {
   };
 }
 
-function peopleOf(rows: CsvRow[]) {
+export function peopleOf(rows: CsvRow[]) {
   return [...new Set(rows.flatMap(({ person }) => (person === null ? [] : [person])))];
+}
+
+export function rowsImportedBy(rows: CsvRow[], person: string | null) {
+  return person === null ? rows : rows.filter((row) => row.person === null || row.person === person);
+}
+
+export function currencyClashOf(rows: CsvRow[]) {
+  const currenciesOfClient = new Map<string, { client: string; currencies: Set<string> }>();
+  for (const { client, currency } of rows) {
+    const ofClient = currenciesOfClient.get(keyOf(client)) ?? { client, currencies: new Set<string>() };
+    currenciesOfClient.set(keyOf(client), { ...ofClient, currencies: ofClient.currencies.add(currency) });
+  }
+  const clash = [...currenciesOfClient.values()].find(({ currencies }) => currencies.size > 1);
+  if (!clash) return undefined;
+  const currencies = new Intl.ListFormat("en", { type: "conjunction" }).format([...clash.currencies]);
+  return `The time of ${clash.client} you would import is in ${currencies}. A client's time is in one currency.`;
 }
 
 export function csvImportData(staged: StagedCsv): ImportData {
@@ -47,7 +63,7 @@ export function csvImportData(staged: StagedCsv): ImportData {
   const people = peopleOf(staged.rows);
   const person = staged.person ?? (people.length === 1 ? people[0]! : null);
   const dateOrder = staged.dateOrder ?? (staged.dateOrders.length === 1 ? staged.dateOrders[0]! : null);
-  const rows = person === null ? staged.rows : staged.rows.filter((row) => row.person === null || row.person === person);
+  const rows = rowsImportedBy(staged.rows, person);
   const ready = dateOrder !== null && (people.length <= 1 || person !== null);
   const dateOf = (row: CsvRow) => (dateOrder === null ? null : readDate(row.date, dateOrder));
 

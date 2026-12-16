@@ -2,6 +2,7 @@ import { and, eq, imports, inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { rejectInvalid } from "../../invalid-input";
 import { clientCurrencyProblem, hourlyRateProblem, type Money } from "../project";
+import { currencyClashOf, rowsImportedBy, type StagedCsv } from "./csv/csv-source";
 import type { DateOrder } from "./csv/csv-values";
 import type { ImportedAmount } from "./import-data";
 import { previewOf, stagedImport, stagedImportOf, type ImportPreview, type StagedImport, type StoredImport } from "./staged-import";
@@ -13,8 +14,9 @@ export interface ImportChange {
 }
 
 function personProblem(staged: StagedImport, person: string | undefined) {
-  if (person === undefined || (staged.data.people ?? []).some(({ sourceId }) => sourceId === person)) return undefined;
-  return `Choose a person from the ${staged.source === "csv" ? "file" : "account"}.`;
+  if (person === undefined) return undefined;
+  if (!(staged.data.people ?? []).some(({ sourceId }) => sourceId === person)) return `Choose a person from the ${staged.source === "csv" ? "file" : "account"}.`;
+  return staged.source === "csv" ? currencyClashOf(rowsImportedBy((staged.stored as StagedCsv).rows, person)) : undefined;
 }
 
 function dateOrderProblem(staged: StagedImport, dateOrder: DateOrder | undefined) {

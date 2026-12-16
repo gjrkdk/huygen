@@ -80,7 +80,6 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
   };
   const indexOf = Object.fromEntries(csvFields.map((field) => [field, mapping[field] ? columns.indexOf(mapping[field].trim()) : -1]));
   let orders: DateOrder[] = [...dateOrders];
-  const currenciesOfClient = new Map<string, { person: string | null; currency: string }[]>();
   const rows = records.flatMap((record, index): CsvRow[] => {
     const row = index + 2;
     const cell = (field: CsvField) => (indexOf[field]! >= 0 ? (record[indexOf[field]!] ?? "").trim() : "");
@@ -101,20 +100,6 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
 
     const currency = (cell("currency") || defaultCurrency).toUpperCase();
     if (!isCurrency(currency)) fail("currency", row, `has a currency Huygen cannot use: "${cell("currency")}".`);
-    const client = cell("client") || noClient;
-    const person = optional("person");
-    const ofClient = currenciesOfClient.get(client.toLowerCase()) ?? [];
-    const importedTogether = ofClient.find((other) => other.currency !== currency && (other.person === null || person === null || other.person === person));
-    if (importedTogether) {
-      fail(
-        "currency",
-        row,
-        `is in ${currency}, but other rows of ${client} that can be imported with it are in ${importedTogether.currency}. A client's time is in one currency.`,
-      );
-    }
-    if (!ofClient.some((other) => other.person === person && other.currency === currency)) {
-      currenciesOfClient.set(client.toLowerCase(), [...ofClient, { person, currency }]);
-    }
 
     const billable = cell("billable") ? readYesOrNo(cell("billable")) : true;
     if (billable === null) fail("billable", row, `has a billable value Huygen cannot read: "${cell("billable")}". Use yes or no.`);
@@ -135,10 +120,10 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
       {
         id: optional("id"),
         date,
-        client,
+        client: cell("client") || noClient,
         project: cell("project") || noProject,
         task: optional("task"),
-        person,
+        person: optional("person"),
         minutes,
         start,
         note: optional("note"),
