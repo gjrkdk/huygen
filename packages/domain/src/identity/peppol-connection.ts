@@ -1,10 +1,10 @@
 import { and, asPeppolCompany, eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { Forbidden, type Actor } from "./identity";
-import { roleAllows } from "./roles";
+import type { Actor } from "./identity";
 import { rejectInvalid } from "../invalid-input";
 import { peppolIdentifiersOf } from "../billing/peppol-identifier";
 import type { PeppolSender, PeppolTransport, PeppolVerification } from "../billing/peppol-transport";
+import { refuseUnlessAdmin } from "./admins-only";
 
 export type PeppolConnectionStatus = "not_connected" | PeppolVerification["status"];
 
@@ -89,7 +89,7 @@ export async function unlessUnavailable<T>(call: () => Promise<T>) {
 }
 
 export async function connectToPeppol(database: Database, actor: Actor, transport: PeppolTransport) {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  refuseUnlessAdmin(actor, "settings");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const before = await workspaceRow(transaction, actor.workspaceId, { forUpdate: true });
     if (before.peppolCompanyId !== null) return connectionOf(before);
@@ -146,6 +146,7 @@ async function storeVerification(
 }
 
 export async function getPeppolConnection(database: Database, actor: Actor, transport: PeppolTransport | null) {
+  refuseUnlessAdmin(actor, "settings");
   const stored = await inWorkspace(database, actor.workspaceId, (transaction) => workspaceRow(transaction, actor.workspaceId));
   if (transport === null || stored.peppolCompanyId === null) return connectionOf(stored);
   const companyId = stored.peppolCompanyId;

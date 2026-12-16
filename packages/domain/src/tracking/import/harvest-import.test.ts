@@ -598,15 +598,6 @@ describe("invoice numbering after Harvest", () => {
     expect((await stageHarvestImport(database, actor, credentials, accountWithInvoices(["1001"]))).invoiceNumbering).toBeNull();
   });
 
-  it("suggests nothing to a member, who may not change the numbering, and imports without it", async () => {
-    const member = { ...actor, role: "member" as const };
-
-    const staged = await stageHarvestImport(database, member, credentials, accountWithInvoices(["1001"]));
-
-    expect(staged.invoiceNumbering).toBeNull();
-    expect((await confirmImport(database, member, staged.id)).counts.timeEntries.new).toBe(3);
-  });
-
   it("refuses a numbering when the preview suggests none, writing nothing", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, accountWithInvoices([]));
 

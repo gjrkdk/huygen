@@ -11,6 +11,7 @@ import { lineAuditValuesOf, lineOn, withLineChanged, type LineChange } from "./i
 import { saveInvoice } from "./invoice-store";
 import { quantityProblem, quantityToThousandths, unitPriceProblem } from "./manual-line-values";
 import { vatRateProblem, vatRateToBasisPoints } from "./vat-rate";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export interface InvoiceLineChange {
   description?: string | undefined;
@@ -54,6 +55,7 @@ export async function changeDraftInvoiceLine(
   change: InvoiceLineChange,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   const lineChange = validated(change);
   validatedToday(today);
 

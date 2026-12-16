@@ -3,7 +3,7 @@ import {
   addClient,
   changeClient,
   checkClientVat,
-  getWorkspaceSettings,
+  getWorkspace,
   isEuCountry,
   listClients,
   previewClientCurrencyChange,
@@ -264,7 +264,7 @@ function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" 
 
 export async function clientList(database: Database, actor: Actor) {
   const clients = await listClients(database, actor);
-  const { country } = await getWorkspaceSettings(database, actor);
+  const { country } = await getWorkspace(database, actor);
   return { clients: clients.map(representation), viesChecksApply: isEuCountry(country) };
 }
 

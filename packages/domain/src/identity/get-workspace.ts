@@ -4,7 +4,7 @@ import type { Actor } from "./identity";
 export async function getWorkspace(database: Database, actor: Actor) {
   const [workspace] = await inWorkspace(database, actor.workspaceId, (transaction) =>
     transaction
-      .select({ id: workspaces.id, createdAt: workspaces.createdAt })
+      .select({ id: workspaces.id, createdAt: workspaces.createdAt, name: workspaces.companyName, country: workspaces.country })
       .from(workspaces)
       .where(eq(workspaces.id, actor.workspaceId)),
   );

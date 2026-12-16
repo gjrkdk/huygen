@@ -6,6 +6,7 @@ import { existingDraft, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
 import { lineAuditValuesWithEntriesOf, lineOn, withoutLine } from "./invoice";
 import { saveInvoice } from "./invoice-store";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export async function deleteDraftInvoiceLine(
   database: Database,
@@ -14,6 +15,7 @@ export async function deleteDraftInvoiceLine(
   lineId: string,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const before = await existingDraft(transaction, actor.workspaceId, invoiceId);

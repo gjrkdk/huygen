@@ -41,7 +41,7 @@ import {
 } from "@huygen/domain";
 import { renderInvoicePdf } from "../pdf/invoice-pdf";
 import { createRouter } from "../router";
-import { Currency, Language, Money, PeppolSendStatus, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated } from "../schemas";
+import { Currency, Language, Money, PeppolSendStatus, Problem, TaxTreatment, invalidInput, json, todayQuery, unauthenticated, forbidden } from "../schemas";
 
 const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-11-01" });
 
@@ -492,6 +492,7 @@ const list = createRoute({
     200: { description: "The invoices", content: json(InvoiceList) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -506,6 +507,7 @@ const create = createRoute({
     409: { description: "The client has no uninvoiced time in the period; no draft was created", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -519,6 +521,7 @@ const show = createRoute({
     404: { description: "The workspace has no such invoice", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -537,6 +540,7 @@ const change = createRoute({
     409: { description: "The invoice is finalised and cannot be changed", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -581,6 +585,7 @@ const finalise = createRoute({
     },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -607,6 +612,7 @@ const credit = createRoute({
     },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -622,6 +628,7 @@ const markSent = createRoute({
     409: { description: "The invoice is a draft", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -678,6 +685,7 @@ const showEmail = createRoute({
     404: { description: emailNotConfigured, content: json(Problem) },
     409: { description: "The invoice is a draft", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -694,6 +702,7 @@ const sendEmail = createRoute({
     502: { description: "The mail server did not take the email; no send was added. The error says why", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -721,6 +730,7 @@ const pay = createRoute({
     ...paymentRefusals,
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -734,6 +744,7 @@ const unpay = createRoute({
     ...paymentRefusals,
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -751,6 +762,7 @@ const pdf = createRoute({
     404: { description: "The workspace has no such invoice", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -767,6 +779,7 @@ const xml = createRoute({
     },
     404: { description: "The workspace has no such invoice, or the invoice has no e-invoice", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -781,6 +794,7 @@ const remove = createRoute({
     404: { description: "The workspace has no such invoice", content: json(Problem) },
     409: { description: "The invoice is finalised and cannot be deleted", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -796,6 +810,7 @@ const addLine = createRoute({
     409: { description: "The invoice is finalised and cannot be changed", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -814,6 +829,7 @@ const changeLine = createRoute({
     ...draftRefusals,
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -829,6 +845,7 @@ const deleteLine = createRoute({
     409: { description: "The invoice is finalised, or the line is its last", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -847,6 +864,7 @@ const takeTimeEntryOff = createRoute({
     },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -860,6 +878,7 @@ const orderLines = createRoute({
     ...draftRefusals,
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 

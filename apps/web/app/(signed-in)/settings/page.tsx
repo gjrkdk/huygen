@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
+import { Refusal, refusalOf } from "@/lib/refusal";
 import { ConnectedAppsPanel } from "./connected-apps-panel";
 import { InvoiceNumberingForm } from "./invoice-numbering-form";
 import { InvoiceRoundingForm } from "./invoice-rounding-form";
@@ -19,6 +20,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     client.v1.workspace["peppol-connection"].$get(),
     client.v1["connected-apps"].$get(),
   ]);
+  const refusal = await refusalOf(response);
+  if (refusal) return <Refusal title="Settings" message={refusal} />;
   if (!response.ok || !rounding.ok || !numbering.ok || !peppol.ok || !connectedApps.ok) return redirectToSignIn();
   const peppolConnection = await peppol.json();
 

@@ -24,6 +24,7 @@ import type { Actor } from "../../identity/identity";
 import { isUuid } from "../project";
 import { ImportNotUndoable, ImportOnInvoice } from "./import-errors";
 import { oneImportAtATime } from "./import-lock";
+import { refuseUnlessAdmin } from "../../identity/admins-only";
 
 async function lockedConfirmedImport(transaction: Transaction, actor: Actor, importId: string) {
   if (!isUuid(importId)) throw new ImportNotUndoable();
@@ -149,6 +150,7 @@ async function removeClients(transaction: Transaction, workspaceId: string, ids:
 }
 
 export function undoImport(database: Database, actor: Actor, importId: string) {
+  refuseUnlessAdmin(actor, "imports");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const { workspaceId } = actor;
     await oneImportAtATime(transaction, workspaceId);

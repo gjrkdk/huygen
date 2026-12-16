@@ -12,6 +12,7 @@ import { lineAuditValuesOf, lineOn, vatRateUnder, withLineAdded } from "./invoic
 import { saveInvoice } from "./invoice-store";
 import { quantityProblem, quantityToThousandths, unitPriceProblem } from "./manual-line-values";
 import { vatRateProblem, vatRateToBasisPoints } from "./vat-rate";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export interface NewInvoiceLine {
   description: string;
@@ -40,6 +41,7 @@ export async function addDraftInvoiceLine(
   line: NewInvoiceLine,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   const { vatRate, ...values } = validated(line);
   validatedToday(today);
 
