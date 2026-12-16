@@ -1,0 +1,35 @@
+[5] profile name after reload: Ada Lovelace
+[1] owner role options: Member: logs their own time, Admin: runs the workspace
+[2] email headers: From: invoices@huygen.example | To: 4e89fc1d-ecfc-4967-960c-24f4c26a2a2e@example.com | Reply-To: c24f29cc-e5c7-4c21-937c-3a7d9a8ea491@example.com | Subject: Join a workspace on Huygen
+[2] owner invoice email (expected Reply-To): c24f29cc-e5c7-4c21-937c-3a7d9a8ea491@example.com
+[2] link found: true
+[2] DB expiry days after creation: 7.000
+[3] admin memberships: admin; workspaces owned by admin: 0; name stored: Grace Hopper
+[3] admin session: {"status":200,"body":"{\"user\":{\"id\":\"oEIJinztki57DSd5zWLMRjhe5OLZrFlz\",\"email\":\"4e89fc1d-ecfc-4967-960c-24f4c26a2a2e@example.com\"},\"workspaceId\":\"67fd6c48-c636-4ec6-a2b2-57696e110709\",\"role\":\"admin\"}"}
+[1] admin role options: Member: logs their own time
+[1] admin invites admin via API: {"status":403,"body":"{\"error\":\"Only the owner of the workspace invites admins.\"}"}
+[1] invitations by admin for admin address in DB: 0
+[4] duplicate open invitation: This email address already has an open invitation. Revoke it to send a new one.
+[4] invite existing member: This person is already a member of the workspace.
+[4] invite existing member, other case: This person is already a member of the workspace.
+[4] wrong email on accept: This invitation is for another email address. Sign up with the address it was sent to.
+[4] members after refused accept for that address: 0 user rows
+[1] member team page: Settings Team Only admins see the team.
+[1] member invites via API: {"status":403,"body":"{\"error\":\"Your role does not allow this.\"}"}
+[1] member GET team via API: {"status":403,"body":"{\"error\":\"Your role does not allow this.\"}"}
+[2] reuse link: This invitation has already been used.
+[2] reuse link via API: {"status":410,"body":"{\"error\":\"This invitation has already been used.\"}"}
+[2] revoked link: This invitation was revoked. Ask for a new invitation.
+[2] expiry set at creation: +7.000 days
+[2] expired link: This invitation has expired. Ask for a new invitation.
+[1] admin revokes admin invitation via API: {"status":403,"body":"{\"error\":\"Only the owner of the workspace invites admins.\"}"}
+[5] members region: Members Ada Lovelace c24f29cc-e5c7-4c21-937c-3a7d9a8ea491@example.com Owner Grace Hopper 4e89fc1d-ecfc-4967-960c-24f4c26a2a2e@example.com Admin Katherine Johnson 37e74f9d-4d7b-4e1c-87e7-a724893d09ec@example.com Member
+[5] open invitations region: Open invitations 9a882101-1190-41eb-b24f-ddaacbbb268b@example.com Admin, valid until 23 Dec 2026, 11:39 Revoke
+[6] audit:
+workspace.invitation_accepted|2
+workspace.invitation_revoked|1
+workspace.member_invited|5
+[6] audit sample:
+workspace.member_invited|{"role": "admin", "email": "4e89fc1d-ecfc-4967-960c-24f4c26a2a2e@example.com"}
+workspace.invitation_accepted|{"role": "admin", "userId": "oEIJinztki57DSd5zWLMRjhe5OLZrFlz"}
+workspace.member_invited|{"role": "member", "email": "37e74f9d-4d7b-4e1c-87e7-a724893d09ec@example.com"}

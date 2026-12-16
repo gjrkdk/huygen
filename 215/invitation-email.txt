@@ -1,0 +1,20 @@
+From: invoices@huygen.example
+To: 4e89fc1d-ecfc-4967-960c-24f4c26a2a2e@example.com
+Reply-To: c24f29cc-e5c7-4c21-937c-3a7d9a8ea491@example.com
+Subject: Join a workspace on Huygen
+Message-ID: <561ae04d-e248-4a85-0b06-a65e701662f7@huygen.example>
+Content-Transfer-Encoding: quoted-printable
+Date: Wed, 16 Dec 2026 11:39:16 +0000
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+Content-Type: text/plain; charset=utf-8
+
+Hello,
+
+You are invited to join a workspace on Huygen, to track your time with the team.
+
+Accept the invitation: http://localhost:3397/invitations/<token>
+
+The link works once, until 23 December 2026.

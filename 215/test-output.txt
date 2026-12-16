@@ -1,0 +1,55 @@
+=== @huygen/db test
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/215/packages/db
+
+
+ Test Files  12 passed (12)
+      Tests  12 passed (12)
+   Start at  11:39:44
+   Duration  52.43s (tests 74%, import 25%)
+
+    Isolate  12 workers spawned · ~258ms startup each (spawn + environment, per file)
+             at least ~2.84s faster with isolate: false — reuses workers across files instead of one per file
+
+=== @huygen/domain test
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/215/packages/domain
+
+
+ Test Files  60 passed (60)
+      Tests  1063 passed (1063)
+   Start at  11:40:37
+   Duration  261.72s (tests 68%, import 31%)
+
+=== @huygen/api test
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/215/packages/api
+
+
+ Test Files  45 passed | 1 skipped (46)
+      Tests  567 passed | 3 skipped (570)
+   Start at  11:45:00
+   Duration  248.98s (tests 64%, import 36%)
+
+     Import  248 modules were evaluated 425 times · 86.43s total, 36% of tracked time
+             ~35.99s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+=== @huygen/web test
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/215/apps/web
+
+
+ Test Files  7 passed (7)
+      Tests  27 passed (27)
+   Start at  11:49:10
+   Duration  1.59s (import 54%, tests 19%, transform 14%, worker 12%, environment 1%)
+
+    Isolate  7 workers spawned · ~171ms startup each (spawn + environment, per file)
+             at least ~1.03s faster with isolate: false — reuses workers across files instead of one per file
+
+done
