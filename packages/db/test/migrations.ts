@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, writeFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,16 +10,20 @@ import { startTemporaryPostgres, type RunningPostgres } from "../src/postgres";
 
 const migrationsFolder = fileURLToPath(new URL("../migrations", import.meta.url));
 
-async function migrationsThrough(tag: string) {
+async function withMigrationsThrough<T>(tag: string, use: (folder: string) => Promise<T>) {
   const folder = await mkdtemp(join(tmpdir(), "huygen-migrations-"));
-  await cp(migrationsFolder, folder, { recursive: true });
-  const journalPath = join(folder, "meta", "_journal.json");
-  const journal = JSON.parse(await readFile(journalPath, "utf8"));
-  const through = journal.entries.findIndex((entry: { tag: string }) => entry.tag === tag);
-  expect(through).toBeGreaterThanOrEqual(0);
-  journal.entries = journal.entries.slice(0, through + 1);
-  await writeFile(journalPath, JSON.stringify(journal));
-  return folder;
+  try {
+    await cp(migrationsFolder, folder, { recursive: true });
+    const journalPath = join(folder, "meta", "_journal.json");
+    const journal = JSON.parse(await readFile(journalPath, "utf8"));
+    const through = journal.entries.findIndex((entry: { tag: string }) => entry.tag === tag);
+    expect(through).toBeGreaterThanOrEqual(0);
+    journal.entries = journal.entries.slice(0, through + 1);
+    await writeFile(journalPath, JSON.stringify(journal));
+    return await use(folder);
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 }
 
 export function databaseForMigrationTests() {
@@ -49,7 +53,7 @@ export function databaseForMigrationTests() {
     get sql() {
       return sql;
     },
-    migrateThrough: async (tag: string) => migrateWithFolder(await migrationsThrough(tag)),
+    migrateThrough: (tag: string) => withMigrationsThrough(tag, migrateWithFolder),
     migrateAll: () => migrateWithFolder(migrationsFolder),
   };
 }
