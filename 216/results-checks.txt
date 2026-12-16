@@ -1,32 +1,63 @@
-owner GET /v1/clients keys: id,name,street,postalCode,city,country,vatNumber,paymentTermDays,vatCheck,fixedTaxTreatment,suggestedTaxTreatment,fixedPeppolIdentifier,derivedPeppolIdentifier,peppolIdentifier,buyerReference,language,currency,invoiceEmailAddresses,attachEInvoice
-owner GET /v1/projects keys: id,name,client,hourlyRate,rates,taskRates,tasks
-owner entry keys: id,date,durationMinutes,minutesBeforeRun,note,source,sourceApp,startsAt,project,hourlyRate,task,onInvoice,invoicedElsewhere
-C4 owner forms visible: add client/project/task: 1/1
-C4 owner POST /v1/clients: 201
-C1 edit+delete own entry via UI: ok
-timer buttons after start: ["Sign out","Edit","Stop timer","Stop and start a new timer","Add entry","Edit","Resume","Delete","Edit","Resume","Delete","Delete","","0\n1\nIssue",""]
-C1 week text: "Huygen\nTime\nClients\nProjects\nTasks\nInvoices\nSettings\nSigned in as member-216@example.com\nSign out\n\nWeek\n\n14 Dec 2026 to 20 Dec 2026\nPrevious week\nNext week\nProject\tMon 14\tTue 15\tWed 16\tThu 17\tFri 18\tSat 19\tSun 20\tTotal\nWebsite · Acme\t\t\t1:31\t\t\t\t\t1:31\nWebsite · Acme, Design\t\t\t\t\t\t\t\t0:45\nTotal\t0:00\t0:00\t2:16\t0:00\t0:00\t0:00\t0:00\t2:16\nAdd a row\nProject\nWebsite · Acme\nTask\nNo task\nDesign\nAdd row"
-C1 week contains owner note: false
-C2 week shows rate/amount: false
-C2 clients text: "Clients\nAcme\nSecond\nSecond"
-C3 clients form buttons: ["Sign out",""]
-C2 projects text: "Projects\nWebsite · Acme\n\nTasks: Design"
-C3 projects form buttons: ["Sign out",""]
-C2 tasks text: "Tasks\nDesign\nBillable\nDesign\nBillable"
-C3 tasks form buttons: ["Sign out",""]
-C2 member GET /v1/clients: 200 {"clients":[{"id":"904100e5-b5e6-430e-a5cb-b802eafe30da","name":"Acme"},{"id":"6cfb8cdd-3c2c-435b-9fd1-abedd54739db","name":"Second"},{"id":"5e4a5702-900d-4dd8-bfd2-edf2bbaae75a","name":"Second"}],"viesChecksApply":false}
-C2 member GET /v1/projects: 200 {"projects":[{"id":"39a3b6c9-baa8-4413-8393-8cad45219a13","name":"Website","client":{"id":"904100e5-b5e6-430e-a5cb-b802eafe30da","name":"Acme"},"tasks":[{"id":"9072f403-82d5-4c73-8d3c-b0f8c0ae8b40","name":"Design","billable":true,"archived":false}]}]}
-C2 member GET /v1/tasks: 200 {"tasks":[{"id":"9ff2282f-aa04-4549-ab31-eba2e6953d0c","name":"Design","billable":true,"archived":false},{"id":"9072f403-82d5-4c73-8d3c-b0f8c0ae8b40","name":"Design","billable":true,"archived":false}]}
+PASS owner time page shows rate (control)
+PASS C1 member sees own note
+PASS C1 member does not see owner note
+PASS C2 member time page shows no rate or amount: null
+PASS C1 member edits own entry via UI
+PASS C1 member deletes own entry via UI
+PASS C2 member timer view shows no rate: null
+PASS C1 week has own entry's project, no owner note
+PASS C2 week shows no rate or amount: null
+week totals: "Total\nWebsite · Acme\t\t\t2:16\t\t\t\t\t2:16\nTotal\t0:00\t0:00\t2:16\t0:00\t0:00\t0:00\t0:00\t2:16\nAdd a row\nProject\nWebsite · Acme\nTask"
+PASS C2 member /clients has no rate or amount: null
+PASS C3 member /clients has no "Add client" button
+/clients text: "Huygen Time Clients Projects Tasks Signed in as member-a299c9f3@example.com Sign out Clients Acme"
+PASS C2 member /projects has no rate or amount: null
+PASS C3 member /projects has no "Add project" button
+PASS C3 member /projects has no "Add rate" button
+/projects text: "Huygen Time Clients Projects Tasks Signed in as member-a299c9f3@example.com Sign out Projects Website · Acme No tasks"
+PASS C2 member /tasks has no rate or amount: null
+PASS C3 member /tasks has no "Add task" button
+/tasks text: "Huygen Time Clients Projects Tasks Signed in as member-a299c9f3@example.com Sign out Tasks Design Billable"
+PASS C2 member sees client name
+PASS C2 REST member GET /v1/clients is name only: {"clients":[{"id":"ca02130d-d394-4de6-b266-f43e34d850da","name":"Acme"}],"viesChecksApply":false}
+PASS C2 REST member GET /v1/projects has no rate keys: {"projects":[{"id":"0b6365e8-0cc6-40e3-b36b-428195b7e48a","name":"Website","client":{"id":"ca02130d-d394-4de6-b266-f43e34d850da","name":"Acme"},"tasks":[]}]}
+PASS C2 REST member GET /v1/tasks has no rate keys: {"tasks":[{"id":"13896f90-1e43-4cbf-b549-118ab204f4ee","name":"Design","billable":true,"archived":false}]}
+PASS C2 REST member time entries have no hourlyRate
+PASS C1 REST member's list excludes owner's entry
+PASS control: owner list has hourlyRate
+PASS control: owner GET /v1/projects has hourlyRate, rates, taskRates
 C1 member GET owner's entry: 404 404 Not Found
 C1 member PUT owner's entry: 404 {"error":"There is no such time entry."}
 C1 member DELETE owner's entry: 404 {"error":"There is no such time entry."}
-C3 member POST /v1/clients: 403 {"error":"Your role does not allow this."}
-C3 member PUT /v1/clients/{id}: 403 {"error":"Your role does not allow this."}
-C3 member POST /v1/projects: 403 {"error":"Your role does not allow this."}
-C3 member POST /v1/projects/{id}/rates: 403 {"error":"Your role does not allow this."}
-C3 member POST /v1/tasks: 403 {"error":"Your role does not allow this."}
-C3 member PUT project tasks: 403 {"error":"Your role does not allow this."}
-C3 member POST task rates: 403 {"error":"Your role does not allow this."}
-C1 member's list contains owner entries: false
-C2 member's list has hourlyRate key: false
-owner's list has hourlyRate key: true
+PASS C1 member cannot read, change or delete the owner's entry
+PASS C1 owner's entry is untouched
+member GET /v1/timer: 200 {"timer":null}
+PASS C3 member POST /v1/clients refused: 403 {"error":"Only the owner and admins add or change clients."}
+PASS C3 member PUT /v1/clients/{id} refused: 403 {"error":"Only the owner and admins add or change clients."}
+PASS C3 member POST /v1/projects refused: 403 {"error":"Only the owner and admins add or change projects and their rates."}
+PASS C3 member POST /v1/projects/{id}/rates refused: 403 {"error":"Only the owner and admins add or change projects and their rates."}
+PASS C3 member POST /v1/tasks refused: 403 {"error":"Only the owner and admins add or change tasks."}
+PASS C3 member PUT /v1/projects/{id}/tasks refused: 403 {"error":"Only the owner and admins add or change projects and their rates."}
+PASS C3 member POST /v1/projects/{id}/tasks/{id}/rates refused: 403 {"error":"Only the owner and admins add or change projects and their rates."}
+PASS C3 owner's data unchanged by refused writes
+MCP list_clients: [{"type":"text","text":"The workspace has 1 client: Acme."}] sc={"clients":[{"id":"ca02130d-d394-4de6-b266-f43e34d850da","name":"Acme"}],"viesChecksApply":false}
+MCP list_projects: [{"type":"text","text":"The workspace has 1 project: Website for Acme."}] sc={"projects":[{"id":"0b6365e8-0cc6-40e3-b36b-428195b7e48a","name":"Website","client":{"id":"ca02130d-d394-4de6-b266-f43e34d850da","name":"Acme"},"tasks":[]}]}
+MCP get_time_summary: false [{"type":"text","text":"2:16 h from 1 Dec 2026 to 31 Dec 2026, of which 2:16 h billable.\nAcme: 2:16 h, 2:16 h billable\n  Website: 2:16 h, 2:16 h billable"}] sc={"period":{"from":"2026-12-01","to":"2026-12-31"},"minutes":136,"billableMinutes":136,"clients":[{"client":{"id":"ca02130d-d394-4de6-b266-f43e34d850da","name":"Acme"},"minutes":136,"billableMinutes":136,"projects":[{"project":{"id":"0b6365e8-0cc6-40e3-b36b-428195b7e48a","name":"Website"},"minutes":136,"billableMinutes":136}]}]}
+MCP list_unbilled_time: true [{"type":"text","text":"Only the owner and admins work with invoices."}]
+PASS C2 MCP member list_clients has no street/vat/rates
+PASS C2 MCP member list_projects has no rates
+PASS C2 MCP member get_time_summary has no amounts and no owner time
+PASS C3 MCP member list_unbilled_time refused: [{"type":"text","text":"Only the owner and admins work with invoices."}]
+PASS C3 MCP member create_client refused: [{"type":"text","text":"Only the owner and admins add or change clients."}]
+PASS C3 MCP member create_project refused: [{"type":"text","text":"Only the owner and admins add or change projects and their rates."}]
+MCP log_time: false [{"type":"text","text":"Logged 0:30 on Website (Acme) on 16 Dec 2026."}] {"id":"c8cd4bc0-1e05-4566-b025-203ed1782113","date":"2026-12-16","durationMinutes":30,"minutesBeforeRun":0,"note":"MCP-MEMBER-NOTE","source":"mcp","sourceApp":"Verifier Agent","startsAt":null,"project
+PASS C1 MCP member log_time works and returns no hourlyRate
+MCP tools: list_clients,list_projects,get_time_summary,list_unbilled_time,list_invoices,get_invoice,log_time,update_time_entry,create_client,create_project,create_invoice_draft,mark_invoice_paid,delete_time_entry,finalise_invoice,credit_invoice,send_invoice
+PASS C4 admin sees rates on projects
+PASS C4 admin sees Add project and Add rate
+PASS C4 admin adds a client via UI
+PASS C4 admin time page: no owner note (own time only) 
+PASS C4 admin GET /v1/projects has rates
+PASS C4 admin GET /v1/invoices ok: 200
+PASS C4 MCP owner list_unbilled_time works: [{"type":"text","text":"4 unbilled time entries, 4:46 h for €455.22:\n16 Dec 2026, Acme, Website: 2:00 h\n16 Dec 2026, Acme, Website: 2:15 h\n16 Dec 2026, Acme, Website: 0:01 h\n16 Dec 2026, Acme, Web
+PASS C4 MCP owner get_time_summary includes amounts: [{"type":"text","text":"4:46 h from 1 Dec 2026 to 31 Dec 2026, of which 4:46 h billable for €455.22.\nAcme: 4:46 h, 4:46 h billable for €455.22\n  Website: 4:46 h, 4:46 h billable for €455.22"}]

@@ -1,64 +1,57 @@
+Commit 17036a7, run locally with --maxWorkers=3; only the packages this PR touches
+
+=== @huygen/domain typecheck
+$ tsc
 === @huygen/domain test
-$ vitest run
+$ vitest run -- --maxWorkers=3
 
  RUN  v5.1.2 /home/worker/work/huygen/216/packages/domain
 
 
- Test Files  61 passed (61)
-      Tests  1085 passed (1085)
-   Start at  12:51:03
-   Duration  365.51s (tests 67%, import 32%)
+ Test Files  62 passed (62)
+      Tests  1134 passed (1134)
+   Start at  13:45:24
+   Duration  456.54s (tests 64%, import 35%)
 
-    Isolate  61 workers spawned · ~201ms startup each (spawn + environment, per file)
-             at least ~12.08s faster with isolate: false — reuses workers across files instead of one per file
-
-=== @huygen/domain typecheck
-$ tsc
-=== @huygen/api test
- FAIL  test/peppol.test.ts > /v1/invoices/{id}/peppol-recipient > does not find an invoice of another workspace, or any invoice without a provider
- FAIL  test/time-entries.test.ts > /v1/time-entries/week > shows the week of a date with a row per project and task, a cell per day and totals
- FAIL  test/time-entries.test.ts > /v1/time-entries/week > refuses a date that is not a calendar date
-PostgresError: could not open shared memory segment "/PostgreSQL.3782160680": No such file or directory
- ❯ ErrorResponse ../../node_modules/.pnpm/postgres@3.4.10/node_modules/postgres/src/connection.js:820:22
- ❯ handle ../../node_modules/.pnpm/postgres@3.4.10/node_modules/postgres/src/connection.js:492:6
- ❯ Socket.data ../../node_modules/.pnpm/postgres@3.4.10/node_modules/postgres/src/connection.js:327:9
-
-⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
-
-
- Test Files  19 failed | 28 passed | 1 skipped (48)
-      Tests  109 failed | 458 passed | 29 skipped (596)
-   Start at  12:57:26
-   Duration  231.71s (tests 58%, import 42%)
-
-     Import  251 modules were evaluated 429 times · 92.45s total, 42% of tracked time
-             ~38.36s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
-[ELIFECYCLE] Test failed. See above for more details.
-Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
-
-  × "pnpm recursive run" failed in /home/worker/work/huygen/216/packages/api
+    Isolate  62 workers spawned · ~279ms startup each (spawn + environment, per file)
+             at least ~17.00s faster with isolate: false — reuses workers across files instead of one per file
 
 === @huygen/api typecheck
 $ tsc
+=== @huygen/api test
+$ vitest run -- --maxWorkers=3
+
+ RUN  v5.1.2 /home/worker/work/huygen/216/packages/api
+
+
+ Test Files  48 passed | 1 skipped (49)
+      Tests  642 passed | 3 skipped (645)
+   Start at  13:53:51
+   Duration  548.52s (tests 71%, import 29%)
+
+     Import  252 modules were evaluated 430 times · 154.56s total, 29% of tracked time
+             ~63.98s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+=== @huygen/web typecheck
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
 === @huygen/web test
-$ vitest run
+$ vitest run -- --maxWorkers=3
 
  RUN  v5.1.2 /home/worker/work/huygen/216/apps/web
 
 
  Test Files  7 passed (7)
       Tests  27 passed (27)
-   Start at  13:01:43
-   Duration  1.52s (import 43%, tests 33%, transform 13%, worker 10%)
+   Start at  14:03:08
+   Duration  1.74s (import 55%, tests 18%, transform 15%, worker 11%)
 
-    Isolate  7 workers spawned · ~155ms startup each (spawn + environment, per file)
-             at least ~929ms faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  7 workers spawned · ~184ms startup each (spawn + environment, per file)
+             at least ~1.10s faster with isolate: false — reuses workers across files instead of one per file
 
-=== @huygen/web typecheck
-$ next typegen && tsc
-Generating route types...
-✓ Types generated successfully
-=== lint
-$ eslint .
+
+=== lint (root script is `eslint .`; run on the touched packages)
+$ pnpm exec eslint packages/domain packages/api apps/web/app apps/web/lib apps/web/test
+exit 0, no findings
