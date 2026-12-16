@@ -1,0 +1,18 @@
+ ✓ test/mcp-writing.test.ts > log_time > logs time on a project with a duration and returns the entry as the time list gives it 704ms
+ ✓ test/mcp-writing.test.ts > log_time > logs time from a start to an end on the date 482ms
+ ✓ test/mcp-writing.test.ts > log_time > returns the message of the use case when the time cannot be logged 711ms
+ ✓ test/mcp-writing.test.ts > log_time > stores the app that logged the time as its source, which the time list shows 611ms
+ ✓ test/mcp-writing.test.ts > log_time > writes its audit record with the app that logged the time 342ms
+ ✓ test/mcp-writing.test.ts > update_time_entry > changes a time entry, returns it as the time list gives it and stores the app as its source 323ms
+ ✓ test/mcp-writing.test.ts > update_time_entry > leaves a time entry on a finalised invoice as it is, with the message the app gives 660ms
+ ✓ test/mcp-writing.test.ts > create_client > adds a client as the app does and returns it as the REST API gives it 375ms
+ ✓ test/mcp-writing.test.ts > create_client > refuses the details the app refuses, with the app's messages 603ms
+ ✓ test/mcp-writing.test.ts > the input schemas of the tools > use neither oneOf nor const, which some agents drop together with every field 396ms
+ ✓ test/mcp-writing.test.ts > create_client with a fixed tax treatment > accepts exempt with a reason and a treatment without one 320ms
+ ✓ test/mcp-writing.test.ts > create_client with a fixed tax treatment > refuses exempt without a reason with the app's message 267ms
+ ✓ test/mcp-writing.test.ts > create_project > adds a project for a client with an hourly rate and returns it as the REST API gives it 266ms
+ ✓ test/mcp-writing.test.ts > create_project > refuses a rate in another currency than the client's, with the app's message 244ms
+ ✓ test/mcp-writing.test.ts > the source of time on an invoice > never appears on the PDF or in the e-invoice 635ms
+ ✓ test/mcp-writing.test.ts > an app with read only access > is refused every writing tool and changes nothing 320ms
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
