@@ -1,0 +1,8 @@
+Verified against commit 2eba86c68544f9c8db16dfcfb676350665927364 (PR head, merge of main with #232)
+Touched packages only, local (the full suite and e2e run in CI):
+@huygen/db      typecheck ok   12 passed (12 files)
+@huygen/domain  typecheck ok   1310 passed (73 files), run in two parts with 2 workers (machine is busy)
+@huygen/api     typecheck ok   666 passed, 3 skipped (50 passed, 1 skipped files)
+web             typecheck ok   27 passed (7 files)
+En/em dash: the only hit in the diff is a test pattern that asserts their absence (invoice-pdf.test.ts).
+gh pr checks 234: check and e-invoices are "skipping" (PR is a draft), CI is not red.
