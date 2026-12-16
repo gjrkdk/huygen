@@ -32,6 +32,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <InvoiceNumberingForm numbering={await numbering.json()} />
       <InvoiceRoundingForm rounding={await rounding.json()} />
       {peppolConnection.available && <PeppolConnectionPanel connection={peppolConnection} />}
+      <section aria-labelledby="team" className="flex flex-col gap-1 border-t border-stone-200 pt-6">
+        <h2 id="team" className="text-lg font-semibold tracking-tight">
+          Team
+        </h2>
+        <p className="text-sm text-stone-600">See who is in the workspace and invite colleagues.</p>
+        <Link href="/settings/team" className="self-start text-sm font-medium underline">
+          Manage the team
+        </Link>
+      </section>
       <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />
       <section aria-labelledby="import" className="flex flex-col gap-1">
         <h2 id="import" className="text-lg font-semibold tracking-tight">

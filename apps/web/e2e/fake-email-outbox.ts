@@ -11,7 +11,11 @@ function decodedQuotedPrintable(encoded: string) {
 
 function textOf(raw: string) {
   const part = /Content-Type: text\/plain; charset=utf-8\r?\nContent-Transfer-Encoding: quoted-printable\r?\n\r?\n([\s\S]*?)\r?\n----/.exec(raw);
-  return part ? decodedQuotedPrintable(part[1]!) : "";
+  if (part) return decodedQuotedPrintable(part[1]!);
+  const [headers = "", ...body] = raw.split(/\r?\n\r?\n/);
+  const singlePlainText =
+    /^Content-Type: text\/plain; charset=utf-8$/m.test(headers) && /^Content-Transfer-Encoding: quoted-printable$/m.test(headers);
+  return singlePlainText ? decodedQuotedPrintable(body.join("\n\n")) : "";
 }
 
 export async function emailsTo(address: string) {

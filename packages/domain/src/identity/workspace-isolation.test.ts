@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase, inWorkspace, members, sql, workspaces } from "@huygen/db";
+import { closeDatabase, createDatabase, enterInvitation, inWorkspace, invitations, members, sql, workspaces } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { createIdentity, type Actor } from "./identity";
+import { hashOfToken, inviteColleague } from "./invitations";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -72,5 +74,26 @@ describe("the database keeps workspaces apart", () => {
           and exists (select from pg_policy p where p.polrelid = c.oid and p.polname = 'workspace_isolation'))`);
 
     expect(unprotected).toEqual([]);
+  });
+
+  it("shows the holder of an invitation link that invitation only, and nothing else of its workspace", async () => {
+    const transport = fakeEmailTransport();
+    const sending = { transport, appUrl: "https://huygen.example" };
+    const mine = await inviteColleague(database, ours, { email: `${randomUUID()}@example.com`, role: "member" }, sending);
+    await inviteColleague(database, ours, { email: `${randomUUID()}@example.com`, role: "member" }, sending);
+    await inviteColleague(database, theirs, { email: `${randomUUID()}@example.com`, role: "member" }, sending);
+    const token = transport.sentEmails()[0]!.text.match(/invitations\/([\w-]+)/)![1]!;
+
+    const visible = await database.transaction(async (transaction) => {
+      await enterInvitation(transaction, hashOfToken(token));
+      return {
+        invitations: await transaction.select({ id: invitations.id }).from(invitations),
+        changed: await transaction.update(invitations).set({ role: "admin" }).returning(),
+        workspaces: await transaction.select().from(workspaces),
+        members: await transaction.select().from(members),
+      };
+    });
+
+    expect(visible).toEqual({ invitations: [{ id: mine.id }], changed: [], workspaces: [], members: [] });
   });
 });

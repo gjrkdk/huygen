@@ -11,7 +11,7 @@ const Credentials = z
   })
   .openapi("Credentials");
 
-const Session = z
+export const Session = z
   .object({
     user: z.object({ id: z.string(), email: z.email() }),
     workspaceId: z.uuid(),
@@ -56,11 +56,11 @@ const currentSession = createRoute({
   responses: { 200: { description: "The current session", content: json(Session) }, ...unauthenticated },
 });
 
-function session({ userId, email, workspaceId, role }: Actor) {
+export function session({ userId, email, workspaceId, role }: Actor) {
   return { user: { id: userId, email }, workspaceId, role };
 }
 
-function setCookies(c: Context, cookies: string[]) {
+export function setCookies(c: Context, cookies: string[]) {
   for (const cookie of cookies) c.header("set-cookie", cookie, { append: true });
 }
 

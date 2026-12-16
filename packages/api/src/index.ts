@@ -11,9 +11,11 @@ import { mcpRoutes } from "./mcp";
 import { consentRoutes, oauthServerRoutes } from "./routes/oauth";
 import { peppolRoutes } from "./routes/peppol";
 import { recommandWebhookRoutes } from "./routes/recommand-webhook";
+import { profileRoutes } from "./routes/profile";
 import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
 import { taskRoutes } from "./routes/tasks";
+import { teamRoutes } from "./routes/team";
 import { timeEntryRoutes } from "./routes/time-entries";
 import { timerRoutes } from "./routes/timer";
 import { workspaceRoutes } from "./routes/workspace";
@@ -69,7 +71,9 @@ export function createApi({
     .route("/", statusRoutes(database))
     .route("/", consentRoutes(database, identity))
     .route("/", connectedAppRoutes(database))
-    .route("/", importRoutes(database, fetchHarvest));
+    .route("/", importRoutes(database, fetchHarvest))
+    .route("/", teamRoutes(database, identity, emailTransport))
+    .route("/", profileRoutes(database));
 }
 
 export type Api = ReturnType<typeof createApi>;

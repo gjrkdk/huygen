@@ -1,4 +1,4 @@
-export { accessLevels, createDatabase, importSources, peppolSendStatuses, roles, timeEntrySources, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, timeEntrySources, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -118,9 +118,27 @@ export {
   type Credentials,
   type ConnectionDecision,
   type Identity,
+  type InvitedSignUp,
   type McpCaller,
   type SignedIn,
 } from "./identity/identity";
+export {
+  getInvitation,
+  InvitationClosed,
+  InvitationEmailNotSent,
+  InvitationNotFound,
+  inviteColleague,
+  listTeam,
+  NoOpenInvitation,
+  revokeInvitation,
+  type Invitation,
+  type InvitationDetails,
+  type InvitationSending,
+  type NewInvitation,
+  type Team,
+  type TeamMember,
+} from "./identity/invitations";
+export { changeProfile, getProfile, type Profile, type ProfileChange } from "./identity/profile";
 export {
   ConnectedAppNotFound,
   listConnectedApps,
