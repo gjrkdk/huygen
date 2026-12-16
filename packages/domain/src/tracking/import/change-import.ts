@@ -6,6 +6,7 @@ import { currencyClashOf, rowsImportedBy, type StagedCsv } from "./csv/csv-sourc
 import type { DateOrder } from "./csv/csv-values";
 import type { ImportedAmount } from "./import-data";
 import { previewOf, stagedImport, stagedImportOf, type ImportPreview, type StagedImport, type StoredImport } from "./staged-import";
+import { refuseUnlessAdmin } from "../../identity/admins-only";
 
 export interface ImportChange {
   person?: string | undefined;
@@ -44,6 +45,7 @@ function ratesAfter(current: Record<string, ImportedAmount> | undefined, project
 }
 
 export function changeImport(database: Database, actor: Actor, importId: string, { person, dateOrder, projectRates }: ImportChange) {
+  refuseUnlessAdmin(actor, "imports");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const staged = await stagedImportOf(transaction, actor, importId);
     rejectInvalid<keyof ImportChange>({

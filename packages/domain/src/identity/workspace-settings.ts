@@ -17,8 +17,8 @@ import { InvalidInput } from "../invalid-input";
 import { isPaymentTerm, paymentTermProblem } from "../payment-term";
 import { countryCodes } from "./country-codes";
 import { compactCode, isValidIban } from "./iban";
-import { Forbidden, type Actor } from "./identity";
-import { roleAllows } from "./roles";
+import type { Actor } from "./identity";
+import { refuseUnlessAdmin } from "./admins-only";
 
 export interface WorkspaceSettings {
   companyName: string | null;
@@ -168,6 +168,7 @@ function validated(input: WorkspaceSettingsInput) {
 }
 
 export async function getWorkspaceSettings(database: Database, actor: Actor) {
+  refuseUnlessAdmin(actor, "settings");
   const [row] = await inWorkspace(database, actor.workspaceId, (transaction) =>
     transaction.select(columns).from(workspaces).where(eq(workspaces.id, actor.workspaceId)),
   );
@@ -175,7 +176,7 @@ export async function getWorkspaceSettings(database: Database, actor: Actor) {
 }
 
 export async function updateWorkspaceSettings(database: Database, actor: Actor, input: WorkspaceSettingsInput) {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  refuseUnlessAdmin(actor, "settings");
   const values = validated(input);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const [before] = await transaction

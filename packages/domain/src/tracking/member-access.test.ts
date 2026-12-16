@@ -59,21 +59,21 @@ beforeAll(async () => {
 
 describe("a member", () => {
   it.each([
-    ["add a client", () => addClient(database, member, acme)],
-    ["change a client", () => changeClient(database, member, clientId, { ...acme, name: "Acme BV" })],
-    ["check a client's VAT number", () => checkClientVat(database, member, clientId, neverCalled)],
-    ["preview a change of a client's currency", () => previewClientCurrencyChange(database, member, clientId)],
-    ["add a project", () => addProject(database, member, { clientId, name: "Intranet", hourlyRate: euros(9500) })],
-    ["add a project rate", () => addProjectRate(database, member, projectId, { hourlyRate: euros(10000) })],
-    ["change the tasks of a project", () => changeProjectTasks(database, member, projectId, [])],
-    ["add a task", () => addTask(database, member, { name: "Research", billable: true })],
-    ["change a task", () => changeTask(database, member, taskId, { name: "Visual design" })],
-    ["archive a task", () => archiveTask(database, member, taskId)],
-    ["unarchive a task", () => unarchiveTask(database, member, taskId)],
-    ["delete a task", () => deleteTask(database, member, taskId)],
-    ["add a task rate", () => addTaskRate(database, member, projectId, taskId, { hourlyRate: euros(12000) })],
-  ])("cannot %s", async (_, act) => {
-    await expect(act()).rejects.toThrow(new Forbidden("Your role does not allow this."));
+    ["add a client", "Only the owner and admins add or change clients.", () => addClient(database, member, acme)],
+    ["change a client", "Only the owner and admins add or change clients.", () => changeClient(database, member, clientId, { ...acme, name: "Acme BV" })],
+    ["check a client's VAT number", "Only the owner and admins add or change clients.", () => checkClientVat(database, member, clientId, neverCalled)],
+    ["preview a change of a client's currency", "Only the owner and admins add or change clients.", () => previewClientCurrencyChange(database, member, clientId)],
+    ["add a project", "Only the owner and admins add or change projects and their rates.", () => addProject(database, member, { clientId, name: "Intranet", hourlyRate: euros(9500) })],
+    ["add a project rate", "Only the owner and admins add or change projects and their rates.", () => addProjectRate(database, member, projectId, { hourlyRate: euros(10000) })],
+    ["change the tasks of a project", "Only the owner and admins add or change projects and their rates.", () => changeProjectTasks(database, member, projectId, [])],
+    ["add a task", "Only the owner and admins add or change tasks.", () => addTask(database, member, { name: "Research", billable: true })],
+    ["change a task", "Only the owner and admins add or change tasks.", () => changeTask(database, member, taskId, { name: "Visual design" })],
+    ["archive a task", "Only the owner and admins add or change tasks.", () => archiveTask(database, member, taskId)],
+    ["unarchive a task", "Only the owner and admins add or change tasks.", () => unarchiveTask(database, member, taskId)],
+    ["delete a task", "Only the owner and admins add or change tasks.", () => deleteTask(database, member, taskId)],
+    ["add a task rate", "Only the owner and admins add or change projects and their rates.", () => addTaskRate(database, member, projectId, taskId, { hourlyRate: euros(12000) })],
+  ])("cannot %s", async (_, message, act) => {
+    await expect(act()).rejects.toThrow(new Forbidden(message));
   });
 
   it("reads the projects with their client and tasks, without rates", async () => {
@@ -163,7 +163,7 @@ describe("a member", () => {
   });
 
   it("cannot list the unbilled time that drafts would take", async () => {
-    await expect(listUnbilledTime(database, member)).rejects.toThrow(new Forbidden("Your role does not allow this."));
+    await expect(listUnbilledTime(database, member)).rejects.toThrow(new Forbidden("Only the owner and admins work with invoices."));
   });
 });
 

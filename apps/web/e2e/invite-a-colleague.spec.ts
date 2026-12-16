@@ -49,6 +49,25 @@ test("the owner invites a colleague, who signs up through the emailed link and j
   await colleague.getByRole("button", { name: "Join the workspace" }).click();
   await expect(colleague).toHaveURL("/time");
 
+  const navigation = colleague.getByRole("banner");
+  await expect(navigation.getByRole("link", { name: "Time" })).toBeVisible();
+  for (const hidden of ["Invoices", "Settings", "Import", "Team"]) {
+    await expect(navigation.getByRole("link", { name: hidden })).toHaveCount(0);
+  }
+  for (const [path, refusal] of [
+    ["/invoices", "Only the owner and admins work with invoices."],
+    [`/invoices/${randomUUID()}`, "Only the owner and admins work with invoices."],
+    ["/settings", "Only the owner and admins work with the workspace settings."],
+    ["/settings/import", "Only the owner and admins import."],
+    [`/settings/import/${randomUUID()}`, "Only the owner and admins import."],
+    ["/settings/team", "Only the owner and admins work with the team."],
+  ]) {
+    await colleague.goto(path!);
+    await expect(colleague.getByRole("main").getByRole("alert")).toHaveText(refusal!);
+  }
+  await colleague.getByRole("link", { name: `Signed in as ${colleagueEmail}` }).click();
+  await expect(colleague.getByText("No apps are connected.")).toBeVisible();
+
   await colleague.goto(link!);
   await expect(colleague.getByRole("main").getByRole("alert")).toHaveText("This invitation has already been used.");
 

@@ -6,6 +6,7 @@ import { existingDraft, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
 import { withLinesInOrder, type Invoice } from "./invoice";
 import { saveInvoice } from "./invoice-store";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 const lineIdsOf = (invoice: Invoice) => invoice.lines.map((line) => line.id);
 
@@ -16,6 +17,7 @@ export async function reorderDraftInvoiceLines(
   lineIds: string[],
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const before = await existingDraft(transaction, actor.workspaceId, invoiceId);

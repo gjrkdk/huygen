@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { Refusal, refusalOf } from "@/lib/refusal";
 import { InviteForm } from "./invite-form";
 import { OpenInvitations } from "./open-invitations";
 import { roleText } from "./role-text";
@@ -10,6 +11,9 @@ export default async function TeamPage() {
   const [sessionResponse, teamResponse] = await Promise.all([client.v1.session.$get(), client.v1.team.$get()]);
   if (!sessionResponse.ok) return redirectToSignIn();
   const { role } = await sessionResponse.json();
+  const refusal = await refusalOf(teamResponse);
+  if (refusal) return <Refusal title="Team" message={refusal} />;
+  if (!teamResponse.ok) return redirectToSignIn();
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-12">
@@ -19,13 +23,7 @@ export default async function TeamPage() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
       </div>
-      {teamResponse.ok ? (
-        <Team team={await teamResponse.json()} invitesAdmins={role === "owner"} />
-      ) : (
-        <p role="alert" className="text-sm text-stone-600">
-          Only admins see the team.
-        </p>
-      )}
+      <Team team={await teamResponse.json()} invitesAdmins={role === "owner"} />
     </main>
   );
 }

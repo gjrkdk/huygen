@@ -1,8 +1,9 @@
 import { and, asc, clients, eq, gte, inWorkspace, lte, projects, tasks, timeEntries, type Database, type SQL, type Transaction } from "@huygen/db";
 import { amountOf, invoicedTimeOf } from "../billing/invoice";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { invoiceRoundingOf } from "../identity/invoice-rounding";
-import { requireAdmin, seesRates } from "../identity/roles";
+import { isAdmin } from "../identity/roles";
 import { rejectInvalid } from "../invalid-input";
 import { periodProblems } from "../period";
 import { invoiceable } from "./invoiceable-time";
@@ -174,7 +175,7 @@ export async function summariseTime(database: Database, actor: Actor, filter: Ti
     clientId: idProblem(clientId, noClient),
     projectId: idProblem(projectId, noProject),
   });
-  const admin = seesRates(actor);
+  const admin = isAdmin(actor);
   const onlyOwnTime = admin ? undefined : eq(timeEntries.userId, actor.userId);
   const entries = await inWorkspace(database, actor.workspaceId, (transaction) =>
     selectEntries(transaction, actor.workspaceId, { from, to, clientId, projectId }, onlyOwnTime),
@@ -195,7 +196,7 @@ export async function summariseTime(database: Database, actor: Actor, filter: Ti
 }
 
 export async function listUnbilledTime(database: Database, actor: Actor, filter: UnbilledTimeFilter = {}): Promise<UnbilledTime> {
-  requireAdmin(actor);
+  refuseUnlessAdmin(actor, "invoices");
   const { from, to, clientId } = filter;
   rejectInvalid<keyof UnbilledTimeFilter>({ ...periodProblems(from, to, { required: false }), clientId: idProblem(clientId, noClient) });
   const { entries, rounding } = await inWorkspace(database, actor.workspaceId, async (transaction) => ({

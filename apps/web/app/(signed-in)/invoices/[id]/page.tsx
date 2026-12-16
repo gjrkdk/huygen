@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
+import { Refusal, refusalOf } from "@/lib/refusal";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { formatDate, formatLanguage, formatLinePrice, formatLineQuantity, formatMinutes, formatMoney, formatPeriod, formatRatesPerEuro } from "@huygen/api/format";
@@ -31,6 +32,8 @@ export default async function InvoicePage({
   if (!today) return <LocalTodayRedirect path={`/invoices/${id}`} loadingMessage="Loading invoice" />;
   const api = await serverClient();
   const response = await api.v1.invoices[":id"].$get({ param: { id }, query: { today } });
+  const refusal = await refusalOf(response);
+  if (refusal) return <Refusal title="Invoice" message={refusal} />;
   if (response.status === 404) notFound();
   if (!response.ok) return redirectToSignIn();
   const firstRead = await response.json();

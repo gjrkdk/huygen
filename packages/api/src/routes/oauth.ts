@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getWorkspaceSettings, oauthPages, type Database, type Identity } from "@huygen/domain";
+import { getWorkspace, oauthPages, type Database, type Identity } from "@huygen/domain";
 import { Hono } from "hono";
 import type { ApiEnv } from "../env";
 import { createRouter } from "../router";
@@ -93,7 +93,7 @@ export function consentRoutes(database: Database, identity: Identity) {
   return createRouter()
     .openapi(describe, async (c) => {
       const app = await identity.connectingApp(c.req.raw, c.req.valid("query").client_id);
-      const { companyName } = await getWorkspaceSettings(database, c.get("actor"));
+      const { companyName } = await getWorkspace(database, c.get("actor"));
       return c.json({ app, workspace: { name: companyName } }, 200);
     })
     .openapi(decide, async (c) => {

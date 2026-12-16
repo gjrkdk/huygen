@@ -13,6 +13,7 @@ import type { PeppolIdentifier } from "./peppol-identifier";
 import type { PeppolRecipientStatus } from "./peppol-recipient";
 import type { PeppolDocument, PeppolTransport } from "./peppol-transport";
 import { invoiceToSendOf, sendAction } from "./invoice-to-send";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 type Outcome = Pick<PeppolSendEvent, "status" | "documentId" | "reason">;
 
@@ -63,6 +64,7 @@ async function attempted(transaction: Transaction, actor: Actor, { invoice, xml,
 }
 
 export function sendViaPeppol(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport) {
+  refuseUnlessAdmin(actor, "invoices");
   return inWorkspace(database, actor.workspaceId, async (transaction) =>
     attempted(transaction, actor, await sendable(transaction, actor.workspaceId, invoiceId), transport),
   );
@@ -89,6 +91,7 @@ async function reachabilityOf(transport: PeppolTransport, recipient: PeppolIdent
 }
 
 export async function previewPeppolSend(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport | null) {
+  refuseUnlessAdmin(actor, "invoices");
   const configuredTransport = configured(transport);
   const { preview, confirmation } = await inWorkspace(database, actor.workspaceId, async (transaction) => {
     const toSend = previewOf(await sendable(transaction, actor.workspaceId, invoiceId));
@@ -99,6 +102,7 @@ export async function previewPeppolSend(database: Database, actor: Actor, invoic
 }
 
 export function sendConfirmedViaPeppol(database: Database, actor: Actor, invoiceId: string, code: string, transport: PeppolTransport | null) {
+  refuseUnlessAdmin(actor, "invoices");
   const configuredTransport = configured(transport);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const toSend = await sendable(transaction, actor.workspaceId, invoiceId);

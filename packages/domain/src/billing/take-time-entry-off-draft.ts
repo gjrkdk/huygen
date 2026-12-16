@@ -7,6 +7,7 @@ import { existingDraft, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
 import { lineAuditValuesWithEntriesOf, lineWithTimeEntry, withTimeEntryTakenOff, type IdentifiedLine } from "./invoice";
 import { saveInvoice } from "./invoice-store";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 function takenOffAuditValuesOf(timeEntryId: string, line: IdentifiedLine | undefined) {
   return { timeEntryId, line: line ? lineAuditValuesWithEntriesOf(line) : null };
@@ -19,6 +20,7 @@ export async function takeTimeEntryOffDraft(
   timeEntryId: string,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const before = await existingDraft(transaction, actor.workspaceId, invoiceId);

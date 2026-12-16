@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { get, joined, send, signUp } from "./api";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
-const refusal = { error: "Your role does not allow this." };
 
 let ownerCookie: string;
 let memberCookie: string;
@@ -88,25 +87,25 @@ describe("a member's token", () => {
   });
 
   it.each([
-    ["POST", "/v1/clients", () => acme],
-    ["PUT", "/v1/clients/{client}", () => acme],
-    ["POST", "/v1/clients/{client}/vat-check", () => ({})],
-    ["GET", "/v1/clients/{client}/currency-change", () => undefined],
-    ["POST", "/v1/projects", () => ({ clientId, name: "Intranet", hourlyRate: { amount: 9550, currency: "EUR" } })],
-    ["POST", "/v1/projects/{project}/rates", () => ({ hourlyRate: { amount: 10000, currency: "EUR" } })],
-    ["POST", "/v1/projects/{project}/tasks/{task}/rates", () => ({ hourlyRate: { amount: 12000, currency: "EUR" } })],
-    ["PUT", "/v1/projects/{project}/tasks", () => ({ taskIds: [] })],
-    ["POST", "/v1/tasks", () => ({ name: "Research", billable: true })],
-    ["PATCH", "/v1/tasks/{task}", () => ({ name: "Visual design" })],
-    ["POST", "/v1/tasks/{task}/archive", () => ({})],
-    ["POST", "/v1/tasks/{task}/unarchive", () => ({})],
-    ["DELETE", "/v1/tasks/{task}", () => undefined],
-  ])("is refused on %s %s with the use case's message", async (method, template, body) => {
+    ["POST", "/v1/clients", "Only the owner and admins add or change clients.", () => acme],
+    ["PUT", "/v1/clients/{client}", "Only the owner and admins add or change clients.", () => acme],
+    ["POST", "/v1/clients/{client}/vat-check", "Only the owner and admins add or change clients.", () => ({})],
+    ["GET", "/v1/clients/{client}/currency-change", "Only the owner and admins add or change clients.", () => undefined],
+    ["POST", "/v1/projects", "Only the owner and admins add or change projects and their rates.", () => ({ clientId, name: "Intranet", hourlyRate: { amount: 9550, currency: "EUR" } })],
+    ["POST", "/v1/projects/{project}/rates", "Only the owner and admins add or change projects and their rates.", () => ({ hourlyRate: { amount: 10000, currency: "EUR" } })],
+    ["POST", "/v1/projects/{project}/tasks/{task}/rates", "Only the owner and admins add or change projects and their rates.", () => ({ hourlyRate: { amount: 12000, currency: "EUR" } })],
+    ["PUT", "/v1/projects/{project}/tasks", "Only the owner and admins add or change projects and their rates.", () => ({ taskIds: [] })],
+    ["POST", "/v1/tasks", "Only the owner and admins add or change tasks.", () => ({ name: "Research", billable: true })],
+    ["PATCH", "/v1/tasks/{task}", "Only the owner and admins add or change tasks.", () => ({ name: "Visual design" })],
+    ["POST", "/v1/tasks/{task}/archive", "Only the owner and admins add or change tasks.", () => ({})],
+    ["POST", "/v1/tasks/{task}/unarchive", "Only the owner and admins add or change tasks.", () => ({})],
+    ["DELETE", "/v1/tasks/{task}", "Only the owner and admins add or change tasks.", () => undefined],
+  ])("is refused on %s %s with the use case's message", async (method, template, message, body) => {
     const path = template.replace("{client}", clientId).replace("{project}", projectId).replace("{task}", taskId);
 
     const response = method === "GET" ? await get(path, { cookie: memberCookie }) : await send(method, path, body(), memberCookie);
 
     expect(response.status).toBe(403);
-    expect(await response.json()).toEqual(refusal);
+    expect(await response.json()).toEqual({ error: message });
   });
 });

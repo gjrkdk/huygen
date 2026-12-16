@@ -75,13 +75,13 @@ describe("a member's app", () => {
   });
 
   it.each([
-    ["list_unbilled_time", () => ({})],
-    ["create_client", () => acme],
-    ["create_project", () => ({ clientId, name: "Intranet", hourlyRate: { amount: 9550, currency: "EUR" } })],
-  ])("is refused on %s with the use case's message", async (name, args) => {
+    ["list_unbilled_time", "Only the owner and admins work with invoices.", () => ({})],
+    ["create_client", "Only the owner and admins add or change clients.", () => acme],
+    ["create_project", "Only the owner and admins add or change projects and their rates.", () => ({ clientId, name: "Intranet", hourlyRate: { amount: 9550, currency: "EUR" } })],
+  ])("is refused on %s with the use case's message", async (name, message, args) => {
     const result = await member.callTool({ name, arguments: args() });
 
     expect(result.isError).toBe(true);
-    expect(result.content).toEqual([{ type: "text", text: "Your role does not allow this." }]);
+    expect(result.content).toEqual([{ type: "text", text: message }]);
   });
 });

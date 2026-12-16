@@ -7,8 +7,10 @@ import { existingInvoice, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
 import { InvoiceNotSendable } from "./invoice-errors";
 import { appendSend, loadSends } from "./invoice-sends";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export function markInvoiceAsSent(database: Database, actor: Actor, invoiceId: string, today = todayInUtc()) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {

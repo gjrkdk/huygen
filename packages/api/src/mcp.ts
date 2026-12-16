@@ -112,7 +112,7 @@ function huygenServer(
     {
       title: "List unbilled time",
       description:
-        "Lists the time entries of the workspace that a draft invoice would take: not on an invoice yet, not running, and without a task or on a billable task; oldest first, each with its client, project, task, hourly rate, real minutes and the minutes a draft would invoice after the workspace's invoice rounding, and in total what draft invoices would bill before tax. Optionally only one client, and only from one date to another, both included.",
+        "Lists the time entries of the workspace that a draft invoice would take: not on an invoice yet, not running, and without a task or on a billable task; oldest first, each with its client, project, task, hourly rate, real minutes and the minutes a draft would invoice after the workspace's invoice rounding, and in total what draft invoices would bill before tax. Optionally only one client, and only from one date to another, both included. Only the owner and admins can use it.",
       inputSchema: z.object({
         clientId: z.string().optional().describe("Only the time of this client, as list_clients gives it"),
         from: z.string().optional().describe("The first day as YYYY-MM-DD"),

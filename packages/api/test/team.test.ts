@@ -15,7 +15,6 @@ async function owner() {
   return signedUp;
 }
 
-
 describe("POST /v1/team/invitations", () => {
   it("invites a colleague by email with a link to the app", async () => {
     const { cookie } = await owner();

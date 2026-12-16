@@ -81,6 +81,7 @@ const showSending = createRoute({
     200: { description: "The Peppol status and history", content: json(PeppolSending) },
     404: { description: "The workspace has no such invoice", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -103,6 +104,7 @@ const sendInvoice = createRoute({
     },
     503: { description: "The provider could not be reached for the lookup; nothing was sent or recorded", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -115,7 +117,7 @@ const showConnection = createRoute({
   path: "/v1/workspace/peppol-connection",
   summary: "Show whether the workspace is connected to Peppol and verified by the provider",
   description: "Reads the verification status from the provider when the workspace is connected; a change is stored with an audit record.",
-  responses: { 200: { description: "The Peppol connection", content: json(PeppolConnection) }, ...unauthenticated },
+  responses: { 200: { description: "The Peppol connection", content: json(PeppolConnection) }, ...unauthenticated, ...forbidden },
 });
 
 const connect = createRoute({
@@ -144,6 +146,7 @@ const lookUpRecipient = createRoute({
     200: { description: "Whether the client can receive on Peppol", content: json(PeppolRecipient) },
     404: { description: `The workspace has no such invoice, or ${notConfigured.toLowerCase()}`, content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 

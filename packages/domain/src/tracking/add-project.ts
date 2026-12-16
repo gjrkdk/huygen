@@ -1,12 +1,12 @@
 import { todayInUtc } from "../calendar-date";
 import { inWorkspace, projectRates, projects, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { lockClientAgainstCurrencyChange } from "./client";
 import { startsOnProblem } from "./project-rate";
 import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
-import { requireAdmin } from "../identity/roles";
 
 export interface NewProject {
   clientId: string;
@@ -16,7 +16,7 @@ export interface NewProject {
 }
 
 export async function addProject(database: Database, actor: Actor, input: NewProject) {
-  requireAdmin(actor);
+  refuseUnlessAdmin(actor, "projects");
   const name = input.name.trim();
   const startsOn = input.startsOn ?? todayInUtc();
   const noClient = "A project needs a client.";

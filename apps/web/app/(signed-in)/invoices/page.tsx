@@ -3,6 +3,7 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { formatDate, formatMoney, formatPeriod } from "@huygen/api/format";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
+import { Refusal, refusalOf } from "@/lib/refusal";
 import { previousMonth } from "@/lib/period";
 import { CreateDraftInvoiceForm } from "./create-draft-invoice-form";
 import { peppolStatusLabels } from "./peppol-status-labels";
@@ -50,6 +51,8 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Pro
     api.v1.invoices.$get({ query: progress ? { today, progress } : { today } }),
     api.v1.clients.$get(),
   ]);
+  const refusal = await refusalOf(invoicesResponse);
+  if (refusal) return <Refusal title="Invoices" message={refusal} />;
   if (!invoicesResponse.ok || !clientsResponse.ok) return redirectToSignIn();
   const { invoices } = await invoicesResponse.json();
   const { clients } = await clientsResponse.json();

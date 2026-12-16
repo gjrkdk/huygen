@@ -4,7 +4,6 @@ import { and, asc, asMemberUser, enterWorkspace, eq, members, users, workspaces,
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { acceptInvitation, invitationForAnotherAddress, openInvitation } from "./invitations";
-import { Forbidden } from "./forbidden";
 import { roleAllows } from "./roles";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 
@@ -49,7 +48,11 @@ export class Unauthenticated extends Error {
   }
 }
 
-export { Forbidden } from "./forbidden";
+export class Forbidden extends Error {
+  constructor(message = "Your role does not allow this.") {
+    super(message);
+  }
+}
 
 export class InvalidCredentials extends Error {
   constructor() {

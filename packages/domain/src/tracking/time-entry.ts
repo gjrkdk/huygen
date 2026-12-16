@@ -3,7 +3,7 @@ import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
-import { seesRates } from "../identity/roles";
+import { isAdmin } from "../identity/roles";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration, readStartAndEnd } from "./duration";
 import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./project";
@@ -291,7 +291,7 @@ export async function selectTimeEntries(
       invoicedElsewhere: invoicedElsewhereOf({ invoicedElsewhereIn, invoicedElsewhereNumber }),
     }),
   );
-  return seesRates(actor) ? entries : entries.map(withoutRate);
+  return isAdmin(actor) ? entries : entries.map(withoutRate);
 }
 
 export async function giveEntriesTheRate(

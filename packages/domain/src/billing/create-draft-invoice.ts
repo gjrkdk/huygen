@@ -15,6 +15,7 @@ import { auditValuesOf, draftInvoice, identified } from "./invoice";
 import { validatedToday } from "./invoice-dates";
 import { NothingToInvoice } from "./invoice-errors";
 import { loadInvoice, saveInvoice } from "./invoice-store";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export interface NewDraftInvoice {
   clientId: string;
@@ -33,6 +34,7 @@ function validated({ clientId, from, to }: NewDraftInvoice) {
 }
 
 export async function createDraftInvoice(database: Database, actor: Actor, input: NewDraftInvoice, today = todayInUtc()) {
+  refuseUnlessAdmin(actor, "invoices");
   const { clientId, period } = validated(input);
   validatedToday(today);
 

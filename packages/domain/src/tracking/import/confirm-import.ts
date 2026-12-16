@@ -32,6 +32,7 @@ import { WorkspaceCountryMissing } from "./import-errors";
 import { oneImportAtATime } from "./import-lock";
 import { countsOfPlan, planImport, type Outcome, type PlannedClient, type PlannedProject, type PlannedTask } from "./import-plan";
 import { numberingSuggestionOf, stagedImportOf, type StagedImport } from "./staged-import";
+import { refuseUnlessAdmin } from "../../identity/admins-only";
 
 interface CreatedRecord {
   kind: ImportedRecordKind;
@@ -80,6 +81,7 @@ function rejectMissingChoices({ dateOrderChoice, people, person }: ImportData) {
 }
 
 export function confirmImport(database: Database, actor: Actor, importId: string, { invoiceNumbering }: ImportConfirmation = {}) {
+  refuseUnlessAdmin(actor, "imports");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const { workspaceId } = actor;
     await oneImportAtATime(transaction, workspaceId);

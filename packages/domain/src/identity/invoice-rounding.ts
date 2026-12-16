@@ -2,8 +2,8 @@ import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@h
 import { recordAudit } from "../audit/record-audit";
 import { isRoundingDirection, isRoundingStep, type InvoiceRounding } from "../billing/rounding";
 import { InvalidInput } from "../invalid-input";
-import { Forbidden, type Actor } from "./identity";
-import { roleAllows } from "./roles";
+import type { Actor } from "./identity";
+import { refuseUnlessAdmin } from "./admins-only";
 
 export interface InvoiceRoundingInput {
   stepMinutes: number | null;
@@ -32,11 +32,12 @@ export async function invoiceRoundingOf(transaction: Transaction, workspaceId: s
 }
 
 export async function getInvoiceRounding(database: Database, actor: Actor) {
+  refuseUnlessAdmin(actor, "settings");
   return inWorkspace(database, actor.workspaceId, (transaction) => invoiceRoundingOf(transaction, actor.workspaceId));
 }
 
 export async function changeInvoiceRounding(database: Database, actor: Actor, input: InvoiceRoundingInput) {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  refuseUnlessAdmin(actor, "settings");
   const rounding = validated(input);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const [before] = await transaction

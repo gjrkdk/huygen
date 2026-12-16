@@ -3,13 +3,13 @@ import {
   addClient,
   changeClient,
   checkClientVat,
-  getWorkspaceSettings,
+  getWorkspace,
   isEuCountry,
   listClients,
   previewClientCurrencyChange,
   type Actor,
   type CheckVat,
-  type ClientName as NamedClient,
+  type ClientName,
   type Database,
   type PresentedClient,
 } from "@huygen/domain";
@@ -20,7 +20,8 @@ import {
   Problem,
   TaxTreatment,
   fixedPeppolIdentifierInput,
-  forbidden, invalidInput,
+  forbidden,
+  invalidInput,
   json,
   paymentTermDays,
   peppolIdentifierFields,
@@ -118,12 +119,12 @@ export const SavedClient = Client.extend({
   }),
 }).openapi("SavedClient");
 
-export const ClientName = z
+export const ClientByName = z
   .object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) })
   .openapi("ClientName", { description: "A client as a member reads it: by name only" });
 
 export const ClientList = z.object({
-  clients: z.array(z.union([Client, ClientName])).openapi({ description: "Each client with its details, or by name only for a member" }),
+  clients: z.array(z.union([Client, ClientByName])).openapi({ description: "Each client with its details, or by name only for a member" }),
   viesChecksApply: z.boolean().openapi({ description: "Whether VAT numbers are checked in VIES, which is only for a workspace in an EU country" }),
 });
 
@@ -208,7 +209,7 @@ const previewCurrencyChange = createRoute({
   },
 });
 
-function listed(client: PresentedClient | NamedClient) {
+function listed(client: PresentedClient | ClientName) {
   return "street" in client ? representation(client) : client;
 }
 
@@ -276,7 +277,7 @@ function savedRepresentation(client: PresentedClient & { vatWarning: "vat_invali
 
 export async function clientList(database: Database, actor: Actor) {
   const clients = await listClients(database, actor);
-  const { country } = await getWorkspaceSettings(database, actor);
+  const { country } = await getWorkspace(database, actor);
   return { clients: clients.map(listed), viesChecksApply: isEuCountry(country) };
 }
 

@@ -4,7 +4,7 @@ import {
   confirmImport,
   csvFields,
   dateOrders,
-  readCsvColumns,
+  readImportColumns,
   stageCsvImport,
   getImportPreview,
   importOutcomes,
@@ -18,7 +18,7 @@ import {
   type ImportPreview as PreviewOfImport,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Currency, invalidInput, json, Money, Problem, unauthenticated } from "../schemas";
+import { Currency, invalidInput, json, Money, Problem, unauthenticated, forbidden } from "../schemas";
 import { InvoiceNumberingInput } from "./workspace";
 
 const ImportSource = z.enum(importSources).openapi("ImportSource", { description: "Where an import comes from", example: "harvest" });
@@ -231,6 +231,7 @@ const stageHarvest = createRoute({
     502: { description: "Harvest could not be reached or failed", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -243,6 +244,7 @@ const csvColumns = createRoute({
     200: { description: "The columns of the header row", content: json(CsvColumns) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -258,6 +260,7 @@ const stageCsv = createRoute({
     409: { description: "The workspace has no country yet, which imported clients get", content: json(Problem) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -270,6 +273,7 @@ const preview = createRoute({
     200: { description: "The staged import", content: json(ImportPreview) },
     ...importNotFound,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -285,6 +289,7 @@ const change = createRoute({
     ...importNotFound,
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -300,6 +305,7 @@ const confirm = createRoute({
     ...importNotFound,
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -311,6 +317,7 @@ const list = createRoute({
   responses: {
     200: { description: "The past imports", content: json(PastImports) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -326,6 +333,7 @@ const undo = createRoute({
     404: { description: "The user has no such confirmed import: it was undone already or never existed", content: json(Problem) },
     409: { description: "Time from the import is on an invoice", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -343,7 +351,7 @@ export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
       return c.json(representation(await stageHarvestImport(database, c.get("actor"), c.req.valid("json"), fetchHarvest)), 201);
     })
     .openapi(csvColumns, async (c) => {
-      return c.json(readCsvColumns(c.req.valid("json").file), 200);
+      return c.json(readImportColumns(c.get("actor"), c.req.valid("json").file), 200);
     })
     .openapi(stageCsv, async (c) => {
       return c.json(representation(await stageCsvImport(database, c.get("actor"), c.req.valid("json"))), 201);
