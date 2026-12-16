@@ -30,7 +30,7 @@ export default async function TeamPage() {
 
 interface TeamProps {
   team: {
-    members: { userId: string; name: string; email: string; role: keyof typeof roleText }[];
+    members: { userId: string; name: string; displayName: string; email: string; role: keyof typeof roleText }[];
     invitations: { id: string; email: string; role: "admin" | "member"; expiresAt: string }[];
   };
   invitesAdmins: boolean;
