@@ -28,6 +28,7 @@ import { previewPeppolSend, sendConfirmedViaPeppol, sendViaPeppol } from "../bil
 import { takeTimeEntryOffDraft } from "../billing/take-time-entry-off-draft";
 import { changeImport } from "../tracking/import/change-import";
 import { confirmImport } from "../tracking/import/confirm-import";
+import { readImportColumns } from "../tracking/import/csv/read-csv-columns";
 import { stageCsvImport } from "../tracking/import/csv/stage-csv-import";
 import { getImportPreview } from "../tracking/import/get-import-preview";
 import { listImports } from "../tracking/import/list-imports";
@@ -97,6 +98,7 @@ const refused: [string, string, Attempt][] = [
   ["connectToPeppol", settings, (member) => connectToPeppol(database, member, peppol)],
   ["listImports", imports, (member) => listImports(database, member)],
   ["stageHarvestImport", imports, (member) => stageHarvestImport(database, member, { token: "t", accountId: "1" }, anything)],
+  ["readImportColumns", imports, (member) => readImportColumns(member, "Date,Project,Hours\n")],
   ["stageCsvImport", imports, (member) => stageCsvImport(database, member, anything)],
   ["getImportPreview", imports, (member) => getImportPreview(database, member, id)],
   ["changeImport", imports, (member) => changeImport(database, member, id, {})],

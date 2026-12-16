@@ -8328,6 +8328,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }

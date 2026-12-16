@@ -1,3 +1,5 @@
+import { refuseUnlessAdmin } from "../../../identity/admins-only";
+import type { Actor } from "../../../identity/identity";
 import { InvalidInput } from "../../../invalid-input";
 import { readCsv } from "./csv-file";
 import { recogniseExport } from "./recognise-csv-export";
@@ -18,4 +20,9 @@ export function csvTableOf(file: string) {
 export function readCsvColumns(file: string) {
   const { columns } = csvTableOf(file);
   return { columns, recognised: recogniseExport(columns) };
+}
+
+export function readImportColumns(actor: Actor, file: string) {
+  refuseUnlessAdmin(actor, "imports");
+  return readCsvColumns(file);
 }

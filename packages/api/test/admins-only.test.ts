@@ -43,6 +43,7 @@ const refused: [string, string, string, unknown?][] = [
   ["POST", "/v1/workspace/peppol-connection", settings, {}],
   ["GET", "/v1/imports", imports],
   ["POST", "/v1/imports/harvest", imports, { token: "token", accountId: "1" }],
+  ["POST", "/v1/imports/csv/columns", imports, { file: "Date,Project,Hours\n2026-11-02,Website,1" }],
   ["POST", "/v1/imports/csv", imports, { file: "Date,Project,Hours\n2026-11-02,Website,1", tool: "Toggl", mapping: { date: "Date", project: "Project", duration: "Hours" } }],
   ["GET", `/v1/imports/${id}`, imports],
   ["PATCH", `/v1/imports/${id}`, imports, {}],

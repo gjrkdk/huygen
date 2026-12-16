@@ -4,7 +4,7 @@ import {
   confirmImport,
   csvFields,
   dateOrders,
-  readCsvColumns,
+  readImportColumns,
   stageCsvImport,
   getImportPreview,
   importOutcomes,
@@ -244,6 +244,7 @@ const csvColumns = createRoute({
     200: { description: "The columns of the header row", content: json(CsvColumns) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -350,7 +351,7 @@ export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
       return c.json(representation(await stageHarvestImport(database, c.get("actor"), c.req.valid("json"), fetchHarvest)), 201);
     })
     .openapi(csvColumns, async (c) => {
-      return c.json(readCsvColumns(c.req.valid("json").file), 200);
+      return c.json(readImportColumns(c.get("actor"), c.req.valid("json").file), 200);
     })
     .openapi(stageCsv, async (c) => {
       return c.json(representation(await stageCsvImport(database, c.get("actor"), c.req.valid("json"))), 201);

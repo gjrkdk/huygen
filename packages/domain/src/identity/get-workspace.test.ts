@@ -34,6 +34,6 @@ describe("getWorkspace", () => {
 
     const workspace = await getWorkspace(database, member);
 
-    expect(workspace).toMatchObject({ name: "Acme Studio", country: "NL" });
+    expect(workspace).toMatchObject({ companyName: "Acme Studio", country: "NL" });
   });
 });
