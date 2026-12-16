@@ -13,6 +13,6 @@ export function choosePerson(database: Database, actor: Actor, importId: string,
       .update(imports)
       .set({ stagedData: data })
       .where(and(eq(imports.workspaceId, actor.workspaceId), eq(imports.id, staged.id)));
-    return previewOf(transaction, actor.workspaceId, { ...staged, data });
+    return previewOf(transaction, actor, { ...staged, data });
   });
 }

@@ -25,6 +25,6 @@ export async function stageHarvestImport(database: Database, actor: Actor, crede
       .insert(imports)
       .values({ workspaceId: actor.workspaceId, userId: actor.userId, source: "harvest", stagedData: data })
       .returning({ id: imports.id, source: imports.source, stagedAt: imports.stagedAt });
-    return previewOf(transaction, actor.workspaceId, { ...staged!, data });
+    return previewOf(transaction, actor, { ...staged!, data });
   });
 }

@@ -501,6 +501,15 @@ export async function draftIdsOf(transaction: Transaction, workspaceId: string, 
   return rows.map((row) => row.id);
 }
 
+export async function workspaceHasFinalisedInvoices(transaction: Transaction, workspaceId: string) {
+  const [finalised] = await transaction
+    .select({ id: invoices.id })
+    .from(invoices)
+    .where(and(eq(invoices.workspaceId, workspaceId), inArray(invoices.status, ["finalised", "credit_note"])))
+    .limit(1);
+  return finalised !== undefined;
+}
+
 export async function hasFinalisedInvoices(transaction: Transaction, workspaceId: string, clientId: string) {
   const [finalised] = await transaction
     .select({ id: invoices.id })

@@ -26,6 +26,8 @@ function timeEntry(id: number, overrides: Record<string, unknown> = {}) {
     is_running: false,
     billable: true,
     billable_rate: 95.5,
+    is_billed: false,
+    invoice: null,
     ...overrides,
   };
 }
@@ -38,6 +40,7 @@ function fakeHarvest(pages: Record<string, Answer>, status = 200) {
     const page = pages[url.slice(base.length)];
     if (page === undefined) return new Response("{}", { status: 404 });
     if (typeof page === "function") return (page as () => Response)();
+    if (typeof page === "number") return new Response("{}", { status: page });
     return Response.json(page);
   }) as unknown as typeof fetch;
   return { fetchImplementation, requests };
@@ -48,6 +51,7 @@ function onePage<Key extends string>(key: Key, records: unknown[]) {
 }
 
 const allEntries = "/time_entries?per_page=2000";
+const invoicesPath = "/invoices?per_page=2000";
 const entriesOfUser7 = "/time_entries?per_page=2000&user_id=7";
 
 function project(id: number, overrides: Record<string, unknown> = {}) {
@@ -91,6 +95,7 @@ function adminAccount(overrides: Record<string, Answer> = {}) {
     ]),
     "/user_assignments?per_page=2000": onePage("user_assignments", []),
     [allEntries]: onePage("time_entries", []),
+    [invoicesPath]: onePage("invoices", []),
     ...overrides,
   };
 }
@@ -118,6 +123,7 @@ function memberAccount(overrides: Record<string, Answer> = {}) {
       },
     ]),
     [entriesOfUser7]: onePage("time_entries", []),
+    [invoicesPath]: 403,
     ...overrides,
   };
 }
@@ -174,6 +180,7 @@ describe("harvestAccount with an admin token", () => {
       "/task_assignments?per_page=2000",
       "/user_assignments?per_page=2000",
       allEntries,
+      invoicesPath,
     ]);
     for (const { headers } of harvest.requests) {
       expect(headers.get("authorization")).toBe("Bearer a-secret-harvest-token");
@@ -351,6 +358,7 @@ describe("harvestAccount with a token without admin rights", () => {
       "/users/me",
       "/users/me/project_assignments?per_page=2000",
       entriesOfUser7,
+      invoicesPath,
     ]);
     expect(data.people).toEqual([{ sourceId: "7", name: "Robin Member" }]);
     expect(data.person).toBe("7");
@@ -544,5 +552,55 @@ describe("harvestAccount fetching", () => {
     await harvestAccount(harvest.fetchImplementation)(credentials).catch(() => undefined);
 
     expect(harvest.requests[0]!.url).toBe("https://api.harvestapp.com/v2/users/me");
+  });
+});
+
+describe("harvestAccount and invoices", () => {
+  it("brings the invoice of time invoiced in Harvest, also time marked as invoiced without one", async () => {
+    const harvest = fakeHarvest(
+      adminAccount({
+        [allEntries]: onePage("time_entries", [
+          timeEntry(401, { is_billed: true, invoice: { id: 9001, number: "1001" } }),
+          timeEntry(402, { is_billed: true }),
+          timeEntry(403),
+        ]),
+      }),
+    );
+
+    const { timeEntries } = await fetchWith(harvest);
+
+    expect(timeEntries.map(({ sourceId, invoiced }) => ({ sourceId, invoiced }))).toEqual([
+      { sourceId: "401", invoiced: { number: "1001" } },
+      { sourceId: "402", invoiced: { number: null } },
+      { sourceId: "403", invoiced: undefined },
+    ]);
+  });
+
+  it("brings the numbers of the invoices Harvest issued, leaving out drafts", async () => {
+    const harvest = fakeHarvest(
+      adminAccount({
+        [invoicesPath]: onePage("invoices", [
+          { id: 9003, number: "INV-0043", state: "draft" },
+          { id: 9002, number: "INV-0042", state: "open" },
+          { id: 9001, number: "INV-0041", state: "paid" },
+        ]),
+      }),
+    );
+
+    const { invoiceNumbers } = await fetchWith(harvest);
+
+    expect(invoiceNumbers).toEqual(["INV-0042", "INV-0041"]);
+  });
+
+  it("takes the invoice numbers from the time when the token may not read invoices", async () => {
+    const harvest = fakeHarvest(
+      memberAccount({
+        [entriesOfUser7]: onePage("time_entries", [timeEntry(401, { is_billed: true, invoice: { id: 9001, number: "1001" } }), timeEntry(402)]),
+      }),
+    );
+
+    const { invoiceNumbers } = await fetchWith(harvest);
+
+    expect(invoiceNumbers).toEqual(["1001"]);
   });
 });

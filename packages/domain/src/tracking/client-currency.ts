@@ -8,6 +8,7 @@ import {
   taskRates,
   timeEntries,
   type Database,
+  type SQL,
   type Transaction,
 } from "@huygen/db";
 import { draftIdsOf, hasFinalisedInvoices } from "../billing/invoice-store";
@@ -17,6 +18,7 @@ import { rejectInvalid } from "../invalid-input";
 import { findClient } from "./client";
 import { ClientNotFound } from "./client-not-found";
 import { isUuid, moneyOf, type Money } from "./project";
+import { notInvoicedElsewhere } from "./time-entry";
 
 const currencyFixedByInvoices =
   "The currency of this client cannot be changed: it has a finalised invoice or credit note, and those keep their currency.";
@@ -29,8 +31,8 @@ interface MovedRate {
 
 type TableWithAnHourlyRate = typeof projectRates | typeof taskRates | typeof timeEntries;
 
-function ofProjects(table: TableWithAnHourlyRate, workspaceId: string, projectIds: string[]) {
-  return and(eq(table.workspaceId, workspaceId), inArray(table.projectId, projectIds));
+function ofProjects(table: TableWithAnHourlyRate, workspaceId: string, projectIds: string[], only?: SQL) {
+  return and(eq(table.workspaceId, workspaceId), inArray(table.projectId, projectIds), only);
 }
 
 async function projectIdsOf(transaction: Transaction, workspaceId: string, clientId: string, { forUpdate = false } = {}) {
@@ -54,11 +56,12 @@ async function movedToCurrency(
   workspaceId: string,
   projectIds: string[],
   currency: Currency,
+  only?: SQL,
 ): Promise<MovedRate[]> {
   const rows = await transaction
     .select({ id: table.id, amount: table.hourlyRateAmount, currency: table.hourlyRateCurrency })
     .from(table)
-    .where(ofProjects(table, workspaceId, projectIds));
+    .where(ofProjects(table, workspaceId, projectIds, only));
   const moved = rows.map(({ id, amount, currency: from }) => ({ id, before: moneyOf(amount, from), after: sameNumberIn(amount, from, currency) }));
   const idsByAmount = new Map<number, string[]>();
   for (const { id, after } of moved) idsByAmount.set(after.amount, [...(idsByAmount.get(after.amount) ?? []), id]);
@@ -77,7 +80,7 @@ export async function moveRatesAndUnbilledTimeToCurrency(transaction: Transactio
   return {
     projectRates: await movedToCurrency(transaction, projectRates, workspaceId, projectIds, currency),
     taskRates: await movedToCurrency(transaction, taskRates, workspaceId, projectIds, currency),
-    timeEntries: await movedToCurrency(transaction, timeEntries, workspaceId, projectIds, currency),
+    timeEntries: await movedToCurrency(transaction, timeEntries, workspaceId, projectIds, currency, notInvoicedElsewhere),
     draftIds,
   };
 }
@@ -89,11 +92,11 @@ export async function previewClientCurrencyChange(database: Database, actor: Act
     if (!(await findClient(transaction, workspaceId, clientId))) throw new ClientNotFound();
     const { problem, draftIds, projectIds } = await whatChangesWithCurrency(transaction, workspaceId, clientId);
     if (problem) return { problem, rates: 0, unbilledTimeEntries: 0, drafts: 0 };
-    const count = (table: TableWithAnHourlyRate) => transaction.$count(table, ofProjects(table, workspaceId, projectIds));
+    const count = (table: TableWithAnHourlyRate, only?: SQL) => transaction.$count(table, ofProjects(table, workspaceId, projectIds, only));
     return {
       problem,
       rates: (await count(projectRates)) + (await count(taskRates)),
-      unbilledTimeEntries: await count(timeEntries),
+      unbilledTimeEntries: await count(timeEntries, notInvoicedElsewhere),
       drafts: draftIds.length,
     };
   });

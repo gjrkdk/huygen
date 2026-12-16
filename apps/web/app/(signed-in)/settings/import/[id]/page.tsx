@@ -128,7 +128,8 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       <RecordList title="Tasks" records={preview.tasks} />
       <ConfirmImport
         id={preview.id}
-        summary={`${plural(counts.timeEntries.new, "time entry", "time entries")} will be added to your time.`}
+        summary={`${plural(counts.timeEntries.new, "time entry", "time entries")} will be added to your time. Time invoiced in Harvest comes over locked and is never invoiced again.`}
+        numbering={preview.invoiceNumbering}
       />
     </main>
   );

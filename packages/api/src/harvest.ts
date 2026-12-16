@@ -85,6 +85,25 @@ interface HarvestTimeEntry {
   is_running: boolean;
   billable: boolean;
   billable_rate: number | null;
+  is_billed: boolean;
+  invoice: { number: string } | null;
+}
+
+interface HarvestInvoice {
+  number: string;
+  state: string;
+}
+
+function invoicedOf({ is_billed, invoice }: HarvestTimeEntry) {
+  if (invoice) return { invoiced: { number: invoice.number } };
+  return is_billed ? { invoiced: { number: null } } : {};
+}
+
+function invoiceNumbersOf(invoices: HarvestInvoice[] | null, timeEntries: HarvestTimeEntry[]) {
+  const numbers = invoices
+    ? invoices.filter(({ state }) => state !== "draft").map(({ number }) => number)
+    : timeEntries.flatMap(({ invoice }) => (invoice ? [invoice.number] : []));
+  return [...new Set(numbers)];
 }
 
 interface Assignment {
@@ -185,6 +204,13 @@ function harvestRequests(fetchImplementation: typeof fetch, baseUrl: string, { w
 }
 
 type Harvest = ReturnType<typeof harvestRequests>;
+
+function invoicesIfTheTokenMayReadThem(harvest: Harvest) {
+  return harvest.all<HarvestInvoice>(`/invoices?${perPage}`, "invoices").catch((error: unknown) => {
+    if (error instanceof HarvestCredentialsRefused) return null;
+    throw error;
+  });
+}
 
 function withRate(hourlyRate: number | null, assignments: Assignment[]): ImportedBilling {
   return hourlyRate !== null || assignments.some((assignment) => assignment.hourlyRate !== null) ? "hourly" : "without_rate";
@@ -341,7 +367,7 @@ function hasCurrency(project: AccountProject | undefined): project is ProjectWit
   return project?.currency !== undefined;
 }
 
-function importDataOf(account: Account): ImportData {
+function importDataOf(account: Account, invoices: HarvestInvoice[] | null): ImportData {
   const projects = account.projects.filter(hasCurrency);
   const projectOf = new Map(projects.map((project) => [project.sourceId, project]));
   const entries = account.timeEntries.flatMap((entry) => {
@@ -380,10 +406,12 @@ function importDataOf(account: Account): ImportData {
         minutes,
         note: entry.notes,
         hourlyRate: amountIn(project.currency, entry.billable && entry.billable_rate !== null ? entry.billable_rate : 0),
+        ...invoicedOf(entry),
       })),
     runningTimers: entries
       .filter(({ entry }) => entry.is_running)
       .map(({ entry, project }) => ({ projectSourceId: project.sourceId, personSourceId: String(entry.user.id) })),
+    invoiceNumbers: invoiceNumbersOf(invoices, account.timeEntries),
   };
 }
 
@@ -397,7 +425,8 @@ export function harvestAccount(
     const harvest = harvestRequests(fetchImplementation, baseUrl, { wait, now }, credentials);
     const me = (await harvest.get(`${baseUrl}/users/me`)) as unknown as HarvestUser;
     const isAdmin = me.access_roles?.includes("administrator") ?? false;
-    return importDataOf(isAdmin ? await adminAccount(harvest, me) : await memberAccount(harvest, me));
+    const account = isAdmin ? await adminAccount(harvest, me) : await memberAccount(harvest, me);
+    return importDataOf(account, await invoicesIfTheTokenMayReadThem(harvest));
   };
 }
 

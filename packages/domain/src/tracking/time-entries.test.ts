@@ -111,6 +111,7 @@ describe("addTimeEntry", () => {
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,
       onInvoice: false,
+      invoicedElsewhere: null,
       source: "web",
       sourceApp: null,
     });

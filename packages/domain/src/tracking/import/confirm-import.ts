@@ -19,6 +19,8 @@ import {
   type Transaction,
 } from "@huygen/db";
 import { recordAudit } from "../../audit/record-audit";
+import { setInvoiceNumbering, type InvoiceNumberingInput } from "../../billing/invoice-numbering";
+import { InvalidInput } from "../../invalid-input";
 import { todayInUtc } from "../../calendar-date";
 import { sameNumberIn, type Currency } from "../../currency";
 import type { Actor } from "../../identity/identity";
@@ -29,7 +31,7 @@ import type { ImportedAmount } from "./import-data";
 import { WorkspaceCountryMissing } from "./import-errors";
 import { oneImportAtATime } from "./import-lock";
 import { countsOfPlan, planImport, type Outcome, type PlannedClient, type PlannedProject, type PlannedTask } from "./import-plan";
-import { stagedImportOf } from "./staged-import";
+import { numberingSuggestionOf, stagedImportOf, type StagedImport } from "./staged-import";
 
 const sourceNames: Record<ImportSource, string> = { harvest: "Harvest" };
 
@@ -59,11 +61,25 @@ async function rememberCreatedRecords(
     .values(records.map((record) => ({ workspaceId, importId, source, ...record })));
 }
 
-export function confirmImport(database: Database, actor: Actor, importId: string) {
+export interface ImportConfirmation {
+  invoiceNumbering?: InvoiceNumberingInput | null | undefined;
+}
+
+const numberingLeftAlone = "This import suggests no invoice numbering, so the numbering is left alone. Import without setting it.";
+
+async function setNumberingAfterImport(transaction: Transaction, actor: Actor, staged: StagedImport, invoiceNumbering: InvoiceNumberingInput) {
+  if (!(await numberingSuggestionOf(transaction, actor, staged.data))) {
+    throw new InvalidInput<keyof ImportConfirmation>({ invoiceNumbering: numberingLeftAlone });
+  }
+  await setInvoiceNumbering(transaction, actor, invoiceNumbering, todayInUtc());
+}
+
+export function confirmImport(database: Database, actor: Actor, importId: string, { invoiceNumbering }: ImportConfirmation = {}) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const { workspaceId } = actor;
     await oneImportAtATime(transaction, workspaceId);
     const staged = await stagedImportOf(transaction, actor, importId);
+    if (invoiceNumbering) await setNumberingAfterImport(transaction, actor, staged, invoiceNumbering);
     const country = await workspaceCountryOf(transaction, workspaceId);
     if (!country) throw new WorkspaceCountryMissing();
     const plan = await planImport(transaction, workspaceId, staged.source, staged.data);
@@ -148,6 +164,8 @@ export function confirmImport(database: Database, actor: Actor, importId: string
           ...rateIn(project.client.currency, hourlyRate),
           source: "import" as const,
           sourceApp: sourceNames[staged.source],
+          invoicedElsewhereIn: imported.invoiced ? sourceNames[staged.source] : null,
+          invoicedElsewhereNumber: imported.invoiced?.number ?? null,
         })),
       );
     }

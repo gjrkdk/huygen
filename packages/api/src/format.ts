@@ -95,6 +95,10 @@ export function currencyFrom(value: string) {
   return currencies.find((currency) => currency === value);
 }
 
+export function formatInvoicedElsewhere({ tool, number }: { tool: string; number: string | null }) {
+  return number === null ? `Invoiced in ${tool}` : `Invoiced in ${tool} #${number}`;
+}
+
 export function formatTimeEntrySource({ source, sourceApp }: { source: TimeEntrySource; sourceApp: string | null }) {
   if (source === "mcp") return `via ${sourceApp} (MCP)`;
   if (source === "api") return "via API";
