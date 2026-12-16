@@ -8,9 +8,11 @@ const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", c
 let ownerCookie: string;
 let ownerId: string;
 let memberId: string;
+let memberCookie: string;
 let admin: Client;
 let member: Client;
 let projectId: string;
+let ownersEntryId: string;
 
 async function created(path: string, body: unknown, cookie = ownerCookie) {
   const response = await send("POST", path, body, cookie);
@@ -25,9 +27,11 @@ beforeAll(async () => {
   admin = (await connect((await joined(ownerCookie, "admin")).cookie)).client;
   const joinedMember = await joined(ownerCookie, "member");
   memberId = joinedMember.session.user.id;
+  memberCookie = joinedMember.cookie;
   member = (await connect(joinedMember.cookie)).client;
   const clientId = await created("/v1/clients", acme);
   projectId = await created("/v1/projects", { clientId, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } });
+  ownersEntryId = await created("/v1/time-entries", { projectId, date: "2026-12-01", duration: "1:00" });
 });
 
 describe("an admin's app", () => {
@@ -56,12 +60,24 @@ describe("an admin's app", () => {
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({ person: { id: ownerId }, durationMinutes: 120 });
   });
+
+  it("deletes a member's time after a confirmation", async () => {
+    const entryId = await created("/v1/time-entries", { projectId, date: "2026-12-09", duration: "1:00" }, memberCookie);
+
+    const preview = await admin.callTool({ name: "delete_time_entry", arguments: { timeEntryId: entryId } });
+    const { code } = (preview.structuredContent as { confirmation: { code: string } }).confirmation;
+    const result = await admin.callTool({ name: "delete_time_entry", arguments: { timeEntryId: entryId, confirmationCode: code } });
+
+    expect(preview.structuredContent).toMatchObject({ deleted: false, timeEntry: { id: entryId, person: { id: memberId } } });
+    expect(result.structuredContent).toMatchObject({ deleted: true, timeEntry: { id: entryId } });
+  });
 });
 
 describe("a member's app", () => {
   it.each([
     ["log_time", () => ({ projectId, personId: ownerId, date: "2026-12-14", duration: "1:00" }), "Only the owner and admins work with the time of others."],
     ["list_team", () => ({}), "Only the owner and admins work with the team."],
+    ["delete_time_entry", () => ({ timeEntryId: ownersEntryId }), "There is no such time entry."],
   ])("is refused on %s for someone else", async (name, args, message) => {
     const result = await member.callTool({ name, arguments: args() });
 

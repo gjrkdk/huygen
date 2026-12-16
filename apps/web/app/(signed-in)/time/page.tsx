@@ -31,7 +31,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
       <div className="flex items-baseline justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight">Time</h1>
-        <Link href={person ? `/time/week?person=${person}` : "/time/week"} className="text-sm font-medium text-stone-600 hover:text-stone-900">
+        <Link href={person ? `/time/week?person=${encodeURIComponent(person)}` : "/time/week"} className="text-sm font-medium text-stone-600 hover:text-stone-900">
           Week view
         </Link>
       </div>

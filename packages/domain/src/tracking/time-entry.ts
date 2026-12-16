@@ -122,15 +122,19 @@ export async function personToLogFor(transaction: Transaction, actor: Actor, { p
   return member.userId;
 }
 
+function entryAmong(actor: Actor, people: SQL, entryId: string): SQL {
+  return and(eq(timeEntries.workspaceId, actor.workspaceId), people, eq(timeEntries.id, entryId))!;
+}
+
 export function entryOf(actor: Actor, entryId: string) {
-  return and(eq(timeEntries.workspaceId, actor.workspaceId), ownTime(actor), eq(timeEntries.id, entryId));
+  return entryAmong(actor, ownTime(actor), entryId);
 }
 
 export function entryInReachOf(actor: Actor, entryId: string) {
-  return and(eq(timeEntries.workspaceId, actor.workspaceId), timeInReachOf(actor), eq(timeEntries.id, entryId));
+  return entryAmong(actor, timeInReachOf(actor), entryId);
 }
 
-export async function lockedEditableEntry(transaction: Transaction, which: SQL | undefined) {
+export async function lockedEditableEntry(transaction: Transaction, which: SQL) {
   const [entry] = await transaction.select().from(timeEntries).where(which).for("update");
   if (!entry) throw new TimeEntryNotFound();
   const invoicedElsewhere = invoicedElsewhereOf(entry);
@@ -377,6 +381,11 @@ export async function giveEntriesTheRate(
     date,
     previousHourlyRate: moneyOf(hourlyRateAmount, hourlyRateCurrency),
   }));
+}
+
+export async function entryInReach(transaction: Transaction, actor: Actor, entryId: string) {
+  const [entry] = await selectTimeEntries(transaction, actor, { entryId, people: timeInReachOf(actor) });
+  return entry!;
 }
 
 export function minutesCounted(entry: TimeEntry) {

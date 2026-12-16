@@ -17,7 +17,7 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
   const viewer = await timeViewer();
   if (!viewer) return redirectToSignIn();
   const person = chosenPerson(viewer, requested);
-  const personQuery = person ? `&person=${person}` : "";
+  const personQuery = person ? `&person=${encodeURIComponent(person)}` : "";
   const api = await serverClient();
   const [weekResponse, projectsResponse] = await Promise.all([
     api.v1["time-entries"].week.$get({ query: person ? { date, personId: person } : { date } }),

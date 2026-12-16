@@ -6,9 +6,8 @@ import {
   personToLogFor,
   projectAndRate,
   rejectUnavailableTask,
-  selectTimeEntries,
+  entryInReach,
   sourceColumnsOf,
-  timeInReachOf,
   validatedDetails,
   type NewTimeEntry,
 } from "./time-entry";
@@ -30,7 +29,6 @@ export async function addTimeEntry(database: Database, actor: Actor, input: NewT
       before: null,
       after: auditValuesOf(added!),
     });
-    const [entry] = await selectTimeEntries(transaction, actor, { entryId: added!.id, people: timeInReachOf(actor) });
-    return entry!;
+    return entryInReach(transaction, actor, added!.id);
   });
 }

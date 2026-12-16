@@ -3,7 +3,7 @@ import { recordAudit } from "../audit/record-audit";
 import { claimedConfirmation, issueConfirmation } from "../confirmation/confirmation";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
-import { auditValuesOf, entryInReachOf, lockedEditableEntry, selectTimeEntries, timeInReachOf } from "./time-entry";
+import { auditValuesOf, entryInReach, entryInReachOf, lockedEditableEntry } from "./time-entry";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 
 type EntryRow = typeof timeEntries.$inferSelect;
@@ -20,11 +20,6 @@ async function removeEntry(transaction: Transaction, actor: Actor, before: Entry
   });
 }
 
-async function shownEntry(transaction: Transaction, actor: Actor, entryId: string) {
-  const [entry] = await selectTimeEntries(transaction, actor, { entryId, people: timeInReachOf(actor) });
-  return entry!;
-}
-
 export async function deleteTimeEntry(database: Database, actor: Actor, entryId: string) {
   if (!isUuid(entryId)) throw new TimeEntryNotFound();
 
@@ -39,7 +34,7 @@ export async function previewTimeEntryDeletion(database: Database, actor: Actor,
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const entry = await lockedEditableEntry(transaction, entryInReachOf(actor, entryId));
     const confirmation = await issueConfirmation(transaction, actor, { action, subjectId: entryId, preview: auditValuesOf(entry) });
-    return { timeEntry: await shownEntry(transaction, actor, entryId), confirmation };
+    return { timeEntry: await entryInReach(transaction, actor, entryId), confirmation };
   });
 }
 
@@ -50,7 +45,7 @@ export async function deleteConfirmedTimeEntry(database: Database, actor: Actor,
     const confirmation = await claimedConfirmation(transaction, actor, { action, subjectId: entryId, code });
     const before = await lockedEditableEntry(transaction, entryInReachOf(actor, entryId));
     confirmation.rejectIfChanged(auditValuesOf(before));
-    const timeEntry = await shownEntry(transaction, actor, entryId);
+    const timeEntry = await entryInReach(transaction, actor, entryId);
     await removeEntry(transaction, actor, before);
     return timeEntry;
   });

@@ -13,7 +13,9 @@ import { changeTimeEntry } from "./change-time-entry";
 import { deleteTimeEntry } from "./delete-time-entry";
 import { getWeek } from "./get-week";
 import { listTimeEntries } from "./list-time-entries";
+import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { TimeEntryNotFound } from "./time-entry-not-found";
+import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -34,7 +36,7 @@ async function workspaceWithTeam() {
   const member = await named(await colleagueOf(database, identity, owner), "Mia Member");
   const client = await addClient(database, owner, acme);
   const project = await addProject(database, owner, { clientId: client.id, name: "Portal", hourlyRate: euros(9500) });
-  return { owner, admin, member, projectId: project.id };
+  return { owner, admin, member, clientId: client.id, projectId: project.id };
 }
 
 let team: Awaited<ReturnType<typeof workspaceWithTeam>>;
@@ -115,6 +117,15 @@ describe("an admin", () => {
       { action: "time_entry.changed", actorUserId: admin.userId },
       { action: "time_entry.deleted", actorUserId: admin.userId },
     ]);
+  });
+
+  it("cannot change or delete a member's time once it is on an invoice", async () => {
+    const { admin, member, clientId, projectId } = await workspaceWithTeam();
+    const entry = await addTimeEntry(database, member, { projectId, date: "2026-12-14", duration: "1:00" });
+    await createDraftInvoice(database, admin, { clientId, from: "2026-12-01", to: "2026-12-31" });
+
+    await expect(changeTimeEntry(database, admin, entry.id, { projectId, date: "2026-12-14", duration: "2:00" })).rejects.toThrow(TimeEntryOnInvoice);
+    await expect(deleteTimeEntry(database, admin, entry.id)).rejects.toThrow(TimeEntryOnInvoice);
   });
 
   it("cannot log time for someone outside the workspace", async () => {

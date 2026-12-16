@@ -8,9 +8,8 @@ import {
   lockProjectAgainstRateChanges,
   lockedEditableEntry,
   checkedProjectChange,
-  selectTimeEntries,
+  entryInReach,
   sourceColumnsOf,
-  timeInReachOf,
   validatedDetails,
   type TimeEntryDetails,
 } from "./time-entry";
@@ -37,7 +36,6 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
       before: auditValuesOf(before),
       after: auditValuesOf(after!),
     });
-    const [entry] = await selectTimeEntries(transaction, actor, { entryId, people: timeInReachOf(actor) });
-    return entry!;
+    return entryInReach(transaction, actor, entryId);
   });
 }
