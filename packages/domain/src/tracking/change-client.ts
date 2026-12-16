@@ -8,8 +8,10 @@ import { moveRatesAndUnbilledTimeToCurrency } from "./client-currency";
 import { ClientNotFound } from "./client-not-found";
 import { isUuid } from "./project";
 import type { CheckVat, VatWarning } from "./vat-check";
+import { requireAdmin } from "../identity/roles";
 
 export async function changeClient(database: Database, actor: Actor, clientId: string, input: ClientDetails, checkVat?: CheckVat) {
+  requireAdmin(actor);
   const details = validatedClient(input);
   if (!isUuid(clientId)) throw new ClientNotFound();
   const ofClient = and(eq(clients.workspaceId, actor.workspaceId), eq(clients.id, clientId));

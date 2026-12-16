@@ -19,6 +19,7 @@ import { findClient } from "./client";
 import { ClientNotFound } from "./client-not-found";
 import { isUuid, moneyOf, type Money } from "./project";
 import { notInvoicedElsewhere } from "./time-entry";
+import { requireAdmin } from "../identity/roles";
 
 const currencyFixedByInvoices =
   "The currency of this client cannot be changed: it has a finalised invoice or credit note, and those keep their currency.";
@@ -86,6 +87,7 @@ export async function moveRatesAndUnbilledTimeToCurrency(transaction: Transactio
 }
 
 export async function previewClientCurrencyChange(database: Database, actor: Actor, clientId: string) {
+  requireAdmin(actor);
   const { workspaceId } = actor;
   if (!isUuid(clientId)) throw new ClientNotFound();
   return inWorkspace(database, workspaceId, async (transaction) => {

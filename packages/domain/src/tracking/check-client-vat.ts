@@ -5,6 +5,7 @@ import { withTaxTreatments } from "./client";
 import { ClientNotFound } from "./client-not-found";
 import { isUuid } from "./project";
 import { checkedWithoutThrowing, vatCheckRequestOf, type CheckVat, type VatWarning } from "./vat-check";
+import { requireAdmin } from "../identity/roles";
 
 type ClientRow = typeof clients.$inferSelect;
 
@@ -28,6 +29,7 @@ export const noVatCheck = {
 };
 
 export async function checkClientVat(database: Database, actor: Actor, clientId: string, checkVat: CheckVat) {
+  requireAdmin(actor);
   return withTaxTreatments(database, actor, await clientAfterVatCheck(database, actor, clientId, checkVat));
 }
 

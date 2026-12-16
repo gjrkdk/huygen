@@ -6,6 +6,7 @@ import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { lockClientAgainstCurrencyChange } from "./client";
 import { startsOnProblem } from "./project-rate";
 import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
+import { requireAdmin } from "../identity/roles";
 
 export interface NewProject {
   clientId: string;
@@ -15,6 +16,7 @@ export interface NewProject {
 }
 
 export async function addProject(database: Database, actor: Actor, input: NewProject) {
+  requireAdmin(actor);
   const name = input.name.trim();
   const startsOn = input.startsOn ?? todayInUtc();
   const noClient = "A project needs a client.";

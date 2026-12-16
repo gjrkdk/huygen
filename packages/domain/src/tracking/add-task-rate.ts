@@ -19,6 +19,7 @@ import { ProjectNotFound } from "./project-not-found";
 import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem } from "./project-rate";
 import { TaskNotFound } from "./task-not-found";
 import { giveEntriesTheRate, notInvoiced } from "./time-entry";
+import { requireAdmin } from "../identity/roles";
 
 export interface NewTaskRate {
   hourlyRate: Money;
@@ -32,6 +33,7 @@ export async function addTaskRate(
   taskId: string,
   input: NewTaskRate,
 ) {
+  requireAdmin(actor);
   const startsOn = input.startsOn ?? todayInUtc();
   rejectInvalid<keyof NewTaskRate>({
     hourlyRate: hourlyRateProblem(input.hourlyRate),

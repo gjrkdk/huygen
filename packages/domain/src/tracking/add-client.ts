@@ -1,6 +1,7 @@
 import { clients, inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
 import { recordAudit } from "../audit/record-audit";
+import { requireAdmin } from "../identity/roles";
 import { newClientDefaultsIn } from "../identity/workspace-settings";
 import { checkClientVat } from "./check-client-vat";
 import { auditValuesOfClient, validatedClient, withTaxTreatments, type ClientDetails } from "./client";
@@ -9,6 +10,7 @@ import type { CheckVat, VatWarning } from "./vat-check";
 export type NewClient = ClientDetails;
 
 export async function addClient(database: Database, actor: Actor, input: NewClient, checkVat?: CheckVat) {
+  requireAdmin(actor);
   const client = validatedClient(input);
   const added = await inWorkspace(database, actor.workspaceId, async (transaction) => {
     const defaults = await newClientDefaultsIn(transaction, actor.workspaceId);

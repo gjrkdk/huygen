@@ -2,6 +2,7 @@ import { and, asc, clients, eq, gte, inWorkspace, lte, projects, tasks, timeEntr
 import { amountOf, invoicedTimeOf } from "../billing/invoice";
 import type { Actor } from "../identity/identity";
 import { invoiceRoundingOf } from "../identity/invoice-rounding";
+import { requireAdmin, seesRates } from "../identity/roles";
 import { rejectInvalid } from "../invalid-input";
 import { periodProblems } from "../period";
 import { invoiceable } from "./invoiceable-time";
@@ -31,7 +32,7 @@ interface Named {
 interface Totals {
   minutes: number;
   billableMinutes: number;
-  amounts: Money[];
+  amounts?: Money[];
 }
 
 export interface TimeSummary extends Totals {
@@ -105,6 +106,12 @@ function totalsOf(entries: Entry[]): Totals {
   };
 }
 
+function withoutAmounts(totals: Totals): Totals {
+  const shown = { ...totals };
+  delete shown.amounts;
+  return shown;
+}
+
 function groupedBy(entries: Entry[], keyOf: (entry: Entry) => Named) {
   const groups = new Map<string, { key: Named; entries: Entry[] }>();
   for (const entry of entries) {
@@ -167,24 +174,28 @@ export async function summariseTime(database: Database, actor: Actor, filter: Ti
     clientId: idProblem(clientId, noClient),
     projectId: idProblem(projectId, noProject),
   });
+  const admin = seesRates(actor);
+  const onlyOwnTime = admin ? undefined : eq(timeEntries.userId, actor.userId);
   const entries = await inWorkspace(database, actor.workspaceId, (transaction) =>
-    selectEntries(transaction, actor.workspaceId, { from, to, clientId, projectId }),
+    selectEntries(transaction, actor.workspaceId, { from, to, clientId, projectId }, onlyOwnTime),
   );
+  const totalsSeen = (seen: Entry[]) => (admin ? totalsOf(seen) : withoutAmounts(totalsOf(seen)));
   return {
     period: { from, to },
-    ...totalsOf(entries),
+    ...totalsSeen(entries),
     clients: groupedBy(entries, (entry) => entry.client).map(({ key: client, entries: ofClient }) => ({
       client,
-      ...totalsOf(ofClient),
+      ...totalsSeen(ofClient),
       projects: groupedBy(ofClient, (entry) => entry.project).map(({ key: project, entries: onProject }) => ({
         project,
-        ...totalsOf(onProject),
+        ...totalsSeen(onProject),
       })),
     })),
   };
 }
 
 export async function listUnbilledTime(database: Database, actor: Actor, filter: UnbilledTimeFilter = {}): Promise<UnbilledTime> {
+  requireAdmin(actor);
   const { from, to, clientId } = filter;
   rejectInvalid<keyof UnbilledTimeFilter>({ ...periodProblems(from, to, { required: false }), clientId: idProblem(clientId, noClient) });
   const { entries, rounding } = await inWorkspace(database, actor.workspaceId, async (transaction) => ({

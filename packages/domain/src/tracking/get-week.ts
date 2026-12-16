@@ -82,7 +82,7 @@ export async function getWeek(database: Database, actor: Actor, date: string): P
   const monday = mondayOf(date);
   const dates = Array.from({ length: 7 }, (_, day) => daysAfter(monday, day));
   const entries = await inWorkspace(database, actor.workspaceId, (transaction) =>
-    selectTimeEntries(transaction, actor.workspaceId, actor.userId, { from: monday, to: daysAfter(monday, 6) }),
+    selectTimeEntries(transaction, actor, { from: monday, to: daysAfter(monday, 6) }),
   );
 
   const rows = [...groupedByRow(entries).values()]

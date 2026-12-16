@@ -47,7 +47,7 @@ async function entriesOn(actor: Actor, date: string) {
 async function ratesByDate(actor: Actor) {
   const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
   return Object.fromEntries(
-    entries.map((entry) => [`${entry.date}${entry.onInvoice ? " invoiced" : ""}`, entry.hourlyRate.amount]),
+    entries.map((entry) => [`${entry.date}${entry.onInvoice ? " invoiced" : ""}`, entry.hourlyRate?.amount]),
   );
 }
 
@@ -150,7 +150,7 @@ describe("a project rate with a start date in the past", () => {
     await addProjectRate(database, actor, project.id, { hourlyRate: euros(7000), startsOn: "2025-07-01" });
     await log(actor, project.id, "2025-06-01");
 
-    expect((await entriesOn(actor, "2025-06-01")).map((entry) => entry.hourlyRate.amount)).toEqual([7000, 7000]);
+    expect((await entriesOn(actor, "2025-06-01")).map((entry) => entry.hourlyRate?.amount)).toEqual([7000, 7000]);
     expect(await ratesByDate(actor)).toEqual({
       "2025-05-01 invoiced": 8000,
       "2025-06-01": 7000,
@@ -168,7 +168,7 @@ describe("a project rate with a start date in the past", () => {
 
     await deleteDraftInvoice(database, actor, draft.id);
 
-    expect((await entriesOn(actor, "2026-10-20")).map((entry) => entry.hourlyRate.amount)).toEqual([12000, 12000]);
+    expect((await entriesOn(actor, "2026-10-20")).map((entry) => entry.hourlyRate?.amount)).toEqual([12000, 12000]);
     expect((await listAuditRecords(database, actor, onDraft.id)).at(-1)).toMatchObject({
       action: "time_entry.changed",
       before: { date: "2026-10-20", hourlyRate: euros(8000) },

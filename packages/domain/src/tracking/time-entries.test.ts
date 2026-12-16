@@ -230,7 +230,7 @@ describe("the hourly rate of a time entry", () => {
     const dates = ["2026-01-01", "2026-11-14", "2026-11-15", "2999-01-01"];
     const entries = await Promise.all(dates.map((date) => log(actor, project.id, date)));
 
-    expect(entries.map((entry) => [entry.date, entry.hourlyRate.amount])).toEqual([
+    expect(entries.map((entry) => [entry.date, entry.hourlyRate?.amount])).toEqual([
       ["2026-01-01", 8000],
       ["2026-11-14", 8000],
       ["2026-11-15", 12000],

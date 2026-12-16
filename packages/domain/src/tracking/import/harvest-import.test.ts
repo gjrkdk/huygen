@@ -10,8 +10,6 @@ import { addProject } from "../add-project";
 import { addTask } from "../add-task";
 import { deleteTask } from "../delete-task";
 import { listTimeEntries } from "../list-time-entries";
-import { listProjects } from "../list-projects";
-import { listClients } from "../list-clients";
 import { listTasks } from "../list-tasks";
 import { listAuditRecords } from "../../audit/list-audit-records";
 import { stageHarvestImport } from "./stage-harvest-import";
@@ -38,6 +36,7 @@ import { resumeTimer } from "../resume-timer";
 import { addTimeEntry } from "../add-time-entry";
 import { finaliseInvoice } from "../../billing/finalise-invoice";
 import { changeInvoiceNumbering, getInvoiceNumbering } from "../../billing/invoice-numbering";
+import { clientsWithDetails, projectsWithRates } from "../../../test/admin-view";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -124,7 +123,7 @@ describe("stageHarvestImport", () => {
       warnings: [],
       invoiceNumbering: null,
     });
-    expect(await listClients(database, actor)).toEqual([]);
+    expect(await clientsWithDetails(database, actor)).toEqual([]);
   });
 
   it("matches clients, projects within their client and tasks by name, ignoring case and surrounding spaces", async () => {
@@ -233,12 +232,12 @@ describe("confirmImport", () => {
         timeEntries: { new: 3, importedBefore: 0 },
       },
     });
-    const clients = await listClients(database, actor);
+    const clients = await clientsWithDetails(database, actor);
     expect(clients.map(({ name, currency, country }) => ({ name, currency, country }))).toEqual([
       { name: "Acme", currency: "EUR", country: "NL" },
       { name: "Globex", currency: "USD", country: "NL" },
     ]);
-    const projects = await listProjects(database, actor);
+    const projects = await projectsWithRates(database, actor);
     expect(projects.map(({ name, client, rates, tasks }) => ({ name, client: client.name, rates, tasks: tasks.map((task) => task.name) }))).toEqual([
       { name: "App", client: "Globex", rates: [{ hourlyRate: { amount: 12000, currency: "USD" }, startsOn: "2026-11-04" }], tasks: ["Design"] },
       {
@@ -301,7 +300,7 @@ describe("confirmImport", () => {
     await expect(deleteTimeEntry(database, actor, invoiced.id)).rejects.toBeInstanceOf(TimeEntryOnInvoice);
     await expect(resumeTimer(database, actor, invoiced.id, { today: invoiced.date })).rejects.toThrow(refused);
     expect((await listUnbilledTime(database, actor)).entries.map(({ note }) => note)).toEqual(["Screens"]);
-    const acme = (await listClients(database, actor)).find((client) => client.name === "Acme")!;
+    const acme = (await clientsWithDetails(database, actor)).find((client) => client.name === "Acme")!;
     await expect(createDraftInvoice(database, actor, { clientId: acme.id, from: "2026-11-01", to: "2026-11-30" })).rejects.toThrow(NothingToInvoice);
   });
 
@@ -311,7 +310,7 @@ describe("confirmImport", () => {
     data.timeEntries[0] = { ...homepage, invoiced: { number: "1001" } };
     data.timeEntries.push({ ...homepage, sourceId: "404", date: "2026-11-04", note: "Footer" });
     await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(data).fetchHarvest)).id);
-    const website = (await listProjects(database, actor)).find((project) => project.name === "Website")!;
+    const website = (await projectsWithRates(database, actor)).find((project) => project.name === "Website")!;
     const design = (await listTasks(database, actor)).find((task) => task.name === "Design")!;
 
     const ratesOnWebsite = async () =>
@@ -337,7 +336,7 @@ describe("confirmImport", () => {
     const data = harvestAccount();
     data.timeEntries[0] = { ...data.timeEntries[0]!, invoiced: { number: "1001" } };
     await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(data).fetchHarvest)).id);
-    const acme = (await listClients(database, actor)).find((client) => client.name === "Acme")!;
+    const acme = (await clientsWithDetails(database, actor)).find((client) => client.name === "Acme")!;
 
     expect((await previewClientCurrencyChange(database, actor, acme.id)).unbilledTimeEntries).toBe(1);
     await changeClient(database, actor, acme.id, { name: "Acme", ...address, currency: "USD" });
@@ -361,9 +360,9 @@ describe("confirmImport", () => {
 
     await confirmImport(database, actor, staged.id);
 
-    const clients = await listClients(database, actor);
+    const clients = await clientsWithDetails(database, actor);
     expect(clients.filter((client) => client.id === acme.id)).toEqual([expect.objectContaining({ name: "acme", street: "Keizersgracht 1" })]);
-    const [project] = (await listProjects(database, actor)).filter((each) => each.id === website.id);
+    const [project] = (await projectsWithRates(database, actor)).filter((each) => each.id === website.id);
     expect(project).toEqual(expect.objectContaining({ name: "WEBSITE", rates: website.rates, tasks: [] }));
     const onWebsite = (await listTimeEntries(database, actor)).flatMap((day) => day.entries).filter((entry) => entry.project.id === website.id);
     expect(onWebsite.map((entry) => [entry.date, entry.hourlyRate])).toEqual([
@@ -378,7 +377,7 @@ describe("confirmImport", () => {
 
     await confirmImport(database, actor, staged.id);
 
-    const [app] = (await listProjects(database, actor)).filter((project) => project.name === "App");
+    const [app] = (await projectsWithRates(database, actor)).filter((project) => project.name === "App");
     expect(app!.rates).toEqual([{ hourlyRate: { amount: 120, currency: "JPY" }, startsOn: "2026-11-04" }]);
     const onApp = (await listTimeEntries(database, actor)).flatMap((day) => day.entries).filter((entry) => entry.project.id === app!.id);
     expect(onApp.map((entry) => entry.hourlyRate)).toEqual([{ amount: 110, currency: "JPY" }]);
@@ -409,8 +408,8 @@ describe("confirmImport", () => {
       { name: "Globex", outcome: "imported_before" },
     ]);
     await confirmImport(database, actor, again.id);
-    expect(await listClients(database, actor)).toHaveLength(2);
-    expect(await listProjects(database, actor)).toHaveLength(2);
+    expect(await clientsWithDetails(database, actor)).toHaveLength(2);
+    expect(await projectsWithRates(database, actor)).toHaveLength(2);
     expect(await listTasks(database, actor)).toHaveLength(2);
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(4);
   });
@@ -422,8 +421,8 @@ describe("confirmImport", () => {
     const results = await Promise.all(staged.map(({ id }) => confirmImport(database, actor, id)));
 
     expect(results.map(({ counts }) => counts.timeEntries.new).toSorted()).toEqual([0, 0, 0, 0, 3]);
-    expect(await listClients(database, actor)).toHaveLength(2);
-    expect(await listProjects(database, actor)).toHaveLength(2);
+    expect(await clientsWithDetails(database, actor)).toHaveLength(2);
+    expect(await projectsWithRates(database, actor)).toHaveLength(2);
     expect(await listTasks(database, actor)).toHaveLength(2);
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
   });
@@ -437,7 +436,7 @@ describe("confirmImport", () => {
     expect(staged.projects.map(({ name }) => name)).toEqual(["Website", "App"]);
     expect(staged.counts.timeEntries).toEqual({ new: 3, importedBefore: 0 });
     await confirmImport(database, actor, staged.id);
-    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["App", "Website"]);
+    expect((await projectsWithRates(database, actor)).map(({ name }) => name)).toEqual(["App", "Website"]);
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
   });
 
@@ -460,7 +459,7 @@ describe("confirmImport", () => {
 
     const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
     expect(entries.map(({ date, task }) => ({ date, task }))).toEqual([{ date: "2026-11-05", task: null }]);
-    const [website] = (await listProjects(database, actor)).filter(({ name }) => name === "Website");
+    const [website] = (await projectsWithRates(database, actor)).filter(({ name }) => name === "Website");
     expect(website!.tasks).toEqual([]);
   });
 
@@ -471,7 +470,7 @@ describe("confirmImport", () => {
 
     await confirmImport(database, actor, staged.id);
 
-    const [app] = (await listProjects(database, actor)).filter(({ name }) => name === "App");
+    const [app] = (await projectsWithRates(database, actor)).filter(({ name }) => name === "App");
     expect(app!.rates).toEqual([{ hourlyRate: { amount: 12000, currency: "USD" }, startsOn: new Date().toISOString().slice(0, 10) }]);
   });
 
@@ -613,7 +612,7 @@ describe("invoice numbering after Harvest", () => {
     expect(await invalidFieldsOf(confirmImport(database, actor, staged.id, { invoiceNumbering: { prefix: "INV-", nextNumber: 43 } }))).toEqual({
       invoiceNumbering: numberingLeftAlone,
     });
-    expect(await listClients(database, actor)).toEqual([]);
+    expect(await clientsWithDetails(database, actor)).toEqual([]);
   });
 
   it("sets Huygen's numbering as confirmed with the import", async () => {
@@ -645,7 +644,7 @@ describe("invoice numbering after Harvest", () => {
       prefix: expect.stringMatching(/^Enter a prefix/),
       nextNumber: expect.stringMatching(/^Enter a whole number/),
     });
-    expect(await listClients(database, actor)).toEqual([]);
+    expect(await clientsWithDetails(database, actor)).toEqual([]);
   });
 
   it("refuses to set the numbering once the workspace has a finalised invoice, writing nothing", async () => {
@@ -655,7 +654,7 @@ describe("invoice numbering after Harvest", () => {
     expect(await invalidFieldsOf(confirmImport(database, actor, staged.id, { invoiceNumbering: { prefix: "INV-", nextNumber: 43 } }))).toEqual({
       invoiceNumbering: numberingLeftAlone,
     });
-    expect((await listClients(database, actor)).map(({ name }) => name)).toEqual(["Initech"]);
+    expect((await clientsWithDetails(database, actor)).map(({ name }) => name)).toEqual(["Initech"]);
   });
 });
 
@@ -674,7 +673,7 @@ describe("rates and billability", () => {
 
     await confirmImport(database, actor, (await stageHarvestImport(database, actor, credentials, fakeHarvest(account).fetchHarvest)).id);
 
-    const projects = await listProjects(database, actor);
+    const projects = await projectsWithRates(database, actor);
     expect(
       projects.map(({ name, tasks, taskRates }) => ({
         name,
@@ -701,12 +700,12 @@ describe("rates and billability", () => {
       { kind: "without_rate", projectName: "App", clientName: "Globex" },
     ]);
     await confirmImport(database, actor, staged.id);
-    const projects = await listProjects(database, actor);
+    const projects = await projectsWithRates(database, actor);
     expect(projects.map(({ name, rates, taskRates }) => ({ name, rates: rates.map(({ hourlyRate }) => hourlyRate), taskRates }))).toEqual([
       { name: "App", rates: [{ amount: 0, currency: "USD" }], taskRates: [] },
       { name: "Website", rates: [{ amount: 0, currency: "EUR" }], taskRates: [] },
     ]);
-    expect(entriesOf(await listTimeEntries(database, actor)).map(({ hourlyRate }) => hourlyRate.amount)).toEqual([0, 0, 0]);
+    expect(entriesOf(await listTimeEntries(database, actor)).map(({ hourlyRate }) => hourlyRate?.amount)).toEqual([0, 0, 0]);
   });
 
   it("matches a task only to an existing task of the same billability", async () => {
@@ -792,7 +791,7 @@ describe("changeImport with a person", () => {
 
     await confirmImport(database, actor, staged.id);
 
-    const [app] = (await listProjects(database, actor)).filter(({ name }) => name === "App");
+    const [app] = (await projectsWithRates(database, actor)).filter(({ name }) => name === "App");
     expect(app!.rates).toEqual([{ hourlyRate: { amount: 14000, currency: "USD" }, startsOn: "2026-11-06" }]);
   });
 
@@ -821,8 +820,8 @@ describe("undoImport", () => {
     await undoImport(database, actor, staged.id);
 
     expect(await listTimeEntries(database, actor)).toEqual([]);
-    expect(await listProjects(database, actor)).toEqual([]);
-    expect(await listClients(database, actor)).toEqual([]);
+    expect(await projectsWithRates(database, actor)).toEqual([]);
+    expect(await clientsWithDetails(database, actor)).toEqual([]);
     expect(await listTasks(database, actor)).toEqual([]);
   });
 
@@ -836,8 +835,8 @@ describe("undoImport", () => {
 
     await undoImport(database, actor, staged.id);
 
-    expect((await listClients(database, actor)).map(({ id }) => id)).toEqual([acme.id]);
-    expect((await listProjects(database, actor)).map(({ id }) => id)).toEqual([website.id]);
+    expect((await clientsWithDetails(database, actor)).map(({ id }) => id)).toEqual([acme.id]);
+    expect((await projectsWithRates(database, actor)).map(({ id }) => id)).toEqual([website.id]);
     expect((await listTasks(database, actor)).map(({ id }) => id)).toEqual([design.id]);
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries).map(({ note }) => note)).toEqual(["Own work"]);
   });
@@ -845,14 +844,14 @@ describe("undoImport", () => {
   it("keeps a client and project it created that now hold the user's own time, with the project's tasks", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
     await confirmImport(database, actor, staged.id);
-    const [website] = (await listProjects(database, actor)).filter(({ name }) => name === "Website");
+    const [website] = (await projectsWithRates(database, actor)).filter(({ name }) => name === "Website");
     const [design] = (await listTasks(database, actor)).filter(({ name }) => name === "Design");
     await addTimeEntry(database, actor, { projectId: website!.id, taskId: design!.id, date: "2026-11-10", duration: "1:00", note: "Own work" });
 
     const undone = await undoImport(database, actor, staged.id);
 
-    expect((await listClients(database, actor)).map(({ name }) => name)).toEqual(["Acme"]);
-    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
+    expect((await clientsWithDetails(database, actor)).map(({ name }) => name)).toEqual(["Acme"]);
+    expect((await projectsWithRates(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
     expect((await listTasks(database, actor)).map(({ name }) => name)).toEqual(["Admin", "Design"]);
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries).map(({ note }) => note)).toEqual(["Own work"]);
     expect(undone.removed).toEqual({ clients: 1, projects: 1, tasks: 0, timeEntries: 3 });
@@ -879,7 +878,7 @@ describe("undoImport", () => {
   it("removes credited time and keeps the client, project and task the credited invoice names", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
     await confirmImport(database, actor, staged.id);
-    const [acme] = (await listClients(database, actor)).filter(({ name }) => name === "Acme");
+    const [acme] = (await clientsWithDetails(database, actor)).filter(({ name }) => name === "Acme");
     const draft = await createDraftInvoice(database, actor, { clientId: acme!.id, from: "2026-11-01", to: "2026-11-30" });
     await finaliseInvoice(database, actor, draft.id, render, "2026-12-01");
     await creditInvoice(database, actor, draft.id, render, "2026-12-02");
@@ -887,8 +886,8 @@ describe("undoImport", () => {
     const undone = await undoImport(database, actor, staged.id);
 
     expect(await listTimeEntries(database, actor)).toEqual([]);
-    expect((await listClients(database, actor)).map(({ name }) => name)).toEqual(["Acme"]);
-    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
+    expect((await clientsWithDetails(database, actor)).map(({ name }) => name)).toEqual(["Acme"]);
+    expect((await projectsWithRates(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
     expect((await listTasks(database, actor)).map(({ name }) => name)).toEqual(["Admin", "Design"]);
     expect(undone.removed).toEqual({ clients: 1, projects: 1, tasks: 0, timeEntries: 3 });
   });
@@ -914,7 +913,7 @@ describe("undoImport", () => {
     const undone = await undoImport(database, actor, first.id);
 
     expect(undone.removed).toEqual({ clients: 1, projects: 1, tasks: 0, timeEntries: 3 });
-    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
+    expect((await projectsWithRates(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
     expect((await listTasks(database, actor)).map(({ name }) => name)).toEqual(["Admin", "Design"]);
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries).map(({ note }) => note)).toEqual(["Later"]);
     expect((await undoImport(database, actor, later.id)).removed).toEqual({ clients: 0, projects: 0, tasks: 0, timeEntries: 1 });
@@ -975,7 +974,7 @@ describe("undoImport", () => {
   ])("refuses while imported time is on a %s invoice, says why and removes nothing", async (_, finalise) => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
     await confirmImport(database, actor, staged.id);
-    const [acme] = (await listClients(database, actor)).filter(({ name }) => name === "Acme");
+    const [acme] = (await clientsWithDetails(database, actor)).filter(({ name }) => name === "Acme");
     const draft = await createDraftInvoice(database, actor, { clientId: acme!.id, from: "2026-11-01", to: "2026-11-30" });
     await finalise(draft.id);
 
@@ -983,7 +982,7 @@ describe("undoImport", () => {
       "Time from this import is on an invoice, so the import cannot be undone. Take that time off the draft, or credit the invoice, first.",
     );
     expect((await listTimeEntries(database, actor)).flatMap((day) => day.entries)).toHaveLength(3);
-    expect(await listClients(database, actor)).toHaveLength(2);
+    expect(await clientsWithDetails(database, actor)).toHaveLength(2);
   });
 });
 

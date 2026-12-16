@@ -36,7 +36,7 @@ export async function changeTimer(database: Database, actor: Actor, input: Timer
       before: auditValuesOf(before),
       after: auditValuesOf(after!),
     });
-    const [entry] = await selectTimeEntries(transaction, actor.workspaceId, actor.userId, { entryId: before.id });
+    const [entry] = await selectTimeEntries(transaction, actor, { entryId: before.id });
     return entry!;
   });
 }
