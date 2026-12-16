@@ -1,4 +1,4 @@
-import { addProject, addTimeEntry, changeTimeEntry, type Actor, type CheckVat, type Database } from "@huygen/domain";
+import { addProject, addTimeEntry, changeTimeEntry, taxTreatments, type Actor, type CheckVat, type Database } from "@huygen/domain";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { formatDate, formatMinutes, formatMoney } from "./format";
@@ -8,6 +8,24 @@ import { NewProject, Project } from "./routes/projects";
 import { TimeEntry } from "./schemas";
 
 type LoggedEntry = z.infer<typeof TimeEntry>;
+
+const FixedTaxTreatmentInput = z
+  .object({
+    kind: z.enum(taxTreatments),
+    reason: z.string().optional().describe("Needed for exempt: why the invoice is exempt, as it goes on the invoice after the exempt prefix of the invoice language, such as \"Exempt from VAT: \". Ignored for the other treatments"),
+  })
+  .describe(
+    "A tax treatment that wins over the suggested one; leave it out or null to follow the suggestion. Open drafts of the client follow a change; finalised invoices keep theirs",
+  );
+
+const NewClientInput = NewClient.omit({ fixedTaxTreatment: true }).extend({
+  fixedTaxTreatment: FixedTaxTreatmentInput.nullable().optional(),
+});
+
+function fixedTreatmentOf(input: z.infer<typeof FixedTaxTreatmentInput> | null | undefined) {
+  if (!input) return input;
+  return input.kind === "exempt" ? { kind: input.kind, reason: input.reason ?? "" } : { kind: input.kind };
+}
 
 export function whatAndWhen(entry: LoggedEntry) {
   const time = entry.durationMinutes === null ? "a running timer" : formatMinutes(entry.durationMinutes);
@@ -66,10 +84,14 @@ export function registerWritingTools(server: McpServer, database: Database, acto
       title: "Create a client",
       description:
         "Adds a client to the workspace with the same details and checks as the app: a name, an address with a two-letter ISO country code, and optionally a VAT number (checked in VIES for another EU country), a payment term in days, a fixed tax treatment, a fixed Peppol identifier, a buyer reference, the invoice language and currency, the invoice email addresses and whether emails carry the e-invoice.",
-      inputSchema: NewClient,
+      inputSchema: NewClientInput,
       outputSchema: SavedClient,
     },
-    (details) => toolResult(() => addedClient(database, actor, details, checkVat), (client) => `Added the client ${client.name}.`),
+    ({ fixedTaxTreatment, ...details }) =>
+      toolResult(
+        () => addedClient(database, actor, { ...details, fixedTaxTreatment: fixedTreatmentOf(fixedTaxTreatment) }, checkVat),
+        (client) => `Added the client ${client.name}.`,
+      ),
   );
 
   server.registerTool(
