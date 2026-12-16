@@ -118,7 +118,7 @@ export function registerConfirmingTools(server: McpServer, database: Database, a
     {
       title: "Delete a time entry",
       description:
-        `Deletes a time entry of the user, in two steps because it cannot be undone. Called without a confirmation code it changes nothing and returns a preview of the entry with a code. Called again with that code within ${confirmationMinutesValid} minutes it deletes the entry. A code works once, for this one entry, and is refused when the entry changed after the preview. A time entry on an invoice can no longer be deleted.`,
+        `Deletes a time entry of the user, or for the owner and admins of anyone in the workspace, in two steps because it cannot be undone. Called without a confirmation code it changes nothing and returns a preview of the entry with a code. Called again with that code within ${confirmationMinutesValid} minutes it deletes the entry. A code works once, for this one entry, and is refused when the entry changed after the preview. A time entry on an invoice can no longer be deleted.`,
       inputSchema: z.object({ timeEntryId: z.string().describe("The time entry to delete"), confirmationCode }),
       outputSchema: DeletedTimeEntry,
       annotations: confirming,

@@ -28,7 +28,7 @@ const Invitation = z
   })
   .openapi("Invitation");
 
-const TeamMember = z
+export const TeamMember = z
   .object({
     userId: z.string(),
     name: z.string().openapi({ description: "Empty until the person gives a name", example: "Grace Hopper" }),

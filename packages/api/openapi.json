@@ -986,6 +986,9 @@
             ],
             "example": "Kick-off meeting"
           },
+          "person": {
+            "$ref": "#/components/schemas/Person"
+          },
           "project": {
             "type": "object",
             "properties": {
@@ -1101,12 +1104,30 @@
           "minutesBeforeRun",
           "startsAt",
           "note",
+          "person",
           "project",
           "task",
           "onInvoice",
           "invoicedElsewhere",
           "source",
           "sourceApp"
+        ]
+      },
+      "Person": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The user id of the member whose time it is"
+          },
+          "name": {
+            "type": "string",
+            "example": "Grace Hopper"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ]
       },
       "Week": {
@@ -1153,6 +1174,9 @@
             "items": {
               "type": "object",
               "properties": {
+                "person": {
+                  "$ref": "#/components/schemas/Person"
+                },
                 "project": {
                   "type": "object",
                   "properties": {
@@ -1214,6 +1238,7 @@
                 }
               },
               "required": [
+                "person",
                 "project",
                 "task",
                 "cells",
@@ -1276,6 +1301,22 @@
           "totalMinutes",
           "editable",
           "entry"
+        ]
+      },
+      "NewTimeEntry": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/TimeEntryDetails"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "personId": {
+                "type": "string",
+                "description": "Log the time for this member of the workspace, by user id; the entry is theirs and the audit log names the user who logged it. Leave it out for the user's own time. Only the owner and admins can log time for someone else"
+              }
+            }
+          }
         ]
       },
       "TimeEntryDetails": {
@@ -5557,7 +5598,19 @@
     },
     "/v1/time-entries": {
       "get": {
-        "summary": "List the time entries of the user, grouped by day, newest day first, with the total per day; a running entry counts with the minutes it had before its current run, which is zero unless it was resumed",
+        "summary": "List the time entries, grouped by day, newest day first, with the total per day: for the owner and admins those of everyone in the workspace, for a member their own; a running entry counts with the minutes it had before its current run, which is zero unless it was resumed",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Only the time of this member, by user id; the owner and admins see everyone's time without it, a member sees their own"
+            },
+            "required": false,
+            "description": "Only the time of this member, by user id; the owner and admins see everyone's time without it, a member sees their own",
+            "name": "personId",
+            "in": "query"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The days with entries",
@@ -5589,6 +5642,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -5599,7 +5662,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TimeEntryDetails"
+                "$ref": "#/components/schemas/NewTimeEntry"
               }
             }
           }
@@ -5625,6 +5688,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -5633,8 +5706,18 @@
     },
     "/v1/time-entries/week": {
       "get": {
-        "summary": "Show the week, Monday to Sunday, that holds a date: one row per project and task with entries of the user in that week, a cell per day, and totals per row, per day and for the week",
+        "summary": "Show the week, Monday to Sunday, that holds a date: one row per person, project and task with entries in that week, a cell per day, and totals per row, per day and for the week; for the owner and admins the time of everyone in the workspace, for a member their own",
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "Only the time of this member, by user id; the owner and admins see everyone's time without it, a member sees their own"
+            },
+            "required": false,
+            "description": "Only the time of this member, by user id; the owner and admins see everyone's time without it, a member sees their own",
+            "name": "personId",
+            "in": "query"
+          },
           {
             "schema": {
               "type": "string",
@@ -5668,6 +5751,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -5676,7 +5769,7 @@
     },
     "/v1/time-entries/{id}": {
       "put": {
-        "summary": "Change the project, task, date, duration and note of a time entry that is not on an invoice and not running; with another project or date, it takes the project's hourly rate valid on that date, otherwise its copied rate stays",
+        "summary": "Change the project, task, date, duration and note of a time entry that is not on an invoice and not running, of the user or, for the owner and admins, of anyone in the workspace; the entry stays with its person; with another project or date, it takes the project's hourly rate valid on that date, otherwise its copied rate stays",
         "parameters": [
           {
             "schema": {
@@ -5720,7 +5813,7 @@
             }
           },
           "404": {
-            "description": "The user has no such time entry in this workspace",
+            "description": "No such time entry in this workspace that the user may change: a member reaches only their own",
             "content": {
               "application/json": {
                 "schema": {
@@ -5745,7 +5838,7 @@
         }
       },
       "delete": {
-        "summary": "Delete a time entry that is not on an invoice; deleting a running entry discards its timer and the whole entry, also the minutes it had before a resume",
+        "summary": "Delete a time entry that is not on an invoice, of the user or, for the owner and admins, of anyone in the workspace; deleting a running entry discards its timer and the whole entry, also the minutes it had before a resume",
         "parameters": [
           {
             "schema": {
@@ -5772,7 +5865,7 @@
             }
           },
           "404": {
-            "description": "The user has no such time entry in this workspace",
+            "description": "No such time entry in this workspace that the user may change: a member reaches only their own",
             "content": {
               "application/json": {
                 "schema": {
