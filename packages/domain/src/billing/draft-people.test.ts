@@ -5,7 +5,7 @@ import { testIdentityOptions } from "../../test/identity";
 import { colleagueOf } from "../../test/members";
 import { timeLinesOf } from "../../test/time-lines";
 import { listAuditRecords } from "../audit/list-audit-records";
-import { createIdentity, type Actor } from "../identity/identity";
+import { createIdentity, Forbidden, type Actor } from "../identity/identity";
 import { changeProfile } from "../identity/profile";
 import { updateWorkspaceSettings } from "../identity/workspace-settings";
 import { addClient } from "../tracking/add-client";
@@ -13,6 +13,7 @@ import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { changeDraftInvoice } from "./change-draft-invoice";
 import { createDraftInvoice } from "./create-draft-invoice";
+import { creditInvoice } from "./credit-invoice";
 import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoice } from "./get-invoice";
 import { InvoiceFinalised } from "./invoice-errors";
@@ -87,9 +88,20 @@ describe("who did the work on a draft", () => {
     expect((await getInvoice(database, actor, draft.id, "2026-12-10")).includesPeople).toBe(true);
   });
 
+  it("keeps the person of each entry on a credited invoice", async () => {
+    const { actor, colleague, draft } = await workspaceWithDraft();
+    await finalise(actor, draft.id);
+
+    await creditInvoice(database, actor, draft.id, async () => new TextEncoder().encode(randomUUID()), "2026-12-10");
+
+    const credited = await getInvoice(database, actor, draft.id, "2026-12-10");
+    expect(credited.status).toBe("credited");
+    expect(timeLinesOf(credited)[0]!.entries.map(({ person }) => person)).toEqual(["Christiaan Huygens", colleague.email]);
+  });
+
   it("is not something a member may choose", async () => {
     const { colleague, draft } = await workspaceWithDraft();
 
-    await expect(changeDraftInvoice(database, colleague, draft.id, { includesPeople: true }, "2026-12-10")).rejects.toThrow();
+    await expect(changeDraftInvoice(database, colleague, draft.id, { includesPeople: true }, "2026-12-10")).rejects.toThrow(Forbidden);
   });
 });

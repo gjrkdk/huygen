@@ -6,7 +6,7 @@ import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { isAdmin } from "../identity/roles";
 import { rejectInvalid } from "../invalid-input";
 import { periodProblems } from "../period";
-import { invoiceable, personOfEntry, userOfEntry } from "./invoiceable-time";
+import { invoiceable, personOfEntry, isUserOfEntry } from "./invoiceable-time";
 import { isUuid, moneyOf, type Money } from "./project";
 
 export interface TimePeriod {
@@ -146,7 +146,7 @@ async function selectEntries(transaction: Transaction, workspaceId: string, filt
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
-    .innerJoin(users, userOfEntry)
+    .innerJoin(users, isUserOfEntry)
     .where(
       and(
         eq(timeEntries.workspaceId, workspaceId),

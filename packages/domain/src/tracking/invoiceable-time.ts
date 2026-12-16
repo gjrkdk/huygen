@@ -47,7 +47,7 @@ export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durat
 
 export const personOfEntry = sql<string>`coalesce(nullif(${users.name}, ''), ${users.email})`;
 
-export const userOfEntry = eq(users.id, timeEntries.userId);
+export const isUserOfEntry = eq(users.id, timeEntries.userId);
 
 export async function uninvoicedTimeEntries(
   transaction: Transaction,
@@ -73,7 +73,7 @@ export async function uninvoicedTimeEntries(
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
-    .innerJoin(users, userOfEntry)
+    .innerJoin(users, isUserOfEntry)
     .where(
       and(
         eq(timeEntries.workspaceId, workspaceId),
@@ -136,7 +136,7 @@ export async function timeEntriesOnInvoiceLines(
       person: personOfEntry,
     })
     .from(timeEntries)
-    .innerJoin(users, userOfEntry)
+    .innerJoin(users, isUserOfEntry)
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
@@ -145,6 +145,15 @@ export async function timeEntriesOnInvoiceLines(
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }
   return entriesByLine;
+}
+
+export async function peopleOfTimeEntries(transaction: Transaction, workspaceId: string, timeEntryIds: string[]) {
+  const rows = await transaction
+    .select({ id: timeEntries.id, person: personOfEntry })
+    .from(timeEntries)
+    .innerJoin(users, isUserOfEntry)
+    .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.id, timeEntryIds)));
+  return new Map(rows.map(({ id, person }) => [id, person]));
 }
 
 export function releaseTimeEntriesAtTheirValidRate(transaction: Transaction, actor: Actor, invoiceLineIds: string[]) {
