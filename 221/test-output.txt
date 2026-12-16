@@ -1,0 +1,20 @@
+## @huygen/domain (member-rates, project-rates, task-rates, projects)
+
+ RUN  v5.1.2 /home/worker/work/huygen/221/packages/domain
+
+
+ Test Files  4 passed (4)
+      Tests  77 passed (77)
+   Start at  17:56:23
+   Duration  57.12s (tests 68%, import 31%, transform 1%)
+
+
+## @huygen/api (whole package) and @huygen/web unit tests
+ Test Files  49 passed | 1 skipped (50)
+      Tests  658 passed | 3 skipped (661)
+ Test Files  7 passed (7)
+      Tests  27 passed (27)
+
+## @huygen/db
+ Test Files  12 passed (12)
+      Tests  12 passed (12)
