@@ -42,7 +42,7 @@ export async function addTaskRate(
   if (!isUuid(taskId)) throw new TaskNotFound();
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const clientCurrency = await lockProjectForNewRate(transaction, actor.workspaceId, projectId);
+    const { currency: clientCurrency } = await lockProjectForNewRate(transaction, actor.workspaceId, projectId);
     rejectInvalid({ hourlyRate: clientCurrencyProblem(input.hourlyRate, clientCurrency) });
     await rejectTaskNotOnProject(transaction, actor.workspaceId, projectId, taskId);
     const replaced = await rateStartingOn(transaction, actor.workspaceId, projectId, taskId, startsOn);

@@ -140,7 +140,8 @@ export {
   type TeamMember,
 } from "./identity/invitations";
 export { changeProfile, getProfile, type Profile, type ProfileChange } from "./identity/profile";
-export { changeRole, leaveWorkspace, MemberNotFound, removeMember, transferOwnership } from "./identity/team-changes";
+export { MemberNotFound } from "./identity/person";
+export { changeRole, leaveWorkspace, removeMember, transferOwnership } from "./identity/team-changes";
 export { listWorkspaces, NotAMember, type NewWorkspace, type WorkspaceOfUser } from "./identity/workspaces";
 export {
   ConnectedAppNotFound,
@@ -175,6 +176,7 @@ export { addProject, type NewProject } from "./tracking/add-project";
 export { addProjectRate, type NewProjectRate } from "./tracking/add-project-rate";
 export { addTaskRate, type NewTaskRate } from "./tracking/add-task-rate";
 export { addMemberRate, type NewMemberRate } from "./tracking/add-member-rate";
+export { addProjectMemberRate, type NewProjectMemberRate } from "./tracking/add-project-member-rate";
 export { changeProjectBillingMode, type BillingModeChange } from "./tracking/change-project-billing-mode";
 export type { MemberRates } from "./tracking/member-rate";
 export { changeProjectTasks } from "./tracking/change-project-tasks";
@@ -198,7 +200,7 @@ export {
 export { ProjectNotFound } from "./tracking/project-not-found";
 export { type Money, type Project } from "./tracking/project";
 export { currencies, currencyProblem, decimalOfMinorUnits, decimalsOf, formattedMoney, type Currency } from "./currency";
-export type { DatedRate, TaskRate } from "./tracking/project-rate";
+export type { DatedRate, MemberRateOnProject, TaskRate } from "./tracking/project-rate";
 export { addTimeEntry } from "./tracking/add-time-entry";
 export { changeTimeEntry } from "./tracking/change-time-entry";
 export { deleteConfirmedTimeEntry, deleteTimeEntry, previewTimeEntryDeletion } from "./tracking/delete-time-entry";

@@ -3,6 +3,12 @@ import { displayName } from "./display-name";
 
 export const personColumns = { personName: displayName, personEndedAt: members.endedAt };
 
+export class MemberNotFound extends Error {
+  constructor() {
+    super("This person is not a member of the workspace.");
+  }
+}
+
 export function activeMembership(workspaceId: string, userId: string) {
   return and(eq(members.workspaceId, workspaceId), eq(members.userId, userId), isNull(members.endedAt));
 }

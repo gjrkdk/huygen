@@ -696,6 +696,13 @@
             },
             "description": "Every task rate on the project, the latest start date first, then by task name; left out for a member"
           },
+          "memberRates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemberRateOnProject"
+            },
+            "description": "Every rate of a person on the project, the latest start date first, then by name; left out for a member. They apply while the project bills by person."
+          },
           "tasks": {
             "type": "array",
             "items": {
@@ -710,7 +717,7 @@
           "client",
           "tasks"
         ],
-        "description": "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one; otherwise, on a project billing by person, the default rate of its person valid on that date if there is one; otherwise the project rate valid on that date."
+        "description": "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one; otherwise, on a project billing by person, the rate of its person on the project valid on that date if there is one, else the default rate of its person valid on that date if there is one; otherwise the project rate valid on that date."
       },
       "BillingMode": {
         "type": "string",
@@ -798,6 +805,41 @@
           "startsOn"
         ],
         "description": "A rate of one task on the project, valid from its start date until the next rate of that task"
+      },
+      "MemberRateOnProject": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "example": "Grace Hopper"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "person",
+          "hourlyRate",
+          "startsOn"
+        ],
+        "description": "A rate of one person on the project, valid from its start date until the next rate of that person on the project"
       },
       "Task": {
         "type": "object",
@@ -887,6 +929,22 @@
           "hourlyRate"
         ]
       },
+      "NewMemberRateOnProject": {
+        "type": "object",
+        "properties": {
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "hourlyRate"
+        ]
+      },
       "ProjectBillingMode": {
         "type": "object",
         "properties": {
@@ -896,7 +954,7 @@
                 "$ref": "#/components/schemas/BillingMode"
               },
               {
-                "description": "project: every entry gets the project rate. person: an entry gets its person's default rate valid on its date, else the project rate. A task rate wins in both modes."
+                "description": "project: every entry gets the project rate. person: an entry gets its person's rate on the project valid on its date, else their default rate valid on its date, else the project rate. A task rate wins in both modes."
               }
             ]
           }
@@ -5375,9 +5433,88 @@
         }
       }
     },
+    "/v1/projects/{id}/members/{userId}/rates": {
+      "post": {
+        "summary": "Give a member their own hourly rate on a project billing by person, from a start date on, in the client's currency; it wins over their default rate, and a task rate wins over it. Entries of that member on the project from that date on that are not on an invoice, not on a task with a rate and not covered by a later rate of theirs on the project get the new rate. It does not cover dates before its start date. A rate of the member on the project with the same start date is replaced.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewMemberRateOnProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The project with the member's new rate",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such project or member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
     "/v1/projects/{id}/billing-mode": {
       "put": {
-        "summary": "Bill a project at the project rate or by person. Entries of the project that are not on an invoice and whose rate comes from the project rate or a person's default rate get the rate of the new mode.",
+        "summary": "Bill a project at the project rate or by person. Entries of the project that are not on an invoice and whose rate comes from the project rate, a person's rate on the project or a person's default rate get the rate of the new mode.",
         "parameters": [
           {
             "schema": {

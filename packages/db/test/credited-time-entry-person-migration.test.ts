@@ -5,7 +5,7 @@ import { databaseForMigrationTests } from "./migrations";
 const database = databaseForMigrationTests();
 
 it("records who did each credited time entry that still exists, and keeps the record unchangeable", async () => {
-  await database.migrateThrough("0058_draft_people");
+  await database.migrateThrough("0059_project_member_rates");
   const { sql } = database;
   const [workspace] = await sql`insert into workspaces default values returning id`;
   const workspaceId = workspace!.id;

@@ -3,19 +3,13 @@ import { recordAudit } from "../audit/record-audit";
 import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "../tracking/running-timer";
 import { revokeAppsOf } from "./connected-apps";
 import { Forbidden, type Actor } from "./identity";
-import { activeMembership } from "./person";
+import { activeMembership, MemberNotFound } from "./person";
 import { refuseUnlessAdmin } from "./admins-only";
 import { validatedRole } from "./roles";
 
 const ownerStays = "The owner cannot leave. Hand the ownership to an admin first.";
 
 const ownerHandsOver = "Only the owner hands the ownership to an admin.";
-
-export class MemberNotFound extends Error {
-  constructor() {
-    super("This person is not a member of the workspace.");
-  }
-}
 
 async function membershipOf(transaction: Transaction, workspaceId: string, userId: string) {
   const [membership] = await transaction

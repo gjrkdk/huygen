@@ -16,7 +16,8 @@ import { createIdentity, Forbidden, Unauthenticated, type Actor } from "./identi
 import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { getInvitation, inviteColleague, listTeam } from "./invitations";
 import { changeProfile } from "./profile";
-import { changeRole, leaveWorkspace, MemberNotFound, removeMember, transferOwnership } from "./team-changes";
+import { MemberNotFound } from "./person";
+import { changeRole, leaveWorkspace, removeMember, transferOwnership } from "./team-changes";
 import { updateWorkspaceSettings } from "./workspace-settings";
 
 const database = createDatabase(inject("databaseUrl"));

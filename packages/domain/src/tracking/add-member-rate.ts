@@ -5,7 +5,6 @@ import {
   inArray,
   inWorkspace,
   memberRates,
-  members,
   projects,
   timeEntries,
   workspaces,
@@ -16,12 +15,10 @@ import { recordAudit } from "../audit/record-audit";
 import { todayInUtc } from "../calendar-date";
 import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
-import { activeMembership } from "../identity/person";
-import { MemberNotFound } from "../identity/team-changes";
 import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates, startsOnProblem } from "./project-rate";
-import { memberRatesOf } from "./member-rate";
+import { lockMember, memberRatesOf } from "./member-rate";
 import { giveEachEntryItsRate, lockedUninvoicedEntries } from "./time-entry";
 
 export interface NewMemberRate {
@@ -72,15 +69,6 @@ async function defaultCurrencyOf(transaction: Transaction, workspaceId: string) 
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId));
   return workspace!.defaultCurrency;
-}
-
-async function lockMember(transaction: Transaction, workspaceId: string, userId: string) {
-  const [member] = await transaction
-    .select({ userId: members.userId })
-    .from(members)
-    .where(activeMembership(workspaceId, userId))
-    .for("update");
-  if (!member) throw new MemberNotFound();
 }
 
 async function lockProjectsBillingByPerson(transaction: Transaction, workspaceId: string) {
