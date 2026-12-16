@@ -122,6 +122,20 @@ describe("accepting an invitation with an existing account", () => {
     });
   });
 
+  it("refuses an account that is already a member of the workspace, and keeps the invitation open", async () => {
+    const email = uniqueEmail();
+    const { actor: own, sessionCookies } = await identity.signUp({ email, password });
+    const other = await ownerOf("Other Agency");
+    const token = await invite(other, email);
+    await inWorkspace(database, other.workspaceId, (transaction) =>
+      transaction.insert(members).values({ workspaceId: other.workspaceId, userId: own.userId, role: "member" }),
+    );
+
+    expect(await invalidFieldsOf(identity.acceptInvitation(sessionHeaders(sessionCookies), token))).toEqual({
+      email: "You are already a member of this workspace.",
+    });
+  });
+
   it("works once", async () => {
     const { email, headers } = await inTwoWorkspaces();
     const token = tokenSentTo(email);

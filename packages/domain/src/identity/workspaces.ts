@@ -63,14 +63,14 @@ function membershipsOf(transaction: Transaction, userId: string): Promise<Member
     .orderBy(desc(members.lastUsedAt), asc(members.createdAt));
 }
 
-async function holdInSession(transaction: Transaction, userId: string, sessionToken: string, workspaceId: string) {
+export async function holdWorkspaceInSession(transaction: Transaction, userId: string, sessionToken: string, workspaceId: string) {
   await transaction
     .update(sessions)
     .set({ currentWorkspaceId: workspaceId })
     .where(and(eq(sessions.token, sessionToken), eq(sessions.userId, userId)));
 }
 
-export async function useWorkspace(transaction: Transaction, userId: string, sessionToken: string, workspaceId: string): Promise<Membership> {
+export async function switchToWorkspace(transaction: Transaction, userId: string, sessionToken: string, workspaceId: string): Promise<Membership> {
   if (!isUuid(workspaceId)) throw new NotAMember();
   await enterWorkspace(transaction, workspaceId);
   const [used] = await transaction
@@ -79,14 +79,14 @@ export async function useWorkspace(transaction: Transaction, userId: string, ses
     .where(and(eq(members.workspaceId, workspaceId), eq(members.userId, userId)))
     .returning({ role: members.role });
   if (!used) throw new NotAMember();
-  await holdInSession(transaction, userId, sessionToken, workspaceId);
+  await holdWorkspaceInSession(transaction, userId, sessionToken, workspaceId);
   return { workspaceId, role: used.role };
 }
 
 export function lastUsedWorkspace(database: Database, userId: string, sessionToken: string): Promise<Membership | undefined> {
   return asMemberUser(database, userId, async (transaction) => {
     const [membership] = await membershipsOf(transaction, userId);
-    return membership && useWorkspace(transaction, userId, sessionToken, membership.workspaceId);
+    return membership && switchToWorkspace(transaction, userId, sessionToken, membership.workspaceId);
   });
 }
 
@@ -99,12 +99,12 @@ export function currentWorkspace(database: Database, userId: string, sessionToke
     const memberships = await membershipsOf(transaction, userId);
     const held = memberships.find(({ workspaceId }) => workspaceId === session?.workspaceId);
     if (held || !memberships[0]) return held;
-    await holdInSession(transaction, userId, sessionToken, memberships[0].workspaceId);
+    await holdWorkspaceInSession(transaction, userId, sessionToken, memberships[0].workspaceId);
     return memberships[0];
   });
 }
 
-export async function foundWorkspace(
+export async function createOwnedWorkspace(
   transaction: Transaction,
   user: { id: string; email: string },
   sessionToken: string,
@@ -114,12 +114,8 @@ export async function foundWorkspace(
   await enterWorkspace(transaction, workspaceId);
   await transaction.insert(workspaces).values({ id: workspaceId, companyName, invoiceEmailAddress: user.email });
   await transaction.insert(members).values({ workspaceId, userId: user.id, role: "owner" });
-  await holdInSession(transaction, user.id, sessionToken, workspaceId);
+  await holdWorkspaceInSession(transaction, user.id, sessionToken, workspaceId);
   return { userId: user.id, email: user.email, workspaceId, role: "owner" };
-}
-
-export function joinedWorkspace(transaction: Transaction, actor: Actor, sessionToken: string) {
-  return holdInSession(transaction, actor.userId, sessionToken, actor.workspaceId);
 }
 
 const byName = (a: WorkspaceOfUser, b: WorkspaceOfUser) =>
@@ -127,11 +123,7 @@ const byName = (a: WorkspaceOfUser, b: WorkspaceOfUser) =>
 
 export function listWorkspaces(database: Database, actor: Actor): Promise<WorkspaceOfUser[]> {
   return asMemberUser(database, actor.userId, async (transaction) => {
-    const memberships = await transaction
-      .select({ workspaceId: members.workspaceId, role: members.role })
-      .from(members)
-      .where(eq(members.userId, actor.userId))
-      .orderBy(asc(members.createdAt));
+    const memberships = await membershipsOf(transaction, actor.userId);
     const listed: WorkspaceOfUser[] = [];
     for (const { workspaceId, role } of memberships) {
       await enterWorkspace(transaction, workspaceId);

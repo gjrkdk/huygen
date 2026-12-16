@@ -95,3 +95,25 @@ test("an invited person with an account signs in through the link and the worksp
   await expect(page).toHaveURL("/time");
   await expect(page.getByRole("banner").getByLabel("Workspace").locator("option")).toHaveCount(2);
 });
+
+test("a person signed in with another account signs out from the invitation and joins with the invited one", async ({ page, browser }) => {
+  const invitedEmail = `${randomUUID()}@example.com`;
+  await signUp(page, invitedEmail);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/sign-in/);
+  await signUp(page, `${randomUUID()}@example.com`);
+
+  const owner = await (await browser.newContext()).newPage();
+  await signUp(owner, `${randomUUID()}@example.com`);
+  const link = await invite(owner, invitedEmail);
+
+  await page.goto(link);
+  await expect(page.getByText(`This invitation is for ${invitedEmail}`)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Join the workspace" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByLabel("Email address")).toHaveValue(invitedEmail);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in and join" }).click();
+  await expect(page).toHaveURL("/time");
+  await expect(page.getByRole("banner").getByLabel("Workspace").locator("option")).toHaveCount(2);
+});

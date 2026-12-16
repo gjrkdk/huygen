@@ -5,13 +5,13 @@ import { useState, type ChangeEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { startPath } from "@/lib/return-path";
 
-export interface SwitchableWorkspace {
+interface SwitchableWorkspace {
   id: string;
   name: string | null;
   current: boolean;
 }
 
-export const unnamedWorkspace = "Unnamed workspace";
+const unnamedWorkspace = "Unnamed workspace";
 
 export function WorkspaceSwitcher({ workspaces }: { workspaces: SwitchableWorkspace[] }) {
   const current = workspaces.find((workspace) => workspace.current);

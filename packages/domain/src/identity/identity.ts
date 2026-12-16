@@ -2,15 +2,15 @@ import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asMemberUser, eq, members, users, type Database, type Role } from "@huygen/db";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { acceptInvitation, invitationForAnotherAddress, openInvitation } from "./invitations";
+import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 import {
   currentWorkspace,
-  foundWorkspace,
-  joinedWorkspace,
+  createOwnedWorkspace,
+  holdWorkspaceInSession,
   lastUsedWorkspace,
-  useWorkspace,
+  switchToWorkspace,
   validatedWorkspaceName,
   type NewWorkspace,
 } from "./workspaces";
@@ -180,7 +180,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           .catch((error: unknown) => {
             throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
           });
-        const actor = await foundWorkspace(transaction, response.user, response.token!, null);
+        const actor = await createOwnedWorkspace(transaction, response.user, response.token!, null);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
     },
@@ -189,14 +189,14 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       const validName = validatedName(name);
       return database.transaction(async (transaction) => {
         const invitation = await openInvitation(transaction, token, now);
-        if (email.trim().toLowerCase() !== invitation.email) throw invitationForAnotherAddress("Sign up");
+        refuseAnotherAddress(invitation, email, "Sign up");
         const { headers, response } = await createBetterAuth(transaction, options)
           .api.signUpEmail({ body: { email, password, name: validName }, returnHeaders: true })
           .catch((error: unknown) => {
             throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
           });
         const actor = await acceptInvitation(transaction, invitation, response.user, now);
-        await joinedWorkspace(transaction, actor, response.token!);
+        await holdWorkspaceInSession(transaction, actor.userId, response.token!, actor.workspaceId);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
     },
@@ -204,14 +204,14 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     async signInThroughInvitation({ token, email, password }: InvitedSignIn, now = new Date()): Promise<SignedIn> {
       return database.transaction(async (transaction) => {
         const invitation = await openInvitation(transaction, token, now);
-        if (email.trim().toLowerCase() !== invitation.email) throw invitationForAnotherAddress("Sign in");
+        refuseAnotherAddress(invitation, email, "Sign in");
         const { headers, response } = await createBetterAuth(transaction, options)
           .api.signInEmail({ body: { email, password }, returnHeaders: true })
           .catch((error: unknown) => {
             throw isBetterAuthError(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
           });
         const actor = await acceptInvitation(transaction, invitation, response.user, now);
-        await joinedWorkspace(transaction, actor, response.token);
+        await holdWorkspaceInSession(transaction, actor.userId, response.token, actor.workspaceId);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
     },
@@ -220,23 +220,23 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       const session = await sessionOf(requestHeaders);
       return database.transaction(async (transaction) => {
         const invitation = await openInvitation(transaction, token, now);
-        if (session.user.email.toLowerCase() !== invitation.email) throw invitationForAnotherAddress("Sign in");
+        refuseAnotherAddress(invitation, session.user.email, "Sign in");
         const actor = await acceptInvitation(transaction, invitation, session.user, now);
-        await joinedWorkspace(transaction, actor, session.token);
+        await holdWorkspaceInSession(transaction, actor.userId, session.token, actor.workspaceId);
         return actor;
       });
     },
 
     async switchWorkspace(requestHeaders: Headers, workspaceId: string): Promise<Actor> {
       const { user, token } = await sessionOf(requestHeaders);
-      const membership = await asMemberUser(database, user.id, (transaction) => useWorkspace(transaction, user.id, token, workspaceId));
+      const membership = await asMemberUser(database, user.id, (transaction) => switchToWorkspace(transaction, user.id, token, workspaceId));
       return { userId: user.id, email: user.email, ...membership };
     },
 
     async createWorkspace(requestHeaders: Headers, workspace: NewWorkspace): Promise<Actor> {
       const name = validatedWorkspaceName(workspace);
       const { user, token } = await sessionOf(requestHeaders);
-      return database.transaction((transaction) => foundWorkspace(transaction, user, token, name));
+      return database.transaction((transaction) => createOwnedWorkspace(transaction, user, token, name));
     },
 
     async signIn({ email, password }: Credentials): Promise<SignedIn> {
