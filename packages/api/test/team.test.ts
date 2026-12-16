@@ -104,8 +104,8 @@ describe("GET /v1/team and DELETE /v1/team/invitations/{id}", () => {
     expect(team.status).toBe(200);
     expect(await team.json()).toEqual({
       members: [
-        { userId: session.user.id, name: "", displayName: ownerAddress, email: ownerAddress, role: "owner" },
-        { userId: member.session.user.id, name: "Grace Hopper", displayName: "Grace Hopper", email: member.email, role: "member" },
+        { userId: session.user.id, name: "", displayName: ownerAddress, email: ownerAddress, role: "owner", hourlyRate: null, rates: [] },
+        { userId: member.session.user.id, name: "Grace Hopper", displayName: "Grace Hopper", email: member.email, role: "member", hourlyRate: null, rates: [] },
       ],
       invitations: [{ id, email: address, role: "admin", expiresAt: expect.any(String) }],
     });
@@ -121,6 +121,35 @@ describe("GET /v1/team and DELETE /v1/team/invitations/{id}", () => {
     const member = await joined(cookie, "member");
 
     expect((await get("/v1/team", { cookie: member.cookie })).status).toBe(403);
+  });
+});
+
+describe("POST /v1/team/members/{userId}/rates", () => {
+  it("gives a member a default rate from a start date, shown on the team", async () => {
+    const { cookie } = await owner();
+    const member = await joined(cookie, "member");
+    const rate = { hourlyRate: { amount: 12000, currency: "EUR" }, startsOn: "2026-01-01" };
+
+    const added = await post(`/v1/team/members/${member.session.user.id}/rates`, rate, cookie);
+
+    expect(added.status).toBe(201);
+    expect(await added.json()).toEqual({ userId: member.session.user.id, hourlyRate: rate.hourlyRate, rates: [rate] });
+    const { members } = (await (await get("/v1/team", { cookie })).json()) as { members: { userId: string }[] };
+    expect(members.find(({ userId }) => userId === member.session.user.id)).toMatchObject({ hourlyRate: rate.hourlyRate, rates: [rate] });
+  });
+
+  it("refuses a member, someone outside the workspace and a rate in another currency", async () => {
+    const { cookie, session } = await owner();
+    const member = await joined(cookie, "member");
+    const outsider = await signUp();
+    const rate = { hourlyRate: { amount: 12000, currency: "EUR" } };
+
+    expect((await post(`/v1/team/members/${session.user.id}/rates`, rate, member.cookie)).status).toBe(403);
+    expect((await post(`/v1/team/members/${outsider.session.user.id}/rates`, rate, cookie)).status).toBe(404);
+    await expectInvalidInput(
+      await post(`/v1/team/members/${member.session.user.id}/rates`, { hourlyRate: { amount: 12000, currency: "USD" } }, cookie),
+      { hourlyRate: "A default rate is in the workspace's default currency, EUR." },
+    );
   });
 });
 

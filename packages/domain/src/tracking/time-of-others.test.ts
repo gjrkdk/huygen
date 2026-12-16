@@ -8,8 +8,10 @@ import { listTeam } from "../identity/invitations";
 import { changeProfile } from "../identity/profile";
 import { createIdentity, Forbidden, type Actor } from "../identity/identity";
 import { addClient } from "./add-client";
+import { addMemberRate } from "./add-member-rate";
 import { addProject } from "./add-project";
 import { addTimeEntry } from "./add-time-entry";
+import { changeProjectBillingMode } from "./change-project-billing-mode";
 import { changeTimeEntry } from "./change-time-entry";
 import { deleteTimeEntry } from "./delete-time-entry";
 import { getWeek } from "./get-week";
@@ -106,6 +108,17 @@ describe("an admin", () => {
     expect(ofMember.totalMinutes).toBe(60);
     expect(ofMember.rows).toHaveLength(1);
     expect(ofMember.rows[0]!.cells[1]!.entry).toEqual({ id: membersEntry.id, note: null });
+  });
+
+  it("logs time on behalf of a member at the member's default rate, not the admin's", async () => {
+    const { owner, admin, member, projectId } = await workspaceWithTeam();
+    await changeProjectBillingMode(database, owner, projectId, { billingMode: "person" });
+    await addMemberRate(database, owner, admin.userId, { hourlyRate: euros(15000), startsOn: "2026-01-01" });
+    await addMemberRate(database, owner, member.userId, { hourlyRate: euros(11000), startsOn: "2026-01-01" });
+
+    const logged = await addTimeEntry(database, admin, { projectId, personId: member.userId, date: "2026-12-14", duration: "1:00" });
+
+    expect(logged.hourlyRate).toEqual(euros(11000));
   });
 
   it("logs time on behalf of a member: the entry is the member's and the audit record names the admin", async () => {

@@ -4,6 +4,7 @@ import { managesTheWorkspace } from "@/lib/role";
 import { formatDate, formatMoney } from "@huygen/api/format";
 import { AddProjectForm } from "./add-project-form";
 import { AddRateForm } from "./add-rate-form";
+import { BillingModeForm } from "./billing-mode-form";
 import { ProjectTasksForm } from "./project-tasks-form";
 import { rateHistoryOf, type ListedRate } from "./rate-history";
 
@@ -41,6 +42,9 @@ export default async function ProjectsPage() {
               {project.hourlyRate && project.rates && project.taskRates && (
                 <>
                   <RateHistory project={{ ...project, rates: project.rates, taskRates: project.taskRates }} today={today} />
+                  {manages && project.billingMode && (
+                    <BillingModeForm key={project.billingMode} project={{ ...project, billingMode: project.billingMode }} />
+                  )}
                   {manages && (
                     <AddRateForm
                       key={JSON.stringify([project.rates, project.taskRates, project.tasks])}

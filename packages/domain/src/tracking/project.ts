@@ -1,7 +1,7 @@
 import { todayInUtc } from "../calendar-date";
 import { currencyProblem, isCurrency, type Currency } from "../currency";
-import { and, asc, clients, desc, eq, inArray, projects, projectTasks, taskRates, tasks, type Transaction } from "@huygen/db";
-import { rateCovering, selectRates, type ProjectRate, type TaskRate } from "./project-rate";
+import { and, asc, clients, desc, eq, inArray, projects, projectTasks, taskRates, tasks, type BillingMode, type Transaction } from "@huygen/db";
+import { rateCovering, selectRates, type DatedRate, type TaskRate } from "./project-rate";
 import { taskColumns, type Task } from "./task";
 
 export interface Money {
@@ -13,13 +13,14 @@ export interface Project {
   id: string;
   name: string;
   client: { id: string; name: string };
+  billingMode: BillingMode;
   hourlyRate: Money;
-  rates: ProjectRate[];
+  rates: DatedRate[];
   taskRates: TaskRate[];
   tasks: Task[];
 }
 
-export type ProjectWithoutRates = Omit<Project, "hourlyRate" | "rates" | "taskRates">;
+export type ProjectWithoutRates = Omit<Project, "billingMode" | "hourlyRate" | "rates" | "taskRates">;
 
 export type ListedProject = Project | ProjectWithoutRates;
 
@@ -61,6 +62,7 @@ export async function selectProjects(
     .select({
       id: projects.id,
       name: projects.name,
+      billingMode: projects.billingMode,
       clientId: clients.id,
       clientName: clients.name,
     })
@@ -80,12 +82,13 @@ export async function selectProjects(
     rows.map((row) => row.id),
   );
   const today = todayInUtc();
-  return rows.map(({ id, name, clientId, clientName }) => {
+  return rows.map(({ id, name, billingMode, clientId, clientName }) => {
     const rates = ratesByProject.get(id)!;
     return {
       id,
       name,
       client: { id: clientId, name: clientName },
+      billingMode,
       hourlyRate: rateCovering(rates.project, today).hourlyRate,
       rates: rates.project.newestFirst,
       taskRates: taskRatesByProject.get(id) ?? [],

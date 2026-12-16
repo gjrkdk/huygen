@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  addMemberRate,
   getInvitation,
   invitableRoles,
   inviteColleague,
@@ -12,7 +13,7 @@ import {
   type Invitation as StoredInvitation,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, Problem, unauthenticated } from "../schemas";
+import { forbidden, invalidInput, json, Money, Problem, startsOn, startsTodayByDefault, unauthenticated } from "../schemas";
 import { Session, session, setCookies } from "./identity";
 
 const InvitableRole = z
@@ -28,6 +29,10 @@ const Invitation = z
   })
   .openapi("Invitation");
 
+const DefaultRate = z
+  .object({ hourlyRate: Money, startsOn })
+  .openapi("DefaultRate");
+
 export const TeamMember = z
   .object({
     userId: z.string(),
@@ -35,8 +40,20 @@ export const TeamMember = z
     displayName: z.string().openapi({ description: "How Huygen shows the person: their name, or their email address while they have none", example: "Grace Hopper" }),
     email: z.email(),
     role: z.enum(roles),
+    hourlyRate: Money.nullable().openapi({ description: "The default rate valid today; null when none is" }),
+    rates: z.array(DefaultRate).openapi({ description: "Every default rate of the member, the latest start date first" }),
   })
-  .openapi("TeamMember");
+  .openapi("TeamMember", {
+    description:
+      "A member of the workspace. A default rate is in the workspace's default currency and applies to the member's time on projects billing by person, as the same number in the client's currency, from its start date until the next one.",
+  });
+
+const NewDefaultRate = z
+  .object({
+    hourlyRate: Money,
+    startsOn: startsTodayByDefault,
+  })
+  .openapi("NewDefaultRate");
 
 const Team = z.object({ members: z.array(TeamMember), invitations: z.array(Invitation) }).openapi("Team");
 
@@ -97,6 +114,24 @@ const invite = createRoute({
     ...forbidden,
     404: { description: "Email is not set up on this server", content: json(Problem) },
     502: { description: "The email could not be sent; nothing was kept", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
+const addDefaultRate = createRoute({
+  method: "post",
+  path: "/v1/team/members/{userId}/rates",
+  summary:
+    "Give a member a default hourly rate from a start date on. Their entries from that date on, on projects billing by person, that are not on an invoice, have no task rate and are not covered by a later default rate get the new rate. A default rate with the same start date is replaced.",
+  request: { params: z.object({ userId: z.string() }), body: { content: json(NewDefaultRate), required: true } },
+  responses: {
+    201: {
+      description: "The member's default rates",
+      content: json(TeamMember.pick({ userId: true, hourlyRate: true, rates: true }).openapi("MemberRates")),
+    },
+    ...invalidInput,
+    ...forbidden,
+    404: { description: "The workspace has no such member", content: json(Problem) },
     ...unauthenticated,
   },
 });
@@ -179,6 +214,9 @@ export function teamRoutes(database: Database, identity: Identity, transport: Em
       const sending = { transport, appUrl: identity.appUrlOf(c.req.raw) };
       const invitation = await inviteColleague(database, c.get("actor"), c.req.valid("json"), sending);
       return c.json(representation(invitation), 201);
+    })
+    .openapi(addDefaultRate, async (c) => {
+      return c.json(await addMemberRate(database, c.get("actor"), c.req.valid("param").userId, c.req.valid("json")), 201);
     })
     .openapi(revoke, async (c) => {
       await revokeInvitation(database, c.get("actor"), c.req.valid("param").id);

@@ -215,3 +215,10 @@ export const PeppolSendStatus = z.enum(peppolSendStatuses).openapi({
     "not_on_peppol when the lookup found the client cannot receive, so nothing was sent; sending once the provider took the invoice; delivered or failed when the provider reports the outcome",
   example: "sending",
 });
+
+export const startsOn = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-01" });
+
+export const startsTodayByDefault = startsOn.optional().openapi({
+  description:
+    "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
+});
