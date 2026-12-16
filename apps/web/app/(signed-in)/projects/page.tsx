@@ -95,10 +95,10 @@ async function teamPeople() {
   return members.map(({ userId, displayName }) => ({ id: userId, name: displayName }));
 }
 
-function RateLine({ rate, forWhom }: { rate: ListedRate; forWhom?: string }) {
+function RateLine({ rate, appliesTo }: { rate: ListedRate; appliesTo?: string }) {
   return (
     <li className="tabular-nums">
-      {formatMoney(rate.hourlyRate)} per hour{forWhom && ` for ${forWhom}`} from {formatDate(rate.startsOn)}
+      {formatMoney(rate.hourlyRate)} per hour{appliesTo && ` for ${appliesTo}`} from {formatDate(rate.startsOn)}
       {rate.applies && <span className="font-medium text-stone-900"> (applies today)</span>}
     </li>
   );
@@ -118,10 +118,10 @@ function RateHistory({
         <RateLine key={rate.startsOn} rate={rate} />
       ))}
       {history.byTask.flatMap(({ task, rates }) =>
-        rates.map((rate) => <RateLine key={`${task.id} ${rate.startsOn}`} rate={rate} forWhom={task.name} />),
+        rates.map((rate) => <RateLine key={`${task.id} ${rate.startsOn}`} rate={rate} appliesTo={task.name} />),
       )}
       {history.byPerson.flatMap(({ person, rates }) =>
-        rates.map((rate) => <RateLine key={`${person.id} ${rate.startsOn}`} rate={rate} forWhom={person.name} />),
+        rates.map((rate) => <RateLine key={`${person.id} ${rate.startsOn}`} rate={rate} appliesTo={person.name} />),
       )}
     </ul>
   );

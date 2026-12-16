@@ -3,7 +3,6 @@ import {
   eq,
   inWorkspace,
   projectMemberRates,
-  projects,
   timeEntries,
   type Database,
   type Transaction,
@@ -13,7 +12,7 @@ import { todayInUtc } from "../calendar-date";
 import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
-import { lockMember } from "./add-member-rate";
+import { lockMember } from "./member-rate";
 import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, moneyOf, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
 import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem } from "./project-rate";
@@ -44,8 +43,8 @@ export async function addProjectMemberRate(
 
   return inWorkspace(database, workspaceId, async (transaction) => {
     await lockMember(transaction, workspaceId, userId);
-    const clientCurrency = await lockProjectForNewRate(transaction, workspaceId, projectId);
-    rejectInvalid({ billingMode: (await billsByPerson(transaction, workspaceId, projectId)) ? undefined : notBillingByPerson });
+    const { currency: clientCurrency, billingMode } = await lockProjectForNewRate(transaction, workspaceId, projectId);
+    rejectInvalid({ billingMode: billingMode === "person" ? undefined : notBillingByPerson });
     rejectInvalid({ hourlyRate: clientCurrencyProblem(input.hourlyRate, clientCurrency) });
     const replaced = await rateStartingOn(transaction, workspaceId, projectId, userId, startsOn);
     const rate = hourlyRateColumns(input.hourlyRate);
@@ -67,14 +66,6 @@ export async function addProjectMemberRate(
     const [changed] = await selectProjects(transaction, workspaceId, projectId);
     return changed!;
   });
-}
-
-async function billsByPerson(transaction: Transaction, workspaceId: string, projectId: string) {
-  const [project] = await transaction
-    .select({ billingMode: projects.billingMode })
-    .from(projects)
-    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)));
-  return project!.billingMode === "person";
 }
 
 async function rateStartingOn(transaction: Transaction, workspaceId: string, projectId: string, userId: string, startsOn: string) {

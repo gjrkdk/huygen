@@ -5,7 +5,6 @@ import {
   inArray,
   inWorkspace,
   memberRates,
-  members,
   projects,
   timeEntries,
   workspaces,
@@ -19,18 +18,12 @@ import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates, startsOnProblem } from "./project-rate";
-import { memberRatesOf } from "./member-rate";
+import { lockMember, memberRatesOf } from "./member-rate";
 import { giveEachEntryItsRate, lockedUninvoicedEntries } from "./time-entry";
 
 export interface NewMemberRate {
   hourlyRate: Money;
   startsOn?: string | undefined;
-}
-
-export class MemberNotFound extends Error {
-  constructor() {
-    super("The workspace has no such member.");
-  }
 }
 
 export async function addMemberRate(database: Database, actor: Actor, userId: string, input: NewMemberRate) {
@@ -76,15 +69,6 @@ async function defaultCurrencyOf(transaction: Transaction, workspaceId: string) 
     .from(workspaces)
     .where(eq(workspaces.id, workspaceId));
   return workspace!.defaultCurrency;
-}
-
-export async function lockMember(transaction: Transaction, workspaceId: string, userId: string) {
-  const [member] = await transaction
-    .select({ userId: members.userId })
-    .from(members)
-    .where(and(eq(members.workspaceId, workspaceId), eq(members.userId, userId)))
-    .for("update");
-  if (!member) throw new MemberNotFound();
 }
 
 async function lockProjectsBillingByPerson(transaction: Transaction, workspaceId: string) {
