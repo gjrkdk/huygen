@@ -55,6 +55,7 @@ const refused: [string, string, string, unknown?][] = [
   ["DELETE", `/v1/team/invitations/${id}`, team],
   ["POST", `/v1/team/members/${id}/rates`, team, { hourlyRate: { amount: 12000, currency: "EUR" } }],
   ["PUT", `/v1/projects/${id}/billing-mode`, projects, { billingMode: "person" }],
+  ["POST", `/v1/projects/${id}/members/${id}/rates`, projects, { hourlyRate: { amount: 12000, currency: "EUR" } }],
 ];
 
 async function member() {

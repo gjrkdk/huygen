@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   addProject,
+  addProjectMemberRate,
   addProjectRate,
   addTaskRate,
   billingModes,
@@ -34,9 +35,19 @@ const TaskRate = z
     description: "A rate of one task on the project, valid from its start date until the next rate of that task",
   });
 
+const MemberRate = z
+  .object({
+    person: z.object({ id: z.string(), name: z.string().openapi({ example: "Grace Hopper" }) }),
+    hourlyRate: Money,
+    startsOn,
+  })
+  .openapi("MemberRateOnProject", {
+    description: "A rate of one person on the project, valid from its start date until the next rate of that person on the project",
+  });
+
 const BillingMode = z.enum(billingModes, { error: "Choose to bill at the project rate or by person." }).openapi("BillingMode", {
   description:
-    "project: every entry gets the project rate. person: an entry gets its person's default rate valid on its date, else the project rate. A task rate wins in both modes.",
+    "project: every entry gets the project rate. person: an entry gets its person's rate on the project valid on its date, else their default rate valid on its date, else the project rate. A task rate wins in both modes.",
 });
 
 export const Project = z
@@ -53,11 +64,15 @@ export const Project = z
     taskRates: z.array(TaskRate).optional().openapi({
       description: "Every task rate on the project, the latest start date first, then by task name; left out for a member",
     }),
+    memberRates: z.array(MemberRate).optional().openapi({
+      description:
+        "Every rate of a person on the project, the latest start date first, then by name; left out for a member. They apply while the project bills by person.",
+    }),
     tasks: z.array(Task).openapi({ description: "The tasks available on the project, by name" }),
   })
   .openapi("Project", {
     description:
-      "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one; otherwise, on a project billing by person, the default rate of its person valid on that date if there is one; otherwise the project rate valid on that date.",
+      "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one; otherwise, on a project billing by person, the rate of its person on the project valid on that date if there is one, else the default rate of its person valid on that date if there is one; otherwise the project rate valid on that date.",
   });
 
 const NewProjectRate = z
@@ -74,6 +89,13 @@ const NewTaskRate = z
   })
   .openapi("NewTaskRate");
 
+const NewMemberRate = z
+  .object({
+    hourlyRate: Money,
+    startsOn: startsTodayByDefault,
+  })
+  .openapi("NewMemberRateOnProject");
+
 const ProjectBillingMode = z.object({ billingMode: BillingMode }).openapi("ProjectBillingMode");
 
 const ProjectTasks = z
@@ -83,6 +105,8 @@ const ProjectTasks = z
 const projectId = z.object({ id: z.string().openapi({ format: "uuid" }) });
 
 const projectAndTaskId = projectId.extend({ taskId: z.string().openapi({ format: "uuid" }) });
+
+const projectAndUserId = projectId.extend({ userId: z.string() });
 
 const projectNotFound = {
   404: { description: "The workspace has no such project", content: json(Problem) },
@@ -153,6 +177,24 @@ const addTaskRateRoute = createRoute({
   },
 });
 
+const addMemberRateRoute = createRoute({
+  method: "post",
+  path: "/v1/projects/{id}/members/{userId}/rates",
+  summary:
+    "Give a member their own hourly rate on a project billing by person, from a start date on, in the client's currency; it wins over their default rate, and a task rate wins over it. Entries of that member on the project from that date on that are not on an invoice, not on a task with a rate and not covered by a later rate of theirs on the project get the new rate. It does not cover dates before its start date. A rate of the member on the project with the same start date is replaced.",
+  request: {
+    params: projectAndUserId,
+    body: { content: json(NewMemberRate), required: true },
+  },
+  responses: {
+    201: { description: "The project with the member's new rate", content: json(Project) },
+    404: { description: "The workspace has no such project or member", content: json(Problem) },
+    ...invalidInput,
+    ...forbidden,
+    ...unauthenticated,
+  },
+});
+
 const changeTasks = createRoute({
   method: "put",
   path: "/v1/projects/{id}/tasks",
@@ -171,7 +213,7 @@ const changeBillingMode = createRoute({
   method: "put",
   path: "/v1/projects/{id}/billing-mode",
   summary:
-    "Bill a project at the project rate or by person. Entries of the project that are not on an invoice and whose rate comes from the project rate or a person's default rate get the rate of the new mode.",
+    "Bill a project at the project rate or by person. Entries of the project that are not on an invoice and whose rate comes from the project rate, a person's rate on the project or a person's default rate get the rate of the new mode.",
   request: { params: projectId, body: { content: json(ProjectBillingMode), required: true } },
   responses: {
     200: { description: "The project with its billing mode", content: json(Project) },
@@ -196,6 +238,10 @@ export function projectRoutes(database: Database) {
     .openapi(addTaskRateRoute, async (c) => {
       const { id, taskId } = c.req.valid("param");
       return c.json(await addTaskRate(database, c.get("actor"), id, taskId, c.req.valid("json")), 201);
+    })
+    .openapi(addMemberRateRoute, async (c) => {
+      const { id, userId } = c.req.valid("param");
+      return c.json(await addProjectMemberRate(database, c.get("actor"), id, userId, c.req.valid("json")), 201);
     })
     .openapi(changeBillingMode, async (c) => {
       return c.json(await changeProjectBillingMode(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json")), 200);

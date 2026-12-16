@@ -48,7 +48,7 @@ export function BillingModeForm({ project }: { project: { id: string; name: stri
           {project.name} bills
           <select name="billingMode" defaultValue={project.billingMode} {...problem.describedBy("billingMode")} className={inputClass}>
             <option value="project">at the project rate</option>
-            <option value="person">by person, at their default rate</option>
+            <option value="person">by person, at their own rate</option>
           </select>
         </label>
         <button

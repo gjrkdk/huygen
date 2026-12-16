@@ -3,6 +3,7 @@ import {
   eq,
   inArray,
   inWorkspace,
+  projectMemberRates,
   projectRates,
   projects,
   taskRates,
@@ -30,7 +31,7 @@ interface MovedRate {
   after: Money;
 }
 
-type TableWithAnHourlyRate = typeof projectRates | typeof taskRates | typeof timeEntries;
+type TableWithAnHourlyRate = typeof projectRates | typeof taskRates | typeof projectMemberRates | typeof timeEntries;
 
 function ofProjects(table: TableWithAnHourlyRate, workspaceId: string, projectIds: string[], only?: SQL) {
   return and(eq(table.workspaceId, workspaceId), inArray(table.projectId, projectIds), only);
@@ -81,6 +82,7 @@ export async function moveRatesAndUnbilledTimeToCurrency(transaction: Transactio
   return {
     projectRates: await movedToCurrency(transaction, projectRates, workspaceId, projectIds, currency),
     taskRates: await movedToCurrency(transaction, taskRates, workspaceId, projectIds, currency),
+    memberRates: await movedToCurrency(transaction, projectMemberRates, workspaceId, projectIds, currency),
     timeEntries: await movedToCurrency(transaction, timeEntries, workspaceId, projectIds, currency, notInvoicedElsewhere),
     draftIds,
   };
@@ -97,7 +99,7 @@ export async function previewClientCurrencyChange(database: Database, actor: Act
     const count = (table: TableWithAnHourlyRate, only?: SQL) => transaction.$count(table, ofProjects(table, workspaceId, projectIds, only));
     return {
       problem,
-      rates: (await count(projectRates)) + (await count(taskRates)),
+      rates: (await count(projectRates)) + (await count(taskRates)) + (await count(projectMemberRates)),
       unbilledTimeEntries: await count(timeEntries, notInvoicedElsewhere),
       drafts: draftIds.length,
     };

@@ -32,6 +32,8 @@ import { changeClient } from "../change-client";
 import { previewClientCurrencyChange } from "../client-currency";
 import { addProjectRate } from "../add-project-rate";
 import { addTaskRate } from "../add-task-rate";
+import { addProjectMemberRate } from "../add-project-member-rate";
+import { changeProjectBillingMode } from "../change-project-billing-mode";
 import { resumeTimer } from "../resume-timer";
 import { addTimeEntry } from "../add-time-entry";
 import { finaliseInvoice } from "../../billing/finalise-invoice";
@@ -814,6 +816,18 @@ describe("undoImport", () => {
     expect(await projectsWithRates(database, actor)).toEqual([]);
     expect(await clientsWithDetails(database, actor)).toEqual([]);
     expect(await listTasks(database, actor)).toEqual([]);
+  });
+
+  it("removes a project it created together with the rates people were given on it", async () => {
+    const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, staged.id);
+    const [website] = (await projectsWithRates(database, actor)).filter(({ name }) => name === "Website");
+    await changeProjectBillingMode(database, actor, website!.id, { billingMode: "person" });
+    await addProjectMemberRate(database, actor, website!.id, actor.userId, { hourlyRate: { amount: 15000, currency: website!.hourlyRate.currency } });
+
+    await undoImport(database, actor, staged.id);
+
+    expect(await projectsWithRates(database, actor)).toEqual([]);
   });
 
   it("leaves matched clients, projects and tasks and their own time, without the imported time", async () => {

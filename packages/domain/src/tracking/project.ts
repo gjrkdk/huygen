@@ -1,7 +1,8 @@
 import { todayInUtc } from "../calendar-date";
 import { currencyProblem, isCurrency, type Currency } from "../currency";
-import { and, asc, clients, desc, eq, inArray, projects, projectTasks, taskRates, tasks, type BillingMode, type Transaction } from "@huygen/db";
-import { rateCovering, selectRates, type DatedRate, type TaskRate } from "./project-rate";
+import { and, asc, clients, desc, eq, inArray, projectMemberRates, projects, projectTasks, taskRates, tasks, users, type BillingMode, type Transaction } from "@huygen/db";
+import { displayName } from "../identity/display-name";
+import { rateCovering, selectRates, type DatedRate, type MemberRateOnProject, type TaskRate } from "./project-rate";
 import { taskColumns, type Task } from "./task";
 
 export interface Money {
@@ -17,10 +18,11 @@ export interface Project {
   hourlyRate: Money;
   rates: DatedRate[];
   taskRates: TaskRate[];
+  memberRates: MemberRateOnProject[];
   tasks: Task[];
 }
 
-export type ProjectWithoutRates = Omit<Project, "billingMode" | "hourlyRate" | "rates" | "taskRates">;
+export type ProjectWithoutRates = Omit<Project, "billingMode" | "hourlyRate" | "rates" | "taskRates" | "memberRates">;
 
 export type ListedProject = Project | ProjectWithoutRates;
 
@@ -81,6 +83,11 @@ export async function selectProjects(
     workspaceId,
     rows.map((row) => row.id),
   );
+  const memberRatesByProject = await selectMemberRatesByProject(
+    transaction,
+    workspaceId,
+    rows.map((row) => row.id),
+  );
   const today = todayInUtc();
   return rows.map(({ id, name, billingMode, clientId, clientName }) => {
     const rates = ratesByProject.get(id)!;
@@ -92,6 +99,7 @@ export async function selectProjects(
       hourlyRate: rateCovering(rates.project, today).hourlyRate,
       rates: rates.project.newestFirst,
       taskRates: taskRatesByProject.get(id) ?? [],
+      memberRates: memberRatesByProject.get(id) ?? [],
       tasks: tasksByProject.get(id) ?? [],
     };
   });
@@ -133,6 +141,28 @@ async function selectTaskRatesByProject(transaction: Transaction, workspaceId: s
   const ratesByProject = new Map<string, TaskRate[]>();
   for (const { projectId, taskId, taskName, startsOn, amount, currency } of rows) {
     const rate = { task: { id: taskId, name: taskName }, hourlyRate: moneyOf(amount, currency), startsOn };
+    ratesByProject.set(projectId, [...(ratesByProject.get(projectId) ?? []), rate]);
+  }
+  return ratesByProject;
+}
+
+async function selectMemberRatesByProject(transaction: Transaction, workspaceId: string, projectIds: string[]) {
+  const rows = await transaction
+    .select({
+      projectId: projectMemberRates.projectId,
+      userId: users.id,
+      name: displayName,
+      startsOn: projectMemberRates.startsOn,
+      amount: projectMemberRates.hourlyRateAmount,
+      currency: projectMemberRates.hourlyRateCurrency,
+    })
+    .from(projectMemberRates)
+    .innerJoin(users, eq(users.id, projectMemberRates.userId))
+    .where(and(eq(projectMemberRates.workspaceId, workspaceId), inArray(projectMemberRates.projectId, projectIds)))
+    .orderBy(desc(projectMemberRates.startsOn), asc(displayName), asc(users.id));
+  const ratesByProject = new Map<string, MemberRateOnProject[]>();
+  for (const { projectId, userId, name, startsOn, amount, currency } of rows) {
+    const rate = { person: { id: userId, name }, hourlyRate: moneyOf(amount, currency), startsOn };
     ratesByProject.set(projectId, [...(ratesByProject.get(projectId) ?? []), rate]);
   }
   return ratesByProject;
