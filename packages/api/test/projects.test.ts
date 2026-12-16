@@ -65,6 +65,7 @@ describe("/v1/projects", () => {
       hourlyRate: rate(9550),
       rates: [{ hourlyRate: rate(9550), startsOn: today() }],
       taskRates: [],
+      memberRates: [],
       tasks: [],
     });
 
@@ -171,6 +172,30 @@ describe("/v1/projects", () => {
     await expectInvalidInput(await send(cookie, "PUT", `/v1/projects/${project.id}/billing-mode`, { billingMode: "task" }), {
       billingMode: "Choose to bill at the project rate or by person.",
     });
+  });
+
+  it("gives a person a rate on a project billing by person, and refuses it on a project billing at the project rate", async () => {
+    const cookie = await signUp();
+    const me = (await (await api.request("/v1/session", { headers: { cookie } })).json()) as { user: { id: string } };
+    const client = await addClient(cookie);
+    const project = (await (
+      await send(cookie, "POST", "/v1/projects", { clientId: client.id, name: "Website", hourlyRate: rate(9550) })
+    ).json()) as { id: string };
+    const path = `/v1/projects/${project.id}/members/${me.user.id}/rates`;
+
+    await expectInvalidInput(await send(cookie, "POST", path, { hourlyRate: rate(15000), startsOn: "2026-03-01" }), {
+      billingMode: "A rate per person is set on a project billing by person.",
+    });
+    await send(cookie, "PUT", `/v1/projects/${project.id}/billing-mode`, { billingMode: "person" });
+    const added = await send(cookie, "POST", path, { hourlyRate: rate(15000), startsOn: "2026-03-01" });
+
+    expect(added.status).toBe(201);
+    expect(await added.json()).toMatchObject({
+      id: project.id,
+      memberRates: [{ person: { id: me.user.id }, hourlyRate: rate(15000), startsOn: "2026-03-01" }],
+    });
+    const unknown = await send(cookie, "POST", `/v1/projects/${project.id}/members/${randomUUID()}/rates`, { hourlyRate: rate(1) });
+    expect(unknown.status).toBe(404);
   });
 
   it("neither shows nor changes the projects of another workspace", async () => {

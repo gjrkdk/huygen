@@ -9,6 +9,7 @@ import {
   invoices,
   inWorkspace,
   isNotNull,
+  projectMemberRates,
   projectRates,
   projects,
   projectTasks,
@@ -95,6 +96,9 @@ async function removeProjects(transaction: Transaction, workspaceId: string, ids
   await transaction.delete(taskRates).where(and(eq(taskRates.workspaceId, workspaceId), inArray(taskRates.projectId, ids)));
   await transaction.delete(projectTasks).where(and(eq(projectTasks.workspaceId, workspaceId), inArray(projectTasks.projectId, ids)));
   await transaction.delete(projectRates).where(and(eq(projectRates.workspaceId, workspaceId), inArray(projectRates.projectId, ids)));
+  await transaction
+    .delete(projectMemberRates)
+    .where(and(eq(projectMemberRates.workspaceId, workspaceId), inArray(projectMemberRates.projectId, ids)));
   const deleted = await transaction
     .delete(projects)
     .where(and(eq(projects.workspaceId, workspaceId), inArray(projects.id, ids)))

@@ -16,6 +16,7 @@ describe("rateHistoryOf", () => {
           { hourlyRate: euros(12000), startsOn: "2027-01-01" },
         ],
         taskRates: [],
+        memberRates: [],
       },
       "2026-12-09",
     );
@@ -37,6 +38,7 @@ describe("rateHistoryOf", () => {
           { task: development, hourlyRate: euros(11000), startsOn: "2026-12-05" },
           { task: design, hourlyRate: euros(8000), startsOn: "2027-02-01" },
         ],
+        memberRates: [],
       },
       "2026-12-09",
     );
@@ -68,6 +70,7 @@ describe("rateHistoryOf", () => {
           { hourlyRate: euros(8000), startsOn: "2027-01-01" },
         ],
         taskRates: [],
+        memberRates: [],
       },
       "2026-12-09",
     );
@@ -79,9 +82,38 @@ describe("rateHistoryOf", () => {
 
   it("marks nothing for a task whose rates all start in the future", () => {
     const history = rateHistoryOf(
-      { rates: [], taskRates: [{ task: design, hourlyRate: euros(8000), startsOn: "2027-02-01" }] },
+      { rates: [], taskRates: [{ task: design, hourlyRate: euros(8000), startsOn: "2027-02-01" }], memberRates: [] },
       "2026-12-09",
     );
     expect(history.byTask[0]!.rates.map(({ applies }) => applies)).toEqual([false]);
+  });
+
+  it("groups the rates of people on the project under their person, by name, and marks the one that applies today", () => {
+    const grace = { id: "grace", name: "Grace Hopper" };
+    const ada = { id: "ada", name: "Ada Lovelace" };
+    const history = rateHistoryOf(
+      {
+        rates: [{ hourlyRate: euros(7000), startsOn: "2026-01-01" }],
+        taskRates: [],
+        memberRates: [
+          { person: grace, hourlyRate: euros(15000), startsOn: "2026-12-01" },
+          { person: ada, hourlyRate: euros(14000), startsOn: "2027-01-01" },
+          { person: grace, hourlyRate: euros(16000), startsOn: "2026-12-05" },
+        ],
+      },
+      "2026-12-09",
+    );
+    expect(
+      history.byPerson.map(({ person, rates }) => [person.name, rates.map(({ startsOn, applies }) => [startsOn, applies])]),
+    ).toEqual([
+      ["Ada Lovelace", [["2027-01-01", false]]],
+      [
+        "Grace Hopper",
+        [
+          ["2026-12-05", true],
+          ["2026-12-01", false],
+        ],
+      ],
+    ]);
   });
 });

@@ -414,6 +414,13 @@
       "when": 1797450134604,
       "tag": "0058_draft_people",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797454821579,
+      "tag": "0059_project_member_rates",
+      "breakpoints": true
     }
   ]
 }

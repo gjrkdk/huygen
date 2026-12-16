@@ -2,6 +2,7 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { managesTheWorkspace } from "@/lib/role";
 import { formatDate, formatMoney } from "@huygen/api/format";
+import { AddMemberRateForm } from "./add-member-rate-form";
 import { AddProjectForm } from "./add-project-form";
 import { AddRateForm } from "./add-rate-form";
 import { BillingModeForm } from "./billing-mode-form";
@@ -22,6 +23,7 @@ export default async function ProjectsPage() {
   const today = new Date().toISOString().slice(0, 10);
   const tasksToChoose = tasks.filter((task) => !task.archived);
   const manages = await managesTheWorkspace();
+  const people = manages ? await teamPeople() : [];
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
@@ -39,9 +41,12 @@ export default async function ProjectsPage() {
                 </span>
                 {project.hourlyRate && <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>}
               </div>
-              {project.hourlyRate && project.rates && project.taskRates && (
+              {project.hourlyRate && project.rates && project.taskRates && project.memberRates && (
                 <>
-                  <RateHistory project={{ ...project, rates: project.rates, taskRates: project.taskRates }} today={today} />
+                  <RateHistory
+                    project={{ ...project, rates: project.rates, taskRates: project.taskRates, memberRates: project.memberRates }}
+                    today={today}
+                  />
                   {manages && project.billingMode && (
                     <BillingModeForm key={project.billingMode} project={{ ...project, billingMode: project.billingMode }} />
                   )}
@@ -49,6 +54,13 @@ export default async function ProjectsPage() {
                     <AddRateForm
                       key={JSON.stringify([project.rates, project.taskRates, project.tasks])}
                       project={{ ...project, hourlyRate: project.hourlyRate }}
+                    />
+                  )}
+                  {manages && project.billingMode === "person" && people.length > 0 && (
+                    <AddMemberRateForm
+                      key={JSON.stringify(project.memberRates)}
+                      project={{ ...project, hourlyRate: project.hourlyRate }}
+                      people={people}
                     />
                   )}
                 </>
@@ -76,10 +88,17 @@ export default async function ProjectsPage() {
   );
 }
 
-function RateLine({ rate, forTask }: { rate: ListedRate; forTask?: string }) {
+async function teamPeople() {
+  const response = await (await serverClient()).v1.team.$get();
+  if (!response.ok) return [];
+  const { members } = await response.json();
+  return members.map(({ userId, displayName }) => ({ id: userId, name: displayName }));
+}
+
+function RateLine({ rate, forWhom }: { rate: ListedRate; forWhom?: string }) {
   return (
     <li className="tabular-nums">
-      {formatMoney(rate.hourlyRate)} per hour{forTask && ` for ${forTask}`} from {formatDate(rate.startsOn)}
+      {formatMoney(rate.hourlyRate)} per hour{forWhom && ` for ${forWhom}`} from {formatDate(rate.startsOn)}
       {rate.applies && <span className="font-medium text-stone-900"> (applies today)</span>}
     </li>
   );
@@ -99,7 +118,10 @@ function RateHistory({
         <RateLine key={rate.startsOn} rate={rate} />
       ))}
       {history.byTask.flatMap(({ task, rates }) =>
-        rates.map((rate) => <RateLine key={`${task.id} ${rate.startsOn}`} rate={rate} forTask={task.name} />),
+        rates.map((rate) => <RateLine key={`${task.id} ${rate.startsOn}`} rate={rate} forWhom={task.name} />),
+      )}
+      {history.byPerson.flatMap(({ person, rates }) =>
+        rates.map((rate) => <RateLine key={`${person.id} ${rate.startsOn}`} rate={rate} forWhom={person.name} />),
       )}
     </ul>
   );

@@ -78,7 +78,7 @@ async function defaultCurrencyOf(transaction: Transaction, workspaceId: string) 
   return workspace!.defaultCurrency;
 }
 
-async function lockMember(transaction: Transaction, workspaceId: string, userId: string) {
+export async function lockMember(transaction: Transaction, workspaceId: string, userId: string) {
   const [member] = await transaction
     .select({ userId: members.userId })
     .from(members)
