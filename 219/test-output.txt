@@ -1,34 +1,12 @@
-== packages/domain: vitest run src/tracking
- RUN  v5.1.2 /home/worker/work/huygen/219/packages/domain
-
-
- Test Files  18 passed (18)
-      Tests  489 passed (489)
-   Start at  15:03:19
-   Duration  184.54s (tests 62%, import 38%)
-
-== packages/api: vitest run test/time-of-others.test.ts test/mcp-time-of-others.test.ts
- RUN  v5.1.2 /home/worker/work/huygen/219/packages/api
-
-
- Test Files  2 passed (2)
-      Tests  12 passed (12)
-   Start at  15:06:27
-   Duration  29.07s (import 61%, tests 34%, transform 5%)
-
-== packages/api: vitest run test/no-dashes.test.ts test/mcp-documentation.test.ts
-
-
+== packages/domain: vitest run src/tracking/time-of-others.test.ts
  Test Files  1 passed (1)
-      Tests  2 passed (2)
-   Start at  15:10:50
-   Duration  18.88s (import 76%, tests 14%, transform 9%)
-
-== apps/web: vitest run (includes test/no-dashes.test.ts)
-
+      Tests  14 passed (14)
+== packages/api: vitest run test/time-of-others.test.ts test/mcp-time-of-others.test.ts test/no-dashes.test.ts test/mcp-documentation.test.ts
+ Test Files  3 passed (3)
+      Tests  16 passed (16)
+== apps/web: vitest run 
  Test Files  7 passed (7)
       Tests  27 passed (27)
-   Start at  15:06:59
-   Duration  3.80s (import 53%, transform 18%, tests 17%, worker 11%, environment 1%)
+== apps/web: tsc --noEmit exit 0
 
-== gh pr checks 229: check and e-invoices skipping (draft PR); no red check. Full suite and e2e left to CI.
+== gh pr checks 229: check and e-invoices skipping (draft PR), none red

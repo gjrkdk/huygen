@@ -1,0 +1,7 @@
+       action       |    actor    | entry_owner  |           note           
+--------------------+-------------+--------------+--------------------------
+ time_entry.deleted | Alan Turing | Grace Hopper | Changed by Alan
+ time_entry.changed | Alan Turing | Grace Hopper | Changed by Alan
+ time_entry.added   | Alan Turing | Grace Hopper | Logged by Alan for Grace
+(3 rows)
+
