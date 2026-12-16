@@ -62,7 +62,7 @@ function Team({ team, invitesAdmins, currency }: TeamProps) {
               <div className="flex items-center justify-between gap-4">
                 <div className="flex flex-col gap-0.5">
                   <span className="font-medium text-stone-900">{member.displayName}</span>
-                  {member.name && <span className="text-stone-600">{member.email}</span>}
+                  {member.displayName !== member.email && <span className="text-stone-600">{member.email}</span>}
                 </div>
                 <span className="text-stone-600">{roleText[member.role]}</span>
               </div>

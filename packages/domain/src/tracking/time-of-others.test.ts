@@ -121,6 +121,18 @@ describe("an admin", () => {
     expect(logged.hourlyRate).toEqual(euros(11000));
   });
 
+  it("changes a member's time at the member's default rate, not the admin's", async () => {
+    const { owner, admin, member, projectId } = await workspaceWithTeam();
+    await changeProjectBillingMode(database, owner, projectId, { billingMode: "person" });
+    await addMemberRate(database, owner, admin.userId, { hourlyRate: euros(15000), startsOn: "2026-01-01" });
+    await addMemberRate(database, owner, member.userId, { hourlyRate: euros(11000), startsOn: "2026-01-01" });
+    const logged = await addTimeEntry(database, member, { projectId, date: "2026-12-14", duration: "1:00" });
+
+    const changed = await changeTimeEntry(database, admin, logged.id, { projectId, date: "2026-12-15", duration: "2:00" });
+
+    expect(changed.hourlyRate).toEqual(euros(11000));
+  });
+
   it("logs time on behalf of a member: the entry is the member's and the audit record names the admin", async () => {
     const { admin, member, projectId } = team;
 
