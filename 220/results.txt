@@ -1,0 +1,8 @@
+admin API attempts (expect all 403): {"removeAdmin":403,"removeOwner":403,"makeMember":403,"makeAdmin":403,"ownership":403,"removeSelf":403}
+owner API attempts (expect none 2xx): {"removeSelf":403,"leave":403,"demoteSelf":403,"ownershipToMember":403,"ownershipToSelf":403}
+removed member's next API request: 401
+removed Grace: GET /v1/time-entries 401, GET /v1/timer 401
+timer stopped, entry on draft: 16 Dec 2026 · Running work · Grace Hopper (removed) 0:01 Take off
+left admin's next API request: 401
+after transfer: ["owner-account:admin","Alan Turing:owner"]
+time list and week show Grace Hopper (removed); week row has no input cells
