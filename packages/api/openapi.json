@@ -676,6 +676,9 @@
               "name"
             ]
           },
+          "billingMode": {
+            "$ref": "#/components/schemas/BillingMode"
+          },
           "hourlyRate": {
             "$ref": "#/components/schemas/Money"
           },
@@ -707,7 +710,15 @@
           "client",
           "tasks"
         ],
-        "description": "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one, otherwise the project rate valid on that date."
+        "description": "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one; otherwise, on a project billing by person, the default rate of its person valid on that date if there is one; otherwise the project rate valid on that date."
+      },
+      "BillingMode": {
+        "type": "string",
+        "enum": [
+          "project",
+          "person"
+        ],
+        "description": "How the project bills; left out for a member"
       },
       "Money": {
         "type": "object",
@@ -874,6 +885,24 @@
         },
         "required": [
           "hourlyRate"
+        ]
+      },
+      "ProjectBillingMode": {
+        "type": "object",
+        "properties": {
+          "billingMode": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BillingMode"
+              },
+              {
+                "description": "project: every entry gets the project rate. person: an entry gets its person's default rate valid on its date, else the project rate. A task rate wins in both modes."
+              }
+            ]
+          }
+        },
+        "required": [
+          "billingMode"
         ]
       },
       "ProjectTasks": {
@@ -4276,13 +4305,54 @@
               "admin",
               "member"
             ]
+          },
+          "hourlyRate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The default rate valid today; null when none is"
+              }
+            ]
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DefaultRate"
+            },
+            "description": "Every default rate of the member, the latest start date first"
           }
         },
         "required": [
           "userId",
           "name",
           "email",
-          "role"
+          "role",
+          "hourlyRate",
+          "rates"
+        ],
+        "description": "A member of the workspace. A default rate is in the workspace's default currency and applies to the member's time on projects billing by person, as the same number in the client's currency, from its start date until the next one."
+      },
+      "DefaultRate": {
+        "type": "object",
+        "properties": {
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "hourlyRate",
+          "startsOn"
         ]
       },
       "Invitation": {
@@ -4342,6 +4412,56 @@
         "required": [
           "email",
           "role"
+        ]
+      },
+      "MemberRates": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "hourlyRate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Money"
+              },
+              {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "description": "The default rate valid today; null when none is"
+              }
+            ]
+          },
+          "rates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DefaultRate"
+            },
+            "description": "Every default rate of the member, the latest start date first"
+          }
+        },
+        "required": [
+          "userId",
+          "hourlyRate",
+          "rates"
+        ]
+      },
+      "NewDefaultRate": {
+        "type": "object",
+        "properties": {
+          "hourlyRate": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "startsOn": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
+            "example": "2026-12-01"
+          }
+        },
+        "required": [
+          "hourlyRate"
         ]
       },
       "InvitationDetails": {
@@ -5138,6 +5258,77 @@
           },
           "404": {
             "description": "The workspace has no such project, or the task is not available on it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}/billing-mode": {
+      "put": {
+        "summary": "Bill a project at the project rate or by person. Entries of the project that are not on an invoice and whose rate comes from the project rate or a person's default rate get the rate of the new mode.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectBillingMode"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The project with its billing mode",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such project",
             "content": {
               "application/json": {
                 "schema": {
@@ -9010,6 +9201,76 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/team/members/{userId}/rates": {
+      "post": {
+        "summary": "Give a member a default hourly rate from a start date on. Their entries from that date on, on projects billing by person, that are not on an invoice, have no task rate and are not covered by a later default rate get the new rate. A default rate with the same start date is replaced.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDefaultRate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The member's default rates",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemberRates"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

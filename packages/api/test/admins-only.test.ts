@@ -7,6 +7,7 @@ const invoices = "Only the owner and admins work with invoices.";
 const settings = "Only the owner and admins work with the workspace settings.";
 const imports = "Only the owner and admins import.";
 const team = "Only the owner and admins work with the team.";
+const projects = "Only the owner and admins add or change projects and their rates.";
 
 const id = randomUUID();
 
@@ -52,6 +53,8 @@ const refused: [string, string, string, unknown?][] = [
   ["GET", "/v1/team", team],
   ["POST", "/v1/team/invitations", team, { email: "colleague@example.com", role: "member" }],
   ["DELETE", `/v1/team/invitations/${id}`, team],
+  ["POST", `/v1/team/members/${id}/rates`, team, { hourlyRate: { amount: 12000, currency: "EUR" } }],
+  ["PUT", `/v1/projects/${id}/billing-mode`, projects, { billingMode: "person" }],
 ];
 
 async function member() {

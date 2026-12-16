@@ -253,8 +253,8 @@ describe("listTeam", () => {
 
     expect(await listTeam(database, teamOwner)).toEqual({
       members: [
-        { userId: teamOwner.userId, name: "", email: teamOwner.email, role: "owner" },
-        { userId: joined.userId, name: "Grace Hopper", email, role: "member" },
+        { userId: teamOwner.userId, name: "", email: teamOwner.email, role: "owner", hourlyRate: null, rates: [] },
+        { userId: joined.userId, name: "Grace Hopper", email, role: "member", hourlyRate: null, rates: [] },
       ],
       invitations: [pending],
     });
