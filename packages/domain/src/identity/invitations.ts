@@ -227,8 +227,8 @@ export function getInvitation(database: Database, token: string, now = new Date(
   });
 }
 
-export function invitationForAnotherAddress() {
-  return new InvalidInput<"email">({ email: "This invitation is for another email address. Sign up with the address it was sent to." });
+export function invitationForAnotherAddress(way: "Sign up" | "Sign in") {
+  return new InvalidInput<"email">({ email: `This invitation is for another email address. ${way} with the address it was sent to.` });
 }
 
 export async function acceptInvitation(transaction: Transaction, invitation: OpenInvitation, user: { id: string; email: string }, now: Date) {

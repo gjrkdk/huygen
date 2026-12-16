@@ -4379,6 +4379,26 @@
           "password"
         ]
       },
+      "InvitedSignIn": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "grace@example.com"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "example": "correct horse battery"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
       "Profile": {
         "type": "object",
         "properties": {
@@ -4408,6 +4428,66 @@
         },
         "required": [
           "name"
+        ]
+      },
+      "WorkspaceOfUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The workspace's company name; null when it has none yet",
+            "example": "Gent Studio BV"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "owner",
+              "admin",
+              "member"
+            ],
+            "description": "The signed in user's role in this workspace"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "true for the workspace the session is in"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "current"
+        ]
+      },
+      "NewWorkspace": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Side Project"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "WorkspaceChoice": {
+        "type": "object",
+        "properties": {
+          "workspaceId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "workspaceId"
         ]
       }
     },
@@ -8946,6 +9026,142 @@
         }
       }
     },
+    "/v1/invitations/{token}/sign-in": {
+      "post": {
+        "summary": "Sign in with an existing account through an invitation, and join its workspace",
+        "description": "Needs no session. The account must have the invited email address; the joined workspace becomes the current one.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The token from the link in the invitation email"
+            },
+            "required": true,
+            "description": "The token from the link in the invitation email",
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitedSignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in and joined; the session cookie is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The email address or password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The link is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The invitation has expired, was used or was revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invitations/{token}/accept": {
+      "post": {
+        "summary": "Join the invitation's workspace with the signed in account",
+        "description": "The account must have the invited email address. The joined workspace becomes the current one of the session.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The token from the link in the invitation email"
+            },
+            "required": true,
+            "description": "The token from the link in the invitation email",
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Joined; the session is now in the joined workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The link is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The invitation has expired, was used or was revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
     "/v1/profile": {
       "get": {
         "summary": "Show the profile of the signed in user",
@@ -8997,6 +9213,134 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/workspaces": {
+      "get": {
+        "summary": "List the workspaces the signed in user belongs to",
+        "responses": {
+          "200": {
+            "description": "The workspaces, by name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "workspaces": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/WorkspaceOfUser"
+                      }
+                    }
+                  },
+                  "required": [
+                    "workspaces"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a workspace with the signed in user as its owner",
+        "description": "The new workspace becomes the current one of the session.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWorkspace"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The session, now in the new workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/session/workspace": {
+      "put": {
+        "summary": "Switch the session to another workspace of the signed in user",
+        "description": "The next sign in starts in the workspace used last.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session, now in the chosen workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user is not a member of that workspace",
             "content": {
               "application/json": {
                 "schema": {

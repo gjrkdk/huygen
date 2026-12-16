@@ -118,6 +118,7 @@ export {
   type Credentials,
   type ConnectionDecision,
   type Identity,
+  type InvitedSignIn,
   type InvitedSignUp,
   type McpCaller,
   type SignedIn,
@@ -139,6 +140,7 @@ export {
   type TeamMember,
 } from "./identity/invitations";
 export { changeProfile, getProfile, type Profile, type ProfileChange } from "./identity/profile";
+export { listWorkspaces, NotAMember, type NewWorkspace, type WorkspaceOfUser } from "./identity/workspaces";
 export {
   ConnectedAppNotFound,
   listConnectedApps,
