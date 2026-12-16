@@ -36,7 +36,9 @@ export default async function SignedInLayout({ children }: { children: ReactNode
           <Link href="/settings" className="text-stone-600 hover:text-stone-900">
             Settings
           </Link>
-          <span className="text-stone-600">Signed in as {user.email}</span>
+          <Link href="/profile" className="text-stone-600 hover:text-stone-900">
+            Signed in as {user.email}
+          </Link>
           <SignOutButton />
         </div>
       </header>
