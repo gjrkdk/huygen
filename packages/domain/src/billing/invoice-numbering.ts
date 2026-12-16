@@ -1,4 +1,4 @@
-import { and, eq, inWorkspace, invoiceNumbering, invoices, invoiceNumberSeries, sql, type Database, type Transaction } from "@huygen/db";
+import { and, eq, inWorkspace, ne, invoiceNumbering, invoices, invoiceNumberSeries, sql, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { Forbidden, type Actor } from "../identity/identity";
 import { roleAllows } from "../identity/roles";
@@ -163,6 +163,16 @@ export async function changeInvoiceNumbering(
 ) {
   validatedToday(today);
   return inWorkspace(database, actor.workspaceId, (transaction) => setInvoiceNumbering(transaction, actor, input, today));
+}
+
+export async function invoiceNumberingIsDefault(transaction: Transaction, workspaceId: string) {
+  if ((await prefixOf(transaction, workspaceId)) !== null) return false;
+  const [moved] = await transaction
+    .select({ key: invoiceNumberSeries.key })
+    .from(invoiceNumberSeries)
+    .where(and(eq(invoiceNumberSeries.workspaceId, workspaceId), ne(invoiceNumberSeries.nextNumber, firstNumber)))
+    .limit(1);
+  return moved === undefined;
 }
 
 export interface NumberingSuggestion {

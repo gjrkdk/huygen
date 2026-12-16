@@ -1,7 +1,7 @@
 import { and, eq, imports, isNull, lt, sql, type ImportSource, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { roleAllows } from "../../identity/roles";
-import { numberingAfter } from "../../billing/invoice-numbering";
+import { invoiceNumberingIsDefault, numberingAfter } from "../../billing/invoice-numbering";
 import { workspaceHasFinalisedInvoices } from "../../billing/invoice-store";
 import { isUuid, moneyOf } from "../project";
 import { csvImportData, type StagedCsv } from "./csv/csv-source";
@@ -96,6 +96,7 @@ export async function numberingSuggestionOf(transaction: Transaction, actor: Act
   const suggestion = numberingAfter(data.invoiceNumbers ?? []);
   if (!suggestion || !roleAllows(actor.role, "admin")) return null;
   if (await workspaceHasFinalisedInvoices(transaction, actor.workspaceId)) return null;
+  if (!(await invoiceNumberingIsDefault(transaction, actor.workspaceId))) return null;
   return suggestion;
 }
 
