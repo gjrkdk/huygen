@@ -33,3 +33,9 @@ A token alone no longer opens `/mcp`. When the user allows an app, Huygen stores
 ## Amendment, 16 December 2026: opening an invitation by its link
 
 A person who follows an invitation link is not yet a member of any workspace. Like `own_peppol_company`, one narrow policy, `own_invitation`, lets a transaction that set `huygen.invitation_token_hash` read only the invitation with that token hash; a unique index keeps that to one row, and the policy is for reading only. Everything after that lookup runs in the invitation's workspace as usual, with `workspace_id` in every query.
+
+## Amendment, 16 December 2026: one account in several workspaces
+
+An account can be a member of several workspaces. The session holds the one it works in: `sessions.current_workspace_id`, on an identity table without a policy, like the rest of `sessions`. It is a pointer, not workspace data, and it grants nothing: every request checks it against the account's own memberships, read through `own_memberships`, and runs in that workspace as usual. When it points at a workspace the account is no longer a member of, the request moves to the workspace the account used last. Each membership records when it was last used, so a new sign in starts in the workspace the account joined or switched to last, and two sessions of one account can work in two workspaces at once.
+
+Listing an account's workspaces reads each membership's workspace name with that workspace set, one at a time; no policy lets a transaction see more than one workspace at once. An MCP app is bound to the workspace of the session that allowed it: the consent's reference and the token's `workspace_id` come from that session, and switching the session later does not move the app.
