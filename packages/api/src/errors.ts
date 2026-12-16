@@ -16,6 +16,10 @@ import {
   InvoiceAlreadySentOverPeppol,
   PeppolNotVerified,
   Forbidden,
+  InvitationClosed,
+  InvitationEmailNotSent,
+  InvitationNotFound,
+  NoOpenInvitation,
   InvalidCredentials,
   ClientVatNumberMissing,
   InvalidInput,
@@ -95,6 +99,10 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [ImportOnInvoice, 409],
   [WorkspaceCountryMissing, 409],
   [ImportSourceUnavailable, 502],
+  [InvitationNotFound, 404],
+  [InvitationClosed, 410],
+  [NoOpenInvitation, 404],
+  [InvitationEmailNotSent, 502],
 ]);
 
 function statusOfProblem(error: unknown) {

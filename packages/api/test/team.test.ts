@@ -1,0 +1,157 @@
+import { describe, expect, it } from "vitest";
+import { cookieFrom, email, expectInvalidInput, get, password, post, send, signUp, uniqueEmail, type Session } from "./api";
+
+const gent = {
+  companyName: "Gent Studio BV",
+  defaultVatRate: "21",
+  taxName: "VAT",
+  paymentTermDays: 30,
+  invoiceEmailAddress: "office@gentstudio.example",
+};
+
+function tokenSentTo(address: string) {
+  const sent = email.sentEmails().find(({ to }) => to.includes(address));
+  const token = sent?.text.match(/http:\/\/localhost\/invitations\/([\w-]+)/)?.[1];
+  if (!token) throw new Error(`No invitation link was emailed to ${address}`);
+  return token;
+}
+
+async function owner() {
+  const signedUp = await signUp();
+  expect((await send("PUT", "/v1/workspace/settings", gent, signedUp.cookie)).status).toBe(200);
+  return signedUp;
+}
+
+async function invite(cookie: string, address: string, role: "admin" | "member") {
+  return post("/v1/team/invitations", { email: address, role }, cookie);
+}
+
+async function joined(ownerCookie: string, role: "admin" | "member") {
+  const address = uniqueEmail();
+  expect((await invite(ownerCookie, address, role)).status).toBe(201);
+  const response = await post(`/v1/invitations/${tokenSentTo(address)}/sign-up`, { name: "Grace Hopper", email: address, password });
+  expect(response.status).toBe(201);
+  return { email: address, cookie: cookieFrom(response), session: (await response.json()) as Session };
+}
+
+describe("POST /v1/team/invitations", () => {
+  it("invites a colleague by email with a link to the app", async () => {
+    const { cookie } = await owner();
+    const address = uniqueEmail();
+
+    const response = await invite(cookie, address, "member");
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ id: expect.any(String), email: address, role: "member", expiresAt: expect.any(String) });
+    const sent = email.sentEmails().find(({ to }) => to.includes(address));
+    expect(sent).toMatchObject({ subject: "Join Gent Studio BV on Huygen", replyTo: "office@gentstudio.example" });
+    expect(tokenSentTo(address)).toBeTruthy();
+  });
+
+  it("refuses an admin who invites an admin, and a member who invites anyone, with the use case's message", async () => {
+    const { cookie } = await owner();
+    const admin = await joined(cookie, "admin");
+    const member = await joined(cookie, "member");
+
+    const byAdmin = await invite(admin.cookie, uniqueEmail(), "admin");
+    const byMember = await invite(member.cookie, uniqueEmail(), "member");
+
+    expect(byAdmin.status).toBe(403);
+    expect(await byAdmin.json()).toEqual({ error: "Only the owner of the workspace invites admins." });
+    expect(byMember.status).toBe(403);
+    expect((await invite(admin.cookie, uniqueEmail(), "member")).status).toBe(201);
+  });
+
+  it("refuses an existing member and an address with an open invitation", async () => {
+    const { cookie, email: ownAddress } = await owner();
+    const address = uniqueEmail();
+    await invite(cookie, address, "member");
+
+    await expectInvalidInput(await invite(cookie, ownAddress, "member"), { email: "This person is already a member of the workspace." });
+    await expectInvalidInput(await invite(cookie, address, "member"), {
+      email: "This email address already has an open invitation. Revoke it to send a new one.",
+    });
+    await expectInvalidInput(await invite(cookie, address, "owner" as "admin"), { role: "Choose admin or member." });
+  });
+});
+
+describe("GET /v1/invitations/{token} and POST /v1/invitations/{token}/sign-up", () => {
+  it("show the invitation to a visitor and sign them up into the workspace only", async () => {
+    const { cookie, session: ownerSession } = await owner();
+    const address = uniqueEmail();
+    await invite(cookie, address, "member");
+    const token = tokenSentTo(address);
+
+    const shown = await get(`/v1/invitations/${token}`);
+    expect(shown.status).toBe(200);
+    expect(await shown.json()).toEqual({ email: address, role: "member", workspaceName: "Gent Studio BV" });
+
+    const signedUp = await post(`/v1/invitations/${token}/sign-up`, { name: "Grace Hopper", email: address, password });
+    expect(signedUp.status).toBe(201);
+    const session = await signedUp.json();
+    expect(session).toEqual({ user: { id: expect.any(String), email: address }, workspaceId: ownerSession.workspaceId, role: "member" });
+    expect(await (await get("/v1/session", { cookie: cookieFrom(signedUp) })).json()).toEqual(session);
+  });
+
+  it("refuses another email address, a used link and an unknown link with a clear message", async () => {
+    const { cookie } = await owner();
+    const address = uniqueEmail();
+    await invite(cookie, address, "member");
+    const token = tokenSentTo(address);
+
+    await expectInvalidInput(await post(`/v1/invitations/${token}/sign-up`, { name: "Grace Hopper", email: uniqueEmail(), password }), {
+      email: "This invitation is for another email address. Sign up with the address it was sent to.",
+    });
+    await post(`/v1/invitations/${token}/sign-up`, { name: "Grace Hopper", email: address, password });
+    const used = await get(`/v1/invitations/${token}`);
+    expect(used.status).toBe(410);
+    expect(await used.json()).toEqual({ error: "This invitation has already been used." });
+    const unknown = await get("/v1/invitations/made-up");
+    expect(unknown.status).toBe(404);
+    expect(await unknown.json()).toEqual({ error: "This invitation link is not valid. Ask for a new invitation." });
+  });
+});
+
+describe("GET /v1/team and DELETE /v1/team/invitations/{id}", () => {
+  it("list the members and open invitations, and revoke an invitation", async () => {
+    const { cookie, email: ownerAddress, session } = await owner();
+    const member = await joined(cookie, "member");
+    const address = uniqueEmail();
+    const { id } = (await (await invite(cookie, address, "admin")).json()) as { id: string };
+
+    const team = await get("/v1/team", { cookie });
+    expect(team.status).toBe(200);
+    expect(await team.json()).toEqual({
+      members: [
+        { userId: session.user.id, name: "", email: ownerAddress, role: "owner" },
+        { userId: member.session.user.id, name: "Grace Hopper", email: member.email, role: "member" },
+      ],
+      invitations: [{ id, email: address, role: "admin", expiresAt: expect.any(String) }],
+    });
+
+    expect((await send("DELETE", `/v1/team/invitations/${id}`, undefined, cookie)).status).toBe(204);
+    expect(((await (await get("/v1/team", { cookie })).json()) as { invitations: unknown[] }).invitations).toEqual([]);
+    expect((await get(`/v1/invitations/${tokenSentTo(address)}`)).status).toBe(410);
+    expect((await send("DELETE", `/v1/team/invitations/${id}`, undefined, cookie)).status).toBe(404);
+  });
+
+  it("refuse a member", async () => {
+    const { cookie } = await owner();
+    const member = await joined(cookie, "member");
+
+    expect((await get("/v1/team", { cookie: member.cookie })).status).toBe(403);
+  });
+});
+
+describe("GET and PUT /v1/profile", () => {
+  it("show and change the name of the signed in user", async () => {
+    const { cookie, email: address } = await signUp();
+
+    const changed = await send("PUT", "/v1/profile", { name: "Ada Lovelace" }, cookie);
+
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toEqual({ name: "Ada Lovelace", email: address });
+    expect(await (await get("/v1/profile", { cookie })).json()).toEqual({ name: "Ada Lovelace", email: address });
+    await expectInvalidInput(await send("PUT", "/v1/profile", { name: "" }, cookie), { name: "Enter your name." });
+  });
+});

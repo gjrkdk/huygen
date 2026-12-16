@@ -219,6 +219,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return { sessionCookies: headers.getSetCookie() };
     },
 
+    appUrlOf,
+
     handleOAuth(request: Request) {
       return connectableAuthFor(request).handler(request);
     },
