@@ -71,3 +71,28 @@ export async function setFakeEcb(state: "up" | "down") {
   const response = await fetch(`${fakeServices}/ecb/state`, { method: "PUT", body: state });
   expect(response.ok).toBe(true);
 }
+
+export async function giveTheWorkspaceACountry(page: Page) {
+  await page.goto("/settings");
+  await page.getByLabel("Company name").fill("Studio B.V.");
+  await page.getByLabel("Country").fill("NL");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
+}
+
+export async function openImport(page: Page) {
+  await page.goto("/settings");
+  await page.getByRole("link", { name: "Import from Harvest or a CSV file" }).click();
+  await expect(page.getByRole("heading", { name: "Import", exact: true })).toBeVisible();
+}
+
+export async function fetchFromHarvest(page: Page, token: string) {
+  await openImport(page);
+  await page.getByLabel("Personal access token").fill(token);
+  await page.getByLabel("Account id").fill("1000");
+  await page.getByRole("button", { name: "Fetch from Harvest" }).click();
+}
+
+export function previewRow(page: Page, kind: string) {
+  return page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: kind, exact: true }) });
+}
