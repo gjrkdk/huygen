@@ -3462,6 +3462,137 @@
           "lastUsedAt"
         ]
       },
+      "PastImports": {
+        "type": "object",
+        "properties": {
+          "imports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PastImport"
+            }
+          }
+        },
+        "required": [
+          "imports"
+        ]
+      },
+      "PastImport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ImportSource"
+          },
+          "confirmedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the import was written"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ImportCounts"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "confirmedAt",
+          "counts"
+        ]
+      },
+      "ImportSource": {
+        "type": "string",
+        "enum": [
+          "harvest"
+        ],
+        "description": "Where an import comes from",
+        "example": "harvest"
+      },
+      "ImportCounts": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "matched": {
+                "type": "integer"
+              },
+              "importedBefore": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "new",
+              "matched",
+              "importedBefore"
+            ]
+          },
+          "projects": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "matched": {
+                "type": "integer"
+              },
+              "importedBefore": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "new",
+              "matched",
+              "importedBefore"
+            ]
+          },
+          "tasks": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "matched": {
+                "type": "integer"
+              },
+              "importedBefore": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "new",
+              "matched",
+              "importedBefore"
+            ]
+          },
+          "timeEntries": {
+            "type": "object",
+            "properties": {
+              "new": {
+                "type": "integer"
+              },
+              "importedBefore": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "new",
+              "importedBefore"
+            ]
+          }
+        },
+        "required": [
+          "clients",
+          "projects",
+          "tasks",
+          "timeEntries"
+        ]
+      },
       "ImportPreview": {
         "type": "object",
         "properties": {
@@ -3621,97 +3752,6 @@
         ],
         "description": "What confirming a staged import writes, worked out again from the staged data each time it is shown. A project matches within its client."
       },
-      "ImportSource": {
-        "type": "string",
-        "enum": [
-          "harvest"
-        ],
-        "description": "Where an import comes from",
-        "example": "harvest"
-      },
-      "ImportCounts": {
-        "type": "object",
-        "properties": {
-          "clients": {
-            "type": "object",
-            "properties": {
-              "new": {
-                "type": "integer"
-              },
-              "matched": {
-                "type": "integer"
-              },
-              "importedBefore": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "new",
-              "matched",
-              "importedBefore"
-            ]
-          },
-          "projects": {
-            "type": "object",
-            "properties": {
-              "new": {
-                "type": "integer"
-              },
-              "matched": {
-                "type": "integer"
-              },
-              "importedBefore": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "new",
-              "matched",
-              "importedBefore"
-            ]
-          },
-          "tasks": {
-            "type": "object",
-            "properties": {
-              "new": {
-                "type": "integer"
-              },
-              "matched": {
-                "type": "integer"
-              },
-              "importedBefore": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "new",
-              "matched",
-              "importedBefore"
-            ]
-          },
-          "timeEntries": {
-            "type": "object",
-            "properties": {
-              "new": {
-                "type": "integer"
-              },
-              "importedBefore": {
-                "type": "integer"
-              }
-            },
-            "required": [
-              "new",
-              "importedBefore"
-            ]
-          }
-        },
-        "required": [
-          "clients",
-          "projects",
-          "tasks",
-          "timeEntries"
-        ]
-      },
       "ImportOutcome": {
         "type": "string",
         "enum": [
@@ -3845,6 +3885,50 @@
             "description": "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused whenever the preview suggests none: once the workspace has a finalised invoice, for a member, who may not change the numbering, or when the source has no invoice numbers"
           }
         }
+      },
+      "UndoneImport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ImportSource"
+          },
+          "removed": {
+            "$ref": "#/components/schemas/RemovedCounts"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "removed"
+        ]
+      },
+      "RemovedCounts": {
+        "type": "object",
+        "properties": {
+          "clients": {
+            "type": "integer"
+          },
+          "projects": {
+            "type": "integer"
+          },
+          "tasks": {
+            "type": "integer"
+          },
+          "timeEntries": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clients",
+          "projects",
+          "tasks",
+          "timeEntries"
+        ],
+        "description": "How many records of each kind an undo removed"
       }
     },
     "parameters": {}
@@ -7361,6 +7445,34 @@
         }
       }
     },
+    "/v1/imports": {
+      "get": {
+        "summary": "List the user's past imports",
+        "description": "The imports the user confirmed and did not undo, newest first, with their source, when they were written and their counts.",
+        "responses": {
+          "200": {
+            "description": "The past imports",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastImports"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/imports/harvest": {
       "post": {
         "summary": "Fetch the user's Harvest account once and stage it as an import for 24 hours",
@@ -7587,6 +7699,65 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/imports/{id}/undo": {
+      "post": {
+        "summary": "Undo an import as a whole",
+        "description": "Removes the time entries, tasks, projects and clients the import created, and nothing that existed before: a matched client, project or task stays, without the imported time. A client, project or task the import created that has since been used outside it, such as a project with time the user added, stays too, and so do the tasks of a project that stays. Refused while any of the import's time is on an invoice, draft or final. Afterwards the same import can run again.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The import was undone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndoneImport"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such confirmed import: it was undone already or never existed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Time from the import is on an invoice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
