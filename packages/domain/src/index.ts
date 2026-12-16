@@ -139,6 +139,7 @@ export {
   type TeamMember,
 } from "./identity/invitations";
 export { changeProfile, getProfile, type Profile, type ProfileChange } from "./identity/profile";
+export { changeRole, leaveWorkspace, MemberNotFound, removeMember, transferOwnership } from "./identity/team-changes";
 export {
   ConnectedAppNotFound,
   listConnectedApps,

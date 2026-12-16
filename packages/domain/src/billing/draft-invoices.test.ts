@@ -111,7 +111,7 @@ describe("createDraftInvoice", () => {
           amount: euros(12000),
           vatRate: 2100,
           taxCategory: "S",
-          entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null, invoicedMinutes: 90 }],
+          entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null, invoicedMinutes: 90, person: actor.email }],
         },
         {
           id: expect.any(String),
@@ -126,8 +126,8 @@ describe("createDraftInvoice", () => {
           vatRate: 2100,
           taxCategory: "S",
           entries: [
-            { id: first.id, date: "2026-11-01", durationMinutes: 60, note: "Kick-off", invoicedMinutes: 60 },
-            { id: second.id, date: "2026-11-15", durationMinutes: 20, note: null, invoicedMinutes: 20 },
+            { id: first.id, date: "2026-11-01", durationMinutes: 60, note: "Kick-off", invoicedMinutes: 60, person: actor.email },
+            { id: second.id, date: "2026-11-15", durationMinutes: 20, note: null, invoicedMinutes: 20, person: actor.email },
           ],
         },
         {
@@ -142,7 +142,7 @@ describe("createDraftInvoice", () => {
           amount: euros(24000),
           vatRate: 2100,
           taxCategory: "S",
-          entries: [{ id: afterRateChange.id, date: "2026-11-30", durationMinutes: 120, note: "Launch", invoicedMinutes: 120 }],
+          entries: [{ id: afterRateChange.id, date: "2026-11-30", durationMinutes: 120, note: "Launch", invoicedMinutes: 120, person: actor.email }],
         },
       ],
       totals: {

@@ -1,8 +1,27 @@
-import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, projects, projectTasks, tasks, timeEntries, type TimeEntrySource, type Transaction } from "@huygen/db";
+import {
+  and,
+  asc,
+  clients,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  members,
+  projects,
+  projectTasks,
+  tasks,
+  timeEntries,
+  users,
+  type TimeEntrySource,
+  type Transaction,
+} from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
+import { membershipOfEntry, personColumns, personOf, userOfMembership } from "../identity/person";
 import { isAdmin } from "../identity/roles";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration, readStartAndEnd } from "./duration";
@@ -53,6 +72,7 @@ export interface TimeEntry {
   invoicedElsewhere: InvoicedElsewhere | null;
   source: TimeEntrySource;
   sourceApp: string | null;
+  person: string;
 }
 
 function withoutRate(entry: TimeEntry): TimeEntry {
@@ -249,8 +269,11 @@ export async function selectTimeEntries(
       taskArchived: tasks.archived,
       source: timeEntries.source,
       sourceApp: timeEntries.sourceApp,
+      ...personColumns,
     })
     .from(timeEntries)
+    .innerJoin(members, membershipOfEntry)
+    .innerJoin(users, userOfMembership)
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
@@ -280,9 +303,13 @@ export async function selectTimeEntries(
       taskName,
       taskBillable,
       taskArchived,
+      personName,
+      personEmail,
+      personEndedAt,
       ...entry
     }) => ({
       ...entry,
+      person: personOf({ personName, personEmail, personEndedAt }),
       startsAt: startsAt?.toISOString() ?? null,
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),

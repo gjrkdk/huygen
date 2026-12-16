@@ -226,7 +226,8 @@ export function invoicedTimeOf(entries: UninvoicedTimeEntry[], rounding: Invoice
     const line = lines.get(key) ?? { project, task, minutes: 0, rate: hourlyRate, entries: [] };
     const invoicedMinutes = roundedMinutes(entry.durationMinutes, rounding);
     line.minutes += invoicedMinutes;
-    line.entries.push({ id: entry.id, date: entry.date, durationMinutes: entry.durationMinutes, note: entry.note, invoicedMinutes });
+    const { id, date, durationMinutes, note, person } = entry;
+    line.entries.push({ id, date, durationMinutes, note, invoicedMinutes, person });
     lines.set(key, line);
   }
   return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));

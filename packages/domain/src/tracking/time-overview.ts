@@ -1,7 +1,24 @@
-import { and, asc, clients, eq, gte, inWorkspace, lte, projects, tasks, timeEntries, type Database, type SQL, type Transaction } from "@huygen/db";
+import {
+  and,
+  asc,
+  clients,
+  eq,
+  gte,
+  inWorkspace,
+  lte,
+  members,
+  projects,
+  tasks,
+  timeEntries,
+  users,
+  type Database,
+  type SQL,
+  type Transaction,
+} from "@huygen/db";
 import { amountOf, invoicedTimeOf } from "../billing/invoice";
 import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
+import { membershipOfEntry, personColumns, personOf, userOfMembership } from "../identity/person";
 import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { isAdmin } from "../identity/roles";
 import { rejectInvalid } from "../invalid-input";
@@ -51,6 +68,7 @@ export interface UnbilledTimeEntry {
   project: Named;
   task: Named | null;
   hourlyRate: Money;
+  person: string;
 }
 
 export interface UnbilledTime {
@@ -70,6 +88,7 @@ interface Entry {
   task: Named | null;
   billable: boolean;
   hourlyRate: Money;
+  person: string;
 }
 
 type EntryFilter = UnbilledTimeFilter & { projectId?: string | undefined };
@@ -139,8 +158,11 @@ async function selectEntries(transaction: Transaction, workspaceId: string, filt
       taskBillable: tasks.billable,
       amount: timeEntries.hourlyRateAmount,
       currency: timeEntries.hourlyRateCurrency,
+      ...personColumns,
     })
     .from(timeEntries)
+    .innerJoin(members, membershipOfEntry)
+    .innerJoin(users, userOfMembership)
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
@@ -165,6 +187,7 @@ async function selectEntries(transaction: Transaction, workspaceId: string, filt
     task: row.taskId === null || row.taskName === null ? null : { id: row.taskId, name: row.taskName },
     billable: row.taskBillable ?? true,
     hourlyRate: moneyOf(row.amount, row.currency),
+    person: personOf(row),
   }));
 }
 
@@ -209,7 +232,7 @@ export async function listUnbilledTime(database: Database, actor: Actor, filter:
     minutes: sumOf(entries.map(({ durationMinutes }) => durationMinutes)),
     invoicedMinutes: sumOf(invoicedTime.map(({ minutes }) => minutes)),
     amounts: perCurrency(invoicedTime.map(({ amount }) => amount)),
-    entries: entries.map(({ id, date, durationMinutes, note, client, project, task, hourlyRate }) => ({
+    entries: entries.map(({ id, date, durationMinutes, note, client, project, task, hourlyRate, person }) => ({
       id,
       date,
       durationMinutes,
@@ -219,6 +242,7 @@ export async function listUnbilledTime(database: Database, actor: Actor, filter:
       project,
       task,
       hourlyRate,
+      person,
     })),
   };
 }

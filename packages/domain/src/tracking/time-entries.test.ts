@@ -114,6 +114,7 @@ describe("addTimeEntry", () => {
       invoicedElsewhere: null,
       source: "web",
       sourceApp: null,
+      person: actor.email,
     });
     expect(await listTimeEntries(database, actor)).toEqual([
       { date: "2026-12-04", totalMinutes: 90, entries: [entry] },

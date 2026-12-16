@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asc, asMemberUser, enterWorkspace, eq, members, users, workspaces, type Database, type Role } from "@huygen/db";
+import { and, asc, asMemberUser, enterWorkspace, eq, isNull, members, users, workspaces, type Database, type Role } from "@huygen/db";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { acceptInvitation, invitationForAnotherAddress, openInvitation } from "./invitations";
@@ -148,7 +148,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       transaction
         .select({ workspaceId: members.workspaceId, role: members.role })
         .from(members)
-        .where(eq(members.userId, userId))
+        .where(and(eq(members.userId, userId), isNull(members.endedAt)))
         .orderBy(asc(members.createdAt))
         .limit(1),
     );
@@ -161,7 +161,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         .select({ role: members.role, email: users.email })
         .from(members)
         .innerJoin(users, eq(users.id, members.userId))
-        .where(and(eq(members.userId, userId), eq(members.workspaceId, workspaceId))),
+        .where(and(eq(members.userId, userId), eq(members.workspaceId, workspaceId), isNull(members.endedAt))),
     );
     return member && { userId, email: member.email, workspaceId, role: member.role };
   }

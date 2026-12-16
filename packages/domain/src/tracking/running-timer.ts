@@ -4,17 +4,19 @@ import type { Actor } from "../identity/identity";
 import { elapsedMinutes, withinADay } from "./duration";
 import { auditValuesOf } from "./time-entry";
 
-export function runningEntryOf(actor: Actor) {
+type Member = Pick<Actor, "workspaceId" | "userId">;
+
+export function runningEntryOf(member: Member) {
   return and(
-    eq(timeEntries.workspaceId, actor.workspaceId),
-    eq(timeEntries.userId, actor.userId),
+    eq(timeEntries.workspaceId, member.workspaceId),
+    eq(timeEntries.userId, member.userId),
     isNull(timeEntries.durationMinutes),
   );
 }
 
-export async function waitForOtherTimerActionsOfMember(transaction: Transaction, actor: Actor) {
+export async function waitForOtherTimerActionsOfMember(transaction: Transaction, member: Member) {
   await transaction.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended(${`timer:${actor.workspaceId}:${actor.userId}`}, 0))`,
+    sql`select pg_advisory_xact_lock(hashtextextended(${`timer:${member.workspaceId}:${member.userId}`}, 0))`,
   );
 }
 
@@ -22,8 +24,8 @@ function endAfterStart(startsAt: Date, stoppedAt: Date) {
   return stoppedAt > startsAt ? stoppedAt : new Date(startsAt.getTime() + 1);
 }
 
-export async function stopRunningTimer(transaction: Transaction, actor: Actor, stoppedAt: Date) {
-  const [running] = await transaction.select().from(timeEntries).where(runningEntryOf(actor)).for("update");
+export async function stopRunningTimer(transaction: Transaction, actor: Actor, stoppedAt: Date, member: Member = actor) {
+  const [running] = await transaction.select().from(timeEntries).where(runningEntryOf(member)).for("update");
   if (!running) return undefined;
   const endsAt = endAfterStart(running.startsAt!, stoppedAt);
   const [stopped] = await transaction
