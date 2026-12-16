@@ -1,6 +1,7 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { ConnectedAppsPanel } from "../settings/connected-apps-panel";
+import { LeaveWorkspace } from "./leave-workspace";
 import { ProfileForm } from "./profile-form";
 
 export default async function ProfilePage() {
@@ -22,6 +23,7 @@ export default async function ProfilePage() {
       </div>
       <ProfileForm name={profile.name} />
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
+      {role !== "owner" && <LeaveWorkspace />}
     </main>
   );
 }

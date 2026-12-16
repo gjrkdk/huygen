@@ -3,6 +3,7 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { Refusal, refusalOf } from "@/lib/refusal";
 import { InviteForm } from "./invite-form";
+import { MemberActions } from "./member-actions";
 import { OpenInvitations } from "./open-invitations";
 import { roleText } from "./role-text";
 
@@ -10,7 +11,7 @@ export default async function TeamPage() {
   const client = await serverClient();
   const [sessionResponse, teamResponse] = await Promise.all([client.v1.session.$get(), client.v1.team.$get()]);
   if (!sessionResponse.ok) return redirectToSignIn();
-  const { role } = await sessionResponse.json();
+  const { role, user } = await sessionResponse.json();
   const refusal = await refusalOf(teamResponse);
   if (refusal) return <Refusal title="Team" message={refusal} />;
   if (!teamResponse.ok) return redirectToSignIn();
@@ -23,7 +24,7 @@ export default async function TeamPage() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
       </div>
-      <Team team={await teamResponse.json()} invitesAdmins={role === "owner"} />
+      <Team team={await teamResponse.json()} actorRole={role} actorUserId={user.id} />
     </main>
   );
 }
@@ -33,10 +34,11 @@ interface TeamProps {
     members: { userId: string; name: string; email: string; role: keyof typeof roleText }[];
     invitations: { id: string; email: string; role: "admin" | "member"; expiresAt: string }[];
   };
-  invitesAdmins: boolean;
+  actorRole: keyof typeof roleText;
+  actorUserId: string;
 }
 
-function Team({ team, invitesAdmins }: TeamProps) {
+function Team({ team, actorRole, actorUserId }: TeamProps) {
   return (
     <>
       <section aria-labelledby="members" className="flex flex-col gap-3">
@@ -50,13 +52,16 @@ function Team({ team, invitesAdmins }: TeamProps) {
                 <span className="font-medium text-stone-900">{member.name || member.email}</span>
                 {member.name && <span className="text-stone-600">{member.email}</span>}
               </div>
-              <span className="text-stone-600">{roleText[member.role]}</span>
+              <div className="flex items-center gap-4">
+                <span className="text-stone-600">{roleText[member.role]}</span>
+                <MemberActions member={member} actorRole={actorRole} actorUserId={actorUserId} />
+              </div>
             </li>
           ))}
         </ul>
       </section>
       <OpenInvitations invitations={team.invitations} />
-      <InviteForm invitesAdmins={invitesAdmins} />
+      <InviteForm invitesAdmins={actorRole === "owner"} />
     </>
   );
 }
