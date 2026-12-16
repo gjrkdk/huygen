@@ -1,4 +1,4 @@
-import { and, asc, clients, eq, gte, inWorkspace, lte, projects, tasks, timeEntries, users, type Database, type SQL, type Transaction } from "@huygen/db";
+import { and, asc, clients, eq, gte, inWorkspace, lte, projects, tasks, timeEntries, type Database, type SQL, type Transaction } from "@huygen/db";
 import { amountOf, invoicedTimeOf } from "../billing/invoice";
 import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
@@ -6,7 +6,7 @@ import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { isAdmin } from "../identity/roles";
 import { rejectInvalid } from "../invalid-input";
 import { periodProblems } from "../period";
-import { invoiceable, personOfEntry, isUserOfEntry } from "./invoiceable-time";
+import { invoiceable } from "./invoiceable-time";
 import { isUuid, moneyOf, type Money } from "./project";
 
 export interface TimePeriod {
@@ -65,7 +65,6 @@ interface Entry {
   date: string;
   durationMinutes: number;
   note: string | null;
-  person: string;
   client: Named;
   project: Named;
   task: Named | null;
@@ -131,7 +130,6 @@ async function selectEntries(transaction: Transaction, workspaceId: string, filt
       durationMinutes: timeEntries.durationMinutes,
       minutesBeforeRun: timeEntries.minutesBeforeRun,
       note: timeEntries.note,
-      person: personOfEntry,
       clientId: clients.id,
       clientName: clients.name,
       projectId: projects.id,
@@ -146,7 +144,6 @@ async function selectEntries(transaction: Transaction, workspaceId: string, filt
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
-    .innerJoin(users, isUserOfEntry)
     .where(
       and(
         eq(timeEntries.workspaceId, workspaceId),
@@ -163,7 +160,6 @@ async function selectEntries(transaction: Transaction, workspaceId: string, filt
     date: row.date,
     durationMinutes: row.durationMinutes ?? row.minutesBeforeRun,
     note: row.note,
-    person: row.person,
     client: { id: row.clientId, name: row.clientName },
     project: { id: row.projectId, name: row.projectName },
     task: row.taskId === null || row.taskName === null ? null : { id: row.taskId, name: row.taskName },

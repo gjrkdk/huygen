@@ -1,4 +1,4 @@
-import type { InvoicedTimeEntry, UninvoicedTimeEntry } from "../tracking/invoiceable-time";
+import type { InvoiceableTimeEntry, InvoicedTimeEntry, RoundedTimeEntry, UninvoicedTimeEntry } from "../tracking/invoiceable-time";
 import { roundedMinutes, type InvoiceRounding } from "./rounding";
 import type { Money } from "../tracking/project";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
@@ -194,7 +194,7 @@ const basisPointsInWhole = 10_000n;
 const minutesInAnHour = 60n;
 const thousandthsInAUnit = 1_000n;
 
-function inLineOrder(a: UninvoicedTimeEntry, b: UninvoicedTimeEntry) {
+function inLineOrder(a: InvoiceableTimeEntry, b: InvoiceableTimeEntry) {
   return (
     a.project.name.localeCompare(b.project.name) ||
     a.project.id.localeCompare(b.project.id) ||
@@ -219,16 +219,16 @@ function descriptionOf(project: TimeLine["project"], task: TimeLine["task"]) {
   return task ? `${project.name}, ${task.name}` : project.name;
 }
 
-export type InvoicedTime = Pick<TimeLine, "project" | "task" | "minutes" | "rate" | "amount" | "entries">;
+export type InvoicedTime = Pick<TimeLine, "project" | "task" | "minutes" | "rate" | "amount"> & { entries: RoundedTimeEntry[] };
 
-export function invoicedTimeOf(entries: UninvoicedTimeEntry[], rounding: InvoiceRounding): InvoicedTime[] {
+export function invoicedTimeOf(entries: InvoiceableTimeEntry[], rounding: InvoiceRounding): InvoicedTime[] {
   const lines = new Map<string, Omit<InvoicedTime, "amount">>();
   for (const { project, task, hourlyRate, ...entry } of entries.toSorted(inLineOrder)) {
     const key = `${project.id}/${task?.id ?? ""}/${hourlyRate.currency}/${hourlyRate.amount}`;
     const line = lines.get(key) ?? { project, task, minutes: 0, rate: hourlyRate, entries: [] };
     const invoicedMinutes = roundedMinutes(entry.durationMinutes, rounding);
     line.minutes += invoicedMinutes;
-    line.entries.push({ id: entry.id, date: entry.date, durationMinutes: entry.durationMinutes, note: entry.note, invoicedMinutes, person: entry.person });
+    line.entries.push({ id: entry.id, date: entry.date, durationMinutes: entry.durationMinutes, note: entry.note, invoicedMinutes });
     lines.set(key, line);
   }
   return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));
@@ -240,10 +240,12 @@ export function linesOf(
   rounding: InvoiceRounding,
   treatment: TaxTreatment,
 ): TimeLine[] {
+  const people = new Map(entries.map(({ id, person }) => [id, person]));
   return invoicedTimeOf(entries, rounding).map((time) => ({
     kind: "time",
     description: descriptionOf(time.project, time.task),
     ...time,
+    entries: time.entries.map((entry): InvoicedTimeEntry => ({ ...entry, person: people.get(entry.id)! })),
     vatRate,
     taxCategory: taxCategoryOf(treatment, vatRate),
     original: null,

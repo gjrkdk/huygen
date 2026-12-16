@@ -266,6 +266,10 @@ function Closing({ invoice, seller }: Pick<InvoiceDocument, "invoice" | "seller"
   );
 }
 
+const wholeWords = (word: string) => [word];
+
+const breaksAfterAtAndDots = (word: string) => word.split(/(?<=[@.])/).map((string) => ({ string, hyphen: null }));
+
 function TimeSpecification({
   language,
   lines,
@@ -290,7 +294,7 @@ function TimeSpecification({
             <View key={entry.id} style={styles.row} wrap={false}>
               <Text style={styles.date}>{formatDate(language, entry.date)}</Text>
               {includesPeople && (
-                <Text style={styles.person} hyphenationCallback={wholeWords}>
+                <Text style={styles.person} hyphenationCallback={breaksAfterAtAndDots}>
                   {entry.person ?? ""}
                 </Text>
               )}
@@ -303,8 +307,6 @@ function TimeSpecification({
     </Page>
   );
 }
-
-const wholeWords = (word: string) => [word];
 
 function rateSourceWord(status: InvoiceDocument["invoice"]["status"], source: ExchangeRate["source"], words: Dictionary) {
   if (source === "manual") return words.manualRate;
