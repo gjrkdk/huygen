@@ -41,9 +41,9 @@ test("a user switching from Harvest connects it, confirms the preview, finds the
 
   await openImport(page);
   const pastImports = page.getByRole("region", { name: "Past imports" });
-  const first = pastImports.getByRole("listitem").filter({ hasText: "3 time entries" });
-  await first.getByRole("button", { name: "Undo", exact: true }).click();
-  await first.getByRole("button", { name: "Undo import" }).click();
+  const harvestImport = pastImports.getByRole("listitem").filter({ hasText: "3 time entries" });
+  await harvestImport.getByRole("button", { name: "Undo", exact: true }).click();
+  await harvestImport.getByRole("button", { name: "Undo import" }).click();
   await expect(pastImports.getByRole("listitem")).toHaveCount(1);
   await page.goto("/time");
   await expect(page.getByRole("listitem").filter({ hasText: "Homepage design" })).toHaveCount(0);
@@ -72,8 +72,8 @@ test("a user switching from Toggl uploads its export, finds the columns filled i
     ["Billable", "Billable"],
     ["Amount", ""],
     ["Invoiced", ""],
-  ]) {
-    await expect(columns.getByLabel(field!, { exact: true })).toHaveValue(column!);
+  ] as const) {
+    await expect(columns.getByLabel(field, { exact: true })).toHaveValue(column);
   }
   await page.getByRole("button", { name: "Read the file" }).click();
 

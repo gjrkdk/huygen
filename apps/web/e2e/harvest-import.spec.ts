@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { fetchFromHarvest, giveTheWorkspaceACountry, previewRow, signUpWithProject } from "./steps";
+import { fetchFromHarvest, giveTheWorkspaceACountry, openImport, previewRow, signUpWithProject } from "./steps";
 
 test("a user imports their Harvest account, sees the time with its source and imports again without duplicates and undoes the import", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
@@ -53,7 +53,7 @@ test("a user imports their Harvest account, sees the time with its source and im
   await page.goto("/time");
   await expect(page.getByRole("listitem").filter({ hasText: "Homepage design" })).toHaveCount(1);
 
-  await page.goto("/settings/import");
+  await openImport(page);
   const pastImports = page.getByRole("region", { name: "Past imports" });
   await expect(pastImports.getByRole("listitem")).toHaveCount(2);
   const first = pastImports.getByRole("listitem").filter({ hasText: "3 time entries" });
