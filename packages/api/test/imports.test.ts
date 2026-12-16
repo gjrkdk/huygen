@@ -238,9 +238,20 @@ describe("/v1/imports/csv", () => {
     const response = await send("POST", "/v1/imports/csv/columns", { file }, cookie);
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ columns: ["Date", "Who", "Client", "Project", "Hours", "Note"] });
+    expect(await response.json()).toEqual({ columns: ["Date", "Who", "Client", "Project", "Hours", "Note"], recognised: null });
     await expectInvalidInput(await send("POST", "/v1/imports/csv/columns", { file: "" }, cookie), {
       file: "The file is empty. Upload a CSV export with a header row.",
+    });
+  });
+
+  it("recognises the export of a known tool and fills in its mapping", async () => {
+    const cookie = await signedUpWithCountry();
+    const toggl = ["User,Email,Client,Project,Task,Description,Billable,Start date,Start time,End date,End time,Duration,Tags,Amount (EUR)", "Anna,a@example.com,Acme,Website,,Homepage,Yes,2026-11-02,09:00:00,2026-11-02,10:30:00,01:30:00,,142.50"].join("\n");
+
+    const response = await send("POST", "/v1/imports/csv/columns", { file: toggl }, cookie);
+
+    expect(await response.json()).toMatchObject({
+      recognised: { tool: "Toggl", mapping: { date: "Start date", person: "User", duration: "Duration", billable: "Billable" } },
     });
   });
 

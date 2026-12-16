@@ -59,6 +59,10 @@ function mappingProblems(columns: string[], mapping: CsvMapping) {
   return problems;
 }
 
+function currencyCodeOf(value: string) {
+  return /\s-\s([A-Za-z]{3})$/.exec(value)?.[1] ?? value;
+}
+
 function invoicedOf(value: string) {
   const said = readYesOrNo(value);
   if (value === "" || said === false) return null;
@@ -98,7 +102,7 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
     if (cell("duration") && duration === null) fail("duration", row, `has a duration Huygen cannot read: "${cell("duration")}".`);
     const minutes = duration ?? (start !== null && end !== null ? (end - start + longestDayInMinutes) % longestDayInMinutes : 0);
 
-    const currency = (cell("currency") || defaultCurrency).toUpperCase();
+    const currency = (currencyCodeOf(cell("currency")) || defaultCurrency).toUpperCase();
     if (!isCurrency(currency)) fail("currency", row, `has a currency Huygen cannot use: "${cell("currency")}".`);
 
     const billable = cell("billable") ? readYesOrNo(cell("billable")) : true;

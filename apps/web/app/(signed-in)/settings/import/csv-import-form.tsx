@@ -32,7 +32,13 @@ const unexpectedFailure = "The file could not be imported.";
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 aria-invalid:border-red-700";
 
-function suggestedColumn(field: Field, label: string, columns: string[]) {
+interface Recognised {
+  tool: string;
+  mapping: Partial<Record<Field, string>>;
+}
+
+function suggestedColumn(field: Field, label: string, columns: string[], recognised: Recognised | null) {
+  if (recognised) return recognised.mapping[field] ?? "";
   return columns.find((column) => [field, label.toLowerCase()].includes(column.trim().toLowerCase())) ?? "";
 }
 
@@ -41,11 +47,13 @@ export function CsvImportForm() {
   const problem = useFormProblem(fieldNames);
   const [file, setFile] = useState<string | null>(null);
   const [columns, setColumns] = useState<string[]>([]);
+  const [recognised, setRecognised] = useState<Recognised | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   async function choose(event: ChangeEvent<HTMLInputElement>) {
     problem.clear();
     setColumns([]);
+    setRecognised(null);
     setFile(null);
     const chosen = event.target.files?.[0];
     if (!chosen) return;
@@ -53,7 +61,9 @@ export function CsvImportForm() {
       const text = await chosen.text();
       const response = await browserClient().v1.imports.csv.columns.$post({ json: { file: text } });
       if (response.ok) {
-        setColumns((await response.json()).columns);
+        const read = await response.json();
+        setColumns(read.columns);
+        setRecognised(read.recognised);
         setFile(text);
       } else await problem.report(response, unreadableFile);
     } catch {
@@ -111,12 +121,17 @@ export function CsvImportForm() {
             <label htmlFor="tool" className="font-medium">
               Exported from
             </label>
-            <input id="tool" name="tool" placeholder="Toggl" autoComplete="off" {...problem.describedBy("tool")} className={inputClass} />
+            <input id="tool" name="tool" placeholder="Toggl" autoComplete="off" defaultValue={recognised?.tool ?? ""} {...problem.describedBy("tool")} className={inputClass} />
             <p className="text-stone-500">Imported time shows this name, and time invoiced there reads as invoiced in it.</p>
             {problem.fieldError("tool")}
           </div>
           <fieldset className="flex flex-col gap-3 text-sm">
             <legend className="font-medium">Columns</legend>
+            {recognised && (
+              <p role="status" className="text-stone-600">
+                This is an export of {recognised.tool}. The columns are filled in; change any you want.
+              </p>
+            )}
             <p className="text-stone-600">
               Date, project and the duration are needed; a start and an end can stand in for the duration. Without a rate or an
               amount, the preview asks for an hourly rate per project.
@@ -127,7 +142,7 @@ export function CsvImportForm() {
                 <select
                   id={`column-${field}`}
                   name={`column-${field}`}
-                  defaultValue={suggestedColumn(field, label, columns)}
+                  defaultValue={suggestedColumn(field, label, columns, recognised)}
                   {...problem.describedBy(field)}
                   className={inputClass}
                 >

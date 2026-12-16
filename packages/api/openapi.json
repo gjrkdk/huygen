@@ -3946,36 +3946,16 @@
               "Project",
               "Duration"
             ]
-          }
-        },
-        "required": [
-          "columns"
-        ]
-      },
-      "CsvFile": {
-        "type": "object",
-        "properties": {
-          "file": {
-            "type": "string",
-            "description": "The CSV export as text, with a header row, separated by commas, semicolons or tabs"
-          }
-        },
-        "required": [
-          "file"
-        ]
-      },
-      "CsvUpload": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/CsvFile"
           },
-          {
-            "type": "object",
+          "recognised": {
+            "type": [
+              "object",
+              "null"
+            ],
             "properties": {
               "tool": {
                 "type": "string",
-                "description": "The tool the file was exported from, shown with the time it brings",
-                "example": "Toggl"
+                "example": "Harvest"
               },
               "mapping": {
                 "$ref": "#/components/schemas/CsvMapping"
@@ -3984,8 +3964,13 @@
             "required": [
               "tool",
               "mapping"
-            ]
+            ],
+            "description": "Set when the headers are those of a time export of Harvest, Toggl, Clockify or Kimai: the tool and the mapping to start from, which the user can change. null for any other file, which has no mapping filled in"
           }
+        },
+        "required": [
+          "columns",
+          "recognised"
         ]
       },
       "CsvMapping": {
@@ -4046,6 +4031,42 @@
           "duration": "Duration",
           "note": "Description"
         }
+      },
+      "CsvFile": {
+        "type": "object",
+        "properties": {
+          "file": {
+            "type": "string",
+            "description": "The CSV export as text, with a header row, separated by commas, semicolons or tabs"
+          }
+        },
+        "required": [
+          "file"
+        ]
+      },
+      "CsvUpload": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CsvFile"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "tool": {
+                "type": "string",
+                "description": "The tool the file was exported from, shown with the time it brings",
+                "example": "Toggl"
+              },
+              "mapping": {
+                "$ref": "#/components/schemas/CsvMapping"
+              }
+            },
+            "required": [
+              "tool",
+              "mapping"
+            ]
+          }
+        ]
       },
       "ImportChange": {
         "type": "object",
