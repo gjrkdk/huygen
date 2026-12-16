@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { browserClient } from "@/lib/browser-api";
 
-export function SignOutButton() {
+export function SignOutButton({ then = "/sign-in" }: { then?: string }) {
   const router = useRouter();
 
   async function signOut() {
     await browserClient().v1["sign-out"].$post();
-    router.replace("/sign-in");
+    router.replace(then);
     router.refresh();
   }
 

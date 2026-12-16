@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase, enterInvitation, inWorkspace, invitations, members, sql, workspaces } from "@huygen/db";
+import { closeDatabase, createDatabase, enterInvitation, inWorkspace, invitations, members, oauthClients, sql, workspaces } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { testIdentityOptions } from "../../test/identity";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
+import { sessionHeaders, testIdentityOptions } from "../../test/identity";
+import { addClient } from "../tracking/add-client";
+import { listClients } from "../tracking/list-clients";
+import { accessOfAppToken, connectApp, listConnectedApps } from "./connected-apps";
 import { createIdentity, type Actor } from "./identity";
 import { hashOfToken, inviteColleague } from "./invitations";
 
@@ -95,5 +98,47 @@ describe("the database keeps workspaces apart", () => {
     });
 
     expect(visible).toEqual({ invitations: [{ id: mine.id }], changed: [], workspaces: [], members: [] });
+  });
+});
+
+describe("a user in two workspaces", () => {
+  const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
+
+  async function inTwoWorkspaces() {
+    const email = `${randomUUID()}@example.com`;
+    const signedUp = await identity.signUp({ email, password: "correct horse battery" });
+    const transport = fakeEmailTransport();
+    await inviteColleague(database, theirs, { email, role: "member" }, { transport, appUrl: "https://huygen.example" });
+    const token = transport.sentEmails()[0]!.text.match(/invitations\/([\w-]+)/)![1]!;
+    const headers = sessionHeaders(signedUp.sessionCookies);
+    const inTheirs = await identity.acceptInvitation(headers, token);
+    return { inOwn: signedUp.actor, inTheirs, headers };
+  }
+
+  it("sees in each workspace only that workspace's clients and members", async () => {
+    const { inOwn, inTheirs } = await inTwoWorkspaces();
+    await addClient(database, inOwn, { ...acme, name: "Client of own" });
+    await addClient(database, theirs, { ...acme, name: "Client of theirs" });
+
+    expect((await listClients(database, inOwn)).map(({ name }) => name)).toEqual(["Client of own"]);
+    expect((await listClients(database, inTheirs)).map(({ name }) => name)).toContain("Client of theirs");
+    expect((await listClients(database, inTheirs)).map(({ name }) => name)).not.toContain("Client of own");
+    const visibleMembers = await inWorkspace(database, inOwn.workspaceId, (transaction) =>
+      transaction.select({ workspaceId: members.workspaceId }).from(members),
+    );
+    expect(visibleMembers).toEqual([{ workspaceId: inOwn.workspaceId }]);
+  });
+
+  it("keeps a connected app to the one workspace it was allowed for", async () => {
+    const { inOwn, inTheirs } = await inTwoWorkspaces();
+    const clientId = `app-${randomUUID()}`;
+    await database.insert(oauthClients).values({ id: randomUUID(), clientId, name: "Test Agent", redirectUris: [] });
+    await connectApp(database, inTheirs, clientId, "full");
+    const issuedAt = Math.floor(Date.now() / 1000) + 1;
+
+    expect(await accessOfAppToken(database, { ...inTheirs, clientId, issuedAt })).toEqual({ access: "full", app: "Test Agent" });
+    expect(await accessOfAppToken(database, { ...inOwn, clientId, issuedAt })).toBeUndefined();
+    expect(await listConnectedApps(database, inOwn)).toEqual([]);
+    expect((await listConnectedApps(database, inTheirs)).map(({ name }) => name)).toEqual(["Test Agent"]);
   });
 });

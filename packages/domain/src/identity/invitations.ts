@@ -227,13 +227,20 @@ export function getInvitation(database: Database, token: string, now = new Date(
   });
 }
 
-export function invitationForAnotherAddress() {
-  return new InvalidInput<"email">({ email: "This invitation is for another email address. Sign up with the address it was sent to." });
+export function refuseAnotherAddress(invitation: OpenInvitation, email: string, way: "Sign up" | "Sign in") {
+  if (email.trim().toLowerCase() !== invitation.email) {
+    throw new InvalidInput<"email">({ email: `This invitation is for another email address. ${way} with the address it was sent to.` });
+  }
 }
 
 export async function acceptInvitation(transaction: Transaction, invitation: OpenInvitation, user: { id: string; email: string }, now: Date) {
   const { workspaceId } = invitation;
-  await transaction.insert(members).values({ workspaceId, userId: user.id, role: invitation.role });
+  const [joined] = await transaction
+    .insert(members)
+    .values({ workspaceId, userId: user.id, role: invitation.role })
+    .onConflictDoNothing()
+    .returning({ userId: members.userId });
+  if (!joined) throw new InvalidInput<"email">({ email: "You are already a member of this workspace." });
   await transaction
     .update(invitations)
     .set({ acceptedAt: now, acceptedByUserId: user.id })

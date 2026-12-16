@@ -27,7 +27,7 @@ export interface IdentityOptions {
 export const oauthPages = { signIn: "/oauth/sign-in", consent: "/oauth/consent" };
 
 export interface ConnectionBinding {
-  workspaceOf(userId: string): Promise<string>;
+  workspaceOf(userId: string, sessionToken: string): Promise<string>;
 }
 
 export function mcpResource(baseUrl: string) {
@@ -78,7 +78,7 @@ export function createConnectableAuth(database: Database, secret: string | undef
         postLogin: {
           page: oauthPages.consent,
           shouldRedirect: () => false,
-          consentReferenceId: ({ user }) => binding.workspaceOf(user.id),
+          consentReferenceId: ({ user, session }) => binding.workspaceOf(user.id, session.token),
         },
         customAccessTokenClaims: ({ referenceId }) => ({ workspace_id: referenceId }),
       }),

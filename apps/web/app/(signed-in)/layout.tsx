@@ -3,11 +3,15 @@ import type { ReactNode } from "react";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { SignOutButton } from "./sign-out-button";
+import { WorkspaceSwitcher } from "./workspace-switcher";
 
 export default async function SignedInLayout({ children }: { children: ReactNode }) {
-  const response = await (await serverClient()).v1.session.$get();
+  const client = await serverClient();
+  const response = await client.v1.session.$get();
   if (!response.ok) return redirectToSignIn();
   const { user, role } = await response.json();
+  const listed = await client.v1.workspaces.$get();
+  const { workspaces } = listed.ok ? await listed.json() : { workspaces: [] };
   const isAdmin = role !== "member";
 
   return (
@@ -36,6 +40,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
           )}
         </nav>
         <div className="flex items-center gap-4">
+          <WorkspaceSwitcher workspaces={workspaces} />
           {isAdmin && (
             <Link href="/settings" className="text-stone-600 hover:text-stone-900">
               Settings

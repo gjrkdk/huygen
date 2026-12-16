@@ -19,6 +19,7 @@ import { teamRoutes } from "./routes/team";
 import { timeEntryRoutes } from "./routes/time-entries";
 import { timerRoutes } from "./routes/timer";
 import { workspaceRoutes } from "./routes/workspace";
+import { workspacesRoutes } from "./routes/workspaces";
 import { createRouter } from "./router";
 import { registerInvalidInput } from "./schemas";
 import { sessionGuard } from "./session-guard";
@@ -73,7 +74,8 @@ export function createApi({
     .route("/", connectedAppRoutes(database))
     .route("/", importRoutes(database, fetchHarvest))
     .route("/", teamRoutes(database, identity, emailTransport))
-    .route("/", profileRoutes(database));
+    .route("/", profileRoutes(database))
+    .route("/", workspacesRoutes(database, identity));
 }
 
 export type Api = ReturnType<typeof createApi>;

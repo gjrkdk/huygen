@@ -3,7 +3,7 @@ import { createMiddleware } from "hono/factory";
 import { clientHeader } from "./client";
 import type { ApiEnv } from "./env";
 
-const openToVisitors = [/^\/v1\/sign-up$/, /^\/v1\/sign-in$/, /^\/v1\/invitations\/[^/]+(\/sign-up)?$/];
+const openToVisitors = [/^\/v1\/sign-up$/, /^\/v1\/sign-in$/, /^\/v1\/invitations\/[^/]+(\/sign-up|\/sign-in)?$/];
 
 function isOpenToVisitors(path: string) {
   return openToVisitors.some((pattern) => pattern.test(path));
