@@ -29,3 +29,7 @@ An MCP client gets its token through the OAuth provider of Better Auth, whose ta
 ## Amendment, 15 December 2026: connected apps
 
 A token alone no longer opens `/mcp`. When the user allows an app, Huygen stores a connected app in `connected_apps`, a workspace table with its policy as usual: the user, the workspace, the app's client id and the access level the user chose, full access or read only. Every call to `/mcp` looks up that row for the token's user, workspace and client, notes when the app was last used, and serves the call only when the row is there. Revoking an app deletes the row, its consent and its refresh tokens in one transaction, so its next call is refused even while its access token has not expired yet.
+
+## Amendment, 16 December 2026: opening an invitation by its link
+
+A person who follows an invitation link is not yet a member of any workspace. Like `own_peppol_company`, one narrow policy, `own_invitation`, lets a transaction that set `huygen.invitation_token_hash` read only the invitation with that token hash; a unique index keeps that to one row, and the policy is for reading only. Everything after that lookup runs in the invitation's workspace as usual, with `workspace_id` in every query.

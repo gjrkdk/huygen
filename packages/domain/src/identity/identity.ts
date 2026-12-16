@@ -195,7 +195,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           .catch((error: unknown) => {
             throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
           });
-        const actor = await acceptInvitation(transaction, invitation, response.user);
+        const actor = await acceptInvitation(transaction, invitation, response.user, now);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
     },

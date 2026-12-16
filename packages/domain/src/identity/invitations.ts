@@ -115,7 +115,7 @@ function isInvitableRole(role: string): role is InvitableRole {
   return (invitableRoles as readonly string[]).includes(role);
 }
 
-function mayInvite(actor: Actor, role: InvitableRole) {
+function refuseUnlessAllowedToInvite(actor: Actor, role: InvitableRole) {
   if (!roleAllows(actor.role, "admin")) throw new Forbidden();
   if (role === "admin" && actor.role !== "owner") throw new Forbidden("Only the owner of the workspace invites admins.");
 }
@@ -160,7 +160,7 @@ export async function inviteColleague(
   now = new Date(),
 ): Promise<Invitation> {
   const { email, role } = validated(input);
-  mayInvite(actor, role);
+  refuseUnlessAllowedToInvite(actor, role);
   if (!transport) throw new EmailNotConfigured();
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + daysValid * dayInMilliseconds);
@@ -231,13 +231,12 @@ export function invitationForAnotherAddress() {
   return new InvalidInput<"email">({ email: "This invitation is for another email address. Sign up with the address it was sent to." });
 }
 
-export async function acceptInvitation(transaction: Transaction, invitation: OpenInvitation, user: { id: string; email: string }) {
-  if (user.email.toLowerCase() !== invitation.email) throw invitationForAnotherAddress();
+export async function acceptInvitation(transaction: Transaction, invitation: OpenInvitation, user: { id: string; email: string }, now: Date) {
   const { workspaceId } = invitation;
   await transaction.insert(members).values({ workspaceId, userId: user.id, role: invitation.role });
   await transaction
     .update(invitations)
-    .set({ acceptedAt: sql`now()`, acceptedByUserId: user.id })
+    .set({ acceptedAt: now, acceptedByUserId: user.id })
     .where(and(eq(invitations.workspaceId, workspaceId), eq(invitations.id, invitation.id)));
   await recordAudit(transaction, { userId: user.id, workspaceId }, {
     action: "workspace.invitation_accepted",
@@ -277,7 +276,7 @@ export async function revokeInvitation(database: Database, actor: Actor, id: str
       .where(and(eq(invitations.workspaceId, workspaceId), eq(invitations.id, id), openAt(now)))
       .for("update");
     if (!invitation) throw new NoOpenInvitation();
-    mayInvite(actor, invitation.role);
+    refuseUnlessAllowedToInvite(actor, invitation.role);
     await transaction
       .update(invitations)
       .set({ revokedAt: now })
