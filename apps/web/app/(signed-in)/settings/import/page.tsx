@@ -1,12 +1,11 @@
 import Link from "next/link";
+import { CsvImportForm } from "./csv-import-form";
 import { formatDate } from "@huygen/api/format";
 import { serverClient } from "@/lib/api";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { plural } from "./plural";
 import { HarvestImportForm } from "./harvest-import-form";
 import { UndoImport } from "./undo-import";
-
-const sourceNames = { harvest: "Harvest" } as const;
 
 export default async function ImportPage() {
   const response = await (await serverClient()).v1.imports.$get();
@@ -21,19 +20,20 @@ export default async function ImportPage() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Import</h1>
         <p className="text-sm text-stone-600">
-          Bring your clients, projects, tasks and time over from Harvest. Huygen fetches them once and shows you what it will
-          create before it writes anything.
+          Bring your clients, projects, tasks and time over from Harvest or from the CSV export of another tool. Huygen reads
+          them once and shows you what it will create before it writes anything.
         </p>
       </div>
       <HarvestImportForm />
+      <CsvImportForm />
       {imports.length > 0 && (
         <section aria-label="Past imports" className="flex flex-col gap-2">
           <h2 className="text-lg font-semibold tracking-tight">Past imports</h2>
           <ul className="flex flex-col divide-y divide-stone-200 text-sm">
-            {imports.map(({ id, source, confirmedAt, counts }) => (
+            {imports.map(({ id, tool, confirmedAt, counts }) => (
               <li key={id} className="flex flex-col gap-1 py-2">
                 <span className="font-medium">
-                  {sourceNames[source]} · {formatDate(new Date(confirmedAt))}
+                  {tool} · {formatDate(new Date(confirmedAt))}
                 </span>
                 <span className="text-stone-600">
                   {plural(counts.clients.new, "new client", "new clients")}, {plural(counts.projects.new, "new project", "new projects")},{" "}

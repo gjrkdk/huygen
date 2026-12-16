@@ -20,20 +20,18 @@ import {
 } from "@huygen/db";
 import { recordAudit } from "../../audit/record-audit";
 import { setInvoiceNumbering, type InvoiceNumberingInput } from "../../billing/invoice-numbering";
-import { InvalidInput } from "../../invalid-input";
+import { InvalidInput, rejectInvalid } from "../../invalid-input";
 import { todayInUtc } from "../../calendar-date";
 import { sameNumberIn, type Currency } from "../../currency";
 import type { Actor } from "../../identity/identity";
 import { newClientDefaultsIn } from "../../identity/workspace-settings";
 import { workspaceCountryOf } from "../client";
 import { hourlyRateColumns } from "../project";
-import type { ImportedAmount } from "./import-data";
+import { toolOf, type ImportData, type ImportedAmount } from "./import-data";
 import { WorkspaceCountryMissing } from "./import-errors";
 import { oneImportAtATime } from "./import-lock";
 import { countsOfPlan, planImport, type Outcome, type PlannedClient, type PlannedProject, type PlannedTask } from "./import-plan";
 import { numberingSuggestionOf, stagedImportOf, type StagedImport } from "./staged-import";
-
-const sourceNames: Record<ImportSource, string> = { harvest: "Harvest" };
 
 interface CreatedRecord {
   kind: ImportedRecordKind;
@@ -74,11 +72,20 @@ async function setNumberingAfterImport(transaction: Transaction, actor: Actor, s
   await setInvoiceNumbering(transaction, actor, invoiceNumbering, todayInUtc());
 }
 
+function rejectMissingChoices({ dateOrderChoice, people, person }: ImportData) {
+  rejectInvalid<"dateOrder" | "person">({
+    dateOrder: dateOrderChoice && dateOrderChoice.chosen === null ? "Choose how the file writes its dates." : undefined,
+    person: (people?.length ?? 0) > 1 && !person ? "Choose which person in the file you are." : undefined,
+  });
+}
+
 export function confirmImport(database: Database, actor: Actor, importId: string, { invoiceNumbering }: ImportConfirmation = {}) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const { workspaceId } = actor;
     await oneImportAtATime(transaction, workspaceId);
     const staged = await stagedImportOf(transaction, actor, importId);
+    rejectMissingChoices(staged.data);
+    const tool = toolOf(staged.source, staged.data);
     if (invoiceNumbering) await setNumberingAfterImport(transaction, actor, staged, invoiceNumbering);
     const country = await workspaceCountryOf(transaction, workspaceId);
     if (!country) throw new WorkspaceCountryMissing();
@@ -163,8 +170,8 @@ export function confirmImport(database: Database, actor: Actor, importId: string
           note: imported.note?.trim() || null,
           ...rateIn(project.client.currency, hourlyRate),
           source: "import" as const,
-          sourceApp: sourceNames[staged.source],
-          invoicedElsewhereIn: imported.invoiced ? sourceNames[staged.source] : null,
+          sourceApp: tool,
+          invoicedElsewhereIn: imported.invoiced ? tool : null,
           invoicedElsewhereNumber: imported.invoiced?.number ?? null,
         })),
       );
@@ -185,7 +192,7 @@ export function confirmImport(database: Database, actor: Actor, importId: string
       action: "import.confirmed",
       subjectId: staged.id,
       before: null,
-      after: { source: staged.source, counts },
+      after: { source: staged.source, tool, counts },
     });
     return { id: staged.id, source: staged.source, counts };
   });

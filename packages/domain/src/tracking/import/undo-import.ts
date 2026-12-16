@@ -28,7 +28,7 @@ import { oneImportAtATime } from "./import-lock";
 async function lockedConfirmedImport(transaction: Transaction, actor: Actor, importId: string) {
   if (!isUuid(importId)) throw new ImportNotUndoable();
   const [confirmed] = await transaction
-    .select({ id: imports.id, source: imports.source })
+    .select({ id: imports.id, source: imports.source, tool: imports.tool })
     .from(imports)
     .where(
       and(eq(imports.workspaceId, actor.workspaceId), eq(imports.userId, actor.userId), eq(imports.id, importId), isNotNull(imports.confirmedAt)),
@@ -168,8 +168,8 @@ export function undoImport(database: Database, actor: Actor, importId: string) {
       action: "import.undone",
       subjectId: confirmed.id,
       before: null,
-      after: { source: confirmed.source, removed: counts },
+      after: { source: confirmed.source, tool: confirmed.tool, removed: counts },
     });
-    return { id: confirmed.id, source: confirmed.source, removed: counts };
+    return { id: confirmed.id, source: confirmed.source, tool: confirmed.tool, removed: counts };
   });
 }

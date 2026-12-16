@@ -17,7 +17,7 @@ import { listAuditRecords } from "../../audit/list-audit-records";
 import { stageHarvestImport } from "./stage-harvest-import";
 import { getImportPreview } from "./get-import-preview";
 import { confirmImport } from "./confirm-import";
-import { choosePerson } from "./choose-person";
+import { changeImport } from "./change-import";
 import { undoImport } from "./undo-import";
 import { listImports } from "./list-imports";
 import { ImportNotFound, ImportNotUndoable, HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
@@ -95,6 +95,7 @@ describe("stageHarvestImport", () => {
     expect(preview).toEqual({
       id: expect.any(String),
       source: "harvest",
+      tool: "Harvest",
       stagedAt: expect.any(Date),
       expiresAt: new Date(preview.stagedAt.getTime() + 24 * 60 * 60 * 1000),
       counts: {
@@ -118,6 +119,8 @@ describe("stageHarvestImport", () => {
       people: [],
       person: null,
       billingSettingsHidden: false,
+      dateOrder: null,
+      projectRates: [],
       warnings: [],
       invoiceNumbering: null,
     });
@@ -520,6 +523,7 @@ describe("confirmImport", () => {
         before: null,
         after: {
           source: "harvest",
+          tool: "Harvest",
           counts: {
             clients: { new: 2, matched: 0, importedBefore: 0 },
             projects: { new: 2, matched: 0, importedBefore: 0 },
@@ -720,7 +724,7 @@ describe("rates and billability", () => {
   });
 });
 
-describe("choosePerson", () => {
+describe("changeImport with a person", () => {
   function accountOfTwo(): ImportData {
     const account = harvestAccount();
     account.people = [
@@ -746,7 +750,7 @@ describe("choosePerson", () => {
     expect(staged.counts.timeEntries.new).toBe(3);
     expect(staged.warnings).toEqual([]);
 
-    const chosen = await choosePerson(database, actor, staged.id, "8");
+    const chosen = await changeImport(database, actor, staged.id, { person: "8" });
 
     expect(chosen.person).toBe("8");
     expect(chosen.counts.timeEntries.new).toBe(1);
@@ -760,7 +764,7 @@ describe("choosePerson", () => {
 
   it("gives a project billed by person the rate of the chosen person", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(accountOfTwo()).fetchHarvest);
-    await choosePerson(database, actor, staged.id, "8");
+    await changeImport(database, actor, staged.id, { person: "8" });
 
     await confirmImport(database, actor, staged.id);
 
@@ -780,8 +784,8 @@ describe("choosePerson", () => {
   it("refuses a person who is not in the account", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest(accountOfTwo()).fetchHarvest);
 
-    expect(await invalidFieldsOf(choosePerson(database, actor, staged.id, "9"))).toEqual({ person: "Choose a person from the account." });
-    await expect(choosePerson(database, actor, randomUUID(), "8")).rejects.toBeInstanceOf(ImportNotFound);
+    expect(await invalidFieldsOf(changeImport(database, actor, staged.id, { person: "9" }))).toEqual({ person: "Choose a person from the account." });
+    await expect(changeImport(database, actor, randomUUID(), { person: "8" })).rejects.toBeInstanceOf(ImportNotFound);
   });
 });
 
@@ -837,13 +841,14 @@ describe("undoImport", () => {
     expect(await undoImport(database, actor, staged.id)).toEqual({
       id: staged.id,
       source: "harvest",
+      tool: "Harvest",
       removed: { clients: 2, projects: 2, tasks: 2, timeEntries: 3 },
     });
 
     await expect(undoImport(database, actor, staged.id)).rejects.toBeInstanceOf(ImportNotUndoable);
     expect((await listAuditRecords(database, actor, staged.id)).map(({ action, before, after }) => ({ action, before, after }))).toEqual([
       expect.objectContaining({ action: "import.confirmed" }),
-      { action: "import.undone", before: null, after: { source: "harvest", removed: { clients: 2, projects: 2, tasks: 2, timeEntries: 3 } } },
+      { action: "import.undone", before: null, after: { source: "harvest", tool: "Harvest", removed: { clients: 2, projects: 2, tasks: 2, timeEntries: 3 } } },
     ]);
   });
 
@@ -970,6 +975,7 @@ describe("listImports", () => {
       {
         id: second.id,
         source: "harvest",
+        tool: "Harvest",
         confirmedAt: expect.any(Date),
         counts: {
           clients: { new: 0, matched: 0, importedBefore: 2 },
@@ -981,6 +987,7 @@ describe("listImports", () => {
       {
         id: first.id,
         source: "harvest",
+        tool: "Harvest",
         confirmedAt: expect.any(Date),
         counts: {
           clients: { new: 2, matched: 0, importedBefore: 0 },

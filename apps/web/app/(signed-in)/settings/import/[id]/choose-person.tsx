@@ -9,7 +9,17 @@ const fieldNames = ["person"] as const;
 
 const unexpectedFailure = "Your choice could not be saved.";
 
-export function ChoosePerson({ id, people, person }: { id: string; people: { sourceId: string; name: string }[]; person: string | null }) {
+export function ChoosePerson({
+  id,
+  people,
+  person,
+  source,
+}: {
+  id: string;
+  people: { sourceId: string; name: string }[];
+  person: string | null;
+  source: string;
+}) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [saving, setSaving] = useState(false);
@@ -32,7 +42,7 @@ export function ChoosePerson({ id, people, person }: { id: string; people: { sou
     <div className="flex flex-col gap-1 text-sm">
       {problem.formError}
       <label htmlFor="person" className="font-medium">
-        Which person in Harvest are you?
+        Which person in {source} are you?
       </label>
       <select
         id="person"
@@ -42,6 +52,7 @@ export function ChoosePerson({ id, people, person }: { id: string; people: { sou
         {...problem.describedBy("person")}
         className="rounded-md border border-stone-300 bg-white px-3 py-2 aria-invalid:border-red-700"
       >
+        {person === null && <option value="">Choose yourself</option>}
         {people.map(({ sourceId, name }) => (
           <option key={sourceId} value={sourceId}>
             {name}

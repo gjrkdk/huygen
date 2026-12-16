@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { serverClient } from "@/lib/api";
 import { redirectToSignIn } from "@/lib/sign-in";
+import { ChooseDateOrder } from "./choose-date-order";
 import { plural } from "../plural";
 import { ChoosePerson } from "./choose-person";
 import { ConfirmImport } from "./confirm-import";
 import { outcomeLabels } from "./outcome-labels";
+import { ProjectRates } from "./project-rates";
 
 interface Named {
   name: string;
@@ -32,21 +34,26 @@ function RecordList({ title, records }: { title: string; records: Named[] }) {
   );
 }
 
-const warningTexts = {
-  fixed_fee: "is a fixed fee project. Its time comes over at rate 0.",
-  without_rate: "has no hourly rate. Its time comes over at rate 0.",
-  running_timer: "has a running timer. It is skipped; stop it in Harvest and import again to bring it over.",
-} as const;
+function warningTexts(tool: string) {
+  return {
+    fixed_fee: "is a fixed fee project. Its time comes over at rate 0.",
+    without_rate: "has no hourly rate. Its time comes over at rate 0.",
+    running_timer: `has a running timer. It is skipped; stop it in ${tool} and import again to bring it over.`,
+  } as const;
+}
 
-function Warnings({ warnings }: { warnings: { kind: keyof typeof warningTexts; projectName: string; clientName: string }[] }) {
+type WarningKind = keyof ReturnType<typeof warningTexts>;
+
+function Warnings({ tool, warnings }: { tool: string; warnings: { kind: WarningKind; projectName: string; clientName: string }[] }) {
   if (warnings.length === 0) return null;
+  const texts = warningTexts(tool);
   return (
     <section aria-label="Warnings" className="flex flex-col gap-2">
       <h2 className="text-lg font-semibold tracking-tight">Warnings</h2>
       <ul className="flex flex-col gap-1 text-sm">
         {warnings.map(({ kind, projectName, clientName }, index) => (
           <li key={index}>
-            {projectName} <span className="text-stone-500">· {clientName}</span> {warningTexts[kind]}
+            {projectName} <span className="text-stone-500">· {clientName}</span> {texts[kind]}
           </li>
         ))}
       </ul>
@@ -79,20 +86,24 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
         <Link href="/settings/import" className="text-sm text-stone-600 hover:text-stone-900">
           Import
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Import from Harvest</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Import from {preview.tool}</h1>
         <p className="text-sm text-stone-600">
           Nothing is written until you confirm. Clients, projects and tasks that already exist are used as they are; an earlier
           import is never imported twice.
         </p>
       </div>
-      {preview.people.length > 1 && <ChoosePerson id={preview.id} people={preview.people} person={preview.person} />}
+      {preview.dateOrder && <ChooseDateOrder id={preview.id} choices={preview.dateOrder.choices} chosen={preview.dateOrder.chosen} />}
+      {preview.people.length > 1 && (
+        <ChoosePerson id={preview.id} people={preview.people} person={preview.person} source={preview.source === "csv" ? "the file" : preview.tool} />
+      )}
       {preview.billingSettingsHidden && (
         <p className="text-sm text-stone-600">
           Harvest does not show a token without admin rights how a project bills or whether it is a fixed fee project. Projects get
           your own rate and the task rates of your assignments; import with an admin token to bring them over as Harvest bills them.
         </p>
       )}
-      <Warnings warnings={preview.warnings} />
+      {preview.projectRates.length > 0 && <ProjectRates key={JSON.stringify(preview.projectRates)} id={preview.id} projectRates={preview.projectRates} />}
+      <Warnings tool={preview.tool} warnings={preview.warnings} />
       <table className="text-sm">
         <caption className="sr-only">What the import creates</caption>
         <thead>
@@ -128,7 +139,7 @@ export default async function ImportPreviewPage({ params }: { params: Promise<{ 
       <RecordList title="Tasks" records={preview.tasks} />
       <ConfirmImport
         id={preview.id}
-        summary={`${plural(counts.timeEntries.new, "time entry", "time entries")} will be added to your time. Time invoiced in Harvest comes over locked and is never invoiced again.`}
+        summary={`${plural(counts.timeEntries.new, "time entry", "time entries")} will be added to your time. Time invoiced in ${preview.tool} comes over locked and is never invoiced again.`}
         numbering={preview.invoiceNumbering}
       />
     </main>
