@@ -1,0 +1,9 @@
+# OpenAPI
+/v1/team/members/{userId}/rates ['post']
+/v1/projects/{id}/billing-mode ['put']
+billingMode in schemas: ['Project', 'ProjectBillingMode']
+
+# dashes in lines added by the PR vs main (en U+2013, em U+2014)
+0
+# openapi.json up to date?
+0

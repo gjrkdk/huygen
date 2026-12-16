@@ -1,0 +1,151 @@
+# audit records written by the verification run (temporary database)
+member.rate_added | {
+    "userId": "iPIiTZ0Ax8CqxN8NGFsfTZpk6lBpUMIq",
+    "startsOn": "2026-12-01",
+    "hourlyRate": {
+        "amount": 15000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+    ]
+}
+member.rate_added | {
+    "userId": "3FcmjMXbVV6rrodgbHH6pJOLY9pcJ3WG",
+    "startsOn": "2026-12-01",
+    "hourlyRate": {
+        "amount": 15000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+    ]
+}
+project.billing_mode_changed | {
+    "billingMode": "person",
+    "entriesWithNewRate": [
+        {
+            "id": "9231971f-be10-480e-84e0-412cc3298606",
+            "date": "2026-12-01",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        },
+        {
+            "id": "0a00c9a4-4f36-4d7c-9957-cec047f11633",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+member.rate_added | {
+    "userId": "3FcmjMXbVV6rrodgbHH6pJOLY9pcJ3WG",
+    "startsOn": "2026-12-02",
+    "hourlyRate": {
+        "amount": 18000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+        {
+            "id": "0a00c9a4-4f36-4d7c-9957-cec047f11633",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 15000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+project.billing_mode_changed | {
+    "billingMode": "project",
+    "entriesWithNewRate": [
+        {
+            "id": "9231971f-be10-480e-84e0-412cc3298606",
+            "date": "2026-12-01",
+            "previousHourlyRate": {
+                "amount": 15000,
+                "currency": "EUR"
+            }
+        },
+        {
+            "id": "0a00c9a4-4f36-4d7c-9957-cec047f11633",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 18000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+member.rate_added | {
+    "userId": "qgD7qKBIA4s4Pgar8rMfomWoe67DtK0g",
+    "startsOn": "2026-12-01",
+    "hourlyRate": {
+        "amount": 15000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+    ]
+}
+project.billing_mode_changed | {
+    "billingMode": "person",
+    "entriesWithNewRate": [
+        {
+            "id": "9fd8948e-f27e-4a6c-bd84-00988fac07ca",
+            "date": "2026-12-01",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        },
+        {
+            "id": "4f73a6bb-cb7a-475a-ad6a-bd06ba9d0782",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 10000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+member.rate_added | {
+    "userId": "qgD7qKBIA4s4Pgar8rMfomWoe67DtK0g",
+    "startsOn": "2026-12-02",
+    "hourlyRate": {
+        "amount": 18000,
+        "currency": "EUR"
+    },
+    "entriesWithNewRate": [
+        {
+            "id": "4f73a6bb-cb7a-475a-ad6a-bd06ba9d0782",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 15000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}
+project.billing_mode_changed | {
+    "billingMode": "project",
+    "entriesWithNewRate": [
+        {
+            "id": "9fd8948e-f27e-4a6c-bd84-00988fac07ca",
+            "date": "2026-12-01",
+            "previousHourlyRate": {
+                "amount": 15000,
+                "currency": "EUR"
+            }
+        },
+        {
+            "id": "4f73a6bb-cb7a-475a-ad6a-bd06ba9d0782",
+            "date": "2026-12-05",
+            "previousHourlyRate": {
+                "amount": 18000,
+                "currency": "EUR"
+            }
+        }
+    ]
+}

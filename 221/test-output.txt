@@ -1,20 +1,64 @@
-## @huygen/domain (member-rates, project-rates, task-rates, projects)
+Verified commit: c42a6f4dad6d3f124bd73ecb00718b94338224f8
+Packages touched by the PR: db, domain, api, web (full suites of those packages, not the whole repo)
+
+=== @huygen/domain
+$ vitest run
 
  RUN  v5.1.2 /home/worker/work/huygen/221/packages/domain
 
 
- Test Files  4 passed (4)
-      Tests  77 passed (77)
-   Start at  17:56:23
-   Duration  57.12s (tests 68%, import 31%, transform 1%)
+ Test Files  64 passed (64)
+      Tests  1175 passed (1175)
+   Start at  18:56:36
+   Duration  475.63s (tests 67%, import 32%)
+
+    Isolate  64 workers spawned · ~235ms startup each (spawn + environment, per file)
+             at least ~14.83s faster with isolate: false — reuses workers across files instead of one per file
+
+=== @huygen/api
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/221/packages/api
 
 
-## @huygen/api (whole package) and @huygen/web unit tests
  Test Files  49 passed | 1 skipped (50)
-      Tests  658 passed | 3 skipped (661)
- Test Files  7 passed (7)
-      Tests  27 passed (27)
+      Tests  659 passed | 3 skipped (662)
+   Start at  19:04:33
+   Duration  467.65s (tests 63%, import 37%)
 
-## @huygen/db
+     Import  258 modules were evaluated 441 times · 165.48s total, 37% of tracked time
+             ~68.67s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+=== @huygen/db
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/221/packages/db
+
+
  Test Files  12 passed (12)
       Tests  12 passed (12)
+   Start at  19:12:21
+   Duration  53.47s (tests 75%, import 24%)
+
+    Isolate  12 workers spawned · ~246ms startup each (spawn + environment, per file)
+             at least ~2.71s faster with isolate: false — reuses workers across files instead of one per file
+
+=== @huygen/web
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/221/apps/web
+
+
+ Test Files  7 passed (7)
+      Tests  27 passed (27)
+   Start at  19:13:16
+   Duration  2.41s (import 57%, tests 17%, transform 14%, worker 11%)
+
+    Isolate  7 workers spawned · ~252ms startup each (spawn + environment, per file)
+             at least ~1.51s faster with isolate: false — reuses workers across files instead of one per file
+
+
+# gh pr checks 232
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49875876762/job/153698337231	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49875876762/job/153698292106	

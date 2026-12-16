@@ -1,0 +1,12 @@
+criterion 1 admin: default rate 150 from 1 Dec 2026 set on Team page
+project mode with a default rate: {"E0":"€100.00 per hour","E1":"€100.00 per hour","E3":"€100.00 per hour","E4":"€120.00 per hour","E5":"€100.00 per hour"}
+person mode: {"E0":"€100.00 per hour","E1":"€150.00 per hour","E3":"€100.00 per hour","E4":"€120.00 per hour","E5":"€150.00 per hour"}
+second default rate from 2 Dec: {"E0":"€100.00 per hour","E1":"€150.00 per hour","E3":"€100.00 per hour","E4":"€120.00 per hour","E5":"€180.00 per hour"}
+back to project mode: {"E0":"€100.00 per hour","E1":"€100.00 per hour","E3":"€100.00 per hour","E4":"€120.00 per hour","E5":"€100.00 per hour"}
+invoice page text: ← Invoices Invoice 2026-0001 for Acme 3 Dec 2026 to 3 Dec 2026 · Finalised. Invoice date 16 Dec 2026, due date 15 Jan 2027. Language: English Currency: EUR Download PDF Download XML Sends Not sent yet. Mark as sent Use this when the invoice went out another way than from Huygen. Send by email Recipients One per line, or separated by commas. A change here is for this email only; the client's addres
+owner GET /v1/team 200 [{"name":"Ada Lovelace","hourlyRate":{"amount":18000,"currency":"EUR"},"rates":[{"hourlyRate":{"amount":18000,"currency":"EUR"},"startsOn":"2026-12-02"},{"hourlyRate":{"amount":15000,"currency":"EUR"},"startsOn":"2026-12-01"}]}]
+owner GET /v1/projects 200 billingMode=["project"]
+member POST rates 403, GET /v1/team 403, PUT billing-mode 403
+member projects page: Projects Website · Acme Tasks: Design
+member GET /v1/projects keys: ["id","name","client","tasks"]
+rates of Ada after member attempt: [{"hourlyRate":{"amount":18000,"currency":"EUR"},"startsOn":"2026-12-02"},{"hourlyRate":{"amount":15000,"currency":"EUR"},"startsOn":"2026-12-01"}]
