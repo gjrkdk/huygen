@@ -1,0 +1,19 @@
+{
+  "issue": 233,
+  "pr": 236,
+  "verifiedHead": "81ced52e2480b9f72ccfb4f9c6e7a252ade281ff",
+  "criteria": [
+    {
+      "text": "After the db package's tests have run, no huygen-migrations-* folder is left in the temporary directory, also when a migration in a test fails.",
+      "result": "passed",
+      "evidence": "verifier-test-output.txt: 13 files, 16 tests passed with an empty TMPDIR. verifier-temp-folders.txt: 0 huygen-migrations-* folders left. Failure path covered by 'removes its temporary migrations copy when the migration itself fails' in temporary-folders.test.ts."
+    },
+    {
+      "text": "A temporary Postgres started by startTemporaryPostgres leaves no huygen-postgres-* folder behind once it is stopped.",
+      "result": "passed",
+      "evidence": "verifier-temporary-folders.txt: 'leaves no data folder behind once stopped' passed (4/4 in temporary-folders.test.ts). verifier-temp-folders.txt: 0 huygen-postgres-* folders left."
+    }
+  ],
+  "checks": "pnpm --filter @huygen/db typecheck: passed (verifier-typecheck.txt). pnpm --filter @huygen/db test: 13 files, 16 tests passed. gh pr checks: check and e-invoices SKIPPED (PR is a draft), not red.",
+  "notApplicable": "No UI change, so no Playwright session, screenshots, GIF or video."
+}

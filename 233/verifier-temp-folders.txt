@@ -1,0 +1,5 @@
+Check of the shared temporary folder after the db package tests.
+Method: TMPDIR set to an empty, isolated folder; `pnpm --filter @huygen/db test` run once; listing taken after the run.
+Entries after the run: node-compile-cache (created by Node itself, not by Huygen).
+huygen-migrations-* left: 0
+huygen-postgres-* left: 0

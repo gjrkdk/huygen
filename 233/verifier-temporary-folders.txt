@@ -1,0 +1,13 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/233/packages/db
+
+ ✓ test/temporary-folders.test.ts > temporary Postgres > leaves no data folder behind once stopped 980ms
+ ✓ test/temporary-folders.test.ts > migration test helper > removes its temporary migrations copy after a successful run 136ms
+ ✓ test/temporary-folders.test.ts > migration test helper > removes its temporary migrations copy when the tag is unknown 56ms
+ ✓ test/temporary-folders.test.ts > migration test helper with a failing migration > removes its temporary migrations copy when the migration itself fails 132ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  22:23:49
+   Duration  4.27s (tests 85%, import 14%)
+

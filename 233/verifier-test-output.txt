@@ -1,0 +1,10 @@
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/233/packages/db
+
+
+ Test Files  13 passed (13)
+      Tests  16 passed (16)
+   Start at  22:22:55
+   Duration  41.53s (tests 78%, import 22%)
+
