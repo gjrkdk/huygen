@@ -3,7 +3,7 @@ import { recordAudit } from "../audit/record-audit";
 import { claimedConfirmation, issueConfirmation } from "../confirmation/confirmation";
 import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
-import { auditValuesOf, entryInReach, entryInReachOf, lockedEditableEntry } from "./time-entry";
+import { auditValuesOf, shownEntryInReach, entryInReachOf, lockedEditableEntry } from "./time-entry";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 
 type EntryRow = typeof timeEntries.$inferSelect;
@@ -34,7 +34,7 @@ export async function previewTimeEntryDeletion(database: Database, actor: Actor,
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const entry = await lockedEditableEntry(transaction, entryInReachOf(actor, entryId));
     const confirmation = await issueConfirmation(transaction, actor, { action, subjectId: entryId, preview: auditValuesOf(entry) });
-    return { timeEntry: await entryInReach(transaction, actor, entryId), confirmation };
+    return { timeEntry: await shownEntryInReach(transaction, actor, entryId), confirmation };
   });
 }
 
@@ -45,7 +45,7 @@ export async function deleteConfirmedTimeEntry(database: Database, actor: Actor,
     const confirmation = await claimedConfirmation(transaction, actor, { action, subjectId: entryId, code });
     const before = await lockedEditableEntry(transaction, entryInReachOf(actor, entryId));
     confirmation.rejectIfChanged(auditValuesOf(before));
-    const timeEntry = await entryInReach(transaction, actor, entryId);
+    const timeEntry = await shownEntryInReach(transaction, actor, entryId);
     await removeEntry(transaction, actor, before);
     return timeEntry;
   });

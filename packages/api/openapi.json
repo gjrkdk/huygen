@@ -1122,6 +1122,7 @@
           },
           "name": {
             "type": "string",
+            "description": "The person's name, or their email address while they have none",
             "example": "Grace Hopper"
           }
         },
@@ -4306,6 +4307,11 @@
             "description": "Empty until the person gives a name",
             "example": "Grace Hopper"
           },
+          "displayName": {
+            "type": "string",
+            "description": "How Huygen shows the person: their name, or their email address while they have none",
+            "example": "Grace Hopper"
+          },
           "email": {
             "type": "string",
             "format": "email"
@@ -4322,6 +4328,7 @@
         "required": [
           "userId",
           "name",
+          "displayName",
           "email",
           "role"
         ]

@@ -32,6 +32,7 @@ export const TeamMember = z
   .object({
     userId: z.string(),
     name: z.string().openapi({ description: "Empty until the person gives a name", example: "Grace Hopper" }),
+    displayName: z.string().openapi({ description: "How Huygen shows the person: their name, or their email address while they have none", example: "Grace Hopper" }),
     email: z.email(),
     role: z.enum(roles),
   })

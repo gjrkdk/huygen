@@ -19,7 +19,7 @@ export function clientListText({ clients }: z.infer<typeof ClientList>) {
 }
 
 export function teamListText({ members }: { members: z.infer<typeof TeamMember>[] }) {
-  const described = members.map(({ name, email, role }) => `${name || email} (${role})`);
+  const described = members.map(({ displayName, role }) => `${displayName} (${role})`);
   return `The workspace has ${counted(members.length, "member")}: ${described.join(", ")}.`;
 }
 

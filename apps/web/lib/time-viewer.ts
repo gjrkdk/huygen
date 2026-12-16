@@ -21,7 +21,7 @@ export async function timeViewer(): Promise<TimeViewer | null> {
   if (!teamResponse.ok) return null;
   const { members } = await teamResponse.json();
   if (members.length < 2) return { userId: user.id, people: null };
-  return { userId: user.id, people: members.map(({ userId, name, email }) => ({ id: userId, name: name || email })) };
+  return { userId: user.id, people: members.map(({ userId, displayName }) => ({ id: userId, name: displayName })) };
 }
 
 export function chosenPerson(viewer: TimeViewer, requested: string | undefined) {

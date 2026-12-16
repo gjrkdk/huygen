@@ -6,7 +6,7 @@ import {
   personToLogFor,
   projectAndRate,
   rejectUnavailableTask,
-  entryInReach,
+  shownEntryInReach,
   sourceColumnsOf,
   validatedDetails,
   type NewTimeEntry,
@@ -29,6 +29,6 @@ export async function addTimeEntry(database: Database, actor: Actor, input: NewT
       before: null,
       after: auditValuesOf(added!),
     });
-    return entryInReach(transaction, actor, added!.id);
+    return shownEntryInReach(transaction, actor, added!.id);
   });
 }

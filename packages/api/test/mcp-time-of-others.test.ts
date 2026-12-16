@@ -7,6 +7,7 @@ const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", c
 
 let ownerCookie: string;
 let ownerId: string;
+let ownerEmail: string;
 let memberId: string;
 let memberCookie: string;
 let admin: Client;
@@ -24,6 +25,7 @@ beforeAll(async () => {
   const owner = await signUp();
   ownerCookie = owner.cookie;
   ownerId = owner.session.user.id;
+  ownerEmail = owner.email;
   admin = (await connect((await joined(ownerCookie, "admin")).cookie)).client;
   const joinedMember = await joined(ownerCookie, "member");
   memberId = joinedMember.session.user.id;
@@ -53,12 +55,19 @@ describe("an admin's app", () => {
   });
 
   it("changes a member's time", async () => {
-    const entryId = await created("/v1/time-entries", { projectId, date: "2026-12-10", duration: "1:00" }, ownerCookie);
+    const entryId = await created("/v1/time-entries", { projectId, date: "2026-12-10", duration: "1:00" }, memberCookie);
 
     const result = await admin.callTool({ name: "update_time_entry", arguments: { timeEntryId: entryId, projectId, date: "2026-12-11", duration: "2:00" } });
 
     expect(result.isError).toBeFalsy();
-    expect(result.structuredContent).toMatchObject({ person: { id: ownerId }, durationMinutes: 120 });
+    expect(result.structuredContent).toMatchObject({ person: { id: memberId, name: "Grace Hopper" }, date: "2026-12-11", durationMinutes: 120 });
+  });
+
+  it("names someone without a name by their email address", async () => {
+    const result = await admin.callTool({ name: "log_time", arguments: { projectId, personId: ownerId, date: "2026-12-14", duration: "1:00" } });
+
+    expect(result.isError).toBeFalsy();
+    expect(result.content).toEqual([{ type: "text", text: `Logged 1:00 on Website (Acme) on 14 Dec 2026 for ${ownerEmail}.` }]);
   });
 
   it("deletes a member's time after a confirmation", async () => {
@@ -77,6 +86,7 @@ describe("a member's app", () => {
   it.each([
     ["log_time", () => ({ projectId, personId: ownerId, date: "2026-12-14", duration: "1:00" }), "Only the owner and admins work with the time of others."],
     ["list_team", () => ({}), "Only the owner and admins work with the team."],
+    ["update_time_entry", () => ({ timeEntryId: ownersEntryId, projectId, date: "2026-12-01", duration: "0:30" }), "There is no such time entry."],
     ["delete_time_entry", () => ({ timeEntryId: ownersEntryId }), "There is no such time entry."],
   ])("is refused on %s for someone else", async (name, args, message) => {
     const result = await member.callTool({ name, arguments: args() });

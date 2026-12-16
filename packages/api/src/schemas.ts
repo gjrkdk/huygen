@@ -90,7 +90,7 @@ export const EntryDetails = z.object({
 export const Person = z
   .object({
     id: z.string().openapi({ description: "The user id of the member whose time it is" }),
-    name: z.string().openapi({ example: "Grace Hopper" }),
+    name: z.string().openapi({ description: "The person's name, or their email address while they have none", example: "Grace Hopper" }),
   })
   .openapi("Person");
 

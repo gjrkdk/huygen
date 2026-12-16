@@ -2,6 +2,7 @@ import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, members, projec
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import { refuseUnlessAdmin } from "../identity/admins-only";
+import { displayName } from "../identity/display-name";
 import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
 import { isAdmin } from "../identity/roles";
@@ -279,7 +280,7 @@ export async function selectTimeEntries(
       startsAt: timeEntries.startsAt,
       note: timeEntries.note,
       personId: timeEntries.userId,
-      personName: users.name,
+      personName: displayName,
       projectId: projects.id,
       projectName: projects.name,
       clientId: clients.id,
@@ -383,7 +384,7 @@ export async function giveEntriesTheRate(
   }));
 }
 
-export async function entryInReach(transaction: Transaction, actor: Actor, entryId: string) {
+export async function shownEntryInReach(transaction: Transaction, actor: Actor, entryId: string) {
   const [entry] = await selectTimeEntries(transaction, actor, { entryId, people: timeInReachOf(actor) });
   return entry!;
 }

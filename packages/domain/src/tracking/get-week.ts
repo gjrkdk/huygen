@@ -69,7 +69,7 @@ function groupedByRow(entries: TimeEntry[]) {
   return groups;
 }
 
-function byProjectThenTask(a: WeekRow, b: WeekRow) {
+function byProjectTaskThenPerson(a: WeekRow, b: WeekRow) {
   return (
     a.project.name.localeCompare(b.project.name) ||
     a.project.client.name.localeCompare(b.project.client.name) ||
@@ -100,7 +100,7 @@ export async function getWeek(database: Database, actor: Actor, date: string, fi
         totalMinutes: minutesOf(rowEntries),
       };
     })
-    .sort(byProjectThenTask);
+    .sort(byProjectTaskThenPerson);
 
   return {
     days: dates.map((day) => ({ date: day, totalMinutes: minutesOf(entries.filter((entry) => entry.date === day)) })),

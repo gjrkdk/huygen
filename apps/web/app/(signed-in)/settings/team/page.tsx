@@ -45,9 +45,9 @@ function Team({ team, invitesAdmins }: TeamProps) {
         </h2>
         <ul className="flex flex-col divide-y divide-stone-200">
           {team.members.map((member) => (
-            <li key={member.userId} aria-label={member.name || member.email} className="flex items-center justify-between gap-4 py-3 text-sm">
+            <li key={member.userId} aria-label={member.displayName} className="flex items-center justify-between gap-4 py-3 text-sm">
               <div className="flex flex-col gap-0.5">
-                <span className="font-medium text-stone-900">{member.name || member.email}</span>
+                <span className="font-medium text-stone-900">{member.displayName}</span>
                 {member.name && <span className="text-stone-600">{member.email}</span>}
               </div>
               <span className="text-stone-600">{roleText[member.role]}</span>

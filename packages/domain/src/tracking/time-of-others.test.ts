@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
 import { colleagueOf } from "../../test/members";
 import { listAuditRecords } from "../audit/list-audit-records";
+import { listTeam } from "../identity/invitations";
 import { changeProfile } from "../identity/profile";
 import { createIdentity, Forbidden, type Actor } from "../identity/identity";
 import { addClient } from "./add-client";
@@ -62,6 +63,23 @@ describe("an admin", () => {
       { id: ownersEntry.id, person: { id: owner.userId, name: "Olivia Owner" } },
       { id: membersEntry.id, person: { id: member.userId, name: "Mia Member" } },
     ]);
+  });
+
+  it("sees someone without a name by their email address, in the list, the week and the team alike", async () => {
+    const { actor: unnamedOwner } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const admin = await colleagueOf(database, identity, unnamedOwner, "admin");
+    const client = await addClient(database, unnamedOwner, acme);
+    const project = await addProject(database, unnamedOwner, { clientId: client.id, name: "Portal", hourlyRate: euros(9500) });
+    await addTimeEntry(database, unnamedOwner, { projectId: project.id, date: "2026-12-14", duration: "1:00" });
+    const shown = { id: unnamedOwner.userId, name: unnamedOwner.email };
+
+    const [day] = await listTimeEntries(database, admin);
+    const week = await getWeek(database, admin, "2026-12-14");
+    const team = await listTeam(database, admin);
+
+    expect(day!.entries[0]!.person).toEqual(shown);
+    expect(week.rows[0]!.person).toEqual(shown);
+    expect(team.members.find(({ userId }) => userId === unnamedOwner.userId)).toMatchObject({ name: "", displayName: unnamedOwner.email });
   });
 
   it("filters the time list by person", async () => {
