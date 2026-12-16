@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addProject, addProjectRate, addTaskRate, changeProjectTasks, listProjects, type Actor, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Money, Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
+import { Money, Problem, Task, forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
 const startsOn = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-01" });
 
@@ -36,16 +36,19 @@ export const Project = z
     id: z.uuid(),
     name: z.string().openapi({ example: "Website" }),
     client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
-    hourlyRate: Money,
-    rates: z.array(ProjectRate).openapi({ description: "Every rate of the project, the latest start date first" }),
-    taskRates: z.array(TaskRate).openapi({
-      description: "Every task rate on the project, the latest start date first, then by task name",
+    hourlyRate: Money.optional().openapi({ description: "The rate valid today; left out for a member, who sees no rates" }),
+    rates: z
+      .array(ProjectRate)
+      .optional()
+      .openapi({ description: "Every rate of the project, the latest start date first; left out for a member" }),
+    taskRates: z.array(TaskRate).optional().openapi({
+      description: "Every task rate on the project, the latest start date first, then by task name; left out for a member",
     }),
     tasks: z.array(Task).openapi({ description: "The tasks available on the project, by name" }),
   })
   .openapi("Project", {
     description:
-      "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one, otherwise the project rate valid on that date.",
+      "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one, otherwise the project rate valid on that date.",
   });
 
 const NewProjectRate = z
@@ -98,6 +101,7 @@ const add = createRoute({
   responses: {
     201: { description: "The project was added", content: json(Project) },
     ...invalidInput,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -115,6 +119,7 @@ const addRate = createRoute({
     201: { description: "The project with its new rate", content: json(Project) },
     ...projectNotFound,
     ...invalidInput,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -132,6 +137,7 @@ const addTaskRateRoute = createRoute({
     201: { description: "The project with its new task rate", content: json(Project) },
     404: { description: "The workspace has no such project, or the task is not available on it", content: json(Problem) },
     ...invalidInput,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -145,6 +151,7 @@ const changeTasks = createRoute({
     200: { description: "The project with its available tasks", content: json(Project) },
     ...projectNotFound,
     ...invalidInput,
+    ...forbidden,
     ...unauthenticated,
   },
 });

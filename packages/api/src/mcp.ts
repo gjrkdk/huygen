@@ -68,7 +68,7 @@ function huygenServer(
     {
       title: "List clients",
       description:
-        "Lists the clients of the workspace by name, with their address, VAT number, tax treatment, invoice language, currency and invoice email addresses.",
+        "Lists the clients of the workspace by name, with their address, VAT number, tax treatment, invoice language, currency and invoice email addresses. A member gets the names only.",
       inputSchema: z.object({}),
       outputSchema: ClientList,
       annotations: readOnly,
@@ -81,7 +81,7 @@ function huygenServer(
     {
       title: "List projects",
       description:
-        "Lists the projects of the workspace by name, each with its client, its hourly rate valid today, every project and task rate with its start date, and the tasks available on it.",
+        "Lists the projects of the workspace by name, each with its client, its hourly rate valid today, every project and task rate with its start date, and the tasks available on it. A member gets the projects without rates.",
       inputSchema: z.object({}),
       outputSchema: ProjectList,
       annotations: readOnly,
@@ -94,7 +94,7 @@ function huygenServer(
     {
       title: "Summarise time",
       description:
-        "Sums the time of everyone in the workspace from one date to another, both included, per client and per project: all hours, the billable hours and their amount at the rates of the time entries, per currency. Time already on an invoice counts too. Optionally only one client or one project.",
+        "Sums the time of everyone in the workspace from one date to another, both included, per client and per project: all hours, the billable hours and their amount at the rates of the time entries, per currency. Time already on an invoice counts too. Optionally only one client or one project. A member gets only their own time, without amounts.",
       inputSchema: z.object({
         from: z.string().describe("The first day of the period as YYYY-MM-DD"),
         to: z.string().describe("The last day of the period as YYYY-MM-DD"),

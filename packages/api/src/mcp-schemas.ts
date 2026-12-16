@@ -17,7 +17,10 @@ const Named = z.object({ id: z.uuid(), name: z.string() });
 const totals = {
   minutes: z.int().describe("Every minute, billable or not; a running timer counts with the minutes it had before its current run"),
   billableMinutes: z.int().describe("The minutes without a task or on a billable task"),
-  amounts: z.array(Money).describe("The real billable minutes at the rates of their time entries, without the invoice rounding: per rate the minutes are added up and then rounded to the smallest unit, one amount per currency, never added across currencies"),
+  amounts: z
+    .array(Money)
+    .optional()
+    .describe("The real billable minutes at the rates of their time entries, without the invoice rounding: per rate the minutes are added up and then rounded to the smallest unit, one amount per currency, never added across currencies. Left out for a member, who sees no amounts"),
 };
 
 export const TimeSummary = z.object({

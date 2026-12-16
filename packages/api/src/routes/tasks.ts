@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { addTask, archiveTask, changeTask, deleteTask, listTasks, unarchiveTask, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Problem, Task, invalidInput, json, unauthenticated } from "../schemas";
+import { Problem, Task, forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
 const NewTask = z
   .object({
@@ -30,6 +30,7 @@ const add = createRoute({
   responses: {
     201: { description: "The task was added", content: json(Task) },
     ...invalidInput,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -52,6 +53,7 @@ const change = createRoute({
     200: { description: "The changed task", content: json(Task) },
     ...notFound,
     ...invalidInput,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -64,6 +66,7 @@ const archive = createRoute({
   responses: {
     200: { description: "The archived task", content: json(Task) },
     ...notFound,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -76,6 +79,7 @@ const unarchive = createRoute({
   responses: {
     200: { description: "The unarchived task", content: json(Task) },
     ...notFound,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -89,6 +93,7 @@ const remove = createRoute({
     204: { description: "The task was deleted" },
     ...notFound,
     409: { description: "A time entry uses the task; archive it instead", content: json(Problem) },
+    ...forbidden,
     ...unauthenticated,
   },
 });

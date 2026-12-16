@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cookieFrom, email, expectInvalidInput, get, password, post, send, signUp, uniqueEmail, type Session } from "./api";
+import { cookieFrom, email, expectInvalidInput, get, invite, joined, password, post, send, signUp, tokenSentTo, uniqueEmail } from "./api";
 
 const gent = {
   companyName: "Gent Studio BV",
@@ -9,30 +9,12 @@ const gent = {
   invoiceEmailAddress: "office@gentstudio.example",
 };
 
-function tokenSentTo(address: string) {
-  const sent = email.sentEmails().find(({ to }) => to.includes(address));
-  const token = sent?.text.match(/http:\/\/localhost\/invitations\/([\w-]+)/)?.[1];
-  if (!token) throw new Error(`No invitation link was emailed to ${address}`);
-  return token;
-}
-
 async function owner() {
   const signedUp = await signUp();
   expect((await send("PUT", "/v1/workspace/settings", gent, signedUp.cookie)).status).toBe(200);
   return signedUp;
 }
 
-async function invite(cookie: string, address: string, role: "admin" | "member") {
-  return post("/v1/team/invitations", { email: address, role }, cookie);
-}
-
-async function joined(ownerCookie: string, role: "admin" | "member") {
-  const address = uniqueEmail();
-  expect((await invite(ownerCookie, address, role)).status).toBe(201);
-  const response = await post(`/v1/invitations/${tokenSentTo(address)}/sign-up`, { name: "Grace Hopper", email: address, password });
-  expect(response.status).toBe(201);
-  return { email: address, cookie: cookieFrom(response), session: (await response.json()) as Session };
-}
 
 describe("POST /v1/team/invitations", () => {
   it("invites a colleague by email with a link to the app", async () => {
