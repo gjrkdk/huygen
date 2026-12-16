@@ -73,8 +73,8 @@ describe("changeDraftInvoiceLine", () => {
       taxCategory: "S",
       original: { minutes: 345, rate: euros(11000) },
       entries: [
-        { id: entries[0]!.id, date: "2026-11-02", durationMinutes: 225, note: "Design", invoicedMinutes: 225 },
-        { id: entries[1]!.id, date: "2026-11-03", durationMinutes: 120, note: null, invoicedMinutes: 120 },
+        { id: entries[0]!.id, date: "2026-11-02", durationMinutes: 225, note: "Design", invoicedMinutes: 225, person: actor.email },
+        { id: entries[1]!.id, date: "2026-11-03", durationMinutes: 120, note: null, invoicedMinutes: 120, person: actor.email },
       ],
     });
     expect(changed.totals).toEqual({

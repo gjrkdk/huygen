@@ -115,6 +115,7 @@ const styles = StyleSheet.create({
   payment: { marginTop: 24 },
   paymentDetails: { marginTop: 12 },
   date: { width: 80 },
+  person: { width: 150, paddingRight: 8 },
 });
 
 interface PostalAddress {
@@ -265,7 +266,19 @@ function Closing({ invoice, seller }: Pick<InvoiceDocument, "invoice" | "seller"
   );
 }
 
-function TimeSpecification({ language, lines }: { language: Language; lines: IdentifiedTimeLine[] }) {
+const wholeWords = (word: string) => [word];
+
+const breaksAfterAtAndDots = (word: string) => word.split(/(?<=[@.])/).map((string) => ({ string, hyphen: null }));
+
+function TimeSpecification({
+  language,
+  lines,
+  includesPeople,
+}: {
+  language: Language;
+  lines: IdentifiedTimeLine[];
+  includesPeople: boolean;
+}) {
   return (
     <Page size="A4" style={styles.page}>
       <Text style={styles.heading}>{dictionaries[language].timeSpecification}</Text>
@@ -280,6 +293,11 @@ function TimeSpecification({ language, lines }: { language: Language; lines: Ide
           {line.entries.map((entry) => (
             <View key={entry.id} style={styles.row} wrap={false}>
               <Text style={styles.date}>{formatDate(language, entry.date)}</Text>
+              {includesPeople && (
+                <Text style={styles.person} hyphenationCallback={breaksAfterAtAndDots}>
+                  {entry.person ?? ""}
+                </Text>
+              )}
               <Text style={styles.description}>{entry.note ?? ""}</Text>
               <Text style={styles.number}>{formatMinutes(entry.invoicedMinutes)}</Text>
             </View>
@@ -289,8 +307,6 @@ function TimeSpecification({ language, lines }: { language: Language; lines: Ide
     </Page>
   );
 }
-
-const wholeWords = (word: string) => [word];
 
 function rateSourceWord(status: InvoiceDocument["invoice"]["status"], source: ExchangeRate["source"], words: Dictionary) {
   if (source === "manual") return words.manualRate;
@@ -389,7 +405,7 @@ function InvoicePdf({ document }: { document: InvoiceDocument }) {
         <Closing invoice={invoice} seller={seller} />
       </Page>
       {invoice.includesTimeSpecification && timeLines.length > 0 && (
-        <TimeSpecification language={language} lines={timeLines} />
+        <TimeSpecification language={language} lines={timeLines} includesPeople={invoice.includesPeople} />
       )}
     </Document>
   );

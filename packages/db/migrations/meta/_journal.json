@@ -407,6 +407,13 @@
       "when": 1797437159834,
       "tag": "0057_member_rates_and_billing_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797450134604,
+      "tag": "0058_draft_people",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,7 @@ import {
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
+import { namesOfMembers } from "../identity/member-names";
 import { moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates } from "./project-rate";
 import { giveEachEntryItsRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
@@ -27,7 +28,7 @@ export const invoiceable = and(
   or(isNull(timeEntries.taskId), eq(tasks.billable, true)),
 );
 
-export interface UninvoicedTimeEntry {
+export interface InvoiceableTimeEntry {
   id: string;
   date: string;
   durationMinutes: number;
@@ -37,7 +38,22 @@ export interface UninvoicedTimeEntry {
   hourlyRate: Money;
 }
 
-export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note"> & { invoicedMinutes: number };
+export interface UninvoicedTimeEntry extends InvoiceableTimeEntry {
+  person: string;
+}
+
+export type RoundedTimeEntry = Pick<InvoiceableTimeEntry, "id" | "date" | "durationMinutes" | "note"> & { invoicedMinutes: number };
+
+export type InvoicedTimeEntry = RoundedTimeEntry & { person: string | null };
+
+async function withTheirPeople<Row extends { userId: string }>(transaction: Transaction, workspaceId: string, rows: Row[]) {
+  const names = await namesOfMembers(
+    transaction,
+    workspaceId,
+    rows.map((row) => row.userId),
+  );
+  return rows.map(({ userId, ...row }) => ({ ...row, person: names.get(userId) ?? null }));
+}
 
 export async function uninvoicedTimeEntries(
   transaction: Transaction,
@@ -51,6 +67,7 @@ export async function uninvoicedTimeEntries(
       date: timeEntries.date,
       durationMinutes: timeEntries.durationMinutes,
       note: timeEntries.note,
+      userId: timeEntries.userId,
       projectId: projects.id,
       projectName: projects.name,
       taskId: tasks.id,
@@ -73,8 +90,10 @@ export async function uninvoicedTimeEntries(
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update", { of: timeEntries });
-  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, ...entry }) => ({
+  const withPeople = await withTheirPeople(transaction, workspaceId, rows);
+  return withPeople.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, person, ...entry }) => ({
     ...entry,
+    person: person!,
     durationMinutes: durationMinutes!,
     project: { id: projectId, name: projectName },
     task: taskId === null ? null : { id: taskId, name: taskName! },
@@ -121,16 +140,26 @@ export async function timeEntriesOnInvoiceLines(
       durationMinutes: timeEntries.durationMinutes,
       note: timeEntries.note,
       invoicedMinutes: timeEntries.invoicedMinutes,
+      userId: timeEntries.userId,
     })
     .from(timeEntries)
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, durationMinutes, invoicedMinutes, ...entry } of rows) {
+  const withPeople = await withTheirPeople(transaction, workspaceId, rows);
+  for (const { invoiceLineId, durationMinutes, invoicedMinutes, ...entry } of withPeople) {
     const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes! };
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }
   return entriesByLine;
+}
+
+export async function peopleOfTimeEntries(transaction: Transaction, workspaceId: string, timeEntryIds: string[]) {
+  const rows = await transaction
+    .select({ id: timeEntries.id, userId: timeEntries.userId })
+    .from(timeEntries)
+    .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.id, timeEntryIds)));
+  return new Map((await withTheirPeople(transaction, workspaceId, rows)).map(({ id, person }) => [id, person]));
 }
 
 export function releaseTimeEntriesAtTheirValidRate(transaction: Transaction, actor: Actor, invoiceLineIds: string[]) {

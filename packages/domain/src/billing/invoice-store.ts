@@ -17,6 +17,7 @@ import type { Actor } from "../identity/identity";
 import {
   claimTimeEntries,
   releaseTimeEntriesAtTheirValidRate,
+  peopleOfTimeEntries,
   timeEntriesOnInvoiceLines,
   type InvoicedTimeEntry,
 } from "../tracking/invoiceable-time";
@@ -62,7 +63,7 @@ async function upsertAsDraft(
   workspaceId: string,
   invoice: Pick<
     Identified<DraftInvoice> | Identified<CreditNote>,
-    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "taxTreatment" | "language" | "currency" | "lines"
+    "id" | "client" | "period" | "invoiceDate" | "dueDate" | "includesTimeSpecification" | "includesPeople" | "taxTreatment" | "language" | "currency" | "lines"
   >,
 ) {
   const invoiceColumns = {
@@ -74,6 +75,7 @@ async function upsertAsDraft(
     invoiceDate: invoices.invoiceDate,
     dueDate: invoices.dueDate,
     includesTimeSpecification: invoices.includesTimeSpecification,
+    includesPeople: invoices.includesPeople,
     taxTreatment: invoices.taxTreatment,
     taxExemptionReason: invoices.taxExemptionReason,
     language: invoices.language,
@@ -92,6 +94,7 @@ async function upsertAsDraft(
       invoiceDate: invoice.invoiceDate,
       dueDate: invoice.dueDate,
       includesTimeSpecification: invoice.includesTimeSpecification,
+      includesPeople: invoice.includesPeople,
       ...taxTreatmentRow(invoice.taxTreatment),
       language: invoice.language,
       currency: invoice.currency,
@@ -223,6 +226,7 @@ export async function loadInvoice(
     id: invoice.id,
     ...invoiceOf(invoice, related),
     includesTimeSpecification: invoice.includesTimeSpecification,
+    includesPeople: invoice.includesPeople,
     taxTreatment: taxTreatmentOf(invoice),
     language: invoice.language,
     currency: currencyOf(invoice),
@@ -288,7 +292,15 @@ export async function recordCreditedTimeEntries(transaction: Transaction, worksp
   ).map((line) => line.id);
   const entriesByLine = await timeEntriesOnInvoiceLines(transaction, workspaceId, lineIds);
   const records = [...entriesByLine].flatMap(([invoiceLineId, entries]) =>
-    entries.map(({ id, ...entry }) => ({ workspaceId, invoiceLineId, timeEntryId: id, ...entry })),
+    entries.map(({ id, date, durationMinutes, note, invoicedMinutes }) => ({
+      workspaceId,
+      invoiceLineId,
+      timeEntryId: id,
+      date,
+      durationMinutes,
+      note,
+      invoicedMinutes,
+    })),
   );
   if (records.length > 0) await transaction.insert(creditedTimeEntries).values(records);
   return lineIds;
@@ -301,8 +313,13 @@ async function creditedTimeEntriesOf(transaction: Transaction, workspaceId: stri
     .where(and(eq(creditedTimeEntries.workspaceId, workspaceId), inArray(creditedTimeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(creditedTimeEntries.date), asc(creditedTimeEntries.timeEntryId));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
+  const people = await peopleOfTimeEntries(
+    transaction,
+    workspaceId,
+    rows.map((row) => row.timeEntryId),
+  );
   for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes } of rows) {
-    const entry = { id: timeEntryId, date, durationMinutes, note, invoicedMinutes };
+    const entry = { id: timeEntryId, date, durationMinutes, note, invoicedMinutes, person: people.get(timeEntryId) ?? null };
     entriesByLine.set(invoiceLineId, [...(entriesByLine.get(invoiceLineId) ?? []), entry]);
   }
   return entriesByLine;
