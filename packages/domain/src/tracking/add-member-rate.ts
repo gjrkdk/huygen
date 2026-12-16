@@ -4,7 +4,6 @@ import {
   eq,
   inArray,
   inWorkspace,
-  isNull,
   memberRates,
   members,
   projects,
@@ -17,6 +16,7 @@ import { recordAudit } from "../audit/record-audit";
 import { todayInUtc } from "../calendar-date";
 import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
+import { activeMembership } from "../identity/person";
 import { MemberNotFound } from "../identity/team-changes";
 import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, moneyOf, type Money } from "./project";
@@ -78,7 +78,7 @@ async function lockMember(transaction: Transaction, workspaceId: string, userId:
   const [member] = await transaction
     .select({ userId: members.userId })
     .from(members)
-    .where(and(eq(members.workspaceId, workspaceId), eq(members.userId, userId), isNull(members.endedAt)))
+    .where(activeMembership(workspaceId, userId))
     .for("update");
   if (!member) throw new MemberNotFound();
 }

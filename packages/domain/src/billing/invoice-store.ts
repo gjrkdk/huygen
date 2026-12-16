@@ -16,8 +16,7 @@ import {
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { displayName } from "../identity/display-name";
-import { personOf, userOfMembership } from "../identity/person";
+import { personColumns, shownNameOf, userOfMembership } from "../identity/person";
 import {
   claimTimeEntries,
   membersOfTimeEntries,
@@ -322,8 +321,7 @@ async function creditedTimeEntriesOf(transaction: Transaction, workspaceId: stri
       durationMinutes: creditedTimeEntries.durationMinutes,
       note: creditedTimeEntries.note,
       invoicedMinutes: creditedTimeEntries.invoicedMinutes,
-      personName: displayName,
-      personEndedAt: members.endedAt,
+      ...personColumns,
     })
     .from(creditedTimeEntries)
     .leftJoin(members, and(eq(members.workspaceId, creditedTimeEntries.workspaceId), eq(members.userId, creditedTimeEntries.userId)))
@@ -332,7 +330,7 @@ async function creditedTimeEntriesOf(transaction: Transaction, workspaceId: stri
     .orderBy(asc(creditedTimeEntries.date), asc(creditedTimeEntries.timeEntryId));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
   for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes, personName, personEndedAt } of rows) {
-    const known = personName === null ? {} : { person: personOf({ personName, personEndedAt }) };
+    const known = personName === null ? {} : { person: shownNameOf({ personName, personEndedAt }) };
     const entry = { id: timeEntryId, date, durationMinutes, note, invoicedMinutes, ...known };
     entriesByLine.set(invoiceLineId, [...(entriesByLine.get(invoiceLineId) ?? []), entry]);
   }

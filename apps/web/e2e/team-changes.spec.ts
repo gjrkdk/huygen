@@ -70,4 +70,9 @@ test("the owner changes roles, removes a member and hands over the ownership, an
   await expect(alan.getByRole("region", { name: "Members" }).getByRole("listitem")).toHaveCount(1);
   await alan.goto("/profile");
   await expect(alan.getByRole("button", { name: "Leave the workspace" })).toHaveCount(0);
+
+  await alan.goto("/time/week?date=2026-11-03");
+  const graceRow = alan.getByRole("row").filter({ has: alan.getByRole("rowheader", { name: /^Grace Hopper \(removed\): / }) });
+  await expect(graceRow).toContainText("1:30");
+  await expect(graceRow.getByRole("textbox")).toHaveCount(0);
 });

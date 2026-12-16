@@ -18,7 +18,7 @@ import {
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { membershipOfEntry, personColumns, personOf, userOfMembership } from "../identity/person";
+import { membershipOfEntry, personColumns, shownNameOf, userOfMembership } from "../identity/person";
 import { moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates } from "./project-rate";
 import { giveEachEntryItsRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
@@ -85,7 +85,7 @@ export async function uninvoicedTimeEntries(
     .for("update", { of: timeEntries });
   return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, personName, personEndedAt, ...entry }) => ({
     ...entry,
-    person: personOf({ personName, personEndedAt }),
+    person: shownNameOf({ personName, personEndedAt }),
     durationMinutes: durationMinutes!,
     project: { id: projectId, name: projectName },
     task: taskId === null ? null : { id: taskId, name: taskName! },
@@ -141,7 +141,7 @@ export async function timeEntriesOnInvoiceLines(
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
   for (const { invoiceLineId, durationMinutes, invoicedMinutes, personName, personEndedAt, ...entry } of rows) {
-    const person = personOf({ personName, personEndedAt });
+    const person = shownNameOf({ personName, personEndedAt });
     const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes!, person };
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }

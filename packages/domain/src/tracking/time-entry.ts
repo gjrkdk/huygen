@@ -4,7 +4,7 @@ import { isCalendarDate } from "../calendar-date";
 import { refuseUnlessAdmin } from "../identity/admins-only";
 import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
-import { membershipOfEntry, personColumns, personOf, userOfMembership } from "../identity/person";
+import { activeMembership, membershipOfEntry, personColumns, shownNameOf, userOfMembership } from "../identity/person";
 import { isAdmin } from "../identity/roles";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration, readStartAndEnd } from "./duration";
@@ -119,7 +119,7 @@ export async function personToLogFor(transaction: Transaction, actor: Actor, { p
   const [member] = await transaction
     .select({ userId: members.userId })
     .from(members)
-    .where(and(eq(members.workspaceId, actor.workspaceId), eq(members.userId, personId), isNull(members.endedAt)));
+    .where(activeMembership(actor.workspaceId, personId));
   if (!member) throw new InvalidInput<keyof NewTimeEntry>({ personId: noPerson });
   return member.userId;
 }
@@ -339,7 +339,7 @@ export async function selectTimeEntries(
     }) => ({
       ...entry,
       startsAt: startsAt?.toISOString() ?? null,
-      person: { id: personId, name: personOf({ personName, personEndedAt }) },
+      person: { id: personId, name: shownNameOf({ personName, personEndedAt }) },
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },

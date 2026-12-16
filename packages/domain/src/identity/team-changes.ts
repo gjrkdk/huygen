@@ -1,8 +1,9 @@
-import { and, eq, inWorkspace, isNull, members, workspaces, type Database, type InvitableRole, type Transaction } from "@huygen/db";
+import { eq, inWorkspace, members, workspaces, type Database, type InvitableRole, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "../tracking/running-timer";
 import { revokeAppsOf } from "./connected-apps";
 import { Forbidden, type Actor } from "./identity";
+import { activeMembership } from "./person";
 import { refuseUnlessAdmin } from "./admins-only";
 import { validatedRole } from "./roles";
 
@@ -14,10 +15,6 @@ export class MemberNotFound extends Error {
   constructor() {
     super("This person is not a member of the workspace.");
   }
-}
-
-function activeMembership(workspaceId: string, userId: string) {
-  return and(eq(members.workspaceId, workspaceId), eq(members.userId, userId), isNull(members.endedAt));
 }
 
 async function lockedMembership(transaction: Transaction, workspaceId: string, userId: string) {

@@ -18,7 +18,7 @@ import {
 import { amountOf, invoicedTimeOf } from "../billing/invoice";
 import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
-import { membershipOfEntry, personColumns, personOf, userOfMembership } from "../identity/person";
+import { membershipOfEntry, personColumns, shownNameOf, userOfMembership } from "../identity/person";
 import { invoiceRoundingOf } from "../identity/invoice-rounding";
 import { isAdmin } from "../identity/roles";
 import { rejectInvalid } from "../invalid-input";
@@ -187,7 +187,7 @@ async function selectEntries(transaction: Transaction, workspaceId: string, filt
     task: row.taskId === null || row.taskName === null ? null : { id: row.taskId, name: row.taskName },
     billable: row.taskBillable ?? true,
     hourlyRate: moneyOf(row.amount, row.currency),
-    person: personOf(row),
+    person: shownNameOf(row),
   }));
 }
 
