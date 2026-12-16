@@ -1,0 +1,17 @@
+Packages touched by PR #208: domain, api, db, web. Full suite not run (CI does that when the PR is ready for review).
+
+$ pnpm --filter @huygen/domain exec vitest run src/tracking/import
+ Test Files  3 passed (3)
+      Tests  110 passed (110)
+
+$ pnpm --filter @huygen/api exec vitest run test/imports.test.ts test/openapi.test.ts
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+
+tsc --noEmit: domain and api, no errors.
+
+$ gh pr checks 208
+check       skipping (draft PR)
+e-invoices  skipping (draft PR)
+
+OpenAPI paths in packages/api/openapi.json: /v1/imports/csv/columns, /v1/imports/csv, /v1/imports/{id}, /v1/imports/{id}/confirm
