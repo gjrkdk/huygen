@@ -1,25 +1,46 @@
 {
   "defaultOff": true,
+  "specOn": true,
   "offText": "DRAFT\nBill to\nAcme\nKeizersgracht 1\n1015 CJ Amsterdam\nNetherlands\nInvoice date 16 Dec 2026\nDue date 15 Jan 2027\nPeriod 1 Nov 2026 to 30 Nov 2026\nDescription Quantity Price VAT Amount\nWebsite 2:30 h €95.50 21% €238.75\nSubtotal €238.75\nVAT 21% over €238.75 €50.14\nTotal €288.89\nPlease pay within 30 days, by 15 Jan 2027.\nTime specification\nWebsite 2:30\n3 Nov 2026 Kick-off 1:30\n10 Nov 2026 Design review 1:00",
   "offHasPerson": false,
+  "offHasRows": true,
   "persistedOn": true,
   "onText": "DRAFT\nBill to\nAcme\nKeizersgracht 1\n1015 CJ Amsterdam\nNetherlands\nInvoice date 16 Dec 2026\nDue date 15 Jan 2027\nPeriod 1 Nov 2026 to 30 Nov 2026\nDescription Quantity Price VAT Amount\nWebsite 2:30 h €95.50 21% €238.75\nSubtotal €238.75\nVAT 21% over €238.75 €50.14\nTotal €288.89\nPlease pay within 30 days, by 15 Jan 2027.\nTime specification\nWebsite 2:30\n3 Nov 2026 Christiaan Huygens Kick-off 1:30\n10 Nov 2026 Christiaan Huygens Design review 1:00",
   "onHasPerson": true,
   "apiDraft": {
+    "status": 200,
     "includesPeople": true,
     "persons": [
       "\"person\":\"Christiaan Huygens\"",
       "\"person\":\"Christiaan Huygens\""
     ]
   },
+  "wrongValue": {
+    "status": 422,
+    "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"includesPeople\":\"Choose whether the time specification shows who did the work.\"}}"
+  },
+  "patchOff": {
+    "status": 200,
+    "includesPeople": false
+  },
+  "patchOn": {
+    "status": 200,
+    "includesPeople": true
+  },
+  "finalisedKeeps": true,
   "patchFinalised": {
     "status": 409,
     "body": "{\"error\":\"This invoice is finalised and can no longer be changed or deleted.\"}"
   },
-  "finalisedKeeps": true,
+  "finalisedStillOn": true,
+  "finalText": "INVOICE\nBill to\nAcme\nKeizersgracht 1\n1015 CJ Amsterdam\nNetherlands\nInvoice number 2026-0001\nInvoice date 16 Dec 2026\nDue date 15 Jan 2027\nPeriod 1 Nov 2026 to 30 Nov 2026\nDescription Quantity Price VAT Amount\nWebsite 2:30 h €95.50 21% €238.75\nSubtotal €238.75\nVAT 21% over €238.75 €50.14\nTotal €288.89\nPlease pay within 30 days, by 15 Jan 2027, quoting invoice number 2026-0001.\nTime specification\nWebsite 2:30\n3 Nov 2026 Christiaan Huygens Kick-off 1:30\n10 Nov 2026 Christiaan Huygens Design review 1:00",
   "finalisedHasPerson": true,
-  "wrongValue": {
-    "status": 422,
-    "body": "{\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"includesPeople\":\"Choose whether the time specification shows who did the work.\"}}"
+  "id": "8d931859-446b-46fa-bdf0-7d4245f850e6?today=2026-12-16",
+  "testRun": {
+    "db": "12 passed",
+    "domain": "1156 passed (64 files)",
+    "api": "661 passed, 3 skipped (51 files, 1 skipped)",
+    "web": "27 passed (7 files)",
+    "head": "bd399ba70b1b2d4c71f233755b56654eeafcd896"
   }
 }
