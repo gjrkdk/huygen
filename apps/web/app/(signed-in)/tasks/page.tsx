@@ -1,5 +1,6 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { managesTheWorkspace } from "@/lib/role";
 import { AddTaskForm } from "./add-task-form";
 import { TaskItem } from "./task-item";
 
@@ -9,6 +10,7 @@ export default async function TasksPage() {
   const { tasks } = await response.json();
   const active = tasks.filter((task) => !task.archived);
   const archived = tasks.filter((task) => task.archived);
+  const manages = await managesTheWorkspace();
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
@@ -18,7 +20,7 @@ export default async function TasksPage() {
       ) : (
         <ul aria-label="Tasks" className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
           {active.map((task) => (
-            <TaskItem key={task.id} task={task} />
+            <TaskItem key={task.id} task={task} manages={manages} />
           ))}
         </ul>
       )}
@@ -35,12 +37,12 @@ export default async function TasksPage() {
             className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white text-stone-600"
           >
             {archived.map((task) => (
-              <TaskItem key={task.id} task={task} />
+              <TaskItem key={task.id} task={task} manages={manages} />
             ))}
           </ul>
         </section>
       )}
-      <AddTaskForm />
+      {manages && <AddTaskForm />}
     </main>
   );
 }
