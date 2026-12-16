@@ -39,7 +39,9 @@ const DefaultRate = z
 
 export const TeamMember = z
   .object({
-    id: z.uuid().openapi({ description: "The membership; the audit log records changes to it under this id" }),
+    id: z.uuid().openapi({
+      description: "The membership; the audit log records its removal, leaving and role changes under this id, and a transfer of the ownership under the workspace id",
+    }),
     userId: z.string(),
     name: z.string().openapi({ description: "Empty until the person gives a name", example: "Grace Hopper" }),
     displayName: z.string().openapi({ description: "How Huygen shows the person: their name, or their email address while they have none", example: "Grace Hopper" }),

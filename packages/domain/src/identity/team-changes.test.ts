@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase, eq, inWorkspace, members, oauthClients } from "@huygen/db";
+import { closeDatabase, createDatabase, eq, inWorkspace, invitations, members, oauthClients } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { invalidFieldsOf } from "../../test/invalid-input";
@@ -14,7 +14,7 @@ import { startTimer } from "../tracking/start-timer";
 import { connectApp, listConnectedApps } from "./connected-apps";
 import { createIdentity, Forbidden, Unauthenticated, type Actor } from "./identity";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
-import { inviteColleague, listTeam } from "./invitations";
+import { getInvitation, inviteColleague, listTeam } from "./invitations";
 import { changeProfile } from "./profile";
 import { changeRole, leaveWorkspace, MemberNotFound, removeMember, transferOwnership } from "./team-changes";
 import { updateWorkspaceSettings } from "./workspace-settings";
@@ -25,7 +25,18 @@ afterAll(() => closeDatabase(database));
 
 const password = "correct horse battery";
 
-const sending = { transport: fakeEmailTransport({ sendingAddress: "invitations@huygen.example" }), appUrl: "https://huygen.example" };
+const transport = fakeEmailTransport({ sendingAddress: "invitations@huygen.example" });
+const sending = { transport, appUrl: "https://huygen.example" };
+
+function latestTokenTo(address: string) {
+  const link = transport
+    .sentEmails()
+    .filter(({ to }) => to.includes(address))
+    .at(-1)
+    ?.text.match(/https:\/\/huygen\.example\/invitations\/[\w-]+/)?.[0];
+  if (!link) throw new Error(`No invitation link was emailed to ${address}`);
+  return link.split("/").pop()!;
+}
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
@@ -158,13 +169,51 @@ describe("removeMember", () => {
     await expect(addMemberRate(database, owner, member.userId, { hourlyRate: { amount: 9000, currency: "EUR" } })).rejects.toThrow(MemberNotFound);
   });
 
-  it("lets an admin invite a removed person again", async () => {
-    const { actor: member } = await colleague(owner, "member");
+  it("reopens the same membership when a removed person accepts a new invitation, with the new role and their old time", async () => {
+    const { actor: member } = await colleague(owner, "member", "Ada Lovelace");
+    const kept = await addTimeEntry(database, member, { projectId, date: "2026-11-12", duration: "1:00" });
+    const membershipId = membershipIdOf(await listTeam(database, owner), member.userId);
     await removeMember(database, owner, member.userId);
 
-    const invitation = await inviteColleague(database, owner, { email: member.email, role: "member" }, sending);
+    await inviteColleague(database, owner, { email: member.email, role: "admin" }, sending);
+    const { actor: rejoined, sessionCookies } = await identity.signInThroughInvitation({
+      token: latestTokenTo(member.email),
+      email: member.email,
+      password,
+    });
 
-    expect(invitation).toMatchObject({ email: member.email, role: "member" });
+    expect(rejoined).toMatchObject({ userId: member.userId, workspaceId: owner.workspaceId, role: "admin" });
+    expect(await identity.authenticate(sessionHeaders(sessionCookies))).toMatchObject({ workspaceId: owner.workspaceId, role: "admin" });
+    expect((await listTeam(database, owner)).members).toContainEqual(
+      expect.objectContaining({ id: membershipId, userId: member.userId, role: "admin" }),
+    );
+    const entries = (await listTimeEntries(database, rejoined)).flatMap((day) => day.entries);
+    expect(entries.find(({ id }) => id === kept.id)?.person).toEqual({ id: member.userId, name: "Ada Lovelace" });
+  });
+
+  it("still refuses an invitation of someone whose membership has not ended", async () => {
+    const { actor: member } = await colleague(owner, "member");
+    await removeMember(database, owner, member.userId);
+    await inviteColleague(database, owner, { email: member.email, role: "member" }, sending);
+    const token = latestTokenTo(member.email);
+    await identity.signInThroughInvitation({ token, email: member.email, password });
+    await inWorkspace(database, owner.workspaceId, (transaction) =>
+      transaction.update(invitations).set({ acceptedAt: null, acceptedByUserId: null }).where(eq(invitations.email, member.email)),
+    );
+
+    expect(await invalidFieldsOf(identity.signInThroughInvitation({ token, email: member.email, password }))).toEqual({
+      email: "You are already a member of this workspace.",
+    });
+  });
+
+  it("keeps the open invitations a removed admin sent", async () => {
+    const { actor: admin } = await colleague(owner, "admin");
+    const invitee = `${randomUUID()}@example.com`;
+    await inviteColleague(database, admin, { email: invitee, role: "member" }, sending);
+
+    await removeMember(database, owner, admin.userId);
+
+    await expect(getInvitation(database, latestTokenTo(invitee))).resolves.toMatchObject({ email: invitee, role: "member" });
   });
 });
 
@@ -261,6 +310,19 @@ describe("transferOwnership", () => {
         after: { ownerUserId: admin.userId },
       }),
     ]);
+  });
+
+  it("reads the actor's role again, so a request of the former owner made with the old role is refused", async () => {
+    const { owner } = await workspace();
+    const { actor: admin } = await colleague(owner, "admin");
+    const { actor: otherAdmin } = await colleague(owner, "admin");
+    await transferOwnership(database, owner, admin.userId);
+
+    await expect(changeRole(database, owner, otherAdmin.userId, "member")).rejects.toThrow(new Forbidden("Only the owner changes roles."));
+    await expect(removeMember(database, owner, otherAdmin.userId)).rejects.toThrow(new Forbidden("Only the owner removes admins."));
+    await expect(transferOwnership(database, owner, otherAdmin.userId)).rejects.toThrow(
+      new Forbidden("Only the owner hands the ownership to an admin."),
+    );
   });
 
   it("goes only from the owner to an admin", async () => {

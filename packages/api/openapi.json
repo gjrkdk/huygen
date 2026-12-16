@@ -4350,7 +4350,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "The membership; the audit log records changes to it under this id"
+            "description": "The membership; the audit log records its removal, leaving and role changes under this id, and a transfer of the ownership under the workspace id"
           },
           "userId": {
             "type": "string"

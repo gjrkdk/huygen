@@ -180,6 +180,25 @@ describe("DELETE /v1/team/members/{userId} and POST /v1/team/leave", () => {
     expect((await send("DELETE", `/v1/team/members/${member.session.user.id}`, undefined, cookie)).status).toBe(404);
   });
 
+  it("let a removed person join again through a new invitation, with the new role", async () => {
+    const { cookie } = await owner();
+    const member = await joined(cookie, "member");
+    expect((await send("DELETE", `/v1/team/members/${member.session.user.id}`, undefined, cookie)).status).toBe(204);
+
+    expect((await invite(cookie, member.email, "admin")).status).toBe(201);
+    const token = email
+      .sentEmails()
+      .filter(({ to }) => to.includes(member.email))
+      .at(-1)!
+      .text.match(/http:\/\/localhost\/invitations\/([\w-]+)/)![1];
+    const rejoined = await post(`/v1/invitations/${token}/sign-in`, { email: member.email, password });
+
+    expect(rejoined.status).toBe(200);
+    expect(await (await get("/v1/session", { cookie: cookieFrom(rejoined) })).json()).toMatchObject({ role: "admin" });
+    const { members } = (await (await get("/v1/team", { cookie })).json()) as { members: { userId: string; role: string }[] };
+    expect(members).toContainEqual(expect.objectContaining({ userId: member.session.user.id, role: "admin" }));
+  });
+
   it("refuse an admin who removes an admin, and the owner who leaves, with the use case's message", async () => {
     const { cookie } = await owner();
     const admin = await joined(cookie, "admin");

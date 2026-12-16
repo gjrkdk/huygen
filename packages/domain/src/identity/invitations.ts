@@ -116,14 +116,12 @@ function invitationEmailText(workspaceName: string, link: string, expiresAt: Dat
   ].join("\n");
 }
 
-
 function refuseUnlessAllowedToInvite(actor: Actor, role: InvitableRole) {
   refuseUnlessAdmin(actor, "team");
   if (role === "admin" && actor.role !== "owner") throw new Forbidden("Only the owner of the workspace invites admins.");
 }
 
 const alreadyAMember = "This person is already a member of the workspace.";
-
 
 function validated({ email, role }: NewInvitation) {
   const address = email.trim().toLowerCase();
