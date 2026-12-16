@@ -56,6 +56,7 @@ async function finalisationPreviewOf(transaction: Transaction, workspaceId: stri
     ...finalisation,
     draft: auditValuesOf(invoice),
     includesTimeSpecification: invoice.includesTimeSpecification,
+    includesPeople: invoice.includesPeople,
     taxName: invoice.taxName,
     nationalVat: invoice.nationalVat,
   };

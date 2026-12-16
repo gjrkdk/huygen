@@ -12,6 +12,7 @@ export interface DraftInvoiceChange {
   invoiceDate?: string | null | undefined;
   dueDate?: string | null | undefined;
   includesTimeSpecification?: boolean | undefined;
+  includesPeople?: boolean | undefined;
 }
 
 function isChosenDate(date: string | null | undefined) {
@@ -30,8 +31,8 @@ function validated(change: DraftInvoiceChange) {
   return change;
 }
 
-function auditValuesOfDraftChange({ invoiceDate, dueDate, includesTimeSpecification }: Required<DraftInvoiceChange>) {
-  return { invoiceDate, dueDate, includesTimeSpecification };
+function auditValuesOfDraftChange({ invoiceDate, dueDate, includesTimeSpecification, includesPeople }: Required<DraftInvoiceChange>) {
+  return { invoiceDate, dueDate, includesTimeSpecification, includesPeople };
 }
 
 export async function changeDraftInvoice(
@@ -51,6 +52,7 @@ export async function changeDraftInvoice(
       invoiceDate: change.invoiceDate === undefined ? before.invoiceDate : change.invoiceDate,
       dueDate: change.dueDate === undefined ? before.dueDate : change.dueDate,
       includesTimeSpecification: change.includesTimeSpecification ?? before.includesTimeSpecification,
+      includesPeople: change.includesPeople ?? before.includesPeople,
     };
     if (Object.entries(after).every(([field, value]) => before[field as keyof typeof after] === value)) {
       return withDatesThatApply(transaction, actor.workspaceId, before, today);

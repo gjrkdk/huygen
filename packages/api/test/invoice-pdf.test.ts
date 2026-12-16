@@ -812,4 +812,34 @@ describe("the time specification on the invoice PDF", () => {
     expect(specification.filter((text) => text === "0:15")).toHaveLength(2);
     expect(specification).not.toContain("0:07");
   }, 30_000);
+
+  async function specificationOf(includesPeople: boolean) {
+    const entries = [
+      { id: "e1", date: "2026-11-03", durationMinutes: 60, note: "Wireframes", invoicedMinutes: 60, person: "Christiaan Huygens" },
+      { id: "e2", date: "2026-11-04", durationMinutes: 90, note: "Planning", invoicedMinutes: 90, person: "constantijn@example.com" },
+    ];
+    const source = {
+      ...document,
+      invoice: { ...document.invoice, includesPeople, lines: [{ ...document.invoice.lines[0]!, entries }] },
+    } as unknown as Parameters<typeof renderInvoicePdf>[0];
+    const pdf = await getDocumentProxy(await renderInvoicePdf(source));
+    const { items } = await (await pdf.getPage(2)).getTextContent();
+    return (items as { str: string }[]).map((item) => item.str).filter((text) => text.trim());
+  }
+
+  it("shows the person who did each entry when the invoice says so", async () => {
+    const specification = await specificationOf(true);
+
+    expect(specification).toEqual(expect.arrayContaining(["Christiaan Huygens", "Wireframes", "constantijn@example.com", "Planning"]));
+    expect(specification.indexOf("Christiaan Huygens")).toBeLessThan(specification.indexOf("constantijn@example.com"));
+    expect(specification.join(" ")).not.toMatch(/[\u2013\u2014]/);
+  }, 30_000);
+
+  it("leaves the people out by default", async () => {
+    const specification = await specificationOf(false);
+
+    expect(specification).toEqual(expect.arrayContaining(["Wireframes", "Planning"]));
+    expect(specification).not.toContain("Christiaan Huygens");
+    expect(specification).not.toContain("constantijn@example.com");
+  }, 30_000);
 });

@@ -1708,6 +1708,10 @@
             "type": "boolean",
             "description": "Whether the PDF ends with the time specification of each line"
           },
+          "includesPeople": {
+            "type": "boolean",
+            "description": "Whether each entry in the time specification of the PDF shows the person who did the work; off by default, and fixed by finalising"
+          },
           "taxTreatment": {
             "allOf": [
               {
@@ -1889,6 +1893,7 @@
           "invoiceDate",
           "dueDate",
           "includesTimeSpecification",
+          "includesPeople",
           "taxTreatment",
           "language",
           "currency",
@@ -2096,6 +2101,14 @@
             "type": "number",
             "description": "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
             "example": 90
+          },
+          "person": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person who did the work: their name, or their email address when they have none; null on a credited invoice for an entry that no longer exists",
+            "example": "Christiaan Huygens"
           }
         },
         "required": [
@@ -2103,7 +2116,8 @@
           "date",
           "durationMinutes",
           "note",
-          "invoicedMinutes"
+          "invoicedMinutes",
+          "person"
         ]
       },
       "ManualInvoiceLine": {
@@ -2403,6 +2417,11 @@
           "includesTimeSpecification": {
             "type": "boolean",
             "description": "Whether the PDF ends with the time specification of each line",
+            "example": true
+          },
+          "includesPeople": {
+            "type": "boolean",
+            "description": "Whether each entry in the time specification of the PDF shows the person who did the work; off by default, and fixed by finalising",
             "example": true
           }
         },

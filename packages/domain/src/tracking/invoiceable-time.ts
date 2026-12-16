@@ -11,7 +11,9 @@ import {
   or,
   projects,
   tasks,
+  sql,
   timeEntries,
+  users,
   type SQL,
   type Transaction,
 } from "@huygen/db";
@@ -34,10 +36,18 @@ export interface UninvoicedTimeEntry {
   note: string | null;
   project: { id: string; name: string };
   task: { id: string; name: string } | null;
+  person: string;
   hourlyRate: Money;
 }
 
-export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note"> & { invoicedMinutes: number };
+export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note"> & {
+  invoicedMinutes: number;
+  person: string | null;
+};
+
+export const personOfEntry = sql<string>`coalesce(nullif(${users.name}, ''), ${users.email})`;
+
+export const userOfEntry = eq(users.id, timeEntries.userId);
 
 export async function uninvoicedTimeEntries(
   transaction: Transaction,
@@ -51,6 +61,7 @@ export async function uninvoicedTimeEntries(
       date: timeEntries.date,
       durationMinutes: timeEntries.durationMinutes,
       note: timeEntries.note,
+      person: personOfEntry,
       projectId: projects.id,
       projectName: projects.name,
       taskId: tasks.id,
@@ -62,6 +73,7 @@ export async function uninvoicedTimeEntries(
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
+    .innerJoin(users, userOfEntry)
     .where(
       and(
         eq(timeEntries.workspaceId, workspaceId),
@@ -121,8 +133,10 @@ export async function timeEntriesOnInvoiceLines(
       durationMinutes: timeEntries.durationMinutes,
       note: timeEntries.note,
       invoicedMinutes: timeEntries.invoicedMinutes,
+      person: personOfEntry,
     })
     .from(timeEntries)
+    .innerJoin(users, userOfEntry)
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();

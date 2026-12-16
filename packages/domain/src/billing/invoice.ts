@@ -79,6 +79,7 @@ interface InvoiceContent {
   client: { id: string; name: string };
   period: Period;
   includesTimeSpecification: boolean;
+  includesPeople: boolean;
   taxTreatment: TaxTreatment;
   language: Language;
   currency: Currency;
@@ -158,6 +159,7 @@ export function creditNoteOf(invoice: Identified<FinalisedInvoice>, number: stri
     invoiceDate,
     dueDate: invoiceDate,
     includesTimeSpecification: false,
+    includesPeople: false,
     taxTreatment: invoice.taxTreatment,
     language: invoice.language,
     currency: invoice.currency,
@@ -226,7 +228,7 @@ export function invoicedTimeOf(entries: UninvoicedTimeEntry[], rounding: Invoice
     const line = lines.get(key) ?? { project, task, minutes: 0, rate: hourlyRate, entries: [] };
     const invoicedMinutes = roundedMinutes(entry.durationMinutes, rounding);
     line.minutes += invoicedMinutes;
-    line.entries.push({ id: entry.id, date: entry.date, durationMinutes: entry.durationMinutes, note: entry.note, invoicedMinutes });
+    line.entries.push({ id: entry.id, date: entry.date, durationMinutes: entry.durationMinutes, note: entry.note, invoicedMinutes, person: entry.person });
     lines.set(key, line);
   }
   return [...lines.values()].map((line) => ({ ...line, amount: amountOf(line.minutes, line.rate) }));
@@ -295,6 +297,7 @@ export function draftInvoice(
     invoiceDate: null,
     dueDate: null,
     includesTimeSpecification: true,
+    includesPeople: false,
     taxTreatment,
     language,
     currency,
