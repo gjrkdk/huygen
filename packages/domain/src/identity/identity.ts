@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asc, asMemberUser, enterWorkspace, eq, members, users, workspaces, type Database, type Role } from "@huygen/db";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
-import { InvalidInput } from "../invalid-input";
+import { InvalidInput, rejectInvalid } from "../invalid-input";
+import { acceptInvitation, invitationForAnotherAddress, openInvitation } from "./invitations";
 import { roleAllows } from "./roles";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 
@@ -21,6 +22,21 @@ export interface Credentials {
   password: string;
 }
 
+export interface InvitedSignUp extends Credentials {
+  token: string;
+  name: string;
+}
+
+const maxNameLength = 100;
+
+export function validatedName(name: string) {
+  const trimmed = name.trim();
+  rejectInvalid<"name">({
+    name: trimmed === "" ? "Enter your name." : trimmed.length > maxNameLength ? `Keep your name to ${maxNameLength} characters.` : undefined,
+  });
+  return trimmed;
+}
+
 export interface SignedIn {
   actor: Actor;
   sessionCookies: string[];
@@ -33,8 +49,8 @@ export class Unauthenticated extends Error {
 }
 
 export class Forbidden extends Error {
-  constructor() {
-    super("Your role does not allow this.");
+  constructor(message = "Your role does not allow this.") {
+    super(message);
   }
 }
 
@@ -166,6 +182,21 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           actor: { userId: response.user.id, email: response.user.email, workspaceId, role: "owner" },
           sessionCookies: headers.getSetCookie(),
         };
+      });
+    },
+
+    async signUpThroughInvitation({ token, name, email, password }: InvitedSignUp, now = new Date()): Promise<SignedIn> {
+      const validName = validatedName(name);
+      return database.transaction(async (transaction) => {
+        const invitation = await openInvitation(transaction, token, now);
+        if (email.trim().toLowerCase() !== invitation.email) throw invitationForAnotherAddress();
+        const { headers, response } = await createBetterAuth(transaction, options)
+          .api.signUpEmail({ body: { email, password, name: validName }, returnHeaders: true })
+          .catch((error: unknown) => {
+            throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
+          });
+        const actor = await acceptInvitation(transaction, invitation, response.user);
+        return { actor, sessionCookies: headers.getSetCookie() };
       });
     },
 
