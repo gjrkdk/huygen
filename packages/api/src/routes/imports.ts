@@ -138,7 +138,6 @@ const CsvFile = z
   .object({ file: z.string().openapi({ description: "The CSV export as text, with a header row, separated by commas, semicolons or tabs" }) })
   .openapi("CsvFile");
 
-
 const CsvMapping = z
   .object(Object.fromEntries(csvFields.map((field) => [field, z.string().optional()])) as Record<(typeof csvFields)[number], z.ZodOptional<z.ZodString>>)
   .openapi("CsvMapping", {
