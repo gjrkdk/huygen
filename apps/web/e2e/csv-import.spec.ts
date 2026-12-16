@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { signUpWithProject } from "./steps";
+import { giveTheWorkspaceACountry, openImport, signUpWithProject } from "./steps";
 
 const csv = [
   "Date;Person;Client;Project;Task;Hours;Description;Billed",
@@ -17,13 +17,8 @@ const toggl = [
 
 test("a user uploads a Toggl export, finds its columns filled in, changes one and imports", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
-  await page.goto("/settings");
-  await page.getByLabel("Company name").fill("Studio B.V.");
-  await page.getByLabel("Country").fill("NL");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
-
-  await page.getByRole("link", { name: "Import from Harvest or a CSV file" }).click();
+  await giveTheWorkspaceACountry(page);
+  await openImport(page);
   await page.getByLabel("Export", { exact: true }).setInputFiles({ name: "Toggl_Detailed_Report.csv", mimeType: "text/csv", buffer: Buffer.from(toggl) });
   await expect(page.getByLabel("Exported from")).toHaveValue("Toggl");
   await expect(page.getByText("This is an export of Toggl.")).toBeVisible();
@@ -51,13 +46,8 @@ test("a user uploads a Toggl export, finds its columns filled in, changes one an
 
 test("a user uploads a CSV, maps its columns, makes the preview's choices and imports their time", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
-  await page.goto("/settings");
-  await page.getByLabel("Company name").fill("Studio B.V.");
-  await page.getByLabel("Country").fill("NL");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
-
-  await page.getByRole("link", { name: "Import from Harvest or a CSV file" }).click();
+  await giveTheWorkspaceACountry(page);
+  await openImport(page);
   await page.getByLabel("Export", { exact: true }).setInputFiles({ name: "export.csv", mimeType: "text/csv", buffer: Buffer.from(csv) });
   await page.getByLabel("Exported from").fill("Timely");
   const columns = page.getByRole("group", { name: "Columns" });

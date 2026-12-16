@@ -1,27 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page } from "@playwright/test";
-import { signUpWithProject } from "./steps";
-
-async function giveTheWorkspaceACountry(page: Page) {
-  await page.goto("/settings");
-  await page.getByLabel("Company name").fill("Studio B.V.");
-  await page.getByLabel("Country").fill("NL");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Settings saved." })).toBeVisible();
-}
-
-async function fetchFromHarvest(page: Page, token: string) {
-  await page.goto("/settings");
-  await page.getByRole("link", { name: "Import from Harvest or a CSV file" }).click();
-  await expect(page.getByRole("heading", { name: "Import", exact: true })).toBeVisible();
-  await page.getByLabel("Personal access token").fill(token);
-  await page.getByLabel("Account id").fill("1000");
-  await page.getByRole("button", { name: "Fetch from Harvest" }).click();
-}
-
-function rowOf(page: Page, kind: string) {
-  return page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: kind, exact: true }) });
-}
+import { expect, test } from "@playwright/test";
+import { fetchFromHarvest, giveTheWorkspaceACountry, openImport, previewRow, signUpWithProject } from "./steps";
 
 test("a user imports their Harvest account, sees the time with its source and imports again without duplicates and undoes the import", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
@@ -33,10 +12,10 @@ test("a user imports their Harvest account, sees the time with its source and im
   await page.getByLabel("Personal access token").fill("e2e-harvest-token");
   await page.getByRole("button", { name: "Fetch from Harvest" }).click();
   await expect(page.getByRole("heading", { name: "Import from Harvest" })).toBeVisible();
-  await expect(rowOf(page, "Clients")).toHaveText(/Clients\s*0\s*1\s*0/);
-  await expect(rowOf(page, "Projects")).toHaveText(/Projects\s*1\s*1\s*0/);
-  await expect(rowOf(page, "Tasks")).toHaveText(/Tasks\s*2\s*0\s*0/);
-  await expect(rowOf(page, "Time entries")).toHaveText(/Time entries\s*3\s*0/);
+  await expect(previewRow(page, "Clients")).toHaveText(/Clients\s*0\s*1\s*0/);
+  await expect(previewRow(page, "Projects")).toHaveText(/Projects\s*1\s*1\s*0/);
+  await expect(previewRow(page, "Tasks")).toHaveText(/Tasks\s*2\s*0\s*0/);
+  await expect(previewRow(page, "Time entries")).toHaveText(/Time entries\s*3\s*0/);
   const projects = page.getByRole("region", { name: "Projects" });
   await expect(projects.getByRole("listitem").filter({ hasText: "Website" })).toContainText("Already in Huygen");
   await expect(projects.getByRole("listitem").filter({ hasText: "Mobile app" })).toContainText("New");
@@ -66,15 +45,15 @@ test("a user imports their Harvest account, sees the time with its source and im
   await expect(page.getByText(/The next finalised invoice gets number \d{4}-1002\./)).toBeVisible();
 
   await fetchFromHarvest(page, "e2e-harvest-token");
-  await expect(rowOf(page, "Time entries")).toHaveText(/Time entries\s*0\s*3/);
+  await expect(previewRow(page, "Time entries")).toHaveText(/Time entries\s*0\s*3/);
   await page.getByLabel("Continue the invoice numbering after Harvest").uncheck();
-  await expect(rowOf(page, "Projects")).toHaveText(/Projects\s*0\s*1\s*1/);
+  await expect(previewRow(page, "Projects")).toHaveText(/Projects\s*0\s*1\s*1/);
   await page.getByRole("button", { name: "Import into Huygen" }).click();
   await expect(page.getByRole("status")).toHaveText("Imported. 0 time entries were added.");
   await page.goto("/time");
   await expect(page.getByRole("listitem").filter({ hasText: "Homepage design" })).toHaveCount(1);
 
-  await page.goto("/settings/import");
+  await openImport(page);
   const pastImports = page.getByRole("region", { name: "Past imports" });
   await expect(pastImports.getByRole("listitem")).toHaveCount(2);
   const first = pastImports.getByRole("listitem").filter({ hasText: "3 time entries" });
