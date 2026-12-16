@@ -139,6 +139,7 @@ export const TimeEntry = z
         "The name of the app connected through MCP that last added or changed the entry, or of the tool an imported entry came from, such as Harvest; null for any other source",
       example: null,
     }),
+    person: z.string().openapi({ description: 'The name of the person who did the work, or their email address while they have no name, followed by " (removed)" once they left the workspace or were removed', example: "Grace Hopper" }),
   })
   .openapi("TimeEntry");
 

@@ -118,6 +118,10 @@ const InvoicedTimeEntry = z
       description: "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
       example: 90,
     }),
+    person: z.string().optional().openapi({
+      description: 'The name of the person who did the work, or their email address while they have no name, followed by " (removed)" once they left the workspace or were removed; left out on a credit note',
+      example: "Grace Hopper",
+    }),
   })
   .openapi("InvoicedTimeEntry");
 

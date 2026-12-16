@@ -19,7 +19,7 @@ async function log(cookie: string, projectId: string, date: string, duration: st
 
 describe("/v1/invoices", () => {
   it("creates a draft from the uninvoiced time of a client in a period, shows it and lists it", async () => {
-    const { cookie } = await signUp();
+    const { cookie, email } = await signUp();
     const { clientId, projectId } = await clientWithProject(cookie);
     const entry = await log(cookie, projectId, "2026-11-02", "1:00");
 
@@ -66,7 +66,7 @@ describe("/v1/invoices", () => {
           amount: euros(9550),
           vatRate: "21",
           taxCategory: "S",
-          entries: [{ id: entry.id, date: "2026-11-02", durationMinutes: 60, note: null, invoicedMinutes: 60 }],
+          entries: [{ id: entry.id, date: "2026-11-02", durationMinutes: 60, note: null, invoicedMinutes: 60, person: email }],
         },
       ],
       taxName: "VAT",

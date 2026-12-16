@@ -16,7 +16,7 @@ async function projectFor(cookie: string) {
 
 describe("/v1/timer", () => {
   it("starts a timer, shows it running in every session and stops it", async () => {
-    const { cookie } = await signUp();
+    const { cookie, email } = await signUp();
     const project = await projectFor(cookie);
     expect(await (await get("/v1/timer", { cookie })).json()).toEqual({ timer: null });
 
@@ -38,6 +38,7 @@ describe("/v1/timer", () => {
       invoicedElsewhere: null,
       source: "api",
       sourceApp: null,
+      person: email,
     });
     expect(Date.now() - Date.parse(running.startsAt)).toBeLessThan(60_000);
     expect(await (await get("/v1/timer", { cookie })).json()).toEqual({ timer: running });

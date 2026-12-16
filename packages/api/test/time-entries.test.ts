@@ -17,7 +17,7 @@ async function projectFor(cookie: string, name = "Website", amount = 9550) {
 
 describe("/v1/time-entries", () => {
   it("adds an entry, lists it per day, changes it and deletes it", async () => {
-    const { cookie } = await signUp();
+    const { cookie, email } = await signUp();
     const project = await projectFor(cookie);
 
     const added = await send(
@@ -43,6 +43,7 @@ describe("/v1/time-entries", () => {
       invoicedElsewhere: null,
       source: "api",
       sourceApp: null,
+      person: email,
     });
 
     const changed = await send(
