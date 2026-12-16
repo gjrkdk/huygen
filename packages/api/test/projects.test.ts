@@ -61,6 +61,7 @@ describe("/v1/projects", () => {
       id: expect.any(String),
       name: "Website",
       client: { id: client.id, name: "Acme" },
+      billingMode: "project",
       hourlyRate: rate(9550),
       rates: [{ hourlyRate: rate(9550), startsOn: today() }],
       taskRates: [],
@@ -149,6 +150,26 @@ describe("/v1/projects", () => {
     await expectInvalidInput(response, {
       hourlyRate: "An hourly rate cannot be negative.",
       startsOn: "A rate needs a start date, such as 2026-12-04.",
+    });
+  });
+
+  it("bills a project by person and back at the project rate, and refuses a mode that does not exist", async () => {
+    const cookie = await signUp();
+    const client = await addClient(cookie);
+    const project = (await (
+      await send(cookie, "POST", "/v1/projects", { clientId: client.id, name: "Website", hourlyRate: rate(9550) })
+    ).json()) as { id: string };
+
+    const byPerson = await send(cookie, "PUT", `/v1/projects/${project.id}/billing-mode`, { billingMode: "person" });
+
+    expect(byPerson.status).toBe(200);
+    expect(await byPerson.json()).toMatchObject({ id: project.id, billingMode: "person" });
+    const listed = (await (await api.request("/v1/projects", { headers: { cookie } })).json()) as { projects: unknown[] };
+    expect(listed.projects).toMatchObject([{ billingMode: "person" }]);
+    const back = await send(cookie, "PUT", `/v1/projects/${project.id}/billing-mode`, { billingMode: "project" });
+    expect(await back.json()).toMatchObject({ billingMode: "project" });
+    await expectInvalidInput(await send(cookie, "PUT", `/v1/projects/${project.id}/billing-mode`, { billingMode: "task" }), {
+      billingMode: "Choose to bill at the project rate or by person.",
     });
   });
 

@@ -19,7 +19,7 @@ import type { Actor } from "../identity/identity";
 import { namesOfMembers } from "../identity/member-names";
 import { moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates } from "./project-rate";
-import { giveEntriesTheRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
+import { giveEachEntryItsRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export const invoiceable = and(
@@ -90,16 +90,15 @@ export async function uninvoicedTimeEntries(
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update", { of: timeEntries });
-  return (await withTheirPeople(transaction, workspaceId, rows)).map(
-    ({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, person, ...entry }) => ({
+  const withPeople = await withTheirPeople(transaction, workspaceId, rows);
+  return withPeople.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, person, ...entry }) => ({
     ...entry,
     person: person!,
     durationMinutes: durationMinutes!,
     project: { id: projectId, name: projectName },
     task: taskId === null ? null : { id: taskId, name: taskName! },
     hourlyRate: moneyOf(amount, currency),
-  }),
-  );
+  }));
 }
 
 export async function claimTimeEntries(
@@ -147,7 +146,8 @@ export async function timeEntriesOnInvoiceLines(
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, durationMinutes, invoicedMinutes, ...entry } of await withTheirPeople(transaction, workspaceId, rows)) {
+  const withPeople = await withTheirPeople(transaction, workspaceId, rows);
+  for (const { invoiceLineId, durationMinutes, invoicedMinutes, ...entry } of withPeople) {
     const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes! };
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }
@@ -182,7 +182,5 @@ async function releaseAtTheirValidRate(transaction: Transaction, actor: Actor, e
   for (const projectId of projectIds) await lockProjectAgainstRateChanges(transaction, actor.workspaceId, projectId);
   const released = await transaction.update(timeEntries).set({ invoiceLineId: null, invoicedMinutes: null }).where(onTheLines).returning();
   const ratesByProject = await selectRates(transaction, actor.workspaceId, projectIds);
-  for (const entry of released) {
-    await giveEntriesTheRate(transaction, actor, [entry], rateOfEntry(ratesByProject.get(entry.projectId)!, entry).hourlyRate);
-  }
+  await giveEachEntryItsRate(transaction, actor, released, (entry) => rateOfEntry(ratesByProject.get(entry.projectId)!, entry).hourlyRate);
 }
