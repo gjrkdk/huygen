@@ -1,0 +1,80 @@
+[
+  {
+    "method": "GET",
+    "path": "/v1/invoices",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with invoices.\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/invoices",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with invoices.\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/invoices/:id",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with invoices.\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/invoices/:id/finalise",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with invoices.\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/invoices/:id/credit",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with invoices.\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/invoices/:id/pdf",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with invoices.\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/invoices/:id/xml",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with invoices.\"}"
+  },
+  {
+    "method": "PUT",
+    "path": "/v1/invoices/:id/payment",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with invoices.\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/workspace/settings",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with the workspace settings.\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/workspace/invoice-numbering",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with the workspace settings.\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/imports",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins import.\"}"
+  },
+  {
+    "method": "GET",
+    "path": "/v1/team",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with the team.\"}"
+  },
+  {
+    "method": "POST",
+    "path": "/v1/team/invitations",
+    "status": 403,
+    "body": "{\"error\":\"Only the owner and admins work with the team.\"}"
+  }
+]
