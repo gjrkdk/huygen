@@ -1,0 +1,8 @@
+Issue #218 against PR #228, commit fc682e7. Only the packages the PR touches; the full suite was not run (CI runs it when the PR is ready for review; checks are now "skipping" because the PR is a draft, none red).
+
+@huygen/domain  vitest run src/identity        12 files, 195 tests passed (includes several-workspaces.test.ts and workspace-isolation.test.ts: 24 tests passed)
+@huygen/api     vitest run workspaces team identity mcp openapi   12 files, 179 tests passed
+@huygen/web     vitest run (unit, includes the no-dash check)     7 files, 27 tests passed
+@huygen/web     playwright e2e/several-workspaces.spec.ts          3 tests passed
+typecheck       @huygen/domain, @huygen/api, @huygen/web           no errors
+Own run as a user (Playwright, headless Chromium, recorded)        1 test passed
