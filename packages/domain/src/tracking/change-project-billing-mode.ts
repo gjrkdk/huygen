@@ -33,7 +33,7 @@ export async function changeProjectBillingMode(database: Database, actor: Actor,
   const { workspaceId } = actor;
 
   return inWorkspace(database, workspaceId, async (transaction) => {
-    await holdMemberRates(transaction, workspaceId);
+    await lockMembersAgainstNewRates(transaction, workspaceId);
     const before = await lockedBillingMode(transaction, workspaceId, projectId);
     if (before !== billingMode) {
       await transaction
@@ -53,7 +53,7 @@ export async function changeProjectBillingMode(database: Database, actor: Actor,
   });
 }
 
-async function holdMemberRates(transaction: Transaction, workspaceId: string) {
+async function lockMembersAgainstNewRates(transaction: Transaction, workspaceId: string) {
   await transaction
     .select({ userId: members.userId })
     .from(members)

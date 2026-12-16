@@ -169,7 +169,7 @@ describe("/v1/projects", () => {
     const back = await send(cookie, "PUT", `/v1/projects/${project.id}/billing-mode`, { billingMode: "project" });
     expect(await back.json()).toMatchObject({ billingMode: "project" });
     await expectInvalidInput(await send(cookie, "PUT", `/v1/projects/${project.id}/billing-mode`, { billingMode: "task" }), {
-      billingMode: "Choose project or person.",
+      billingMode: "Choose to bill at the project rate or by person.",
     });
   });
 

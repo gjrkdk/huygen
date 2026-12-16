@@ -11,14 +11,7 @@ import {
   type Database,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Money, Problem, Task, forbidden, invalidInput, json, unauthenticated } from "../schemas";
-
-export const startsOn = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-01" });
-
-export const startsTodayByDefault = startsOn.optional().openapi({
-  description:
-    "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
-});
+import { Money, Problem, Task, forbidden, invalidInput, json, startsOn, startsTodayByDefault, unauthenticated } from "../schemas";
 
 export const NewProject = z
   .object({
@@ -41,7 +34,7 @@ const TaskRate = z
     description: "A rate of one task on the project, valid from its start date until the next rate of that task",
   });
 
-const BillingMode = z.enum(billingModes, { error: "Choose project or person." }).openapi("BillingMode", {
+const BillingMode = z.enum(billingModes, { error: "Choose to bill at the project rate or by person." }).openapi("BillingMode", {
   description:
     "project: every entry gets the project rate. person: an entry gets its person's default rate valid on its date, else the project rate. A task rate wins in both modes.",
 });

@@ -101,6 +101,9 @@ export async function selectRates(transaction: Transaction, workspaceId: string,
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .where(and(eq(projects.workspaceId, workspaceId), inArray(projects.id, projectIds)));
   const memberRows = await selectMemberRates(transaction, workspaceId);
+  const memberRatesIn = new Map(
+    [...new Set(projectsToRate.map((project) => project.currency))].map((currency) => [currency, historiesBy(memberRows, "userId", currency)]),
+  );
   const projectRows = await transaction
     .select({
       projectId: projectRates.projectId,
@@ -130,7 +133,7 @@ export async function selectRates(transaction: Transaction, workspaceId: string,
           taskRows.filter((row) => row.projectId === id),
           "taskId",
         ),
-        byMember: historiesBy(memberRows, "userId", currency),
+        byMember: memberRatesIn.get(currency)!,
       },
     ]),
   );

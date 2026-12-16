@@ -77,7 +77,7 @@ function Team({ team, invitesAdmins, currency }: TeamProps) {
                   ))}
                 </ul>
               )}
-              <DefaultRateForm key={member.rates.length} member={{ userId: member.userId, name: member.name || member.email }} currency={currency} />
+              <DefaultRateForm key={JSON.stringify(member.rates)} member={{ userId: member.userId, name: member.name || member.email }} currency={currency} />
             </li>
           ))}
         </ul>
