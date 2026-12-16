@@ -1,7 +1,6 @@
 import { todayInUtc } from "../calendar-date";
 import {
   and,
-  asc,
   eq,
   inWorkspace,
   projectRates,
@@ -16,7 +15,7 @@ import { rejectInvalid } from "../invalid-input";
 import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
 import { lockProjectForNewRate, rateOfEntry, selectRatesOfProject, startsOnProblem } from "./project-rate";
-import { giveEntriesTheRate, notInvoiced } from "./time-entry";
+import { giveEntriesTheRate, lockedUninvoicedEntries } from "./time-entry";
 
 export interface NewProjectRate {
   hourlyRate: Money;
@@ -77,19 +76,8 @@ async function uninvoicedEntriesCoveredBy(
   projectId: string,
   startsOn: string,
 ) {
-  const rates = (await selectRatesOfProject(transaction, workspaceId, projectId))!;
-  const uninvoiced = await transaction
-    .select()
-    .from(timeEntries)
-    .where(
-      and(
-        eq(timeEntries.workspaceId, workspaceId),
-        eq(timeEntries.projectId, projectId),
-        notInvoiced,
-      ),
-    )
-    .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
-    .for("update");
+  const rates = await selectRatesOfProject(transaction, workspaceId, projectId);
+  const uninvoiced = await lockedUninvoicedEntries(transaction, workspaceId, eq(timeEntries.projectId, projectId));
   return uninvoiced.filter((entry) => {
     const rate = rateOfEntry(rates, entry);
     return rate.by === "project" && rate.startsOn === startsOn;

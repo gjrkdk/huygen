@@ -1,4 +1,4 @@
-import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, projects, projectTasks, tasks, timeEntries, type TimeEntrySource, type Transaction } from "@huygen/db";
+import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, projects, projectTasks, tasks, timeEntries, type SQL, type TimeEntrySource, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import { appOf } from "../identity/channel";
@@ -7,7 +7,7 @@ import { isAdmin } from "../identity/roles";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration, readStartAndEnd } from "./duration";
 import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./project";
-import { rateOfEntry, selectRatesOfProject } from "./project-rate";
+import { rateOfEntry, selectRates } from "./project-rate";
 import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import { TimeEntryInvoicedElsewhere, TimeEntryOnInvoice } from "./time-entry-on-invoice";
@@ -204,7 +204,7 @@ export async function projectAndRate(
   entry: EntryOnProject,
 ) {
   await lockProjectAgainstRateChanges(transaction, workspaceId, entry.projectId);
-  const rates = await selectRatesOfProject(transaction, workspaceId, entry.projectId);
+  const rates = (await selectRates(transaction, workspaceId, [entry.projectId])).get(entry.projectId);
   if (!rates || rates.project.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
   return { projectId: entry.projectId, ...hourlyRateColumns(rateOfEntry(rates, entry).hourlyRate) };
 }
@@ -334,6 +334,29 @@ export async function giveEntriesTheRate(
     date,
     previousHourlyRate: moneyOf(hourlyRateAmount, hourlyRateCurrency),
   }));
+}
+
+export function lockedUninvoicedEntries(transaction: Transaction, workspaceId: string, which: SQL | undefined) {
+  return transaction
+    .select()
+    .from(timeEntries)
+    .where(and(eq(timeEntries.workspaceId, workspaceId), which, notInvoiced))
+    .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
+    .for("update");
+}
+
+export async function giveEachEntryItsRate(
+  transaction: Transaction,
+  actor: Actor,
+  entries: (typeof timeEntries.$inferSelect)[],
+  rateOf: (entry: typeof timeEntries.$inferSelect) => Money | undefined,
+) {
+  const changed = [];
+  for (const entry of entries) {
+    const rate = rateOf(entry);
+    if (rate) changed.push(...(await giveEntriesTheRate(transaction, actor, [entry], rate)));
+  }
+  return changed;
 }
 
 export function minutesCounted(entry: TimeEntry) {

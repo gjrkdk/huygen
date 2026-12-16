@@ -4,6 +4,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { colleagueOf } from "../../test/members";
 import { testIdentityOptions } from "../../test/identity";
 import { createDraftInvoice } from "../billing/create-draft-invoice";
+import { deleteDraftInvoice } from "../billing/delete-draft-invoice";
 import type { Currency } from "../currency";
 import { createIdentity, Forbidden, type Actor } from "../identity/identity";
 import { listTeam } from "../identity/invitations";
@@ -11,11 +12,13 @@ import { InvalidInput } from "../invalid-input";
 import { addClient } from "./add-client";
 import { addMemberRate, MemberNotFound } from "./add-member-rate";
 import { addProject } from "./add-project";
+import { addProjectRate } from "./add-project-rate";
 import { addTaskRate } from "./add-task-rate";
 import { addTask } from "./add-task";
 import { addTimeEntry } from "./add-time-entry";
 import { changeProjectBillingMode } from "./change-project-billing-mode";
 import { changeProjectTasks } from "./change-project-tasks";
+import { changeTimeEntry } from "./change-time-entry";
 import { listTimeEntries } from "./list-time-entries";
 import { startTimer } from "./start-timer";
 
@@ -106,7 +109,7 @@ describe("a member's default rate", () => {
 
     await addMemberRate(database, owner, member.userId, { hourlyRate: euros(12000), startsOn: "2026-02-01" });
 
-    const [record] = await auditOf(owner, "workspace.member_rate_added");
+    const [record] = await auditOf(owner, "member.rate_added");
     expect(record).toMatchObject({
       actorUserId: owner.userId,
       before: null,
@@ -189,7 +192,7 @@ describe("a new default rate", () => {
       "2026-06-10 invoiced": 9000,
       "2026-06-20": 12000,
     });
-    const [record] = await auditOf(owner, "workspace.member_rate_added");
+    const [record] = await auditOf(owner, "member.rate_added");
     expect(record!.after).toMatchObject({ entriesWithNewRate: [{ date: "2026-06-20", previousHourlyRate: euros(9000) }] });
   });
 
@@ -273,3 +276,88 @@ describe("a change of billing mode", () => {
   });
 });
 
+
+describe("an entry changed on a project billing by person", () => {
+  it("gets the person's rate on a new date their default rate covers, and the project rate on a date before it", async () => {
+    const { owner, colleague, project } = await workspaceWithProject();
+    await addMemberRate(database, owner, colleague.userId, { hourlyRate: euros(12000), startsOn: "2026-06-01" });
+    const entry = await log(colleague, project.id, "2026-05-20");
+
+    const moved = await changeTimeEntry(database, colleague, entry.id, { projectId: project.id, date: "2026-06-10", duration: "1" });
+    expect(moved.hourlyRate).toEqual(euros(12000));
+
+    const movedBack = await changeTimeEntry(database, colleague, entry.id, { projectId: project.id, date: "2026-05-20", duration: "1" });
+    expect(movedBack.hourlyRate).toEqual(euros(9000));
+  });
+
+  it("gets the person's rate when it moves onto the project from one billing at the project rate", async () => {
+    const { owner, colleague, client, project } = await workspaceWithProject();
+    const atProjectRate = await addProject(database, owner, { clientId: client.id, name: "Support", hourlyRate: euros(7000), startsOn: "2026-01-01" });
+    await addMemberRate(database, owner, colleague.userId, { hourlyRate: euros(12000), startsOn: "2026-01-01" });
+    const entry = await log(colleague, atProjectRate.id, "2026-06-10");
+    expect(entry.hourlyRate).toEqual(euros(7000));
+
+    const moved = await changeTimeEntry(database, colleague, entry.id, { projectId: project.id, date: "2026-06-10", duration: "1" });
+
+    expect(moved.hourlyRate).toEqual(euros(12000));
+  });
+
+  it("gets the task rate when it is given a task with a rate, and the person's rate when the task is taken off", async () => {
+    const { owner, colleague, project } = await workspaceWithProject();
+    const task = await addTask(database, owner, { name: "Design", billable: true });
+    await changeProjectTasks(database, owner, project.id, [task.id]);
+    await addTaskRate(database, owner, project.id, task.id, { hourlyRate: euros(15000), startsOn: "2026-01-01" });
+    await addMemberRate(database, owner, colleague.userId, { hourlyRate: euros(12000), startsOn: "2026-01-01" });
+    const entry = await log(colleague, project.id, "2026-06-10");
+
+    const onTask = await changeTimeEntry(database, colleague, entry.id, { projectId: project.id, taskId: task.id, date: "2026-06-10", duration: "1" });
+    expect(onTask.hourlyRate).toEqual(euros(15000));
+
+    const offTask = await changeTimeEntry(database, colleague, entry.id, { projectId: project.id, date: "2026-06-10", duration: "1" });
+    expect(offTask.hourlyRate).toEqual(euros(12000));
+  });
+});
+
+describe("a new project rate on a project billing by person", () => {
+  it("leaves time at a person's default rate alone and gives time of people without one the new rate", async () => {
+    const { owner, colleague, project } = await workspaceWithProject();
+    await addMemberRate(database, owner, colleague.userId, { hourlyRate: euros(12000), startsOn: "2026-06-01" });
+    await log(colleague, project.id, "2026-06-10");
+    await log(owner, project.id, "2026-06-10");
+
+    await addProjectRate(database, owner, project.id, { hourlyRate: euros(10000), startsOn: "2026-06-01" });
+
+    expect(await ratesOf(colleague)).toEqual({ "2026-06-10": 12000 });
+    expect(await ratesOf(owner)).toEqual({ "2026-06-10": 10000 });
+  });
+});
+
+describe("a new task rate on a project billing by person", () => {
+  it("gives the task's time from its start date the task rate, and leaves earlier time at the person's rate", async () => {
+    const { owner, colleague, project } = await workspaceWithProject();
+    const task = await addTask(database, owner, { name: "Design", billable: true });
+    await changeProjectTasks(database, owner, project.id, [task.id]);
+    await addMemberRate(database, owner, colleague.userId, { hourlyRate: euros(12000), startsOn: "2026-01-01" });
+    await log(colleague, project.id, "2026-05-10", task.id);
+    await log(colleague, project.id, "2026-06-10", task.id);
+
+    await addTaskRate(database, owner, project.id, task.id, { hourlyRate: euros(15000), startsOn: "2026-06-01" });
+
+    expect(await ratesOf(colleague)).toEqual({ "2026-05-10": 12000, "2026-06-10": 15000 });
+  });
+});
+
+describe("time released from a deleted draft on a project billing by person", () => {
+  it("gets the person's default rate again", async () => {
+    const { owner, colleague, client, project } = await workspaceWithProject({ billingMode: "project" });
+    await addMemberRate(database, owner, colleague.userId, { hourlyRate: euros(12000), startsOn: "2026-01-01" });
+    await log(colleague, project.id, "2026-06-10");
+    const draft = await createDraftInvoice(database, owner, { clientId: client.id, from: "2026-06-01", to: "2026-06-30" });
+    await changeProjectBillingMode(database, owner, project.id, { billingMode: "person" });
+    expect(await ratesOf(colleague)).toEqual({ "2026-06-10 invoiced": 9000 });
+
+    await deleteDraftInvoice(database, owner, draft.id);
+
+    expect(await ratesOf(colleague)).toEqual({ "2026-06-10": 12000 });
+  });
+});

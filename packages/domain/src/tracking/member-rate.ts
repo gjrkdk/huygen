@@ -1,11 +1,11 @@
 import type { Transaction } from "@huygen/db";
 import { todayInUtc } from "../calendar-date";
 import type { Money } from "./project";
-import { historiesBy, selectMemberRates, type ProjectRate } from "./project-rate";
+import { historiesBy, selectMemberRates, type DatedRate } from "./project-rate";
 
 export interface MemberRates {
   hourlyRate: Money | null;
-  rates: ProjectRate[];
+  rates: DatedRate[];
 }
 
 export async function memberRatesOf(transaction: Transaction, workspaceId: string, userIds: string[]) {

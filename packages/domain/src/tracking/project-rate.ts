@@ -15,16 +15,16 @@ import { sameNumberIn } from "../currency";
 import { moneyOf, type Money } from "./project";
 import { ProjectNotFound } from "./project-not-found";
 
-export interface ProjectRate {
+export interface DatedRate {
   hourlyRate: Money;
   startsOn: string;
 }
 
-export interface TaskRate extends ProjectRate {
+export interface TaskRate extends DatedRate {
   task: { id: string; name: string };
 }
 
-export type RateHistory = { newestFirst: ProjectRate[] };
+export type RateHistory = { newestFirst: DatedRate[] };
 
 export interface RatesOfProject {
   billingMode: BillingMode;
@@ -33,7 +33,7 @@ export interface RatesOfProject {
   byMember: Map<string, RateHistory>;
 }
 
-export interface ResolvedRate extends ProjectRate {
+export interface ResolvedRate extends DatedRate {
   by: "task" | "person" | "project";
 }
 
@@ -47,7 +47,7 @@ export function startsOnProblem(startsOn: string) {
   return isCalendarDate(startsOn) ? undefined : "A rate needs a start date, such as 2026-12-04.";
 }
 
-export function rateCovering({ newestFirst }: RateHistory, date: string): ProjectRate {
+export function rateCovering({ newestFirst }: RateHistory, date: string): DatedRate {
   const earliest = newestFirst.at(-1)!;
   return newestFirst.find((rate) => rate.startsOn <= date) ?? earliest;
 }
@@ -140,7 +140,9 @@ export async function selectRates(transaction: Transaction, workspaceId: string,
 }
 
 export async function selectRatesOfProject(transaction: Transaction, workspaceId: string, projectId: string) {
-  return (await selectRates(transaction, workspaceId, [projectId])).get(projectId);
+  const rates = (await selectRates(transaction, workspaceId, [projectId])).get(projectId);
+  if (!rates) throw new ProjectNotFound();
+  return rates;
 }
 
 export async function lockProjectForNewRate(transaction: Transaction, workspaceId: string, projectId: string) {

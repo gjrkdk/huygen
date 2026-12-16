@@ -18,7 +18,7 @@ import {
 import type { Actor } from "../identity/identity";
 import { moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates } from "./project-rate";
-import { giveEntriesTheRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
+import { giveEachEntryItsRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export const invoiceable = and(
@@ -153,7 +153,5 @@ async function releaseAtTheirValidRate(transaction: Transaction, actor: Actor, e
   for (const projectId of projectIds) await lockProjectAgainstRateChanges(transaction, actor.workspaceId, projectId);
   const released = await transaction.update(timeEntries).set({ invoiceLineId: null, invoicedMinutes: null }).where(onTheLines).returning();
   const ratesByProject = await selectRates(transaction, actor.workspaceId, projectIds);
-  for (const entry of released) {
-    await giveEntriesTheRate(transaction, actor, [entry], rateOfEntry(ratesByProject.get(entry.projectId)!, entry).hourlyRate);
-  }
+  await giveEachEntryItsRate(transaction, actor, released, (entry) => rateOfEntry(ratesByProject.get(entry.projectId)!, entry).hourlyRate);
 }

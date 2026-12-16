@@ -197,7 +197,7 @@ export {
 export { ProjectNotFound } from "./tracking/project-not-found";
 export { type Money, type Project } from "./tracking/project";
 export { currencies, currencyProblem, decimalOfMinorUnits, decimalsOf, formattedMoney, type Currency } from "./currency";
-export type { ProjectRate, TaskRate } from "./tracking/project-rate";
+export type { DatedRate, TaskRate } from "./tracking/project-rate";
 export { addTimeEntry } from "./tracking/add-time-entry";
 export { changeTimeEntry } from "./tracking/change-time-entry";
 export { deleteConfirmedTimeEntry, deleteTimeEntry, previewTimeEntryDeletion } from "./tracking/delete-time-entry";

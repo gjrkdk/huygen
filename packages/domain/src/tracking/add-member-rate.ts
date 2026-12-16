@@ -20,7 +20,7 @@ import { rejectInvalid } from "../invalid-input";
 import { hourlyRateColumns, hourlyRateProblem, moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates, startsOnProblem } from "./project-rate";
 import { memberRatesOf } from "./member-rate";
-import { giveEntriesTheRate, notInvoiced } from "./time-entry";
+import { giveEachEntryItsRate, lockedUninvoicedEntries } from "./time-entry";
 
 export interface NewMemberRate {
   hourlyRate: Money;
@@ -55,7 +55,7 @@ export async function addMemberRate(database: Database, actor: Actor, userId: st
       .returning({ id: memberRates.id });
     const entriesWithNewRate = await giveCoveredEntriesTheRate(transaction, actor, projectIds, userId, startsOn);
     await recordAudit(transaction, actor, {
-      action: "workspace.member_rate_added",
+      action: "member.rate_added",
       subjectId: added!.id,
       before: replaced ?? null,
       after: { userId, startsOn, hourlyRate: input.hourlyRate, entriesWithNewRate },
@@ -114,25 +114,13 @@ async function giveCoveredEntriesTheRate(
 ) {
   if (projectIds.length === 0) return [];
   const ratesByProject = await selectRates(transaction, actor.workspaceId, projectIds);
-  const uninvoiced = await transaction
-    .select()
-    .from(timeEntries)
-    .where(
-      and(
-        eq(timeEntries.workspaceId, actor.workspaceId),
-        eq(timeEntries.userId, userId),
-        inArray(timeEntries.projectId, projectIds),
-        notInvoiced,
-      ),
-    )
-    .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
-    .for("update");
-  const changed = [];
-  for (const entry of uninvoiced) {
+  const uninvoiced = await lockedUninvoicedEntries(
+    transaction,
+    actor.workspaceId,
+    and(eq(timeEntries.userId, userId), inArray(timeEntries.projectId, projectIds)),
+  );
+  return giveEachEntryItsRate(transaction, actor, uninvoiced, (entry) => {
     const rate = rateOfEntry(ratesByProject.get(entry.projectId)!, entry);
-    if (rate.by === "person" && rate.startsOn === startsOn) {
-      changed.push(...(await giveEntriesTheRate(transaction, actor, [entry], rate.hourlyRate)));
-    }
-  }
-  return changed;
+    return rate.by === "person" && rate.startsOn === startsOn ? rate.hourlyRate : undefined;
+  });
 }

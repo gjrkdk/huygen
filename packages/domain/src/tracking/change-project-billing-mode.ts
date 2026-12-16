@@ -18,7 +18,7 @@ import { rejectInvalid } from "../invalid-input";
 import { isUuid, selectProjects } from "./project";
 import { ProjectNotFound } from "./project-not-found";
 import { rateOfEntry, selectRatesOfProject } from "./project-rate";
-import { giveEntriesTheRate, notInvoiced } from "./time-entry";
+import { giveEachEntryItsRate, lockedUninvoicedEntries } from "./time-entry";
 
 export interface BillingModeChange {
   billingMode: BillingMode;
@@ -73,19 +73,10 @@ async function lockedBillingMode(transaction: Transaction, workspaceId: string, 
 }
 
 async function rerateUnbilledTime(transaction: Transaction, actor: Actor, projectId: string, previousMode: BillingMode) {
-  const rates = (await selectRatesOfProject(transaction, actor.workspaceId, projectId))!;
-  const uninvoiced = await transaction
-    .select()
-    .from(timeEntries)
-    .where(and(eq(timeEntries.workspaceId, actor.workspaceId), eq(timeEntries.projectId, projectId), notInvoiced))
-    .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
-    .for("update");
-  const changed = [];
-  for (const entry of uninvoiced) {
+  const rates = await selectRatesOfProject(transaction, actor.workspaceId, projectId);
+  const uninvoiced = await lockedUninvoicedEntries(transaction, actor.workspaceId, eq(timeEntries.projectId, projectId));
+  return giveEachEntryItsRate(transaction, actor, uninvoiced, (entry) => {
     const rate = rateOfEntry(rates, entry);
-    if (rate.by !== rateOfEntry(rates, entry, previousMode).by) {
-      changed.push(...(await giveEntriesTheRate(transaction, actor, [entry], rate.hourlyRate)));
-    }
-  }
-  return changed;
+    return rate.by === rateOfEntry(rates, entry, previousMode).by ? undefined : rate.hourlyRate;
+  });
 }
