@@ -4,7 +4,11 @@ import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "../tracking/
 import { revokeAppsOf } from "./connected-apps";
 import { Forbidden, type Actor } from "./identity";
 import { refuseUnlessAdmin } from "./admins-only";
-import { validatedRole } from "./invitations";
+import { validatedRole } from "./roles";
+
+const ownerStays = "The owner cannot leave. Hand the ownership to an admin first.";
+
+const ownerHandsOver = "Only the owner hands the ownership to an admin.";
 
 export class MemberNotFound extends Error {
   constructor() {
@@ -38,6 +42,7 @@ export async function removeMember(database: Database, actor: Actor, userId: str
   refuseUnlessAdmin(actor, "team");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const removed = await lockedMembership(transaction, actor.workspaceId, userId);
+    if (userId === actor.userId) throw new Forbidden("Leave the workspace instead of removing yourself.");
     if (removed.role === "owner") throw new Forbidden("The owner cannot be removed. The owner hands the ownership to an admin first.");
     if (removed.role === "admin" && actor.role !== "owner") throw new Forbidden("Only the owner removes admins.");
     await endMembership(transaction, actor, userId, now);
@@ -51,10 +56,9 @@ export async function removeMember(database: Database, actor: Actor, userId: str
 }
 
 export async function leaveWorkspace(database: Database, actor: Actor, now = new Date()) {
-  if (actor.role === "owner") throw new Forbidden("The owner cannot leave. Hand the ownership to an admin first.");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const leaving = await lockedMembership(transaction, actor.workspaceId, actor.userId);
-    if (leaving.role === "owner") throw new Forbidden("The owner cannot leave. Hand the ownership to an admin first.");
+    if (leaving.role === "owner") throw new Forbidden(ownerStays);
     await endMembership(transaction, actor, actor.userId, now);
     await recordAudit(transaction, actor, {
       action: "workspace.member_left",
@@ -83,10 +87,9 @@ export async function changeRole(database: Database, actor: Actor, userId: strin
 }
 
 export async function transferOwnership(database: Database, actor: Actor, userId: string) {
-  if (actor.role !== "owner") throw new Forbidden("Only the owner hands the ownership to an admin.");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const owner = await lockedMembership(transaction, actor.workspaceId, actor.userId);
-    if (owner.role !== "owner") throw new Forbidden("Only the owner hands the ownership to an admin.");
+    if (owner.role !== "owner") throw new Forbidden(ownerHandsOver);
     const next = await lockedMembership(transaction, actor.workspaceId, userId);
     if (next.role !== "admin") throw new Forbidden("Hand the ownership to an admin. Make this member an admin first.");
     await transaction.update(members).set({ role: "admin" }).where(activeMembership(actor.workspaceId, actor.userId));

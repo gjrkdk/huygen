@@ -134,6 +134,9 @@ describe("removeMember", () => {
       new Forbidden("The owner cannot be removed. The owner hands the ownership to an admin first."),
     );
     await expect(removeMember(database, owner, owner.userId)).rejects.toThrow(Forbidden);
+    await expect(removeMember(database, admin, admin.userId)).rejects.toThrow(
+      new Forbidden("Leave the workspace instead of removing yourself."),
+    );
   });
 
   it("does not find someone outside the team or already removed", async () => {

@@ -17,7 +17,7 @@ import {
 import { recordAudit } from "../audit/record-audit";
 import { InvalidInput } from "../invalid-input";
 import { isUuid } from "../tracking/project";
-import type { Actor } from "./identity";
+import type { Actor, WorkspaceMember } from "./identity";
 
 export type { AccessLevel };
 
@@ -129,7 +129,7 @@ export function listConnectedApps(database: Database, actor: Actor): Promise<Con
   );
 }
 
-export async function revokeAppsOf(transaction: Transaction, actor: Actor, member: Pick<Actor, "workspaceId" | "userId">) {
+export async function revokeAppsOf(transaction: Transaction, actor: Actor, member: WorkspaceMember) {
   const revoked = await transaction
     .delete(connectedApps)
     .where(and(eq(connectedApps.workspaceId, member.workspaceId), eq(connectedApps.userId, member.userId)))

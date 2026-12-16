@@ -21,8 +21,12 @@ export function LeaveWorkspace() {
     problem.clear();
     try {
       const response = await browserClient().v1.team.leave.$post();
-      if (response.ok) router.replace("/sign-in");
-      else await problem.report(response, unexpectedFailure);
+      if (response.ok) {
+        router.replace("/time");
+        router.refresh();
+      } else {
+        await problem.report(response, unexpectedFailure);
+      }
     } catch {
       problem.fail(unexpectedFailure);
     } finally {
