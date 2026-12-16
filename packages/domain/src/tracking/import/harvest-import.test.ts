@@ -37,7 +37,7 @@ import { addTaskRate } from "../add-task-rate";
 import { resumeTimer } from "../resume-timer";
 import { addTimeEntry } from "../add-time-entry";
 import { finaliseInvoice } from "../../billing/finalise-invoice";
-import { getInvoiceNumbering } from "../../billing/invoice-numbering";
+import { changeInvoiceNumbering, getInvoiceNumbering } from "../../billing/invoice-numbering";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -570,6 +570,30 @@ describe("invoice numbering after Harvest", () => {
 
   it("suggests nothing in a workspace with a finalised invoice", async () => {
     await finaliseAnInvoice();
+
+    expect((await stageHarvestImport(database, actor, credentials, accountWithInvoices(["1001"]))).invoiceNumbering).toBeNull();
+  });
+
+  it("suggests nothing again once an import has set the numbering", async () => {
+    const first = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["1001"]));
+    await confirmImport(database, actor, first.id, { invoiceNumbering: { prefix: null, nextNumber: 1002 } });
+
+    const second = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["1001"]));
+
+    expect(second.invoiceNumbering).toBeNull();
+    expect(await invalidFieldsOf(confirmImport(database, actor, second.id, { invoiceNumbering: { prefix: "INV-", nextNumber: 5 } }))).toEqual({
+      invoiceNumbering: numberingLeftAlone,
+    });
+  });
+
+  it("suggests nothing once the numbering was changed in the settings", async () => {
+    await changeInvoiceNumbering(database, actor, { prefix: "HUY-" });
+
+    expect((await stageHarvestImport(database, actor, credentials, accountWithInvoices(["1001"]))).invoiceNumbering).toBeNull();
+  });
+
+  it("suggests nothing once only the next number was changed in the settings", async () => {
+    await changeInvoiceNumbering(database, actor, { prefix: null, nextNumber: 500 });
 
     expect((await stageHarvestImport(database, actor, credentials, accountWithInvoices(["1001"]))).invoiceNumbering).toBeNull();
   });
