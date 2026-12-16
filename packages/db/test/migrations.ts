@@ -10,7 +10,7 @@ import { startTemporaryPostgres, type RunningPostgres } from "../src/postgres";
 
 const migrationsFolder = fileURLToPath(new URL("../migrations", import.meta.url));
 
-async function migrationsThrough(tag: string) {
+async function withMigrationsThrough<T>(tag: string, use: (folder: string) => Promise<T>) {
   const folder = await mkdtemp(join(tmpdir(), "huygen-migrations-"));
   try {
     await cp(migrationsFolder, folder, { recursive: true });
@@ -20,10 +20,9 @@ async function migrationsThrough(tag: string) {
     expect(through).toBeGreaterThanOrEqual(0);
     journal.entries = journal.entries.slice(0, through + 1);
     await writeFile(journalPath, JSON.stringify(journal));
-    return folder;
-  } catch (error) {
+    return await use(folder);
+  } finally {
     await rm(folder, { recursive: true, force: true });
-    throw error;
   }
 }
 
@@ -54,14 +53,7 @@ export function databaseForMigrationTests() {
     get sql() {
       return sql;
     },
-    migrateThrough: async (tag: string) => {
-      const folder = await migrationsThrough(tag);
-      try {
-        await migrateWithFolder(folder);
-      } finally {
-        await rm(folder, { recursive: true, force: true });
-      }
-    },
+    migrateThrough: (tag: string) => withMigrationsThrough(tag, migrateWithFolder),
     migrateAll: () => migrateWithFolder(migrationsFolder),
   };
 }

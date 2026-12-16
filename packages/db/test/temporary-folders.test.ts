@@ -9,7 +9,7 @@ const originalTmpdir = process.env.TMPDIR;
 let isolatedTmpdir: string;
 
 beforeAll(async () => {
-  isolatedTmpdir = await mkdtemp(join(originalTmpdir ?? "/tmp", "huygen-folder-test-"));
+  isolatedTmpdir = await mkdtemp(join(tmpdir(), "huygen-folder-test-"));
   process.env.TMPDIR = isolatedTmpdir;
 });
 
@@ -37,8 +37,18 @@ describe("migration test helper", () => {
     expect(await leftovers("huygen-migrations-")).toEqual([]);
   });
 
-  it("removes its temporary migrations copy when the run fails", async () => {
+  it("removes its temporary migrations copy when the tag is unknown", async () => {
     await expect(database.migrateThrough("no-such-migration")).rejects.toThrow();
+    expect(await leftovers("huygen-migrations-")).toEqual([]);
+  });
+});
+
+describe("migration test helper with a failing migration", () => {
+  const database = databaseForMigrationTests();
+
+  it("removes its temporary migrations copy when the migration itself fails", async () => {
+    await database.sql`create table accounts (id text)`;
+    await expect(database.migrateThrough("0000_identity")).rejects.toThrow();
     expect(await leftovers("huygen-migrations-")).toEqual([]);
   });
 });
