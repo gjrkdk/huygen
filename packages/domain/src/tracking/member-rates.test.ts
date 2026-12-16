@@ -250,7 +250,7 @@ describe("a change of billing mode", () => {
     await changeProjectBillingMode(database, owner, project.id, { billingMode: "project" });
 
     expect(await ratesOf(owner)).toEqual({ "2026-06-20": 9000 });
-    const [record] = await auditOf(owner, "project.billing_mode_changed");
+    const record = (await auditOf(owner, "project.billing_mode_changed")).at(-1);
     expect(record).toMatchObject({
       subjectId: project.id,
       before: { billingMode: "person" },
