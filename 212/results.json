@@ -1,53 +1,87 @@
 [
  {
-  "n": "C3 first import offers numbering (default, no finalised invoices)",
-  "ok": true,
-  "d": "Invoice numbering | Your highest invoice number in Harvest is 1001. Huygen can continue after it. | Continue the invoice numbering after Harvest | Prefix | Leave empty for a series per year, such as 2026-0001. | Next number | The next finalised invoice gets number 2026-1002."
- },
- {
-  "n": "C1 initial next number shown",
-  "ok": true
- },
- {
-  "n": "C1 follows prefix typed (INV-0..1002)",
+  "n": "C3 checkbox on",
   "ok": true,
   "d": ""
  },
  {
-  "n": "C1 follows number field (INV-0043)",
-  "ok": true
- },
- {
-  "n": "C1 hidden for invalid prefix",
-  "ok": true
- },
- {
-  "n": "C1 hidden for empty number",
-  "ok": true
- },
- {
-  "n": "C1 empty prefix is per year, padded",
-  "ok": true
- },
- {
-  "n": "C1 confirmed number matches settings",
-  "ok": true
- },
- {
-  "n": "C2 later import after an import-set numbering offers none",
-  "ok": true
- },
- {
-  "n": "C2 numbering left alone after later import",
-  "ok": true
- },
- {
-  "n": "C2 numbering changed in settings: import offers none",
-  "ok": true
- },
- {
-  "n": "C2 settings numbering untouched by import (ACME-0050)",
+  "n": "C3 prefix empty",
   "ok": true,
-  "d": "gets number ACME-0050."
+  "d": ""
+ },
+ {
+  "n": "C3 next number 1002",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "C1 shows next number by default",
+  "ok": true,
+  "d": "The next finalised invoice gets number 2026-1002."
+ },
+ {
+  "n": "C1 follows prefix typed",
+  "ok": true,
+  "d": "[\"The next finalised invoice gets number I1002.\",\"The next finalised invoice gets number IN1002.\",\"The next finalised invoice gets number INV1002.\",\"The next finalised invoice gets number INV-1002.\"]"
+ },
+ {
+  "n": "C1 follows number field (INV-0043)",
+  "ok": true,
+  "d": "The next finalised invoice gets number INV-0043."
+ },
+ {
+  "n": "C1 empty number hides line",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "C1 invalid prefix hides line",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "C1 final shown number INV-1002",
+  "ok": true,
+  "d": "INV-1002"
+ },
+ {
+  "n": "C1 settings show same number after confirm",
+  "ok": true,
+  "d": "The next finalised invoice gets number INV-1002."
+ },
+ {
+  "n": "C2a second import offers no numbering group",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "C2a numbering unchanged after second import",
+  "ok": true,
+  "d": "The next finalised invoice gets number INV-1002."
+ },
+ {
+  "n": "C2b prefix+number changed: no suggestion",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "C2b numbering untouched (ACME-0050)",
+  "ok": true,
+  "d": "The next finalised invoice gets number ACME-0050."
+ },
+ {
+  "n": "C2c only prefix changed: no suggestion",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "C2d only next number moved: no suggestion",
+  "ok": true,
+  "d": ""
+ },
+ {
+  "n": "C3b fresh workspace offers numbering again",
+  "ok": true,
+  "d": ""
  }
 ]

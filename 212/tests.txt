@@ -1,3 +1,4 @@
+Verified against PR #213 head 8cf9fb5 (only the packages the PR touches; the full suite runs in CI)
 pnpm --filter @huygen/domain exec vitest run src/tracking/import src/billing/invoice-numbering
  Test Files  5 passed (5)   Tests  184 passed (184)
 pnpm --filter @huygen/api exec vitest run imports
@@ -5,5 +6,5 @@ pnpm --filter @huygen/api exec vitest run imports
 pnpm --filter @huygen/web exec vitest run   (includes next-invoice-number and the no-dashes test)
  Test Files  7 passed (7)   Tests  27 passed (27)
 tsc --noEmit in packages/domain, packages/api, apps/web: no errors
-No en dash or em dash in the added lines of the diff against main
-gh pr checks 213: check and e-invoices "skipping" (draft PR), not red
+No en dash or em dash in the added lines of the diff
+gh pr checks 213: e-invoices pass, check still pending (not red)
