@@ -194,6 +194,56 @@ describe("create_client", () => {
   });
 });
 
+describe("the input schemas of the tools", () => {
+  it("use neither oneOf nor const, which some agents drop together with every field", async () => {
+    const { cookie } = await signUp();
+    const { client } = await connect(cookie);
+
+    const { tools } = await client.listTools();
+
+    expect(tools.length).toBeGreaterThan(0);
+    for (const tool of tools) {
+      const schema = JSON.stringify(tool.inputSchema);
+      expect(schema, tool.name).not.toContain('"oneOf"');
+      expect(schema, tool.name).not.toContain('"const"');
+    }
+    const createClient = tools.find(({ name }) => name === "create_client")!;
+    expect(Object.keys(createClient.inputSchema.properties!)).toContain("name");
+  });
+});
+
+describe("create_client with a fixed tax treatment", () => {
+  it("accepts exempt with a reason and a treatment without one", async () => {
+    const { cookie } = await signUp();
+    const { client } = await connect(cookie);
+
+    const exempt = await client.callTool({
+      name: "create_client",
+      arguments: { ...acme, fixedTaxTreatment: { kind: "exempt", reason: "Medical care" } },
+    });
+    const reverseCharge = await client.callTool({
+      name: "create_client",
+      arguments: { ...acme, name: "Beta", fixedTaxTreatment: { kind: "reverse_charge" } },
+    });
+
+    expect(exempt.structuredContent).toMatchObject({ fixedTaxTreatment: { kind: "exempt", reason: "Medical care" } });
+    expect(reverseCharge.structuredContent).toMatchObject({ fixedTaxTreatment: { kind: "reverse_charge" } });
+  });
+
+  it("refuses exempt without a reason with the app's message", async () => {
+    const { cookie } = await signUp();
+    const { client } = await connect(cookie);
+
+    for (const fixedTaxTreatment of [{ kind: "exempt" }, { kind: "exempt", reason: "" }]) {
+      const result = await client.callTool({ name: "create_client", arguments: { ...acme, fixedTaxTreatment } });
+      expect(result).toMatchObject({
+        isError: true,
+        content: [{ type: "text", text: "An exempt treatment needs the reason that goes on the invoice." }],
+      });
+    }
+  });
+});
+
 describe("create_project", () => {
   it("adds a project for a client with an hourly rate and returns it as the REST API gives it", async () => {
     const { cookie, session } = await signUp();
