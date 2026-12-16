@@ -1,0 +1,3 @@
+"Project","Client","Description","Task","User","Group","Email","Tags","Billable","Start Date","Start Time","End Date","End Time","Duration (h)","Duration (decimal)","Billable Rate (EUR)","Billable Amount (EUR)"
+"Website","Acme","Homepage","Design","Robin Test","","robin@example.com","","Yes","11/02/2026","09:00:00 AM","11/02/2026","10:30:00 AM","01:30:00","1.50","95.00","142.50"
+"Website","Acme","Internal","Admin","Robin Test","","robin@example.com","","No","11/13/2026","01:00:00 PM","11/13/2026","01:30:00 PM","00:30:00","0.50","95.00","0.00"

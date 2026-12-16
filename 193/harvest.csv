@@ -1,0 +1,4 @@
+Date,Client,Project,Project Code,Task,Notes,Hours,Hours Rounded,Billable?,Invoiced?,First Name,Last Name,Roles,Employee?,Billable Rate,Billable Amount,Cost Rate,Cost Amount,Currency,External Reference URL
+2026-11-02,Acme,Website,"",Design,Homepage,1.50,1.5,Yes,No,Robin,Test,,Yes,95.00,142.50,0.0,0.0,British Pound - GBP,
+2026-11-03,Acme,Website,"",Admin,Internal,0.50,0.5,No,No,Robin,Test,,Yes,95.00,0.00,0.0,0.0,British Pound - GBP,
+2026-11-04,Acme,Website,"",Design,Billed,2.00,2.0,Yes,Yes,Robin,Test,,Yes,95.00,190.00,0.0,0.0,British Pound - GBP,
