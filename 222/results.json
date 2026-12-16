@@ -1,0 +1,139 @@
+{
+  "before": {
+    "Unbilled": {
+      "rate": 80,
+      "onInvoice": false
+    },
+    "Late": {
+      "rate": 80,
+      "onInvoice": false
+    },
+    "Task work": {
+      "rate": 150,
+      "onInvoice": false
+    },
+    "Mid": {
+      "rate": 80,
+      "onInvoice": false
+    },
+    "Early": {
+      "rate": 80,
+      "onInvoice": false
+    }
+  },
+  "afterFirstRate": {
+    "Unbilled": {
+      "rate": 120,
+      "onInvoice": false
+    },
+    "Late": {
+      "rate": 120,
+      "onInvoice": false
+    },
+    "Task work": {
+      "rate": 150,
+      "onInvoice": false
+    },
+    "Mid": {
+      "rate": 120,
+      "onInvoice": false
+    },
+    "Early": {
+      "rate": 80,
+      "onInvoice": false
+    }
+  },
+  "afterInvoice": {
+    "Unbilled": {
+      "rate": 120,
+      "onInvoice": false
+    },
+    "Late": {
+      "rate": 120,
+      "onInvoice": true
+    },
+    "Task work": {
+      "rate": 150,
+      "onInvoice": true
+    },
+    "Mid": {
+      "rate": 120,
+      "onInvoice": true
+    },
+    "Early": {
+      "rate": 80,
+      "onInvoice": true
+    }
+  },
+  "afterSecondRate": {
+    "Unbilled": {
+      "rate": 130,
+      "onInvoice": false
+    },
+    "Late": {
+      "rate": 120,
+      "onInvoice": true
+    },
+    "Task work": {
+      "rate": 150,
+      "onInvoice": true
+    },
+    "Mid": {
+      "rate": 120,
+      "onInvoice": true
+    },
+    "Early": {
+      "rate": 80,
+      "onInvoice": true
+    }
+  },
+  "refusals": {
+    "wrongCurrency": {
+      "status": 422,
+      "body": {
+        "error": "Some fields are not filled in correctly.",
+        "fields": {
+          "hourlyRate": "An hourly rate is in the client's currency, EUR."
+        }
+      }
+    },
+    "unknownPerson": {
+      "status": 404,
+      "body": {
+        "error": "The workspace has no such member."
+      }
+    },
+    "invalidAmount": {
+      "status": 422,
+      "body": {
+        "error": "Some fields are not filled in correctly.",
+        "fields": {
+          "hourlyRate": "An hourly rate cannot be negative."
+        }
+      }
+    },
+    "billingByProject": {
+      "status": 422,
+      "body": {
+        "error": "Some fields are not filled in correctly.",
+        "fields": {
+          "billingMode": "A rate per person is set on a project billing by person."
+        }
+      }
+    }
+  },
+  "projectMemberRates": [
+    {
+      "person": {
+        "id": "CeUDAgiQjqxWjoIFnYzIvIVPMQl6m56m",
+        "name": "verifier-1797457808451@example.com"
+      },
+      "hourlyRate": {
+        "amount": 13000,
+        "currency": "EUR"
+      },
+      "startsOn": "2026-11-08"
+    }
+  ],
+  "workspaceId": "a8af4c1a-1273-4508-8544-3c1d2e5acb0a"
+}

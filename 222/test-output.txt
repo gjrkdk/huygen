@@ -1,0 +1,23 @@
+# Test output, packages touched by PR 235 (run 2026-12-16)
+
+## @huygen/domain (vitest: project-member-rates, member-rates, project-rates, task-rates, projects)
+ Test Files  5 passed (5)
+      Tests  101 passed (101)
+
+## @huygen/api (vitest: projects, openapi)
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+
+## @huygen/web (vitest test/, includes no-dashes)
+Test Files 7 passed (7), Tests 28 passed (28)
+
+## @huygen/db (vitest)
+Test Files 12 passed (12), Tests 12 passed (12)
+
+## No en dash or em dash in added lines (git diff origin/main...HEAD): none found
+
+## gh pr checks 235
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49911458280/job/153825523993	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/49911458280/job/153825589656	
+
+The full suite was not run. PR 235 is a draft, so CI jobs are skipped (not red); the full suite runs in CI when the PR is ready for review.
