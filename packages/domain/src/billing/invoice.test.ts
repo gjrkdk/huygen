@@ -19,7 +19,7 @@ function entry(
   rate: number,
   task: { id: string; name: string } | null = null,
 ) {
-  return { id, project, task, date, durationMinutes, note: null, hourlyRate: { amount: rate, currency: "EUR" }, person: "Ada Lovelace" } satisfies UninvoicedTimeEntry;
+  return { id, project, task, date, durationMinutes, note: null, person: "Christiaan Huygens", hourlyRate: { amount: rate, currency: "EUR" } } satisfies UninvoicedTimeEntry;
 }
 
 describe("linesOf", () => {

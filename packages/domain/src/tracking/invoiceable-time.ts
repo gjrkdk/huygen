@@ -30,7 +30,7 @@ export const invoiceable = and(
   or(isNull(timeEntries.taskId), eq(tasks.billable, true)),
 );
 
-export interface UninvoicedTimeEntry {
+export interface InvoiceableTimeEntry {
   id: string;
   date: string;
   durationMinutes: number;
@@ -38,13 +38,15 @@ export interface UninvoicedTimeEntry {
   project: { id: string; name: string };
   task: { id: string; name: string } | null;
   hourlyRate: Money;
+}
+
+export interface UninvoicedTimeEntry extends InvoiceableTimeEntry {
   person: string;
 }
 
-export type InvoicedTimeEntry = Pick<UninvoicedTimeEntry, "id" | "date" | "durationMinutes" | "note"> & {
-  invoicedMinutes: number;
-  person?: string;
-};
+export type RoundedTimeEntry = Pick<InvoiceableTimeEntry, "id" | "date" | "durationMinutes" | "note"> & { invoicedMinutes: number };
+
+export type InvoicedTimeEntry = RoundedTimeEntry & { person: string | null };
 
 export async function uninvoicedTimeEntries(
   transaction: Transaction,
@@ -58,6 +60,7 @@ export async function uninvoicedTimeEntries(
       date: timeEntries.date,
       durationMinutes: timeEntries.durationMinutes,
       note: timeEntries.note,
+      userId: timeEntries.userId,
       projectId: projects.id,
       projectName: projects.name,
       taskId: tasks.id,

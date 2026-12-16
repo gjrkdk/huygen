@@ -11,11 +11,12 @@ interface DraftDates {
   invoiceDate: string | null;
   dueDate: string | null;
   includesTimeSpecification: boolean;
+  includesPeople: boolean;
   paymentTermDays: number;
   datesThatApply: { invoiceDate: string; dueDate: string };
 }
 
-const fieldNames = ["invoiceDate", "dueDate", "includesTimeSpecification"] as const;
+const fieldNames = ["invoiceDate", "dueDate", "includesTimeSpecification", "includesPeople"] as const;
 
 const unexpectedFailure = "The draft could not be saved. Try again.";
 
@@ -40,6 +41,7 @@ export function DraftDatesForm({ draft, today }: { draft: DraftDates; today: str
       invoiceDate: chosenDate(data, "invoiceDate"),
       dueDate: chosenDate(data, "dueDate"),
       includesTimeSpecification: data.get("includesTimeSpecification") === "on",
+      includesPeople: data.get("includesPeople") === "on",
     };
     setSubmitting(true);
     problem.clear();
@@ -111,6 +113,18 @@ export function DraftDatesForm({ draft, today }: { draft: DraftDates; today: str
           Include the time specification in the PDF
         </label>
         {problem.fieldError("includesTimeSpecification")}
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input
+            name="includesPeople"
+            type="checkbox"
+            defaultChecked={draft.includesPeople}
+            {...problem.describedBy("includesPeople")}
+          />
+          Show who did the work in the time specification
+        </label>
+        {problem.fieldError("includesPeople")}
       </div>
       <div className="flex items-center gap-3">
         <button

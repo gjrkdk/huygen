@@ -90,6 +90,7 @@ function finalisedInvoice(taxTreatment: TaxTreatment, lines: UncategorisedLine[]
     invoiceDate: "2026-12-10",
     dueDate: "2026-12-24",
     includesTimeSpecification: true,
+    includesPeople: false,
     taxTreatment,
     language: "en",
     lines: categorised,

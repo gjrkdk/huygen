@@ -704,6 +704,7 @@ export const invoices = pgTable(
     invoiceDate: date("invoice_date", { mode: "string" }),
     dueDate: date("due_date", { mode: "string" }),
     includesTimeSpecification: boolean("includes_time_specification").notNull().default(true),
+    includesPeople: boolean("includes_people").notNull().default(false),
     taxTreatment: text("tax_treatment", { enum: taxTreatments }).notNull(),
     taxExemptionReason: text("tax_exemption_reason"),
     creditedInvoiceId: uuid("credited_invoice_id"),

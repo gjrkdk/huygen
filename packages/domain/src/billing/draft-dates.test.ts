@@ -128,14 +128,14 @@ describe("changeDraftInvoice", () => {
       {
         action: "invoice.draft_changed",
         actorUserId: actor.userId,
-        before: { invoiceDate: null, dueDate: null, includesTimeSpecification: true },
-        after: { invoiceDate: "2026-12-01", dueDate: null, includesTimeSpecification: true },
+        before: { invoiceDate: null, dueDate: null, includesTimeSpecification: true, includesPeople: false },
+        after: { invoiceDate: "2026-12-01", dueDate: null, includesTimeSpecification: true, includesPeople: false },
       },
       {
         action: "invoice.draft_changed",
         actorUserId: actor.userId,
-        before: { invoiceDate: "2026-12-01", dueDate: null, includesTimeSpecification: true },
-        after: { invoiceDate: "2026-12-01", dueDate: "2027-01-31", includesTimeSpecification: false },
+        before: { invoiceDate: "2026-12-01", dueDate: null, includesTimeSpecification: true, includesPeople: false },
+        after: { invoiceDate: "2026-12-01", dueDate: "2027-01-31", includesTimeSpecification: false, includesPeople: false },
       },
     ]);
   });

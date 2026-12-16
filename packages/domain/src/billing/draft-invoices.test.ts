@@ -86,6 +86,7 @@ describe("createDraftInvoice", () => {
       invoiceDate: null,
       dueDate: null,
       includesTimeSpecification: true,
+      includesPeople: false,
       taxTreatment: { kind: "standard" },
       language: "en",
       currency: "EUR",

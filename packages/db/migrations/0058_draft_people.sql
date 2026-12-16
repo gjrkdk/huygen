@@ -1,0 +1,1 @@
+ALTER TABLE "invoices" ADD COLUMN "includes_people" boolean DEFAULT false NOT NULL;

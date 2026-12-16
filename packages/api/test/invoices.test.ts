@@ -38,6 +38,7 @@ describe("/v1/invoices", () => {
       invoiceDate: null,
       dueDate: null,
       includesTimeSpecification: true,
+      includesPeople: false,
       taxTreatment: { kind: "standard" },
       language: "en",
       currency: "EUR",
@@ -230,6 +231,28 @@ describe("/v1/invoices", () => {
     });
     await expectInvalidInput(await get(`/v1/invoices/${draft.id}?today=tomorrow`, { cookie }), {
       today: "Give today's date, such as 2026-12-10.",
+    });
+  });
+
+  it("shows who did the work only when the draft says so, off by default, and refuses another value", async () => {
+    const { cookie } = await signUp();
+    const { clientId, projectId } = await clientWithProject(cookie);
+    await log(cookie, projectId, "2026-11-02", "1:00");
+    const draft = (await (await send("POST", "/v1/invoices", { clientId, from: "2026-11-01", to: "2026-11-30" }, cookie)).json()) as {
+      id: string;
+      includesPeople: boolean;
+      lines: { entries: { person: string | null }[] }[];
+    };
+    expect(draft.includesPeople).toBe(false);
+    expect(draft.lines[0]!.entries[0]!.person).toEqual(expect.stringContaining("@"));
+
+    const changed = await send("PATCH", `/v1/invoices/${draft.id}`, { includesPeople: true }, cookie);
+
+    expect(changed.status).toBe(200);
+    expect(await changed.json()).toMatchObject({ includesPeople: true, includesTimeSpecification: true });
+    expect(await (await get(`/v1/invoices/${draft.id}`, { cookie })).json()).toMatchObject({ includesPeople: true });
+    await expectInvalidInput(await send("PATCH", `/v1/invoices/${draft.id}`, { includesPeople: "yes" }, cookie), {
+      includesPeople: "Choose whether the time specification shows who did the work.",
     });
   });
 

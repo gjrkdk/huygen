@@ -51,6 +51,11 @@ const progressDay = todayQuery("on which the progress is derived, so an invoice 
 
 const timeSpecificationProblem = { error: "Choose whether the PDF includes the time specification." };
 
+const peopleProblem = { error: "Choose whether the time specification shows who did the work." };
+
+const includesPeopleDescription =
+  "Whether each entry in the time specification of the PDF shows the person who did the work; off by default, and fixed by finalising";
+
 const DraftInvoiceChange = z
   .object({
     invoiceDate: date.nullish().openapi({
@@ -65,6 +70,7 @@ const DraftInvoiceChange = z
       .boolean(timeSpecificationProblem)
       .optional()
       .openapi({ description: "Whether the PDF ends with the time specification of each line", example: true }),
+    includesPeople: z.boolean(peopleProblem).optional().openapi({ description: includesPeopleDescription, example: true }),
   })
   .openapi("DraftInvoiceChange", { description: "The fields to change; a field that is left out keeps its value" });
 
@@ -118,9 +124,10 @@ const InvoicedTimeEntry = z
       description: "The minutes billed for the entry: its duration rounded as the workspace rounded when the entry was put on the draft",
       example: 90,
     }),
-    person: z.string().optional().openapi({
-      description: 'The name of the person who did the work, or their email address while they have no name, followed by " (removed)" once they left the workspace or were removed; left out on credited time whose entry was deleted before Huygen kept who did it',
-      example: "Grace Hopper",
+    person: z.string().nullable().openapi({
+      description:
+        'The person who did the work: their name, or their email address when they have none, followed by " (removed)" once they left the workspace or were removed; null on a credited invoice for an entry deleted before Huygen kept who did it',
+      example: "Christiaan Huygens",
     }),
   })
   .openapi("InvoicedTimeEntry");
@@ -301,6 +308,7 @@ export const Invoice = z
       description: "The chosen or, once finalised, the fixed due date; null when it follows from the payment term",
     }),
     includesTimeSpecification: z.boolean().openapi({ description: "Whether the PDF ends with the time specification of each line" }),
+    includesPeople: z.boolean().openapi({ description: includesPeopleDescription }),
     taxTreatment: TaxTreatment.openapi({
       description:
         "How tax applies to the whole invoice. A draft takes its client's treatment when it is created and follows it while it is a draft; finalising fixes it",
