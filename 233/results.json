@@ -1,0 +1,19 @@
+{
+  "issue": 233,
+  "pr": 236,
+  "prHead": "4bb5014de7373d6314124a4663acad998cb71a95",
+  "criteria": [
+    {
+      "text": "After the db package's tests have run, no huygen-migrations-* folder is left in the temporary directory, also when a migration in a test fails.",
+      "result": "passed",
+      "evidence": "test-output.txt (run 2: 13 files, 15 tests passed with an empty TMPDIR; no folder left). temp-folders.txt (run 1: no new huygen-migrations-* folder created by the run). Covered test: temporary-folders.test.ts 'removes its temporary migrations copy when the run fails'. The 208 folders from before the fix are not created by the tests; they stay in the shared temp folder."
+    },
+    {
+      "text": "A temporary Postgres started by startTemporaryPostgres leaves no huygen-postgres-* folder behind once it is stopped.",
+      "result": "passed",
+      "evidence": "test-output.txt (run 2: test 'leaves no data folder behind once stopped' passed). Checked in an isolated TMPDIR."
+    }
+  ],
+  "checks": "pnpm --filter @huygen/db typecheck: passed. pnpm --filter @huygen/db test: 13 files, 15 tests passed. gh pr checks: check and e-invoices SKIPPED (draft PR).",
+  "notApplicable": "No UI change in this PR, so no Playwright session, screenshots or video."
+}

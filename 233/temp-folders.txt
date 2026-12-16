@@ -1,0 +1,7 @@
+Temp folders in the shared temp directory, counted before and after the db test run (run 1)
+before: migrations=208 postgres=17
+after:  migrations=208 postgres=16
+Newest huygen-migrations-* folder mtime: 2026-12-16 22:04:46, before the run started at 22:15.
+Huygen postgres folders created during the run: none. The one new folder seen at 22:16:01 (huygen-postgres-FORHmv) belongs to a live postgres process from another worktree (huygen/220).
+
+Empty TMPDIR after run 2: only node-compile-cache (Node's own cache), no huygen-* folder.
