@@ -4,11 +4,11 @@ import type { Actor } from "../identity/identity";
 import { isUuid } from "./project";
 import {
   auditValuesOf,
-  entryOf,
+  entryInReachOf,
   lockProjectAgainstRateChanges,
   lockedEditableEntry,
   checkedProjectChange,
-  selectTimeEntries,
+  shownEntryInReach,
   sourceColumnsOf,
   validatedDetails,
   type TimeEntryDetails,
@@ -22,13 +22,13 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
 
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     await lockProjectAgainstRateChanges(transaction, actor.workspaceId, details.projectId);
-    const before = await lockedEditableEntry(transaction, actor, entryId);
+    const before = await lockedEditableEntry(transaction, entryInReachOf(actor, entryId));
     if (before.durationMinutes === null) throw new TimeEntryRunning();
     const newProjectAndRate = await checkedProjectChange(transaction, actor.workspaceId, before, details);
     const [after] = await transaction
       .update(timeEntries)
       .set({ ...details, ...newProjectAndRate, ...sourceColumnsOf(actor) })
-      .where(entryOf(actor, entryId))
+      .where(entryInReachOf(actor, entryId))
       .returning();
     await recordAudit(transaction, actor, {
       action: "time_entry.changed",
@@ -36,7 +36,6 @@ export async function changeTimeEntry(database: Database, actor: Actor, entryId:
       before: auditValuesOf(before),
       after: auditValuesOf(after!),
     });
-    const [entry] = await selectTimeEntries(transaction, actor, { entryId });
-    return entry!;
+    return shownEntryInReach(transaction, actor, entryId);
   });
 }

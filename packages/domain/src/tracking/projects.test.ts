@@ -48,6 +48,7 @@ describe("addProject", () => {
       id: expect.any(String),
       name: "Website",
       client: { id: acme.id, name: "Acme" },
+      billingMode: "project",
       hourlyRate: { amount: 9550, currency: "EUR" },
       rates: [{ hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: todayInUtc() }],
       taskRates: [],

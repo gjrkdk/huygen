@@ -87,6 +87,20 @@ export const EntryDetails = z.object({
   note: z.string().nullish().openapi({ example: "Kick-off meeting" }),
 });
 
+export const Person = z
+  .object({
+    id: z.string().openapi({ description: "The user id of the member whose time it is" }),
+    name: z.string().openapi({
+      description: 'The person\'s name, or their email address while they have none, followed by " (removed)" once they left the workspace or were removed',
+      example: "Grace Hopper",
+    }),
+  })
+  .openapi("Person");
+
+export const personId = z.string().optional().openapi({
+  description: "A member of the workspace, by user id. Only the owner and admins can name someone other than themselves",
+});
+
 export const TimeEntry = z
   .object({
     id: z.uuid(),
@@ -107,6 +121,7 @@ export const TimeEntry = z
         description: "When the latest run of the timer of the entry started; null for an entry added with a duration and never resumed",
       }),
     note: z.string().nullable().openapi({ example: "Kick-off meeting" }),
+    person: Person,
     project: z.object({
       id: z.uuid(),
       name: z.string().openapi({ example: "Website" }),
@@ -139,7 +154,6 @@ export const TimeEntry = z
         "The name of the app connected through MCP that last added or changed the entry, or of the tool an imported entry came from, such as Harvest; null for any other source",
       example: null,
     }),
-    person: z.string().openapi({ description: 'The name of the person who did the work, or their email address while they have no name, followed by " (removed)" once they left the workspace or were removed', example: "Grace Hopper" }),
   })
   .openapi("TimeEntry");
 
@@ -203,4 +217,11 @@ export const PeppolSendStatus = z.enum(peppolSendStatuses).openapi({
   description:
     "not_on_peppol when the lookup found the client cannot receive, so nothing was sent; sending once the provider took the invoice; delivered or failed when the provider reports the outcome",
   example: "sending",
+});
+
+export const startsOn = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-01" });
+
+export const startsTodayByDefault = startsOn.optional().openapi({
+  description:
+    "A calendar date as YYYY-MM-DD. Send the user's local date for today; when left out, today's date in UTC is used.",
 });

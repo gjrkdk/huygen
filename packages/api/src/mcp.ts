@@ -1,4 +1,5 @@
 import {
+  listTeam,
   listUnbilledTime,
   progressFilters,
   summariseTime,
@@ -15,7 +16,7 @@ import { z } from "zod";
 import type { ApiEnv } from "./env";
 import { toolResult } from "./mcp-result";
 import { invoiceId, overdueToday, TimeSummary, UnbilledTime } from "./mcp-schemas";
-import { clientListText, invoiceListText, invoiceText, projectListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
+import { clientListText, invoiceListText, invoiceText, projectListText, teamListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
 import { registerConfirmingTools } from "./mcp-confirming";
 import { registerInvoicingTools } from "./mcp-invoicing";
 import { registerSendingTool, type SendingTransports } from "./mcp-sending";
@@ -23,6 +24,7 @@ import { registerWritingTools } from "./mcp-writing";
 import { ClientList, clientList } from "./routes/clients";
 import { Invoice, InvoiceList, invoiceDetail, invoiceList } from "./routes/invoices";
 import { ProjectList, projectList } from "./routes/projects";
+import { TeamMember } from "./routes/team";
 
 export function readOnlyRefusal(tool: string) {
   return `${tool} is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.`;
@@ -87,6 +89,19 @@ function huygenServer(
       annotations: readOnly,
     },
     () => toolResult(() => projectList(database, actor), projectListText),
+  );
+
+  server.registerTool(
+    "list_team",
+    {
+      title: "List the team",
+      description:
+        "Lists the members of the workspace with their user id, name, email address and role, oldest first. The user id is the personId that log_time takes to log time for someone. Only the owner and admins can use it.",
+      inputSchema: z.object({}),
+      outputSchema: z.object({ members: z.array(TeamMember) }),
+      annotations: readOnly,
+    },
+    () => toolResult(async () => ({ members: (await listTeam(database, actor)).members }), teamListText),
   );
 
   server.registerTool(

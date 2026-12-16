@@ -17,7 +17,7 @@ async function projectFor(cookie: string, name = "Website", amount = 9550) {
 
 describe("/v1/time-entries", () => {
   it("adds an entry, lists it per day, changes it and deletes it", async () => {
-    const { cookie, email } = await signUp();
+    const { cookie } = await signUp();
     const project = await projectFor(cookie);
 
     const added = await send(
@@ -36,6 +36,7 @@ describe("/v1/time-entries", () => {
       minutesBeforeRun: 0,
       startsAt: null,
       note: "Kick-off",
+      person: { id: expect.any(String), name: expect.any(String) },
       project: { id: project.id, name: "Website", client: project.client },
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,
@@ -43,7 +44,6 @@ describe("/v1/time-entries", () => {
       invoicedElsewhere: null,
       source: "api",
       sourceApp: null,
-      person: email,
     });
 
     const changed = await send(
@@ -220,7 +220,7 @@ describe("/v1/time-entries/week", () => {
       previousWeek: "2026-11-23",
       nextWeek: "2026-12-07",
       totalMinutes: 90,
-      rows: [{ project: { id: project.id, name: "Website", client: project.client }, task: null, cells, totalMinutes: 90 }],
+      rows: [{ person: { id: expect.any(String), name: expect.any(String) }, project: { id: project.id, name: "Website", client: project.client }, task: null, cells, totalMinutes: 90 }],
     });
   });
 

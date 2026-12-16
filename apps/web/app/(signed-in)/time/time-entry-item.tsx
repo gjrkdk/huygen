@@ -15,6 +15,7 @@ interface Entry {
   durationMinutes: number | null;
   minutesBeforeRun: number;
   note: string | null;
+  person: { id: string; name: string };
   project: { id: string; name: string; client: { name: string } };
   hourlyRate?: { amount: number; currency: string };
   task: { id: string; name: string; billable: boolean } | null;
@@ -31,7 +32,17 @@ const fieldNames = ["projectId", "taskId", "date", "duration", "note"] as const;
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium hover:bg-stone-100 disabled:opacity-60";
 
-export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: ProjectOption[] }) {
+export function TimeEntryItem({
+  entry,
+  projects,
+  showsPerson,
+  ownEntry,
+}: {
+  entry: Entry;
+  projects: ProjectOption[];
+  showsPerson: boolean;
+  ownEntry: boolean;
+}) {
   const router = useRouter();
   const [projectId, setProjectId] = useState(entry.project.id);
   const [editing, setEditing] = useState(false);
@@ -94,6 +105,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
     <li className="flex flex-col gap-2 px-4 py-3 text-sm">
       <div className="flex items-baseline justify-between gap-4">
         <span>
+          {showsPerson && <span className="block font-medium">{entry.person.name}</span>}
           <span className="font-medium">{entry.project.name}</span>
           <span className="text-stone-500"> · {entry.project.client.name}</span>
           {entry.task && <span className="block text-stone-600">{entry.task.name}</span>}
@@ -223,7 +235,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
               Edit
             </button>
           )}
-          {entry.durationMinutes !== null && entry.durationMinutes < minutesInADay && entry.date === today && (
+          {ownEntry && entry.durationMinutes !== null && entry.durationMinutes < minutesInADay && entry.date === today && (
             <button type="button" disabled={submitting} onClick={resume} className={buttonClass}>
               Resume
             </button>

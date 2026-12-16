@@ -9,8 +9,7 @@ type Role = "owner" | "admin" | "member";
 
 interface Member {
   userId: string;
-  name: string;
-  email: string;
+  displayName: string;
   role: Role;
 }
 
@@ -24,7 +23,7 @@ export function MemberActions({ member, actorRole, actorUserId }: { member: Memb
   const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const [confirmingOwnership, setConfirmingOwnership] = useState(false);
   const isOwner = actorRole === "owner";
-  const name = member.name || member.email;
+  const name = member.displayName;
 
   if (member.role === "owner" || member.userId === actorUserId) return null;
 

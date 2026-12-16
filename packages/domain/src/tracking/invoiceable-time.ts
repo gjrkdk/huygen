@@ -21,7 +21,7 @@ import type { Actor } from "../identity/identity";
 import { membershipOfEntry, personColumns, personOf, userOfMembership } from "../identity/person";
 import { moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates } from "./project-rate";
-import { giveEntriesTheRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
+import { giveEachEntryItsRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
 import { TimeEntryOnInvoice } from "./time-entry-on-invoice";
 
 export const invoiceable = and(
@@ -83,9 +83,9 @@ export async function uninvoicedTimeEntries(
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update", { of: timeEntries });
-  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, personName, personEmail, personEndedAt, ...entry }) => ({
+  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, personName, personEndedAt, ...entry }) => ({
     ...entry,
-    person: personOf({ personName, personEmail, personEndedAt }),
+    person: personOf({ personName, personEndedAt }),
     durationMinutes: durationMinutes!,
     project: { id: projectId, name: projectName },
     task: taskId === null ? null : { id: taskId, name: taskName! },
@@ -140,8 +140,8 @@ export async function timeEntriesOnInvoiceLines(
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, durationMinutes, invoicedMinutes, personName, personEmail, personEndedAt, ...entry } of rows) {
-    const person = personOf({ personName, personEmail, personEndedAt });
+  for (const { invoiceLineId, durationMinutes, invoicedMinutes, personName, personEndedAt, ...entry } of rows) {
+    const person = personOf({ personName, personEndedAt });
     const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes!, person };
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }
@@ -176,7 +176,5 @@ async function releaseAtTheirValidRate(transaction: Transaction, actor: Actor, e
   for (const projectId of projectIds) await lockProjectAgainstRateChanges(transaction, actor.workspaceId, projectId);
   const released = await transaction.update(timeEntries).set({ invoiceLineId: null, invoicedMinutes: null }).where(onTheLines).returning();
   const ratesByProject = await selectRates(transaction, actor.workspaceId, projectIds);
-  for (const entry of released) {
-    await giveEntriesTheRate(transaction, actor, [entry], rateOfEntry(ratesByProject.get(entry.projectId)!, entry).hourlyRate);
-  }
+  await giveEachEntryItsRate(transaction, actor, released, (entry) => rateOfEntry(ratesByProject.get(entry.projectId)!, entry).hourlyRate);
 }

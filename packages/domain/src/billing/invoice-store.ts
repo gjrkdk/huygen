@@ -16,6 +16,7 @@ import {
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
+import { displayName } from "../identity/display-name";
 import { personOf, userOfMembership } from "../identity/person";
 import {
   claimTimeEntries,
@@ -321,8 +322,7 @@ async function creditedTimeEntriesOf(transaction: Transaction, workspaceId: stri
       durationMinutes: creditedTimeEntries.durationMinutes,
       note: creditedTimeEntries.note,
       invoicedMinutes: creditedTimeEntries.invoicedMinutes,
-      personName: users.name,
-      personEmail: users.email,
+      personName: displayName,
       personEndedAt: members.endedAt,
     })
     .from(creditedTimeEntries)
@@ -331,8 +331,8 @@ async function creditedTimeEntriesOf(transaction: Transaction, workspaceId: stri
     .where(and(eq(creditedTimeEntries.workspaceId, workspaceId), inArray(creditedTimeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(creditedTimeEntries.date), asc(creditedTimeEntries.timeEntryId));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes, personName, personEmail, personEndedAt } of rows) {
-    const known = personName === null || personEmail === null ? {} : { person: personOf({ personName, personEmail, personEndedAt }) };
+  for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes, personName, personEndedAt } of rows) {
+    const known = personName === null ? {} : { person: personOf({ personName, personEndedAt }) };
     const entry = { id: timeEntryId, date, durationMinutes, note, invoicedMinutes, ...known };
     entriesByLine.set(invoiceLineId, [...(entriesByLine.get(invoiceLineId) ?? []), entry]);
   }

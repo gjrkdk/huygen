@@ -1,24 +1,7 @@
-import {
-  and,
-  asc,
-  clients,
-  desc,
-  eq,
-  gte,
-  inArray,
-  isNull,
-  lte,
-  members,
-  projects,
-  projectTasks,
-  tasks,
-  timeEntries,
-  users,
-  type TimeEntrySource,
-  type Transaction,
-} from "@huygen/db";
+import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, members, projects, projectTasks, sql, tasks, timeEntries, users, type SQL, type TimeEntrySource, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
 import { membershipOfEntry, personColumns, personOf, userOfMembership } from "../identity/person";
@@ -26,7 +9,7 @@ import { isAdmin } from "../identity/roles";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration, readStartAndEnd } from "./duration";
 import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./project";
-import { rateOfEntry, selectRatesOfProject } from "./project-rate";
+import { rateOfEntry, selectRates } from "./project-rate";
 import type { Task } from "./task";
 import { TimeEntryNotFound } from "./time-entry-not-found";
 import { TimeEntryInvoicedElsewhere, TimeEntryOnInvoice } from "./time-entry-on-invoice";
@@ -43,6 +26,7 @@ export type TimerDetails = EntryDetails;
 export type TimerChange = Omit<EntryDetails, "date">;
 
 interface EntryOnProject {
+  userId: string;
   projectId: string;
   taskId: string | null;
   date: string;
@@ -52,6 +36,17 @@ export interface TimeEntryDetails extends EntryDetails {
   duration?: string | undefined;
   start?: string | undefined;
   end?: string | undefined;
+}
+
+export interface PersonFilter {
+  personId?: string | undefined;
+}
+
+export type NewTimeEntry = TimeEntryDetails & PersonFilter;
+
+export interface Person {
+  id: string;
+  name: string;
 }
 
 const noProject = "A time entry needs a project.";
@@ -65,6 +60,7 @@ export interface TimeEntry {
   minutesBeforeRun: number;
   startsAt: string | null;
   note: string | null;
+  person: Person;
   project: Pick<Project, "id" | "name" | "client">;
   hourlyRate?: Money;
   task: Task | null;
@@ -72,7 +68,6 @@ export interface TimeEntry {
   invoicedElsewhere: InvoicedElsewhere | null;
   source: TimeEntrySource;
   sourceApp: string | null;
-  person: string;
 }
 
 function withoutRate(entry: TimeEntry): TimeEntry {
@@ -102,16 +97,47 @@ export function sourceColumnsOf(actor: Actor) {
   return { source: actor.channel?.source ?? "web", sourceApp: appOf(actor) };
 }
 
-export function entryOf(actor: Actor, entryId: string) {
-  return and(
-    eq(timeEntries.workspaceId, actor.workspaceId),
-    eq(timeEntries.userId, actor.userId),
-    eq(timeEntries.id, entryId),
-  );
+const noPerson = "Choose a person in this workspace.";
+
+export function ownTime(actor: Actor) {
+  return eq(timeEntries.userId, actor.userId);
 }
 
-export async function lockedEditableEntry(transaction: Transaction, actor: Actor, entryId: string) {
-  const [entry] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
+export function timeInReachOf(actor: Actor) {
+  return isAdmin(actor) ? sql`true` : ownTime(actor);
+}
+
+export function timeOfPerson(actor: Actor, { personId }: PersonFilter): SQL {
+  if (personId === undefined) return timeInReachOf(actor);
+  if (personId !== actor.userId) refuseUnlessAdmin(actor, "time");
+  return eq(timeEntries.userId, personId);
+}
+
+export async function personToLogFor(transaction: Transaction, actor: Actor, { personId }: PersonFilter) {
+  if (personId === undefined || personId === actor.userId) return actor.userId;
+  refuseUnlessAdmin(actor, "time");
+  const [member] = await transaction
+    .select({ userId: members.userId })
+    .from(members)
+    .where(and(eq(members.workspaceId, actor.workspaceId), eq(members.userId, personId), isNull(members.endedAt)));
+  if (!member) throw new InvalidInput<keyof NewTimeEntry>({ personId: noPerson });
+  return member.userId;
+}
+
+function entryAmong(actor: Actor, people: SQL, entryId: string): SQL {
+  return and(eq(timeEntries.workspaceId, actor.workspaceId), people, eq(timeEntries.id, entryId))!;
+}
+
+export function entryOf(actor: Actor, entryId: string) {
+  return entryAmong(actor, ownTime(actor), entryId);
+}
+
+export function entryInReachOf(actor: Actor, entryId: string) {
+  return entryAmong(actor, timeInReachOf(actor), entryId);
+}
+
+export async function lockedEditableEntry(transaction: Transaction, which: SQL) {
+  const [entry] = await transaction.select().from(timeEntries).where(which).for("update");
   if (!entry) throw new TimeEntryNotFound();
   const invoicedElsewhere = invoicedElsewhereOf(entry);
   if (invoicedElsewhere) throw new TimeEntryInvoicedElsewhere(invoicedElsewhere);
@@ -220,11 +246,11 @@ export async function lockProjectAgainstRateChanges(transaction: Transaction, wo
 export async function projectAndRate(
   transaction: Transaction,
   workspaceId: string,
-  entry: { projectId: string; taskId: string | null; date: string },
+  entry: EntryOnProject,
 ) {
   await lockProjectAgainstRateChanges(transaction, workspaceId, entry.projectId);
-  const rates = await selectRatesOfProject(transaction, workspaceId, entry.projectId);
-  if (rates.project.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
+  const rates = (await selectRates(transaction, workspaceId, [entry.projectId])).get(entry.projectId);
+  if (!rates || rates.project.newestFirst.length === 0) throw new InvalidInput<keyof TimeEntryDetails>({ projectId: noProject });
   return { projectId: entry.projectId, ...hourlyRateColumns(rateOfEntry(rates, entry).hourlyRate) };
 }
 
@@ -232,11 +258,13 @@ export async function checkedProjectChange(
   transaction: Transaction,
   workspaceId: string,
   before: EntryOnProject,
-  change: EntryOnProject,
+  change: Omit<EntryOnProject, "userId">,
 ) {
   const keepsTask = change.projectId === before.projectId && change.taskId === before.taskId;
   const newProjectAndRate =
-    keepsTask && change.date === before.date ? {} : await projectAndRate(transaction, workspaceId, change);
+    keepsTask && change.date === before.date
+      ? {}
+      : await projectAndRate(transaction, workspaceId, { ...change, userId: before.userId });
   if (!keepsTask) await rejectUnavailableTask(transaction, workspaceId, change);
   return newProjectAndRate;
 }
@@ -244,7 +272,7 @@ export async function checkedProjectChange(
 export async function selectTimeEntries(
   transaction: Transaction,
   actor: Actor,
-  { entryId, from, to }: { entryId?: string; from?: string; to?: string } = {},
+  { entryId, from, to, people = ownTime(actor) }: { entryId?: string; from?: string; to?: string; people?: SQL } = {},
 ): Promise<TimeEntry[]> {
   const rows = await transaction
     .select({
@@ -254,6 +282,7 @@ export async function selectTimeEntries(
       minutesBeforeRun: timeEntries.minutesBeforeRun,
       startsAt: timeEntries.startsAt,
       note: timeEntries.note,
+      personId: timeEntries.userId,
       projectId: projects.id,
       projectName: projects.name,
       clientId: clients.id,
@@ -280,7 +309,7 @@ export async function selectTimeEntries(
     .where(
       and(
         eq(timeEntries.workspaceId, actor.workspaceId),
-        eq(timeEntries.userId, actor.userId),
+        people,
         entryId === undefined ? undefined : eq(timeEntries.id, entryId),
         from === undefined ? undefined : gte(timeEntries.date, from),
         to === undefined ? undefined : lte(timeEntries.date, to),
@@ -290,6 +319,8 @@ export async function selectTimeEntries(
   const entries = rows.map(
     ({
       startsAt,
+      personId,
+      personName,
       projectId,
       projectName,
       clientId,
@@ -303,14 +334,12 @@ export async function selectTimeEntries(
       taskName,
       taskBillable,
       taskArchived,
-      personName,
-      personEmail,
       personEndedAt,
       ...entry
     }) => ({
       ...entry,
-      person: personOf({ personName, personEmail, personEndedAt }),
       startsAt: startsAt?.toISOString() ?? null,
+      person: { id: personId, name: personOf({ personName, personEndedAt }) },
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },
@@ -358,6 +387,34 @@ export async function giveEntriesTheRate(
     date,
     previousHourlyRate: moneyOf(hourlyRateAmount, hourlyRateCurrency),
   }));
+}
+
+export async function shownEntryInReach(transaction: Transaction, actor: Actor, entryId: string) {
+  const [entry] = await selectTimeEntries(transaction, actor, { entryId, people: timeInReachOf(actor) });
+  return entry!;
+}
+
+export function lockedUninvoicedEntries(transaction: Transaction, workspaceId: string, which: SQL | undefined) {
+  return transaction
+    .select()
+    .from(timeEntries)
+    .where(and(eq(timeEntries.workspaceId, workspaceId), which, notInvoiced))
+    .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
+    .for("update");
+}
+
+export async function giveEachEntryItsRate(
+  transaction: Transaction,
+  actor: Actor,
+  entries: (typeof timeEntries.$inferSelect)[],
+  rateOf: (entry: typeof timeEntries.$inferSelect) => Money | undefined,
+) {
+  const changed = [];
+  for (const entry of entries) {
+    const rate = rateOf(entry);
+    if (rate) changed.push(...(await giveEntriesTheRate(transaction, actor, [entry], rate)));
+  }
+  return changed;
 }
 
 export function minutesCounted(entry: TimeEntry) {

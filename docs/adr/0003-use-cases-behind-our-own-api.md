@@ -39,7 +39,7 @@ A finalised invoice, its lines and its stored PDF cannot be updated or deleted, 
 
 One exception is allowed: a migration that adds a column derived from values the line already holds may backfill finalised lines. It turns the trigger off for that one `UPDATE` and on again in the same transaction, and its test checks that the trigger refuses changes afterwards. Migration `0021_invoice_line_edits` does this for `description`; the stored PDF stays as it was.
 
-A second exception, of 16 December 2026: migration `0057_members_end_and_change` backfills who did each credited time entry, `credited_time_entries.user_id`, from the time entry with the same id. The value comes from another table, but it is a fact about the copied entry that never changes: an entry's member cannot be changed. The migration turns the trigger off and on around that one `UPDATE` in the same way, and its test checks that the trigger refuses changes afterwards. A copy whose time entry was deleted since keeps no person.
+A second exception, of 16 December 2026: migration `0058_members_end_and_change` backfills who did each credited time entry, `credited_time_entries.user_id`, from the time entry with the same id. The value comes from another table, but it is a fact about the copied entry that never changes: an entry's member cannot be changed. The migration turns the trigger off and on around that one `UPDATE` in the same way, and its test checks that the trigger refuses changes afterwards. A copy whose time entry was deleted since keeps no person.
 
 ## Amendment, 11 December 2026: provider webhooks outside `/v1`
 

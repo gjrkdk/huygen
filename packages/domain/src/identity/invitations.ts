@@ -24,11 +24,13 @@ import type { EmailTransport } from "../billing/email-transport";
 import { EmailNotConfigured } from "../billing/invoice-errors";
 import { emailAddressProblem, isEmailAddress } from "../email-address";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import { memberRatesOf, type MemberRates } from "../tracking/member-rate";
 import { isUuid } from "../tracking/project";
 import { Forbidden, type Actor } from "./identity";
 import { invoiceEmailSenderOf } from "./workspace-settings";
 import { refuseUnlessAdmin } from "./admins-only";
 import { isInvitableRole, noInvitableRole } from "./roles";
+import { displayName } from "./display-name";
 
 export interface Invitation {
   id: string;
@@ -68,10 +70,11 @@ export class NoOpenInvitation extends Error {
   }
 }
 
-export interface TeamMember {
+export interface TeamMember extends MemberRates {
   id: string;
   userId: string;
   name: string;
+  displayName: string;
   email: string;
   role: Role;
 }
@@ -263,19 +266,23 @@ export async function acceptInvitation(transaction: Transaction, invitation: Ope
 export async function listTeam(database: Database, actor: Actor, now = new Date()): Promise<Team> {
   refuseUnlessAdmin(actor, "team");
   const { workspaceId } = actor;
-  return inWorkspace(database, workspaceId, async (transaction) => ({
-    members: await transaction
-      .select({ id: members.id, userId: members.userId, name: users.name, email: users.email, role: members.role })
+  return inWorkspace(database, workspaceId, async (transaction) => {
+    const people = await transaction
+      .select({ id: members.id, userId: members.userId, name: users.name, displayName, email: users.email, role: members.role })
       .from(members)
       .innerJoin(users, eq(users.id, members.userId))
       .where(and(eq(members.workspaceId, workspaceId), isNull(members.endedAt)))
-      .orderBy(asc(members.createdAt), asc(users.email)),
-    invitations: await transaction
-      .select(invitationColumns)
-      .from(invitations)
-      .where(and(eq(invitations.workspaceId, workspaceId), openAt(now)))
-      .orderBy(asc(invitations.createdAt), asc(invitations.email)),
-  }));
+      .orderBy(asc(members.createdAt), asc(users.email));
+    const ratesByUser = await memberRatesOf(transaction, workspaceId, people.map((person) => person.userId));
+    return {
+      members: people.map((person) => ({ ...person, ...ratesByUser.get(person.userId)! })),
+      invitations: await transaction
+        .select(invitationColumns)
+        .from(invitations)
+        .where(and(eq(invitations.workspaceId, workspaceId), openAt(now)))
+        .orderBy(asc(invitations.createdAt), asc(invitations.email)),
+    };
+  });
 }
 
 export async function revokeInvitation(database: Database, actor: Actor, id: string, now = new Date()) {

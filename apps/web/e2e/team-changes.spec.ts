@@ -59,7 +59,7 @@ test("the owner changes roles, removes a member and hands over the ownership, an
   await alanItem.getByRole("button", { name: "Make owner" }).click();
   await alanItem.getByRole("button", { name: "Make Alan Turing the owner" }).click();
   await expect(alanItem).toContainText("Owner");
-  await expect(alanItem.getByRole("button")).toHaveCount(0);
+  await expect(alanItem.getByRole("button", { name: /^(Make|Remove)/ })).toHaveCount(0);
 
   await page.goto("/profile");
   await page.getByRole("button", { name: "Leave the workspace" }).click();

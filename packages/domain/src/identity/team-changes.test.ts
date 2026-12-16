@@ -6,6 +6,7 @@ import { invalidFieldsOf } from "../../test/invalid-input";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { addClient } from "../tracking/add-client";
+import { addMemberRate } from "../tracking/add-member-rate";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { listTimeEntries } from "../tracking/list-time-entries";
@@ -90,7 +91,7 @@ describe("removeMember", () => {
     await expect(identity.authenticate(headers)).rejects.toThrow(Unauthenticated);
     expect(await listConnectedApps(database, member)).toEqual([]);
     const days = await listTimeEntries(database, member);
-    expect(days.flatMap(({ entries }) => entries).map(({ date, durationMinutes, person }) => ({ date, durationMinutes, person }))).toEqual([
+    expect(days.flatMap(({ entries }) => entries).map(({ date, durationMinutes, person }) => ({ date, durationMinutes, person: person.name }))).toEqual([
       { date: "2026-12-15", durationMinutes: 90, person: "Ada Lovelace (removed)" },
       { date: "2026-11-10", durationMinutes: 120, person: "Ada Lovelace (removed)" },
     ]);
@@ -147,6 +148,16 @@ describe("removeMember", () => {
     await expect(removeMember(database, owner, member.userId)).rejects.toThrow(MemberNotFound);
     await expect(removeMember(database, owner, stranger.userId)).rejects.toThrow(MemberNotFound);
   });
+  it("no longer takes time or a default rate for a removed person", async () => {
+    const { actor: member } = await colleague(owner, "member");
+    await removeMember(database, owner, member.userId);
+
+    expect(
+      await invalidFieldsOf(addTimeEntry(database, owner, { projectId, personId: member.userId, date: "2026-12-15", duration: "1:00" })),
+    ).toEqual({ personId: "Choose a person in this workspace." });
+    await expect(addMemberRate(database, owner, member.userId, { hourlyRate: { amount: 9000, currency: "EUR" } })).rejects.toThrow(MemberNotFound);
+  });
+
   it("lets an admin invite a removed person again", async () => {
     const { actor: member } = await colleague(owner, "member");
     await removeMember(database, owner, member.userId);
@@ -177,7 +188,7 @@ describe("leaveWorkspace", () => {
     await expect(identity.authenticate(headers)).rejects.toThrow(Unauthenticated);
     expect(await listConnectedApps(database, admin)).toEqual([]);
     const entries = (await listTimeEntries(database, admin)).flatMap((day) => day.entries);
-    expect(entries.map(({ durationMinutes, person }) => ({ durationMinutes, person }))).toEqual([
+    expect(entries.map(({ durationMinutes, person }) => ({ durationMinutes, person: person.name }))).toEqual([
       { durationMinutes: 45, person: "Alan Turing (removed)" },
       { durationMinutes: 60, person: "Alan Turing (removed)" },
     ]);
