@@ -26,6 +26,10 @@ test("a user imports their Harvest account, sees the time with its source and im
   await expect(numbering).toContainText("Your highest invoice number in Harvest is 1001.");
   await expect(numbering.getByLabel("Prefix")).toHaveValue("");
   await expect(numbering.getByLabel("Next number")).toHaveValue("1002");
+  await expect(numbering).toContainText(/The next finalised invoice gets number \d{4}-1002\./);
+  await numbering.getByLabel("Prefix").fill("INV-");
+  await expect(numbering).toContainText("The next finalised invoice gets number INV-1002.");
+  await numbering.getByLabel("Prefix").fill("");
   await page.getByRole("button", { name: "Import into Huygen" }).click();
   await expect(page.getByRole("status")).toHaveText("Imported. 3 time entries were added.");
   await page.getByRole("link", { name: "See your time" }).click();
@@ -46,7 +50,7 @@ test("a user imports their Harvest account, sees the time with its source and im
 
   await fetchFromHarvest(page, "e2e-harvest-token");
   await expect(previewRow(page, "Time entries")).toHaveText(/Time entries\s*0\s*3/);
-  await page.getByLabel("Continue the invoice numbering after Harvest").uncheck();
+  await expect(page.getByRole("group", { name: "Invoice numbering" })).toHaveCount(0);
   await expect(previewRow(page, "Projects")).toHaveText(/Projects\s*0\s*1\s*1/);
   await page.getByRole("button", { name: "Import into Huygen" }).click();
   await expect(page.getByRole("status")).toHaveText("Imported. 0 time entries were added.");

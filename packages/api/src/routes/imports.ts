@@ -111,7 +111,7 @@ const ImportPreview = z
       .nullable()
       .openapi({
         description:
-          "A suggestion to continue Huygen's invoice numbering after the source, only for a workspace without finalised invoices and a source with invoice numbers; otherwise null",
+          "A suggestion to continue Huygen's invoice numbering after the source, only for a workspace without finalised invoices whose numbering is still Huygen's default (no prefix, no next number set) and a source with invoice numbers; otherwise null",
       }),
   })
   .openapi("ImportPreview", {
@@ -207,7 +207,7 @@ const ImportConfirmation = z
       .optional()
       .openapi({
         description:
-          "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused whenever the preview suggests none: once the workspace has a finalised invoice, for a member, who may not change the numbering, or when the source has no invoice numbers",
+          "The invoice numbering to set with the import, such as the suggestion of the preview, changed or not. Left out or null, the numbering is left alone. Refused whenever the preview suggests none: once the workspace has a finalised invoice or has changed its numbering, for a member, who may not change the numbering, or when the source has no invoice numbers",
       }),
   })
   .openapi("ImportConfirmation");

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { nextInvoiceNumberOf } from "@/lib/next-invoice-number";
 
 const unexpectedFailure = "The import could not be written.";
 
@@ -25,6 +26,9 @@ function numberingFrom(data: FormData) {
 
 function NumberingChoice({ suggestion, problem }: { suggestion: NumberingSuggestion; problem: ReturnType<typeof useFormProblem<(typeof fieldNames)[number]>> }) {
   const [setNumbering, setSetNumbering] = useState(true);
+  const [prefix, setPrefix] = useState(suggestion.prefix ?? "");
+  const [nextNumber, setNextNumber] = useState(String(suggestion.nextNumber));
+  const nextInvoiceNumber = nextInvoiceNumberOf(prefix, nextNumber, new Date().getUTCFullYear());
   return (
     <fieldset aria-describedby="numbering-suggestion" className="flex flex-col gap-3 text-sm">
       <legend className="text-lg font-semibold tracking-tight">Invoice numbering</legend>
@@ -42,7 +46,8 @@ function NumberingChoice({ suggestion, problem }: { suggestion: NumberingSuggest
             <label htmlFor="prefix" className="font-medium">
               Prefix
             </label>
-            <input id="prefix" name="prefix" defaultValue={suggestion.prefix ?? ""} {...problem.describedBy("prefix")} className={inputClass} />
+            <input id="prefix" name="prefix" value={prefix}
+              onChange={(event) => setPrefix(event.target.value)} {...problem.describedBy("prefix")} className={inputClass} />
             <p className="text-stone-500">Leave empty for a series per year, such as 2026-0001.</p>
             {problem.fieldError("prefix")}
           </div>
@@ -54,12 +59,18 @@ function NumberingChoice({ suggestion, problem }: { suggestion: NumberingSuggest
               id="nextNumber"
               name="nextNumber"
               inputMode="numeric"
-              defaultValue={String(suggestion.nextNumber)}
+              value={nextNumber}
+              onChange={(event) => setNextNumber(event.target.value)}
               {...problem.describedBy("nextNumber")}
               className={inputClass}
             />
             {problem.fieldError("nextNumber")}
           </div>
+          {nextInvoiceNumber && (
+            <p id="next-invoice-number" aria-live="polite" className="text-stone-600">
+              The next finalised invoice gets number {nextInvoiceNumber}.
+            </p>
+          )}
         </>
       )}
     </fieldset>
