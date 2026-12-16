@@ -6,8 +6,6 @@ import { invalidFieldsOf } from "../../../../test/invalid-input";
 import { createIdentity, type Actor } from "../../../identity/identity";
 import { updateWorkspaceSettings } from "../../../identity/workspace-settings";
 import { listTimeEntries } from "../../list-time-entries";
-import { listProjects } from "../../list-projects";
-import { listClients } from "../../list-clients";
 import { listTasks } from "../../list-tasks";
 import { listAuditRecords } from "../../../audit/list-audit-records";
 import { confirmImport } from "../confirm-import";
@@ -19,6 +17,7 @@ import { addClient } from "../../add-client";
 import { addProject } from "../../add-project";
 import { readCsvColumns } from "./read-csv-columns";
 import { stageCsvImport, type CsvMapping } from "./stage-csv-import";
+import { clientsWithDetails, projectsWithRates } from "../../../../test/admin-view";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -108,7 +107,7 @@ describe("stageCsvImport", () => {
       dateOrder: null,
       projectRates: [],
     });
-    expect(await listClients(database, actor)).toEqual([]);
+    expect(await clientsWithDetails(database, actor)).toEqual([]);
   });
 
   it("refuses a mapping without a date, a project or a duration, or with a column the file does not have", async () => {
@@ -150,11 +149,11 @@ describe("confirmImport from a CSV", () => {
     const result = await confirmImport(database, actor, staged.id);
 
     expect(result.counts.timeEntries).toEqual({ new: 3, importedBefore: 0 });
-    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([
+    expect((await clientsWithDetails(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([
       { name: "Acme", currency: "EUR" },
       { name: "Globex", currency: "EUR" },
     ]);
-    expect((await listProjects(database, actor)).map(({ name, rates }) => ({ name, rates }))).toEqual([
+    expect((await projectsWithRates(database, actor)).map(({ name, rates }) => ({ name, rates }))).toEqual([
       { name: "App", rates: [{ hourlyRate: { amount: 11000, currency: "EUR" }, startsOn: "2026-11-04" }] },
       { name: "Website", rates: [{ hourlyRate: { amount: 9500, currency: "EUR" }, startsOn: "2026-11-02" }] },
     ]);
@@ -263,7 +262,7 @@ describe("confirmImport from a CSV", () => {
 
     await confirmImport(database, actor, staged.id);
 
-    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([
+    expect((await clientsWithDetails(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([
       { name: "Acme", currency: "USD" },
       { name: "Globex", currency: "EUR" },
     ]);
@@ -326,7 +325,7 @@ describe("confirmImport from a CSV", () => {
     await changeImport(database, actor, staged.id, { person: "Robin" });
     await confirmImport(database, actor, staged.id);
 
-    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
+    expect((await clientsWithDetails(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
   });
 
   it("refuses the person whose rows, with the rows without a person, are in different currencies for one client", async () => {
@@ -339,7 +338,7 @@ describe("confirmImport from a CSV", () => {
     });
     await changeImport(database, actor, staged.id, { person: "Sam" });
     await confirmImport(database, actor, staged.id);
-    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "USD" }]);
+    expect((await clientsWithDetails(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "USD" }]);
   });
 
   it("does not let a row without a person that matches your currency clash with another person's rows", async () => {
@@ -350,7 +349,7 @@ describe("confirmImport from a CSV", () => {
     await changeImport(database, actor, staged.id, { person: "Robin" });
     await confirmImport(database, actor, staged.id);
 
-    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
+    expect((await clientsWithDetails(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
     expect(entriesOf(await listTimeEntries(database, actor))).toHaveLength(2);
   });
 
@@ -360,7 +359,7 @@ describe("confirmImport from a CSV", () => {
     const staged = await stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" } });
     await confirmImport(database, actor, staged.id);
 
-    expect((await listClients(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
+    expect((await clientsWithDetails(database, actor)).map(({ name, currency }) => ({ name, currency }))).toEqual([{ name: "Acme", currency: "EUR" }]);
   });
 
   it("treats an empty client and a client named No client as one client for its currency", async () => {
@@ -511,8 +510,8 @@ describe("choices in the preview of a CSV", () => {
     expect(rated.projectRates[0]).toMatchObject({ projectName: "Website", hourlyRate: { amount: 9000, currency: "EUR" } });
     expect(rated.warnings).toEqual([{ kind: "without_rate", projectName: "App", clientName: "Globex" }]);
     await confirmImport(database, actor, staged.id);
-    expect((await listProjects(database, actor)).find(({ name }) => name === "Website")?.hourlyRate).toEqual({ amount: 9000, currency: "EUR" });
-    expect(entriesOf(await listTimeEntries(database, actor)).map(({ project, hourlyRate }) => [project, hourlyRate.amount])).toEqual([
+    expect((await projectsWithRates(database, actor)).find(({ name }) => name === "Website")?.hourlyRate).toEqual({ amount: 9000, currency: "EUR" });
+    expect(entriesOf(await listTimeEntries(database, actor)).map(({ project, hourlyRate }) => [project, hourlyRate?.amount])).toEqual([
       ["App", 0],
       ["Website", 0],
       ["Website", 9000],
@@ -556,8 +555,8 @@ describe("undoImport of a CSV", () => {
 
     expect(undone).toEqual({ id: staged.id, source: "csv", tool: "Timely", removed: { clients: 1, projects: 1, tasks: 1, timeEntries: 3 } });
     expect(await listTimeEntries(database, actor)).toEqual([]);
-    expect((await listClients(database, actor)).map(({ name }) => name)).toEqual(["Acme"]);
-    expect((await listProjects(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
+    expect((await clientsWithDetails(database, actor)).map(({ name }) => name)).toEqual(["Acme"]);
+    expect((await projectsWithRates(database, actor)).map(({ name }) => name)).toEqual(["Website"]);
     expect(await listTasks(database, actor)).toEqual([]);
     expect(await listImports(database, actor)).toEqual([]);
     expect((await listAuditRecords(database, actor, staged.id)).map(({ action, after }) => ({ action, after }))).toEqual([

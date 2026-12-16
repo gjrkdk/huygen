@@ -1,9 +1,17 @@
 import { asc, clients, eq, inWorkspace, type Database } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { presentedClients } from "./client";
+import { isAdmin } from "../identity/roles";
+import { presentedClients, type ClientName, type PresentedClient } from "./client";
 
-export function listClients(database: Database, actor: Actor) {
+export function listClients(database: Database, actor: Actor): Promise<PresentedClient[] | ClientName[]> {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    if (!isAdmin(actor)) {
+      return transaction
+        .select({ id: clients.id, name: clients.name })
+        .from(clients)
+        .where(eq(clients.workspaceId, actor.workspaceId))
+        .orderBy(asc(clients.name), asc(clients.createdAt));
+    }
     const rows = await transaction
       .select()
       .from(clients)

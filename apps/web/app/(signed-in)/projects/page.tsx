@@ -1,5 +1,6 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { managesTheWorkspace } from "@/lib/role";
 import { formatDate, formatMoney } from "@huygen/api/format";
 import { AddProjectForm } from "./add-project-form";
 import { AddRateForm } from "./add-rate-form";
@@ -19,6 +20,7 @@ export default async function ProjectsPage() {
   const { tasks } = await tasksResponse.json();
   const today = new Date().toISOString().slice(0, 10);
   const tasksToChoose = tasks.filter((task) => !task.archived);
+  const manages = await managesTheWorkspace();
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-8 px-6 py-12">
@@ -34,16 +36,25 @@ export default async function ProjectsPage() {
                   <span className="font-medium">{project.name}</span>
                   <span className="text-stone-500"> · {project.client.name}</span>
                 </span>
-                <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>
+                {project.hourlyRate && <span className="tabular-nums">{formatMoney(project.hourlyRate)} per hour</span>}
               </div>
-              <RateHistory project={project} today={today} />
-              <AddRateForm key={JSON.stringify([project.rates, project.taskRates, project.tasks])} project={project} />
+              {project.hourlyRate && project.rates && project.taskRates && (
+                <>
+                  <RateHistory project={{ ...project, rates: project.rates, taskRates: project.taskRates }} today={today} />
+                  {manages && (
+                    <AddRateForm
+                      key={JSON.stringify([project.rates, project.taskRates, project.tasks])}
+                      project={{ ...project, hourlyRate: project.hourlyRate }}
+                    />
+                  )}
+                </>
+              )}
               <p className="text-stone-600">
                 {project.tasks.length === 0
                   ? "No tasks"
                   : `Tasks: ${project.tasks.map((task) => (task.archived ? `${task.name} (archived)` : task.name)).join(", ")}`}
               </p>
-              {(tasksToChoose.length > 0 || project.tasks.length > 0) && (
+              {manages && (tasksToChoose.length > 0 || project.tasks.length > 0) && (
                 <ProjectTasksForm
                   key={project.tasks.map((task) => task.id).join()}
                   project={project}
@@ -54,7 +65,9 @@ export default async function ProjectsPage() {
           ))}
         </ul>
       )}
-      <AddProjectForm clients={clients.map(({ id, name, currency }) => ({ id, name, currency }))} />
+      {manages && (
+        <AddProjectForm clients={clients.flatMap((client) => ("currency" in client ? [{ id: client.id, name: client.name, currency: client.currency }] : []))} />
+      )}
     </main>
   );
 }

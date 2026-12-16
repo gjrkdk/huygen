@@ -573,6 +573,24 @@
           "country"
         ]
       },
+      "ClientName": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Acme"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "description": "A client as a member reads it: by name only"
+      },
       "SavedClient": {
         "allOf": [
           {
@@ -666,14 +684,14 @@
             "items": {
               "$ref": "#/components/schemas/ProjectRate"
             },
-            "description": "Every rate of the project, the latest start date first"
+            "description": "Every rate of the project, the latest start date first; left out for a member"
           },
           "taskRates": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/TaskRate"
             },
-            "description": "Every task rate on the project, the latest start date first, then by task name"
+            "description": "Every task rate on the project, the latest start date first, then by task name; left out for a member"
           },
           "tasks": {
             "type": "array",
@@ -687,12 +705,9 @@
           "id",
           "name",
           "client",
-          "hourlyRate",
-          "rates",
-          "taskRates",
           "tasks"
         ],
-        "description": "A project of a client. Its hourlyRate is the rate valid today. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one, otherwise the project rate valid on that date."
+        "description": "A project of a client. Its hourlyRate is the rate valid today. A member reads the project without its rates. The rate with the earliest start date also applies to every date before it. An entry on a task gets the task rate valid on its date if there is one, otherwise the project rate valid on that date."
       },
       "Money": {
         "type": "object",
@@ -717,7 +732,8 @@
         "required": [
           "amount",
           "currency"
-        ]
+        ],
+        "description": "The rate valid today; left out for a member, who sees no rates"
       },
       "ProjectRate": {
         "type": "object",
@@ -1011,7 +1027,7 @@
                 "$ref": "#/components/schemas/Money"
               },
               {
-                "description": "The project's hourly rate when the entry was added or moved to that project"
+                "description": "The project's hourly rate when the entry was added or moved to that project; left out for a member, who sees no rates"
               }
             ]
           },
@@ -1086,7 +1102,6 @@
           "startsAt",
           "note",
           "project",
-          "hourlyRate",
           "task",
           "onInvoice",
           "invoicedElsewhere",
@@ -4545,8 +4560,16 @@
                     "clients": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/Client"
-                      }
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Client"
+                          },
+                          {
+                            "$ref": "#/components/schemas/ClientName"
+                          }
+                        ]
+                      },
+                      "description": "Each client with its details, or by name only for a member"
                     },
                     "viesChecksApply": {
                       "type": "boolean",
@@ -4598,6 +4621,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -4658,6 +4691,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such client",
             "content": {
@@ -4710,6 +4753,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such client",
             "content": {
@@ -4751,6 +4804,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -4842,6 +4905,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -4885,6 +4958,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -4963,6 +5046,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such project, or the task is not available on it",
             "content": {
@@ -5016,6 +5109,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -5110,6 +5213,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -5161,6 +5274,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such task",
             "content": {
@@ -5195,6 +5318,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -5261,6 +5394,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such task",
             "content": {
@@ -5301,6 +5444,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {

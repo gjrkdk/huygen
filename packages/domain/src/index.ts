@@ -165,7 +165,7 @@ export { previewClientCurrencyChange } from "./tracking/client-currency";
 export { checkClientVat } from "./tracking/check-client-vat";
 export { isEuCountry } from "./tracking/vat-check";
 export { type CheckVat, type VatCheckRequest, type VatCheckResult, type VatWarning } from "./tracking/vat-check";
-export type { ClientDetails } from "./tracking/client";
+export type { ClientDetails, ClientName, PresentedClient } from "./tracking/client";
 export { ClientNotFound } from "./tracking/client-not-found";
 export { listClients } from "./tracking/list-clients";
 export { addProject, type NewProject } from "./tracking/add-project";

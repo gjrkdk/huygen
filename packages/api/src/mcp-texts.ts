@@ -19,7 +19,9 @@ export function clientListText({ clients }: z.infer<typeof ClientList>) {
 
 export function projectListText({ projects }: z.infer<typeof ProjectList>) {
   if (projects.length === 0) return "The workspace has no projects yet.";
-  const described = projects.map(({ name, client, hourlyRate }) => `${name} for ${client.name} at ${formatMoney(hourlyRate)} an hour`);
+  const described = projects.map(
+    ({ name, client, hourlyRate }) => `${name} for ${client.name}${hourlyRate ? ` at ${formatMoney(hourlyRate)} an hour` : ""}`,
+  );
   return `The workspace has ${counted(projects.length, "project")}: ${described.join(", ")}.`;
 }
 
@@ -57,7 +59,7 @@ export function invoiceText(invoice: ShownInvoice) {
   ].join("\n");
 }
 
-function forAmounts(amounts: Amount[]) {
+function forAmounts(amounts: Amount[] = []) {
   return amounts.length === 0 ? "" : ` for ${amounts.map(formatMoney).join(" and ")}`;
 }
 

@@ -68,7 +68,7 @@ function huygenServer(
     {
       title: "List clients",
       description:
-        "Lists the clients of the workspace by name, with their address, VAT number, tax treatment, invoice language, currency and invoice email addresses.",
+        "Lists the clients of the workspace by name, with their address, VAT number, tax treatment, invoice language, currency and invoice email addresses. A member gets the names only.",
       inputSchema: z.object({}),
       outputSchema: ClientList,
       annotations: readOnly,
@@ -81,7 +81,7 @@ function huygenServer(
     {
       title: "List projects",
       description:
-        "Lists the projects of the workspace by name, each with its client, its hourly rate valid today, every project and task rate with its start date, and the tasks available on it.",
+        "Lists the projects of the workspace by name, each with its client, its hourly rate valid today, every project and task rate with its start date, and the tasks available on it. A member gets the projects without rates.",
       inputSchema: z.object({}),
       outputSchema: ProjectList,
       annotations: readOnly,
@@ -94,7 +94,7 @@ function huygenServer(
     {
       title: "Summarise time",
       description:
-        "Sums the time of everyone in the workspace from one date to another, both included, per client and per project: all hours, the billable hours and their amount at the rates of the time entries, per currency. Time already on an invoice counts too. Optionally only one client or one project.",
+        "Sums the time of everyone in the workspace from one date to another, both included, per client and per project: all hours, the billable hours and their amount at the rates of the time entries, per currency. Time already on an invoice counts too. Optionally only one client or one project. A member gets only their own time, without amounts.",
       inputSchema: z.object({
         from: z.string().describe("The first day of the period as YYYY-MM-DD"),
         to: z.string().describe("The last day of the period as YYYY-MM-DD"),
@@ -112,7 +112,7 @@ function huygenServer(
     {
       title: "List unbilled time",
       description:
-        "Lists the time entries of the workspace that a draft invoice would take: not on an invoice yet, not running, and without a task or on a billable task; oldest first, each with its client, project, task, hourly rate, real minutes and the minutes a draft would invoice after the workspace's invoice rounding, and in total what draft invoices would bill before tax. Optionally only one client, and only from one date to another, both included.",
+        "Lists the time entries of the workspace that a draft invoice would take: not on an invoice yet, not running, and without a task or on a billable task; oldest first, each with its client, project, task, hourly rate, real minutes and the minutes a draft would invoice after the workspace's invoice rounding, and in total what draft invoices would bill before tax. Optionally only one client, and only from one date to another, both included. Only the owner and admins can use it.",
       inputSchema: z.object({
         clientId: z.string().optional().describe("Only the time of this client, as list_clients gives it"),
         from: z.string().optional().describe("The first day as YYYY-MM-DD"),

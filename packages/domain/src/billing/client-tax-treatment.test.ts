@@ -6,7 +6,6 @@ import { createIdentity } from "../identity/identity";
 import { updateWorkspaceSettings } from "../identity/workspace-settings";
 import { addClient, type NewClient } from "../tracking/add-client";
 import { changeClient } from "../tracking/change-client";
-import { listClients } from "../tracking/list-clients";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { createDraftInvoice } from "./create-draft-invoice";
@@ -17,6 +16,7 @@ import { changeDraftInvoiceLine } from "./change-draft-invoice-line";
 import type { RenderInvoicePdf } from "./invoice-document";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { ClientVatNumberMissing } from "./invoice-errors";
+import { clientsWithDetails } from "../../test/admin-view";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -62,7 +62,7 @@ describe("the suggested tax treatment of clients", () => {
     expect(added.suggestedTaxTreatment).toEqual({ kind: "reverse_charge" });
     expect(domestic.suggestedTaxTreatment).toEqual({ kind: "standard" });
     expect(american.suggestedTaxTreatment).toEqual({ kind: "outside_scope" });
-    expect((await listClients(database, actor)).map(({ name, suggestedTaxTreatment }) => [name, suggestedTaxTreatment.kind])).toEqual([
+    expect((await clientsWithDetails(database, actor)).map(({ name, suggestedTaxTreatment }) => [name, suggestedTaxTreatment.kind])).toEqual([
       ["Amsterdam B.V.", "standard"],
       ["Berlin GmbH", "reverse_charge"],
       ["New York Inc.", "outside_scope"],
@@ -76,10 +76,10 @@ describe("the suggested tax treatment of clients", () => {
     const actor = await signUp("US");
     await addClient(database, actor, berlin);
 
-    expect((await listClients(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "standard" });
+    expect((await clientsWithDetails(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "standard" });
 
     await updateWorkspaceSettings(database, actor, workspace);
-    expect((await listClients(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "reverse_charge" });
+    expect((await clientsWithDetails(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "reverse_charge" });
   });
 });
 
@@ -234,7 +234,7 @@ describe("a client's fixed tax treatment", () => {
     const cleared = await changeClient(database, actor, client.id, { ...berlin, fixedTaxTreatment: null });
 
     expect(cleared.fixedTaxTreatment).toBeNull();
-    expect((await listClients(database, actor))[0]).toMatchObject({
+    expect((await clientsWithDetails(database, actor))[0]).toMatchObject({
       fixedTaxTreatment: null,
       suggestedTaxTreatment: { kind: "reverse_charge" },
     });
@@ -301,7 +301,7 @@ describe("a client's fixed tax treatment", () => {
     const client = await addClient(database, stranger, berlin);
 
     await expect(changeClient(database, actor, client.id, { ...berlin, fixedTaxTreatment: { kind: "standard" } })).rejects.toThrow();
-    expect((await listClients(database, stranger))[0]!.fixedTaxTreatment).toBeNull();
+    expect((await clientsWithDetails(database, stranger))[0]!.fixedTaxTreatment).toBeNull();
   });
 });
 
@@ -330,10 +330,10 @@ describe("finalising a reverse charge draft", () => {
   it("suggests standard to every client once the workspace country is cleared", async () => {
     const actor = await signUp("NL");
     await addClient(database, actor, berlin);
-    expect((await listClients(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "reverse_charge" });
+    expect((await clientsWithDetails(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "reverse_charge" });
 
     await updateWorkspaceSettings(database, actor, { ...workspace, country: null });
 
-    expect((await listClients(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "standard" });
+    expect((await clientsWithDetails(database, actor))[0]!.suggestedTaxTreatment).toEqual({ kind: "standard" });
   });
 });

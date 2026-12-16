@@ -20,8 +20,8 @@ import { addTimeEntry } from "./add-time-entry";
 import { changeClient } from "./change-client";
 import { previewClientCurrencyChange } from "./client-currency";
 import { changeProjectTasks } from "./change-project-tasks";
-import { listProjects } from "./list-projects";
 import { listTimeEntries } from "./list-time-entries";
+import { projectsWithRates } from "../../test/admin-view";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -66,7 +66,7 @@ describe("changing the currency of a client", () => {
 
     expect((await changeClient(database, actor, client.id, { ...boston, currency: "GBP" })).currency).toBe("GBP");
 
-    const [project] = await listProjects(database, actor);
+    const [project] = await projectsWithRates(database, actor);
     expect(project!.rates.map(({ hourlyRate }) => hourlyRate)).toEqual([pounds(12000)]);
     expect(project!.taskRates.map(({ hourlyRate }) => hourlyRate)).toEqual([pounds(15000)]);
     const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
@@ -84,7 +84,7 @@ describe("changing the currency of a client", () => {
 
     await expect(changeClient(database, actor, client.id, { ...boston, currency: "GBP" })).rejects.toThrow(refused);
 
-    const [project] = await listProjects(database, actor);
+    const [project] = await projectsWithRates(database, actor);
     expect(project!.rates.map(({ hourlyRate }) => hourlyRate)).toEqual([dollars(12000)]);
     const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries);
     expect(entries.map(({ hourlyRate }) => hourlyRate)).toEqual([dollars(12000), dollars(12000)]);
@@ -153,10 +153,10 @@ describe("changing the currency of a client", () => {
     await addProject(database, actor, { clientId: client.id, name: "Website", hourlyRate: dollars(12050) });
 
     await changeClient(database, actor, client.id, { ...boston, currency: "JPY" });
-    expect((await listProjects(database, actor))[0]!.hourlyRate).toEqual({ amount: 121, currency: "JPY" });
+    expect((await projectsWithRates(database, actor))[0]!.hourlyRate).toEqual({ amount: 121, currency: "JPY" });
 
     await changeClient(database, actor, client.id, { ...boston, currency: "EUR" });
-    expect((await listProjects(database, actor))[0]!.hourlyRate).toEqual({ amount: 12100, currency: "EUR" });
+    expect((await projectsWithRates(database, actor))[0]!.hourlyRate).toEqual({ amount: 12100, currency: "EUR" });
   });
 
   it("keeps the number a user sees on the lines of a draft when the decimals differ", async () => {

@@ -9,7 +9,9 @@ import {
   previewClientCurrencyChange,
   type Actor,
   type CheckVat,
+  type ClientName,
   type Database,
+  type PresentedClient,
 } from "@huygen/domain";
 import { createRouter } from "../router";
 import {
@@ -18,6 +20,7 @@ import {
   Problem,
   TaxTreatment,
   fixedPeppolIdentifierInput,
+  forbidden,
   invalidInput,
   json,
   paymentTermDays,
@@ -116,8 +119,12 @@ export const SavedClient = Client.extend({
   }),
 }).openapi("SavedClient");
 
+export const ClientByName = z
+  .object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) })
+  .openapi("ClientName", { description: "A client as a member reads it: by name only" });
+
 export const ClientList = z.object({
-  clients: z.array(Client),
+  clients: z.array(z.union([Client, ClientByName])).openapi({ description: "Each client with its details, or by name only for a member" }),
   viesChecksApply: z.boolean().openapi({ description: "Whether VAT numbers are checked in VIES, which is only for a workspace in an EU country" }),
 });
 
@@ -139,6 +146,7 @@ const add = createRoute({
   responses: {
     201: { description: "The client was added", content: json(SavedClient) },
     ...invalidInput,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -156,6 +164,7 @@ const change = createRoute({
     200: { description: "The changed client", content: json(SavedClient) },
     404: { description: "The workspace has no such client", content: json(Problem) },
     ...invalidInput,
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -170,6 +179,7 @@ const checkVatAgain = createRoute({
   responses: {
     200: { description: "The client with the result of the check", content: json(SavedClient) },
     404: { description: "The workspace has no such client", content: json(Problem) },
+    ...forbidden,
     ...unauthenticated,
   },
 });
@@ -194,11 +204,14 @@ const previewCurrencyChange = createRoute({
   responses: {
     200: { description: "What changes with the currency", content: json(CurrencyChange) },
     404: { description: "The workspace has no such client", content: json(Problem) },
+    ...forbidden,
     ...unauthenticated,
   },
 });
 
-type StoredClient = Awaited<ReturnType<typeof listClients>>[number];
+function listed(client: PresentedClient | ClientName) {
+  return "street" in client ? representation(client) : client;
+}
 
 function representation({
   id,
@@ -224,7 +237,7 @@ function representation({
   currency,
   invoiceEmailAddresses,
   attachEInvoice,
-}: StoredClient) {
+}: PresentedClient) {
   const vatCheck =
     vatValid === null || vatCheckedAt === null
       ? null
@@ -258,14 +271,14 @@ function representation({
   };
 }
 
-function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" | "vat_unavailable" | null }) {
+function savedRepresentation(client: PresentedClient & { vatWarning: "vat_invalid" | "vat_unavailable" | null }) {
   return { ...representation(client), vatWarning: client.vatWarning };
 }
 
 export async function clientList(database: Database, actor: Actor) {
   const clients = await listClients(database, actor);
   const { country } = await getWorkspace(database, actor);
-  return { clients: clients.map(representation), viesChecksApply: isEuCountry(country) };
+  return { clients: clients.map(listed), viesChecksApply: isEuCountry(country) };
 }
 
 export async function addedClient(database: Database, actor: Actor, input: z.infer<typeof NewClient>, checkVat: CheckVat) {

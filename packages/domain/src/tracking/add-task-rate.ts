@@ -12,6 +12,7 @@ import {
   type Transaction,
 } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
@@ -32,6 +33,7 @@ export async function addTaskRate(
   taskId: string,
   input: NewTaskRate,
 ) {
+  refuseUnlessAdmin(actor, "projects");
   const startsOn = input.startsOn ?? todayInUtc();
   rejectInvalid<keyof NewTaskRate>({
     hourlyRate: hourlyRateProblem(input.hourlyRate),

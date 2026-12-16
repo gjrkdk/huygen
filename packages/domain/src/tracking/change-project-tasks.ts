@@ -1,5 +1,6 @@
 import { and, eq, inArray, inWorkspace, projects, projectTasks, tasks, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { InvalidInput } from "../invalid-input";
 import { ProjectNotFound } from "./project-not-found";
@@ -8,6 +9,7 @@ import { isUuid, selectProjects } from "./project";
 const notOfWorkspace = { taskIds: "Choose tasks of this workspace." };
 
 export async function changeProjectTasks(database: Database, actor: Actor, projectId: string, taskIds: string[]) {
+  refuseUnlessAdmin(actor, "projects");
   const chosen = [...new Set(taskIds)].sort();
   if (!chosen.every(isUuid)) throw new InvalidInput(notOfWorkspace);
   if (!isUuid(projectId)) throw new ProjectNotFound();

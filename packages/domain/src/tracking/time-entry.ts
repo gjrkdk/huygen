@@ -3,6 +3,7 @@ import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
+import { isAdmin } from "../identity/roles";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration, readStartAndEnd } from "./duration";
 import { hourlyRateColumns, isUuid, moneyOf, type Money, type Project } from "./project";
@@ -46,12 +47,18 @@ export interface TimeEntry {
   startsAt: string | null;
   note: string | null;
   project: Pick<Project, "id" | "name" | "client">;
-  hourlyRate: Money;
+  hourlyRate?: Money;
   task: Task | null;
   onInvoice: boolean;
   invoicedElsewhere: InvoicedElsewhere | null;
   source: TimeEntrySource;
   sourceApp: string | null;
+}
+
+function withoutRate(entry: TimeEntry): TimeEntry {
+  const shown = { ...entry };
+  delete shown.hourlyRate;
+  return shown;
 }
 
 export interface InvoicedElsewhere {
@@ -216,8 +223,7 @@ export async function checkedProjectChange(
 
 export async function selectTimeEntries(
   transaction: Transaction,
-  workspaceId: string,
-  userId: string,
+  actor: Actor,
   { entryId, from, to }: { entryId?: string; from?: string; to?: string } = {},
 ): Promise<TimeEntry[]> {
   const rows = await transaction
@@ -250,15 +256,15 @@ export async function selectTimeEntries(
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
     .where(
       and(
-        eq(timeEntries.workspaceId, workspaceId),
-        eq(timeEntries.userId, userId),
+        eq(timeEntries.workspaceId, actor.workspaceId),
+        eq(timeEntries.userId, actor.userId),
         entryId === undefined ? undefined : eq(timeEntries.id, entryId),
         from === undefined ? undefined : gte(timeEntries.date, from),
         to === undefined ? undefined : lte(timeEntries.date, to),
       ),
     )
     .orderBy(desc(timeEntries.date), asc(timeEntries.createdAt));
-  return rows.map(
+  const entries = rows.map(
     ({
       startsAt,
       projectId,
@@ -285,6 +291,7 @@ export async function selectTimeEntries(
       invoicedElsewhere: invoicedElsewhereOf({ invoicedElsewhereIn, invoicedElsewhereNumber }),
     }),
   );
+  return isAdmin(actor) ? entries : entries.map(withoutRate);
 }
 
 export async function giveEntriesTheRate(

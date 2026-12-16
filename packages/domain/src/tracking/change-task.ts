@@ -1,5 +1,6 @@
 import { inWorkspace, tasks, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { isUuid } from "./project";
@@ -12,6 +13,7 @@ export interface TaskChange {
 }
 
 export async function changeTask(database: Database, actor: Actor, taskId: string, input: TaskChange) {
+  refuseUnlessAdmin(actor, "tasks");
   const name = input.name?.trim();
   rejectInvalid<keyof TaskChange>({ name: name === "" ? noTaskName : undefined });
   if (!isUuid(taskId)) throw new TaskNotFound();

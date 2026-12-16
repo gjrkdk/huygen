@@ -10,7 +10,7 @@ export interface Day {
 
 export async function listTimeEntries(database: Database, actor: Actor): Promise<Day[]> {
   const entries = await inWorkspace(database, actor.workspaceId, (transaction) =>
-    selectTimeEntries(transaction, actor.workspaceId, actor.userId),
+    selectTimeEntries(transaction, actor),
   );
   const days: Day[] = [];
   for (const entry of entries) {

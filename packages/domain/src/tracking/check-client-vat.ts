@@ -1,5 +1,6 @@
 import { and, clients, eq, inWorkspace, workspaces, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { withTaxTreatments } from "./client";
 import { ClientNotFound } from "./client-not-found";
@@ -28,6 +29,7 @@ export const noVatCheck = {
 };
 
 export async function checkClientVat(database: Database, actor: Actor, clientId: string, checkVat: CheckVat) {
+  refuseUnlessAdmin(actor, "clients");
   return withTaxTreatments(database, actor, await clientAfterVatCheck(database, actor, clientId, checkVat));
 }
 

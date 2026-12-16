@@ -95,6 +95,13 @@ function fixedTaxTreatmentOf({ fixedTaxTreatment: kind, fixedTaxExemptionReason:
 
 type ClientRow = typeof clients.$inferSelect;
 
+export interface ClientName {
+  id: string;
+  name: string;
+}
+
+export type PresentedClient = ReturnType<typeof presentedClient<ClientRow>>;
+
 const clientsHaveNoRegistrationNumber = { companyRegistrationNumber: null };
 
 function peppolIdentifiersOfClient(client: Pick<ClientRow, "country" | "vatNumber" | "fixedPeppolScheme" | "fixedPeppolValue">) {

@@ -14,7 +14,6 @@ import { addTaskRate } from "../tracking/add-task-rate";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { changeClient } from "../tracking/change-client";
 import { changeProjectTasks } from "../tracking/change-project-tasks";
-import { listClients } from "../tracking/list-clients";
 import { addDraftInvoiceLine } from "./add-draft-invoice-line";
 import { createDraftInvoice } from "./create-draft-invoice";
 import { creditInvoice } from "./credit-invoice";
@@ -22,6 +21,7 @@ import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoice } from "./get-invoice";
 import type { RenderInvoicePdf } from "./invoice-document";
 import { listInvoices } from "./list-invoices";
+import { clientsWithDetails } from "../../test/admin-view";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -85,7 +85,7 @@ describe("the currency of a client", () => {
 
     expect((await addClient(database, actor, boston)).currency).toBe("CHF");
     expect((await addClient(database, actor, { ...boston, currency: "USD" })).currency).toBe("USD");
-    expect((await listClients(database, actor)).map(({ currency }) => currency).sort()).toEqual(["CHF", "USD"]);
+    expect((await clientsWithDetails(database, actor)).map(({ currency }) => currency).sort()).toEqual(["CHF", "USD"]);
   });
 
   it("refuses a currency the ECB does not publish a rate for", async () => {

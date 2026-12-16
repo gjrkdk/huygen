@@ -19,6 +19,14 @@ export interface Project {
   tasks: Task[];
 }
 
+export type ProjectWithoutRates = Omit<Project, "hourlyRate" | "rates" | "taskRates">;
+
+export type ListedProject = Project | ProjectWithoutRates;
+
+export function projectWithoutRates({ id, name, client, tasks }: Project): ProjectWithoutRates {
+  return { id, name, client, tasks };
+}
+
 export function moneyOf(amount: number, currency: string): Money {
   return { amount, currency: currency as Money["currency"] };
 }

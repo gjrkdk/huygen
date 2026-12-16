@@ -21,7 +21,7 @@ async function removeEntry(transaction: Transaction, actor: Actor, before: Entry
 }
 
 async function shownEntry(transaction: Transaction, actor: Actor, entryId: string) {
-  const [entry] = await selectTimeEntries(transaction, actor.workspaceId, actor.userId, { entryId });
+  const [entry] = await selectTimeEntries(transaction, actor, { entryId });
   return entry!;
 }
 

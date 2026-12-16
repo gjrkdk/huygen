@@ -27,7 +27,7 @@ export async function addTimeEntry(database: Database, actor: Actor, input: Time
       before: null,
       after: auditValuesOf(added!),
     });
-    const [entry] = await selectTimeEntries(transaction, actor.workspaceId, actor.userId, { entryId: added!.id });
+    const [entry] = await selectTimeEntries(transaction, actor, { entryId: added!.id });
     return entry!;
   });
 }

@@ -16,7 +16,7 @@ interface Task {
   archived: boolean;
 }
 
-export function TaskItem({ task }: { task: Task }) {
+export function TaskItem({ task, manages }: { task: Task; manages: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -121,7 +121,7 @@ export function TaskItem({ task }: { task: Task }) {
             </button>
           </div>
         </div>
-      ) : (
+      ) : manages ? (
         <div className="flex gap-2">
           <button type="button" onClick={() => setEditing(true)} className={buttonClass}>
             Edit
@@ -140,7 +140,7 @@ export function TaskItem({ task }: { task: Task }) {
             Delete
           </button>
         </div>
-      )}
+      ) : null}
     </li>
   );
 }

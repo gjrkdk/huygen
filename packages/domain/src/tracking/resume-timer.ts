@@ -41,7 +41,7 @@ export async function resumeTimer(
       before: auditValuesOf(before),
       after: auditValuesOf(after!),
     });
-    const [entry] = await selectTimeEntries(transaction, actor.workspaceId, actor.userId, { entryId });
+    const [entry] = await selectTimeEntries(transaction, actor, { entryId });
     return entry!;
   });
 }

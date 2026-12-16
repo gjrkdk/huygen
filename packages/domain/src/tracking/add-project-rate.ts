@@ -10,6 +10,7 @@ import {
   type Transaction,
 } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { clientCurrencyProblem, hourlyRateColumns, hourlyRateProblem, isUuid, selectProjects, type Money } from "./project";
@@ -23,6 +24,7 @@ export interface NewProjectRate {
 }
 
 export async function addProjectRate(database: Database, actor: Actor, projectId: string, input: NewProjectRate) {
+  refuseUnlessAdmin(actor, "projects");
   const startsOn = input.startsOn ?? todayInUtc();
   rejectInvalid<keyof NewProjectRate>({
     hourlyRate: hourlyRateProblem(input.hourlyRate),

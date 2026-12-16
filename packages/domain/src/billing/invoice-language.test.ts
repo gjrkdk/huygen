@@ -8,7 +8,6 @@ import { getWorkspaceSettings, updateWorkspaceSettings, type WorkspaceSettingsIn
 import { InvalidInput } from "../invalid-input";
 import { addClient, type NewClient } from "../tracking/add-client";
 import { changeClient } from "../tracking/change-client";
-import { listClients } from "../tracking/list-clients";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { createDraftInvoice } from "./create-draft-invoice";
@@ -17,6 +16,7 @@ import { finaliseInvoice } from "./finalise-invoice";
 import { getInvoice } from "./get-invoice";
 import { getInvoicePdf } from "./get-invoice-pdf";
 import type { RenderInvoicePdf } from "./invoice-document";
+import { clientsWithDetails } from "../../test/admin-view";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -111,7 +111,7 @@ describe("the language of a client", () => {
 
     expect((await changeClient(database, actor, client.id, { ...berlin, language: "de" })).language).toBe("de");
     expect((await changeClient(database, actor, client.id, { ...berlin, city: "Potsdam" })).language).toBe("de");
-    expect((await listClients(database, actor))[0]!.language).toBe("de");
+    expect((await clientsWithDetails(database, actor))[0]!.language).toBe("de");
   });
 
   it("refuses a language Huygen does not write invoices in", async () => {

@@ -112,8 +112,8 @@ export const TimeEntry = z
       name: z.string().openapi({ example: "Website" }),
       client: z.object({ id: z.uuid(), name: z.string().openapi({ example: "Acme" }) }),
     }),
-    hourlyRate: Money.openapi({
-      description: "The project's hourly rate when the entry was added or moved to that project",
+    hourlyRate: Money.optional().openapi({
+      description: "The project's hourly rate when the entry was added or moved to that project; left out for a member, who sees no rates",
     }),
     task: Task.nullable(),
     onInvoice: z.boolean().openapi({

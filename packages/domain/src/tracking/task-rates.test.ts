@@ -18,11 +18,11 @@ import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { deleteDraftInvoice } from "../billing/delete-draft-invoice";
 import { InvalidInput } from "../invalid-input";
 import { deleteTask } from "./delete-task";
-import { listProjects } from "./list-projects";
 import { ProjectNotFound } from "./project-not-found";
 import { TaskNotFound } from "./task-not-found";
 import { listTimeEntries } from "./list-time-entries";
 import { startTimer } from "./start-timer";
+import { projectsWithRates } from "../../test/admin-view";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -56,7 +56,7 @@ async function ratesOf(actor: Actor) {
   return Object.fromEntries(
     entries.map((entry) => [
       `${entry.date} ${entry.task?.name ?? "no task"}${entry.onInvoice ? " invoiced" : ""}`,
-      entry.hourlyRate.amount,
+      entry.hourlyRate?.amount,
     ]),
   );
 }
@@ -211,7 +211,7 @@ describe("a task rate on a project", () => {
     await addTaskRate(database, actor, project.id, development.id, { hourlyRate: euros(10000), startsOn: "2026-11-01" });
     await addTaskRate(database, actor, project.id, design.id, { hourlyRate: euros(12000), startsOn: "2026-12-01" });
 
-    const [listed] = await listProjects(database, actor);
+    const [listed] = await projectsWithRates(database, actor);
 
     expect(listed!.rates.map((rate) => rate.startsOn)).toContain("2026-01-01");
     expect(listed!.taskRates).toEqual([
@@ -284,7 +284,7 @@ describe("a task rate on a project", () => {
     await changeProjectTasks(database, actor, project.id, [development.id]);
     await addProjectRate(database, actor, project.id, { hourlyRate: euros(9000), startsOn: "2026-10-01" });
 
-    const [listed] = await listProjects(database, actor);
+    const [listed] = await projectsWithRates(database, actor);
     expect(listed!.taskRates).toEqual([
       { task: { id: design.id, name: "Design" }, hourlyRate: euros(11000), startsOn: "2026-10-01" },
     ]);
@@ -332,7 +332,7 @@ describe("a task rate on a project", () => {
     });
     const ours = await projectWithTasks();
 
-    const listed = await listProjects(database, ours.actor);
+    const listed = await projectsWithRates(database, ours.actor);
 
     expect(listed.map((project) => project.taskRates)).toEqual([[]]);
   });
@@ -343,7 +343,7 @@ describe("a task rate on a project", () => {
 
     await deleteTask(database, actor, design.id);
 
-    const [listed] = await listProjects(database, actor);
+    const [listed] = await projectsWithRates(database, actor);
     expect(listed!.taskRates).toEqual([]);
     expect((await listAuditRecords(database, actor, design.id)).at(-1)).toMatchObject({
       action: "task.deleted",

@@ -16,7 +16,7 @@ interface Entry {
   minutesBeforeRun: number;
   note: string | null;
   project: { id: string; name: string; client: { name: string } };
-  hourlyRate: { amount: number; currency: string };
+  hourlyRate?: { amount: number; currency: string };
   task: { id: string; name: string; billable: boolean } | null;
   onInvoice: boolean;
   invoicedElsewhere: { tool: string; number: string | null } | null;
@@ -102,7 +102,7 @@ export function TimeEntryItem({ entry, projects }: { entry: Entry; projects: Pro
         </span>
         <span className="flex items-baseline gap-3">
           <span className="text-stone-500">
-            {entry.task && !entry.task.billable ? "Not billable" : `${formatMoney(entry.hourlyRate)} per hour`}
+            {entry.task && !entry.task.billable ? "Not billable" : entry.hourlyRate && `${formatMoney(entry.hourlyRate)} per hour`}
           </span>
           <span className="font-medium tabular-nums">
             {entry.durationMinutes !== null

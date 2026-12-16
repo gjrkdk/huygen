@@ -1,5 +1,6 @@
 import { and, eq, inWorkspace, projectTasks, taskRates, tasks, timeEntries, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { isUuid, moneyOf } from "./project";
 import { auditValuesOfTask, lockedTask, taskOf } from "./task";
@@ -7,6 +8,7 @@ import { TaskInUse } from "./task-in-use";
 import { TaskNotFound } from "./task-not-found";
 
 export async function deleteTask(database: Database, actor: Actor, taskId: string) {
+  refuseUnlessAdmin(actor, "tasks");
   if (!isUuid(taskId)) throw new TaskNotFound();
   const ofTask = taskOf(actor.workspaceId, taskId);
   await inWorkspace(database, actor.workspaceId, async (transaction) => {
