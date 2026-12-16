@@ -60,18 +60,21 @@ describe("getWeek", () => {
       totalMinutes: 270,
       rows: [
         {
+          person: { id: actor.userId, name: expect.any(String) },
           project: { id: intranet.id, name: "Intranet", client: intranet.client },
           task: null,
           cells: cellsOf([0, 0, 0, 0, 0, 0, 120]),
           totalMinutes: 120,
         },
         {
+          person: { id: actor.userId, name: expect.any(String) },
           project: { id: website.id, name: "Website", client: website.client },
           task: null,
           cells: cellsOf([60, 0, 0, 0, 0, 0, 0]),
           totalMinutes: 60,
         },
         {
+          person: { id: actor.userId, name: expect.any(String) },
           project: { id: website.id, name: "Website", client: website.client },
           task: design,
           cells: cellsOf([0, 0, 90, 0, 0, 0, 0]),

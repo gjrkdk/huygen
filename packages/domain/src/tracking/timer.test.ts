@@ -64,6 +64,7 @@ describe("startTimer", () => {
       minutesBeforeRun: 0,
       startsAt: "2026-12-04T09:00:00.000Z",
       note: "Kick-off",
+      person: { id: actor.userId, name: expect.any(String) },
       project: { id: project.id, name: "Website", client: project.client },
       hourlyRate: { amount: 9550, currency: "EUR" },
       task: null,

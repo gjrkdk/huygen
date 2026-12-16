@@ -206,7 +206,7 @@ export { TimeEntryNotFound } from "./tracking/time-entry-not-found";
 export { TimeEntryOnInvoice } from "./tracking/time-entry-on-invoice";
 export { TimeEntryNotResumable } from "./tracking/time-entry-not-resumable";
 export { TimeEntryRunning } from "./tracking/time-entry-running";
-export type { TimeEntry, TimeEntryDetails, TimerChange, TimerDetails } from "./tracking/time-entry";
+export type { NewTimeEntry, Person, PersonFilter, TimeEntry, TimeEntryDetails, TimerChange, TimerDetails } from "./tracking/time-entry";
 export { changeTimer } from "./tracking/change-timer";
 export { getTimer } from "./tracking/get-timer";
 export { NoRunningTimer } from "./tracking/no-running-timer";

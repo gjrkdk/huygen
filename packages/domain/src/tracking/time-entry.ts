@@ -1,6 +1,7 @@
-import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, projects, projectTasks, tasks, timeEntries, type TimeEntrySource, type Transaction } from "@huygen/db";
+import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, members, projects, projectTasks, sql, tasks, timeEntries, users, type SQL, type TimeEntrySource, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
 import { isAdmin } from "../identity/roles";
@@ -35,6 +36,17 @@ export interface TimeEntryDetails extends EntryDetails {
   end?: string | undefined;
 }
 
+export interface PersonFilter {
+  personId?: string | undefined;
+}
+
+export type NewTimeEntry = TimeEntryDetails & PersonFilter;
+
+export interface Person {
+  id: string;
+  name: string;
+}
+
 const noProject = "A time entry needs a project.";
 const unavailableTask = "Choose a task that is available on this project.";
 const archivedTask = "This task is archived and can no longer be chosen.";
@@ -46,6 +58,7 @@ export interface TimeEntry {
   minutesBeforeRun: number;
   startsAt: string | null;
   note: string | null;
+  person: Person;
   project: Pick<Project, "id" | "name" | "client">;
   hourlyRate?: Money;
   task: Task | null;
@@ -82,16 +95,43 @@ export function sourceColumnsOf(actor: Actor) {
   return { source: actor.channel?.source ?? "web", sourceApp: appOf(actor) };
 }
 
-export function entryOf(actor: Actor, entryId: string) {
-  return and(
-    eq(timeEntries.workspaceId, actor.workspaceId),
-    eq(timeEntries.userId, actor.userId),
-    eq(timeEntries.id, entryId),
-  );
+const noPerson = "Choose a person in this workspace.";
+
+export function ownTime(actor: Actor) {
+  return eq(timeEntries.userId, actor.userId);
 }
 
-export async function lockedEditableEntry(transaction: Transaction, actor: Actor, entryId: string) {
-  const [entry] = await transaction.select().from(timeEntries).where(entryOf(actor, entryId)).for("update");
+export function timeInReachOf(actor: Actor) {
+  return isAdmin(actor) ? sql`true` : ownTime(actor);
+}
+
+export function timeOfPerson(actor: Actor, { personId }: PersonFilter): SQL {
+  if (personId === undefined) return timeInReachOf(actor);
+  if (personId !== actor.userId) refuseUnlessAdmin(actor, "time");
+  return eq(timeEntries.userId, personId);
+}
+
+export async function personToLogFor(transaction: Transaction, actor: Actor, { personId }: PersonFilter) {
+  if (personId === undefined || personId === actor.userId) return actor.userId;
+  refuseUnlessAdmin(actor, "time");
+  const [member] = await transaction
+    .select({ userId: members.userId })
+    .from(members)
+    .where(and(eq(members.workspaceId, actor.workspaceId), eq(members.userId, personId)));
+  if (!member) throw new InvalidInput<keyof NewTimeEntry>({ personId: noPerson });
+  return member.userId;
+}
+
+export function entryOf(actor: Actor, entryId: string) {
+  return and(eq(timeEntries.workspaceId, actor.workspaceId), ownTime(actor), eq(timeEntries.id, entryId));
+}
+
+export function entryInReachOf(actor: Actor, entryId: string) {
+  return and(eq(timeEntries.workspaceId, actor.workspaceId), timeInReachOf(actor), eq(timeEntries.id, entryId));
+}
+
+export async function lockedEditableEntry(transaction: Transaction, which: SQL | undefined) {
+  const [entry] = await transaction.select().from(timeEntries).where(which).for("update");
   if (!entry) throw new TimeEntryNotFound();
   const invoicedElsewhere = invoicedElsewhereOf(entry);
   if (invoicedElsewhere) throw new TimeEntryInvoicedElsewhere(invoicedElsewhere);
@@ -224,7 +264,7 @@ export async function checkedProjectChange(
 export async function selectTimeEntries(
   transaction: Transaction,
   actor: Actor,
-  { entryId, from, to }: { entryId?: string; from?: string; to?: string } = {},
+  { entryId, from, to, people = ownTime(actor) }: { entryId?: string; from?: string; to?: string; people?: SQL } = {},
 ): Promise<TimeEntry[]> {
   const rows = await transaction
     .select({
@@ -234,6 +274,8 @@ export async function selectTimeEntries(
       minutesBeforeRun: timeEntries.minutesBeforeRun,
       startsAt: timeEntries.startsAt,
       note: timeEntries.note,
+      personId: timeEntries.userId,
+      personName: users.name,
       projectId: projects.id,
       projectName: projects.name,
       clientId: clients.id,
@@ -254,10 +296,11 @@ export async function selectTimeEntries(
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
+    .innerJoin(users, eq(users.id, timeEntries.userId))
     .where(
       and(
         eq(timeEntries.workspaceId, actor.workspaceId),
-        eq(timeEntries.userId, actor.userId),
+        people,
         entryId === undefined ? undefined : eq(timeEntries.id, entryId),
         from === undefined ? undefined : gte(timeEntries.date, from),
         to === undefined ? undefined : lte(timeEntries.date, to),
@@ -267,6 +310,8 @@ export async function selectTimeEntries(
   const entries = rows.map(
     ({
       startsAt,
+      personId,
+      personName,
       projectId,
       projectName,
       clientId,
@@ -284,6 +329,7 @@ export async function selectTimeEntries(
     }) => ({
       ...entry,
       startsAt: startsAt?.toISOString() ?? null,
+      person: { id: personId, name: personName },
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },
