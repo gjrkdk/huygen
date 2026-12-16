@@ -45,43 +45,25 @@ const longestDayInMinutes = 24 * 60;
 const noClient = "No client";
 const noProject = "No project";
 
-const fieldLabels: Record<CsvField, string> = {
-  date: "the date",
-  client: "the client",
-  project: "the project",
-  task: "the task",
-  person: "the person",
-  duration: "the duration",
-  start: "the start",
-  end: "the end",
-  note: "the note",
-  billable: "whether the time is billable",
-  rate: "the hourly rate",
-  amount: "the amount",
-  currency: "the currency",
-  invoiced: "whether the time is invoiced",
-  id: "the id",
-};
-
 function mappingProblems(columns: string[], mapping: CsvMapping) {
   const problems: Partial<Record<CsvField, string>> = {};
   for (const field of csvFields) {
     const column = mapping[field];
     if (column !== undefined && !columns.includes(column.trim())) problems[field] = `The file has no column "${column}".`;
   }
-  if (!mapping.date) problems.date = `Choose the column with ${fieldLabels.date}.`;
-  if (!mapping.project) problems.project = `Choose the column with ${fieldLabels.project}.`;
+  if (!mapping.date) problems.date = "Choose the column with the date.";
+  if (!mapping.project) problems.project = "Choose the column with the project.";
   if (!mapping.duration && !(mapping.start && mapping.end)) {
     problems.duration = "Choose the column with the duration, or the columns with the start and the end.";
   }
   return problems;
 }
 
-function invoicedOf(text: string) {
-  const value = text.trim();
+function invoicedOf(value: string) {
   const said = readYesOrNo(value);
   if (value === "" || said === false) return null;
-  return { number: said === true ? null : value };
+  if (said === true) return { number: null };
+  return /\d/.test(value) ? { number: value } : undefined;
 }
 
 export interface CsvRead {
@@ -98,6 +80,7 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
   };
   const indexOf = Object.fromEntries(csvFields.map((field) => [field, mapping[field] ? columns.indexOf(mapping[field].trim()) : -1]));
   let orders: DateOrder[] = [...dateOrders];
+  const currencyOfClient = new Map<string, string>();
   const rows = records.flatMap((record, index): CsvRow[] => {
     const row = index + 2;
     const cell = (field: CsvField) => (indexOf[field]! >= 0 ? (record[indexOf[field]!] ?? "").trim() : "");
@@ -118,6 +101,12 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
 
     const currency = (cell("currency") || defaultCurrency).toUpperCase();
     if (!isCurrency(currency)) fail("currency", row, `has a currency Huygen cannot use: "${cell("currency")}".`);
+    const clientKey = cell("client").toLowerCase();
+    const clientCurrency = currencyOfClient.get(clientKey) ?? currency;
+    currencyOfClient.set(clientKey, clientCurrency);
+    if (clientCurrency !== currency) {
+      fail("currency", row, `is in ${currency}, but the earlier rows of ${cell("client") || noClient} are in ${clientCurrency}. A client's time is in one currency.`);
+    }
 
     const billable = cell("billable") ? readYesOrNo(cell("billable")) : true;
     if (billable === null) fail("billable", row, `has a billable value Huygen cannot read: "${cell("billable")}". Use yes or no.`);
@@ -128,6 +117,10 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
     if (cell("amount") && (amount === undefined || amount < 0)) fail("amount", row, `has an amount Huygen cannot read: "${cell("amount")}".`);
     const rateFromAmount = amount !== undefined && amount >= 0 && minutes > 0 ? Math.round((amount * 60) / minutes) : undefined;
     const hourlyRate = rate ?? rateFromAmount;
+    const invoiced = invoicedOf(cell("invoiced"));
+    if (invoiced === undefined) {
+      fail("invoiced", row, `has an invoiced value Huygen cannot read: "${cell("invoiced")}". Use yes, no or the invoice number.`);
+    }
 
     if (minutes < 1 || minutes > longestDayInMinutes) return [];
     return [
@@ -144,7 +137,7 @@ export function readCsvRows(columns: string[], records: string[][], mapping: Csv
         billable: billable ?? true,
         hourlyRate: hourlyRate === undefined || hourlyRate < 0 ? null : { amount: hourlyRate, currency },
         currency,
-        invoiced: invoicedOf(cell("invoiced")),
+        invoiced: invoiced ?? null,
       },
     ];
   });

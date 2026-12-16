@@ -25,14 +25,14 @@ function distinct<Item>(items: Item[], keyOfItem: (item: Item) => string) {
 }
 
 function sourceIds(tool: string) {
-  const id = (...parts: (string | number | boolean | null)[]) => JSON.stringify([keyOf(tool), ...parts]);
+  const id = (...parts: (string | number | boolean | null)[]) => JSON.stringify(parts);
   return {
     client: (row: CsvRow) => id("client", keyOf(row.client)),
     project: (row: CsvRow) => id("project", keyOf(row.client), keyOf(row.project)),
     task: (row: CsvRow) => (row.task === null && row.billable ? null : id("task", keyOf(row.task ?? ""), row.billable)),
     timeEntry: (row: CsvRow, date: string, occurrence: number) => {
-      if (row.id !== null) return id("id", row.id);
-      const fingerprint = [date, keyOf(row.client), keyOf(row.project), keyOf(row.task ?? ""), row.billable, row.minutes, row.note?.trim() ?? "", row.start];
+      if (row.id !== null) return id("id", keyOf(tool), row.id);
+      const fingerprint = [date, keyOf(row.client), keyOf(row.project), keyOf(row.task ?? ""), row.minutes, row.note?.trim() ?? "", row.start];
       return id("fingerprint", createHash("sha256").update(JSON.stringify(fingerprint)).digest("hex"), occurrence);
     },
   };

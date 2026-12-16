@@ -304,6 +304,32 @@ describe("confirmImport from a CSV", () => {
     ]);
   });
 
+  it("refuses rows of one client in different currencies", async () => {
+    const file = ["Day,Client,Job,Hours,Rate,Currency", "2026-11-02,Acme,Website,1,100,USD", "2026-11-03,acme,Website,1,90,EUR"].join("\n");
+
+    expect(
+      await invalidFieldsOf(
+        stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", client: "Client", project: "Job", duration: "Hours", rate: "Rate", currency: "Currency" } }),
+      ),
+    ).toEqual({ currency: "Row 3 is in EUR, but the earlier rows of acme are in USD. A client's time is in one currency." });
+  });
+
+  it("refuses an invoiced value that is neither yes, no nor an invoice number", async () => {
+    const file = ["Day,Job,Hours,Invoiced", "2026-11-02,Website,1,Unpaid"].join("\n");
+
+    expect(
+      await invalidFieldsOf(stageCsvImport(database, actor, { file, tool: "Timely", mapping: { date: "Day", project: "Job", duration: "Hours", invoiced: "Invoiced" } })),
+    ).toEqual({ invoiced: 'Row 2 has an invoiced value Huygen cannot read: "Unpaid". Use yes, no or the invoice number.' });
+  });
+
+  it("recognises rows without an id again when the file is uploaded under another tool name or with another billable value", async () => {
+    await confirmImport(database, actor, (await stageCsvImport(database, actor, { file: custom, tool: "Timely", mapping: customMapping })).id);
+
+    const again = await stageCsvImport(database, actor, { file: custom.replace(";yes", ";no"), tool: "Timely app", mapping: customMapping });
+
+    expect(again.counts.timeEntries).toEqual({ new: 0, importedBefore: 3 });
+  });
+
   it("refuses a billable value it cannot read", async () => {
     const file = ["Day,Job,Hours,Billable", "2026-11-02,Website,1,maybe"].join("\n");
 
