@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { serverClient } from "@/lib/api";
 import { redirectToSignIn } from "@/lib/sign-in";
+import { Refusal, refusalOf } from "@/lib/refusal";
 import { ChooseDateOrder } from "./choose-date-order";
 import { plural } from "../plural";
 import { ChoosePerson } from "./choose-person";
@@ -64,6 +65,8 @@ function Warnings({ tool, warnings }: { tool: string; warnings: { kind: WarningK
 export default async function ImportPreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const response = await (await serverClient()).v1.imports[":id"].$get({ param: { id } });
+  const refusal = await refusalOf(response);
+  if (refusal) return <Refusal title="Import" message={refusal} />;
   if (!response.ok && (response.status as number) === 404) {
     const { error } = (await response.json()) as unknown as { error: string };
     return (

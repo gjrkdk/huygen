@@ -92,3 +92,22 @@ export async function expectInvalidInput(response: Response, fields: Record<stri
   expect(response.status).toBe(422);
   expect(await response.json()).toEqual({ error: "Some fields are not filled in correctly.", fields });
 }
+
+export function tokenSentTo(address: string) {
+  const sent = email.sentEmails().find(({ to }) => to.includes(address));
+  const token = sent?.text.match(/http:\/\/localhost\/invitations\/([\w-]+)/)?.[1];
+  if (!token) throw new Error(`No invitation link was emailed to ${address}`);
+  return token;
+}
+
+export async function invite(cookie: string, address: string, role: "admin" | "member") {
+  return post("/v1/team/invitations", { email: address, role }, cookie);
+}
+
+export async function joined(ownerCookie: string, role: "admin" | "member") {
+  const address = uniqueEmail();
+  expect((await invite(ownerCookie, address, role)).status).toBe(201);
+  const response = await post(`/v1/invitations/${tokenSentTo(address)}/sign-up`, { name: "Grace Hopper", email: address, password });
+  expect(response.status).toBe(201);
+  return { email: address, cookie: cookieFrom(response), session: (await response.json()) as Session };
+}

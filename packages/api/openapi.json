@@ -5863,6 +5863,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -5906,6 +5916,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -5968,6 +5988,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -6046,6 +6076,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice",
             "content": {
@@ -6090,6 +6130,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -6168,6 +6218,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -6258,6 +6318,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice",
             "content": {
@@ -6330,6 +6400,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice",
             "content": {
@@ -6383,6 +6463,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -6460,6 +6550,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -6560,6 +6660,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice",
             "content": {
@@ -6622,6 +6732,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -6703,6 +6823,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice",
             "content": {
@@ -6747,6 +6877,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -6816,6 +6956,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -6915,6 +7065,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice, or the invoice has no such line",
             "content": {
@@ -6986,6 +7146,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -7067,6 +7237,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -7157,6 +7337,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice, or the invoice has no such line",
             "content": {
@@ -7233,6 +7423,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -7302,6 +7502,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -7399,6 +7609,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -7484,6 +7704,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -7590,6 +7820,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice, or peppol is not set up on this server",
             "content": {
@@ -7639,6 +7879,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The workspace has no such invoice",
             "content": {
@@ -7678,6 +7928,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -7949,6 +8209,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -7980,6 +8250,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -8048,6 +8328,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -8081,6 +8371,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -8140,6 +8440,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The user has no such staged import: it expired, was confirmed already or never existed",
             "content": {
@@ -8189,6 +8499,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {
@@ -8258,6 +8578,16 @@
               }
             }
           },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "The user has no such staged import: it expired, was confirmed already or never existed",
             "content": {
@@ -8302,6 +8632,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
             "content": {
               "application/json": {
                 "schema": {

@@ -216,7 +216,7 @@ export { getImportPreview } from "./tracking/import/get-import-preview";
 export { confirmImport } from "./tracking/import/confirm-import";
 export { changeImport, type ImportChange } from "./tracking/import/change-import";
 export { stageCsvImport, type CsvMapping, type CsvUpload } from "./tracking/import/csv/stage-csv-import";
-export { readCsvColumns } from "./tracking/import/csv/read-csv-columns";
+export { readImportColumns } from "./tracking/import/csv/read-csv-columns";
 export { csvFields } from "./tracking/import/csv/csv-rows";
 export { dateOrders, type DateOrder } from "./tracking/import/csv/csv-values";
 export { listImports } from "./tracking/import/list-imports";

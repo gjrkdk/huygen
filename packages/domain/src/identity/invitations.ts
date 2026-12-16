@@ -26,8 +26,8 @@ import { emailAddressProblem, isEmailAddress } from "../email-address";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { isUuid } from "../tracking/project";
 import { Forbidden, type Actor } from "./identity";
-import { roleAllows } from "./roles";
 import { invoiceEmailSenderOf } from "./workspace-settings";
+import { refuseUnlessAdmin } from "./admins-only";
 
 export interface Invitation {
   id: string;
@@ -116,7 +116,7 @@ function isInvitableRole(role: string): role is InvitableRole {
 }
 
 function refuseUnlessAllowedToInvite(actor: Actor, role: InvitableRole) {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  refuseUnlessAdmin(actor, "team");
   if (role === "admin" && actor.role !== "owner") throw new Forbidden("Only the owner of the workspace invites admins.");
 }
 
@@ -248,7 +248,7 @@ export async function acceptInvitation(transaction: Transaction, invitation: Ope
 }
 
 export async function listTeam(database: Database, actor: Actor, now = new Date()): Promise<Team> {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  refuseUnlessAdmin(actor, "team");
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => ({
     members: await transaction
@@ -266,7 +266,7 @@ export async function listTeam(database: Database, actor: Actor, now = new Date(
 }
 
 export async function revokeInvitation(database: Database, actor: Actor, id: string, now = new Date()) {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  refuseUnlessAdmin(actor, "team");
   if (!isUuid(id)) throw new NoOpenInvitation();
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {

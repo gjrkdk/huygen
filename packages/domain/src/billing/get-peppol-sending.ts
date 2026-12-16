@@ -5,6 +5,7 @@ import { peppolProviderActorId, unlessUnavailable, workspaceIdOfPeppolCompany } 
 import { existingInvoice } from "./get-invoice";
 import { appendPeppolSendEvent, invoiceIdOfPeppolDocument, loadPeppolSendLog, sendingOf, type PeppolSendEvent } from "./peppol-send-log";
 import type { PeppolDocumentStatus, PeppolTransport } from "./peppol-transport";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 type Settled = Exclude<PeppolDocumentStatus, { status: "sending" }>;
 
@@ -43,6 +44,7 @@ function settledOf(status: PeppolDocumentStatus): Settled | null {
 }
 
 export async function getPeppolSending(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport | null) {
+  refuseUnlessAdmin(actor, "invoices");
   const { workspaceId } = actor;
   const history = await inWorkspace(database, workspaceId, async (transaction) => {
     const invoice = await existingInvoice(transaction, workspaceId, invoiceId);

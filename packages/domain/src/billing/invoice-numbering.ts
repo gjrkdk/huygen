@@ -1,10 +1,10 @@
 import { and, eq, inWorkspace, ne, invoiceNumbering, invoices, invoiceNumberSeries, sql, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
-import { Forbidden, type Actor } from "../identity/identity";
-import { roleAllows } from "../identity/roles";
+import type { Actor } from "../identity/identity";
 import { todayInUtc } from "../calendar-date";
 import { rejectInvalid } from "../invalid-input";
 import { validatedToday } from "./invoice-dates";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 const firstNumber = 1;
 const numberWidth = 4;
@@ -54,6 +54,7 @@ async function numberingOf(transaction: Transaction, workspaceId: string, today:
 }
 
 export async function getInvoiceNumbering(database: Database, actor: Actor, today = todayInUtc()) {
+  refuseUnlessAdmin(actor, "settings");
   validatedToday(today);
   return inWorkspace(database, actor.workspaceId, (transaction) => numberingOf(transaction, actor.workspaceId, today));
 }
@@ -135,7 +136,7 @@ function validated(input: InvoiceNumberingInput) {
 }
 
 export async function setInvoiceNumbering(transaction: Transaction, actor: Actor, input: InvoiceNumberingInput, today: string) {
-  if (!roleAllows(actor.role, "admin")) throw new Forbidden();
+  refuseUnlessAdmin(actor, "settings");
   const { prefix, nextNumber } = validated(input);
   const { workspaceId } = actor;
   const before = await numberingOf(transaction, workspaceId, today);

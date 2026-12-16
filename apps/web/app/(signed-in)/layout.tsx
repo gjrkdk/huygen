@@ -7,7 +7,8 @@ import { SignOutButton } from "./sign-out-button";
 export default async function SignedInLayout({ children }: { children: ReactNode }) {
   const response = await (await serverClient()).v1.session.$get();
   if (!response.ok) return redirectToSignIn();
-  const { user } = await response.json();
+  const { user, role } = await response.json();
+  const isAdmin = role !== "member";
 
   return (
     <div className="min-h-screen">
@@ -28,14 +29,18 @@ export default async function SignedInLayout({ children }: { children: ReactNode
           <Link href="/tasks" className="text-stone-600 hover:text-stone-900">
             Tasks
           </Link>
-          <Link href="/invoices" className="text-stone-600 hover:text-stone-900">
-            Invoices
-          </Link>
+          {isAdmin && (
+            <Link href="/invoices" className="text-stone-600 hover:text-stone-900">
+              Invoices
+            </Link>
+          )}
         </nav>
         <div className="flex items-center gap-4">
-          <Link href="/settings" className="text-stone-600 hover:text-stone-900">
-            Settings
-          </Link>
+          {isAdmin && (
+            <Link href="/settings" className="text-stone-600 hover:text-stone-900">
+              Settings
+            </Link>
+          )}
           <Link href="/profile" className="text-stone-600 hover:text-stone-900">
             Signed in as {user.email}
           </Link>

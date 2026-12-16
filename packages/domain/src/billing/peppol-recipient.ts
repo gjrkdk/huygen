@@ -4,6 +4,7 @@ import { peppolIdentifierOfClient } from "../tracking/client";
 import { existingInvoice } from "./get-invoice";
 import type { PeppolIdentifier } from "./peppol-identifier";
 import type { PeppolTransport } from "./peppol-transport";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export type PeppolRecipientStatus = "can_receive" | "not_on_peppol" | "no_identifier" | "unavailable";
 
@@ -18,6 +19,7 @@ export async function lookUpPeppolRecipient(
   invoiceId: string,
   transport: PeppolTransport,
 ): Promise<PeppolRecipient> {
+  refuseUnlessAdmin(actor, "invoices");
   const identifier = await inWorkspace(database, actor.workspaceId, async (transaction) => {
     const invoice = await existingInvoice(transaction, actor.workspaceId, invoiceId);
     return peppolIdentifierOfClient(transaction, actor.workspaceId, invoice.client.id);

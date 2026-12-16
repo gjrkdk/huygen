@@ -21,6 +21,7 @@ import {
   type RateOf,
 } from "./national-vat";
 import { saveFinalisedInvoice } from "./invoice-store";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 const action = "finalise_invoice";
 
@@ -111,6 +112,7 @@ export function finaliseInvoice(
   fetchReferenceRates = withoutEcb,
   manualRate: ManualRate = {},
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
@@ -127,6 +129,7 @@ export function previewInvoiceFinalisation(
   fetchReferenceRates = withoutEcb,
   manualRate: ManualRate = {},
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
@@ -148,6 +151,7 @@ export function finaliseConfirmedInvoice(
   fetchReferenceRates = withoutEcb,
   manualRate: ManualRate = {},
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {

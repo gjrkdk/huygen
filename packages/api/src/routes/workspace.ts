@@ -203,7 +203,7 @@ const showSettings = createRoute({
   method: "get",
   path: "/v1/workspace/settings",
   summary: "Show the company details, default tax rate, tax name and invoice details of the workspace",
-  responses: { 200: { description: "The workspace settings", content: json(WorkspaceSettings) }, ...unauthenticated },
+  responses: { 200: { description: "The workspace settings", content: json(WorkspaceSettings) }, ...unauthenticated, ...forbidden },
 });
 
 const saveSettings = createRoute({
@@ -224,7 +224,7 @@ const showInvoiceRounding = createRoute({
   method: "get",
   path: "/v1/workspace/invoice-rounding",
   summary: "Show how the workspace rounds the time entries on a new draft invoice",
-  responses: { 200: { description: "The invoice rounding", content: json(InvoiceRounding) }, ...unauthenticated },
+  responses: { 200: { description: "The invoice rounding", content: json(InvoiceRounding) }, ...unauthenticated, ...forbidden },
 });
 
 const saveInvoiceRounding = createRoute({
@@ -251,6 +251,7 @@ const showInvoiceNumbering = createRoute({
     200: { description: "The invoice numbering", content: json(InvoiceNumbering) },
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 

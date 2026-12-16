@@ -8,6 +8,7 @@ import { discardExpiredImports, previewOf, stagedImport } from "../staged-import
 import { readCsvRows, type CsvMapping } from "./csv-rows";
 import { currencyClashOf, peopleOf, type StagedCsv } from "./csv-source";
 import { csvTableOf } from "./read-csv-columns";
+import { refuseUnlessAdmin } from "../../../identity/admins-only";
 
 export type { CsvMapping } from "./csv-rows";
 
@@ -26,6 +27,7 @@ function toolProblem(tool: string) {
 }
 
 export async function stageCsvImport(database: Database, actor: Actor, upload: CsvUpload) {
+  refuseUnlessAdmin(actor, "imports");
   const tool = upload.tool.trim();
   rejectInvalid<keyof CsvUpload>({ tool: toolProblem(tool) });
   const { columns, rows: records } = csvTableOf(upload.file);

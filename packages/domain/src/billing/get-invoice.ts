@@ -13,6 +13,7 @@ import { progressOf } from "./invoice-progress";
 import { loadSends } from "./invoice-sends";
 import { loadEInvoice, loadInvoice, type Invoice } from "./invoice-store";
 import { estimatingRateIn, type RateOf } from "./national-vat";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export type InvoiceWithDates = Awaited<ReturnType<typeof withDatesThatApply>>;
 
@@ -67,6 +68,7 @@ export function getInvoice(
   today = todayInUtc(),
   fetchReferenceRates?: FetchReferenceRates,
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const invoice = await existingInvoice(transaction, actor.workspaceId, invoiceId);

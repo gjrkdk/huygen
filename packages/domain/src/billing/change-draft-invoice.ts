@@ -6,6 +6,7 @@ import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import { existingDraft, withDatesThatApply } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export interface DraftInvoiceChange {
   invoiceDate?: string | null | undefined;
@@ -40,6 +41,7 @@ export async function changeDraftInvoice(
   input: DraftInvoiceChange,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   const change = validated(input);
   validatedToday(today);
 

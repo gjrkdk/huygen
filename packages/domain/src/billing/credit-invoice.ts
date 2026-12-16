@@ -12,6 +12,7 @@ import { documentOf, eInvoiceOf, sellerContactMissingFrom, storedPdfOf, storedXm
 import { InvoiceCredited, InvoiceNotCreditable } from "./invoice-errors";
 import { nextInvoiceNumber, takeNextInvoiceNumber } from "./invoice-numbering";
 import { recordCreditedTimeEntries, saveCreditNote } from "./invoice-store";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 const action = "credit_invoice";
 
@@ -88,6 +89,7 @@ export function creditInvoice(
   render: RenderInvoicePdf,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   return inWorkspace(database, actor.workspaceId, async (transaction) =>
     credited(transaction, actor, await creditableInvoice(transaction, actor.workspaceId, invoiceId), render, today),
@@ -95,6 +97,7 @@ export function creditInvoice(
 }
 
 export function previewInvoiceCredit(database: Database, actor: Actor, invoiceId: string, today = todayInUtc()) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
@@ -113,6 +116,7 @@ export function creditConfirmedInvoice(
   render: RenderInvoicePdf,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {

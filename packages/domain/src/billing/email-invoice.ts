@@ -18,6 +18,7 @@ import { appendSend, loadSends } from "./invoice-sends";
 import { loadInvoicePdf, loadInvoiceXml } from "./invoice-store";
 import { estimatingRateIn } from "./national-vat";
 import { invoiceToSendOf, sendAction, type SendableInvoice } from "./invoice-to-send";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export interface InvoiceEmailInput {
   recipients: string[];
@@ -94,6 +95,7 @@ async function composed(transaction: Transaction, workspaceId: string, invoice: 
 }
 
 export async function getInvoiceEmail(database: Database, actor: Actor, invoiceId: string, transport: EmailTransport | null) {
+  refuseUnlessAdmin(actor, "invoices");
   const configuredTransport = configured(transport);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
@@ -143,6 +145,7 @@ export async function emailInvoice(
   transport: EmailTransport | null,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   const configuredTransport = configured(transport);
   const { recipients, extraLine } = validated(input);
@@ -182,6 +185,7 @@ export async function previewInvoiceEmailSend(
   input: InvoiceEmailSendInput,
   transport: EmailTransport | null,
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   const configuredTransport = configured(transport);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const { preview } = await preparedEmail(transaction, actor.workspaceId, invoiceId, input, configuredTransport);
@@ -198,6 +202,7 @@ export async function emailConfirmedInvoice(
   code: string,
   transport: EmailTransport | null,
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   const configuredTransport = configured(transport);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const prepared = await preparedEmail(transaction, actor.workspaceId, invoiceId, input, configuredTransport);

@@ -5,8 +5,10 @@ import { workspaceCountryOf } from "../client";
 import { toolOf, type FetchHarvest, type HarvestCredentials } from "./import-data";
 import { HarvestCredentialsRefused, WorkspaceCountryMissing } from "./import-errors";
 import { discardExpiredImports, previewOf, stagedImport } from "./staged-import";
+import { refuseUnlessAdmin } from "../../identity/admins-only";
 
 export async function stageHarvestImport(database: Database, actor: Actor, credentials: HarvestCredentials, fetchHarvest: FetchHarvest) {
+  refuseUnlessAdmin(actor, "imports");
   const token = credentials.token.trim();
   const accountId = credentials.accountId.trim();
   rejectInvalid<keyof HarvestCredentials>({

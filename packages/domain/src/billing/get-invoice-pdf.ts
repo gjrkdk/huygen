@@ -5,6 +5,7 @@ import { existingInvoice } from "./get-invoice";
 import { validatedToday } from "./invoice-dates";
 import { documentOf, type RenderInvoicePdf } from "./invoice-document";
 import { loadInvoicePdf } from "./invoice-store";
+import { refuseUnlessAdmin } from "../identity/admins-only";
 
 export function getInvoicePdf(
   database: Database,
@@ -13,6 +14,7 @@ export function getInvoicePdf(
   render: RenderInvoicePdf,
   today = todayInUtc(),
 ) {
+  refuseUnlessAdmin(actor, "invoices");
   validatedToday(today);
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {

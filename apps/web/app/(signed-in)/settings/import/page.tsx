@@ -3,12 +3,15 @@ import { CsvImportForm } from "./csv-import-form";
 import { formatDate } from "@huygen/api/format";
 import { serverClient } from "@/lib/api";
 import { redirectToSignIn } from "@/lib/sign-in";
+import { Refusal, refusalOf } from "@/lib/refusal";
 import { plural } from "./plural";
 import { HarvestImportForm } from "./harvest-import-form";
 import { UndoImport } from "./undo-import";
 
 export default async function ImportPage() {
   const response = await (await serverClient()).v1.imports.$get();
+  const refusal = await refusalOf(response);
+  if (refusal) return <Refusal title="Import" message={refusal} />;
   if (!response.ok) return redirectToSignIn();
   const { imports } = await response.json();
 
