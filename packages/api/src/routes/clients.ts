@@ -208,8 +208,6 @@ const previewCurrencyChange = createRoute({
   },
 });
 
-type StoredClient = PresentedClient;
-
 function listed(client: PresentedClient | NamedClient) {
   return "street" in client ? representation(client) : client;
 }
@@ -238,7 +236,7 @@ function representation({
   currency,
   invoiceEmailAddresses,
   attachEInvoice,
-}: StoredClient) {
+}: PresentedClient) {
   const vatCheck =
     vatValid === null || vatCheckedAt === null
       ? null
@@ -272,7 +270,7 @@ function representation({
   };
 }
 
-function savedRepresentation(client: StoredClient & { vatWarning: "vat_invalid" | "vat_unavailable" | null }) {
+function savedRepresentation(client: PresentedClient & { vatWarning: "vat_invalid" | "vat_unavailable" | null }) {
   return { ...representation(client), vatWarning: client.vatWarning };
 }
 

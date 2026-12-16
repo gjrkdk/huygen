@@ -9,6 +9,7 @@ let ownerCookie: string;
 let member: Client;
 let clientId: string;
 let projectId: string;
+let ownersEntryId: string;
 
 async function created(path: string, body: unknown) {
   const response = await send("POST", path, body, ownerCookie);
@@ -22,7 +23,7 @@ beforeAll(async () => {
   member = (await connect(cookie)).client;
   clientId = await created("/v1/clients", acme);
   projectId = await created("/v1/projects", { clientId, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } });
-  await created("/v1/time-entries", { projectId, date: "2026-12-14", duration: "3:00" });
+  ownersEntryId = await created("/v1/time-entries", { projectId, date: "2026-12-14", duration: "3:00" });
 });
 
 describe("a member's app", () => {
@@ -61,6 +62,16 @@ describe("a member's app", () => {
     expect(result.content).toEqual([
       { type: "text", text: "1:00 h from 1 Dec 2026 to 31 Dec 2026, of which 1:00 h billable.\nAcme: 1:00 h, 1:00 h billable\n  Website: 1:00 h, 1:00 h billable" },
     ]);
+  });
+
+  it("cannot change the time of someone else", async () => {
+    const result = await member.callTool({
+      name: "update_time_entry",
+      arguments: { timeEntryId: ownersEntryId, projectId, date: "2026-12-14", duration: "0:15" },
+    });
+
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toBeUndefined();
   });
 
   it.each([
