@@ -1,0 +1,18 @@
+ RUN  v5.1.2 /home/worker/work/huygen/191/packages/domain
+
+
+ Test Files  1 passed (1)
+      Tests  59 passed (59)
+   Start at  00:03:33
+   Duration  15.32s (tests 86%, import 12%, transform 1%)
+
+ RUN  v5.1.2 /home/worker/work/huygen/191/packages/api
+
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  00:03:49
+   Duration  6.84s (tests 51%, import 43%, transform 6%)
+
+$ tsx scripts/write-openapi.ts
+Wrote /home/worker/work/huygen/191/packages/api/openapi.json
