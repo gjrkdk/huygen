@@ -1,5 +1,6 @@
 import { InvalidInput } from "../../../invalid-input";
 import { readCsv } from "./csv-file";
+import { recogniseExport } from "./recognise-csv-export";
 
 export interface CsvFile {
   file: string;
@@ -15,5 +16,6 @@ export function csvTableOf(file: string) {
 }
 
 export function readCsvColumns(file: string) {
-  return { columns: csvTableOf(file).columns };
+  const { columns } = csvTableOf(file);
+  return { columns, recognised: recogniseExport(columns) };
 }

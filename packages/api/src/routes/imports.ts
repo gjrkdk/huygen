@@ -138,7 +138,6 @@ const CsvFile = z
   .object({ file: z.string().openapi({ description: "The CSV export as text, with a header row, separated by commas, semicolons or tabs" }) })
   .openapi("CsvFile");
 
-const CsvColumns = z.object({ columns: z.array(z.string()).openapi({ example: ["Date", "Project", "Duration"] }) }).openapi("CsvColumns");
 
 const CsvMapping = z
   .object(Object.fromEntries(csvFields.map((field) => [field, z.string().optional()])) as Record<(typeof csvFields)[number], z.ZodOptional<z.ZodString>>)
@@ -147,6 +146,22 @@ const CsvMapping = z
       "The column of the file for each field. date, project and duration, or start and end, are needed. Durations such as 1.5, 1,5, 1:30 and 01:30:00 are read. Without client, time goes to a client named No client. Without person every row is the user's. Without billable every row is billable. invoiced holds yes or no, or the invoice number. rate is per hour; with an amount instead, the rate is derived from the duration. Without currency, amounts are in the workspace's default currency. Without id, a row is recognised again by its date, project, task, duration, note and start",
     example: { date: "Date", client: "Client", project: "Project", task: "Task", duration: "Duration", note: "Description" },
   });
+
+const CsvColumns = z
+  .object({
+    columns: z.array(z.string()).openapi({ example: ["Date", "Project", "Duration"] }),
+    recognised: z
+      .object({
+        tool: z.string().openapi({ example: "Harvest" }),
+        mapping: CsvMapping,
+      })
+      .nullable()
+      .openapi({
+        description:
+          "Set when the headers are those of a time export of Harvest, Toggl, Clockify or Kimai: the tool and the mapping to start from, which the user can change. null for any other file, which has no mapping filled in",
+      }),
+  })
+  .openapi("CsvColumns");
 
 const CsvUpload = CsvFile.extend({
   tool: z.string().openapi({ description: "The tool the file was exported from, shown with the time it brings", example: "Toggl" }),

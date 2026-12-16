@@ -66,9 +66,9 @@ function entriesOf(days: Awaited<ReturnType<typeof listTimeEntries>>) {
 
 describe("readCsvColumns", () => {
   it("reads the columns of a file separated by commas, semicolons or tabs", () => {
-    expect(readCsvColumns(custom)).toEqual({ columns: ["Day", "Customer", "Job", "Activity", "Hours", "Description", "Hourly rate", "Billable"] });
-    expect(readCsvColumns('﻿Date,"Project, name",Hours\n2026-11-02,Website,1')).toEqual({ columns: ["Date", "Project, name", "Hours"] });
-    expect(readCsvColumns("Date\tProject\tHours\n")).toEqual({ columns: ["Date", "Project", "Hours"] });
+    expect(readCsvColumns(custom)).toEqual({ columns: ["Day", "Customer", "Job", "Activity", "Hours", "Description", "Hourly rate", "Billable"], recognised: null });
+    expect(readCsvColumns('﻿Date,"Project, name",Hours\n2026-11-02,Website,1')).toEqual({ columns: ["Date", "Project, name", "Hours"], recognised: null });
+    expect(readCsvColumns("Date\tProject\tHours\n")).toEqual({ columns: ["Date", "Project", "Hours"], recognised: null });
   });
 
   it("refuses a file without columns", async () => {

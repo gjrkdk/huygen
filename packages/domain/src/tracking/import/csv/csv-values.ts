@@ -51,8 +51,8 @@ export function readTime(text: string): number | null {
   return dayHour * 60 + Number(minutes);
 }
 
-const yes = ["yes", "y", "true", "1", "x", "billable", "ja", "billed", "invoiced"];
-const no = ["no", "n", "false", "0", "non-billable", "nee", "unbilled", "not invoiced"];
+const yes = ["yes", "y", "true", "1", "x", "billable", "ja", "billed", "invoiced", "exported"];
+const no = ["no", "n", "false", "0", "non-billable", "nee", "unbilled", "not invoiced", "open"];
 
 export function readYesOrNo(text: string): boolean | null {
   const value = text.trim().toLowerCase();
