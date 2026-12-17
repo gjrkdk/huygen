@@ -1,0 +1,6 @@
+visitor GET /v1/session -> 401 {"error":"Sign in to continue."}
+POST /v1/sign-in -> 200 {"user":{"id":"eY26w65gumCEQzNnZnGm8Pj2hf7Glt0w","email":"ff4e8e59-10da-4a63-90f8-abf01a329205@example.com"},"workspaceId":null,"role":null}
+GET /v1/session -> 200 {"user":{"id":"eY26w65gumCEQzNnZnGm8Pj2hf7Glt0w","email":"ff4e8e59-10da-4a63-90f8-abf01a329205@example.com"},"workspaceId":null,"role":null}
+GET /v1/workspaces -> 403 {"error":"You are no longer in a workspace. Create a workspace of your own, or open an invitation link to join one."}
+GET /v1/clients -> 403 {"error":"You are no longer in a workspace. Create a workspace of your own, or open an invitation link to join one."}
+GET /v1/time-entries -> 403 {"error":"You are no longer in a workspace. Create a workspace of your own, or open an invitation link to join one."}
