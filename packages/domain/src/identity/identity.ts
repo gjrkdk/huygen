@@ -96,13 +96,6 @@ export class SignUpClosed extends Error {
   }
 }
 
-const firstSignUpLock = 7_234_902;
-
-async function anAccountExists(executor: Database | Transaction) {
-  const [account] = await executor.select({ id: users.id }).from(users).limit(1);
-  return account !== undefined;
-}
-
 export class InvalidCredentials extends Error {
   constructor() {
     super("The email address or password is wrong.");
@@ -164,6 +157,15 @@ function originOf(request: Request) {
   return `${protocol}://${host}`;
 }
 
+async function anAccountExists(executor: Database | Transaction) {
+  const [account] = await executor.select({ id: users.id }).from(users).limit(1);
+  return account !== undefined;
+}
+
+async function oneFirstSignUpAtATime(transaction: Transaction) {
+  await transaction.execute(sql`select pg_advisory_xact_lock(hashtext('first sign up'))`);
+}
+
 export function createIdentity(database: Database, options: IdentityOptions) {
   const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
   const auth = createBetterAuth(database, options);
@@ -218,7 +220,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
   async function refuseClosedSignUp(transaction: Transaction) {
     if (signUpPolicy === "open") return;
-    await transaction.execute(sql`select pg_advisory_xact_lock(${firstSignUpLock})`);
+    await oneFirstSignUpAtATime(transaction);
     if (await anAccountExists(transaction)) throw new SignUpClosed();
   }
 

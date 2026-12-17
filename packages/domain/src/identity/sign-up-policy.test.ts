@@ -74,6 +74,19 @@ describe("signing up under first", () => {
     expect(new SignUpClosed().message).toBe("Sign up is closed on this server. Ask someone in a workspace to invite you.");
   });
 
+  it("lets only one of two first sign ups at the same moment in", async () => {
+    const identity = identityUnder("first");
+    const emails = [uniqueEmail(), uniqueEmail()];
+
+    const outcomes = await Promise.allSettled(emails.map((email) => identity.signUp({ name: "Ada Lovelace", email, password })));
+
+    expect(outcomes.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+    const [refused] = outcomes.filter((outcome): outcome is PromiseRejectedResult => outcome.status === "rejected");
+    expect(refused?.reason).toBeInstanceOf(SignUpClosed);
+    const signIns = await Promise.allSettled(emails.map((email) => identity.signIn({ email, password })));
+    expect(signIns.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+  });
+
   it("lets an invited colleague sign up through the invitation", async () => {
     const identity = identityUnder("first");
     const email = uniqueEmail();

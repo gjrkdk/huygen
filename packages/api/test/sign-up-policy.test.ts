@@ -1,14 +1,14 @@
 import { startEmptyDatabase } from "@huygen/domain/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createApi, signUpPolicyFrom } from "../src/index";
-import { password, uniqueEmail } from "./api";
+import { password, sharedDatabaseOptions, uniqueEmail } from "./api";
 
 let postgres: Awaited<ReturnType<typeof startEmptyDatabase>>;
 let api: ReturnType<typeof createApi>;
 
 beforeAll(async () => {
   postgres = await startEmptyDatabase();
-  api = createApi({ databaseUrl: postgres.url, authSecret: "a-test-secret-that-is-long-enough-for-better-auth" });
+  api = createApi({ databaseUrl: postgres.url, authSecret: sharedDatabaseOptions.authSecret });
 }, 60_000);
 
 afterAll(() => postgres.stop());

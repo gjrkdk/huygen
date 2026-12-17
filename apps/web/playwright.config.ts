@@ -6,7 +6,9 @@ const fakeServicesPort = port + 1;
 const firstAccountPort = port + 2;
 const firstAccountOnly = /\.first\.spec\.ts$/;
 
-function appServer(appPort: number, signUp: Record<string, string>) {
+const signUpLeftOut = {};
+
+function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut) {
   return {
     command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
     url: `http://localhost:${appPort}/sign-in`,
@@ -51,6 +53,6 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     appServer(port, { SIGN_UP: "open" }),
-    appServer(firstAccountPort, {}),
+    appServer(firstAccountPort, signUpLeftOut),
   ],
 });
