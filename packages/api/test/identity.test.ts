@@ -9,7 +9,7 @@ describe("sign-up", () => {
   it("creates a user and a workspace owned by that user, and signs them in", async () => {
     const email = uniqueEmail();
 
-    const response = await post("/v1/sign-up", { email, password });
+    const response = await post("/v1/sign-up", { name: "Ada Lovelace", email, password });
 
     expect(response.status).toBe(201);
     const session = await response.json();
@@ -24,13 +24,13 @@ describe("sign-up", () => {
   it("refuses an email address that already has an account", async () => {
     const { email } = await signUp();
 
-    const response = await post("/v1/sign-up", { email, password });
+    const response = await post("/v1/sign-up", { name: "Ada Lovelace", email, password });
 
     await expectInvalidInput(response, { email: "An account with this email address already exists." });
   });
 
   it("refuses a password shorter than eight characters, with a message for that field", async () => {
-    const response = await post("/v1/sign-up", { email: uniqueEmail(), password: "short" });
+    const response = await post("/v1/sign-up", { name: "Ada Lovelace", email: uniqueEmail(), password: "short" });
 
     await expectInvalidInput(response, { password: expect.any(String) });
   });

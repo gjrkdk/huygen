@@ -5,13 +5,23 @@ import type { ApiEnv } from "./env";
 
 const openToVisitors = [/^\/v1\/sign-up$/, /^\/v1\/sign-in$/, /^\/v1\/invitations\/[^/]+(\/sign-up|\/sign-in)?$/];
 
-function isOpenToVisitors(path: string) {
-  return openToVisitors.some((pattern) => pattern.test(path));
+const openWithoutWorkspace = [
+  ["GET", /^\/v1\/session$/],
+  ["POST", /^\/v1\/sign-out$/],
+  ["POST", /^\/v1\/workspaces$/],
+  ["POST", /^\/v1\/invitations\/[^/]+\/accept$/],
+] as const;
+
+function authenticatesItself(method: string, path: string) {
+  return (
+    openToVisitors.some((pattern) => pattern.test(path)) ||
+    openWithoutWorkspace.some(([allowed, pattern]) => allowed === method && pattern.test(path))
+  );
 }
 
 export function sessionGuard(identity: Identity) {
   return createMiddleware<ApiEnv>(async (c, next) => {
-    if (!isOpenToVisitors(c.req.path)) {
+    if (!authenticatesItself(c.req.method, c.req.path)) {
       const actor = await identity.authenticate(c.req.raw.headers);
       const source = c.req.header(clientHeader) === "web" ? "web" : "api";
       c.set("actor", { ...actor, channel: { source } });

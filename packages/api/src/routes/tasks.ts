@@ -30,8 +30,8 @@ const add = createRoute({
   responses: {
     201: { description: "The task was added", content: json(Task) },
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -53,8 +53,8 @@ const change = createRoute({
     200: { description: "The changed task", content: json(Task) },
     ...notFound,
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -66,8 +66,8 @@ const archive = createRoute({
   responses: {
     200: { description: "The archived task", content: json(Task) },
     ...notFound,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -79,8 +79,8 @@ const unarchive = createRoute({
   responses: {
     200: { description: "The unarchived task", content: json(Task) },
     ...notFound,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -93,8 +93,8 @@ const remove = createRoute({
     204: { description: "The task was deleted" },
     ...notFound,
     409: { description: "A time entry uses the task; archive it instead", content: json(Problem) },
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 

@@ -91,8 +91,8 @@ const list = createRoute({
   request: { query: personFilter },
   responses: {
     200: { description: "The days with entries", content: json(z.object({ days: z.array(Day) })) },
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -104,9 +104,9 @@ const week = createRoute({
   request: { query: personFilter.extend({ date: date.openapi({ description: "Any day of the week", example: "2026-12-04" }) }) },
   responses: {
     200: { description: "The week", content: json(Week) },
-    ...forbidden,
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -117,9 +117,9 @@ const add = createRoute({
   request: { body: { content: json(NewTimeEntry), required: true } },
   responses: {
     201: { description: "The time entry was added", content: json(TimeEntry) },
-    ...forbidden,
     ...invalidInput,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 

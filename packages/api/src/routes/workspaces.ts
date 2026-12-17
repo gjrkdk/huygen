@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { listWorkspaces, roles, type Database, type Identity } from "@huygen/domain";
 import { createRouter } from "../router";
-import { invalidInput, json, Problem, unauthenticated } from "../schemas";
+import { invalidInput, json, Problem, signInRequired, unauthenticated } from "../schemas";
 import { Session, session } from "./identity";
 
 const WorkspaceOfUser = z
@@ -39,7 +39,7 @@ const create = createRoute({
   responses: {
     201: { description: "The session, now in the new workspace", content: json(Session) },
     ...invalidInput,
-    ...unauthenticated,
+    ...signInRequired,
   },
 });
 
