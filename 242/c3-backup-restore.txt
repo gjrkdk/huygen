@@ -1,0 +1,8 @@
+$ sh c3-backup-restore.sh   (Postgres 18 client and server, the app's database 'huygen')
+dump bytes: 332334
+restore into fresh database: exit 0
+restored markers:
+Marker before backup
+in-place restore over the same database: exit 0
+markers after in-place restore:
+Marker before backup

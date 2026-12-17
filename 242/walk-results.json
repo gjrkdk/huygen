@@ -1,0 +1,24 @@
+{
+  "log": [
+    "README link count: 1, text: Self hosting"
+  ],
+  "results": {
+    "c1": {
+      "requirements": true,
+      "install with compose file and .env": true,
+      "make a secret": true,
+      "BETTER_AUTH_URL behind proxy": true,
+      "Caddyfile example": true,
+      "SMTP for invoice emails": true,
+      "Peppol through Recommand": true,
+      "SIGN_UP": true,
+      "backup pg_dump": true,
+      "restore pg_restore": true,
+      "update compose": true,
+      "pin 0.1.0": true,
+      "pin 0.1": true,
+      "follow latest": true,
+      "try edge": true
+    }
+  }
+}
