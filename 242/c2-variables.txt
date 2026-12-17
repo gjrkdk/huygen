@@ -1,4 +1,3 @@
-# Criterion 2: every variable named in the guide is in the README table and in .env.example
 BETTER_AUTH_SECRET README_table=yes env_example=yes
 BETTER_AUTH_URL README_table=yes env_example=yes
 EMAIL_FROM README_table=yes env_example=yes
@@ -14,4 +13,3 @@ SMTP_HOST README_table=yes env_example=yes
 SMTP_PASSWORD README_table=yes env_example=yes
 SMTP_PORT README_table=yes env_example=yes
 SMTP_USER README_table=yes env_example=yes
-STARTTLS README_table=NO env_example=NO

@@ -1,0 +1,7 @@
+dump exit 0 bytes 2460
+restore into fresh database: exit 0
+in-place restore over the same database: exit 0
+marker in huygen:
+Marker before backup
+marker in fresh:
+Marker before backup
