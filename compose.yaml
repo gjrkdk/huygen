@@ -1,0 +1,33 @@
+services:
+  huygen:
+    image: ghcr.io/gjrkdk/huygen:latest
+    build: .
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://huygen:${POSTGRES_PASSWORD:-huygen}@postgres:5432/huygen
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: huygen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-huygen}
+      POSTGRES_DB: huygen
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=huygen", "--dbname=huygen"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres:

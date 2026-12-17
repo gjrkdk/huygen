@@ -11,7 +11,8 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "generate": "drizzle-kit generate",
-    "with-database": "tsx scripts/with-database.ts"
+    "with-database": "tsx scripts/with-database.ts",
+    "bundle-prepare-to-serve": "esbuild scripts/prepare-to-serve.ts --bundle --platform=node --format=esm --outfile=dist/prepare-to-serve.mjs"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
@@ -21,6 +22,7 @@
   "devDependencies": {
     "@types/node": "^22.19.0",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
