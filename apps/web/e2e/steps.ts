@@ -1,4 +1,6 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import { emailsTo } from "./fake-email-outbox";
 
 export async function addTimeEntry(page: Page, date: string, duration: string, note: string, project = "Website · Acme") {
   const addForm = page.getByRole("form", { name: "Add a time entry" });
@@ -95,4 +97,24 @@ export async function fetchFromHarvest(page: Page, token: string) {
 
 export function previewRow(page: Page, kind: string) {
   return page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: kind, exact: true }) });
+}
+
+export async function joined(owner: Page, browser: Browser, name: string, role: "admin" | "member") {
+  const address = `${randomUUID()}@example.com`;
+  await owner.goto("/settings/team");
+  const invite = owner.getByRole("form", { name: "Invite a colleague" });
+  await invite.getByLabel("Email address").fill(address);
+  await invite.getByLabel("Role").selectOption(role);
+  await invite.getByRole("button", { name: "Send invitation" }).click();
+  await expect(invite.getByRole("status")).toHaveText(`Invitation sent to ${address}.`);
+  await expect.poll(async () => (await emailsTo(address)).length).toBe(1);
+  const link = /http:\/\/localhost:\d+\/invitations\/[\w-]+/.exec((await emailsTo(address))[0]!.text)![0];
+  const colleague = await (await browser.newContext()).newPage();
+  await colleague.goto(link);
+  await expect(colleague.getByRole("heading", { name: "Join the workspace" })).toBeVisible();
+  await colleague.getByLabel("Your name").fill(name);
+  await colleague.getByLabel("Password").fill(password);
+  await colleague.getByRole("button", { name: "Join the workspace" }).click();
+  await expect(colleague).toHaveURL("/time");
+  return colleague;
 }

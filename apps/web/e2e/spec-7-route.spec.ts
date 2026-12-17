@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { emailsTo } from "./fake-email-outbox";
-import { addTimeEntry, password, signUpWithProject } from "./steps";
+import { addTimeEntry, joined, signUpWithProject } from "./steps";
 
 test("the owner invites a member, who logs time on a project billing by person without seeing rates, and after removing them their time stays on the draft", async ({ page, browser }) => {
   const ownerEmail = `${randomUUID()}@example.com`;
-  const colleagueEmail = `${randomUUID()}@example.com`;
   await signUpWithProject(page, ownerEmail);
   await page.getByRole("link", { name: `Signed in as ${ownerEmail}` }).click();
   await expect(page).toHaveURL("/profile");
@@ -13,24 +11,9 @@ test("the owner invites a member, who logs time on a project billing by person w
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved.");
 
+  const grace = await joined(page, browser, "Grace Hopper", "member");
+
   await page.goto("/settings/team");
-  const invite = page.getByRole("form", { name: "Invite a colleague" });
-  await invite.getByLabel("Email address").fill(colleagueEmail);
-  await invite.getByLabel("Role").selectOption("member");
-  await invite.getByRole("button", { name: "Send invitation" }).click();
-  await expect(invite.getByRole("status")).toHaveText(`Invitation sent to ${colleagueEmail}.`);
-
-  await expect.poll(async () => (await emailsTo(colleagueEmail)).length).toBe(1);
-  const link = /http:\/\/localhost:\d+\/invitations\/[\w-]+/.exec((await emailsTo(colleagueEmail))[0]!.text)![0];
-  const grace = await (await browser.newContext()).newPage();
-  await grace.goto(link);
-  await expect(grace.getByRole("heading", { name: "Join the workspace" })).toBeVisible();
-  await grace.getByLabel("Your name").fill("Grace Hopper");
-  await grace.getByLabel("Password").fill(password);
-  await grace.getByRole("button", { name: "Join the workspace" }).click();
-  await expect(grace).toHaveURL("/time");
-
-  await page.reload();
   const graceItem = page.getByRole("region", { name: "Members" }).getByRole("listitem", { name: "Grace Hopper" });
   await expect(graceItem).toContainText("Member");
   await graceItem.getByLabel("Default rate for Grace Hopper (EUR)").fill("120");

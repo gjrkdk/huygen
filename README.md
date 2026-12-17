@@ -28,9 +28,9 @@ The REST API is served under `/v1`, for example <http://localhost:3000/v1/sessio
 
 A REST client signs in with `/v1/sign-in` and sends the session cookie it gets; there are no separate API tokens, so a client has the role of the person it signed in as. The owner and admins can use every endpoint. A member's client gets what the member sees in the app:
 
-- `GET /v1/clients`, `/v1/projects` and `/v1/tasks` answer with names only: no address, VAT number, tax treatment or currency for a client, and no rates for a project or task.
-- The time endpoints (`/v1/time-entries`, the week and the timer) work with the member's own time only, without rates or amounts. Time of someone else answers `404`, as if it does not exist.
-- Endpoints for invoices, clients, projects, tasks and their rates, the workspace settings, imports and the team answer `403` with the reason in `error`, such as `{ "error": "Only the owner and admins work with invoices." }`.
+- `GET /v1/clients` answers with the names of the clients only: no address, VAT number, tax treatment, language, currency or invoice email addresses. `GET /v1/projects` and `GET /v1/tasks` answer without rates.
+- The time endpoints (`/v1/time-entries`, the week and the timer) work with the member's own time only, without rates or amounts. Asking for the time of someone else with `personId` answers `403` with "Only the owner and admins work with the time of others."; changing or deleting an entry of someone else answers `404`, as if it does not exist.
+- Endpoints for invoices, clients, projects, tasks and their rates, the workspace settings, imports and the team (apart from leaving it with `POST /v1/team/leave`) answer `403` with the reason in `error`, such as `{ "error": "Only the owner and admins work with invoices." }`.
 
 A member who is removed from the workspace, or leaves it, loses access to it at once.
 
