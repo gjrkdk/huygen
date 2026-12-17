@@ -1,0 +1,7 @@
+Verification of #240 against PR #246 (head a24bae8)
+pnpm --filter @huygen/domain test : 70 files passed, 1244 tests passed
+pnpm --filter @huygen/api test    : 55 files passed (1 skipped), 704 tests passed (3 skipped)
+pnpm --filter @huygen/web test    : 7 files passed, 28 tests passed
+playwright --project="first account" (closed-sign-up.first.spec.ts): 1 passed
+SIGN_UP=closed next start: exit code 1, message names "first" and "open"
+gh pr checks 246: check and e-invoices skipped (PR is a draft); no failing checks
