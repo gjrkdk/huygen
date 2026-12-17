@@ -6,6 +6,7 @@ import {
   desc,
   enterWorkspace,
   eq,
+  isNull,
   members,
   sessions,
   sql,
@@ -59,7 +60,7 @@ function membershipsOf(transaction: Transaction, userId: string): Promise<Member
   return transaction
     .select({ workspaceId: members.workspaceId, role: members.role })
     .from(members)
-    .where(eq(members.userId, userId))
+    .where(and(eq(members.userId, userId), isNull(members.endedAt)))
     .orderBy(desc(members.lastUsedAt), asc(members.createdAt));
 }
 
@@ -76,7 +77,7 @@ export async function switchToWorkspace(transaction: Transaction, userId: string
   const [used] = await transaction
     .update(members)
     .set({ lastUsedAt: sql`now()` })
-    .where(and(eq(members.workspaceId, workspaceId), eq(members.userId, userId)))
+    .where(and(eq(members.workspaceId, workspaceId), eq(members.userId, userId), isNull(members.endedAt)))
     .returning({ role: members.role });
   if (!used) throw new NotAMember();
   await holdWorkspaceInSession(transaction, userId, sessionToken, workspaceId);

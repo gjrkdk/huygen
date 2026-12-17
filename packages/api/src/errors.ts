@@ -19,9 +19,9 @@ import {
   InvitationClosed,
   InvitationEmailNotSent,
   InvitationNotFound,
+  MemberNotFound,
   NoOpenInvitation,
   NotAMember,
-  MemberNotFound,
   InvalidCredentials,
   ClientVatNumberMissing,
   InvalidInput,
@@ -102,10 +102,10 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [WorkspaceCountryMissing, 409],
   [ImportSourceUnavailable, 502],
   [InvitationNotFound, 404],
+  [MemberNotFound, 404],
   [InvitationClosed, 410],
   [NoOpenInvitation, 404],
   [NotAMember, 404],
-  [MemberNotFound, 404],
   [InvitationEmailNotSent, 502],
 ]);
 

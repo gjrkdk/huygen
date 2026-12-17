@@ -235,14 +235,14 @@ async function resumedTimer(cookie: string, projectId: string) {
 }
 
 async function trackedWorkspace() {
-  const { cookie } = await signUp();
+  const { cookie, email } = await signUp();
   const acmeClient = await clientOf(cookie, "Acme");
   const globex = await clientOf(cookie, "Globex");
   const website = await projectOf(cookie, acmeClient.id, "Website", 10000);
   const app = await projectOf(cookie, acmeClient.id, "App", 12000);
   const shop = await projectOf(cookie, globex.id, "Shop", 8000);
   const internal = await taskOn(cookie, website.id, "Internal", false);
-  return { cookie, acme: acmeClient, globex, website, app, shop, internal };
+  return { cookie, email, acme: acmeClient, globex, website, app, shop, internal };
 }
 
 describe("get_time_summary", () => {
@@ -439,7 +439,7 @@ describe("get_time_summary", () => {
 
 describe("list_unbilled_time", () => {
   it("lists the billable time entries that are not on an invoice yet, with a short text", async () => {
-    const { cookie, acme: acmeClient, globex, website, shop, internal } = await trackedWorkspace();
+    const { cookie, email, acme: acmeClient, globex, website, shop, internal } = await trackedWorkspace();
     await timeOn(cookie, website.id, "2026-11-30", "1:00");
     await created(await post("/v1/invoices", { clientId: acmeClient.id, from: "2026-11-01", to: "2026-11-30" }, cookie));
     const onWebsite = await timeOn(cookie, website.id, "2026-12-02", "1:30");
@@ -464,6 +464,7 @@ describe("list_unbilled_time", () => {
           project: { id: shop.id, name: "Shop" },
           task: null,
           hourlyRate: { amount: 8000, currency: "EUR" },
+          person: email,
         },
         {
           id: onWebsite.id,
@@ -475,6 +476,7 @@ describe("list_unbilled_time", () => {
           project: { id: website.id, name: "Website" },
           task: null,
           hourlyRate: { amount: 10000, currency: "EUR" },
+          person: email,
         },
       ],
     });

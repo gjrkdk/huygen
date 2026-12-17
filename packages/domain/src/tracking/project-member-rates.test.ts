@@ -9,7 +9,7 @@ import { createIdentity, Forbidden, type Actor } from "../identity/identity";
 import { InvalidInput } from "../invalid-input";
 import { addClient } from "./add-client";
 import { addMemberRate } from "./add-member-rate";
-import { MemberNotFound } from "./member-rate";
+import { MemberNotFound } from "../identity/person";
 import { addProject } from "./add-project";
 import { addProjectMemberRate } from "./add-project-member-rate";
 import { addProjectRate } from "./add-project-rate";

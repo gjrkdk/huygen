@@ -376,6 +376,12 @@ async function reconnect(provider: ReturnType<typeof memoryProvider>, cookie: st
   return client;
 }
 
+async function connectAndClose(cookie: string, access?: Access) {
+  const { client, provider } = await connect(cookie, access);
+  await client.close();
+  return provider;
+}
+
 function revoke(id: string, cookie: string) {
   return call(`/v1/connected-apps/${id}`, { method: "DELETE", headers: { cookie } });
 }
@@ -458,7 +464,7 @@ describe("revoking an app", () => {
 
   it("asks the user again when the app connects anew, and keeps the new access level", async () => {
     const { cookie } = await signUp();
-    const { provider } = await connect(cookie, "full");
+    const provider = await connectAndClose(cookie, "full");
     const [app] = await connectedApps(cookie);
     await revoke(app!.id, cookie);
 
@@ -483,7 +489,7 @@ describe("revoking an app", () => {
 
   it("does not let a token from before the revoke work again once the app is connected anew", async () => {
     const { cookie } = await signUp();
-    const { provider } = await connect(cookie, "full");
+    const provider = await connectAndClose(cookie, "full");
     const oldAccessToken = (await provider.tokens())!.access_token;
     const [app] = await connectedApps(cookie);
     await revoke(app!.id, cookie);
@@ -496,7 +502,7 @@ describe("revoking an app", () => {
 
   it("asks the user again when an app's token has no connection behind it", async () => {
     const { cookie, session } = await signUp();
-    const { provider } = await connect(cookie);
+    const provider = await connectAndClose(cookie);
     await forgetConnections(session.user.id, session.workspaceId);
 
     expect((await listToolsWith((await provider.tokens())!.access_token)).status).toBe(401);

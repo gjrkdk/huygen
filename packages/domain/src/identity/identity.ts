@@ -1,5 +1,5 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asMemberUser, eq, members, users, type Database, type Role } from "@huygen/db";
+import { and, asMemberUser, eq, isNull, members, users, type Database, type Role } from "@huygen/db";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
@@ -24,6 +24,8 @@ export interface Actor {
   role: Role;
   channel?: Channel | undefined;
 }
+
+export type WorkspaceMember = Pick<Actor, "workspaceId" | "userId">;
 
 export interface Credentials {
   email: string;
@@ -167,7 +169,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         .select({ role: members.role, email: users.email })
         .from(members)
         .innerJoin(users, eq(users.id, members.userId))
-        .where(and(eq(members.userId, userId), eq(members.workspaceId, workspaceId))),
+        .where(and(eq(members.userId, userId), eq(members.workspaceId, workspaceId), isNull(members.endedAt))),
     );
     return member && { userId, email: member.email, workspaceId, role: member.role };
   }

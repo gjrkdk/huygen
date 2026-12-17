@@ -1,12 +1,16 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   addMemberRate,
+  changeRole,
   getInvitation,
   invitableRoles,
   inviteColleague,
+  leaveWorkspace,
   listTeam,
+  removeMember,
   revokeInvitation,
   roles,
+  transferOwnership,
   type Database,
   type EmailTransport,
   type Identity,
@@ -35,6 +39,9 @@ const DefaultRate = z
 
 export const TeamMember = z
   .object({
+    id: z.uuid().openapi({
+      description: "The membership; the audit log records its removal, leaving and role changes under this id, and a transfer of the ownership under the workspace id",
+    }),
     userId: z.string(),
     name: z.string().openapi({ description: "Empty until the person gives a name", example: "Grace Hopper" }),
     displayName: z.string().openapi({ description: "How Huygen shows the person: their name, or their email address while they have none", example: "Grace Hopper" }),
@@ -79,6 +86,18 @@ const InvitedSignUp = z
     password: z.string().min(8).max(128).openapi({ example: "correct horse battery" }),
   })
   .openapi("InvitedSignUp");
+
+const RoleChange = z.object({ role: InvitableRole.openapi({ example: "admin" }) }).openapi("RoleChange");
+
+const OwnershipTransfer = z
+  .object({ userId: z.string().openapi({ description: "The admin who becomes the owner" }) })
+  .openapi("OwnershipTransfer");
+
+const memberParam = z.object({ userId: z.string().openapi({ description: "The user id of the member" }) });
+
+const memberNotFound = {
+  404: { description: "The person is not a member of the workspace", content: json(Problem) },
+} as const;
 
 const InvitedSignIn = z
   .object({
@@ -131,7 +150,7 @@ const addDefaultRate = createRoute({
     },
     ...invalidInput,
     ...forbidden,
-    404: { description: "The workspace has no such member", content: json(Problem) },
+    404: { description: "The person is not a member of the workspace", content: json(Problem) },
     ...unauthenticated,
   },
 });
@@ -148,6 +167,43 @@ const revoke = createRoute({
     404: { description: "There is no such open invitation in the workspace", content: json(Problem) },
     ...unauthenticated,
   },
+});
+
+const remove = createRoute({
+  method: "delete",
+  path: "/v1/team/members/{userId}",
+  summary: "Remove a member from the workspace",
+  description:
+    "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed.",
+  request: { params: memberParam },
+  responses: { 204: { description: "The member was removed" }, ...forbidden, ...memberNotFound, ...unauthenticated },
+});
+
+const leave = createRoute({
+  method: "post",
+  path: "/v1/team/leave",
+  summary: "Leave the workspace",
+  description:
+    "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving.",
+  responses: { 204: { description: "You left the workspace" }, ...forbidden, ...unauthenticated },
+});
+
+const changeMemberRole = createRoute({
+  method: "put",
+  path: "/v1/team/members/{userId}/role",
+  summary: "Make a member an admin or an admin a member",
+  description: "Only the owner changes roles. The owner's own role changes only by handing the ownership to an admin.",
+  request: { params: memberParam, body: { content: json(RoleChange), required: true } },
+  responses: { 204: { description: "The role was changed" }, ...invalidInput, ...forbidden, ...memberNotFound, ...unauthenticated },
+});
+
+const handOverOwnership = createRoute({
+  method: "post",
+  path: "/v1/team/ownership",
+  summary: "Hand the ownership to an admin",
+  description: "The admin becomes the owner and the owner becomes an admin. A workspace always has exactly one owner.",
+  request: { body: { content: json(OwnershipTransfer), required: true } },
+  responses: { 204: { description: "The ownership was handed over" }, ...invalidInput, ...forbidden, ...memberNotFound, ...unauthenticated },
 });
 
 const showInvitation = createRoute({
@@ -220,6 +276,22 @@ export function teamRoutes(database: Database, identity: Identity, transport: Em
     })
     .openapi(revoke, async (c) => {
       await revokeInvitation(database, c.get("actor"), c.req.valid("param").id);
+      return c.body(null, 204);
+    })
+    .openapi(remove, async (c) => {
+      await removeMember(database, c.get("actor"), c.req.valid("param").userId);
+      return c.body(null, 204);
+    })
+    .openapi(leave, async (c) => {
+      await leaveWorkspace(database, c.get("actor"));
+      return c.body(null, 204);
+    })
+    .openapi(changeMemberRole, async (c) => {
+      await changeRole(database, c.get("actor"), c.req.valid("param").userId, c.req.valid("json").role);
+      return c.body(null, 204);
+    })
+    .openapi(handOverOwnership, async (c) => {
+      await transferOwnership(database, c.get("actor"), c.req.valid("json").userId);
       return c.body(null, 204);
     })
     .openapi(showInvitation, async (c) => c.json(await getInvitation(database, c.req.valid("param").token), 200))

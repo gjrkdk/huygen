@@ -5,6 +5,7 @@ import { serverClient } from "@/lib/api";
 import { Refusal, refusalOf } from "@/lib/refusal";
 import { DefaultRateForm } from "./default-rate-form";
 import { InviteForm } from "./invite-form";
+import { MemberActions } from "./member-actions";
 import { OpenInvitations } from "./open-invitations";
 import { roleText } from "./role-text";
 
@@ -16,7 +17,7 @@ export default async function TeamPage() {
     client.v1.workspace.settings.$get(),
   ]);
   if (!sessionResponse.ok) return redirectToSignIn();
-  const { role } = await sessionResponse.json();
+  const { role, user } = await sessionResponse.json();
   const refusal = await refusalOf(teamResponse);
   if (refusal) return <Refusal title="Team" message={refusal} />;
   if (!teamResponse.ok || !settingsResponse.ok) return redirectToSignIn();
@@ -30,7 +31,7 @@ export default async function TeamPage() {
         </Link>
         <h1 className="text-2xl font-semibold tracking-tight">Team</h1>
       </div>
-      <Team team={await teamResponse.json()} invitesAdmins={role === "owner"} currency={defaultCurrency} />
+      <Team team={await teamResponse.json()} actorRole={role} actorUserId={user.id} currency={defaultCurrency} />
     </main>
   );
 }
@@ -45,11 +46,12 @@ interface TeamProps {
     members: { userId: string; name: string; displayName: string; email: string; role: keyof typeof roleText; rates: Rate[] }[];
     invitations: { id: string; email: string; role: "admin" | "member"; expiresAt: string }[];
   };
-  invitesAdmins: boolean;
+  actorRole: keyof typeof roleText;
+  actorUserId: string;
   currency: Currency;
 }
 
-function Team({ team, invitesAdmins, currency }: TeamProps) {
+function Team({ team, actorRole, actorUserId, currency }: TeamProps) {
   return (
     <>
       <section aria-labelledby="members" className="flex flex-col gap-3">
@@ -64,7 +66,10 @@ function Team({ team, invitesAdmins, currency }: TeamProps) {
                   <span className="font-medium text-stone-900">{member.displayName}</span>
                   {member.displayName !== member.email && <span className="text-stone-600">{member.email}</span>}
                 </div>
-                <span className="text-stone-600">{roleText[member.role]}</span>
+                <div className="flex items-center gap-4">
+                  <span className="text-stone-600">{roleText[member.role]}</span>
+                  <MemberActions member={member} actorRole={actorRole} actorUserId={actorUserId} />
+                </div>
               </div>
               {member.rates.length === 0 ? (
                 <p className="text-stone-600">No default rate</p>
@@ -83,7 +88,7 @@ function Team({ team, invitesAdmins, currency }: TeamProps) {
         </ul>
       </section>
       <OpenInvitations invitations={team.invitations} />
-      <InviteForm invitesAdmins={invitesAdmins} />
+      <InviteForm invitesAdmins={actorRole === "owner"} />
     </>
   );
 }

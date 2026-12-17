@@ -2,9 +2,9 @@ import { and, asc, clients, desc, eq, gte, inArray, isNull, lte, members, projec
 import { recordAudit } from "../audit/record-audit";
 import { isCalendarDate } from "../calendar-date";
 import { refuseUnlessAdmin } from "../identity/admins-only";
-import { displayName } from "../identity/display-name";
 import { appOf } from "../identity/channel";
 import type { Actor } from "../identity/identity";
+import { activeMembership, membershipOfEntry, personColumns, shownNameOf, userOfMembership } from "../identity/person";
 import { isAdmin } from "../identity/roles";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { readDuration, readStartAndEnd } from "./duration";
@@ -119,7 +119,7 @@ export async function personToLogFor(transaction: Transaction, actor: Actor, { p
   const [member] = await transaction
     .select({ userId: members.userId })
     .from(members)
-    .where(and(eq(members.workspaceId, actor.workspaceId), eq(members.userId, personId)));
+    .where(activeMembership(actor.workspaceId, personId));
   if (!member) throw new InvalidInput<keyof NewTimeEntry>({ personId: noPerson });
   return member.userId;
 }
@@ -283,7 +283,6 @@ export async function selectTimeEntries(
       startsAt: timeEntries.startsAt,
       note: timeEntries.note,
       personId: timeEntries.userId,
-      personName: displayName,
       projectId: projects.id,
       projectName: projects.name,
       clientId: clients.id,
@@ -299,12 +298,14 @@ export async function selectTimeEntries(
       taskArchived: tasks.archived,
       source: timeEntries.source,
       sourceApp: timeEntries.sourceApp,
+      ...personColumns,
     })
     .from(timeEntries)
+    .innerJoin(members, membershipOfEntry)
+    .innerJoin(users, userOfMembership)
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
-    .innerJoin(users, eq(users.id, timeEntries.userId))
     .where(
       and(
         eq(timeEntries.workspaceId, actor.workspaceId),
@@ -333,11 +334,12 @@ export async function selectTimeEntries(
       taskName,
       taskBillable,
       taskArchived,
+      personEndedAt,
       ...entry
     }) => ({
       ...entry,
       startsAt: startsAt?.toISOString() ?? null,
-      person: { id: personId, name: personName },
+      person: { id: personId, name: shownNameOf({ personName, personEndedAt }) },
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },

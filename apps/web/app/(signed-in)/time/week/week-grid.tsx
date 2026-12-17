@@ -70,14 +70,15 @@ function labelOf(person: string | undefined, project: string | undefined, task: 
   return person ? `${person}: ${label}` : label;
 }
 
-function rowsOf(week: Week, added: NewRow[], projects: ProjectOption[], people: Person[] | null): Row[] {
+function rowsOf(week: Week, added: NewRow[], projects: ProjectOption[], people: Person[] | null, personId: string): Row[] {
+  const isInTeam = (id: string) => (people ? people.some((person) => person.id === id) : id === personId);
   const rows: Row[] = week.rows.map(({ person, project, task, cells, totalMinutes }) => ({
     key: rowKey({ personId: person.id, projectId: project.id, taskId: task?.id ?? null }),
     personId: person.id,
     projectId: project.id,
     taskId: task?.id ?? null,
-    label: labelOf(people ? person.name : undefined, `${project.name} · ${project.client.name}`, task?.name),
-    cells,
+    label: labelOf(people || !isInTeam(person.id) ? person.name : undefined, `${project.name} · ${project.client.name}`, task?.name),
+    cells: isInTeam(person.id) ? cells : cells.map((cell) => ({ ...cell, editable: cell.editable && cell.entry !== null })),
     totalMinutes,
   }));
   for (const newRow of added) {
@@ -128,7 +129,7 @@ export function WeekGrid({
   const savedCells = useRef(new Map<string, SavedCell>());
   const savedSinceRefresh = useRef(false);
   const problem = useFormProblem(["duration"] as const);
-  const rows = rowsOf(week, added, projects, people);
+  const rows = rowsOf(week, added, projects, people, personId);
 
   function markFailed(key: string | undefined) {
     failed.current = key;

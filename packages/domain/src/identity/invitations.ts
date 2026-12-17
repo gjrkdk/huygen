@@ -6,9 +6,9 @@ import {
   enterWorkspace,
   eq,
   gt,
-  invitableRoles,
   inWorkspace,
   invitations,
+  isNotNull,
   isNull,
   members,
   sql,
@@ -29,6 +29,7 @@ import { isUuid } from "../tracking/project";
 import { Forbidden, type Actor } from "./identity";
 import { invoiceEmailSenderOf } from "./workspace-settings";
 import { refuseUnlessAdmin } from "./admins-only";
+import { isInvitableRole, noInvitableRole } from "./roles";
 import { displayName } from "./display-name";
 
 export interface Invitation {
@@ -70,6 +71,7 @@ export class NoOpenInvitation extends Error {
 }
 
 export interface TeamMember extends MemberRates {
+  id: string;
   userId: string;
   name: string;
   displayName: string;
@@ -114,20 +116,18 @@ function invitationEmailText(workspaceName: string, link: string, expiresAt: Dat
   ].join("\n");
 }
 
-function isInvitableRole(role: string): role is InvitableRole {
-  return (invitableRoles as readonly string[]).includes(role);
-}
-
 function refuseUnlessAllowedToInvite(actor: Actor, role: InvitableRole) {
   refuseUnlessAdmin(actor, "team");
   if (role === "admin" && actor.role !== "owner") throw new Forbidden("Only the owner of the workspace invites admins.");
 }
 
+const alreadyAMember = "This person is already a member of the workspace.";
+
 function validated({ email, role }: NewInvitation) {
   const address = email.trim().toLowerCase();
   rejectInvalid<keyof NewInvitation>({
     email: isEmailAddress(address) ? undefined : emailAddressProblem,
-    role: isInvitableRole(role) ? undefined : "Choose admin or member.",
+    role: isInvitableRole(role) ? undefined : noInvitableRole,
   });
   return { email: address, role };
 }
@@ -142,8 +142,8 @@ async function refuseKnownAddress(transaction: Transaction, workspaceId: string,
     .select({ userId: members.userId })
     .from(members)
     .innerJoin(users, eq(users.id, members.userId))
-    .where(and(eq(members.workspaceId, workspaceId), eq(sql`lower(${users.email})`, email)));
-  if (member) throw new InvalidInput<"email">({ email: "This person is already a member of the workspace." });
+    .where(and(eq(members.workspaceId, workspaceId), isNull(members.endedAt), eq(sql`lower(${users.email})`, email)));
+  if (member) throw new InvalidInput<"email">({ email: alreadyAMember });
   const [invited] = await transaction
     .select({ id: invitations.id })
     .from(invitations)
@@ -241,7 +241,11 @@ export async function acceptInvitation(transaction: Transaction, invitation: Ope
   const [joined] = await transaction
     .insert(members)
     .values({ workspaceId, userId: user.id, role: invitation.role })
-    .onConflictDoNothing()
+    .onConflictDoUpdate({
+      target: [members.workspaceId, members.userId],
+      set: { role: invitation.role, endedAt: null },
+      setWhere: isNotNull(members.endedAt),
+    })
     .returning({ userId: members.userId });
   if (!joined) throw new InvalidInput<"email">({ email: "You are already a member of this workspace." });
   await transaction
@@ -262,10 +266,10 @@ export async function listTeam(database: Database, actor: Actor, now = new Date(
   const { workspaceId } = actor;
   return inWorkspace(database, workspaceId, async (transaction) => {
     const people = await transaction
-      .select({ userId: members.userId, name: users.name, displayName, email: users.email, role: members.role })
+      .select({ id: members.id, userId: members.userId, name: users.name, displayName, email: users.email, role: members.role })
       .from(members)
       .innerJoin(users, eq(users.id, members.userId))
-      .where(eq(members.workspaceId, workspaceId))
+      .where(and(eq(members.workspaceId, workspaceId), isNull(members.endedAt)))
       .orderBy(asc(members.createdAt), asc(users.email));
     const ratesByUser = await memberRatesOf(transaction, workspaceId, people.map((person) => person.userId));
     return {

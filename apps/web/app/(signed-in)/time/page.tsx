@@ -60,7 +60,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
                   key={entry.id}
                   entry={entry}
                   projects={projectOptions}
-                  showsPerson={viewer.people !== null}
+                  showsPerson={viewer.people !== null || entry.person.id !== viewer.userId}
                   ownEntry={entry.person.id === viewer.userId}
                 />
               ))}

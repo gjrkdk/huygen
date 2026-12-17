@@ -140,6 +140,8 @@ export {
   type TeamMember,
 } from "./identity/invitations";
 export { changeProfile, getProfile, type Profile, type ProfileChange } from "./identity/profile";
+export { MemberNotFound } from "./identity/person";
+export { changeRole, leaveWorkspace, removeMember, transferOwnership } from "./identity/team-changes";
 export { listWorkspaces, NotAMember, type NewWorkspace, type WorkspaceOfUser } from "./identity/workspaces";
 export {
   ConnectedAppNotFound,
@@ -176,7 +178,7 @@ export { addTaskRate, type NewTaskRate } from "./tracking/add-task-rate";
 export { addMemberRate, type NewMemberRate } from "./tracking/add-member-rate";
 export { addProjectMemberRate, type NewProjectMemberRate } from "./tracking/add-project-member-rate";
 export { changeProjectBillingMode, type BillingModeChange } from "./tracking/change-project-billing-mode";
-export { MemberNotFound, type MemberRates } from "./tracking/member-rate";
+export type { MemberRates } from "./tracking/member-rate";
 export { changeProjectTasks } from "./tracking/change-project-tasks";
 export { addTask, type NewTask } from "./tracking/add-task";
 export { archiveTask, unarchiveTask } from "./tracking/archive-task";

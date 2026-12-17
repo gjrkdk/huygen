@@ -178,6 +178,7 @@ export default async function InvoicePage({
                 <td className="py-1 pl-4">
                   {formatDate(entry.date)}
                   {entry.note && ` · ${entry.note}`}
+                  {entry.person && ` · ${entry.person}`}
                 </td>
                 <td className="py-1 text-right tabular-nums">{formatMinutes(entry.invoicedMinutes)}</td>
                 <td colSpan={3} className="py-1 text-right">

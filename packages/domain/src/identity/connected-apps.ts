@@ -17,7 +17,7 @@ import {
 import { recordAudit } from "../audit/record-audit";
 import { InvalidInput } from "../invalid-input";
 import { isUuid } from "../tracking/project";
-import type { Actor } from "./identity";
+import type { Actor, WorkspaceMember } from "./identity";
 
 export type { AccessLevel };
 
@@ -127,6 +127,17 @@ export function listConnectedApps(database: Database, actor: Actor): Promise<Con
       .where(and(eq(connectedApps.workspaceId, actor.workspaceId), eq(connectedApps.userId, actor.userId)))
       .orderBy(asc(connectedApps.connectedAt), asc(connectedApps.id)),
   );
+}
+
+export async function revokeAppsOf(transaction: Transaction, actor: Actor, member: WorkspaceMember) {
+  const revoked = await transaction
+    .delete(connectedApps)
+    .where(and(eq(connectedApps.workspaceId, member.workspaceId), eq(connectedApps.userId, member.userId)))
+    .returning({ id: connectedApps.id, clientId: connectedApps.clientId, access: connectedApps.access });
+  for (const { id, clientId, access } of revoked) {
+    await endGrants(transaction, { ...member, clientId });
+    await recordAudit(transaction, actor, { action: "workspace.app_revoked", subjectId: id, before: { clientId, access }, after: null });
+  }
 }
 
 export function revokeConnectedApp(database: Database, actor: Actor, id: string) {

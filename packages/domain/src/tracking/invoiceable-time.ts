@@ -8,15 +8,17 @@ import {
   isNotNull,
   isNull,
   lte,
+  members,
   or,
   projects,
   tasks,
   timeEntries,
+  users,
   type SQL,
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
-import { namesOfMembers } from "../identity/member-names";
+import { membershipOfEntry, personColumns, shownNameOf, userOfMembership } from "../identity/person";
 import { moneyOf, type Money } from "./project";
 import { rateOfEntry, selectRates } from "./project-rate";
 import { giveEachEntryItsRate, lockProjectAgainstRateChanges, notInvoiced } from "./time-entry";
@@ -46,15 +48,6 @@ export type RoundedTimeEntry = Pick<InvoiceableTimeEntry, "id" | "date" | "durat
 
 export type InvoicedTimeEntry = RoundedTimeEntry & { person: string | null };
 
-async function withTheirPeople<Row extends { userId: string }>(transaction: Transaction, workspaceId: string, rows: Row[]) {
-  const names = await namesOfMembers(
-    transaction,
-    workspaceId,
-    rows.map((row) => row.userId),
-  );
-  return rows.map(({ userId, ...row }) => ({ ...row, person: names.get(userId) ?? null }));
-}
-
 export async function uninvoicedTimeEntries(
   transaction: Transaction,
   workspaceId: string,
@@ -74,8 +67,11 @@ export async function uninvoicedTimeEntries(
       taskName: tasks.name,
       amount: timeEntries.hourlyRateAmount,
       currency: timeEntries.hourlyRateCurrency,
+      ...personColumns,
     })
     .from(timeEntries)
+    .innerJoin(members, membershipOfEntry)
+    .innerJoin(users, userOfMembership)
     .innerJoin(projects, and(eq(projects.workspaceId, timeEntries.workspaceId), eq(projects.id, timeEntries.projectId)))
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .leftJoin(tasks, and(eq(tasks.workspaceId, timeEntries.workspaceId), eq(tasks.id, timeEntries.taskId)))
@@ -90,10 +86,9 @@ export async function uninvoicedTimeEntries(
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update", { of: timeEntries });
-  const withPeople = await withTheirPeople(transaction, workspaceId, rows);
-  return withPeople.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, person, ...entry }) => ({
+  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, personName, personEndedAt, ...entry }) => ({
     ...entry,
-    person: person!,
+    person: shownNameOf({ personName, personEndedAt }),
     durationMinutes: durationMinutes!,
     project: { id: projectId, name: projectName },
     task: taskId === null ? null : { id: taskId, name: taskName! },
@@ -140,26 +135,28 @@ export async function timeEntriesOnInvoiceLines(
       durationMinutes: timeEntries.durationMinutes,
       note: timeEntries.note,
       invoicedMinutes: timeEntries.invoicedMinutes,
-      userId: timeEntries.userId,
+      ...personColumns,
     })
     .from(timeEntries)
+    .innerJoin(members, membershipOfEntry)
+    .innerJoin(users, userOfMembership)
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  const withPeople = await withTheirPeople(transaction, workspaceId, rows);
-  for (const { invoiceLineId, durationMinutes, invoicedMinutes, ...entry } of withPeople) {
-    const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes! };
+  for (const { invoiceLineId, durationMinutes, invoicedMinutes, personName, personEndedAt, ...entry } of rows) {
+    const person = shownNameOf({ personName, personEndedAt });
+    const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes!, person };
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }
   return entriesByLine;
 }
 
-export async function peopleOfTimeEntries(transaction: Transaction, workspaceId: string, timeEntryIds: string[]) {
+export async function membersOfTimeEntries(transaction: Transaction, workspaceId: string, timeEntryIds: string[]) {
   const rows = await transaction
     .select({ id: timeEntries.id, userId: timeEntries.userId })
     .from(timeEntries)
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.id, timeEntryIds)));
-  return new Map((await withTheirPeople(transaction, workspaceId, rows)).map(({ id, person }) => [id, person]));
+  return new Map(rows.map(({ id, userId }) => [id, userId]));
 }
 
 export function releaseTimeEntriesAtTheirValidRate(transaction: Transaction, actor: Actor, invoiceLineIds: string[]) {

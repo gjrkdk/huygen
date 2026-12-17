@@ -421,6 +421,13 @@
       "when": 1797454821579,
       "tag": "0059_project_member_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797460175646,
+      "tag": "0060_members_end_and_change",
+      "breakpoints": true
     }
   ]
 }

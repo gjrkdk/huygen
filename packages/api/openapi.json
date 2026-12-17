@@ -1209,7 +1209,7 @@
           },
           "name": {
             "type": "string",
-            "description": "The person's name, or their email address while they have none",
+            "description": "The person's name, or their email address while they have none, followed by \" (removed)\" once they left the workspace or were removed",
             "example": "Grace Hopper"
           }
         },
@@ -2236,7 +2236,7 @@
               "string",
               "null"
             ],
-            "description": "The person who did the work: their name, or their email address when they have none; null on a credited invoice for an entry that no longer exists",
+            "description": "The person who did the work: their name, or their email address when they have none, followed by \" (removed)\" once they left the workspace or were removed; null on a credited invoice for an entry deleted before Huygen kept who did it",
             "example": "Christiaan Huygens"
           }
         },
@@ -4405,6 +4405,11 @@
       "TeamMember": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The membership; the audit log records its removal, leaving and role changes under this id, and a transfer of the ownership under the workspace id"
+          },
           "userId": {
             "type": "string"
           },
@@ -4453,6 +4458,7 @@
           }
         },
         "required": [
+          "id",
           "userId",
           "name",
           "displayName",
@@ -4587,6 +4593,36 @@
         },
         "required": [
           "hourlyRate"
+        ]
+      },
+      "RoleChange": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/InvitableRole"
+              },
+              {
+                "example": "admin"
+              }
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "OwnershipTransfer": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "description": "The admin who becomes the owner"
+          }
+        },
+        "required": [
+          "userId"
         ]
       },
       "InvitationDetails": {
@@ -9516,7 +9552,7 @@
             }
           },
           "404": {
-            "description": "The workspace has no such member",
+            "description": "The person is not a member of the workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9579,6 +9615,210 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/team/members/{userId}": {
+      "delete": {
+        "summary": "Remove a member from the workspace",
+        "description": "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user id of the member"
+            },
+            "required": true,
+            "description": "The user id of the member",
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The member was removed"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The person is not a member of the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/team/leave": {
+      "post": {
+        "summary": "Leave the workspace",
+        "description": "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving.",
+        "responses": {
+          "204": {
+            "description": "You left the workspace"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/team/members/{userId}/role": {
+      "put": {
+        "summary": "Make a member an admin or an admin a member",
+        "description": "Only the owner changes roles. The owner's own role changes only by handing the ownership to an admin.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user id of the member"
+            },
+            "required": true,
+            "description": "The user id of the member",
+            "name": "userId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The role was changed"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The person is not a member of the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/team/ownership": {
+      "post": {
+        "summary": "Hand the ownership to an admin",
+        "description": "The admin becomes the owner and the owner becomes an admin. A workspace always has exactly one owner.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnershipTransfer"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The ownership was handed over"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The person is not a member of the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

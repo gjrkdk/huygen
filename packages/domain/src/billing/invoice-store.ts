@@ -9,15 +9,18 @@ import {
   invoicePdfs,
   invoices,
   invoiceXmls,
+  members,
   or,
   sql,
+  users,
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../identity/identity";
+import { personColumns, shownNameOf, userOfMembership } from "../identity/person";
 import {
   claimTimeEntries,
+  membersOfTimeEntries,
   releaseTimeEntriesAtTheirValidRate,
-  peopleOfTimeEntries,
   timeEntriesOnInvoiceLines,
   type InvoicedTimeEntry,
 } from "../tracking/invoiceable-time";
@@ -291,11 +294,17 @@ export async function recordCreditedTimeEntries(transaction: Transaction, worksp
     await transaction.select({ id: invoiceLines.id }).from(invoiceLines).where(linesOfInvoice(workspaceId, invoiceId))
   ).map((line) => line.id);
   const entriesByLine = await timeEntriesOnInvoiceLines(transaction, workspaceId, lineIds);
+  const memberOf = await membersOfTimeEntries(
+    transaction,
+    workspaceId,
+    [...entriesByLine.values()].flatMap((entries) => entries.map(({ id }) => id)),
+  );
   const records = [...entriesByLine].flatMap(([invoiceLineId, entries]) =>
     entries.map(({ id, date, durationMinutes, note, invoicedMinutes }) => ({
       workspaceId,
       invoiceLineId,
       timeEntryId: id,
+      userId: memberOf.get(id)!,
       date,
       durationMinutes,
       note,
@@ -308,18 +317,24 @@ export async function recordCreditedTimeEntries(transaction: Transaction, worksp
 
 async function creditedTimeEntriesOf(transaction: Transaction, workspaceId: string, invoiceLineIds: string[]) {
   const rows = await transaction
-    .select()
+    .select({
+      invoiceLineId: creditedTimeEntries.invoiceLineId,
+      timeEntryId: creditedTimeEntries.timeEntryId,
+      date: creditedTimeEntries.date,
+      durationMinutes: creditedTimeEntries.durationMinutes,
+      note: creditedTimeEntries.note,
+      invoicedMinutes: creditedTimeEntries.invoicedMinutes,
+      ...personColumns,
+    })
     .from(creditedTimeEntries)
+    .leftJoin(members, and(eq(members.workspaceId, creditedTimeEntries.workspaceId), eq(members.userId, creditedTimeEntries.userId)))
+    .leftJoin(users, userOfMembership)
     .where(and(eq(creditedTimeEntries.workspaceId, workspaceId), inArray(creditedTimeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(creditedTimeEntries.date), asc(creditedTimeEntries.timeEntryId));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  const people = await peopleOfTimeEntries(
-    transaction,
-    workspaceId,
-    rows.map((row) => row.timeEntryId),
-  );
-  for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes } of rows) {
-    const entry = { id: timeEntryId, date, durationMinutes, note, invoicedMinutes, person: people.get(timeEntryId) ?? null };
+  for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes, personName, personEndedAt } of rows) {
+    const person = personName === null ? null : shownNameOf({ personName, personEndedAt });
+    const entry = { id: timeEntryId, date, durationMinutes, note, invoicedMinutes, person };
     entriesByLine.set(invoiceLineId, [...(entriesByLine.get(invoiceLineId) ?? []), entry]);
   }
   return entriesByLine;

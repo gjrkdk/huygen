@@ -50,6 +50,7 @@ export const UnbilledTime = z.object({
       project: Named,
       task: Named.nullable(),
       hourlyRate: Money,
+      person: z.string().describe('The name of the person who did the work, or their email address while they have no name, followed by " (removed)" once they left the workspace or were removed'),
     }),
   ),
 });

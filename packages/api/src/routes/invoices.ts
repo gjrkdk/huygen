@@ -126,7 +126,7 @@ const InvoicedTimeEntry = z
     }),
     person: z.string().nullable().openapi({
       description:
-        "The person who did the work: their name, or their email address when they have none; null on a credited invoice for an entry that no longer exists",
+        'The person who did the work: their name, or their email address when they have none, followed by " (removed)" once they left the workspace or were removed; null on a credited invoice for an entry deleted before Huygen kept who did it',
       example: "Christiaan Huygens",
     }),
   })
