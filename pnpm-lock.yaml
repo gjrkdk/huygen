@@ -306,7 +306,7 @@ importers:
     dependencies:
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(kysely@0.29.9)(pg@8.23.1)(postgres@3.4.10)
+        version: 0.45.4(@opentelemetry/api@1.9.1)(kysely@0.29.9)(pg@8.23.1)(postgres@3.4.10)
       embedded-postgres:
         specifier: 18.7.0-beta.19
         version: 18.7.0-beta.19
@@ -320,6 +320,9 @@ importers:
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
@@ -328,7 +331,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: ^5.1.2
-        version: 5.1.2(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@22.20.7)(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/domain:
     dependencies:
@@ -4149,13 +4152,6 @@ snapshots:
       kysely: 0.29.9
       pg: 8.23.1
       postgres: 3.4.10
-    optional: true
-
-  drizzle-orm@0.45.4(kysely@0.29.9)(pg@8.23.1)(postgres@3.4.10):
-    optionalDependencies:
-      kysely: 0.29.9
-      pg: 8.23.1
-      postgres: 3.4.10
 
   embedded-postgres@18.7.0-beta.19:
     dependencies:
@@ -4572,7 +4568,6 @@ snapshots:
       - '@next/safe-image-optimization-wasm32'
       - '@types/node'
       - babel-plugin-macros
-    optional: true
 
   next@16.5.0(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:

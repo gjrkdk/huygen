@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+**/.turbo
+**/dist
+**/*.tsbuildinfo
+**/playwright-report
+**/test-results
+.data
+.cache
+.git
+.env
+.env.*

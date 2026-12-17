@@ -21,6 +21,7 @@ export const huygen = tseslint.config(
       "**/node_modules/**",
       "**/.next/**",
       "**/.turbo/**",
+      "**/dist/**",
       "**/.data/**",
       "**/next-env.d.ts",
       "**/playwright-report/**",
