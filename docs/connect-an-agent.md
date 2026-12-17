@@ -52,11 +52,22 @@ Open **Cursor Settings**, then **MCP**. Huygen shows as needing a login; choose 
 Huygen shows which app asks for access, to which workspace, and the host it sends you back to. The app's name is what the app says about itself, so check that the host is the one you expect. Choose one of two access levels and allow it:
 
 - **Read only:** the app can read clients, projects, time and invoices, and change nothing. Every tool that is not a reading tool is refused with a message that says the app has read only access.
-- **Full access:** the app can do what you can do in this workspace, with every tool below.
+- **Full access:** the app can do what you can do in this workspace, with every tool below that your role allows.
 
-The app acts as you, in that one workspace. Every change it makes is in the audit log with the app's name, and time it logs or changes shows its source in the time list, such as "via Claude (MCP)". The source never appears on an invoice.
+The app acts as you, in that one workspace, with your role there. Every change it makes is in the audit log with the app's name, and time it logs or changes shows its source in the time list, such as "via Claude (MCP)". The source never appears on an invoice.
 
 To change the access level, revoke the app and connect it again.
+
+## What an app may do for a member
+
+An app has the role of the person who connected it: the owner, an admin or a member. The owner and admins can use every tool. A member's app can do what the member can do in the app, and no more:
+
+- **It reads clients, projects and tasks by name only.** `list_clients` gives the names, without address, VAT number, tax treatment, language, currency or email addresses. `list_projects` gives the projects with their client and tasks, without rates.
+- **It works with the member's own time only.** With full access it logs time with `log_time`, and changes and deletes the member's own entries with `update_time_entry` and `delete_time_entry`. Time of someone else cannot be read, changed or deleted, and `log_time` refuses a `personId` of someone else. `get_time_summary` sums only the member's own time, in hours, without amounts.
+- **It sees no rates and no amounts.** What it reads leaves out hourly rates and amounts.
+- **It is refused on invoices, clients, projects, tasks, rates and the team.** `list_unbilled_time`, `list_invoices`, `get_invoice`, `create_invoice_draft`, `mark_invoice_paid`, `finalise_invoice`, `send_invoice`, `credit_invoice`, `create_client`, `create_project` and `list_team` answer with an error that gives the reason, such as "Only the owner and admins work with invoices." or "Only the owner and admins add or change clients."
+
+A member who is removed from the workspace, or leaves it, loses their connected apps for that workspace at once: the next call is refused.
 
 ## Connected apps
 
