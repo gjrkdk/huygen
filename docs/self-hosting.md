@@ -1,0 +1,149 @@
+# Self hosting
+
+How to run Huygen on a server of your own with the compose file in the repository. The compose file starts two containers: Huygen and a Postgres 18 that holds all of its data.
+
+## Requirements
+
+- A Linux server with Docker and the Docker Compose plugin (`docker compose version` prints a version).
+- About 1 GB of memory free for the two containers, and disk space for the database.
+- A domain name that points at the server, if you want https (see [Behind a proxy](#behind-a-proxy-and-https)).
+- Optional: an SMTP server for invoice emails, and a Recommand account for Peppol.
+
+## Install
+
+Fetch `compose.yaml` and `.env.example` from the repository into an empty folder on the server, and make `.env` from the example:
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/gjrkdk/huygen/main/compose.yaml
+curl -fsSL https://raw.githubusercontent.com/gjrkdk/huygen/main/.env.example -o .env
+```
+
+Edit `.env` before the first start:
+
+1. Set `BETTER_AUTH_SECRET` (next section).
+2. Set `POSTGRES_PASSWORD` to a password of your own. Do it now: Postgres takes the password when it creates the database on the first start, and changing the variable later does not change the password of an existing database.
+3. Set `BETTER_AUTH_URL` to the public address of the server, such as `https://huygen.example.com`.
+
+Then start it:
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Huygen waits for Postgres, runs the migrations and serves on port 3000. A missing `BETTER_AUTH_SECRET` or a failed migration stops the container; `docker compose logs huygen` gives the reason. Open the address, sign up, and your workspace is created with the first account.
+
+## Make a secret
+
+`BETTER_AUTH_SECRET` signs the session cookies. Make one with:
+
+```sh
+openssl rand -base64 32
+```
+
+Put the output after `BETTER_AUTH_SECRET=` in `.env`. Keep it as it is afterwards: changing it signs everyone out.
+
+## Behind a proxy and https
+
+Compose publishes Huygen on port 3000 over plain http. On a public server, put a proxy with a certificate in front of it. Set `BETTER_AUTH_URL` to the https address people use; it is the address Huygen gives to MCP clients and in links. Without it Huygen takes the address from the `x-forwarded-host` and `x-forwarded-proto` headers of each request, so a proxy that sets them also works.
+
+An example Caddyfile; Caddy gets and renews the certificate itself:
+
+```
+huygen.example.com {
+	reverse_proxy localhost:3000
+}
+```
+
+Run Caddy on the same server, and open ports 80 and 443 but not 3000 to the outside. To keep 3000 closed, change the `ports` line of the `huygen` service in `compose.yaml` to `"127.0.0.1:3000:3000"`.
+
+## Email for invoices
+
+Set these in `.env` to let Huygen email invoices:
+
+```sh
+EMAIL_TRANSPORT=smtp
+EMAIL_FROM=invoices@example.com
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_USER=huygen
+SMTP_PASSWORD=
+```
+
+`EMAIL_FROM` is the address every invoice email comes from. Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Without `EMAIL_TRANSPORT` the email section is hidden. Apply a change with `docker compose up -d`.
+
+## Peppol
+
+Huygen sends e-invoices over Peppol through [Recommand](https://recommand.eu), with an account of your own. Create an API key and secret in the Recommand dashboard and set:
+
+```sh
+PEPPOL_TRANSPORT=recommand
+RECOMMAND_API_KEY=
+RECOMMAND_API_SECRET=
+```
+
+Without `PEPPOL_TRANSPORT` the Peppol actions are hidden and finalising invoices still works. To have Huygen follow the status of sent documents as it changes, add a webhook in the Recommand dashboard for all companies, pointing at `https://huygen.example.com/webhooks/recommand`, with a secret of your choice, and set the same secret as `RECOMMAND_WEBHOOK_SECRET`. Without a webhook Huygen reads the status from Recommand when it is shown. `RECOMMAND_URL` is only for another address of Recommand.
+
+## Who can sign up
+
+`SIGN_UP` decides who can make an account by themselves:
+
+- `first`, the default: only the first account on the server signs up by itself. Colleagues come in through an invitation from the owner or an admin.
+- `open`: anyone who can reach the server can sign up. Use it for a public server.
+
+Any other value stops Huygen at start with a message that names the two.
+
+## Back up and restore
+
+All data is in Postgres, in the `postgres` volume. Make a backup with `pg_dump` into a file on the server:
+
+```sh
+docker compose exec -T postgres pg_dump --username=huygen --dbname=huygen --format=custom > huygen.dump
+```
+
+Copy the file to another machine; a backup on the same disk is lost with it. Keep `.env` with it, or at least `BETTER_AUTH_SECRET`.
+
+To restore it into the running setup, stop Huygen, restore over the database and start it again:
+
+```sh
+docker compose stop huygen
+docker compose exec -T postgres pg_restore --username=huygen --dbname=huygen --clean --if-exists --no-owner < huygen.dump
+docker compose start huygen
+```
+
+`--clean` replaces what is in the database with the contents of the dump.
+
+To restore on a new server, install as above but start only Postgres, create the role Huygen's migrations make, restore, and then start everything. The role belongs to the Postgres server and is not in the dump:
+
+```sh
+docker compose up -d postgres
+docker compose exec -T postgres psql --username=huygen --dbname=huygen --command="create role huygen_app nologin"
+docker compose exec -T postgres pg_restore --username=huygen --dbname=huygen --clean --if-exists --no-owner < huygen.dump
+docker compose up -d
+```
+
+Use the same `POSTGRES_PASSWORD` and `BETTER_AUTH_SECRET` as before, or sessions end.
+
+## Update
+
+Migrations only go forward: a newer Huygen changes the database, and an older one cannot read it. So make a backup first, and to go back to an older version, restore the backup.
+
+```sh
+docker compose exec -T postgres pg_dump --username=huygen --dbname=huygen --format=custom > huygen-before-update.dump
+docker compose pull && docker compose up -d
+```
+
+Huygen runs the new migrations when it starts.
+
+## Versions
+
+`compose.yaml` runs `ghcr.io/gjrkdk/huygen:latest`. Change the tag of the `image` line of the `huygen` service to choose how you follow Huygen:
+
+| Tag      | You get                                                          |
+| -------- | ---------------------------------------------------------------- |
+| `0.1.0`  | Exactly that release; it changes only when you change the tag    |
+| `0.1`    | The newest patch release of 0.1                                  |
+| `latest` | The newest release, whatever its number                          |
+| `edge`   | The newest build of the main branch, to try what is coming next  |
+
+Pin a version on a server you rely on and move to a new one on purpose, after a backup. Use `edge` on a server you can lose.
