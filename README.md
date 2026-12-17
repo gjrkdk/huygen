@@ -46,6 +46,7 @@ How to connect Claude, Claude Code and Cursor, which tools there are, which ones
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `DATABASE_URL`                      | A Postgres of your own instead of the local one                                                                                                     |
 | `BETTER_AUTH_SECRET`                | Signs session cookies; required in production, a development default is used otherwise                                                              |
+| `POSTGRES_PASSWORD`                 | With `compose.yaml`: the password of its Postgres; left out, `huygen`. Set it before the first start                                                |
 | `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`; MCP clients connect to it with `/mcp` after it. Left out, the address each request came to |
 | `SIGN_UP`                           | Who can sign up by themselves: `first`, the default, lets only the first account on the server sign up and everyone after it come in through an invitation; `open` lets anyone sign up. Another value stops the app at start |
 | `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
@@ -83,6 +84,10 @@ RECOMMAND_API_KEY=... RECOMMAND_API_SECRET=... pnpm --filter @huygen/api test re
 ### Workspace isolation
 
 The migrations create a role `huygen_app` that does not own the tables, and the app runs every query as that role, so row-level security applies to it (ADR 0004). The user in `DATABASE_URL` runs the migrations, so it needs to be allowed to create that role, or the role has to exist already and be granted to it. A new table that holds workspace data gets its policy in its migration with `select isolate_by_workspace('table_name');`; a test fails for a table with a `workspace_id` column that lacks it. The ECB reference rates are the exception: they are shared reference data, the same for every workspace, so their tables have no `workspace_id` and the app may only add to them (ADR 0004). The tables of Better Auth (`users`, `sessions`, the OAuth clients, consents and tokens) have no `workspace_id` either: they belong to a user, and a token names its workspace itself.
+
+## Self hosting
+
+To run Huygen on a server of your own with Docker, see [Self hosting](docs/self-hosting.md).
 
 ## Test and check
 
