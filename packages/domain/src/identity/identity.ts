@@ -75,9 +75,11 @@ export class Unauthenticated extends Error {
   }
 }
 
+const noWorkspaceLeft = "You are no longer in a workspace. Create a workspace of your own, or open an invitation link to join one.";
+
 export class NoWorkspace extends Error {
   constructor() {
-    super("You are no longer in a workspace. Create a workspace of your own, or open an invitation link to join one.");
+    super(noWorkspaceLeft);
   }
 }
 
@@ -303,8 +305,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
             const actor = await connectedActor(String(claims.sub), String(claims.workspace_id));
             if (!actor) {
               if (await isInAnyWorkspace(database, String(claims.sub))) return invalidToken(appUrl, noLongerAMember);
-              const { message } = new NoWorkspace();
-              return invalidToken(appUrl, message, message);
+              return invalidToken(appUrl, noWorkspaceLeft, noWorkspaceLeft);
             }
             const connection = await accessOfAppToken(database, { ...actor, clientId: String(claims.azp), issuedAt: Number(claims.iat) });
             if (!connection) return invalidToken(appUrl, revoked);
