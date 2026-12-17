@@ -26,6 +26,14 @@ Sign up at <http://localhost:3000/sign-up>; every other page, and every `/v1` en
 
 The REST API is served under `/v1`, for example <http://localhost:3000/v1/session>.
 
+A REST client signs in with `/v1/sign-in` and sends the session cookie it gets; there are no separate API tokens, so a client has the role of the person it signed in as. The owner and admins can use every endpoint. A member's client gets what the member sees in the app:
+
+- `GET /v1/clients` answers with the names of the clients only: no address, VAT number, tax treatment, language, currency or invoice email addresses. `GET /v1/projects` and `GET /v1/tasks` answer without rates.
+- The time endpoints (`/v1/time-entries`, the week and the timer) work with the member's own time only, without rates or amounts. Asking for the time of someone else with `personId` answers `403` with "Only the owner and admins work with the time of others."; changing or deleting an entry of someone else answers `404`, as if it does not exist.
+- Endpoints for invoices, clients, projects, tasks and their rates, the workspace settings, imports and the team (apart from leaving it with `POST /v1/team/leave`) answer `403` with the reason in `error`, such as `{ "error": "Only the owner and admins work with invoices." }`.
+
+A member who is removed from the workspace, or leaves it, loses access to it at once.
+
 ### Connect an MCP client
 
 Huygen serves an MCP server at `/mcp`, for example <http://localhost:3000/mcp>. Add that URL to an MCP client such as Claude, Claude Code or Cursor; nothing else is needed. The client registers itself and sends you to Huygen, which asks you to sign in when you are not, and then shows which app asks for access to which workspace. After you allow it, the app acts as you, in that one workspace. The OAuth endpoints are under `/api/auth`. The address clients see is `BETTER_AUTH_URL` when it is set; without it, Huygen takes the address each request came to, from its `x-forwarded-host` and `x-forwarded-proto` headers when present, else its own host. Set `BETTER_AUTH_URL` when the app is reachable under names you do not control, or behind a proxy that passes those headers on from clients unchecked.

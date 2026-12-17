@@ -1,26 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { emailsTo } from "./fake-email-outbox";
-import { addTimeEntry, password, signUpWithProject } from "./steps";
-
-async function joined(owner: Page, browser: Browser, name: string, role: "admin" | "member") {
-  const address = `${randomUUID()}@example.com`;
-  await owner.goto("/settings/team");
-  const invite = owner.getByRole("form", { name: "Invite a colleague" });
-  await invite.getByLabel("Email address").fill(address);
-  await invite.getByLabel("Role").selectOption(role);
-  await invite.getByRole("button", { name: "Send invitation" }).click();
-  await expect(invite.getByRole("status")).toHaveText(`Invitation sent to ${address}.`);
-  await expect.poll(async () => (await emailsTo(address)).length).toBe(1);
-  const link = /http:\/\/localhost:\d+\/invitations\/[\w-]+/.exec((await emailsTo(address))[0]!.text)![0];
-  const colleague = await (await browser.newContext()).newPage();
-  await colleague.goto(link);
-  await colleague.getByLabel("Your name").fill(name);
-  await colleague.getByLabel("Password").fill(password);
-  await colleague.getByRole("button", { name: "Join the workspace" }).click();
-  await expect(colleague).toHaveURL("/time");
-  return colleague;
-}
+import { expect, test } from "@playwright/test";
+import { addTimeEntry, joined, signUpWithProject } from "./steps";
 
 test("the owner changes roles, removes a member and hands over the ownership, and an admin leaves", async ({ page, browser }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
