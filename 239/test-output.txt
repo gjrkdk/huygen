@@ -1,7 +1,6 @@
-$ pnpm --filter @huygen/api test
-Test Files  53 passed | 1 skipped (54)
-     Tests  690 passed | 3 skipped (693)
-$ pnpm --filter @huygen/api typecheck: ok
-packages/api/test/health.test.ts: 3 passed
-$ curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/health  (pnpm dev, running app)
-404
+pnpm --filter @huygen/api test health: 1 file, 3 tests passed (200 ok, 503 without leaks, absent from OpenAPI)
+pnpm --filter @huygen/api typecheck: ok
+pnpm --filter @huygen/web typecheck: ok
+live app (pnpm dev): GET /health -> 200 {"status":"ok","database":"up"}, no cookies, HEAD 200
+live app with unreachable DATABASE_URL: GET /health -> 503 {"status":"unavailable","database":"down"}, no credentials/host/driver error in body
+gh pr checks 244: check and e-invoices skipping (draft); full suite left to CI
