@@ -1,4 +1,0 @@
-docs/self-hosting.md lines with dash: 0
-README.md lines with dash: 0
-.env.example lines with dash: 0
-added lines vs origin/main with dash: 0

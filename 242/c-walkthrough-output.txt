@@ -1,0 +1,35 @@
+--- criterion 1: README links to the guide, and the guide covers every point
+[1] PASS README has link "Self hosting" :: href=self-hosting.html
+[1] PASS clicking the link opens the guide :: self-hosting.html
+[1] PASS section "Requirements"
+[1] PASS section "Install"
+[1] PASS section "Make a secret"
+[1] PASS section "Behind a proxy and https"
+[1] PASS section "Email for invoices"
+[1] PASS section "Peppol"
+[1] PASS section "Who can sign up"
+[1] PASS section "Back up and restore"
+[1] PASS section "Update"
+[1] PASS section "Versions"
+[1] PASS point: openssl rand -base64 32 for the secret
+[1] PASS point: install with compose.yaml and the example .env
+[1] PASS point: example .env (.env.example from the repository)
+[1] PASS point: BETTER_AUTH_URL behind a proxy
+[1] PASS point: example Caddyfile for https
+[1] PASS point: SMTP for invoice emails
+[1] PASS point: Peppol through a Recommand account of your own
+[1] PASS point: SIGN_UP first and open
+[1] PASS point: backup with pg_dump
+[1] PASS point: restore with pg_restore
+[1] PASS point: update with docker compose pull && up -d, after a backup
+[1] PASS point: version pin 0.1.0 / 0.1 / latest / edge
+[1] PASS tag row 0.1.0
+[1] PASS tag row 0.1
+[1] PASS tag row latest
+[1] PASS tag row edge
+--- criterion 3, the page as a user reads it
+[3] PASS guide shows docker compose exec pg_dump and pg_restore commands
+--- criterion 4: dashes in the rendered pages
+[4] PASS no en dash or em dash in the rendered guide :: count=0
+[4] PASS no en dash or em dash in the rendered README :: count=0
+TOTAL checks 31, failed 0
