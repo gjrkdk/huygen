@@ -1,0 +1,7 @@
+pnpm --filter @huygen/web build: ok
+pnpm --filter @huygen/web typecheck: ok
+pnpm --filter @huygen/web exec eslint e2e: ok
+pnpm --filter @huygen/web test: 7 files, 28 tests passed
+pnpm --filter @huygen/api exec vitest run test/mcp-documentation.test.ts: 2 passed
+playwright (production build, fake services) spec-7-route + team-changes: 2 passed
+gh pr checks 237: check and e-invoices "skipping" (draft PR); not red. Full suite left to CI.
