@@ -2,6 +2,7 @@ import { createDatabase, createIdentity, type CheckVat, type EmailTransport, typ
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
+import { healthRoutes } from "./routes/health";
 import { clientRoutes } from "./routes/clients";
 import { connectedAppRoutes } from "./routes/connected-apps";
 import { identityRoutes } from "./routes/identity";
@@ -56,6 +57,7 @@ export function createApi({
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
   api.use("/v1/*", sessionGuard(identity));
+  api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
   api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
   return api
