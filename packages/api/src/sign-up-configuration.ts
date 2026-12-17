@@ -1,4 +1,4 @@
-import { signUpPolicies, type SignUpPolicy } from "@huygen/domain";
+import { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "@huygen/domain";
 
 function isSignUpPolicy(value: string): value is SignUpPolicy {
   return (signUpPolicies as readonly string[]).includes(value);
@@ -6,7 +6,7 @@ function isSignUpPolicy(value: string): value is SignUpPolicy {
 
 export function signUpPolicyFrom(environment: Readonly<Record<string, string | undefined>>): SignUpPolicy {
   const policy = environment.SIGN_UP?.trim();
-  if (!policy) return "first";
+  if (!policy) return defaultSignUpPolicy;
   if (!isSignUpPolicy(policy)) {
     throw new Error(
       `SIGN_UP is "${policy}"; leave it out, or set it to "first" to let only the first account sign up by itself, or to "open" to let anyone sign up.`,

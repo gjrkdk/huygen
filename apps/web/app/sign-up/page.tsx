@@ -5,7 +5,7 @@ import { CredentialsForm } from "../credentials-form";
 
 export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   const asked = askedPath((await searchParams).next);
-  if (await signUpIsOpen()) return <CredentialsForm kind="sign-up" askedPath={asked} offersOther />;
+  if (await signUpIsOpen()) return <CredentialsForm kind="sign-up" askedPath={asked} linksToOtherForm />;
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 px-6">
       <h1 className="text-2xl font-semibold tracking-tight">Sign up is closed</h1>

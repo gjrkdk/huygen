@@ -6,7 +6,7 @@ import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { startEmptyDatabase } from "../../test/temporary-database";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { updateWorkspaceSettings } from "./workspace-settings";
-import type { SignUpPolicy } from "./better-auth";
+import type { SignUpPolicy } from "./sign-up-policy";
 import { createIdentity, SignUpClosed } from "./identity";
 import { inviteColleague } from "./invitations";
 

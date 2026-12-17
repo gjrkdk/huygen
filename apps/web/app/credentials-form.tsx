@@ -32,11 +32,11 @@ const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-n
 export function CredentialsForm({
   kind,
   askedPath,
-  offersOther,
+  linksToOtherForm,
 }: {
   kind: keyof typeof forms;
   askedPath: string | undefined;
-  offersOther: boolean;
+  linksToOtherForm: boolean;
 }) {
   const form = forms[kind];
   const problem = useFormProblem(fieldNames);
@@ -115,7 +115,7 @@ export function CredentialsForm({
           {form.action}
         </button>
       </form>
-      {offersOther && (
+      {linksToOtherForm && (
         <p className="text-sm text-stone-600">
           {form.other.question}{" "}
           <Link href={withReturnPath(form.other.href, askedPath)} className="font-medium text-stone-900 underline">

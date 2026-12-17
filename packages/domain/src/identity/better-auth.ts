@@ -18,10 +18,7 @@ import { mcp } from "@better-auth/mcp";
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins";
-
-export const signUpPolicies = ["first", "open"] as const;
-
-export type SignUpPolicy = (typeof signUpPolicies)[number];
+import type { SignUpPolicy } from "./sign-up-policy";
 
 export interface IdentityOptions {
   secret?: string | undefined;

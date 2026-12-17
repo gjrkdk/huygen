@@ -4,6 +4,7 @@ import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
+import { defaultSignUpPolicy } from "./sign-up-policy";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 import {
   currentWorkspace,
@@ -164,7 +165,7 @@ function originOf(request: Request) {
 }
 
 export function createIdentity(database: Database, options: IdentityOptions) {
-  const signUpPolicy = options.signUp ?? "first";
+  const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
   const auth = createBetterAuth(database, options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
