@@ -17,8 +17,8 @@ let ours: Actor;
 let theirs: Actor;
 
 beforeAll(async () => {
-  ours = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
-  theirs = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+  ours = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+  theirs = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 });
 
 describe("the database keeps workspaces apart", () => {
@@ -106,7 +106,7 @@ describe("a user in two workspaces", () => {
 
   async function inTwoWorkspaces() {
     const email = `${randomUUID()}@example.com`;
-    const signedUp = await identity.signUp({ email, password: "correct horse battery" });
+    const signedUp = await identity.signUp({ name: "Ada Lovelace", email, password: "correct horse battery" });
     const transport = fakeEmailTransport();
     await inviteColleague(database, theirs, { email, role: "member" }, { transport, appUrl: "https://huygen.example" });
     const token = transport.sentEmails()[0]!.text.match(/invitations\/([\w-]+)/)![1]!;

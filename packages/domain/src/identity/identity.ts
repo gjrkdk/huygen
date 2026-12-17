@@ -9,6 +9,7 @@ import {
   currentWorkspace,
   createOwnedWorkspace,
   holdWorkspaceInSession,
+  isInAnyWorkspace,
   lastUsedWorkspace,
   switchToWorkspace,
   validatedWorkspaceName,
@@ -32,14 +33,19 @@ export interface Credentials {
   password: string;
 }
 
-export interface InvitedSignUp extends Credentials {
-  token: string;
+export interface NewAccount extends Credentials {
   name: string;
+}
+
+export interface InvitedSignUp extends NewAccount {
+  token: string;
 }
 
 export interface InvitedSignIn extends Credentials {
   token: string;
 }
+
+const noWorkspace = { workspaceId: null, role: null } as const;
 
 const maxNameLength = 100;
 
@@ -56,9 +62,22 @@ export interface SignedIn {
   sessionCookies: string[];
 }
 
+export type Session = Actor | (Pick<Actor, "userId" | "email"> & { workspaceId: null; role: null });
+
+export interface SignedInSession {
+  session: Session;
+  sessionCookies: string[];
+}
+
 export class Unauthenticated extends Error {
   constructor() {
     super("Sign in to continue.");
+  }
+}
+
+export class NoWorkspace extends Error {
+  constructor() {
+    super("You are no longer in a workspace. Create a workspace of your own, or open an invitation link to join one.");
   }
 }
 
@@ -108,14 +127,14 @@ const noLongerAMember = "The user who allowed this app is no longer a member of 
 
 const revoked = "This app is no longer connected to the workspace. Connect it again to continue.";
 
-function invalidToken(appUrl: string, reason: string) {
+function invalidToken(appUrl: string, reason: string, message = "Sign in again to continue.") {
   const challenge = [
     'Bearer error="invalid_token"',
     `error_description="${reason}"`,
     `resource_metadata="${appUrl}/.well-known/oauth-protected-resource/mcp"`,
   ].join(", ");
   return Response.json(
-    { jsonrpc: "2.0", error: { code: -32000, message: "Sign in again to continue." }, id: null },
+    { jsonrpc: "2.0", error: { code: -32000, message }, id: null },
     { status: 401, headers: { "www-authenticate": challenge } },
   );
 }
@@ -134,7 +153,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
       const membership = await currentWorkspace(database, userId, sessionToken);
-      if (!membership) throw new Unauthenticated();
+      if (!membership) throw new NoWorkspace();
       return membership.workspaceId;
     },
   };
@@ -163,6 +182,12 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     return { user: session.user, token: session.session.token };
   }
 
+  async function currentSession(requestHeaders: Headers): Promise<Session> {
+    const { user, token } = await sessionOf(requestHeaders);
+    const membership = await currentWorkspace(database, user.id, token);
+    return { userId: user.id, email: user.email, ...(membership ?? noWorkspace) };
+  }
+
   async function connectedActor(userId: string, workspaceId: string): Promise<Actor | undefined> {
     const [member] = await asMemberUser(database, userId, (transaction) =>
       transaction
@@ -175,10 +200,11 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   }
 
   return {
-    signUp({ email, password }: Credentials): Promise<SignedIn> {
+    async signUp({ name, email, password }: NewAccount): Promise<SignedIn> {
+      const validName = validatedName(name);
       return database.transaction(async (transaction) => {
         const { headers, response } = await createBetterAuth(transaction, options)
-          .api.signUpEmail({ body: { email, password, name: "" }, returnHeaders: true })
+          .api.signUpEmail({ body: { email, password, name: validName }, returnHeaders: true })
           .catch((error: unknown) => {
             throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
           });
@@ -236,26 +262,28 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async createWorkspace(requestHeaders: Headers, workspace: NewWorkspace): Promise<Actor> {
-      const name = validatedWorkspaceName(workspace);
       const { user, token } = await sessionOf(requestHeaders);
+      const name = validatedWorkspaceName(workspace);
       return database.transaction((transaction) => createOwnedWorkspace(transaction, user, token, name));
     },
 
-    async signIn({ email, password }: Credentials): Promise<SignedIn> {
+    async signIn({ email, password }: Credentials): Promise<SignedInSession> {
       const { headers, response } = await auth.api
         .signInEmail({ body: { email, password }, returnHeaders: true })
         .catch((error: unknown) => {
           throw isBetterAuthError(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
         });
       const membership = await lastUsedWorkspace(database, response.user.id, response.token);
-      if (!membership) throw new Unauthenticated();
       return {
-        actor: { userId: response.user.id, email: response.user.email, ...membership },
+        session: { userId: response.user.id, email: response.user.email, ...(membership ?? noWorkspace) },
         sessionCookies: headers.getSetCookie(),
       };
     },
 
+    session: currentSession,
+
     async signOut(requestHeaders: Headers) {
+      await sessionOf(requestHeaders);
       const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
       return { sessionCookies: headers.getSetCookie() };
     },
@@ -273,7 +301,11 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           connectableAuthAt(appUrl),
           async (verified, claims) => {
             const actor = await connectedActor(String(claims.sub), String(claims.workspace_id));
-            if (!actor) return invalidToken(appUrl, noLongerAMember);
+            if (!actor) {
+              if (await isInAnyWorkspace(database, String(claims.sub))) return invalidToken(appUrl, noLongerAMember);
+              const { message } = new NoWorkspace();
+              return invalidToken(appUrl, message, message);
+            }
             const connection = await accessOfAppToken(database, { ...actor, clientId: String(claims.azp), issuedAt: Number(claims.iat) });
             if (!connection) return invalidToken(appUrl, revoked);
             return handler(verified, { actor: { ...actor, channel: { source: "mcp", app: connection.app } }, access: connection.access });
@@ -304,11 +336,10 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async authenticate(requestHeaders: Headers, required: Role = "member"): Promise<Actor> {
-      const { user, token } = await sessionOf(requestHeaders);
-      const membership = await currentWorkspace(database, user.id, token);
-      if (!membership) throw new Unauthenticated();
-      if (!roleAllows(membership.role, required)) throw new Forbidden();
-      return { userId: user.id, email: user.email, ...membership };
+      const session = await currentSession(requestHeaders);
+      if (session.workspaceId === null) throw new NoWorkspace();
+      if (!roleAllows(session.role, required)) throw new Forbidden();
+      return session;
     },
   };
 }

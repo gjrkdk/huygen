@@ -31,7 +31,7 @@ const licence = { description: "Licence", quantity: "3", unitPrice: euros(2000),
 const discount = { description: "Discount", quantity: "1", unitPrice: euros(-1000), vatRate: "9" };
 
 async function signUp() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   return actor;
 }

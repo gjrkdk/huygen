@@ -32,7 +32,7 @@ const workspace = {
 };
 
 async function signUp(country = "NL") {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, { ...workspace, country });
   return actor;
 }

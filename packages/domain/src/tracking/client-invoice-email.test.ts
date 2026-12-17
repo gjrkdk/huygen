@@ -16,7 +16,7 @@ afterAll(() => closeDatabase(database));
 let actor: Actor;
 
 beforeAll(async () => {
-  actor = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+  actor = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 });
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };

@@ -29,7 +29,7 @@ const address = { street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amste
 const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
 async function signUp() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   return actor;
 }
@@ -73,8 +73,8 @@ describe("changeDraftInvoiceLine", () => {
       taxCategory: "S",
       original: { minutes: 345, rate: euros(11000) },
       entries: [
-        { id: entries[0]!.id, date: "2026-11-02", durationMinutes: 225, note: "Design", invoicedMinutes: 225, person: actor.email },
-        { id: entries[1]!.id, date: "2026-11-03", durationMinutes: 120, note: null, invoicedMinutes: 120, person: actor.email },
+        { id: entries[0]!.id, date: "2026-11-02", durationMinutes: 225, note: "Design", invoicedMinutes: 225, person: "Ada Lovelace" },
+        { id: entries[1]!.id, date: "2026-11-03", durationMinutes: 120, note: null, invoicedMinutes: 120, person: "Ada Lovelace" },
       ],
     });
     expect(changed.totals).toEqual({

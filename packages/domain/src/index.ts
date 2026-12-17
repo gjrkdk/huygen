@@ -114,6 +114,7 @@ export {
   type ConnectingApp,
   InvalidCredentials,
   Unauthenticated,
+  NoWorkspace,
   type Actor,
   type Credentials,
   type ConnectionDecision,
@@ -122,6 +123,9 @@ export {
   type InvitedSignUp,
   type McpCaller,
   type SignedIn,
+  type SignedInSession,
+  type Session,
+  type NewAccount,
 } from "./identity/identity";
 export {
   getInvitation,

@@ -22,7 +22,7 @@ afterAll(() => closeDatabase(database));
 const client = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
 async function workspaceWithDraft(clientPaymentTermDays: number | null = 14) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   const added = await addClient(database, actor, { ...client, paymentTermDays: clientPaymentTermDays });
   const project = await addProject(database, actor, {
@@ -163,7 +163,7 @@ describe("changeDraftInvoice", () => {
 
   it("does not change the draft of another workspace", async () => {
     const { actor, draft } = await workspaceWithDraft();
-    const { actor: stranger } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor: stranger } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
 
     await expect(
       changeDraftInvoice(database, stranger, draft.id, { includesTimeSpecification: false }, "2026-12-10"),

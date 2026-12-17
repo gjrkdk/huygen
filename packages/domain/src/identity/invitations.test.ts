@@ -35,7 +35,7 @@ function linkIn(address: string) {
 }
 
 async function owner() {
-  const { actor } = await identity.signUp({ email: uniqueEmail(), password });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
   await updateWorkspaceSettings(database, actor, {
     companyName: "Gent Studio BV",
     defaultVatRate: "21",
@@ -47,7 +47,7 @@ async function owner() {
 }
 
 async function withRole(workspaceOwner: Actor, role: Role): Promise<Actor> {
-  const { actor } = await identity.signUp({ email: uniqueEmail(), password });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
   await inWorkspace(database, actor.workspaceId, (transaction) => transaction.delete(members).where(eq(members.userId, actor.userId)));
   await inWorkspace(database, workspaceOwner.workspaceId, (transaction) =>
     transaction.insert(members).values({ workspaceId: workspaceOwner.workspaceId, userId: actor.userId, role }),
@@ -253,7 +253,7 @@ describe("listTeam", () => {
 
     expect(await listTeam(database, teamOwner)).toEqual({
       members: [
-        { id: expect.any(String), userId: teamOwner.userId, name: "", displayName: teamOwner.email, email: teamOwner.email, role: "owner", hourlyRate: null, rates: [] },
+        { id: expect.any(String), userId: teamOwner.userId, name: "Ada Lovelace", displayName: "Ada Lovelace", email: teamOwner.email, role: "owner", hourlyRate: null, rates: [] },
         { id: expect.any(String), userId: joined.userId, name: "Grace Hopper", displayName: "Grace Hopper", email, role: "member", hourlyRate: null, rates: [] },
       ],
       invitations: [pending],

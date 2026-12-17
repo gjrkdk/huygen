@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
-import { colleagueOf } from "../../test/members";
+import { colleagueOf, withoutName } from "../../test/members";
 import { timeLinesOf } from "../../test/time-lines";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { createIdentity, Forbidden, type Actor } from "../identity/identity";
@@ -23,9 +23,9 @@ const identity = createIdentity(database, testIdentityOptions);
 afterAll(() => closeDatabase(database));
 
 async function workspaceWithDraft() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await changeProfile(database, actor, { name: "Christiaan Huygens" });
-  const colleague = await colleagueOf(database, identity, actor);
+  const colleague = await withoutName(database, await colleagueOf(database, identity, actor));
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   const client = await addClient(database, actor, { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" });
   const project = await addProject(database, actor, { clientId: client.id, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } });

@@ -26,7 +26,7 @@ const ghent: WorkspaceSettingsInput = {
 };
 
 async function signUp(settings: WorkspaceSettingsInput | null = ghent) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   if (settings) await updateWorkspaceSettings(database, actor, settings);
   return actor;
 }

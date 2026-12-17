@@ -34,7 +34,7 @@ const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
 function signUp() {
   return identity
-    .signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })
+    .signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })
     .then(({ actor }) => actor);
 }
 
@@ -112,7 +112,7 @@ describe("createDraftInvoice", () => {
           amount: euros(12000),
           vatRate: 2100,
           taxCategory: "S",
-          entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null, invoicedMinutes: 90, person: actor.email }],
+          entries: [{ id: onApp.id, date: "2026-11-10", durationMinutes: 90, note: null, invoicedMinutes: 90, person: "Ada Lovelace" }],
         },
         {
           id: expect.any(String),
@@ -127,8 +127,8 @@ describe("createDraftInvoice", () => {
           vatRate: 2100,
           taxCategory: "S",
           entries: [
-            { id: first.id, date: "2026-11-01", durationMinutes: 60, note: "Kick-off", invoicedMinutes: 60, person: actor.email },
-            { id: second.id, date: "2026-11-15", durationMinutes: 20, note: null, invoicedMinutes: 20, person: actor.email },
+            { id: first.id, date: "2026-11-01", durationMinutes: 60, note: "Kick-off", invoicedMinutes: 60, person: "Ada Lovelace" },
+            { id: second.id, date: "2026-11-15", durationMinutes: 20, note: null, invoicedMinutes: 20, person: "Ada Lovelace" },
           ],
         },
         {
@@ -143,7 +143,7 @@ describe("createDraftInvoice", () => {
           amount: euros(24000),
           vatRate: 2100,
           taxCategory: "S",
-          entries: [{ id: afterRateChange.id, date: "2026-11-30", durationMinutes: 120, note: "Launch", invoicedMinutes: 120, person: actor.email }],
+          entries: [{ id: afterRateChange.id, date: "2026-11-30", durationMinutes: 120, note: "Launch", invoicedMinutes: 120, person: "Ada Lovelace" }],
         },
       ],
       totals: {

@@ -30,7 +30,7 @@ afterAll(() => closeDatabase(database));
 const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
 async function workspaceWithProject({ billingMode = "person" as BillingMode, currency = "EUR" as Currency } = {}) {
-  const { actor: owner } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor: owner } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   const client = await addClient(database, owner, {
     name: "Acme",
     street: "Keizersgracht 1",

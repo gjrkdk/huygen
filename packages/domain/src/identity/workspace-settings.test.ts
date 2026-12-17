@@ -16,7 +16,7 @@ const identity = createIdentity(database, testIdentityOptions);
 afterAll(() => closeDatabase(database));
 
 async function signUp() {
-  return (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+  return (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 }
 
 const acme: WorkspaceSettingsInput = {

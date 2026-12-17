@@ -27,7 +27,7 @@ const decoded = (content: Uint8Array) => new TextDecoder().decode(content);
 const sha256Of = (content: Uint8Array) => createHash("sha256").update(content).digest("hex");
 
 async function workspace() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, {
     companyName: "Studio",
     legalName: "Studio B.V.",

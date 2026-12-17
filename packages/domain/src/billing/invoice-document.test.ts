@@ -21,7 +21,7 @@ afterAll(() => closeDatabase(database));
 
 function signUp() {
   return identity
-    .signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })
+    .signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })
     .then(({ actor }) => actor);
 }
 

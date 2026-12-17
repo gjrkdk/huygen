@@ -49,7 +49,7 @@ const antwerp = {
 };
 
 async function draftInvoice() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, ghent);
   const { id: clientId } = await addClient(database, actor, antwerp);
   const project = await addProject(database, actor, { clientId, name: "Website", hourlyRate: { amount: 10000, currency: "EUR" } });
@@ -124,7 +124,7 @@ describe("markInvoiceAsSent", () => {
 describe("the send status", () => {
   async function peppolInvoice() {
     const peppol = fakePeppolTransport({ participants: [{ scheme: "0208", value: "0987654321" }] });
-    const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
     await updateWorkspaceSettings(database, actor, ghent);
     await connectToPeppol(database, actor, peppol);
     peppol.verify(peppol.registeredSenders().at(-1)!.companyId);

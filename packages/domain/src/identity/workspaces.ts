@@ -64,6 +64,10 @@ function membershipsOf(transaction: Transaction, userId: string): Promise<Member
     .orderBy(desc(members.lastUsedAt), asc(members.createdAt));
 }
 
+export function isInAnyWorkspace(database: Database, userId: string): Promise<boolean> {
+  return asMemberUser(database, userId, async (transaction) => (await membershipsOf(transaction, userId)).length > 0);
+}
+
 export async function holdWorkspaceInSession(transaction: Transaction, userId: string, sessionToken: string, workspaceId: string) {
   await transaction
     .update(sessions)

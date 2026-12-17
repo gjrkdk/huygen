@@ -19,7 +19,7 @@ describe("signUp", () => {
   it("creates a user and a workspace with that user as its owner", async () => {
     const email = uniqueEmail();
 
-    const { sessionCookies } = await identity.signUp({ email, password });
+    const { sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email, password });
     const actor = await identity.authenticate(sessionHeaders(sessionCookies));
 
     expect(actor).toEqual({
@@ -32,9 +32,9 @@ describe("signUp", () => {
 
   it("refuses an email address that already has an account", async () => {
     const email = uniqueEmail();
-    await identity.signUp({ email, password });
+    await identity.signUp({ name: "Ada Lovelace", email, password });
 
-    expect(await invalidFieldsOf(identity.signUp({ email, password: "another password" }))).toEqual({
+    expect(await invalidFieldsOf(identity.signUp({ name: "Ada Lovelace", email, password: "another password" }))).toEqual({
       email: "An account with this email address already exists.",
     });
   });
@@ -43,7 +43,7 @@ describe("signUp", () => {
 describe("signIn", () => {
   it("opens a session in the workspace made at sign-up", async () => {
     const email = uniqueEmail();
-    const { actor: signedUp } = await identity.signUp({ email, password });
+    const { actor: signedUp } = await identity.signUp({ name: "Ada Lovelace", email, password });
 
     const { sessionCookies } = await identity.signIn({ email, password });
 
@@ -52,7 +52,7 @@ describe("signIn", () => {
 
   it("refuses a wrong password", async () => {
     const email = uniqueEmail();
-    await identity.signUp({ email, password });
+    await identity.signUp({ name: "Ada Lovelace", email, password });
 
     await expect(identity.signIn({ email, password: "wrong password" })).rejects.toThrow(InvalidCredentials);
   });
@@ -60,7 +60,7 @@ describe("signIn", () => {
 
 describe("signOut", () => {
   it("ends the session", async () => {
-    const { sessionCookies } = await identity.signUp({ email: uniqueEmail(), password });
+    const { sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
     const headers = sessionHeaders(sessionCookies);
 
     await identity.signOut(headers);
@@ -81,7 +81,7 @@ describe("authenticate", () => {
   });
 
   it("lets an owner do what requires an owner", async () => {
-    const { sessionCookies } = await identity.signUp({ email: uniqueEmail(), password });
+    const { sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
 
     expect(await identity.authenticate(sessionHeaders(sessionCookies), "owner")).toMatchObject({ role: "owner" });
   });

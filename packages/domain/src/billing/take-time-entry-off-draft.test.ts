@@ -27,7 +27,7 @@ const address = { street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amste
 const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
 async function signUp() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   return actor;
 }

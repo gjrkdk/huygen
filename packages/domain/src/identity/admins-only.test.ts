@@ -115,7 +115,7 @@ const refused: [string, string, Attempt][] = [
 
 describe("what only the owner and admins may do", () => {
   it.each(refused)("refuses a member on %s with its own message", async (_name, message, attempt) => {
-    const { actor: owner } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor: owner } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
     const member: Actor = { ...owner, role: "member" };
 
     const refusal = (async () => attempt(member))();

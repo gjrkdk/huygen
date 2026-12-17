@@ -12,7 +12,7 @@ import { addTimeEntry } from "../tracking/add-time-entry";
 import { listTimeEntries } from "../tracking/list-time-entries";
 import { startTimer } from "../tracking/start-timer";
 import { connectApp, listConnectedApps } from "./connected-apps";
-import { createIdentity, Forbidden, Unauthenticated, type Actor } from "./identity";
+import { createIdentity, Forbidden, NoWorkspace, type Actor } from "./identity";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { getInvitation, inviteColleague, listTeam } from "./invitations";
 import { changeProfile } from "./profile";
@@ -47,7 +47,7 @@ interface Colleague {
 }
 
 async function workspace() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password });
   await updateWorkspaceSettings(database, actor, {
     companyName: "Gent Studio BV",
     defaultVatRate: "21",
@@ -61,7 +61,7 @@ async function workspace() {
 }
 
 async function colleague(owner: Actor, role: "admin" | "member", name = "Grace Hopper"): Promise<Colleague> {
-  const { actor, sessionCookies } = await identity.signUp({ email: `${randomUUID()}@example.com`, password });
+  const { actor, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password });
   await inWorkspace(database, actor.workspaceId, (transaction) => transaction.delete(members).where(eq(members.userId, actor.userId)));
   await inWorkspace(database, owner.workspaceId, (transaction) =>
     transaction.insert(members).values({ workspaceId: owner.workspaceId, userId: actor.userId, role }),
@@ -100,7 +100,7 @@ describe("removeMember", () => {
     await removeMember(database, owner, member.userId, new Date("2026-12-15T10:30:00Z"));
 
     expect((await listTeam(database, owner)).members.map(({ userId }) => userId)).not.toContain(member.userId);
-    await expect(identity.authenticate(headers)).rejects.toThrow(Unauthenticated);
+    await expect(identity.authenticate(headers)).rejects.toThrow(NoWorkspace);
     expect(await listConnectedApps(database, member)).toEqual([]);
     const days = await listTimeEntries(database, member);
     expect(days.flatMap(({ entries }) => entries).map(({ date, durationMinutes, person }) => ({ date, durationMinutes, person: person.name }))).toEqual([
@@ -235,7 +235,7 @@ describe("leaveWorkspace", () => {
 
     await leaveWorkspace(database, admin, new Date("2026-12-15T09:45:00Z"));
 
-    await expect(identity.authenticate(headers)).rejects.toThrow(Unauthenticated);
+    await expect(identity.authenticate(headers)).rejects.toThrow(NoWorkspace);
     expect(await listConnectedApps(database, admin)).toEqual([]);
     const entries = (await listTimeEntries(database, admin)).flatMap((day) => day.entries);
     expect(entries.map(({ durationMinutes, person }) => ({ durationMinutes, person: person.name }))).toEqual([
