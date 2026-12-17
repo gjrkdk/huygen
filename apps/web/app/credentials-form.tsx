@@ -11,19 +11,21 @@ const forms = {
     title: "Create your workspace",
     action: "Sign up",
     passwordAutoComplete: "new-password",
+    asksName: true,
+    invalidInput: "Enter your name, a valid email address and a password of at least eight characters.",
     other: { question: "Already have an account?", href: "/sign-in", label: "Sign in" },
   },
   "sign-in": {
     title: "Sign in to Huygen",
     action: "Sign in",
     passwordAutoComplete: "current-password",
+    asksName: false,
+    invalidInput: "Enter a valid email address and a password of at least eight characters.",
     other: { question: "New to Huygen?", href: "/sign-up", label: "Sign up" },
   },
 } as const;
 
-const invalidInput = "Enter a valid email address and a password of at least eight characters.";
-
-const fieldNames = ["email", "password"] as const;
+const fieldNames = ["name", "email", "password"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
@@ -38,15 +40,18 @@ export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const json = { email: String(data.get("email")), password: String(data.get("password")) };
+    const credentials = { email: String(data.get("email")), password: String(data.get("password")) };
     setSubmitting(true);
     problem.clear();
-    const response = await browserClient().v1[kind].$post({ json });
+    const response =
+      kind === "sign-up"
+        ? await browserClient().v1["sign-up"].$post({ json: { name: String(data.get("name")), ...credentials } })
+        : await browserClient().v1["sign-in"].$post({ json: credentials });
     if (response.ok) {
       window.location.assign(returnPath(askedPath));
       return;
     }
-    await problem.report(response, invalidInput);
+    await problem.report(response, form.invalidInput);
     setSubmitting(false);
   }
 
@@ -55,6 +60,15 @@ export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms;
       <h1 className="text-2xl font-semibold tracking-tight">{form.title}</h1>
       <form onSubmit={submit} className="flex flex-col gap-4">
         {problem.formError}
+        {form.asksName && (
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Your name
+              <input name="name" required maxLength={100} autoComplete="name" {...problem.describedBy("name")} className={inputClass} />
+            </label>
+            {problem.fieldError("name")}
+          </div>
+        )}
         <div className="flex flex-col gap-1">
           <label className="flex flex-col gap-1 text-sm font-medium">
             Email address

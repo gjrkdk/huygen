@@ -5,6 +5,7 @@ import { addTimeEntry, password } from "./steps";
 test("a client in yen has its rates, its draft and its invoice in yen", async ({ page }) => {
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
@@ -67,6 +68,7 @@ test("a client in yen has its rates, its draft and its invoice in yen", async ({
 test("a Dutch invoice page and the invoice list write dollars with cents and yen without decimals in the app's English notation", async ({ page }) => {
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();

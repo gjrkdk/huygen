@@ -6,6 +6,7 @@ import { addTimeEntry, password, signUpWithProject } from "./steps";
 test("a user connects an MCP client with the URL alone and it lists the workspace's clients", async ({ page, baseURL }) => {
   const email = `${randomUUID()}@example.com`;
   await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
@@ -41,6 +42,7 @@ test("a user connects an MCP client with the URL alone and it lists the workspac
 test("a user connects an app with read only access, sees it in the settings and revokes it", async ({ page, baseURL }) => {
   const email = `${randomUUID()}@example.com`;
   await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();

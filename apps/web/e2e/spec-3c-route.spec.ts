@@ -41,6 +41,7 @@ async function finaliseInvoiceFor(page: Page, client: string, number: string) {
 test("a Belgian user sends an invoice over Peppol and sees it delivered, and sees why nothing is sent to a client not on Peppol", async ({ page }) => {
   await page.clock.setFixedTime("2026-12-09T12:00:00Z");
   await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();

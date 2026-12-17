@@ -24,7 +24,7 @@ test("the owner changes roles, removes a member and hands over the ownership, an
   await graceItem.getByRole("button", { name: "Remove Grace Hopper" }).click();
   await expect(graceItem).toHaveCount(0);
   await grace.goto("/time");
-  await expect(grace).toHaveURL(/\/sign-in/);
+  await expect(grace).toHaveURL("/no-workspace");
 
   await page.goto("/invoices");
   await page.getByLabel("Client").selectOption({ label: "Acme" });
@@ -44,7 +44,7 @@ test("the owner changes roles, removes a member and hands over the ownership, an
   await page.goto("/profile");
   await page.getByRole("button", { name: "Leave the workspace" }).click();
   await page.getByRole("button", { name: "Leave for good" }).click();
-  await expect(page).toHaveURL(/\/sign-in/);
+  await expect(page).toHaveURL("/no-workspace");
 
   await alan.goto("/settings/team");
   await expect(alan.getByRole("region", { name: "Members" }).getByRole("listitem")).toHaveCount(1);
