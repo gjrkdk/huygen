@@ -42,3 +42,9 @@
 - Symptom: on PR #230, `mcp.test.ts` > "asks the user again when an app's token has no connection behind it" failed twice in CI with `OAuthError: code verification failed` (`invalid_grant`) in `reconnect`, and passed every time locally.
 - Cause: after `connect()` the MCP client opens its standalone `GET /mcp` stream in the background, without `connect` waiting for it. The client was never closed and shares its OAuth provider with the reconnect. Under CI load that GET reached the server only after the test had removed the connection, got a 401, refreshed with the dead refresh token and started its own authorization, which saved a new code verifier into the shared provider. The reconnect then sent its authorization code with the other flow's verifier. A 100 ms delay on that GET in `fetchInProcess` reproduces it locally every time.
 - Fix: tests that reconnect an app close its first client before they change the server (`connectAndClose` in `mcp.test.ts`), and `fetchInProcess` in `mcp-client.ts` rejects an aborted request before and after the in-process call, as a real `fetch` does, so a closed client never reaches the server or its provider again.
+
+## An error in the instrumentation hook did not stop `next start`
+
+- Symptom: while building `SIGN_UP`, starting the built app with `SIGN_UP=closed` logged "Failed to prepare server" with the message from the check, but the process kept running and listening on its port.
+- Cause: Next catches an error thrown by `register()` in `instrumentation.ts`, logs it and serves on. A container or `pnpm start` would look up while every request failed.
+- Fix: the check in `apps/web/lib/start-check.ts` prints the message and calls `process.exit(1)`. `instrumentation.ts` imports it only when `NEXT_RUNTIME` is `nodejs`, so the Edge build does not warn about `process.exit`.

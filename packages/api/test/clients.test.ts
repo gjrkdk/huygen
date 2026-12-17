@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { CheckVat, VatCheckResult } from "@huygen/domain";
 import { createApi, type Api } from "../src/index";
-import { expectInvalidInput } from "./api";
+import { expectInvalidInput, sharedDatabaseOptions } from "./api";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
@@ -12,8 +12,7 @@ let viesRequests: Parameters<CheckVat>[0][] = [];
 
 beforeAll(() => {
   api = createApi({
-    databaseUrl: inject("databaseUrl"),
-    authSecret: "a-test-secret-that-is-long-enough-for-better-auth",
+    ...sharedDatabaseOptions,
     checkVat: async (request) => {
       viesRequests.push(request);
       return viesResult;

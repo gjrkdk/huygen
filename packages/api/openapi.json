@@ -40,6 +40,18 @@
           "fields"
         ]
       },
+      "SignUpState": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "false when this server takes new accounts through an invitation only"
+          }
+        },
+        "required": [
+          "open"
+        ]
+      },
       "Session": {
         "type": "object",
         "properties": {
@@ -87,6 +99,18 @@
           "role"
         ]
       },
+      "Problem": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Sign in to continue."
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "NewAccount": {
         "allOf": [
           {
@@ -125,18 +149,6 @@
         "required": [
           "email",
           "password"
-        ]
-      },
-      "Problem": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string",
-            "example": "Sign in to continue."
-          }
-        },
-        "required": [
-          "error"
         ]
       },
       "Client": {
@@ -4820,6 +4832,22 @@
   },
   "paths": {
     "/v1/sign-up": {
+      "get": {
+        "summary": "Show whether an account can sign up by itself",
+        "description": "Under SIGN_UP=first only the first account on the server signs up by itself; under SIGN_UP=open anyone can. Signing up through an invitation works either way.",
+        "responses": {
+          "200": {
+            "description": "Whether sign up is open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignUpState"
+                }
+              }
+            }
+          }
+        }
+      },
       "post": {
         "summary": "Create an account and its workspace, and sign in",
         "requestBody": {
@@ -4839,6 +4867,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sign up is closed on this server; an invitation is needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }

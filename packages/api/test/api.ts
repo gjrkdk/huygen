@@ -29,9 +29,10 @@ export const harvest = {
   fetched: [] as HarvestCredentials[],
 };
 
+export const sharedDatabaseOptions = { databaseUrl: inject("databaseUrl"), authSecret, signUp: "open" } as const;
+
 export const api = createApi({
-  databaseUrl: inject("databaseUrl"),
-  authSecret,
+  ...sharedDatabaseOptions,
   fetchReferenceRates: async () => {
     if (!ecb.reachable) throw new Error("The ECB cannot be reached.");
     return ecb.history;
@@ -47,13 +48,12 @@ export const api = createApi({
 });
 
 export const apiWithoutWebhook = createApi({
-  databaseUrl: inject("databaseUrl"),
-  authSecret,
+  ...sharedDatabaseOptions,
   checkVat: async () => ({ outcome: "unavailable" }),
   peppolTransport: peppol,
 });
 
-export const apiWithoutPeppol = createApi({ databaseUrl: inject("databaseUrl"), authSecret });
+export const apiWithoutPeppol = createApi(sharedDatabaseOptions);
 
 export function uniqueEmail() {
   return `${randomUUID()}@example.com`;

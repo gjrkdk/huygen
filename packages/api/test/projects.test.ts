@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { beforeAll, describe, expect, inject, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { createApi, type Api } from "../src/index";
-import { expectInvalidInput } from "./api";
+import { expectInvalidInput, sharedDatabaseOptions } from "./api";
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 
@@ -9,8 +9,7 @@ let api: Api;
 
 beforeAll(() => {
   api = createApi({
-    databaseUrl: inject("databaseUrl"),
-    authSecret: "a-test-secret-that-is-long-enough-for-better-auth",
+    ...sharedDatabaseOptions,
     checkVat: async () => ({ outcome: "unavailable" }),
   });
 });
