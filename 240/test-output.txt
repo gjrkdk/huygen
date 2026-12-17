@@ -1,7 +1,14 @@
-Verification of #240 against PR #246 (head a24bae8)
-pnpm --filter @huygen/domain test : 70 files passed, 1244 tests passed
+Verification of #240 against PR #246 (head 1ef686f)
+tsc typecheck domain, api, web : passed
+pnpm --filter @huygen/web build : passed
+eslint on the files changed by the PR : passed
+pnpm --filter @huygen/domain test : 69 of 70 files passed (1243 tests); member-rates.test.ts (not touched by the PR) timed out twice at 5s while the machine was busy; rerun alone with sign-up-policy.test.ts: 2 files, 32 tests passed
 pnpm --filter @huygen/api test    : 55 files passed (1 skipped), 704 tests passed (3 skipped)
-pnpm --filter @huygen/web test    : 7 files passed, 28 tests passed
+pnpm --filter @huygen/web test    : 8 files passed, 30 tests passed
 playwright --project="first account" (closed-sign-up.first.spec.ts): 1 passed
-SIGN_UP=closed next start: exit code 1, message names "first" and "open"
-gh pr checks 246: check and e-invoices skipped (PR is a draft); no failing checks
+SIGN_UP=closed next start: exit code 1, message: SIGN_UP is "closed"; leave it out, or set it to "first" to let only the first account sign up by itself, or to "open" to let anyone sign up.
+POST /v1/sign-up under first with an account: 403 {"error":"Sign up is closed on this server. Ask someone in a workspace to invite you."}
+GET /v1/sign-up under first with an account: 200 {"open":false}
+POST /api/auth/sign-up/email: 404 (not routed)
+POST /v1/sign-up under open: 201
+gh pr checks 246: check and e-invoices skipping (PR is a draft); no failing checks
