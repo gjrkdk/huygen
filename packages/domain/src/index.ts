@@ -105,7 +105,7 @@ export type {
 } from "./billing/peppol-transport";
 export { fakePeppolTransport, type FakePeppolOptions, type FakePeppolTransport } from "./billing/fake-peppol-transport";
 export { daysBetween } from "./calendar-date";
-export { oauthPages, type IdentityOptions } from "./identity/better-auth";
+export { oauthPages, signUpPolicies, type IdentityOptions, type SignUpPolicy } from "./identity/better-auth";
 export { getWorkspace } from "./identity/get-workspace";
 export {
   createIdentity,
@@ -113,6 +113,7 @@ export {
   UnknownApp,
   type ConnectingApp,
   InvalidCredentials,
+  SignUpClosed,
   Unauthenticated,
   NoWorkspace,
   type Actor,

@@ -1,5 +1,5 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asMemberUser, eq, isNull, members, users, type Database, type Role } from "@huygen/db";
+import { and, asMemberUser, eq, isNull, members, sql, users, type Database, type Role, type Transaction } from "@huygen/db";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
@@ -89,6 +89,19 @@ export class Forbidden extends Error {
   }
 }
 
+export class SignUpClosed extends Error {
+  constructor() {
+    super("Sign up is closed on this server. Ask someone in a workspace to invite you.");
+  }
+}
+
+const firstSignUpLock = 7_234_902;
+
+async function anAccountExists(executor: Database | Transaction) {
+  const [account] = await executor.select({ id: users.id }).from(users).limit(1);
+  return account !== undefined;
+}
+
 export class InvalidCredentials extends Error {
   constructor() {
     super("The email address or password is wrong.");
@@ -151,6 +164,7 @@ function originOf(request: Request) {
 }
 
 export function createIdentity(database: Database, options: IdentityOptions) {
+  const signUpPolicy = options.signUp ?? "first";
   const auth = createBetterAuth(database, options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
@@ -201,10 +215,21 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     return member && { userId, email: member.email, workspaceId, role: member.role };
   }
 
+  async function refuseClosedSignUp(transaction: Transaction) {
+    if (signUpPolicy === "open") return;
+    await transaction.execute(sql`select pg_advisory_xact_lock(${firstSignUpLock})`);
+    if (await anAccountExists(transaction)) throw new SignUpClosed();
+  }
+
   return {
+    async signUpIsOpen() {
+      return signUpPolicy === "open" || !(await anAccountExists(database));
+    },
+
     async signUp({ name, email, password }: NewAccount): Promise<SignedIn> {
       const validName = validatedName(name);
       return database.transaction(async (transaction) => {
+        await refuseClosedSignUp(transaction);
         const { headers, response } = await createBetterAuth(transaction, options)
           .api.signUpEmail({ body: { email, password, name: validName }, returnHeaders: true })
           .catch((error: unknown) => {

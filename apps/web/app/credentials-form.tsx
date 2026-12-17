@@ -29,7 +29,15 @@ const fieldNames = ["name", "email", "password"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
-export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms; askedPath: string | undefined }) {
+export function CredentialsForm({
+  kind,
+  askedPath,
+  offersOther,
+}: {
+  kind: keyof typeof forms;
+  askedPath: string | undefined;
+  offersOther: boolean;
+}) {
   const form = forms[kind];
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
@@ -107,12 +115,14 @@ export function CredentialsForm({ kind, askedPath }: { kind: keyof typeof forms;
           {form.action}
         </button>
       </form>
-      <p className="text-sm text-stone-600">
-        {form.other.question}{" "}
-        <Link href={withReturnPath(form.other.href, askedPath)} className="font-medium text-stone-900 underline">
-          {form.other.label}
-        </Link>
-      </p>
+      {offersOther && (
+        <p className="text-sm text-stone-600">
+          {form.other.question}{" "}
+          <Link href={withReturnPath(form.other.href, askedPath)} className="font-medium text-stone-900 underline">
+            {form.other.label}
+          </Link>
+        </p>
+      )}
     </main>
   );
 }

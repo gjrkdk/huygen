@@ -23,6 +23,21 @@ export const Session = z
   })
   .openapi("Session");
 
+const SignUpState = z
+  .object({
+    open: z.boolean().openapi({ description: "false when this server takes new accounts through an invitation only" }),
+  })
+  .openapi("SignUpState");
+
+const signUpState = createRoute({
+  method: "get",
+  path: "/v1/sign-up",
+  summary: "Show whether an account can sign up by itself",
+  description:
+    "Under SIGN_UP=first only the first account on the server signs up by itself; under SIGN_UP=open anyone can. Signing up through an invitation works either way.",
+  responses: { 200: { description: "Whether sign up is open", content: json(SignUpState) } },
+});
+
 const signUp = createRoute({
   method: "post",
   path: "/v1/sign-up",
@@ -31,6 +46,7 @@ const signUp = createRoute({
   responses: {
     201: { description: "Signed up and signed in; the session cookie is set", content: json(Session) },
     ...invalidInput,
+    403: { description: "Sign up is closed on this server; an invitation is needed", content: json(Problem) },
   },
 });
 
@@ -74,6 +90,7 @@ export function setCookies(c: Context, cookies: string[]) {
 
 export function identityRoutes(identity: Identity) {
   return createRouter()
+    .openapi(signUpState, async (c) => c.json({ open: await identity.signUpIsOpen() }, 200))
     .openapi(signUp, async (c) => {
       const { actor, sessionCookies } = await identity.signUp(c.req.valid("json"));
       setCookies(c, sessionCookies);

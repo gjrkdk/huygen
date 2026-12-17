@@ -19,9 +19,14 @@ import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins";
 
+export const signUpPolicies = ["first", "open"] as const;
+
+export type SignUpPolicy = (typeof signUpPolicies)[number];
+
 export interface IdentityOptions {
   secret?: string | undefined;
   baseUrl?: string | undefined;
+  signUp?: SignUpPolicy | undefined;
 }
 
 export const oauthPages = { signIn: "/oauth/sign-in", consent: "/oauth/consent" };

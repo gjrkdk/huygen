@@ -1,0 +1,30 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+
+const password = "correct horse battery";
+
+test("under SIGN_UP=first the first account signs up, after which sign up is closed", async ({ page, request }) => {
+  await page.goto("/sign-in");
+  await page.getByRole("link", { name: "Sign up" }).click();
+  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
+  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page).toHaveURL("/time");
+  await page.context().clearCookies();
+
+  await page.goto("/sign-up");
+  await expect(page.getByRole("heading", { name: "Sign up is closed" })).toBeVisible();
+  await expect(page.getByText("This server takes new accounts through an invitation only.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign up" })).toHaveCount(0);
+  await expect(page.getByLabel("Password")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in to Huygen" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Sign up" })).toHaveCount(0);
+
+  const refused = await request.post("/v1/sign-up", { data: { name: "Grace Hopper", email: `${randomUUID()}@example.com`, password } });
+  expect(refused.status()).toBe(403);
+  expect(await refused.json()).toEqual({ error: "Sign up is closed on this server. Ask someone in a workspace to invite you." });
+});

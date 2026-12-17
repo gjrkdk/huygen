@@ -47,6 +47,7 @@ How to connect Claude, Claude Code and Cursor, which tools there are, which ones
 | `DATABASE_URL`                      | A Postgres of your own instead of the local one                                                                                                     |
 | `BETTER_AUTH_SECRET`                | Signs session cookies; required in production, a development default is used otherwise                                                              |
 | `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`; MCP clients connect to it with `/mcp` after it. Left out, the address each request came to |
+| `SIGN_UP`                           | Who can sign up by themselves: `first`, the default, lets only the first account on the server sign up and everyone after it come in through an invitation; `open` lets anyone sign up. Another value stops the app at start |
 | `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
 | `ECB_URL`                           | Another address for the ECB's 90 day history of euro reference rates, such as a mirror or a fake; left out, the ECB's own                           |
 | `HARVEST_URL`                       | Another address for the Harvest API v2, such as a fake; left out, `https://api.harvestapp.com/v2`                                                   |

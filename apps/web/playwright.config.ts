@@ -3,39 +3,54 @@ import { fakeEmailOutbox } from "./e2e/fake-email-outbox";
 
 const port = Number(process.env.E2E_PORT ?? 3197);
 const fakeServicesPort = port + 1;
+const firstAccountPort = port + 2;
+const firstAccountOnly = /\.first\.spec\.ts$/;
+
+function appServer(appPort: number, signUp: Record<string, string>) {
+  return {
+    command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
+    url: `http://localhost:${appPort}/sign-in`,
+    env: {
+      BETTER_AUTH_SECRET: "an-end-to-end-test-secret-that-is-long-enough",
+      BETTER_AUTH_URL: `http://localhost:${appPort}`,
+      VIES_URL: `http://localhost:${fakeServicesPort}/check-vat-number`,
+      ECB_URL: `http://localhost:${fakeServicesPort}/ecb/eurofxref-hist-90d.xml`,
+      HARVEST_URL: `http://localhost:${fakeServicesPort}/harvest/v2`,
+      PEPPOL_TRANSPORT: "fake",
+      PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
+      PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",
+      PEPPOL_FAKE_DELIVERED_AFTER_READS: "2",
+      EMAIL_TRANSPORT: "fake",
+      EMAIL_FROM: "invoices@huygen.example",
+      EMAIL_FAKE_REFUSED_RECIPIENTS: "refused@example.com",
+      EMAIL_FAKE_OUTBOX: fakeEmailOutbox,
+      ...signUp,
+    },
+    reuseExistingServer: false,
+    gracefulShutdown: { signal: "SIGTERM" as const, timeout: 10_000 },
+  };
+}
 
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", testIgnore: firstAccountOnly, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "first account",
+      testMatch: firstAccountOnly,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${firstAccountPort}` },
+    },
+  ],
   webServer: [
     {
       command: `node e2e/fake-services.ts ${fakeServicesPort}`,
       url: `http://localhost:${fakeServicesPort}`,
       reuseExistingServer: false,
     },
-    {
-      command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${port}`,
-      url: `http://localhost:${port}/sign-in`,
-      env: {
-        BETTER_AUTH_SECRET: "an-end-to-end-test-secret-that-is-long-enough",
-        BETTER_AUTH_URL: `http://localhost:${port}`,
-        VIES_URL: `http://localhost:${fakeServicesPort}/check-vat-number`,
-        ECB_URL: `http://localhost:${fakeServicesPort}/ecb/eurofxref-hist-90d.xml`,
-        HARVEST_URL: `http://localhost:${fakeServicesPort}/harvest/v2`,
-        PEPPOL_TRANSPORT: "fake",
-        PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
-        PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",
-        PEPPOL_FAKE_DELIVERED_AFTER_READS: "2",
-        EMAIL_TRANSPORT: "fake",
-        EMAIL_FROM: "invoices@huygen.example",
-        EMAIL_FAKE_REFUSED_RECIPIENTS: "refused@example.com",
-        EMAIL_FAKE_OUTBOX: fakeEmailOutbox,
-      },
-      reuseExistingServer: false,
-      gracefulShutdown: { signal: "SIGTERM", timeout: 10_000 },
-    },
+    appServer(port, { SIGN_UP: "open" }),
+    appServer(firstAccountPort, {}),
   ],
 });

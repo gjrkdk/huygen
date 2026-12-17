@@ -1,5 +1,13 @@
 import "server-only";
-import { createApi, emailTransportFrom, harvestAccountFrom, peppolTransportFrom, referenceRatesFrom, type Api } from "@huygen/api";
+import {
+  createApi,
+  emailTransportFrom,
+  harvestAccountFrom,
+  peppolTransportFrom,
+  referenceRatesFrom,
+  signUpPolicyFrom,
+  type Api,
+} from "@huygen/api";
 import { clientHeader, createClient } from "@huygen/api/client";
 import { headers } from "next/headers";
 
@@ -19,6 +27,7 @@ export function getApi() {
     databaseUrl: requiredDatabaseUrl(),
     authSecret: process.env.BETTER_AUTH_SECRET,
     baseUrl: process.env.BETTER_AUTH_URL,
+    signUp: signUpPolicyFrom(process.env),
     viesUrl: process.env.VIES_URL,
     peppolTransport: processWide.huygenPeppolTransport,
     recommandWebhookSecret: process.env.RECOMMAND_WEBHOOK_SECRET?.trim() || null,

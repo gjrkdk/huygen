@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, type CheckVat, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, type CheckVat, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -30,6 +30,7 @@ export interface ApiOptions {
   databaseUrl: string;
   authSecret?: string | undefined;
   baseUrl?: string | undefined;
+  signUp?: SignUpPolicy | undefined;
   checkVat?: CheckVat | undefined;
   viesUrl?: string | undefined;
   peppolTransport?: PeppolTransport | null | undefined;
@@ -43,6 +44,7 @@ export function createApi({
   databaseUrl,
   authSecret,
   baseUrl,
+  signUp,
   viesUrl,
   checkVat = viesVatChecker(fetch, viesUrl),
   peppolTransport = null,
@@ -52,7 +54,7 @@ export function createApi({
   fetchHarvest = harvestAccount(),
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -84,4 +86,5 @@ export type Api = ReturnType<typeof createApi>;
 export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configuration";
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
+export { signUpPolicyFrom } from "./sign-up-configuration";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
