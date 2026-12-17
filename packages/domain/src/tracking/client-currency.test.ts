@@ -30,7 +30,7 @@ afterAll(() => closeDatabase(database));
 const studio: WorkspaceSettingsInput = { companyName: "Studio", country: "NL", taxName: "VAT", defaultVatRate: "21", paymentTermDays: 30 };
 
 async function signUp() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, studio);
   return actor;
 }

@@ -21,7 +21,7 @@ afterAll(() => closeDatabase(database));
 const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 
 async function projectOfNewWorkspace({ withRateIn2026 = true } = {}) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   const client = await addClient(database, actor, {
     name: "Acme",
     street: "Keizersgracht 1",

@@ -83,7 +83,7 @@ export function cookieFrom(response: Response) {
 }
 
 export async function signUp(email = uniqueEmail()) {
-  const response = await post("/v1/sign-up", { email, password });
+  const response = await post("/v1/sign-up", { name: "Ada Lovelace", email, password });
   expect(response.status).toBe(201);
   return { email, cookie: cookieFrom(response), session: (await response.json()) as Session };
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
@@ -10,6 +11,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
   const response = await client.v1.session.$get();
   if (!response.ok) return redirectToSignIn();
   const { user, role } = await response.json();
+  if (role === null) redirect("/no-workspace");
   const listed = await client.v1.workspaces.$get();
   const { workspaces } = listed.ok ? await listed.json() : { workspaces: [] };
   const isAdmin = role !== "member";

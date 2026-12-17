@@ -15,7 +15,7 @@ const ourCompany = `c_${randomUUID()}`;
 const theirCompany = `c_${randomUUID()}`;
 
 async function signUpConnectedTo(companyId: string) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await inWorkspace(database, actor.workspaceId, (transaction) =>
     transaction
       .update(workspaces)

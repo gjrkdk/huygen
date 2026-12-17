@@ -12,7 +12,7 @@ afterAll(() => closeDatabase(database));
 let actor: Actor;
 
 beforeAll(async () => {
-  actor = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+  actor = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
   await inWorkspace(database, actor.workspaceId, (transaction) =>
     recordAudit(transaction, actor, { action: "time_entry.added", subjectId: randomUUID(), before: null, after: {} }),
   );

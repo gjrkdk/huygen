@@ -34,7 +34,7 @@ const antwerp: ClientDetails = {
 const antwerpOnPeppol = { scheme: "0208", value: "0987654321" };
 
 async function finalisedInvoiceFor(client: ClientDetails) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, { companyName: "Gent Studio BV", country: "BE", defaultVatRate: "21", taxName: "BTW", paymentTermDays: 30 });
   const { id: clientId } = await addClient(database, actor, client);
   const project = await addProject(database, actor, { clientId, name: "Website", hourlyRate: { amount: 10000, currency: "EUR" } });

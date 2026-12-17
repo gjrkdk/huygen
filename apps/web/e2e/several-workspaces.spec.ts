@@ -6,6 +6,7 @@ import { password, signUpWithProject } from "./steps";
 async function signUp(page: Page, email: string) {
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();

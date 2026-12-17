@@ -13,7 +13,7 @@ afterAll(() => closeDatabase(database));
 describe("getWorkspace", () => {
   it("returns the acting user's workspace", async () => {
     const before = Date.now();
-    const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
 
     const workspace = await getWorkspace(database, actor);
 
@@ -22,7 +22,7 @@ describe("getWorkspace", () => {
   });
 
   it("gives a member the workspace's name and country, which they need outside the settings", async () => {
-    const { actor: owner } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor: owner } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
     await updateWorkspaceSettings(database, owner, {
       companyName: "Acme Studio",
       country: "NL",

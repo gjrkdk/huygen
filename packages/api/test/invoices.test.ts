@@ -19,7 +19,7 @@ async function log(cookie: string, projectId: string, date: string, duration: st
 
 describe("/v1/invoices", () => {
   it("creates a draft from the uninvoiced time of a client in a period, shows it and lists it", async () => {
-    const { cookie, email } = await signUp();
+    const { cookie } = await signUp();
     const { clientId, projectId } = await clientWithProject(cookie);
     const entry = await log(cookie, projectId, "2026-11-02", "1:00");
 
@@ -67,7 +67,7 @@ describe("/v1/invoices", () => {
           amount: euros(9550),
           vatRate: "21",
           taxCategory: "S",
-          entries: [{ id: entry.id, date: "2026-11-02", durationMinutes: 60, note: null, invoicedMinutes: 60, person: email }],
+          entries: [{ id: entry.id, date: "2026-11-02", durationMinutes: 60, note: null, invoicedMinutes: 60, person: "Ada Lovelace" }],
         },
       ],
       taxName: "VAT",
@@ -244,7 +244,7 @@ describe("/v1/invoices", () => {
       lines: { entries: { person: string | null }[] }[];
     };
     expect(draft.includesPeople).toBe(false);
-    expect(draft.lines[0]!.entries[0]!.person).toEqual(expect.stringContaining("@"));
+    expect(draft.lines[0]!.entries[0]!.person).toBe("Ada Lovelace");
 
     const changed = await send("PATCH", `/v1/invoices/${draft.id}`, { includesPeople: true }, cookie);
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { formatDate, formatMoney, type Currency } from "@huygen/api/format";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
@@ -18,6 +19,7 @@ export default async function TeamPage() {
   ]);
   if (!sessionResponse.ok) return redirectToSignIn();
   const { role, user } = await sessionResponse.json();
+  if (role === null) redirect("/no-workspace");
   const refusal = await refusalOf(teamResponse);
   if (refusal) return <Refusal title="Team" message={refusal} />;
   if (!teamResponse.ok || !settingsResponse.ok) return redirectToSignIn();

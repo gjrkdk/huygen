@@ -30,7 +30,7 @@ async function signUp() {
   const response = await api.request("/v1/sign-up", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ email: `${randomUUID()}@example.com`, password: "correct horse battery" }),
+    body: JSON.stringify({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" }),
   });
   return response.headers
     .getSetCookie()

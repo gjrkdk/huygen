@@ -82,7 +82,7 @@ function fakeHarvest(data: ImportData = harvestAccount()) {
 let actor: Actor;
 
 beforeEach(async () => {
-  ({ actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" }));
+  ({ actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" }));
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
 });
 
@@ -172,7 +172,7 @@ describe("stageHarvestImport", () => {
   });
 
   it("refuses while the workspace has no country, which imported clients get", async () => {
-    const other = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+    const other = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 
     await expect(stageHarvestImport(database, other, credentials, fakeHarvest().fetchHarvest)).rejects.toBeInstanceOf(
       WorkspaceCountryMissing,
@@ -211,7 +211,7 @@ describe("getImportPreview", () => {
 
   it("does not show another user's staged import", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
-    const other = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+    const other = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 
     await expect(getImportPreview(database, other, staged.id)).rejects.toBeInstanceOf(ImportNotFound);
     await expect(getImportPreview(database, actor, "not-a-uuid")).rejects.toBeInstanceOf(ImportNotFound);
@@ -623,7 +623,7 @@ describe("invoice numbering after Harvest", () => {
     await confirmImport(database, actor, changed.id, { invoiceNumbering: { prefix: "HUY-", nextNumber: 100 } });
     expect(await getInvoiceNumbering(database, actor, "2026-12-15")).toMatchObject({ prefix: "HUY-", nextNumber: 100 });
 
-    ({ actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" }));
+    ({ actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" }));
     await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
     const skipped = await stageHarvestImport(database, actor, credentials, accountWithInvoices(["INV-0042"]));
     await confirmImport(database, actor, skipped.id);
@@ -950,7 +950,7 @@ describe("undoImport", () => {
   it("does not undo another user's import", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
     await confirmImport(database, actor, staged.id);
-    const { actor: stranger } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor: stranger } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
 
     await expect(undoImport(database, stranger, staged.id)).rejects.toBeInstanceOf(ImportNotUndoable);
     expect(await listImports(database, stranger)).toEqual([]);

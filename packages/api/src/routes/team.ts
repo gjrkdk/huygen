@@ -17,7 +17,7 @@ import {
   type Invitation as StoredInvitation,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, Money, Problem, startsOn, startsTodayByDefault, unauthenticated } from "../schemas";
+import { forbidden, invalidInput, json, Money, Problem, startsOn, startsTodayByDefault, signInRequired, unauthenticated } from "../schemas";
 import { Session, session, setCookies } from "./identity";
 
 const InvitableRole = z
@@ -117,7 +117,7 @@ const team = createRoute({
   method: "get",
   path: "/v1/team",
   summary: "List the members of the workspace and its open invitations",
-  responses: { 200: { description: "The members, oldest first, and the open invitations", content: json(Team) }, ...forbidden, ...unauthenticated },
+  responses: { 200: { description: "The members, oldest first, and the open invitations", content: json(Team) }, ...unauthenticated, ...forbidden },
 });
 
 const invite = createRoute({
@@ -130,10 +130,10 @@ const invite = createRoute({
   responses: {
     201: { description: "The invitation was sent", content: json(Invitation) },
     ...invalidInput,
-    ...forbidden,
     404: { description: "Email is not set up on this server", content: json(Problem) },
     502: { description: "The email could not be sent; nothing was kept", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -149,9 +149,9 @@ const addDefaultRate = createRoute({
       content: json(TeamMember.pick({ userId: true, hourlyRate: true, rates: true }).openapi("MemberRates")),
     },
     ...invalidInput,
-    ...forbidden,
     404: { description: "The person is not a member of the workspace", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -163,9 +163,9 @@ const revoke = createRoute({
   request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
   responses: {
     204: { description: "The invitation was revoked" },
-    ...forbidden,
     404: { description: "There is no such open invitation in the workspace", content: json(Problem) },
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -176,7 +176,7 @@ const remove = createRoute({
   description:
     "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed.",
   request: { params: memberParam },
-  responses: { 204: { description: "The member was removed" }, ...forbidden, ...memberNotFound, ...unauthenticated },
+  responses: { 204: { description: "The member was removed" }, ...memberNotFound, ...unauthenticated, ...forbidden },
 });
 
 const leave = createRoute({
@@ -185,7 +185,7 @@ const leave = createRoute({
   summary: "Leave the workspace",
   description:
     "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving.",
-  responses: { 204: { description: "You left the workspace" }, ...forbidden, ...unauthenticated },
+  responses: { 204: { description: "You left the workspace" }, ...unauthenticated, ...forbidden },
 });
 
 const changeMemberRole = createRoute({
@@ -194,7 +194,7 @@ const changeMemberRole = createRoute({
   summary: "Make a member an admin or an admin a member",
   description: "Only the owner changes roles. The owner's own role changes only by handing the ownership to an admin.",
   request: { params: memberParam, body: { content: json(RoleChange), required: true } },
-  responses: { 204: { description: "The role was changed" }, ...invalidInput, ...forbidden, ...memberNotFound, ...unauthenticated },
+  responses: { 204: { description: "The role was changed" }, ...invalidInput, ...memberNotFound, ...unauthenticated, ...forbidden },
 });
 
 const handOverOwnership = createRoute({
@@ -203,7 +203,7 @@ const handOverOwnership = createRoute({
   summary: "Hand the ownership to an admin",
   description: "The admin becomes the owner and the owner becomes an admin. A workspace always has exactly one owner.",
   request: { body: { content: json(OwnershipTransfer), required: true } },
-  responses: { 204: { description: "The ownership was handed over" }, ...invalidInput, ...forbidden, ...memberNotFound, ...unauthenticated },
+  responses: { 204: { description: "The ownership was handed over" }, ...invalidInput, ...memberNotFound, ...unauthenticated, ...forbidden },
 });
 
 const showInvitation = createRoute({
@@ -252,7 +252,7 @@ const acceptInvitation = createRoute({
     200: { description: "Joined; the session is now in the joined workspace", content: json(Session) },
     ...invalidInput,
     ...invitationNotOpen,
-    ...unauthenticated,
+    ...signInRequired,
   },
 });
 

@@ -1,5 +1,6 @@
 import type { Client } from "@modelcontextprotocol/client";
-import { beforeAll, describe, expect, it } from "vitest";
+import { createDatabase } from "@huygen/domain";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { joined, send, signUp } from "./api";
 import { connect } from "./mcp-client";
 
@@ -14,6 +15,10 @@ let admin: Client;
 let member: Client;
 let projectId: string;
 let ownersEntryId: string;
+
+const database = createDatabase(inject("databaseUrl"));
+
+afterAll(() => database.$client.end());
 
 async function created(path: string, body: unknown, cookie = ownerCookie) {
   const response = await send("POST", path, body, cookie);
@@ -64,6 +69,7 @@ describe("an admin's app", () => {
   });
 
   it("names someone without a name by their email address", async () => {
+    await database.$client`update users set name = '' where id = ${ownerId}`;
     const result = await admin.callTool({ name: "log_time", arguments: { projectId, personId: ownerId, date: "2026-12-14", duration: "1:00" } });
 
     expect(result.isError).toBeFalsy();

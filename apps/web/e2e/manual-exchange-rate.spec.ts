@@ -6,6 +6,7 @@ test("without a rate for a date before the ECB's history, finalising asks for th
   await page.clock.setFixedTime("2026-08-31T12:00:00Z");
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();

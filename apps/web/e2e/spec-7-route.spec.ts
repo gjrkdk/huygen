@@ -75,7 +75,7 @@ test("the owner invites a member, who logs time on a project billing by person w
   await graceItem.getByRole("button", { name: "Remove Grace Hopper" }).click();
   await expect(graceItem).toHaveCount(0);
   await grace.goto("/time");
-  await expect(grace).toHaveURL(/\/sign-in/);
+  await expect(grace).toHaveURL("/no-workspace");
 
   await page.goto(draft);
   await expect(page.getByRole("row").filter({ hasText: "3 Nov 2026 · Kick-off · Grace Hopper (removed)" })).toContainText("1:30");

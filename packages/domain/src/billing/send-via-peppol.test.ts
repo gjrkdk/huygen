@@ -54,7 +54,7 @@ const ghent = {
 const berlin = { ...ghent, companyName: "Berlin Studio GmbH", street: "Unter den Linden 1", postalCode: "10117", city: "Berlin", country: "DE", vatNumber: "DE123456789", defaultVatRate: "19", taxName: "USt" };
 
 async function workspace(peppol: FakePeppolTransport, { verified = true, settings = ghent } = {}) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, settings);
   await connectToPeppol(database, actor, peppol);
   const companyId = peppol.registeredSenders().at(-1)!.companyId;

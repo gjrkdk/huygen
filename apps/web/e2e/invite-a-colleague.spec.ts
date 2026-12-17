@@ -8,6 +8,7 @@ test("the owner invites a colleague, who signs up through the emailed link and j
   const colleagueEmail = `${randomUUID()}@example.com`;
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(ownerEmail);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
@@ -82,6 +83,7 @@ test("an admin revokes an invitation and its link stops working", async ({ page,
   const colleagueEmail = `${randomUUID()}@example.com`;
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();

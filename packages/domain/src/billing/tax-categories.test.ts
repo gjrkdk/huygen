@@ -25,7 +25,7 @@ const euros = (amount: number) => ({ amount, currency: "EUR" as const });
 const render: RenderInvoicePdf = async () => new TextEncoder().encode(randomUUID());
 
 async function draftIn({ defaultVatRate }: { defaultVatRate: string }) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate, taxName: "VAT", paymentTermDays: 30 });
   const client = await addClient(database, actor, {
     name: "Acme",

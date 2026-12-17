@@ -34,7 +34,7 @@ const renderedAs: RenderInvoicePdf = async ({ invoice }) =>
   );
 
 async function workspace() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
   const client = await addClient(database, actor, {
     name: "Acme",

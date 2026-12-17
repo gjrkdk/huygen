@@ -60,22 +60,51 @@
             ]
           },
           "workspaceId": {
-            "type": "string",
-            "format": "uuid"
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "null when the user is no longer in any workspace"
           },
           "role": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "enum": [
               "owner",
               "admin",
-              "member"
-            ]
+              "member",
+              null
+            ],
+            "description": "The user's role in the workspace; null without a workspace"
           }
         },
         "required": [
           "user",
           "workspaceId",
           "role"
+        ]
+      },
+      "NewAccount": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Credentials"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The name the team, the time list and invoices show",
+                "example": "Ada Lovelace"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
         ]
       },
       "Credentials": {
@@ -4798,7 +4827,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Credentials"
+                "$ref": "#/components/schemas/NewAccount"
               }
             }
           }
@@ -4835,7 +4864,7 @@
         },
         "responses": {
           "200": {
-            "description": "Signed in; the session cookie is set",
+            "description": "Signed in; the session cookie is set. A user who is no longer in any workspace gets a session without one.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4883,6 +4912,7 @@
     "/v1/session": {
       "get": {
         "summary": "Show who is signed in, and in which workspace",
+        "description": "Answers a user who is no longer in any workspace too, with a null workspace; every other endpoint refuses them with 403.",
         "responses": {
           "200": {
             "description": "The current session",
@@ -4954,6 +4984,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -4991,7 +5031,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5053,7 +5093,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5115,7 +5155,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5174,7 +5214,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5230,6 +5270,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -5267,7 +5317,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5328,7 +5378,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5408,7 +5458,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5487,7 +5537,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5558,7 +5608,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5629,7 +5679,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5688,6 +5738,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -5725,7 +5785,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5786,7 +5846,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5838,7 +5898,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5906,7 +5966,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -5964,7 +6024,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6034,7 +6094,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6079,7 +6139,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6142,7 +6202,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6202,6 +6262,16 @@
               }
             }
           },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "No such time entry in this workspace that the user may change: a member reaches only their own",
             "content": {
@@ -6246,6 +6316,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6318,6 +6398,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -6346,6 +6436,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6392,6 +6492,16 @@
               }
             }
           },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "No timer is running",
             "content": {
@@ -6424,6 +6534,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6482,6 +6602,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6580,7 +6710,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6641,7 +6771,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6713,7 +6843,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6793,7 +6923,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6855,7 +6985,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -6943,7 +7073,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7035,7 +7165,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7117,7 +7247,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7188,7 +7318,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7275,7 +7405,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7377,7 +7507,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7457,7 +7587,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7540,7 +7670,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7602,7 +7732,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7681,7 +7811,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7782,7 +7912,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7871,7 +8001,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -7962,7 +8092,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8054,7 +8184,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8112,6 +8242,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -8141,7 +8281,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8187,7 +8327,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8227,7 +8367,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8273,7 +8413,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8326,7 +8466,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8388,7 +8528,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8429,7 +8569,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8465,7 +8605,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8537,7 +8677,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8596,7 +8736,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8653,7 +8793,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8718,6 +8858,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -8749,6 +8899,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8815,6 +8975,16 @@
               }
             }
           },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
           }
@@ -8855,6 +9025,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -8880,6 +9060,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8927,7 +9117,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -8975,7 +9165,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9045,7 +9235,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9096,7 +9286,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9157,7 +9347,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9224,7 +9414,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9295,7 +9485,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9357,7 +9547,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9414,7 +9604,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9462,7 +9652,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9542,7 +9732,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9597,7 +9787,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9650,7 +9840,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9691,7 +9881,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9744,7 +9934,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -9798,7 +9988,7 @@
             }
           },
           "403": {
-            "description": "The role of the session does not allow this",
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -10095,6 +10285,16 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       },
@@ -10123,6 +10323,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -10164,6 +10374,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {
@@ -10241,6 +10461,16 @@
           },
           "401": {
             "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
             "content": {
               "application/json": {
                 "schema": {

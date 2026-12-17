@@ -49,7 +49,7 @@ let projectId: string;
 let taskId: string;
 
 beforeAll(async () => {
-  owner = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+  owner = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
   member = await colleagueOf(database, identity, owner);
   clientId = (await addClient(database, owner, acme)).id;
   projectId = (await addProject(database, owner, { clientId, name: "Portal", hourlyRate: euros(9500) })).id;
@@ -92,7 +92,7 @@ describe("a member", () => {
   });
 
   it("logs time and reads it back without a rate", async () => {
-    const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
     const loggingOwner = actor;
     const loggingMember = await colleagueOf(database, identity, loggingOwner);
     const client = await addClient(database, loggingOwner, acme);
@@ -137,7 +137,7 @@ describe("a member", () => {
   });
 
   it("sums only their own time, without amounts", async () => {
-    const { actor: summingOwner } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor: summingOwner } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
     const summingMember = await colleagueOf(database, identity, summingOwner);
     const client = await addClient(database, summingOwner, acme);
     const project = await addProject(database, summingOwner, { clientId: client.id, name: "Portal", hourlyRate: euros(9500) });

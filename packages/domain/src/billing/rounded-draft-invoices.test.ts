@@ -22,7 +22,7 @@ afterAll(() => closeDatabase(database));
 const november = { from: "2026-11-01", to: "2026-11-30" };
 
 async function workspaceWithTime(rounding: InvoiceRounding, durations: string[]) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   const client = await addClient(database, actor, { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" });
   const project = await addProject(database, actor, {
     clientId: client.id,

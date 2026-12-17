@@ -5,8 +5,13 @@ export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
   .openapi("Problem");
 
-export const unauthenticated = {
+export const signInRequired = {
   401: { description: "There is no valid session", content: { "application/json": { schema: Problem } } },
+} as const;
+
+export const unauthenticated = {
+  ...signInRequired,
+  403: { description: "The user is no longer in any workspace", content: { "application/json": { schema: Problem } } },
 } as const;
 
 export const InvalidInput = z
@@ -31,7 +36,10 @@ export const invalidInput = {
 } as const;
 
 export const forbidden = {
-  403: { description: "The role of the session does not allow this", content: { "application/json": { schema: Problem } } },
+  403: {
+    description: "The role of the session does not allow this, or the user is no longer in any workspace",
+    content: { "application/json": { schema: Problem } },
+  },
 } as const;
 
 export const AccessLevel = z

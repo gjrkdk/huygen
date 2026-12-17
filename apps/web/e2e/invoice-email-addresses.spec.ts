@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 async function signUp(page: Page, email: string) {
   await page.goto("/sign-up");
   await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill("correct horse battery");
   await page.getByRole("button", { name: "Sign up" }).click();

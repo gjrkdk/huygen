@@ -246,6 +246,38 @@ describe("a token whose user left the workspace", () => {
   });
 });
 
+describe("a token whose user is no longer in any workspace", () => {
+  it("is refused with a message that says so, not to sign in", async () => {
+    const { cookie, session } = await signUp();
+    const { provider } = await connect(cookie);
+    const accessToken = (await provider.tokens())!.access_token;
+    await leaveWorkspace(session.user.id, session.workspaceId);
+
+    const response = await listToolsWith(accessToken);
+
+    const noWorkspace = "You are no longer in a workspace. Create a workspace of your own, or open an invitation link to join one.";
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain(`error_description="${noWorkspace}"`);
+    expect(await response.json()).toMatchObject({ error: { message: noWorkspace } });
+  });
+
+  it("keeps telling a user who is still in another workspace to sign in again", async () => {
+    const { cookie, session } = await signUp();
+    const { provider } = await connect(cookie);
+    const accessToken = (await provider.tokens())!.access_token;
+    expect((await post("/v1/workspaces", { name: "Side Project" }, cookie)).status).toBe(201);
+    await leaveWorkspace(session.user.id, session.workspaceId);
+
+    const response = await listToolsWith(accessToken);
+
+    expect(response.status).toBe(401);
+    expect(response.headers.get("www-authenticate")).toContain(
+      'error_description="The user who allowed this app is no longer a member of its workspace."',
+    );
+    expect(await response.json()).toMatchObject({ error: { message: "Sign in again to continue." } });
+  });
+});
+
 describe("list_clients", () => {
   it("returns the workspace's clients as the REST API gives them, with a short text", async () => {
     const { cookie } = await signUp();

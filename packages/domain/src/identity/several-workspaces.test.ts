@@ -34,7 +34,7 @@ async function named(actor: Actor, companyName: string) {
 }
 
 async function ownerOf(companyName: string) {
-  const { actor } = await identity.signUp({ email: uniqueEmail(), password });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
   return named(actor, companyName);
 }
 
@@ -52,7 +52,7 @@ async function invite(owner: Actor, email: string, role: "admin" | "member" = "m
 
 async function inTwoWorkspaces() {
   const email = uniqueEmail();
-  const { actor: own, sessionCookies } = await identity.signUp({ email, password });
+  const { actor: own, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email, password });
   await named(own, "Own Studio");
   const other = await ownerOf("Other Agency");
   const token = await invite(other, email);
@@ -63,7 +63,7 @@ async function inTwoWorkspaces() {
 describe("accepting an invitation with an existing account", () => {
   it("adds the workspace to the signed in account and makes it the current one", async () => {
     const email = uniqueEmail();
-    const { actor: own, sessionCookies } = await identity.signUp({ email, password });
+    const { actor: own, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email, password });
     const other = await ownerOf("Other Agency");
     const token = await invite(other, email, "admin");
 
@@ -78,7 +78,7 @@ describe("accepting an invitation with an existing account", () => {
   });
 
   it("refuses a signed in account with another email address, and keeps the invitation open", async () => {
-    const { sessionCookies } = await identity.signUp({ email: uniqueEmail(), password });
+    const { sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
     const other = await ownerOf("Other Agency");
     const invitedEmail = uniqueEmail();
     const token = await invite(other, invitedEmail);
@@ -91,7 +91,7 @@ describe("accepting an invitation with an existing account", () => {
 
   it("signs in through the link and adds the workspace", async () => {
     const email = uniqueEmail();
-    const { actor: own } = await identity.signUp({ email, password });
+    const { actor: own } = await identity.signUp({ name: "Ada Lovelace", email, password });
     const other = await ownerOf("Other Agency");
     const token = await invite(other, email);
 
@@ -103,7 +103,7 @@ describe("accepting an invitation with an existing account", () => {
 
   it("refuses a wrong password and keeps the invitation open", async () => {
     const email = uniqueEmail();
-    await identity.signUp({ email, password });
+    await identity.signUp({ name: "Ada Lovelace", email, password });
     const other = await ownerOf("Other Agency");
     const token = await invite(other, email);
 
@@ -113,7 +113,7 @@ describe("accepting an invitation with an existing account", () => {
 
   it("refuses to sign in through the link with another account", async () => {
     const otherAccount = uniqueEmail();
-    await identity.signUp({ email: otherAccount, password });
+    await identity.signUp({ name: "Ada Lovelace", email: otherAccount, password });
     const other = await ownerOf("Other Agency");
     const token = await invite(other, uniqueEmail());
 
@@ -124,7 +124,7 @@ describe("accepting an invitation with an existing account", () => {
 
   it("refuses an account that is already a member of the workspace, and keeps the invitation open", async () => {
     const email = uniqueEmail();
-    const { actor: own, sessionCookies } = await identity.signUp({ email, password });
+    const { actor: own, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email, password });
     const other = await ownerOf("Other Agency");
     const token = await invite(other, email);
     await inWorkspace(database, other.workspaceId, (transaction) =>
@@ -145,7 +145,7 @@ describe("accepting an invitation with an existing account", () => {
 
   it("records the acceptance in the joined workspace's audit log", async () => {
     const email = uniqueEmail();
-    const { actor: own, sessionCookies } = await identity.signUp({ email, password });
+    const { actor: own, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email, password });
     const other = await ownerOf("Other Agency");
     const invitation = await inviteColleague(database, other, { email, role: "member" }, sending);
 
@@ -172,11 +172,11 @@ describe("switching workspaces", () => {
     const { email, own, other, headers } = await inTwoWorkspaces();
     await identity.switchWorkspace(headers, own.workspaceId);
 
-    const { actor } = await identity.signIn({ email, password });
-    expect(actor.workspaceId).toBe(own.workspaceId);
+    const { session } = await identity.signIn({ email, password });
+    expect(session.workspaceId).toBe(own.workspaceId);
 
     await identity.switchWorkspace(headers, other.workspaceId);
-    expect((await identity.signIn({ email, password })).actor.workspaceId).toBe(other.workspaceId);
+    expect((await identity.signIn({ email, password })).session.workspaceId).toBe(other.workspaceId);
   });
 
   it("leaves another session of the same account in its own workspace", async () => {

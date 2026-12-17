@@ -439,7 +439,7 @@ describe("get_time_summary", () => {
 
 describe("list_unbilled_time", () => {
   it("lists the billable time entries that are not on an invoice yet, with a short text", async () => {
-    const { cookie, email, acme: acmeClient, globex, website, shop, internal } = await trackedWorkspace();
+    const { cookie, acme: acmeClient, globex, website, shop, internal } = await trackedWorkspace();
     await timeOn(cookie, website.id, "2026-11-30", "1:00");
     await created(await post("/v1/invoices", { clientId: acmeClient.id, from: "2026-11-01", to: "2026-11-30" }, cookie));
     const onWebsite = await timeOn(cookie, website.id, "2026-12-02", "1:30");
@@ -464,7 +464,7 @@ describe("list_unbilled_time", () => {
           project: { id: shop.id, name: "Shop" },
           task: null,
           hourlyRate: { amount: 8000, currency: "EUR" },
-          person: email,
+          person: "Ada Lovelace",
         },
         {
           id: onWebsite.id,
@@ -476,7 +476,7 @@ describe("list_unbilled_time", () => {
           project: { id: website.id, name: "Website" },
           task: null,
           hourlyRate: { amount: 10000, currency: "EUR" },
-          person: email,
+          person: "Ada Lovelace",
         },
       ],
     });

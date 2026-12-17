@@ -146,8 +146,8 @@ const add = createRoute({
   responses: {
     201: { description: "The client was added", content: json(SavedClient) },
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -164,8 +164,8 @@ const change = createRoute({
     200: { description: "The changed client", content: json(SavedClient) },
     404: { description: "The workspace has no such client", content: json(Problem) },
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -179,8 +179,8 @@ const checkVatAgain = createRoute({
   responses: {
     200: { description: "The client with the result of the check", content: json(SavedClient) },
     404: { description: "The workspace has no such client", content: json(Problem) },
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -204,8 +204,8 @@ const previewCurrencyChange = createRoute({
   responses: {
     200: { description: "What changes with the currency", content: json(CurrencyChange) },
     404: { description: "The workspace has no such client", content: json(Problem) },
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 

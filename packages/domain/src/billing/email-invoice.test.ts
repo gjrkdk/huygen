@@ -53,7 +53,7 @@ const antwerp = {
 };
 
 async function draftInvoice(client: Partial<typeof antwerp> & { attachEInvoice?: boolean } = {}) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, ghent);
   const { id: clientId } = await addClient(database, actor, { ...antwerp, ...client });
   const project = await addProject(database, actor, { clientId, name: "Website", hourlyRate: { amount: 10000, currency: "EUR" } });

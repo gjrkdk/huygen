@@ -12,24 +12,24 @@ afterAll(() => closeDatabase(database));
 
 async function signedUp() {
   const email = `${randomUUID()}@example.com`;
-  return (await identity.signUp({ email, password: "correct horse battery" })).actor;
+  return (await identity.signUp({ name: "Ada Lovelace", email, password: "correct horse battery" })).actor;
 }
 
 describe("changeProfile", () => {
   it("changes the name of the signed in user", async () => {
     const actor = await signedUp();
 
-    expect(await changeProfile(database, actor, { name: "  Ada Lovelace " })).toEqual({ name: "Ada Lovelace", email: actor.email });
-    expect(await getProfile(database, actor)).toEqual({ name: "Ada Lovelace", email: actor.email });
+    expect(await changeProfile(database, actor, { name: "  Ada King " })).toEqual({ name: "Ada King", email: actor.email });
+    expect(await getProfile(database, actor)).toEqual({ name: "Ada King", email: actor.email });
   });
 
   it("leaves other users alone", async () => {
     const actor = await signedUp();
     const other = await signedUp();
 
-    await changeProfile(database, actor, { name: "Ada Lovelace" });
+    await changeProfile(database, actor, { name: "Ada King" });
 
-    expect(await getProfile(database, other)).toEqual({ name: "", email: other.email });
+    expect(await getProfile(database, other)).toEqual({ name: "Ada Lovelace", email: other.email });
   });
 
   it("asks for a name", async () => {

@@ -18,8 +18,8 @@ let ours: Actor;
 let theirs: Actor;
 
 beforeAll(async () => {
-  ours = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
-  theirs = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+  ours = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+  theirs = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 });
 
 function stored(client: object) {
@@ -232,7 +232,7 @@ describe("changeClient", () => {
 
 describe("listClients", () => {
   it("lists the clients of the workspace by name", async () => {
-    const workspace = (await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
+    const workspace = (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
     await addClient(database, workspace, { ...acme, name: "Zeta" });
     await addClient(database, workspace, { ...acme, name: "Alpha" });
 

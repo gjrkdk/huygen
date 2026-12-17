@@ -26,7 +26,7 @@ const settings = {
 };
 
 async function signUp(workspace: Partial<typeof settings> | null = {}) {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   if (workspace) await updateWorkspaceSettings(database, actor, { ...settings, ...workspace });
   return actor;
 }

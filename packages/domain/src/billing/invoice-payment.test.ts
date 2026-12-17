@@ -50,7 +50,7 @@ const antwerp = {
 const dueDate = "2026-12-31";
 
 async function draftInvoice() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   await updateWorkspaceSettings(database, actor, ghent);
   return draftInvoiceIn(actor);
 }

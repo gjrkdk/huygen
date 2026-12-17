@@ -23,7 +23,7 @@ const address = { street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amste
 
 function signUp() {
   return identity
-    .signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" })
+    .signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })
     .then(({ actor }) => actor);
 }
 

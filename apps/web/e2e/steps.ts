@@ -17,6 +17,7 @@ export const password = "correct horse battery";
 export async function signUpWithProject(page: Page, email: string) {
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
@@ -99,8 +100,7 @@ export function previewRow(page: Page, kind: string) {
   return page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: kind, exact: true }) });
 }
 
-export async function joined(owner: Page, browser: Browser, name: string, role: "admin" | "member") {
-  const address = `${randomUUID()}@example.com`;
+export async function joined(owner: Page, browser: Browser, name: string, role: "admin" | "member", address = `${randomUUID()}@example.com`) {
   await owner.goto("/settings/team");
   const invite = owner.getByRole("form", { name: "Invite a colleague" });
   await invite.getByLabel("Email address").fill(address);

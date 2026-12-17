@@ -15,6 +15,7 @@ async function pdfTextOf(page: Page) {
 test("a user's German client gets a German reverse charge invoice that stays German when the client becomes French, while a new draft is French", async ({ page }) => {
   await page.clock.setFixedTime("2026-12-09T12:00:00Z");
   await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();

@@ -104,7 +104,7 @@ describe("GET /v1/team and DELETE /v1/team/invitations/{id}", () => {
     expect(team.status).toBe(200);
     expect(await team.json()).toEqual({
       members: [
-        { id: expect.any(String), userId: session.user.id, name: "", displayName: ownerAddress, email: ownerAddress, role: "owner", hourlyRate: null, rates: [] },
+        { id: expect.any(String), userId: session.user.id, name: "Ada Lovelace", displayName: "Ada Lovelace", email: ownerAddress, role: "owner", hourlyRate: null, rates: [] },
         { id: expect.any(String), userId: member.session.user.id, name: "Grace Hopper", displayName: "Grace Hopper", email: member.email, role: "member", hourlyRate: null, rates: [] },
       ],
       invitations: [{ id, email: address, role: "admin", expiresAt: expect.any(String) }],
@@ -173,9 +173,9 @@ describe("DELETE /v1/team/members/{userId} and POST /v1/team/leave", () => {
     const admin = await joined(cookie, "admin");
 
     expect((await send("DELETE", `/v1/team/members/${member.session.user.id}`, undefined, cookie)).status).toBe(204);
-    expect((await get("/v1/session", { cookie: member.cookie })).status).toBe(401);
+    expect(await (await get("/v1/session", { cookie: member.cookie })).json()).toMatchObject({ workspaceId: null, role: null });
     expect((await post("/v1/team/leave", undefined, admin.cookie)).status).toBe(204);
-    expect((await get("/v1/time-entries", { cookie: admin.cookie })).status).toBe(401);
+    expect((await get("/v1/time-entries", { cookie: admin.cookie })).status).toBe(403);
     expect(((await (await get("/v1/team", { cookie })).json()) as { members: unknown[] }).members).toHaveLength(1);
     expect((await send("DELETE", `/v1/team/members/${member.session.user.id}`, undefined, cookie)).status).toBe(404);
   });

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
-import { colleagueOf } from "../../test/members";
+import { colleagueOf, withoutName } from "../../test/members";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { listTeam } from "../identity/invitations";
 import { changeProfile } from "../identity/profile";
@@ -33,7 +33,7 @@ async function named(actor: Actor, name: string) {
 }
 
 async function workspaceWithTeam() {
-  const { actor } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   const owner = await named(actor, "Olivia Owner");
   const admin = await named(await colleagueOf(database, identity, owner, "admin"), "Adam Admin");
   const member = await named(await colleagueOf(database, identity, owner), "Mia Member");
@@ -68,7 +68,10 @@ describe("an admin", () => {
   });
 
   it("sees someone without a name by their email address, in the list, the week and the team alike", async () => {
-    const { actor: unnamedOwner } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const unnamedOwner = await withoutName(
+      database,
+      (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor,
+    );
     const admin = await colleagueOf(database, identity, unnamedOwner, "admin");
     const client = await addClient(database, unnamedOwner, acme);
     const project = await addProject(database, unnamedOwner, { clientId: client.id, name: "Portal", hourlyRate: euros(9500) });
@@ -173,7 +176,7 @@ describe("an admin", () => {
 
   it("cannot log time for someone outside the workspace", async () => {
     const { admin, projectId } = team;
-    const { actor: stranger } = await identity.signUp({ email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { actor: stranger } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
 
     await expect(
       addTimeEntry(database, admin, { projectId, personId: stranger.userId, date: "2026-12-14", duration: "1:00" }),

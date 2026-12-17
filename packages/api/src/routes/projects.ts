@@ -136,8 +136,8 @@ const add = createRoute({
   responses: {
     201: { description: "The project was added", content: json(Project) },
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -154,8 +154,8 @@ const addRate = createRoute({
     201: { description: "The project with its new rate", content: json(Project) },
     ...projectNotFound,
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -172,8 +172,8 @@ const addTaskRateRoute = createRoute({
     201: { description: "The project with its new task rate", content: json(Project) },
     404: { description: "The workspace has no such project, or the task is not available on it", content: json(Problem) },
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -190,8 +190,8 @@ const addMemberRateRoute = createRoute({
     201: { description: "The project with the member's new rate", content: json(Project) },
     404: { description: "The workspace has no such project or member", content: json(Problem) },
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -204,8 +204,8 @@ const changeTasks = createRoute({
     200: { description: "The project with its available tasks", content: json(Project) },
     ...projectNotFound,
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
@@ -219,8 +219,8 @@ const changeBillingMode = createRoute({
     200: { description: "The project with its billing mode", content: json(Project) },
     ...projectNotFound,
     ...invalidInput,
-    ...forbidden,
     ...unauthenticated,
+    ...forbidden,
   },
 });
 
