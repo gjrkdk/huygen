@@ -33,6 +33,18 @@ jobs:
           path: apps/web/test-results
           retention-days: 7
 
+  docker:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: printf 'BETTER_AUTH_SECRET=%s\n' "$(openssl rand -base64 32)" > .env
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - run: tooling/docker/smoke-test.sh http://localhost:3000
+      - if: failure()
+        run: docker compose logs
+
   e-invoices:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
