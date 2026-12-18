@@ -1,4 +1,4 @@
-$ grep -n "^#" deploy/hosted/README.md
+$ README headings
 1:# Running the hosted version
 19:## What you need first
 35:## Set up a fresh server
@@ -10,3 +10,7 @@ $ grep -n "^#" deploy/hosted/README.md
 164:## Restore a backup
 173:### After a failed update, on the same server
 190:### Onto a fresh server
+
+$ update.sh 1.2 (wrong version)
+Usage: update.sh <version>, such as 0.2.0
+exit=2

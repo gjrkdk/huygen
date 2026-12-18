@@ -1,19 +1,18 @@
-$ shellcheck --version (0.9.0, the version in Ubuntu 24.04)
-version: 0.9.0
-$ shellcheck --external-sources deploy/hosted/*.sh
-exit=0
+$ shellcheck: not available on the factory server, installing it was refused
+Not run. CI job hosted (shellcheck deploy/hosted/*.sh) is skipping on the draft PR.
 
-$ shellcheck 0.12.0 (latest)
+Previous finding SC2337 (setup.sh lines 55, 85) is fixed in b1e29ce:
+    [[ $(dpkg-query --show --showformat="\${Status}" "$package" 2>/dev/null) == "install ok installed" ]] ||
+  if [[ $(aws --version 2>/dev/null) == aws-cli/2* ]]; then
 
-In deploy/hosted/setup.sh line 55:
-    dpkg-query --show --showformat="\${Status}" "$package" 2>/dev/null | grep --quiet 'install ok installed' ||
-                                                                         ^-- SC2337 (warning): In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.
+$ grep for remaining pipes into grep --quiet:
+(none)
 
+$ bash -n
+ok backup.sh
+ok common.sh
+ok setup.sh
+ok update.sh
 
-In deploy/hosted/setup.sh line 85:
-  if aws --version 2>/dev/null | grep --quiet '^aws-cli/2'; then
-                                 ^-----------------------^ SC2337 (warning): In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.
-
-For more information:
-  https://www.shellcheck.net/wiki/SC2337 -- In pipefail mode, the exit code o...
-exit=1
+ci.yml hosted job:
+82:      - run: shellcheck --external-sources deploy/hosted/*.sh

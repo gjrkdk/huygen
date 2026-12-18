@@ -1,9 +1,4 @@
-$ which docker  (not installed on this server)
-docker: not found
-$ python yaml parse of compose.yaml and deploy/hosted/compose.yaml
-both parse (docker compose config itself could not run)
-$ gh pr checks 268 (draft PR: all jobs skipped, hosted job has not run)
-check	skipping
-docker	skipping
-e-invoices	skipping
-hosted	skipping
+$ docker compose config  -> not run, no docker on this server
+Not verified. Left to CI job hosted.
+
+compose.yaml uses !reset, so plain YAML parsers reject it; only docker compose can validate it.

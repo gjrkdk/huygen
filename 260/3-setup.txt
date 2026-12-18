@@ -1,7 +1,7 @@
-$ id -u
-1001
-$ which docker
-docker: not found
-setup.sh needs root and a fresh Ubuntu: cannot run twice here.
-$ bash -n deploy/hosted/*.sh
-syntax ok
+$ sudo deploy/hosted/setup.sh  -> not run, needs root on a fresh Ubuntu; no root here
+
+$ deploy/hosted/setup.sh as uid 1001
+Run setup.sh as root, for example with sudo.
+exit=1
+
+Not verified: idempotence (two runs, second says "Nothing to change."). Left to CI job hosted.
