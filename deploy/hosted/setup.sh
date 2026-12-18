@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -euo pipefail
 
 # shellcheck source=deploy/hosted/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 export DEBIAN_FRONTEND=noninteractive
 packages=(ca-certificates curl git openssh-server openssl ufw unattended-upgrades unzip)
+open_ports=(22/tcp 80/tcp 443/tcp)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 changes=0
@@ -13,11 +14,6 @@ changes=0
 changed() {
   echo "changed: $1"
   changes=$((changes + 1))
-}
-
-fail() {
-  echo "$1" >&2
-  exit 1
 }
 
 install_file() {
@@ -96,7 +92,8 @@ install_aws_cli() {
 }
 
 configure_firewall() {
-  local wanted=$'ufw allow 22/tcp\nufw allow 80/tcp\nufw allow 443/tcp' status
+  local wanted status port
+  wanted=$(printf 'ufw allow %s\n' "${open_ports[@]}")
   status=$(ufw status verbose)
   if [[ $(ufw show added | tail --lines=+2) == "$wanted" ]] &&
     grep --quiet '^Status: active' <<<"$status" &&
@@ -106,9 +103,9 @@ configure_firewall() {
   ufw --force reset >/dev/null
   ufw default deny incoming >/dev/null
   ufw default allow outgoing >/dev/null
-  ufw allow 22/tcp >/dev/null
-  ufw allow 80/tcp >/dev/null
-  ufw allow 443/tcp >/dev/null
+  for port in "${open_ports[@]}"; do
+    ufw allow "$port" >/dev/null
+  done
   ufw --force enable >/dev/null
   changed "firewall lets in only 22, 80 and 443"
 }

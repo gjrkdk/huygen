@@ -22,8 +22,7 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      huygen:
-        condition: service_started
+      - huygen
 
 volumes:
   caddy-data:

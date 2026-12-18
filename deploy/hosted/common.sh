@@ -5,16 +5,18 @@ repo=$(cd "$hosted/../.." && pwd)
 server_env=/etc/huygen/server.env
 backups=/var/backups/huygen
 
+fail() {
+  echo "$1" >&2
+  exit 1
+}
+
 compose() {
   docker compose --project-name huygen --project-directory "$repo" \
     --file "$repo/compose.yaml" --file "$hosted/compose.yaml" "$@"
 }
 
 load_server_env() {
-  if [[ ! -r $server_env ]]; then
-    echo "$server_env is missing; run setup.sh and fill it in." >&2
-    exit 1
-  fi
+  [[ -r $server_env ]] || fail "$server_env is missing; run setup.sh and fill it in."
   set -a
   # shellcheck source=/dev/null
   source "$server_env"
@@ -24,10 +26,7 @@ load_server_env() {
 require() {
   local name
   for name in "$@"; do
-    if [[ -z ${!name:-} ]]; then
-      echo "Set $name in $server_env." >&2
-      exit 1
-    fi
+    [[ -n ${!name:-} ]] || fail "Set $name in $server_env."
   done
 }
 

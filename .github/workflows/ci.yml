@@ -92,7 +92,7 @@ jobs:
           ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/key"
           sudo install -D --mode=600 "$RUNNER_TEMP/key.pub" /root/.ssh/authorized_keys
           sudo install -D --mode=600 deploy/hosted/server.env.example /etc/huygen/server.env
-          sudo sed -i "s|^DEPLOY_SSH_PUBLIC_KEY=.*|DEPLOY_SSH_PUBLIC_KEY=$(cat "$RUNNER_TEMP/key.pub")|" /etc/huygen/server.env
+          sudo sed -i "s|^DEPLOY_SSH_PUBLIC_KEY=.*|DEPLOY_SSH_PUBLIC_KEY=\"$(cat "$RUNNER_TEMP/key.pub")\"|" /etc/huygen/server.env
           sudo /opt/huygen/deploy/hosted/setup.sh
           sudo /opt/huygen/deploy/hosted/setup.sh | tee "$RUNNER_TEMP/second-run"
           test "$(cat "$RUNNER_TEMP/second-run")" = "Nothing to change."

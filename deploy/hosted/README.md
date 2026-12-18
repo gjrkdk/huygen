@@ -79,7 +79,7 @@ Docker updates its packages only when you run `apt upgrade`; unattended upgrades
 
 | Variable                                     | Value                                                                  |
 | -------------------------------------------- | ---------------------------------------------------------------------- |
-| `DEPLOY_SSH_PUBLIC_KEY`                      | The contents of `huygen-deploy.pub`                                    |
+| `DEPLOY_SSH_PUBLIC_KEY`                      | The contents of `huygen-deploy.pub`, in double quotes                  |
 | `BACKUP_BUCKET`                              | The name of the backup bucket                                          |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | The access key of the IAM user `huygen-backup`                         |
 | `AWS_DEFAULT_REGION`                         | `eu-central-1`                                                         |
@@ -101,10 +101,10 @@ aws s3api put-bucket-encryption --bucket "$bucket" --server-side-encryption-conf
   '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"},"BucketKeyEnabled":true}]}'
 aws s3api put-bucket-versioning --bucket "$bucket" --versioning-configuration Status=Enabled
 aws s3api put-bucket-lifecycle-configuration --bucket "$bucket" --lifecycle-configuration \
-  '{"Rules":[{"ID":"keep-30-days","Status":"Enabled","Filter":{},"Expiration":{"Days":30},"NoncurrentVersionExpiration":{"NoncurrentDays":7},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}}]}'
+  '{"Rules":[{"ID":"keep-30-days","Status":"Enabled","Filter":{},"Expiration":{"Days":30},"NoncurrentVersionExpiration":{"NoncurrentDays":7},"AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}},{"ID":"remove-delete-markers","Status":"Enabled","Filter":{},"Expiration":{"ExpiredObjectDeleteMarker":true}}]}'
 ```
 
-Every backup is encrypted at rest and removed 30 days after it was made. Versioning is there because putting an object can also overwrite one: with it, a server that writes over an existing backup only adds a version, and the original stays for 7 more days after it would have expired.
+Every backup is encrypted at rest and expires 30 days after it was made; S3 then keeps it as an earlier version for 7 more days before it is gone. Versioning is there because putting an object can also overwrite one: with it, a server that writes over an existing backup only adds a version, and the original stays.
 
 The server writes with an IAM user that may only put objects in that bucket, so a server that is broken into cannot read, list or delete backups:
 
@@ -117,7 +117,7 @@ aws iam create-access-key --user-name huygen-backup
 
 Put the bucket name, the `AccessKeyId` and the `SecretAccessKey` in `/etc/huygen/server.env`.
 
-The timer runs `backup.sh` every night at about 02:30 UTC, and on the next start when the server was off then. To run it now and read how it went:
+Until the first version is deployed there is nothing to back up, and the backup says so without a message to Telegram. The timer runs `backup.sh` every night at about 02:30 UTC, and on the next start when the server was off then. To run it now and read how it went:
 
 ```sh
 systemctl start huygen-backup
@@ -159,7 +159,7 @@ That runs `update.sh 0.2.0` as root, and nothing else: the key of `deploy` runs 
 /opt/huygen/deploy/hosted/update.sh 0.2.0
 ```
 
-`update.sh` backs up the database first, checks out the tag `v0.2.0` of the repository, pulls the image `0.2.0`, sets `HUYGEN_VERSION`, starts it and waits up to five minutes until it is healthy. When any step fails it sends a message to Telegram that names the step and stops. Migrations only go forward, so it never goes back to the old version by itself: the backup it made is there for a manual restore, as below.
+`update.sh` backs up the database first, checks out the tag `v0.2.0` of the repository, pulls the image `0.2.0` and the newest Postgres 18 and Caddy 2, sets `HUYGEN_VERSION`, starts it and waits up to five minutes until it is healthy. When any step fails it sends a message to Telegram that names the step and stops. A version that is not a plain version number, such as `v0.2.0` or `latest`, is refused with exit code 2 before anything happens. Migrations only go forward, so it never goes back to the old version by itself: the backup it made is there for a manual restore, as below.
 
 ## Restore a backup
 
@@ -172,21 +172,25 @@ aws s3 cp "s3://$bucket/nightly-<time>.dump" huygen.dump
 
 ### After a failed update, on the same server
 
-Use the `before-<version>-<time>.dump` that `update.sh` left in `/var/backups/huygen`, and the version that ran before:
+Use the `before-<version>-<time>.dump` that `update.sh` left in `/var/backups/huygen`, and the version that ran before. The new version may have run some of its migrations, so drop the database and restore into an empty one, rather than restoring over it:
 
 ```sh
 cd /opt/huygen
 git checkout --detach v<old version>
 sed -i 's/^HUYGEN_VERSION=.*/HUYGEN_VERSION=<old version>/' .env
 docker compose stop huygen
-docker compose exec -T postgres pg_restore --username=huygen --dbname=huygen --clean --if-exists --no-owner < /var/backups/huygen/before-<version>-<time>.dump
+docker compose exec -T postgres dropdb --username=huygen --force huygen
+docker compose exec -T postgres createdb --username=huygen huygen
+docker compose exec -T postgres pg_restore --username=huygen --dbname=huygen --no-owner < /var/backups/huygen/before-<version>-<time>.dump
 docker compose up -d --wait
 ```
 
+The role `huygen_app` belongs to the Postgres server, not to the database, so it survives the drop.
+
 ### Onto a fresh server
 
-1. Set up the new server as in [Set up a fresh server](#set-up-a-fresh-server), steps 1 to 5, and check out the version that made the backup, or a newer one.
-2. Put the saved `/opt/huygen/.env` and `/etc/huygen/server.env` back, so `BETTER_AUTH_SECRET` and `POSTGRES_PASSWORD` are the same as before. Set `HUYGEN_VERSION` to the version you checked out, and `HUYGEN_DOMAIN` to `<new ip>.sslip.io` when the server has a new address.
+1. Set up the new server as in [Set up a fresh server](#set-up-a-fresh-server), steps 1 to 3, and check out the version that made the backup, or a newer one.
+2. Put the saved `/opt/huygen/.env` and `/etc/huygen/server.env` back in place of the ones `setup.sh` made, so `BETTER_AUTH_SECRET` and `POSTGRES_PASSWORD` are the same as before. Set `HUYGEN_VERSION` to the version you checked out, and `HUYGEN_DOMAIN` to `<new ip>.sslip.io` when the server has a new address. Run `setup.sh` again, so it lets the deploy key in.
 3. Copy the backup to the server:
 
    ```sh

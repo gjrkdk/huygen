@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -Eeuo pipefail
+set -euo pipefail
 
 # shellcheck source=deploy/hosted/common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
@@ -38,8 +38,8 @@ progress "checking out v$version"
 git -C "$repo" fetch --quiet --force --tags origin
 git -C "$repo" checkout --quiet --detach "v$version"
 
-progress "pulling $version"
-compose pull --quiet huygen
+progress "pulling $version and its services"
+compose pull --quiet
 
 progress "setting the version"
 set_env_value HUYGEN_VERSION "$version"
