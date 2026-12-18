@@ -6,7 +6,13 @@ function isLanguage(value: string): value is Language {
   return (languages as readonly string[]).includes(value);
 }
 
-function askedLanguages(acceptLanguage: string) {
+interface AskedLanguage {
+  language: string;
+  weight: number;
+  order: number;
+}
+
+function askedLanguages(acceptLanguage: string): AskedLanguage[] {
   return acceptLanguage.split(",").map((part, order) => {
     const [tag = "", ...parameters] = part.split(";").map((piece) => piece.trim());
     const quality = parameters.find((parameter) => parameter.startsWith("q="));
@@ -16,7 +22,7 @@ function askedLanguages(acceptLanguage: string) {
 
 export function browserLanguageOf(acceptLanguage: string | undefined): Language {
   const [preferred] = askedLanguages(acceptLanguage ?? "")
-    .filter(({ language, weight }) => isLanguage(language) && weight > 0)
+    .filter((asked): asked is AskedLanguage & { language: Language } => isLanguage(asked.language) && asked.weight > 0)
     .sort((one, other) => other.weight - one.weight || one.order - other.order);
-  return (preferred?.language as Language | undefined) ?? fallbackLanguage;
+  return preferred?.language ?? fallbackLanguage;
 }

@@ -22,9 +22,6 @@ const NewPassword = z
 
 const emailMissing = { 404: { description: "Email is not set up on this server", content: json(Problem) } } as const;
 
-const requestedMessage =
-  "If an account uses this email address, we sent it a link to choose a new password. The link works for one hour.";
-
 const passwordResetState = createRoute({
   method: "get",
   path: "/v1/password-reset",
@@ -68,11 +65,11 @@ export function passwordResetRoutes(identity: Identity) {
   return createRouter()
     .openapi(passwordResetState, (c) => c.json({ available: identity.passwordResetIsAvailable() }, 200))
     .openapi(requestPasswordReset, async (c) => {
-      await identity.requestPasswordReset(c.req.valid("json"), {
+      const requested = await identity.requestPasswordReset(c.req.valid("json"), {
         appUrl: identity.appUrlOf(c.req.raw),
         language: browserLanguageOf(c.req.header("accept-language")),
       });
-      return c.json({ message: requestedMessage }, 202);
+      return c.json(requested, 202);
     })
     .openapi(resetPassword, async (c) => {
       await identity.resetPassword({ token: c.req.valid("param").token, password: c.req.valid("json").password });

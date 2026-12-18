@@ -5,6 +5,7 @@ import { EmailNotConfigured } from "../billing/invoice-errors";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import {
   passwordResetMessage,
+  passwordResetRequested,
   PasswordResetLinkInvalid,
   type NewPassword,
   type PasswordResetRequest,
@@ -227,7 +228,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     return member && { userId, email: member.email, workspaceId, role: member.role };
   }
 
-  function configuredTransport() {
+  function refuseWithoutEmail() {
     if (!options.emailTransport) throw new EmailNotConfigured();
     return options.emailTransport;
   }
@@ -331,16 +332,17 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async requestPasswordReset({ email }: PasswordResetRequest, { appUrl, language }: PasswordResetSending) {
-      const transport = configuredTransport();
+      const transport = refuseWithoutEmail();
       await createBetterAuth(database, options, async ({ user, token }) => {
         void transport.send(systemEmail(transport, user.email, passwordResetMessage(language, appUrl, token))).catch((error: unknown) => {
           console.error("A password reset email could not be sent:", error);
         });
       }).api.requestPasswordReset({ body: { email } });
+      return passwordResetRequested;
     },
 
     async resetPassword({ token, password }: NewPassword) {
-      configuredTransport();
+      refuseWithoutEmail();
       await auth.api.resetPassword({ body: { token, newPassword: password } }).catch((error: unknown) => {
         const invalidLink = ["INVALID_TOKEN", "USER_NOT_FOUND"].some((code) => isBetterAuthError(error, "BAD_REQUEST", code));
         throw invalidLink ? new PasswordResetLinkInvalid() : error;

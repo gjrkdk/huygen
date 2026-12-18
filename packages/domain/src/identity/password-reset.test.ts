@@ -87,6 +87,9 @@ describe("resetting a forgotten password", () => {
     ]);
 
     expect(answers[0]).toEqual(answers[1]);
+    expect(answers[0]).toEqual({
+      message: "If an account uses this email address, we sent it a link to choose a new password. The link works for one hour.",
+    });
     expect(emailsTo(known)).toHaveLength(1);
     expect(emailsTo(unknown)).toHaveLength(0);
   });

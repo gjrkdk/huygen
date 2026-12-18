@@ -5,7 +5,7 @@ export interface SystemMessage {
   text: string;
 }
 
-export const systemSenderName = "Huygen";
+const systemSenderName = "Huygen";
 
 export function systemEmail(transport: EmailTransport, to: string, { subject, text }: SystemMessage): Email {
   return { from: { name: systemSenderName, address: transport.sendingAddress }, replyTo: null, to: [to], subject, text, attachments: [] };

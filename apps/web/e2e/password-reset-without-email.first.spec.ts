@@ -7,6 +7,9 @@ test("without an email transport the sign in page has no link to reset a passwor
   await expect(page.getByRole("link", { name: "Forgot your password?" })).toHaveCount(0);
 
   expect((await page.goto("/forgot-password"))?.status()).toBe(404);
+  expect((await page.goto("/reset-password/any-token"))?.status()).toBe(404);
+  const newPassword = await request.post("/v1/password-reset/any-token", { data: { password: "a brand new password" } });
+  expect(newPassword.status()).toBe(404);
   const refused = await request.post("/v1/password-reset", { data: { email: `${randomUUID()}@example.com` } });
   expect(refused.status()).toBe(404);
   expect(await refused.json()).toEqual({ error: "Email is not set up on this server." });

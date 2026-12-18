@@ -17,6 +17,10 @@ export interface NewPassword {
 
 export const passwordResetLinkValidSeconds = 60 * 60;
 
+export const passwordResetRequested = {
+  message: "If an account uses this email address, we sent it a link to choose a new password. The link works for one hour.",
+} as const;
+
 export class PasswordResetLinkInvalid extends Error {
   constructor() {
     super("This link to reset your password has expired or has already been used. Ask for a new link.");
