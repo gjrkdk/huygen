@@ -51,8 +51,8 @@ export async function appendSend(
 
 export async function countEmailSendsOnDay(transaction: Transaction, workspaceId: string, day: string) {
   await transaction.execute(sql`select pg_advisory_xact_lock(hashtext(${`email-sends:${workspaceId}`}))`);
-  const sends = await transaction
-    .select({ id: invoiceSends.id })
+  const [sends] = await transaction
+    .select({ total: sql<number>`count(*)::int` })
     .from(invoiceSends)
     .where(
       and(
@@ -62,5 +62,5 @@ export async function countEmailSendsOnDay(transaction: Transaction, workspaceId
         lt(invoiceSends.occurredAt, new Date(`${addDays(day, 1)}T00:00:00Z`)),
       ),
     );
-  return sends.length;
+  return sends!.total;
 }

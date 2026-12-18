@@ -70,5 +70,5 @@ function transportFrom(environment: EmailEnvironment): EmailTransport | null {
 export function emailTransportFrom(environment: EmailEnvironment): EmailTransport | null {
   const transport = transportFrom(environment);
   if (!transport) return null;
-  return { sendingAddress: transport.sendingAddress, dailyLimit: dailyLimitOf(environment.EMAIL_DAILY_LIMIT), send: (email) => transport.send(email) };
+  return { ...transport, dailyLimit: dailyLimitOf(environment.EMAIL_DAILY_LIMIT) };
 }
