@@ -31,6 +31,7 @@ function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | type
       PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
       PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",
       PEPPOL_FAKE_DELIVERED_AFTER_READS: "2",
+      SIGN_UP_ATTEMPTS_PER_HOUR: "100000",
       ...email,
       ...signUp,
     },

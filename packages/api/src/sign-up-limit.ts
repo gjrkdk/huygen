@@ -1,6 +1,5 @@
 import type { MiddlewareHandler } from "hono";
 
-const attemptsPerWindow = 5;
 const windowMilliseconds = 60 * 60 * 1000;
 
 export const signUpLimitMessage = "Too many sign up attempts from this address. Try again later.";
@@ -10,7 +9,7 @@ export function clientAddressOf(headers: Headers) {
   return forwarded?.at(-1)?.trim() || undefined;
 }
 
-export function signUpLimit(now: () => number = Date.now): MiddlewareHandler {
+export function signUpLimit(attemptsPerWindow: number, now: () => number = Date.now): MiddlewareHandler {
   const windows = new Map<string, { startedAt: number; attempts: number }>();
 
   return async (c, next) => {

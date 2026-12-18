@@ -42,4 +42,16 @@ describe("the limit on signing up", () => {
   it("does not limit a request without an address", async () => {
     for (let attempt = 1; attempt <= 6; attempt++) expect((await signUpFrom(undefined)).status).toBe(201);
   });
+
+  it("allows as many attempts as the configured number", async () => {
+    const generous = createApi({ ...sharedDatabaseOptions, signUpAttemptsPerHour: 7 });
+    const from = () =>
+      generous.request("/v1/sign-up", {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-forwarded-for": "203.0.113.5" },
+        body: JSON.stringify({ name: "Ada Lovelace", email: uniqueEmail(), password }),
+      });
+    for (let attempt = 1; attempt <= 7; attempt++) expect((await from()).status).toBe(201);
+    expect((await from()).status).toBe(429);
+  });
 });
