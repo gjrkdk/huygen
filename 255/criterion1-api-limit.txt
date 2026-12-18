@@ -1,7 +1,11 @@
-address 203.0.113.200, sign up 1: 201
-address 203.0.113.200, sign up 2: 201
-address 203.0.113.200, sign up 3: 201
-address 203.0.113.200, sign up 4: 201
-address 203.0.113.200, sign up 5: 201
-address 203.0.113.200, sign up 6: 429 {"error":"Too many sign up attempts from this address. Try again later."} retry-after=3599
-address 203.0.113.199, sign up 1: 201
+203.0.113.200 attempt 1: 201 
+203.0.113.200 attempt 2: 201 
+203.0.113.200 attempt 3: 201 
+203.0.113.200 attempt 4: 201 
+203.0.113.200 attempt 5: 201 
+203.0.113.200 attempt 6: 429 retry-after=3599 {"error":"Too many sign up attempts from this address. Try again later."}
+203.0.113.199 attempt 1: 201
+"203.0.113.200, 198.51.100.7" (last value 198.51.100.7, fresh) attempt 1: 201
+"198.51.100.7, 203.0.113.200" (last value is the limited address): 429
+browser sign up page url after 6th: http://localhost:3321/sign-up; message visible: true
+other address browser sign up -> http://localhost:3321/time
