@@ -1,0 +1,22 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/253/packages/domain
+
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  17:24:31
+   Duration  9.58s (tests 60%, import 37%, transform 3%)
+
+======
+
+ RUN  v5.1.2 /home/worker/work/huygen/253/packages/api
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  17:24:43
+   Duration  9.80s (import 58%, tests 31%, transform 10%)
+
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50347966106/job/155317444281	
+docker	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50347966106/job/155317442204	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50347966106/job/155317443563	
