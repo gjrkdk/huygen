@@ -31,7 +31,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Huygen waits for Postgres, runs the migrations and serves on port 3000. A missing `BETTER_AUTH_SECRET` or a failed migration stops the container; `docker compose logs huygen` gives the reason. Open the address, sign up, and your workspace is created with the first account.
+Huygen waits for Postgres, runs the migrations and serves on port 3000. A missing `BETTER_AUTH_SECRET`, an invalid `SIGN_UP` or a failed migration stops Huygen with a message that says what to fix. Because `compose.yaml` sets `restart: unless-stopped`, the container then starts again and again with the same message, and `docker compose ps` shows it as restarting. Read the reason with `docker compose logs huygen`, fix `.env`, and run `docker compose up -d`. Open the address, sign up, and your workspace is created with the first account.
 
 ## Make a secret
 
