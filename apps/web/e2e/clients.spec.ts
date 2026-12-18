@@ -1,14 +1,8 @@
-import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { signUp } from "./steps";
 
 test("a user adds a client and sees it in the list", async ({ page }) => {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Clients" }).click();
   await expect(page.getByText("No clients yet.")).toBeVisible();
@@ -47,12 +41,7 @@ test("a user adds a client and sees it in the list", async ({ page }) => {
 });
 
 test("a user fixes a client's tax treatment and returns to the suggestion", async ({ page }) => {
-  await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.goto("/clients");
   await page.getByLabel("Name").fill("Clinic");

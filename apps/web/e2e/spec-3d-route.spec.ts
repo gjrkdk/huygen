@@ -1,8 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { extractText, getDocumentProxy } from "unpdf";
-import { addTimeEntry, editClient, password } from "./steps";
+import { addTimeEntry, editClient, signUp } from "./steps";
 
 async function pdfTextOf(page: Page) {
   const downloading = page.waitForEvent("download");
@@ -14,12 +13,7 @@ async function pdfTextOf(page: Page) {
 
 test("a user's German client gets a German reverse charge invoice that stays German when the client becomes French, while a new draft is French", async ({ page }) => {
   await page.clock.setFixedTime("2026-12-09T12:00:00Z");
-  await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();

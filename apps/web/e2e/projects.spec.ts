@@ -1,5 +1,5 @@
-import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { signUp } from "./steps";
 
 test.use({ timezoneId: "Europe/Amsterdam" });
 
@@ -7,13 +7,7 @@ test("a user adds a project for a client and gives it new rates with a start dat
   page,
 }) => {
   await page.clock.setFixedTime("2025-12-31T23:30:00Z");
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Clients" }).click();
   await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();

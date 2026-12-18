@@ -1,7 +1,19 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asMemberUser, eq, isNull, members, sql, users, type Database, type Role, type Transaction } from "@huygen/db";
+import { and, asMemberUser, eq, isNull, members, sessions, sql, users, type Database, type Role, type Transaction } from "@huygen/db";
+import { createEmailVerificationToken } from "better-auth/api";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import {
+  emailConfirmationLinkValidSeconds,
+  emailConfirmationMessage,
+  emailConfirmationResent,
+  emailConfirmationSent,
+  EmailConfirmationLinkInvalid,
+  EmailConfirmationNotUsed,
+  EmailNotConfirmed,
+  type EmailConfirmation,
+  type EmailConfirmationRequest,
+} from "./email-confirmation";
 import {
   passwordResetMessage,
   passwordResetRequested,
@@ -9,9 +21,8 @@ import {
   PasswordResetNotSetUp,
   type NewPassword,
   type PasswordResetRequest,
-  type PasswordResetSending,
 } from "./password-reset";
-import { systemEmail } from "./system-email";
+import { systemEmail, type SystemEmailSending } from "./system-email";
 import type { Email, EmailTransport } from "../billing/email-transport";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
@@ -168,10 +179,26 @@ function originOf(request: Request) {
   return `${protocol}://${host}`;
 }
 
-function sendWithoutRevealingTheAccount(transport: EmailTransport, email: Email) {
+function sendWithoutRevealingTheAccount(transport: EmailTransport, email: Email, failure: string) {
   void transport.send(email).catch((error: unknown) => {
-    console.error("A password reset email could not be sent:", error);
+    console.error(failure, error);
   });
+}
+
+function signUpThroughBetterAuth(transaction: Transaction, options: IdentityOptions, { email, password }: Credentials, name: string) {
+  return createBetterAuth(transaction, options)
+    .api.signUpEmail({ body: { email, password, name }, returnHeaders: true })
+    .catch((error: unknown) => {
+      throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
+    });
+}
+
+async function confirmAddress(transaction: Transaction, email: string) {
+  await transaction.update(users).set({ emailVerified: true }).where(eq(users.email, email.toLowerCase()));
+}
+
+function cookieHeaders(sessionCookies: string[]) {
+  return new Headers({ cookie: sessionCookies.map((cookie) => cookie.split(";")[0]).join("; ") });
 }
 
 async function anAccountExists(executor: Database | Transaction) {
@@ -235,15 +262,41 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     return member && { userId, email: member.email, workspaceId, role: member.role };
   }
 
-  function passwordResetSetUp() {
+  function systemEmailSetUp() {
     const { emailTransport, baseUrl } = options;
     return emailTransport && baseUrl ? { transport: emailTransport, appUrl: baseUrl } : null;
   }
 
   function refuseUnlessPasswordResetIsSetUp() {
-    const setUp = passwordResetSetUp();
+    const setUp = systemEmailSetUp();
     if (!setUp) throw new PasswordResetNotSetUp();
     return setUp;
+  }
+
+  function emailConfirmationSetUp() {
+    return signUpPolicy === "open" ? systemEmailSetUp() : null;
+  }
+
+  function refuseUnlessEmailConfirmationIsUsed() {
+    const setUp = emailConfirmationSetUp();
+    if (!setUp) throw new EmailConfirmationNotUsed();
+    return setUp;
+  }
+
+  async function sendEmailConfirmation(user: { id: string; email: string }, language: SystemEmailSending["language"]) {
+    const { transport, appUrl } = refuseUnlessEmailConfirmationIsUsed();
+    const { secret } = await auth.$context;
+    const token = await createEmailVerificationToken(secret, user.email, undefined, emailConfirmationLinkValidSeconds, { userId: user.id });
+    sendWithoutRevealingTheAccount(
+      transport,
+      systemEmail(transport, user.email, emailConfirmationMessage(language, appUrl, token)),
+      "An email to confirm an address could not be sent:",
+    );
+  }
+
+  async function signedInSession(userId: string, email: string, sessionToken: string, sessionCookies: string[]): Promise<SignedInSession> {
+    const membership = await lastUsedWorkspace(database, userId, sessionToken);
+    return { session: { userId, email, ...(membership ?? noWorkspace) }, sessionCookies };
   }
 
   async function refuseClosedSignUp(transaction: Transaction) {
@@ -257,18 +310,54 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return signUpPolicy === "open" || !(await anAccountExists(database));
     },
 
-    async signUp({ name, email, password }: NewAccount): Promise<SignedIn> {
-      const validName = validatedName(name);
+    confirmsEmailAddresses() {
+      return emailConfirmationSetUp() !== null;
+    },
+
+    async signUp(account: NewAccount): Promise<SignedIn> {
+      if (emailConfirmationSetUp()) throw new Error("This server confirms email addresses: sign up with signUpAndSendConfirmation.");
+      const validName = validatedName(account.name);
       return database.transaction(async (transaction) => {
         await refuseClosedSignUp(transaction);
-        const { headers, response } = await createBetterAuth(transaction, options)
-          .api.signUpEmail({ body: { email, password, name: validName }, returnHeaders: true })
-          .catch((error: unknown) => {
-            throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
-          });
+        const { headers, response } = await signUpThroughBetterAuth(transaction, options, account, validName);
+        await confirmAddress(transaction, response.user.email);
         const actor = await createOwnedWorkspace(transaction, response.user, response.token!, null);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
+    },
+
+    async signUpAndSendConfirmation(account: NewAccount, { language }: SystemEmailSending) {
+      refuseUnlessEmailConfirmationIsUsed();
+      const validName = validatedName(account.name);
+      const user = await database.transaction(async (transaction) => {
+        const { response } = await signUpThroughBetterAuth(transaction, options, account, validName);
+        await createOwnedWorkspace(transaction, response.user, response.token!, null);
+        await transaction.delete(sessions).where(eq(sessions.token, response.token!));
+        return response.user;
+      });
+      await sendEmailConfirmation(user, language);
+      return emailConfirmationSent;
+    },
+
+    async resendEmailConfirmation({ email }: EmailConfirmationRequest, { language }: SystemEmailSending) {
+      refuseUnlessEmailConfirmationIsUsed();
+      const [user] = await database
+        .select({ id: users.id, email: users.email, confirmed: users.emailVerified })
+        .from(users)
+        .where(eq(users.email, email.toLowerCase()));
+      if (user && !user.confirmed) await sendEmailConfirmation(user, language);
+      return emailConfirmationResent;
+    },
+
+    async confirmEmail({ token }: EmailConfirmation): Promise<SignedInSession> {
+      refuseUnlessEmailConfirmationIsUsed();
+      const { headers } = await auth.api.verifyEmail({ query: { token }, returnHeaders: true }).catch((error: unknown) => {
+        throw isBetterAuthError(error, "UNAUTHORIZED") ? new EmailConfirmationLinkInvalid() : error;
+      });
+      const sessionCookies = headers.getSetCookie();
+      if (sessionCookies.length === 0) throw new EmailConfirmationLinkInvalid();
+      const { user, token: sessionToken } = await sessionOf(cookieHeaders(sessionCookies));
+      return signedInSession(user.id, user.email, sessionToken, sessionCookies);
     },
 
     async signUpThroughInvitation({ token, name, email, password }: InvitedSignUp, now = new Date()): Promise<SignedIn> {
@@ -276,11 +365,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return database.transaction(async (transaction) => {
         const invitation = await openInvitation(transaction, token, now);
         refuseAnotherAddress(invitation, email, "Sign up");
-        const { headers, response } = await createBetterAuth(transaction, options)
-          .api.signUpEmail({ body: { email, password, name: validName }, returnHeaders: true })
-          .catch((error: unknown) => {
-            throw isBetterAuthError(error, "UNPROCESSABLE_ENTITY") ? emailTaken() : error;
-          });
+        const { headers, response } = await signUpThroughBetterAuth(transaction, options, { email, password }, validName);
+        await confirmAddress(transaction, response.user.email);
         const actor = await acceptInvitation(transaction, invitation, response.user, now);
         await holdWorkspaceInSession(transaction, actor.userId, response.token!, actor.workspaceId);
         return { actor, sessionCookies: headers.getSetCookie() };
@@ -291,6 +377,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return database.transaction(async (transaction) => {
         const invitation = await openInvitation(transaction, token, now);
         refuseAnotherAddress(invitation, email, "Sign in");
+        await confirmAddress(transaction, email);
         const { headers, response } = await createBetterAuth(transaction, options)
           .api.signInEmail({ body: { email, password }, returnHeaders: true })
           .catch((error: unknown) => {
@@ -326,28 +413,32 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async signIn({ email, password }: Credentials): Promise<SignedInSession> {
-      const { headers, response } = await auth.api
-        .signInEmail({ body: { email, password }, returnHeaders: true })
-        .catch((error: unknown) => {
-          throw isBetterAuthError(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
-        });
-      const membership = await lastUsedWorkspace(database, response.user.id, response.token);
-      return {
-        session: { userId: response.user.id, email: response.user.email, ...(membership ?? noWorkspace) },
-        sessionCookies: headers.getSetCookie(),
-      };
+      const { headers, response } = await database.transaction(async (transaction) => {
+        const signedIn = await createBetterAuth(transaction, options)
+          .api.signInEmail({ body: { email, password }, returnHeaders: true })
+          .catch((error: unknown) => {
+            throw isBetterAuthError(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
+          });
+        if (emailConfirmationSetUp() && !signedIn.response.user.emailVerified) throw new EmailNotConfirmed();
+        return signedIn;
+      });
+      return signedInSession(response.user.id, response.user.email, response.token, headers.getSetCookie());
     },
 
     session: currentSession,
 
     passwordResetIsAvailable() {
-      return passwordResetSetUp() !== null;
+      return systemEmailSetUp() !== null;
     },
 
-    async requestPasswordReset({ email }: PasswordResetRequest, { language }: PasswordResetSending) {
+    async requestPasswordReset({ email }: PasswordResetRequest, { language }: SystemEmailSending) {
       const { transport, appUrl } = refuseUnlessPasswordResetIsSetUp();
       await createBetterAuth(database, options, async ({ user, token }) => {
-        sendWithoutRevealingTheAccount(transport, systemEmail(transport, user.email, passwordResetMessage(language, appUrl, token)));
+        sendWithoutRevealingTheAccount(
+          transport,
+          systemEmail(transport, user.email, passwordResetMessage(language, appUrl, token)),
+          "A password reset email could not be sent:",
+        );
       }).api.requestPasswordReset({ body: { email } });
       return passwordResetRequested;
     },

@@ -44,8 +44,21 @@ export function CredentialsForm({
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [confirmationSent, setConfirmationSent] = useState<string>();
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>();
 
   useEffect(() => setHydrated(true), []);
+
+  async function resendConfirmation() {
+    setSubmitting(true);
+    const response = await browserClient().v1["email-confirmation"].$post({ json: { email: unconfirmedEmail! } });
+    if (response.ok) {
+      setConfirmationSent((await response.json()).message);
+      setUnconfirmedEmail(undefined);
+      problem.clear();
+    } else await problem.report(response, form.invalidInput);
+    setSubmitting(false);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,14 +66,20 @@ export function CredentialsForm({
     const credentials = { email: String(data.get("email")), password: String(data.get("password")) };
     setSubmitting(true);
     problem.clear();
+    setUnconfirmedEmail(undefined);
     const response =
       kind === "sign-up"
         ? await browserClient().v1["sign-up"].$post({ json: { name: String(data.get("name")), ...credentials } })
         : await browserClient().v1["sign-in"].$post({ json: credentials });
+    if (response.status === 202) {
+      setConfirmationSent((await response.json()).message);
+      return;
+    }
     if (response.ok) {
       window.location.assign(returnPath(askedPath));
       return;
     }
+    if (response.status === 403 && kind === "sign-in") setUnconfirmedEmail(credentials.email);
     await problem.report(response, form.invalidInput);
     setSubmitting(false);
   }
@@ -68,60 +87,76 @@ export function CredentialsForm({
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 px-6">
       <h1 className="text-2xl font-semibold tracking-tight">{form.title}</h1>
-      <form onSubmit={submit} className="flex flex-col gap-4">
-        {problem.formError}
-        {form.asksName && (
+      {confirmationSent ? (
+        <p role="status" className="text-sm text-stone-900">
+          {confirmationSent}
+        </p>
+      ) : (
+        <form onSubmit={submit} className="flex flex-col gap-4">
+          {problem.formError}
+          {unconfirmedEmail && (
+            <button
+              type="button"
+              onClick={resendConfirmation}
+              disabled={submitting}
+              className="self-start text-sm font-medium text-stone-900 underline disabled:opacity-60"
+            >
+              Send the link again
+            </button>
+          )}
+          {form.asksName && (
+            <div className="flex flex-col gap-1">
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                Your name
+                <input name="name" required maxLength={100} autoComplete="name" {...problem.describedBy("name")} className={inputClass} />
+              </label>
+              {problem.fieldError("name")}
+            </div>
+          )}
           <div className="flex flex-col gap-1">
             <label className="flex flex-col gap-1 text-sm font-medium">
-              Your name
-              <input name="name" required maxLength={100} autoComplete="name" {...problem.describedBy("name")} className={inputClass} />
+              Email address
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                {...problem.describedBy("email")}
+                className={inputClass}
+              />
             </label>
-            {problem.fieldError("name")}
+            {problem.fieldError("email")}
           </div>
-        )}
-        <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Email address
-            <input
-              name="email"
-              type="email"
-              required
-              autoComplete="email"
-              {...problem.describedBy("email")}
-              className={inputClass}
-            />
-          </label>
-          {problem.fieldError("email")}
-        </div>
-        <div className="flex flex-col gap-1">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Password
-            <input
-              name="password"
-              type="password"
-              required
-              minLength={8}
-              maxLength={128}
-              autoComplete={form.passwordAutoComplete}
-              {...problem.describedBy("password")}
-              className={inputClass}
-            />
-          </label>
-          {problem.fieldError("password")}
-          {linksToPasswordReset && (
-            <Link href="/forgot-password" className="self-start text-sm text-stone-600 underline">
-              Forgot your password?
-            </Link>
-          )}
-        </div>
-        <button
-          type="submit"
-          disabled={submitting || !hydrated}
-          className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-60"
-        >
-          {form.action}
-        </button>
-      </form>
+          <div className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Password
+              <input
+                name="password"
+                type="password"
+                required
+                minLength={8}
+                maxLength={128}
+                autoComplete={form.passwordAutoComplete}
+                {...problem.describedBy("password")}
+                className={inputClass}
+              />
+            </label>
+            {problem.fieldError("password")}
+            {linksToPasswordReset && (
+              <Link href="/forgot-password" className="self-start text-sm text-stone-600 underline">
+                Forgot your password?
+              </Link>
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={submitting || !hydrated}
+            className="rounded-md bg-stone-900 px-3 py-2 text-sm font-medium text-white hover:bg-stone-700 disabled:opacity-60"
+          >
+            {form.action}
+          </button>
+        </form>
+      )}
       {linksToOtherForm && (
         <p className="text-sm text-stone-600">
           {form.other.question}{" "}

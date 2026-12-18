@@ -1,17 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { emailsTo } from "./fake-email-outbox";
-import { password, signUpWithProject } from "./steps";
-
-async function signUp(page: Page, email: string) {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
-}
+import { password, signUp, signUpWithProject } from "./steps";
 
 async function invite(page: Page, email: string) {
   await page.goto("/settings/team");
@@ -20,8 +10,10 @@ async function invite(page: Page, email: string) {
   await form.getByLabel("Role").selectOption("member");
   await form.getByRole("button", { name: "Send invitation" }).click();
   await expect(form.getByRole("status")).toHaveText(`Invitation sent to ${email}.`);
-  await expect.poll(async () => (await emailsTo(email)).length).toBe(1);
-  return /http:\/\/localhost:\d+\/invitations\/[\w-]+/.exec((await emailsTo(email))[0]!.text)![0];
+  const invitationLinks = async () =>
+    (await emailsTo(email)).map(({ text }) => /http:\/\/localhost:\d+\/invitations\/[\w-]+/.exec(text)?.[0]).filter((link) => link !== undefined);
+  await expect.poll(async () => (await invitationLinks()).length).toBe(1);
+  return (await invitationLinks())[0]!;
 }
 
 test("a user joins a second workspace with their account, switches between them and creates a third", async ({ page, browser }) => {
@@ -102,7 +94,7 @@ test("a person signed in with another account signs out from the invitation and 
   await signUp(page, invitedEmail);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in/);
-  await signUp(page, `${randomUUID()}@example.com`);
+  await signUp(page);
 
   const owner = await (await browser.newContext()).newPage();
   await signUp(owner, `${randomUUID()}@example.com`);

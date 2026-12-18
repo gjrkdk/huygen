@@ -1,18 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { emailsTo } from "./fake-email-outbox";
+import { signUp } from "./steps";
 
-const password = "correct horse battery";
 const newPassword = "a brand new password";
 
 test("a user who forgot their password gets a link by email, chooses a new password and signs in with it", async ({ page }) => {
   const email = `${randomUUID()}@example.com`;
-  await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page, email);
   await page.context().clearCookies();
 
   await page.goto("/sign-in");
@@ -24,8 +19,9 @@ test("a user who forgot their password gets a link by email, chooses a new passw
     page.getByText("If an account uses this email address, we sent it a link to choose a new password. The link works for one hour."),
   ).toBeVisible();
 
-  await expect.poll(async () => (await emailsTo(email)).length).toBe(1);
-  const [sent] = await emailsTo(email);
+  const resetEmails = async () => (await emailsTo(email)).filter(({ raw }) => /^Subject: Reset your Huygen password/m.test(raw));
+  await expect.poll(async () => (await resetEmails()).length).toBe(1);
+  const [sent] = await resetEmails();
   expect(sent!.raw).toMatch(/^From: Huygen <invoices@huygen\.example>/m);
   expect(sent!.raw).toMatch(/^Subject: Reset your Huygen password/m);
   const link = /http:\/\/localhost:\d+\/reset-password\/\w+/.exec(sent!.text)![0];
