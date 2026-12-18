@@ -3,7 +3,7 @@ import { roles, type Identity, type Session as CurrentSession } from "@huygen/do
 import type { Context } from "hono";
 import { browserLanguageOf } from "../browser-language";
 import { createRouter } from "../router";
-import { invalidInput, json, Problem, signInRequired } from "../schemas";
+import { invalidInput, json, Problem, signInRequired, signUpLimited } from "../schemas";
 
 const Credentials = z
   .object({
@@ -55,6 +55,7 @@ const signUp = createRoute({
     202: { description: "Signed up under SIGN_UP=open; the link to confirm the email address is sent", content: json(EmailConfirmationSent) },
     ...invalidInput,
     403: { description: "Sign up is closed on this server; an invitation is needed", content: json(Problem) },
+    ...signUpLimited,
   },
 });
 

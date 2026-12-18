@@ -5,6 +5,7 @@ import {
   harvestAccountFrom,
   peppolTransportFrom,
   referenceRatesFrom,
+  signUpAttemptsFrom,
   signUpPolicyFrom,
   type Api,
 } from "@huygen/api";
@@ -28,6 +29,7 @@ export function getApi() {
     authSecret: process.env.BETTER_AUTH_SECRET,
     baseUrl: process.env.BETTER_AUTH_URL,
     signUp: signUpPolicyFrom(process.env),
+    signUpAttemptsPerHour: signUpAttemptsFrom(process.env),
     viesUrl: process.env.VIES_URL,
     peppolTransport: processWide.huygenPeppolTransport,
     recommandWebhookSecret: process.env.RECOMMAND_WEBHOOK_SECRET?.trim() || null,

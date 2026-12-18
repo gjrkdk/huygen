@@ -19,3 +19,15 @@ export function signUpPolicyFrom(environment: Readonly<Record<string, string | u
   }
   return policy;
 }
+
+export const defaultSignUpAttemptsPerHour = 5;
+
+export function signUpAttemptsFrom(environment: Readonly<Record<string, string | undefined>>): number {
+  const value = environment.SIGN_UP_ATTEMPTS_PER_HOUR?.trim();
+  if (!value) return defaultSignUpAttemptsPerHour;
+  const attempts = Number(value);
+  if (!Number.isInteger(attempts) || attempts < 1) {
+    throw new Error(`SIGN_UP_ATTEMPTS_PER_HOUR is "${value}"; leave it out for ${defaultSignUpAttemptsPerHour}, or set it to a whole number of 1 or more.`);
+  }
+  return attempts;
+}

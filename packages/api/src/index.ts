@@ -26,6 +26,8 @@ import { workspacesRoutes } from "./routes/workspaces";
 import { createRouter } from "./router";
 import { registerInvalidInput } from "./schemas";
 import { sessionGuard } from "./session-guard";
+import { defaultSignUpAttemptsPerHour } from "./sign-up-configuration";
+import { signUpLimit } from "./sign-up-limit";
 import { viesVatChecker } from "./vies";
 
 export interface ApiOptions {
@@ -33,6 +35,7 @@ export interface ApiOptions {
   authSecret?: string | undefined;
   baseUrl?: string | undefined;
   signUp?: SignUpPolicy | undefined;
+  signUpAttemptsPerHour?: number | undefined;
   checkVat?: CheckVat | undefined;
   viesUrl?: string | undefined;
   peppolTransport?: PeppolTransport | null | undefined;
@@ -47,6 +50,7 @@ export function createApi({
   authSecret,
   baseUrl,
   signUp,
+  signUpAttemptsPerHour = defaultSignUpAttemptsPerHour,
   viesUrl,
   checkVat = viesVatChecker(fetch, viesUrl),
   peppolTransport = null,
@@ -60,6 +64,9 @@ export function createApi({
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
+  const limitSignUp = signUpLimit(signUpAttemptsPerHour);
+  api.use("/v1/sign-up", limitSignUp);
+  api.use("/v1/invitations/:token/sign-up", limitSignUp);
   api.use("/v1/*", sessionGuard(identity));
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
@@ -90,5 +97,5 @@ export type Api = ReturnType<typeof createApi>;
 export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configuration";
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
-export { signUpPolicyFrom } from "./sign-up-configuration";
+export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";

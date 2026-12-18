@@ -55,6 +55,8 @@ huygen.example.com {
 }
 ```
 
+Huygen allows 5 sign up attempts per hour from one address (a refused attempt counts too), and answers a sixth with 429 and a message to try again later. `SIGN_UP_ATTEMPTS_PER_HOUR` changes the number. Huygen reads the address from the last value of the `x-forwarded-for` header. Without a proxy, the server sets `x-forwarded-for` to the address of the connection when a request has none, so Huygen limits by that address. A client that sends an `x-forwarded-for` of its own picks the address it is counted under, so on a public server keep port 3000 closed and let a proxy in front set the header. Behind a proxy, make sure the proxy replaces any `x-forwarded-for` the client sends with the address of the client; Caddy does. The counts live in the memory of the server and restart with it.
+
 Run Caddy on the same server, and open ports 80 and 443 but not 3000 to the outside. To keep 3000 closed, change the `ports` line of the `huygen` service in `compose.yaml` to `"127.0.0.1:3000:3000"`.
 
 ## Email

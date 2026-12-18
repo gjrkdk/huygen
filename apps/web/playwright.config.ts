@@ -4,7 +4,9 @@ import { fakeEmailOutbox } from "./e2e/fake-email-outbox";
 const port = Number(process.env.E2E_PORT ?? 3197);
 const fakeServicesPort = port + 1;
 const firstAccountPort = port + 2;
+const signUpLimitPort = port + 3;
 const firstAccountOnly = /\.first\.spec\.ts$/;
+const signUpLimitOnly = /\.limit\.spec\.ts$/;
 
 const signUpLeftOut = {};
 
@@ -17,7 +19,7 @@ const fakeEmail = {
 
 const emailLeftOut = {};
 
-function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut, email: typeof fakeEmail | typeof emailLeftOut) {
+function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut, email: typeof fakeEmail | typeof emailLeftOut, attemptsPerHour = "100000") {
   return {
     command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
     url: `http://localhost:${appPort}/sign-in`,
@@ -31,6 +33,7 @@ function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | type
       PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
       PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",
       PEPPOL_FAKE_DELIVERED_AFTER_READS: "2",
+      SIGN_UP_ATTEMPTS_PER_HOUR: attemptsPerHour,
       ...email,
       ...signUp,
     },
@@ -45,11 +48,16 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", testIgnore: firstAccountOnly, use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly], use: { ...devices["Desktop Chrome"] } },
     {
       name: "first account",
       testMatch: firstAccountOnly,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${firstAccountPort}` },
+    },
+    {
+      name: "sign up limit",
+      testMatch: signUpLimitOnly,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${signUpLimitPort}` },
     },
   ],
   webServer: [
@@ -60,5 +68,6 @@ export default defineConfig({
     },
     appServer(port, { SIGN_UP: "open" }, fakeEmail),
     appServer(firstAccountPort, signUpLeftOut, emailLeftOut),
+    appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, "5"),
   ],
 });
