@@ -52,7 +52,7 @@ check_preconditions() {
 install_packages() {
   local missing=() package
   for package in "${packages[@]}"; do
-    dpkg-query --show --showformat="\${Status}" "$package" 2>/dev/null | grep --quiet 'install ok installed' ||
+    [[ $(dpkg-query --show --showformat="\${Status}" "$package" 2>/dev/null) == "install ok installed" ]] ||
       missing+=("$package")
   done
   if ((${#missing[@]} > 0)); then
@@ -82,7 +82,7 @@ install_docker() {
 }
 
 install_aws_cli() {
-  if aws --version 2>/dev/null | grep --quiet '^aws-cli/2'; then
+  if [[ $(aws --version 2>/dev/null) == aws-cli/2* ]]; then
     return
   fi
   curl --fail --silent --show-error --location "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" --output "$work/awscli.zip"
