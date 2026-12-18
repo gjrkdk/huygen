@@ -1,0 +1,10 @@
+Head ab3a3c3 (PR #267), local, temporary Postgres
+
+packages/db:      16 files, 29 tests passed
+packages/domain:  src/identity: 18 files, 264 tests passed
+packages/api:     email-confirmation, sign-up-policy, password-reset: 3 files, 20 tests passed
+apps/web:         test/start-check.test.ts: 3 tests passed
+Playwright chromium (SIGN_UP=open, fake outbox): email-confirmation, sign-in, password-reset: 15 of 15 passed
+Evidence run: sign up, sign in refused (UI), API /v1/sign-in wrong password 401, right password unconfirmed 403
+  with "Confirm your email address before you sign in: follow the link in the email we sent you, or send the link again."
+gh pr checks 267: check, docker, e-invoices = skipping (draft PR), none red
