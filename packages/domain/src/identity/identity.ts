@@ -1,7 +1,16 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asMemberUser, eq, isNull, members, sql, users, type Database, type Role, type Transaction } from "@huygen/db";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
+import { EmailNotConfigured } from "../billing/invoice-errors";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import {
+  passwordResetMessage,
+  PasswordResetLinkInvalid,
+  type NewPassword,
+  type PasswordResetRequest,
+  type PasswordResetSending,
+} from "./password-reset";
+import { systemEmail } from "./system-email";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
 import { defaultSignUpPolicy } from "./sign-up-policy";
@@ -218,6 +227,11 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     return member && { userId, email: member.email, workspaceId, role: member.role };
   }
 
+  function configuredTransport() {
+    if (!options.emailTransport) throw new EmailNotConfigured();
+    return options.emailTransport;
+  }
+
   async function refuseClosedSignUp(transaction: Transaction) {
     if (signUpPolicy === "open") return;
     await oneFirstSignUpAtATime(transaction);
@@ -311,6 +325,27 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     session: currentSession,
+
+    passwordResetIsAvailable() {
+      return Boolean(options.emailTransport);
+    },
+
+    async requestPasswordReset({ email }: PasswordResetRequest, { appUrl, language }: PasswordResetSending) {
+      const transport = configuredTransport();
+      await createBetterAuth(database, options, async ({ user, token }) => {
+        void transport.send(systemEmail(transport, user.email, passwordResetMessage(language, appUrl, token))).catch((error: unknown) => {
+          console.error("A password reset email could not be sent:", error);
+        });
+      }).api.requestPasswordReset({ body: { email } });
+    },
+
+    async resetPassword({ token, password }: NewPassword) {
+      configuredTransport();
+      await auth.api.resetPassword({ body: { token, newPassword: password } }).catch((error: unknown) => {
+        const invalidLink = ["INVALID_TOKEN", "USER_NOT_FOUND"].some((code) => isBetterAuthError(error, "BAD_REQUEST", code));
+        throw invalidLink ? new PasswordResetLinkInvalid() : error;
+      });
+    },
 
     async signOut(requestHeaders: Headers) {
       await sessionOf(requestHeaders);

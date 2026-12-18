@@ -8,7 +8,16 @@ const firstAccountOnly = /\.first\.spec\.ts$/;
 
 const signUpLeftOut = {};
 
-function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut) {
+const fakeEmail = {
+  EMAIL_TRANSPORT: "fake",
+  EMAIL_FROM: "invoices@huygen.example",
+  EMAIL_FAKE_REFUSED_RECIPIENTS: "refused@example.com",
+  EMAIL_FAKE_OUTBOX: fakeEmailOutbox,
+};
+
+const emailLeftOut = {};
+
+function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut, email: typeof fakeEmail | typeof emailLeftOut) {
   return {
     command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
     url: `http://localhost:${appPort}/sign-in`,
@@ -22,10 +31,7 @@ function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | type
       PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
       PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",
       PEPPOL_FAKE_DELIVERED_AFTER_READS: "2",
-      EMAIL_TRANSPORT: "fake",
-      EMAIL_FROM: "invoices@huygen.example",
-      EMAIL_FAKE_REFUSED_RECIPIENTS: "refused@example.com",
-      EMAIL_FAKE_OUTBOX: fakeEmailOutbox,
+      ...email,
       ...signUp,
     },
     reuseExistingServer: false,
@@ -52,7 +58,7 @@ export default defineConfig({
       url: `http://localhost:${fakeServicesPort}`,
       reuseExistingServer: false,
     },
-    appServer(port, { SIGN_UP: "open" }),
-    appServer(firstAccountPort, signUpLeftOut),
+    appServer(port, { SIGN_UP: "open" }, fakeEmail),
+    appServer(firstAccountPort, signUpLeftOut, emailLeftOut),
   ],
 });
