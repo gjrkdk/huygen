@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import { legalDocument, legalDocuments, legalLanguages, parseLegalText } from "../lib/legal-documents";
+
+describe("a legal text", () => {
+  it("reads headings, paragraphs over several lines, lists and links", () => {
+    const text = [
+      "# Privacy statement",
+      "",
+      "Huygen stores",
+      "what it needs.",
+      "",
+      "## What we store",
+      "",
+      "- your name",
+      "- your [email address](mailto:privacy@example.com) and more",
+    ].join("\n");
+
+    expect(parseLegalText(text)).toEqual([
+      { kind: "title", text: [{ text: "Privacy statement" }] },
+      { kind: "paragraph", text: [{ text: "Huygen stores what it needs." }] },
+      { kind: "heading", text: [{ text: "What we store" }] },
+      {
+        kind: "list",
+        items: [
+          [{ text: "your name" }],
+          [{ text: "your " }, { text: "email address", href: "mailto:privacy@example.com" }, { text: " and more" }],
+        ],
+      },
+    ]);
+  });
+});
+
+describe("the legal documents", () => {
+  it.each(legalLanguages.flatMap((language) => legalDocuments.map((document) => [language, document] as const)))(
+    "exist in %s for %s and start with their title",
+    async (language, document) => {
+      const blocks = await legalDocument(language, document);
+
+      expect(blocks?.[0]?.kind).toBe("title");
+    },
+  );
+
+  it("know no other document or language", async () => {
+    expect(await legalDocument("de", "privacy")).toBeNull();
+    expect(await legalDocument("en", "cookies")).toBeNull();
+    expect(await legalDocument("en", "../package")).toBeNull();
+  });
+
+  it.each([
+    ["en", ["Hetzner", "Amazon SES", "30 days", "European Union", "delete"]],
+    ["nl", ["Hetzner", "Amazon SES", "30 dagen", "Europese Unie", "verwijder"]],
+  ] as const)("in %s say where the data is, how mail goes out and how long backups are kept", async (language, mentions) => {
+    const privacy = JSON.stringify(await legalDocument(language, "privacy"));
+
+    for (const mention of mentions) expect(privacy).toContain(mention);
+  });
+
+  it.each([
+    ["en", "terms", ["Bold Innovations BV", "beta", "free"]],
+    ["nl", "terms", ["Bold Innovations BV", "bèta", "gratis"]],
+    ["en", "data-processing-agreement", ["controller", "processor", "Bold Innovations BV"]],
+    ["nl", "data-processing-agreement", ["verwerkingsverantwoordelijke", "verwerker", "Bold Innovations BV"]],
+  ] as const)("in %s, the %s say what they must", async (language, document, mentions) => {
+    const text = JSON.stringify(await legalDocument(language, document));
+
+    for (const mention of mentions) expect(text).toContain(mention);
+  });
+
+  it.each(legalDocuments)("let the Dutch text of %s prevail, in both languages", async (document) => {
+    expect(JSON.stringify(await legalDocument("en", document))).toContain("the Dutch text prevails");
+    expect(JSON.stringify(await legalDocument("nl", document))).toContain("de Nederlandse tekst voor");
+  });
+});

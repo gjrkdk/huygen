@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { serverClient } from "@/lib/api";
+import { isHosted } from "@/lib/hosted";
+import { LegalFooter } from "@/lib/legal-links";
 import { SignOutButton } from "../../(signed-in)/sign-out-button";
 import { AcceptInvitation } from "./accept-invitation";
 import { InvitedSignInForm } from "./invited-sign-in-form";
@@ -17,6 +19,7 @@ const roleText = { admin: "an admin", member: "a member" } as const;
 export default async function InvitationPage({ params, searchParams }: PageProps<"/invitations/[token]">) {
   const { token } = await params;
   const { account } = await searchParams;
+  const hosted = isHosted();
   const client = await serverClient();
   const response = await client.v1.invitations[":token"].$get({ param: { token } });
   if (!response.ok) {
@@ -70,7 +73,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
         </>
       ) : (
         <>
-          <InvitedSignUpForm token={token} email={invitation.email} />
+          <InvitedSignUpForm token={token} email={invitation.email} hosted={hosted} />
           <p className="text-sm text-stone-600">
             Already have an account?{" "}
             <Link href={`/invitations/${token}?account=existing`} className="font-medium text-stone-900 underline">
@@ -79,6 +82,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
           </p>
         </>
       )}
+      {hosted && <LegalFooter />}
     </main>
   );
 }

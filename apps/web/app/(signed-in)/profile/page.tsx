@@ -1,5 +1,7 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { isHosted } from "@/lib/hosted";
+import { LegalSection } from "@/lib/legal-links";
 import { ConnectedAppsPanel } from "../settings/connected-apps-panel";
 import { LeaveWorkspace } from "./leave-workspace";
 import { ProfileForm } from "./profile-form";
@@ -24,6 +26,16 @@ export default async function ProfilePage() {
       <ProfileForm name={profile.name} />
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
       {role !== "owner" && <LeaveWorkspace />}
+      {isHosted() && (
+        <LegalSection>
+          {profile.agreedToTermsAt && (
+            <p className="text-sm text-stone-600">
+              You agreed to the terms and the privacy statement on{" "}
+              {new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(profile.agreedToTermsAt))}.
+            </p>
+          )}
+        </LegalSection>
+      )}
     </main>
   );
 }

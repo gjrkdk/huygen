@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const standalone: NextConfig = {
   output: "standalone",
-  outputFileTracingIncludes: { "/**": ["../../packages/api/assets/fonts/*.woff"] },
+  outputFileTracingIncludes: { "/**": ["../../packages/api/assets/fonts/*.woff"], "/legal/**": ["./legal/**/*.md"] },
 };
 
 const config: NextConfig = {

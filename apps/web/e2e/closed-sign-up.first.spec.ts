@@ -10,8 +10,10 @@ test("under SIGN_UP=first the first account signs up, after which sign up is clo
   await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await page.getByLabel("Password").fill(password);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL("/time");
+  await expect(page.getByRole("note")).toHaveCount(0);
   await page.context().clearCookies();
 
   await page.goto("/sign-up");
