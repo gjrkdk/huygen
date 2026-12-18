@@ -1,28 +1,29 @@
-# head f5c4828
-$ tsc
+# head fda2680, 2026-12-18T20:48:24Z
+## @huygen/api tsc + vitest (sign-up-limit, sign-up-policy, openapi)
 
  RUN  v5.1.2 /home/worker/work/huygen/255/packages/api
 
 
  Test Files  3 passed (3)
       Tests  17 passed (17)
-   Start at  19:40:03
-   Duration  23.83s (import 51%, tests 45%, transform 3%)
+   Start at  20:46:34
+   Duration  16.27s (tests 51%, import 45%, transform 4%)
 
-     Import  224 modules were evaluated 420 times · 10.06s total, 51% of tracked time
-             ~4.69s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+     Import  224 modules were evaluated 420 times · 6.04s total, 45% of tracked time
+             ~2.82s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
-build=0
-[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
-[WebServer] $ next start --port 3197
-[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3199
-[WebServer] $ next start --port 3199
-[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3200
-[WebServer] $ [WebServer] next start --port 3200[WebServer] 
+
+## @huygen/web playwright e2e/sign-up-limit.limit.spec.ts --project 'sign up limit'
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3297
+[WebServer] $ next start --port 3297
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3299
+[WebServer] $ next start --port 3299
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3300
+[WebServer] $ next start --port 3300
 
 Running 1 test using 1 worker
 
-  ✓  1 [sign up limit] › e2e/sign-up-limit.limit.spec.ts:7:1 › the sign up page says to try again later once an address has signed up five times in an hour (3.3s)
+  ✓  1 [sign up limit] › e2e/sign-up-limit.limit.spec.ts:7:1 › the sign up page says to try again later once an address has signed up five times in an hour (2.8s)
 
-  1 passed (30.2s)
+  1 passed (21.4s)
