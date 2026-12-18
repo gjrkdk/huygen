@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, invoiceSends, peppolSends, type Transaction } from "@huygen/db";
+import { and, asc, eq, gte, inArray, invoiceSends, lt, peppolSends, sql, type Transaction } from "@huygen/db";
+import { addDays } from "../calendar-date";
 
 export type InvoiceSendMethod = "email" | "peppol" | "manual";
 
@@ -46,4 +47,20 @@ export async function appendSend(
 ) {
   const [row] = await transaction.insert(invoiceSends).values({ workspaceId, invoiceId, method, recipients }).returning();
   return { id: row!.id, method: row!.method, occurredAt: row!.occurredAt, recipients: row!.recipients };
+}
+
+export async function countEmailSendsOnDay(transaction: Transaction, workspaceId: string, day: string) {
+  await transaction.execute(sql`select pg_advisory_xact_lock(hashtext(${`email-sends:${workspaceId}`}))`);
+  const [sends] = await transaction
+    .select({ total: sql<number>`count(*)::int` })
+    .from(invoiceSends)
+    .where(
+      and(
+        eq(invoiceSends.workspaceId, workspaceId),
+        eq(invoiceSends.method, "email"),
+        gte(invoiceSends.occurredAt, new Date(`${day}T00:00:00Z`)),
+        lt(invoiceSends.occurredAt, new Date(`${addDays(day, 1)}T00:00:00Z`)),
+      ),
+    );
+  return sends!.total;
 }

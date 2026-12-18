@@ -9,6 +9,7 @@ import { identityRoutes } from "./routes/identity";
 import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
 import { mcpRoutes } from "./mcp";
+import { passwordResetRoutes } from "./routes/password-reset";
 import { consentRoutes, oauthServerRoutes } from "./routes/oauth";
 import { peppolRoutes } from "./routes/peppol";
 import { recommandWebhookRoutes } from "./routes/recommand-webhook";
@@ -55,7 +56,7 @@ export function createApi({
   fetchHarvest = harvestAccount(),
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -68,6 +69,7 @@ export function createApi({
   api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
   return api
     .route("/", identityRoutes(identity))
+    .route("/", passwordResetRoutes(identity))
     .route("/", clientRoutes(database, checkVat))
     .route("/", projectRoutes(database))
     .route("/", taskRoutes(database))

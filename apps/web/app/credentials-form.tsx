@@ -33,10 +33,12 @@ export function CredentialsForm({
   kind,
   askedPath,
   linksToOtherForm,
+  linksToPasswordReset = false,
 }: {
   kind: keyof typeof forms;
   askedPath: string | undefined;
   linksToOtherForm: boolean;
+  linksToPasswordReset?: boolean;
 }) {
   const form = forms[kind];
   const problem = useFormProblem(fieldNames);
@@ -106,6 +108,11 @@ export function CredentialsForm({
             />
           </label>
           {problem.fieldError("password")}
+          {linksToPasswordReset && (
+            <Link href="/forgot-password" className="self-start text-sm text-stone-600 underline">
+              Forgot your password?
+            </Link>
+          )}
         </div>
         <button
           type="submit"

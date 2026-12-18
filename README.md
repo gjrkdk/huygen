@@ -47,7 +47,7 @@ How to connect Claude, Claude Code and Cursor, which tools there are, which ones
 | `DATABASE_URL`                      | A Postgres of your own instead of the local one                                                                                                     |
 | `BETTER_AUTH_SECRET`                | Signs session cookies; required in production, a development default is used otherwise                                                              |
 | `POSTGRES_PASSWORD`                 | With `compose.yaml`: the password of its Postgres; left out, `huygen`. Set it before the first start                                                |
-| `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`; MCP clients connect to it with `/mcp` after it. Left out, the address each request came to |
+| `BETTER_AUTH_URL`                   | The public URL of the app, for example `https://huygen.example.com`; MCP clients connect to it with `/mcp` after it, and password reset links point at it. Left out, the address each request came to, and nobody can reset a forgotten password |
 | `SIGN_UP`                           | Who can sign up by themselves: `first`, the default, lets only the first account on the server sign up and everyone after it come in through an invitation; `open` lets anyone sign up. Another value stops the app at start |
 | `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
 | `ECB_URL`                           | Another address for the ECB's 90 day history of euro reference rates, such as a mirror or a fake; left out, the ECB's own                           |
@@ -60,12 +60,13 @@ How to connect Claude, Claude Code and Cursor, which tools there are, which ones
 | `PEPPOL_FAKE_PARTICIPANTS`          | With the fake: the identifiers that are on Peppol, as `scheme:value` separated by commas, such as `0208:0123456749`                                 |
 | `PEPPOL_FAKE_VERIFIED_AFTER_READS`  | With the fake: a connected workspace is verified after this many reads of its status; left out, it stays pending                                    |
 | `PEPPOL_FAKE_DELIVERED_AFTER_READS` | With the fake: a sent document is delivered after this many reads of its status; left out, it stays sending                                         |
-| `EMAIL_TRANSPORT`                   | How invoices are emailed: `smtp`, or `fake` for development and tests only. Without it the email section is hidden                                  |
-| `EMAIL_FROM`                        | The sending address every invoice email comes from, with the workspace's name as sender name; required with `smtp`                                  |
+| `EMAIL_TRANSPORT`                   | How invoices, invitations and password reset links are emailed: `smtp`, or `fake` for development and tests only. Password reset needs it and `BETTER_AUTH_URL`: without either the sign in page has no link to reset a forgotten password. Without it the email section is hidden |
+| `EMAIL_FROM`                        | The sending address every email comes from: an invoice with the workspace's name as sender name, a password reset link with "Huygen"; required with `smtp` |
 | `SMTP_HOST`                         | With `smtp`: the mail server (required)                                                                                                             |
 | `SMTP_PORT`                         | With `smtp`: its port; left out, 587. Port 465 connects over TLS, other ports upgrade with STARTTLS when the server offers it                        |
 | `SMTP_USER`                         | With `smtp`: the user to sign in with; set it with `SMTP_PASSWORD`, or leave both out for a server without sign-in                                  |
 | `SMTP_PASSWORD`                     | With `smtp`: the password of `SMTP_USER`                                                                                                            |
+| `EMAIL_DAILY_LIMIT`                 | A cap on the invoice emails one workspace sends per calendar day in UTC; left out, there is no cap. Peppol is not limited                           |
 | `EMAIL_FAKE_OUTBOX`                 | With the fake: a folder where every email it would have sent is written as an `.eml` file; left out, it keeps them in memory only                   |
 | `EMAIL_FAKE_REFUSED_RECIPIENTS`     | With the fake: addresses separated by commas that it refuses, as a mail server would, so a failed send can be tried                                 |
 
