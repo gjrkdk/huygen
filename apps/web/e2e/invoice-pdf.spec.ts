@@ -1,17 +1,10 @@
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { addTimeEntry, daysFromToday, shortDate } from "./steps";
+import { addTimeEntry, daysFromToday, shortDate, signUp } from "./steps";
 import { extractText, getDocumentProxy } from "unpdf";
 
 test("a user signs up, records time, makes a draft invoice and downloads it as a PDF", async ({ page }) => {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();

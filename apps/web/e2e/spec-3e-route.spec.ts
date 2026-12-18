@@ -1,8 +1,7 @@
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { extractText, getDocumentProxy } from "unpdf";
-import { addTimeEntry, password, setFakeEcb } from "./steps";
+import { addTimeEntry, setFakeEcb, signUp } from "./steps";
 
 async function pdfTextOf(page: Page) {
   const downloading = page.waitForEvent("download");
@@ -26,12 +25,7 @@ async function createDraft(page: Page, from: string, to: string) {
 test("a Dutch agency bills a client in dollars with the VAT in euro at the ECB rate, and types the rate by hand when the ECB is down", async ({ page }) => {
   await setFakeEcb("up");
   await page.clock.setFixedTime("2026-12-09T12:00:00Z");
-  await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();

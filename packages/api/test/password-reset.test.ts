@@ -2,12 +2,12 @@ import { randomUUID } from "node:crypto";
 import { fakeEmailTransport } from "@huygen/domain";
 import { describe, expect, it, vi } from "vitest";
 import { createApi } from "../src/index";
-import { password, sharedDatabaseOptions, uniqueEmail } from "./api";
+import { api as accounts, password, sharedDatabaseOptions, uniqueEmail } from "./api";
 
 const appUrl = "https://huygen.example";
 const refusedAddress = `refused-${randomUUID()}@example.com`;
 const outbox = fakeEmailTransport({ sendingAddress: "huygen@mail.example", refusedRecipients: [refusedAddress] });
-const api = createApi({ ...sharedDatabaseOptions, baseUrl: appUrl, emailTransport: outbox });
+const api = createApi({ ...sharedDatabaseOptions, signUp: "first", baseUrl: appUrl, emailTransport: outbox });
 const apiWithoutEmail = createApi({ ...sharedDatabaseOptions, baseUrl: appUrl });
 const apiWithoutAppUrl = createApi({ ...sharedDatabaseOptions, emailTransport: outbox });
 
@@ -18,7 +18,7 @@ function post(target: typeof api, path: string, body: unknown, headers: Record<s
 }
 
 async function signedUp(address = uniqueEmail()) {
-  expect((await post(api, "/v1/sign-up", { name: "Ada Lovelace", email: address, password })).status).toBe(201);
+  expect((await post(accounts, "/v1/sign-up", { name: "Ada Lovelace", email: address, password })).status).toBe(201);
   return address;
 }
 

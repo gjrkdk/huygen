@@ -114,8 +114,15 @@ export {
   PasswordResetNotSetUp,
   type NewPassword,
   type PasswordResetRequest,
-  type PasswordResetSending,
 } from "./identity/password-reset";
+export { type SystemEmailSending } from "./identity/system-email";
+export {
+  EmailConfirmationLinkInvalid,
+  EmailConfirmationNotUsed,
+  EmailNotConfirmed,
+  type EmailConfirmation,
+  type EmailConfirmationRequest,
+} from "./identity/email-confirmation";
 export {
   createIdentity,
   Forbidden,

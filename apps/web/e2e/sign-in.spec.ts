@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-
-const password = "correct horse battery";
+import { confirmationLinkSentTo, emailConfirmationSent, password, signUp } from "./steps";
 
 async function fillCredentials(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);
@@ -9,13 +8,7 @@ async function fillCredentials(page: Page, email: string) {
 }
 
 async function signUpAndSignOut(page: Page) {
-  const email = `${randomUUID()}@example.com`;
-  await page.goto("/sign-up");
-  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await fillCredentials(page, email);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
+  const email = await signUp(page);
   await page.context().clearCookies();
   return email;
 }
@@ -31,6 +24,8 @@ test("a visitor signs up, signs out and signs in again", async ({ page }) => {
   await page.getByLabel("Your name").fill("Ada Lovelace");
   await fillCredentials(page, email);
   await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page.getByText(emailConfirmationSent)).toBeVisible();
+  await page.goto(await confirmationLinkSentTo(email));
 
   await expect(page).toHaveURL("/time");
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
@@ -58,14 +53,7 @@ test("an unknown account is refused with a message", async ({ page }) => {
 });
 
 test("an email address that already has an account is refused next to that field", async ({ page }) => {
-  const email = `${randomUUID()}@example.com`;
-  await page.goto("/sign-up");
-  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await fillCredentials(page, email);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
-  await page.context().clearCookies();
+  const email = await signUpAndSignOut(page);
 
   await page.goto("/sign-up");
   await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
@@ -105,28 +93,8 @@ for (const foreign of ["https://example.org/time", "//example.org/time", "/\\exa
   });
 }
 
-test("signing up returns to the page that was asked for", async ({ page }) => {
-  await page.goto("/projects?client=acme");
-  await expect(page).toHaveURL(/\/sign-in\?next=/);
-
-  await page.getByRole("link", { name: "Sign up" }).click();
-  await expect(page).toHaveURL(/\/sign-up\?next=%2Fprojects%3Fclient%3Dacme$/);
-  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await fillCredentials(page, `${randomUUID()}@example.com`);
-  await page.getByRole("button", { name: "Sign up" }).click();
-
-  await expect(page).toHaveURL(/\/projects\?client=acme$/);
-  await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
-});
-
 test("the start page sends a signed-in user to Time", async ({ page }) => {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await fillCredentials(page, `${randomUUID()}@example.com`);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.goto("/");
 

@@ -99,6 +99,18 @@
           "role"
         ]
       },
+      "EmailConfirmationSent": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "What the person who signed up does next"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
       "Problem": {
         "type": "object",
         "properties": {
@@ -200,6 +212,19 @@
         },
         "required": [
           "password"
+        ]
+      },
+      "EmailConfirmationRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "ada@example.com"
+          }
+        },
+        "required": [
+          "email"
         ]
       },
       "Client": {
@@ -4901,6 +4926,7 @@
       },
       "post": {
         "summary": "Create an account and its workspace, and sign in",
+        "description": "Under SIGN_UP=open the account confirms its email address first: instead of signing in, Huygen emails a link that works for 24 hours, in the language of the Accept-Language header (English, Dutch, German or French; English otherwise). Following it signs in.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4918,6 +4944,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Signed up under SIGN_UP=open; the link to confirm the email address is sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailConfirmationSent"
                 }
               }
             }
@@ -4964,6 +5000,16 @@
           },
           "401": {
             "description": "The email address or password is wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The email address is not confirmed yet; the link can be sent again",
             "content": {
               "application/json": {
                 "schema": {
@@ -5135,6 +5181,96 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/email-confirmation": {
+      "post": {
+        "summary": "Send the link to confirm an email address again",
+        "description": "Emails a new link that works for 24 hours, in the language of the Accept-Language header, if an account with this address still needs confirming. The answer is the same for any address.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailConfirmationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The link is sent if an account with this address still needs confirming",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailConfirmationSent"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This server does not confirm email addresses: it does so only under SIGN_UP=open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/email-confirmation/{token}": {
+      "post": {
+        "summary": "Confirm an email address with the link from the email, and sign in",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The token from the link in the email"
+            },
+            "required": true,
+            "description": "The token from the link in the email",
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Confirmed and signed in to the new workspace; the session cookie is set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This server does not confirm email addresses: it does so only under SIGN_UP=open",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The link has expired, has already been used or is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

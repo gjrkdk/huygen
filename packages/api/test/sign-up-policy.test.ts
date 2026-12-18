@@ -39,6 +39,11 @@ describe("sign up under first, the default", () => {
   });
 });
 
+const emailSetUp = { EMAIL_TRANSPORT: "smtp", BETTER_AUTH_URL: "https://huygen.example" };
+
+const openNeedsEmail =
+  'SIGN_UP is "open", which needs email: every new account confirms its address through a link. Set EMAIL_TRANSPORT to "smtp" with SMTP_HOST and EMAIL_FROM, and BETTER_AUTH_URL to the address of this server.';
+
 describe("SIGN_UP", () => {
   it("is first when left out", () => {
     expect(signUpPolicyFrom({})).toBe("first");
@@ -47,7 +52,14 @@ describe("SIGN_UP", () => {
 
   it("takes first or open", () => {
     expect(signUpPolicyFrom({ SIGN_UP: "first" })).toBe("first");
-    expect(signUpPolicyFrom({ SIGN_UP: "open" })).toBe("open");
+    expect(signUpPolicyFrom({ SIGN_UP: "open", ...emailSetUp })).toBe("open");
+  });
+
+  it.each([
+    ["an email transport", { BETTER_AUTH_URL: emailSetUp.BETTER_AUTH_URL }],
+    ["the address of the server", { EMAIL_TRANSPORT: emailSetUp.EMAIL_TRANSPORT }],
+  ])("refuses open without %s, saying open sign up needs email and how to set it", (_, environment) => {
+    expect(() => signUpPolicyFrom({ SIGN_UP: "open", ...environment })).toThrow(openNeedsEmail);
   });
 
   it("refuses another value, naming the allowed ones", () => {

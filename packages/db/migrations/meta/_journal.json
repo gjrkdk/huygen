@@ -428,6 +428,13 @@
       "when": 1797460175646,
       "tag": "0060_members_end_and_change",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797621767359,
+      "tag": "0061_email_confirmation",
+      "breakpoints": true
     }
   ]
 }
