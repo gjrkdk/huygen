@@ -151,6 +151,57 @@
           "password"
         ]
       },
+      "PasswordResetState": {
+        "type": "object",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "false when this server has no email transport to send the link with, or no BETTER_AUTH_URL to point it at"
+          }
+        },
+        "required": [
+          "available"
+        ]
+      },
+      "PasswordResetRequested": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "The same for an address with an account and one without"
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "PasswordResetRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "ada@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "NewPassword": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "example": "correct horse battery"
+          }
+        },
+        "required": [
+          "password"
+        ]
+      },
       "Client": {
         "allOf": [
           {
@@ -4971,6 +5022,119 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/password-reset": {
+      "get": {
+        "summary": "Show whether a forgotten password can be reset",
+        "description": "A password is reset through a link sent by email, so this is available only on a server with an email transport.",
+        "responses": {
+          "200": {
+            "description": "Whether password reset is available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Send a link to choose a new password",
+        "description": "Emails a link to BETTER_AUTH_URL that works once, for one hour, in the language of the Accept-Language header (English, Dutch, German or French; English otherwise). The answer is the same whether or not an account uses the address.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PasswordResetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The link is sent if an account uses the address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PasswordResetRequested"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Password reset is not set up on this server: it needs email and BETTER_AUTH_URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/password-reset/{token}": {
+      "post": {
+        "summary": "Choose a new password with the link from the email",
+        "description": "Sets the new password and ends every session of the user, who then signs in with the new password.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The token from the link in the email"
+            },
+            "required": true,
+            "description": "The token from the link in the email",
+            "name": "token",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The new password is set and every session has ended"
+          },
+          "404": {
+            "description": "Password reset is not set up on this server: it needs email and BETTER_AUTH_URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The link has expired, has already been used or is not valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }

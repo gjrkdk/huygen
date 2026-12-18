@@ -18,13 +18,18 @@ import { mcp } from "@better-auth/mcp";
 import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins";
+import type { EmailTransport } from "../billing/email-transport";
+import { passwordResetLinkValidSeconds } from "./password-reset";
 import type { SignUpPolicy } from "./sign-up-policy";
 
 export interface IdentityOptions {
   secret?: string | undefined;
   baseUrl?: string | undefined;
   signUp?: SignUpPolicy | undefined;
+  emailTransport?: EmailTransport | null | undefined;
 }
+
+export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;
 
 export const oauthPages = { signIn: "/oauth/sign-in", consent: "/oauth/consent" };
 
@@ -38,11 +43,17 @@ export function mcpResource(baseUrl: string) {
 
 const identitySchema = { user: users, session: sessions, account: accounts, verification: verifications };
 
-function baseOptions(executor: Database | Transaction, { secret, baseUrl }: IdentityOptions) {
+function baseOptions(executor: Database | Transaction, { secret, baseUrl }: IdentityOptions, sendResetPassword?: SendPasswordReset) {
   return {
     ...(secret ? { secret } : {}),
     ...(baseUrl ? { baseURL: baseUrl } : {}),
-    emailAndPassword: { enabled: true, requireEmailVerification: false },
+    emailAndPassword: {
+      enabled: true,
+      requireEmailVerification: false,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: passwordResetLinkValidSeconds,
+      ...(sendResetPassword ? { sendResetPassword } : {}),
+    },
     telemetry: { enabled: false },
     logger: { level: "error" as const },
     database: drizzleAdapter(executor, {
@@ -62,8 +73,8 @@ function baseOptions(executor: Database | Transaction, { secret, baseUrl }: Iden
   };
 }
 
-export function createBetterAuth(executor: Database | Transaction, options: IdentityOptions) {
-  return betterAuth(baseOptions(executor, options));
+export function createBetterAuth(executor: Database | Transaction, options: IdentityOptions, sendResetPassword?: SendPasswordReset) {
+  return betterAuth(baseOptions(executor, options, sendResetPassword));
 }
 
 export function createConnectableAuth(database: Database, secret: string | undefined, baseUrl: string, binding: ConnectionBinding) {
@@ -88,6 +99,6 @@ export function createConnectableAuth(database: Database, secret: string | undef
   });
 }
 
-export function isBetterAuthError(error: unknown, status: string) {
-  return error instanceof APIError && error.status === status;
+export function isBetterAuthError(error: unknown, status: string, code?: string) {
+  return error instanceof APIError && error.status === status && (code === undefined || error.body?.code === code);
 }
