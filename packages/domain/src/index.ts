@@ -110,6 +110,7 @@ export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identi
 export { getWorkspace } from "./identity/get-workspace";
 export {
   PasswordResetLinkInvalid,
+  PasswordResetNotSetUp,
   type NewPassword,
   type PasswordResetRequest,
   type PasswordResetSending,

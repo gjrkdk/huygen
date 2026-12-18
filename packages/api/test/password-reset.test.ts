@@ -1,5 +1,15 @@
-import { describe, expect, it } from "vitest";
-import { api, apiWithoutPeppol as apiWithoutEmail, email as outbox, password, uniqueEmail } from "./api";
+import { randomUUID } from "node:crypto";
+import { fakeEmailTransport } from "@huygen/domain";
+import { describe, expect, it, vi } from "vitest";
+import { createApi } from "../src/index";
+import { password, sharedDatabaseOptions, uniqueEmail } from "./api";
+
+const appUrl = "https://huygen.example";
+const refusedAddress = `refused-${randomUUID()}@example.com`;
+const outbox = fakeEmailTransport({ sendingAddress: "huygen@mail.example", refusedRecipients: [refusedAddress] });
+const api = createApi({ ...sharedDatabaseOptions, baseUrl: appUrl, emailTransport: outbox });
+const apiWithoutEmail = createApi({ ...sharedDatabaseOptions, baseUrl: appUrl });
+const apiWithoutAppUrl = createApi({ ...sharedDatabaseOptions, emailTransport: outbox });
 
 const newPassword = "a brand new password";
 
@@ -7,8 +17,7 @@ function post(target: typeof api, path: string, body: unknown, headers: Record<s
   return target.request(path, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
 }
 
-async function signedUp() {
-  const address = uniqueEmail();
+async function signedUp(address = uniqueEmail()) {
   expect((await post(api, "/v1/sign-up", { name: "Ada Lovelace", email: address, password })).status).toBe(201);
   return address;
 }
@@ -22,9 +31,33 @@ function tokenSentTo(address: string) {
 }
 
 describe("password reset", () => {
-  it("is available on a server with email, and not without", async () => {
+  it("is available on a server with email and a configured address, and not without either", async () => {
     expect(await (await api.request("/v1/password-reset")).json()).toEqual({ available: true });
     expect(await (await apiWithoutEmail.request("/v1/password-reset")).json()).toEqual({ available: false });
+    expect(await (await apiWithoutAppUrl.request("/v1/password-reset")).json()).toEqual({ available: false });
+  });
+
+  it("links to the configured address, whatever host the request names", async () => {
+    const address = await signedUp();
+
+    await post(api, "/v1/password-reset", { email: address }, { "x-forwarded-host": "evil.example", "x-forwarded-proto": "https" });
+
+    const [sent] = emailsTo(address);
+    expect(sent!.text).toContain(`${appUrl}/reset-password/`);
+    expect(sent!.text).not.toContain("evil.example");
+  });
+
+  it("answers an address whose email cannot be sent the same as any other", async () => {
+    await signedUp(refusedAddress);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const refused = await post(api, "/v1/password-reset", { email: refusedAddress });
+    const unknown = await post(api, "/v1/password-reset", { email: uniqueEmail() });
+
+    expect(refused.status).toBe(202);
+    expect(await refused.json()).toEqual(await unknown.json());
+    await vi.waitFor(() => expect(logged).toHaveBeenCalled());
+    logged.mockRestore();
   });
 
   it("answers a known and an unknown address the same, to a visitor", async () => {
@@ -67,10 +100,13 @@ describe("password reset", () => {
     expect(emailsTo(address)[0]!.subject).toBe(subject);
   });
 
-  it("is refused without an email transport", async () => {
-    const requested = await post(apiWithoutEmail, "/v1/password-reset", { email: uniqueEmail() });
+  it.each([
+    ["an email transport", apiWithoutEmail],
+    ["a configured address", apiWithoutAppUrl],
+  ])("is refused without %s", async (_, notSetUp) => {
+    const requested = await post(notSetUp, "/v1/password-reset", { email: uniqueEmail() });
     expect(requested.status).toBe(404);
-    expect(await requested.json()).toEqual({ error: "Email is not set up on this server." });
-    expect((await post(apiWithoutEmail, "/v1/password-reset/any-token", { password: newPassword })).status).toBe(404);
+    expect(await requested.json()).toEqual({ error: "Password reset is not set up on this server." });
+    expect((await post(notSetUp, "/v1/password-reset/any-token", { password: newPassword })).status).toBe(404);
   });
 });

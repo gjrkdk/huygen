@@ -5,7 +5,11 @@ import { createRouter } from "../router";
 import { invalidInput, json, Problem } from "../schemas";
 
 const PasswordResetState = z
-  .object({ available: z.boolean().openapi({ description: "false when this server has no email transport to send the link with" }) })
+  .object({
+    available: z.boolean().openapi({
+      description: "false when this server has no email transport to send the link with, or no BETTER_AUTH_URL to point it at",
+    }),
+  })
   .openapi("PasswordResetState");
 
 const PasswordResetRequest = z
@@ -20,7 +24,9 @@ const NewPassword = z
   .object({ password: z.string().min(8).max(128).openapi({ example: "correct horse battery" }) })
   .openapi("NewPassword");
 
-const emailMissing = { 404: { description: "Email is not set up on this server", content: json(Problem) } } as const;
+const notSetUp = {
+  404: { description: "Password reset is not set up on this server: it needs email and BETTER_AUTH_URL", content: json(Problem) },
+} as const;
 
 const passwordResetState = createRoute({
   method: "get",
@@ -35,12 +41,12 @@ const requestPasswordReset = createRoute({
   path: "/v1/password-reset",
   summary: "Send a link to choose a new password",
   description:
-    "Emails a link that works once, for one hour, in the language of the Accept-Language header (English, Dutch, German or French; English otherwise). The answer is the same whether or not an account uses the address.",
+    "Emails a link to BETTER_AUTH_URL that works once, for one hour, in the language of the Accept-Language header (English, Dutch, German or French; English otherwise). The answer is the same whether or not an account uses the address.",
   request: { body: { content: json(PasswordResetRequest), required: true } },
   responses: {
     202: { description: "The link is sent if an account uses the address", content: json(PasswordResetRequested) },
     ...invalidInput,
-    ...emailMissing,
+    ...notSetUp,
   },
 });
 
@@ -56,7 +62,7 @@ const resetPassword = createRoute({
   responses: {
     204: { description: "The new password is set and every session has ended" },
     ...invalidInput,
-    ...emailMissing,
+    ...notSetUp,
     410: { description: "The link has expired, has already been used or is not valid", content: json(Problem) },
   },
 });
@@ -66,7 +72,6 @@ export function passwordResetRoutes(identity: Identity) {
     .openapi(passwordResetState, (c) => c.json({ available: identity.passwordResetIsAvailable() }, 200))
     .openapi(requestPasswordReset, async (c) => {
       const requested = await identity.requestPasswordReset(c.req.valid("json"), {
-        appUrl: identity.appUrlOf(c.req.raw),
         language: browserLanguageOf(c.req.header("accept-language")),
       });
       return c.json(requested, 202);

@@ -12,5 +12,5 @@ test("without an email transport the sign in page has no link to reset a passwor
   expect(newPassword.status()).toBe(404);
   const refused = await request.post("/v1/password-reset", { data: { email: `${randomUUID()}@example.com` } });
   expect(refused.status()).toBe(404);
-  expect(await refused.json()).toEqual({ error: "Email is not set up on this server." });
+  expect(await refused.json()).toEqual({ error: "Password reset is not set up on this server." });
 });

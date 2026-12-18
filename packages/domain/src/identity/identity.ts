@@ -1,17 +1,18 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asMemberUser, eq, isNull, members, sql, users, type Database, type Role, type Transaction } from "@huygen/db";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
-import { EmailNotConfigured } from "../billing/invoice-errors";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import {
   passwordResetMessage,
   passwordResetRequested,
   PasswordResetLinkInvalid,
+  PasswordResetNotSetUp,
   type NewPassword,
   type PasswordResetRequest,
   type PasswordResetSending,
 } from "./password-reset";
 import { systemEmail } from "./system-email";
+import type { Email, EmailTransport } from "../billing/email-transport";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
 import { defaultSignUpPolicy } from "./sign-up-policy";
@@ -167,6 +168,12 @@ function originOf(request: Request) {
   return `${protocol}://${host}`;
 }
 
+function sendWithoutRevealingTheAccount(transport: EmailTransport, email: Email) {
+  void transport.send(email).catch((error: unknown) => {
+    console.error("A password reset email could not be sent:", error);
+  });
+}
+
 async function anAccountExists(executor: Database | Transaction) {
   const [account] = await executor.select({ id: users.id }).from(users).limit(1);
   return account !== undefined;
@@ -228,9 +235,15 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     return member && { userId, email: member.email, workspaceId, role: member.role };
   }
 
-  function refuseWithoutEmail() {
-    if (!options.emailTransport) throw new EmailNotConfigured();
-    return options.emailTransport;
+  function passwordResetSetUp() {
+    const { emailTransport, baseUrl } = options;
+    return emailTransport && baseUrl ? { transport: emailTransport, appUrl: baseUrl } : null;
+  }
+
+  function refuseUnlessPasswordResetIsSetUp() {
+    const setUp = passwordResetSetUp();
+    if (!setUp) throw new PasswordResetNotSetUp();
+    return setUp;
   }
 
   async function refuseClosedSignUp(transaction: Transaction) {
@@ -328,21 +341,19 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     session: currentSession,
 
     passwordResetIsAvailable() {
-      return Boolean(options.emailTransport);
+      return passwordResetSetUp() !== null;
     },
 
-    async requestPasswordReset({ email }: PasswordResetRequest, { appUrl, language }: PasswordResetSending) {
-      const transport = refuseWithoutEmail();
+    async requestPasswordReset({ email }: PasswordResetRequest, { language }: PasswordResetSending) {
+      const { transport, appUrl } = refuseUnlessPasswordResetIsSetUp();
       await createBetterAuth(database, options, async ({ user, token }) => {
-        void transport.send(systemEmail(transport, user.email, passwordResetMessage(language, appUrl, token))).catch((error: unknown) => {
-          console.error("A password reset email could not be sent:", error);
-        });
+        sendWithoutRevealingTheAccount(transport, systemEmail(transport, user.email, passwordResetMessage(language, appUrl, token)));
       }).api.requestPasswordReset({ body: { email } });
       return passwordResetRequested;
     },
 
     async resetPassword({ token, password }: NewPassword) {
-      refuseWithoutEmail();
+      refuseUnlessPasswordResetIsSetUp();
       await auth.api.resetPassword({ body: { token, newPassword: password } }).catch((error: unknown) => {
         const invalidLink = ["INVALID_TOKEN", "USER_NOT_FOUND"].some((code) => isBetterAuthError(error, "BAD_REQUEST", code));
         throw invalidLink ? new PasswordResetLinkInvalid() : error;

@@ -156,7 +156,7 @@
         "properties": {
           "available": {
             "type": "boolean",
-            "description": "false when this server has no email transport to send the link with"
+            "description": "false when this server has no email transport to send the link with, or no BETTER_AUTH_URL to point it at"
           }
         },
         "required": [
@@ -5045,7 +5045,7 @@
       },
       "post": {
         "summary": "Send a link to choose a new password",
-        "description": "Emails a link that works once, for one hour, in the language of the Accept-Language header (English, Dutch, German or French; English otherwise). The answer is the same whether or not an account uses the address.",
+        "description": "Emails a link to BETTER_AUTH_URL that works once, for one hour, in the language of the Accept-Language header (English, Dutch, German or French; English otherwise). The answer is the same whether or not an account uses the address.",
         "requestBody": {
           "required": true,
           "content": {
@@ -5068,7 +5068,7 @@
             }
           },
           "404": {
-            "description": "Email is not set up on this server",
+            "description": "Password reset is not set up on this server: it needs email and BETTER_AUTH_URL",
             "content": {
               "application/json": {
                 "schema": {
@@ -5114,7 +5114,7 @@
             "description": "The new password is set and every session has ended"
           },
           "404": {
-            "description": "Email is not set up on this server",
+            "description": "Password reset is not set up on this server: it needs email and BETTER_AUTH_URL",
             "content": {
               "application/json": {
                 "schema": {

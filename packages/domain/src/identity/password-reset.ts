@@ -6,7 +6,6 @@ export interface PasswordResetRequest {
 }
 
 export interface PasswordResetSending {
-  appUrl: string;
   language: Language;
 }
 
@@ -20,6 +19,12 @@ export const passwordResetLinkValidSeconds = 60 * 60;
 export const passwordResetRequested = {
   message: "If an account uses this email address, we sent it a link to choose a new password. The link works for one hour.",
 } as const;
+
+export class PasswordResetNotSetUp extends Error {
+  constructor() {
+    super("Password reset is not set up on this server.");
+  }
+}
 
 export class PasswordResetLinkInvalid extends Error {
   constructor() {
