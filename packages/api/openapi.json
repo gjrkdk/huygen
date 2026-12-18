@@ -5000,6 +5000,16 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -10532,6 +10542,16 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

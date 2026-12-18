@@ -1,6 +1,6 @@
 import { startEmptyDatabase } from "@huygen/domain/testing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApi, signUpPolicyFrom } from "../src/index";
+import { createApi, signUpAttemptsFrom, signUpPolicyFrom } from "../src/index";
 import { password, sharedDatabaseOptions, uniqueEmail } from "./api";
 
 let postgres: Awaited<ReturnType<typeof startEmptyDatabase>>;
@@ -66,5 +66,20 @@ describe("SIGN_UP", () => {
     expect(() => signUpPolicyFrom({ SIGN_UP: "closed" })).toThrow(
       'SIGN_UP is "closed"; leave it out, or set it to "first" to let only the first account sign up by itself, or to "open" to let anyone sign up.',
     );
+  });
+});
+
+describe("SIGN_UP_ATTEMPTS_PER_HOUR", () => {
+  it("is 5 when left out", () => {
+    expect(signUpAttemptsFrom({})).toBe(5);
+    expect(signUpAttemptsFrom({ SIGN_UP_ATTEMPTS_PER_HOUR: " " })).toBe(5);
+  });
+
+  it("takes a whole number of 1 or more", () => {
+    expect(signUpAttemptsFrom({ SIGN_UP_ATTEMPTS_PER_HOUR: "1000" })).toBe(1000);
+  });
+
+  it.each(["0", "-3", "2.5", "many"])("refuses %s, naming the variable", (value) => {
+    expect(() => signUpAttemptsFrom({ SIGN_UP_ATTEMPTS_PER_HOUR: value })).toThrow(`SIGN_UP_ATTEMPTS_PER_HOUR is "${value}"`);
   });
 });

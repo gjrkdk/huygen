@@ -42,6 +42,13 @@ export const forbidden = {
   },
 } as const;
 
+export const signUpLimited = {
+  429: {
+    description: "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
+    content: { "application/json": { schema: Problem } },
+  },
+} as const;
+
 export const AccessLevel = z
   .enum(accessLevels, { error: "Choose full access or read only." })
   .openapi("AccessLevel", { description: "full: every tool; read_only: the reading tools only" });
