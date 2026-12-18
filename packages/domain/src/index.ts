@@ -109,6 +109,13 @@ export { oauthPages, type IdentityOptions } from "./identity/better-auth";
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
 export { getWorkspace } from "./identity/get-workspace";
 export {
+  PasswordResetLinkInvalid,
+  PasswordResetNotSetUp,
+  type NewPassword,
+  type PasswordResetRequest,
+  type PasswordResetSending,
+} from "./identity/password-reset";
+export {
   createIdentity,
   Forbidden,
   UnknownApp,

@@ -7,7 +7,7 @@ How to run Huygen on a server of your own with the compose file in the repositor
 - A Linux server with Docker and the Docker Compose plugin (`docker compose version` prints a version).
 - About 1 GB of memory free for the two containers, and disk space for the database.
 - A domain name that points at the server, if you want https (see [Behind a proxy](#behind-a-proxy-and-https)).
-- Optional: an SMTP server for invoice emails, and a Recommand account for Peppol.
+- Optional: an SMTP server for invoice emails and password reset, and a Recommand account for Peppol.
 
 ## Install
 
@@ -45,7 +45,7 @@ Put the output after `BETTER_AUTH_SECRET=` in `.env`. Keep it as it is afterward
 
 ## Behind a proxy and https
 
-Compose publishes Huygen on port 3000 over plain http. On a public server, put a proxy with a certificate in front of it. Set `BETTER_AUTH_URL` to the https address people use; it is the address Huygen gives to MCP clients and in links. Without it Huygen takes the address from the `x-forwarded-host` and `x-forwarded-proto` headers of each request, so a proxy that sets them also works.
+Compose publishes Huygen on port 3000 over plain http. On a public server, put a proxy with a certificate in front of it. Set `BETTER_AUTH_URL` to the https address people use; it is the address Huygen gives to MCP clients and in links. Without it Huygen takes the address from the `x-forwarded-host` and `x-forwarded-proto` headers of each request, so a proxy that sets them also works, except for password reset, which needs `BETTER_AUTH_URL`.
 
 An example Caddyfile; Caddy gets and renews the certificate itself:
 
@@ -57,9 +57,9 @@ huygen.example.com {
 
 Run Caddy on the same server, and open ports 80 and 443 but not 3000 to the outside. To keep 3000 closed, change the `ports` line of the `huygen` service in `compose.yaml` to `"127.0.0.1:3000:3000"`.
 
-## Email for invoices
+## Email
 
-Set these in `.env` to let Huygen email invoices:
+Set these in `.env` to let Huygen email invoices, invitations and links to reset a forgotten password:
 
 ```sh
 EMAIL_TRANSPORT=smtp
@@ -70,7 +70,7 @@ SMTP_USER=huygen
 SMTP_PASSWORD=
 ```
 
-`EMAIL_FROM` is the address every invoice email comes from. Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Without `EMAIL_TRANSPORT` the email section is hidden. Apply a change with `docker compose up -d`.
+`EMAIL_FROM` is the address every email comes from: invoices and invitations with the workspace's name as sender name, password reset links with "Huygen". Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Password reset needs email and `BETTER_AUTH_URL`, because the link in the email points at that address and never at one a request names: without either, the sign in page has no "Forgot your password?" link and nobody can reset a forgotten password. Without `EMAIL_TRANSPORT` the email section of invoices is hidden too. Apply a change with `docker compose up -d`.
 
 ## Peppol
 

@@ -48,3 +48,9 @@
 - Symptom: while building `SIGN_UP`, starting the built app with `SIGN_UP=closed` logged "Failed to prepare server" with the message from the check, but the process kept running and listening on its port.
 - Cause: Next catches an error thrown by `register()` in `instrumentation.ts`, logs it and serves on. A container or `pnpm start` would look up while every request failed.
 - Fix: the check in `apps/web/lib/start-check.ts` prints the message and calls `process.exit(1)`. `instrumentation.ts` imports it only when `NEXT_RUNTIME` is `nodejs`, so the Edge build does not warn about `process.exit`.
+
+## A password reset link could point at a host the requester chose
+
+- Symptom: in review of PR #264, a reset requested with `X-Forwarded-Host: evil.example` for someone else's address made Huygen send that person a real email whose link carried a valid token to `https://evil.example/reset-password/<token>`. One click handed the token over, and with it the account.
+- Cause: the link was built with `appUrlOf(request)`, which falls back to the `x-forwarded-host` and `x-forwarded-proto` of the request when `BETTER_AUTH_URL` is left out. That fallback is fine for answers to the same caller, such as the MCP address, but not for a link mailed to someone else by a request that needs no session.
+- Fix: password reset uses only `BETTER_AUTH_URL` and is not available without it (`passwordResetSetUp` in `packages/domain/src/identity/identity.ts`). `packages/api/test/password-reset.test.ts` checks that a forged host never reaches the link. A link in an email to another person is built from configuration, never from the request.
