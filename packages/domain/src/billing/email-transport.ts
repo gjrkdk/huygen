@@ -15,5 +15,6 @@ export interface Email {
 
 export interface EmailTransport {
   sendingAddress: string;
+  dailyLimit?: number | null;
   send(email: Email): Promise<void>;
 }

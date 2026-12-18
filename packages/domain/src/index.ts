@@ -21,6 +21,7 @@ export {
   ClientPeppolIdentifierMissing,
   ClientVatNumberMissing,
   CreditedInvoiceNotForPeppol,
+  DailyEmailLimitReached,
   DraftNotEmailable,
   EmailNotConfigured,
   InvoiceEmailNotSent,

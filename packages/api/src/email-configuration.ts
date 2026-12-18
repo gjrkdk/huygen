@@ -50,7 +50,14 @@ function fakeFrom(environment: EmailEnvironment): EmailTransport {
   };
 }
 
-export function emailTransportFrom(environment: EmailEnvironment): EmailTransport | null {
+function dailyLimitOf(limit: string | undefined) {
+  if (!limit?.trim()) return null;
+  const number = Number(limit);
+  if (!Number.isInteger(number) || number < 1) throw new Error("EMAIL_DAILY_LIMIT needs a whole number above zero.");
+  return number;
+}
+
+function transportFrom(environment: EmailEnvironment): EmailTransport | null {
   const transport = environment.EMAIL_TRANSPORT?.trim();
   if (!transport) return null;
   if (transport === "smtp") return smtpFrom(environment);
@@ -58,4 +65,10 @@ export function emailTransportFrom(environment: EmailEnvironment): EmailTranspor
     throw new Error(`EMAIL_TRANSPORT is "${transport}"; leave it out, set it to "smtp", or to "fake" for development and tests.`);
   }
   return fakeFrom(environment);
+}
+
+export function emailTransportFrom(environment: EmailEnvironment): EmailTransport | null {
+  const transport = transportFrom(environment);
+  if (!transport) return null;
+  return { ...transport, dailyLimit: dailyLimitOf(environment.EMAIL_DAILY_LIMIT) };
 }

@@ -70,7 +70,7 @@ SMTP_USER=huygen
 SMTP_PASSWORD=
 ```
 
-`EMAIL_FROM` is the address every email comes from: invoices and invitations with the workspace's name as sender name, password reset links with "Huygen". Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Password reset needs email and `BETTER_AUTH_URL`, because the link in the email points at that address and never at one a request names: without either, the sign in page has no "Forgot your password?" link and nobody can reset a forgotten password. Without `EMAIL_TRANSPORT` the email section of invoices is hidden too. Apply a change with `docker compose up -d`.
+`EMAIL_FROM` is the address every email comes from: invoices and invitations with the workspace's name as sender name, password reset links with "Huygen". Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Password reset needs email and `BETTER_AUTH_URL`, because the link in the email points at that address and never at one a request names: without either, the sign in page has no "Forgot your password?" link and nobody can reset a forgotten password. Without `EMAIL_TRANSPORT` the email section of invoices is hidden too. To cap how many invoice emails one workspace sends per day, set `EMAIL_DAILY_LIMIT` to a whole number; the day is the calendar day in UTC, and once it is reached sending works again tomorrow. Left out, there is no cap, and sending over Peppol is never limited. Apply a change with `docker compose up -d`.
 
 ## Peppol
 
