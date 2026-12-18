@@ -1,58 +1,28 @@
-Head 0c3ce12, local app on port 3321, SIGN_UP=open, default limit.
-
-## @huygen/api: tsc + vitest run test/sign-up-limit.test.ts test/sign-up-policy.test.ts test/openapi.test.ts
+# head f5c4828
+$ tsc
 
  RUN  v5.1.2 /home/worker/work/huygen/255/packages/api
 
 
  Test Files  3 passed (3)
       Tests  17 passed (17)
-   Start at  19:29:55
-   Duration  29.17s (tests 50%, import 47%, transform 3%)
+   Start at  19:40:03
+   Duration  23.83s (import 51%, tests 45%, transform 3%)
 
-     Import  224 modules were evaluated 420 times · 11.31s total, 47% of tracked time
-             ~5.28s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+     Import  224 modules were evaluated 420 times · 10.06s total, 51% of tracked time
+             ~4.69s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
+build=0
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ next start --port 3197
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3199
+[WebServer] $ next start --port 3199
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3200
+[WebServer] $ [WebServer] next start --port 3200[WebServer] 
 
-## @huygen/web: playwright test e2e/sign-up-limit.spec.ts --project chromium
 Running 1 test using 1 worker
 
-  ✘  1 [chromium] › e2e/sign-up-limit.spec.ts:7:1 › the sign up page says to try again later once an address has signed up five times in an hour (8.3s)
+  ✓  1 [sign up limit] › e2e/sign-up-limit.limit.spec.ts:7:1 › the sign up page says to try again later once an address has signed up five times in an hour (3.3s)
 
-
-  1) [chromium] › e2e/sign-up-limit.spec.ts:7:1 › the sign up page says to try again later once an address has signed up five times in an hour 
-
-    Error: expect(locator).toBeVisible() failed
-
-    Locator: getByText('Too many sign up attempts from this address. Try again later.')
-    Expected: visible
-    Timeout: 5000ms
-    Error: element(s) not found
-
-    Call log:
-      - Expect "toBeVisible" getByText('Too many sign up attempts from this address. Try again later.') with timeout 5000ms
-      - waiting for getByText('Too many sign up attempts from this address. Try again later.')
-
-
-      17 |   await page.getByRole("button", { name: "Sign up" }).click();
-      18 |
-    > 19 |   await expect(page.getByText("Too many sign up attempts from this address. Try again later.")).toBeVisible();
-         |                                                                                                 ^
-      20 |   await expect(page).toHaveURL(/\/sign-up/);
-      21 | });
-      22 |
-        at /home/worker/work/huygen/255/apps/web/e2e/sign-up-limit.spec.ts:19:97
-
-    Error Context: test-results/sign-up-limit-the-sign-up--08175-ed-up-five-times-in-an-hour-chromium/error-context.md
-
-    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
-    test-results/sign-up-limit-the-sign-up--08175-ed-up-five-times-in-an-hour-chromium/trace.zip
-    Usage:
-
-        pnpm exec playwright show-trace test-results/sign-up-limit-the-sign-up--08175-ed-up-five-times-in-an-hour-chromium/trace.zip
-
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-
-  1 failed
-    [chromium] › e2e/sign-up-limit.spec.ts:7:1 › the sign up page says to try again later once an address has signed up five times in an hour 
+  1 passed (30.2s)
