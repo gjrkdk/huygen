@@ -1,0 +1,18 @@
+{
+  "2-only-owner": {
+    "ok": true,
+    "note": "UI panel admin=0 member=0; API admin=403 member=403; workspace data still there=true"
+  },
+  "3-wrong-name": {
+    "ok": true,
+    "note": "UI alert=\"Type the name of the workspace, Studio B.V., to delete it.\"; API wrong name=422; owner still at http://localhost:3300/projects"
+  },
+  "warning-text": {
+    "ok": true,
+    "note": "link=/invoices; text=\"Delete the workspace |  | Deletes the workspace with its clients, projects, time, invoices, Peppol connection, imports and connected apps. The members keep their accounts and lose access. |  | This cannot be undone. Invoices may have to be kept for years by law, so download them first from the invoice list. |  | Type Studio B.V. to confirm | Cancel | Delete for good\""
+  },
+  "4-e2e-delete": {
+    "ok": true,
+    "note": "owner, admin and member land on /no-workspace; owner can still sign in (account kept); repeat delete answers 403"
+  }
+}

@@ -1,0 +1,2 @@
+DELETE /v1/workspace as admin  -> 403 {"error":"Only the owner deletes the workspace."}
+DELETE /v1/workspace as member -> 403 {"error":"Only the owner deletes the workspace."}

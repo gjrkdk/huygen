@@ -1,0 +1,24 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/257/packages/api
+
+ ✓ test/workspaces.test.ts > POST /v1/invitations/{token}/accept > adds the workspace to the signed in account and makes it current 1023ms
+ ✓ test/workspaces.test.ts > POST /v1/invitations/{token}/accept > refuses an account with another email address 543ms
+ ✓ test/workspaces.test.ts > POST /v1/invitations/{token}/sign-in > signs a visitor with an account in and adds the workspace 685ms
+ ✓ test/workspaces.test.ts > POST /v1/invitations/{token}/sign-in > refuses a wrong password 689ms
+ ✓ test/workspaces.test.ts > GET /v1/workspaces and PUT /v1/session/workspace > list the account's workspaces and switch the current one 719ms
+ ✓ test/workspaces.test.ts > GET /v1/workspaces and PUT /v1/session/workspace > keep the choice for the next sign in 888ms
+ ✓ test/workspaces.test.ts > GET /v1/workspaces and PUT /v1/session/workspace > refuse a workspace the account is not a member of 920ms
+ ✓ test/workspaces.test.ts > POST /v1/workspaces > creates a workspace with the account as its owner and makes it current 830ms
+ ✓ test/workspaces.test.ts > POST /v1/workspaces > asks for a name 213ms
+ ✓ test/workspaces.test.ts > a user in two workspaces > sees nothing of one workspace in the other 700ms
+ ✓ test/workspaces.test.ts > a user in two workspaces > keeps a connected MCP app bound to the workspace it was allowed for 1216ms
+ ✓ test/workspaces.test.ts > a user in two workspaces > binds an app allowed after switching to the workspace switched to 953ms
+ ✓ test/workspaces.test.ts > DELETE /v1/workspace > deletes the workspace for its owner, who lands where a user without it lands 644ms
+ ✓ test/workspaces.test.ts > DELETE /v1/workspace > refuses an admin and a member 835ms
+ ✓ test/workspaces.test.ts > DELETE /v1/workspace > refuses a name that is not the workspace's 283ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  18:58:30
+   Duration  20.48s (tests 69%, import 26%, transform 5%)
+

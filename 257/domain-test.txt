@@ -1,0 +1,14 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/257/packages/domain
+
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace > starts from a workspace with rows in every table that refers to a workspace 7ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace > refuses an admin and a member 100ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace > refuses a name that is not the workspace's 54ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace > deletes every row that refers to the workspace and keeps its members' accounts and other workspaces 129ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace of a workspace without a name > asks for the name it is shown under 434ms
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  18:58:16
+   Duration  12.16s (tests 50%, import 46%, transform 4%)
+
