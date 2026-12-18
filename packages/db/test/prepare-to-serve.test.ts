@@ -22,6 +22,32 @@ describe("start checks", () => {
   it("treats a blank value as not set", async () => {
     await expect(prepareToServe({ BETTER_AUTH_SECRET: "  ", DATABASE_URL: "postgres://localhost/huygen" })).rejects.toThrow("BETTER_AUTH_SECRET is not set");
   });
+
+  it("says how to make and set the secret", async () => {
+    await expect(prepareToServe({ DATABASE_URL: "postgres://localhost/huygen" })).rejects.toThrow(
+      "BETTER_AUTH_SECRET is not set. Put the output of `openssl rand -base64 32` in .env as BETTER_AUTH_SECRET.",
+    );
+  });
+
+  it("says how to set the database url", async () => {
+    await expect(prepareToServe({ BETTER_AUTH_SECRET: secret })).rejects.toThrow(
+      "DATABASE_URL is not set. Set it to the Postgres URL, for example postgres://user:password@host:5432/huygen; compose.yaml sets it itself.",
+    );
+  });
+
+  it("stops on an unknown SIGN_UP before touching the database", async () => {
+    await expect(
+      prepareToServe({ BETTER_AUTH_SECRET: secret, DATABASE_URL: "postgres://nobody@127.0.0.1:1/none", SIGN_UP: "closed" }),
+    ).rejects.toThrow('SIGN_UP is "closed"; leave it out, or set it to "first" to let only the first account sign up by itself, or to "open" to let anyone sign up.');
+  });
+
+  it("accepts first, open and a blank SIGN_UP past the variable checks", async () => {
+    for (const signUp of ["first", "open", " "]) {
+      await expect(
+        prepareToServe({ BETTER_AUTH_SECRET: secret, DATABASE_URL: "postgres://nobody@127.0.0.1:1/none", SIGN_UP: signUp }),
+      ).rejects.toThrow("The database could not be brought up to date");
+    }
+  });
 });
 
 describe("migrations on start", () => {
