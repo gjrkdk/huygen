@@ -72,3 +72,39 @@ jobs:
           name: e-invoice-validation-reports
           path: .cache/e-invoice-validation/reports
           retention-days: 7
+
+  hosted:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck --external-sources deploy/hosted/*.sh
+      - name: Validate the compose files
+        run: docker compose --file compose.yaml --file deploy/hosted/compose.yaml config --quiet
+        env:
+          HUYGEN_VERSION: 0.0.0
+          HUYGEN_DOMAIN: 203.0.113.10.sslip.io
+      - name: Run the setup script twice
+        run: |
+          sudo cp -a "$GITHUB_WORKSPACE" /opt/huygen
+          sudo chown -R root:root /opt/huygen
+          ssh-keygen -q -t ed25519 -N '' -f "$RUNNER_TEMP/key"
+          sudo install -D --mode=600 "$RUNNER_TEMP/key.pub" /root/.ssh/authorized_keys
+          sudo install -D --mode=600 deploy/hosted/server.env.example /etc/huygen/server.env
+          sudo sed -i "s|^DEPLOY_SSH_PUBLIC_KEY=.*|DEPLOY_SSH_PUBLIC_KEY=$(cat "$RUNNER_TEMP/key.pub")|" /etc/huygen/server.env
+          sudo /opt/huygen/deploy/hosted/setup.sh
+          sudo /opt/huygen/deploy/hosted/setup.sh | tee "$RUNNER_TEMP/second-run"
+          test "$(cat "$RUNNER_TEMP/second-run")" = "Nothing to change."
+      - name: Check what setup left behind
+        run: |
+          sudo sshd -T | grep --quiet '^passwordauthentication no$'
+          sudo ufw status | grep --quiet '^Status: active'
+          systemctl is-active --quiet huygen-backup.timer
+          set +e
+          ssh -i "$RUNNER_TEMP/key" -o StrictHostKeyChecking=no -o BatchMode=yes deploy@localhost 'not-a-version' 2>"$RUNNER_TEMP/deploy-answer"
+          status=$?
+          set -e
+          cat "$RUNNER_TEMP/deploy-answer"
+          test "$status" = 2
+          grep --quiet '^Usage: update.sh <version>' "$RUNNER_TEMP/deploy-answer"

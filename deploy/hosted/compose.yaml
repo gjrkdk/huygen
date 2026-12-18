@@ -1,0 +1,30 @@
+services:
+  huygen:
+    image: ghcr.io/gjrkdk/huygen:${HUYGEN_VERSION:?Set HUYGEN_VERSION to the version to run, such as 0.2.0}
+    build: !reset null
+    ports: !reset []
+    environment:
+      BETTER_AUTH_URL: https://${HUYGEN_DOMAIN:?Set HUYGEN_DOMAIN to the address of the server, such as 203.0.113.10.sslip.io}
+      SIGN_UP: open
+      HOSTED: "true"
+      EMAIL_DAILY_LIMIT: "50"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      HUYGEN_DOMAIN: ${HUYGEN_DOMAIN}
+    volumes:
+      - ./deploy/hosted/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      huygen:
+        condition: service_started
+
+volumes:
+  caddy-data:
+  caddy-config:
