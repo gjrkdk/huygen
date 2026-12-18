@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { isHosted } from "@/lib/hosted";
-import { LegalLinks } from "@/lib/legal-links";
+import { LegalSection } from "@/lib/legal-links";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { Refusal, refusalOf } from "@/lib/refusal";
 import { unnamedWorkspace } from "@/lib/workspace-name";
@@ -62,13 +62,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </Link>
       </section>
       {isHosted() && (
-        <section aria-labelledby="legal" className="flex flex-col gap-2 border-t border-stone-200 pt-6">
-          <h2 id="legal" className="text-lg font-semibold tracking-tight">
-            Terms and privacy
-          </h2>
+        <LegalSection>
           <p className="text-sm text-stone-600">The terms, the privacy statement and the data processing agreement of the hosted Huygen.</p>
-          <LegalLinks />
-        </section>
+        </LegalSection>
       )}
       {role === "owner" && <DeleteWorkspace workspaceName={settings.companyName ?? unnamedWorkspace} />}
     </main>

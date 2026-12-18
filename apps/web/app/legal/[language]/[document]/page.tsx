@@ -4,9 +4,7 @@ import { connection } from "next/server";
 import { Fragment } from "react";
 import { isHosted } from "@/lib/hosted";
 import { legalDocument, type Block, type Span } from "@/lib/legal-documents";
-import { LegalLinks, legalPath, legalTitles, type LegalDocumentName, type LegalLanguage } from "@/lib/legal-links";
-
-const otherLanguage = { en: { language: "nl", label: "Nederlands" }, nl: { language: "en", label: "English" } } as const;
+import { LegalFooter, legalLanguages, legalPath, type LegalDocumentName, type LegalLanguage } from "@/lib/legal-links";
 
 function Text({ spans }: { spans: Span[] }) {
   return spans.map((span, index) =>
@@ -65,25 +63,29 @@ export default async function LegalPage({ params }: PageProps<"/legal/[language]
   const { language, document } = await params;
   const blocks = await legalDocument(language, document);
   if (!blocks) notFound();
-  const other = otherLanguage[language as LegalLanguage];
+  const others = (Object.keys(legalLanguages) as LegalLanguage[]).filter((other) => other !== language);
 
   return (
     <main lang={language} className="mx-auto flex max-w-2xl flex-col gap-3 px-6 py-12 text-sm leading-6 text-stone-700">
-      <Link href={legalPath(other.language, document as LegalDocumentName)} lang={other.language} className="self-end text-sm underline">
-        {other.label}
-      </Link>
+      <nav className="flex gap-4 self-end text-sm">
+        {others.map((other) => (
+          <Link key={other} href={legalPath(other, document as LegalDocumentName)} lang={other} className="underline">
+            {legalLanguages[other].name}
+          </Link>
+        ))}
+      </nav>
       {blocks.map((block, index) => (
         <LegalBlock key={index} block={block} />
       ))}
-      <footer className="mt-8 border-t border-stone-200 pt-4">
-        <LegalLinks language={language as LegalLanguage} />
-      </footer>
+      <div className="mt-8">
+        <LegalFooter language={language as LegalLanguage} />
+      </div>
     </main>
   );
 }
 
 export async function generateMetadata({ params }: PageProps<"/legal/[language]/[document]">) {
   const { language, document } = await params;
-  const titles = legalTitles[language as LegalLanguage] as Record<string, string> | undefined;
+  const titles = legalLanguages[language as LegalLanguage]?.titles as Record<string, string> | undefined;
   return { title: titles?.[document] ? `${titles[document]} · Huygen` : "Huygen" };
 }

@@ -1,9 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { legalTitles, type LegalDocumentName, type LegalLanguage } from "./legal-links";
+import { legalLanguages as languages, type LegalDocumentName, type LegalLanguage } from "./legal-links";
 
-export const legalLanguages = Object.keys(legalTitles) as LegalLanguage[];
-export const legalDocuments = Object.keys(legalTitles.en) as LegalDocumentName[];
+export const legalLanguages = Object.keys(languages) as LegalLanguage[];
+export const legalDocuments = Object.keys(languages.en.titles) as LegalDocumentName[];
 
 export interface Span {
   text: string;

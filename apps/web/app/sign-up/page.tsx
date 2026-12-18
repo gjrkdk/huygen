@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { isHosted } from "@/lib/hosted";
-import { LegalLinks } from "@/lib/legal-links";
+import { LegalFooter } from "@/lib/legal-links";
 import { askedPath, withReturnPath } from "@/lib/return-path";
 import { signUpIsOpen } from "@/lib/sign-up";
 import { CredentialsForm } from "../credentials-form";
@@ -21,11 +21,7 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
           Sign in
         </Link>
       </p>
-      {isHosted() && (
-        <footer className="border-t border-stone-200 pt-4">
-          <LegalLinks />
-        </footer>
-      )}
+      {isHosted() && <LegalFooter />}
     </main>
   );
 }

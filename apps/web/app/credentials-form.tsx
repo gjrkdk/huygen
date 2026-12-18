@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-import { LegalLinks } from "@/lib/legal-links";
+import { LegalFooter } from "@/lib/legal-links";
 import { agreementField, TermsAgreement } from "@/lib/terms-agreement";
 import { returnPath, withReturnPath } from "@/lib/return-path";
 
@@ -174,11 +174,7 @@ export function CredentialsForm({
           </Link>
         </p>
       )}
-      {hosted && (
-        <footer className="border-t border-stone-200 pt-4">
-          <LegalLinks />
-        </footer>
-      )}
+      {hosted && <LegalFooter />}
     </main>
   );
 }

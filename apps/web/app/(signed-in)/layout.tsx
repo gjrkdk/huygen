@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { isHosted } from "@/lib/hosted";
-import { BetaNotice } from "@/lib/legal-links";
+import { BetaNotice } from "@/lib/beta-notice";
 import { SignOutButton } from "./sign-out-button";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
