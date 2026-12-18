@@ -277,14 +277,14 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     return signUpPolicy === "open" ? systemEmailSetUp() : null;
   }
 
-  function refuseUnlessEmailIsConfirmed() {
+  function refuseUnlessEmailConfirmationIsUsed() {
     const setUp = emailConfirmationSetUp();
     if (!setUp) throw new EmailConfirmationNotUsed();
     return setUp;
   }
 
   async function sendEmailConfirmation(user: { id: string; email: string }, language: SystemEmailSending["language"]) {
-    const { transport, appUrl } = refuseUnlessEmailIsConfirmed();
+    const { transport, appUrl } = refuseUnlessEmailConfirmationIsUsed();
     const { secret } = await auth.$context;
     const token = await createEmailVerificationToken(secret, user.email, undefined, emailConfirmationLinkValidSeconds, { userId: user.id });
     sendWithoutRevealingTheAccount(
@@ -327,7 +327,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async signUpAndSendConfirmation(account: NewAccount, { language }: SystemEmailSending) {
-      refuseUnlessEmailIsConfirmed();
+      refuseUnlessEmailConfirmationIsUsed();
       const validName = validatedName(account.name);
       const user = await database.transaction(async (transaction) => {
         const { response } = await signUpThroughBetterAuth(transaction, options, account, validName);
@@ -340,7 +340,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async resendEmailConfirmation({ email }: EmailConfirmationRequest, { language }: SystemEmailSending) {
-      refuseUnlessEmailIsConfirmed();
+      refuseUnlessEmailConfirmationIsUsed();
       const [user] = await database
         .select({ id: users.id, email: users.email, confirmed: users.emailVerified })
         .from(users)
@@ -350,7 +350,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async confirmEmail({ token }: EmailConfirmation): Promise<SignedInSession> {
-      refuseUnlessEmailIsConfirmed();
+      refuseUnlessEmailConfirmationIsUsed();
       const { headers } = await auth.api.verifyEmail({ query: { token }, returnHeaders: true }).catch((error: unknown) => {
         throw isBetterAuthError(error, "UNAUTHORIZED") ? new EmailConfirmationLinkInvalid() : error;
       });
