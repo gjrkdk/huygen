@@ -1,12 +1,16 @@
-sign up 1 from 203.0.113.210: 201
-sign up 2 from 203.0.113.210: 201
-sign up 3 from 203.0.113.210: 201
-sign up 4 from 203.0.113.210: 201
-sign up 5 from 203.0.113.210: 201
-sign up 6 from 203.0.113.210: 429 retry-after=3600 body={"error":"Too many sign up attempts from this address. Try again later."}
-sign up 1 from 203.0.113.211: 201
-xff "203.0.113.220, 198.51.100.7": 201
-xff "198.51.100.7, 203.0.113.210": 429
-no x-forwarded-for sent by client: 201
-criterion 2 url after 429: http://localhost:3211/sign-up
-criterion 2 other address 203.0.113.231 ends on http://localhost:3211/time
+sign up 1 from 203.0.113.110: 202
+sign up 2 from 203.0.113.110: 202
+sign up 3 from 203.0.113.110: 202
+sign up 4 from 203.0.113.110: 202
+sign up 5 from 203.0.113.110: 202
+sign up 6 from 203.0.113.110: 429 retry-after=3596 body={"error":"Too many sign up attempts from this address. Try again later."}
+sign up 1 from 203.0.113.111: 202
+xff "203.0.113.120, 198.51.100.17": 202
+xff "198.51.100.17, 203.0.113.110": 429
+prep sign up 1 from 203.0.113.130: 202
+prep sign up 2 from 203.0.113.130: 202
+prep sign up 3 from 203.0.113.130: 202
+prep sign up 4 from 203.0.113.130: 202
+prep sign up 5 from 203.0.113.130: 202
+criterion 2 message visible: true, url: http://localhost:3311/sign-up
+other address ends on http://localhost:3311/sign-up text: Create your workspace |  | We sent you an email with a link to confirm your address. Follow it within 24 hours to sign in to your new workspace. |  | Already have an account? Sign in
