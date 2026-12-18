@@ -1,0 +1,12 @@
+$ env -i PATH=$PATH DATABASE_URL=postgres://u@127.0.0.1:1/x node dist/prepare-to-serve.mjs
+Huygen did not start. BETTER_AUTH_SECRET is not set. Put the output of `openssl rand -base64 32` in .env as BETTER_AUTH_SECRET.
+exit code: 1
+
+$ env -i PATH=$PATH BETTER_AUTH_SECRET=testsecret DATABASE_URL=postgres://u@127.0.0.1:1/x SIGN_UP=closed node dist/prepare-to-serve.mjs
+Huygen did not start. SIGN_UP is "closed"; leave it out, or set it to "first" to let only the first account sign up by itself, or to "open" to let anyone sign up.
+exit code: 1
+
+$ env -i PATH=$PATH BETTER_AUTH_SECRET=testsecret DATABASE_URL=postgres://u@127.0.0.1:1/x SIGN_UP=first node dist/prepare-to-serve.mjs
+Huygen did not start. The database could not be brought up to date: connect ECONNREFUSED 127.0.0.1:1
+exit code: 1
+

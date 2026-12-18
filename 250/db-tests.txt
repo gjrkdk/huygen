@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/250/packages/db
+
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  09:07:28
+   Duration  4.25s (tests 83%, import 16%, transform 1%)
+
