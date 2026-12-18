@@ -4883,6 +4883,16 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "Five sign ups came from this address within the last hour; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -10160,6 +10170,16 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "Five sign ups came from this address within the last hour; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

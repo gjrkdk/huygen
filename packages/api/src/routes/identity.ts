@@ -47,6 +47,7 @@ const signUp = createRoute({
     201: { description: "Signed up and signed in; the session cookie is set", content: json(Session) },
     ...invalidInput,
     403: { description: "Sign up is closed on this server; an invitation is needed", content: json(Problem) },
+    429: { description: "Five sign ups came from this address within the last hour; try again later", content: json(Problem) },
   },
 });
 

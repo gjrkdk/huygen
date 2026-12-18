@@ -225,6 +225,7 @@ const signUpThroughInvitation = createRoute({
     201: { description: "Signed up and signed in; the session cookie is set", content: json(Session) },
     ...invalidInput,
     ...invitationNotOpen,
+    429: { description: "Five sign ups came from this address within the last hour; try again later", content: json(Problem) },
   },
 });
 

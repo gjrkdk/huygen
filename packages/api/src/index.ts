@@ -24,6 +24,7 @@ import { workspacesRoutes } from "./routes/workspaces";
 import { createRouter } from "./router";
 import { registerInvalidInput } from "./schemas";
 import { sessionGuard } from "./session-guard";
+import { signUpLimit } from "./sign-up-limit";
 import { viesVatChecker } from "./vies";
 
 export interface ApiOptions {
@@ -58,6 +59,9 @@ export function createApi({
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
+  const limitSignUp = signUpLimit();
+  api.use("/v1/sign-up", limitSignUp);
+  api.use("/v1/invitations/:token/sign-up", limitSignUp);
   api.use("/v1/*", sessionGuard(identity));
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
