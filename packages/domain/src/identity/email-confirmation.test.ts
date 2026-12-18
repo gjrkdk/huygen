@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase } from "@huygen/db";
-import { afterAll, afterEach, describe, expect, inject, it, vi } from "vitest";
+import { closeDatabase, createDatabase, type Database } from "@huygen/db";
+import type { RunningPostgres } from "@huygen/db/postgres";
+import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
+import { startEmptyDatabase } from "../../test/temporary-database";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { EmailConfirmationLinkInvalid, EmailConfirmationNotUsed, EmailNotConfirmed } from "./email-confirmation";
 import { createIdentity, InvalidCredentials, type Actor } from "./identity";
@@ -197,5 +199,30 @@ describe("under first", () => {
     await identity.signUpAndSendConfirmation({ name: "Ada Lovelace", email, password }, english);
 
     expect((await firstOnly.signIn({ email, password })).session.email).toBe(email);
+  });
+});
+
+describe("a server that switches from first to open", () => {
+  let postgres: RunningPostgres;
+  let emptyDatabase: Database;
+
+  beforeAll(async () => {
+    postgres = await startEmptyDatabase();
+    emptyDatabase = createDatabase(postgres.url);
+  }, 60_000);
+
+  afterAll(async () => {
+    await closeDatabase(emptyDatabase);
+    await postgres.stop();
+  });
+
+  it("still signs in the account that signed up under first", async () => {
+    const email = uniqueEmail();
+    const options = { ...testIdentityOptions, baseUrl: appUrl, emailTransport: transport };
+    await createIdentity(emptyDatabase, { ...options, signUp: "first" }).signUp({ name: "Ada Lovelace", email, password });
+
+    const { session } = await createIdentity(emptyDatabase, { ...options, signUp: "open" }).signIn({ email, password });
+
+    expect(session).toMatchObject({ email, role: "owner" });
   });
 });
