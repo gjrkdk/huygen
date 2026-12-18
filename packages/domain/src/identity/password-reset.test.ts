@@ -10,7 +10,8 @@ const database = createDatabase(inject("databaseUrl"));
 const appUrl = "https://huygen.example";
 const refusedAddress = `refused-${randomUUID()}@example.com`;
 const transport = fakeEmailTransport({ sendingAddress: "huygen@mail.example", refusedRecipients: [refusedAddress] });
-const identity = createIdentity(database, { ...testIdentityOptions, baseUrl: appUrl, emailTransport: transport });
+const accounts = createIdentity(database, testIdentityOptions);
+const identity = createIdentity(database, { ...testIdentityOptions, signUp: "first", baseUrl: appUrl, emailTransport: transport });
 afterAll(() => closeDatabase(database));
 afterEach(() => vi.useRealTimers());
 
@@ -33,7 +34,7 @@ function tokenSentTo(address: string) {
 describe("resetting a forgotten password", () => {
   it("sets the new password through the link and ends every other session", async () => {
     const email = uniqueEmail();
-    const { sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email, password });
+    const { sessionCookies } = await accounts.signUp({ name: "Ada Lovelace", email, password });
 
     await identity.requestPasswordReset({ email }, { language: "en" });
     await identity.resetPassword({ token: tokenSentTo(email), password: newPassword });
@@ -46,7 +47,7 @@ describe("resetting a forgotten password", () => {
 
   it("refuses a link that was already used", async () => {
     const email = uniqueEmail();
-    await identity.signUp({ name: "Ada Lovelace", email, password });
+    await accounts.signUp({ name: "Ada Lovelace", email, password });
     await identity.requestPasswordReset({ email }, { language: "en" });
     const token = tokenSentTo(email);
     await identity.resetPassword({ token, password: newPassword });
@@ -57,7 +58,7 @@ describe("resetting a forgotten password", () => {
 
   it("refuses a link after one hour", async () => {
     const email = uniqueEmail();
-    await identity.signUp({ name: "Ada Lovelace", email, password });
+    await accounts.signUp({ name: "Ada Lovelace", email, password });
     await identity.requestPasswordReset({ email }, { language: "en" });
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 61 * 60 * 1000 });
 
@@ -73,7 +74,7 @@ describe("resetting a forgotten password", () => {
   it("answers an unknown address the same as a known one, and sends it nothing", async () => {
     const known = uniqueEmail();
     const unknown = uniqueEmail();
-    await identity.signUp({ name: "Ada Lovelace", email: known, password });
+    await accounts.signUp({ name: "Ada Lovelace", email: known, password });
 
     const answers = await Promise.all([
       identity.requestPasswordReset({ email: known }, { language: "en" }),
@@ -91,7 +92,7 @@ describe("resetting a forgotten password", () => {
 
 describe("a reset email that cannot be sent", () => {
   it("answers the same as any other address, and is logged", async () => {
-    await identity.signUp({ name: "Ada Lovelace", email: refusedAddress, password });
+    await accounts.signUp({ name: "Ada Lovelace", email: refusedAddress, password });
     const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
     const answer = await identity.requestPasswordReset({ email: refusedAddress }, { language: "en" });
@@ -106,7 +107,7 @@ describe("a reset email that cannot be sent", () => {
 describe("the reset email", () => {
   it("comes from Huygen at the sending address and holds a link to the app", async () => {
     const email = uniqueEmail();
-    await identity.signUp({ name: "Ada Lovelace", email, password });
+    await accounts.signUp({ name: "Ada Lovelace", email, password });
 
     await identity.requestPasswordReset({ email }, { language: "en" });
 
@@ -128,7 +129,7 @@ describe("the reset email", () => {
     ["fr", "Réinitialisez votre mot de passe Huygen", "Choisissez un nouveau mot de passe : "],
   ] as const)("is written in %s when the browser asked in it", async (language, subject, linkIntro) => {
     const email = uniqueEmail();
-    await identity.signUp({ name: "Ada Lovelace", email, password });
+    await accounts.signUp({ name: "Ada Lovelace", email, password });
 
     await identity.requestPasswordReset({ email }, { language });
 

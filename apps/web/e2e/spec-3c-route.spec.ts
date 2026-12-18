@@ -1,7 +1,6 @@
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
-import { addTimeEntry, password } from "./steps";
+import { addTimeEntry, signUp } from "./steps";
 
 async function addClient(page: Page, client: { name: string; street: string; postalCode: string; city: string; vatNumber: string; buyerReference?: string }) {
   const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Add client" }) });
@@ -40,12 +39,7 @@ async function finaliseInvoiceFor(page: Page, client: string, number: string) {
 
 test("a Belgian user sends an invoice over Peppol and sees it delivered, and sees why nothing is sent to a client not on Peppol", async ({ page }) => {
   await page.clock.setFixedTime("2026-12-09T12:00:00Z");
-  await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();

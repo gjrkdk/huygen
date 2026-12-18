@@ -9,6 +9,7 @@ import { identityRoutes } from "./routes/identity";
 import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
 import { mcpRoutes } from "./mcp";
+import { emailConfirmationRoutes } from "./routes/email-confirmation";
 import { passwordResetRoutes } from "./routes/password-reset";
 import { consentRoutes, oauthServerRoutes } from "./routes/oauth";
 import { peppolRoutes } from "./routes/peppol";
@@ -73,6 +74,7 @@ export function createApi({
   return api
     .route("/", identityRoutes(identity))
     .route("/", passwordResetRoutes(identity))
+    .route("/", emailConfirmationRoutes(identity))
     .route("/", clientRoutes(database, checkVat))
     .route("/", projectRoutes(database))
     .route("/", taskRoutes(database))

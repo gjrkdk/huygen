@@ -7,7 +7,7 @@ How to run Huygen on a server of your own with the compose file in the repositor
 - A Linux server with Docker and the Docker Compose plugin (`docker compose version` prints a version).
 - About 1 GB of memory free for the two containers, and disk space for the database.
 - A domain name that points at the server, if you want https (see [Behind a proxy](#behind-a-proxy-and-https)).
-- Optional: an SMTP server for invoice emails and password reset, and a Recommand account for Peppol.
+- Optional: an SMTP server for invoice emails and password reset, required for `SIGN_UP=open`, and a Recommand account for Peppol.
 
 ## Install
 
@@ -31,7 +31,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Huygen waits for Postgres, runs the migrations and serves on port 3000. A missing `BETTER_AUTH_SECRET`, an invalid `SIGN_UP` or a failed migration stops Huygen with a message that says what to fix. Because `compose.yaml` sets `restart: unless-stopped`, the container then starts again and again with the same message, and `docker compose ps` shows it as restarting. Read the reason with `docker compose logs huygen`, fix `.env`, and run `docker compose up -d`. Open the address, sign up, and your workspace is created with the first account.
+Huygen waits for Postgres, runs the migrations and serves on port 3000. A missing `BETTER_AUTH_SECRET`, an invalid `SIGN_UP`, `SIGN_UP=open` without email or a failed migration stops Huygen with a message that says what to fix. Because `compose.yaml` sets `restart: unless-stopped`, the container then starts again and again with the same message, and `docker compose ps` shows it as restarting. Read the reason with `docker compose logs huygen`, fix `.env`, and run `docker compose up -d`. Open the address, sign up, and your workspace is created with the first account.
 
 ## Make a secret
 
@@ -45,7 +45,7 @@ Put the output after `BETTER_AUTH_SECRET=` in `.env`. Keep it as it is afterward
 
 ## Behind a proxy and https
 
-Compose publishes Huygen on port 3000 over plain http. On a public server, put a proxy with a certificate in front of it. Set `BETTER_AUTH_URL` to the https address people use; it is the address Huygen gives to MCP clients and in links. Without it Huygen takes the address from the `x-forwarded-host` and `x-forwarded-proto` headers of each request, so a proxy that sets them also works, except for password reset, which needs `BETTER_AUTH_URL`.
+Compose publishes Huygen on port 3000 over plain http. On a public server, put a proxy with a certificate in front of it. Set `BETTER_AUTH_URL` to the https address people use; it is the address Huygen gives to MCP clients and in links. Without it Huygen takes the address from the `x-forwarded-host` and `x-forwarded-proto` headers of each request, so a proxy that sets them also works, except for password reset and `SIGN_UP=open`, which need `BETTER_AUTH_URL`.
 
 An example Caddyfile; Caddy gets and renews the certificate itself:
 
@@ -55,13 +55,13 @@ huygen.example.com {
 }
 ```
 
-Huygen allows 5 sign up attempts per hour from one address (a refused attempt counts too), and answers a sixth with 429 and a message to try again later. `SIGN_UP_ATTEMPTS_PER_HOUR` changes the number. Huygen reads the address from the last value of the `x-forwarded-for` header. Without a proxy, the server sets `x-forwarded-for` to the address of the connection when a request has none, so Huygen limits by that address. Behind a proxy, make sure the proxy replaces any `x-forwarded-for` the client sends with the address of the client; Caddy does. The counts live in the memory of the server and restart with it.
+Huygen allows 5 sign up attempts per hour from one address (a refused attempt counts too), and answers a sixth with 429 and a message to try again later. `SIGN_UP_ATTEMPTS_PER_HOUR` changes the number. Huygen reads the address from the last value of the `x-forwarded-for` header. Without a proxy, the server sets `x-forwarded-for` to the address of the connection when a request has none, so Huygen limits by that address. A client that sends an `x-forwarded-for` of its own picks the address it is counted under, so on a public server keep port 3000 closed and let a proxy in front set the header. Behind a proxy, make sure the proxy replaces any `x-forwarded-for` the client sends with the address of the client; Caddy does. The counts live in the memory of the server and restart with it.
 
 Run Caddy on the same server, and open ports 80 and 443 but not 3000 to the outside. To keep 3000 closed, change the `ports` line of the `huygen` service in `compose.yaml` to `"127.0.0.1:3000:3000"`.
 
 ## Email
 
-Set these in `.env` to let Huygen email invoices, invitations and links to reset a forgotten password:
+Set these in `.env` to let Huygen email invoices, invitations, links to reset a forgotten password and, under `SIGN_UP=open`, links to confirm an email address:
 
 ```sh
 EMAIL_TRANSPORT=smtp
@@ -72,7 +72,7 @@ SMTP_USER=huygen
 SMTP_PASSWORD=
 ```
 
-`EMAIL_FROM` is the address every email comes from: invoices and invitations with the workspace's name as sender name, password reset links with "Huygen". Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Password reset needs email and `BETTER_AUTH_URL`, because the link in the email points at that address and never at one a request names: without either, the sign in page has no "Forgot your password?" link and nobody can reset a forgotten password. Without `EMAIL_TRANSPORT` the email section of invoices is hidden too. To cap how many invoice emails one workspace sends per day, set `EMAIL_DAILY_LIMIT` to a whole number; the day is the calendar day in UTC, and once it is reached sending works again tomorrow. Left out, there is no cap, and sending over Peppol is never limited. Apply a change with `docker compose up -d`.
+`EMAIL_FROM` is the address every email comes from: invoices and invitations with the workspace's name as sender name, password reset and confirmation links with "Huygen". Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Password reset needs email and `BETTER_AUTH_URL`, because the link in the email points at that address and never at one a request names: without either, the sign in page has no "Forgot your password?" link and nobody can reset a forgotten password. Without `EMAIL_TRANSPORT` the email section of invoices is hidden too. To cap how many invoice emails one workspace sends per day, set `EMAIL_DAILY_LIMIT` to a whole number; the day is the calendar day in UTC, and once it is reached sending works again tomorrow. Left out, there is no cap, and sending over Peppol is never limited. Apply a change with `docker compose up -d`.
 
 ## Peppol
 
@@ -91,7 +91,9 @@ Without `PEPPOL_TRANSPORT` the Peppol actions are hidden and finalising invoices
 `SIGN_UP` decides who can make an account by themselves:
 
 - `first`, the default: only the first account on the server signs up by itself. Colleagues come in through an invitation from the owner or an admin.
-- `open`: anyone who can reach the server can sign up. Use it for a public server.
+- `open`: anyone who can reach the server can sign up. Use it for a public server. A new account gets an email with a link that works for 24 hours, and signs in only after following it; the sign in page can send the link again. Someone who signs up through an invitation does not confirm again, because the invitation already went to their address. Accounts that existed before this version count as confirmed.
+
+`open` needs email to send those links: set `EMAIL_TRANSPORT=smtp` with `SMTP_HOST` and `EMAIL_FROM`, as in [Email](#email), and `BETTER_AUTH_URL` to the public address of the server. Without them Huygen stops at start with a message that says so.
 
 Any other value stops Huygen at start with a message that names the two.
 

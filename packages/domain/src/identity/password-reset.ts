@@ -5,10 +5,6 @@ export interface PasswordResetRequest {
   email: string;
 }
 
-export interface PasswordResetSending {
-  language: Language;
-}
-
 export interface NewPassword {
   token: string;
   password: string;

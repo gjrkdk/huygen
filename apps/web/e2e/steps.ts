@@ -14,14 +14,40 @@ export async function addTimeEntry(page: Page, date: string, duration: string, n
 
 export const password = "correct horse battery";
 
-export async function signUpWithProject(page: Page, email: string) {
+export const emailConfirmationSent =
+  "We sent you an email with a link to confirm your address. Follow it within 24 hours to sign in to your new workspace.";
+
+export async function confirmationLinkSentTo(email: string) {
+  let link: string | undefined;
+  await expect
+    .poll(async () => {
+      const sent = (await emailsTo(email)).map(({ text }) => /http:\/\/localhost:\d+\/confirm-email\/[\w.-]+/.exec(text)?.[0]);
+      link = sent.filter((found) => found !== undefined).at(-1);
+      return link;
+    })
+    .toBeDefined();
+  return link!;
+}
+
+export async function fillSignUp(page: Page, email: string) {
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page.getByText(emailConfirmationSent)).toBeVisible();
+}
+
+export async function signUp(page: Page, email = `${randomUUID()}@example.com`) {
+  await fillSignUp(page, email);
+  await page.goto(await confirmationLinkSentTo(email));
   await expect(page).toHaveURL("/time");
+  return email;
+}
+
+export async function signUpWithProject(page: Page, email: string) {
+  await signUp(page, email);
 
   await page.getByRole("link", { name: "Clients" }).click();
   await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();

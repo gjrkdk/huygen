@@ -19,6 +19,7 @@ import { APIError, betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
+import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
 import { passwordResetLinkValidSeconds } from "./password-reset";
 import type { SignUpPolicy } from "./sign-up-policy";
 
@@ -54,6 +55,7 @@ function baseOptions(executor: Database | Transaction, { secret, baseUrl }: Iden
       resetPasswordTokenExpiresIn: passwordResetLinkValidSeconds,
       ...(sendResetPassword ? { sendResetPassword } : {}),
     },
+    emailVerification: { expiresIn: emailConfirmationLinkValidSeconds, autoSignInAfterVerification: true },
     telemetry: { enabled: false },
     logger: { level: "error" as const },
     database: drizzleAdapter(executor, {

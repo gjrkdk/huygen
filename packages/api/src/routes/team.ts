@@ -17,7 +17,7 @@ import {
   type Invitation as StoredInvitation,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, Money, Problem, startsOn, startsTodayByDefault, signInRequired, unauthenticated } from "../schemas";
+import { forbidden, invalidInput, json, Money, Problem, startsOn, startsTodayByDefault, signInRequired, signUpLimited, unauthenticated } from "../schemas";
 import { Session, session, setCookies } from "./identity";
 
 const InvitableRole = z
@@ -225,7 +225,7 @@ const signUpThroughInvitation = createRoute({
     201: { description: "Signed up and signed in; the session cookie is set", content: json(Session) },
     ...invalidInput,
     ...invitationNotOpen,
-    429: { description: "Five sign ups came from this address within the last hour; try again later", content: json(Problem) },
+    ...signUpLimited,
   },
 });
 

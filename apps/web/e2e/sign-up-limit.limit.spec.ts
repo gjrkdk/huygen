@@ -7,7 +7,7 @@ test.use({ extraHTTPHeaders: { "x-forwarded-for": "203.0.113.77" } });
 test("the sign up page says to try again later once an address has signed up five times in an hour", async ({ page, request }) => {
   for (let attempt = 1; attempt <= 5; attempt++) {
     const response = await request.post("/v1/sign-up", { data: { name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password } });
-    expect(response.status()).toBe(201);
+    expect(response.status()).toBe(202);
   }
 
   await page.goto("/sign-up");

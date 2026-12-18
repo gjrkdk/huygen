@@ -1,15 +1,8 @@
-import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { addTimeEntry, daysFromToday, shortDate } from "./steps";
+import { addTimeEntry, daysFromToday, shortDate, signUp } from "./steps";
 
 async function signUpWithAProject(page: Page) {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Clients" }).click();
   await expect(page.getByRole("heading", { name: "Clients", exact: true })).toBeVisible();

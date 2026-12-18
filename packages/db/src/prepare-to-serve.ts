@@ -20,6 +20,11 @@ export async function prepareToServe(environment: Record<string, string | undefi
       `SIGN_UP is "${signUp}"; leave it out, or set it to "first" to let only the first account sign up by itself, or to "open" to let anyone sign up.`,
     );
   }
+  if (signUp === "open" && !(environment.EMAIL_TRANSPORT?.trim() && environment.BETTER_AUTH_URL?.trim())) {
+    throw new Error(
+      'SIGN_UP is "open", which needs email: every new account confirms its address through a link. Set EMAIL_TRANSPORT to "smtp" with SMTP_HOST and EMAIL_FROM, and BETTER_AUTH_URL to the address of this server.',
+    );
+  }
   try {
     await migrate(environment.DATABASE_URL as string);
   } catch (error) {

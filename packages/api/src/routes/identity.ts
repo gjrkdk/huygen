@@ -1,8 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { roles, type Identity, type Session as CurrentSession } from "@huygen/domain";
 import type { Context } from "hono";
+import { browserLanguageOf } from "../browser-language";
 import { createRouter } from "../router";
-import { invalidInput, json, Problem, signInRequired } from "../schemas";
+import { invalidInput, json, Problem, signInRequired, signUpLimited } from "../schemas";
 
 const Credentials = z
   .object({
@@ -38,16 +39,23 @@ const signUpState = createRoute({
   responses: { 200: { description: "Whether sign up is open", content: json(SignUpState) } },
 });
 
+export const EmailConfirmationSent = z
+  .object({ message: z.string().openapi({ description: "What the person who signed up does next" }) })
+  .openapi("EmailConfirmationSent");
+
 const signUp = createRoute({
   method: "post",
   path: "/v1/sign-up",
   summary: "Create an account and its workspace, and sign in",
+  description:
+    "Under SIGN_UP=open the account confirms its email address first: instead of signing in, Huygen emails a link that works for 24 hours, in the language of the Accept-Language header (English, Dutch, German or French; English otherwise). Following it signs in.",
   request: { body: { content: json(NewAccount), required: true } },
   responses: {
     201: { description: "Signed up and signed in; the session cookie is set", content: json(Session) },
+    202: { description: "Signed up under SIGN_UP=open; the link to confirm the email address is sent", content: json(EmailConfirmationSent) },
     ...invalidInput,
     403: { description: "Sign up is closed on this server; an invitation is needed", content: json(Problem) },
-    429: { description: "Five sign ups came from this address within the last hour; try again later", content: json(Problem) },
+    ...signUpLimited,
   },
 });
 
@@ -63,6 +71,7 @@ const signIn = createRoute({
     },
     ...invalidInput,
     401: { description: "The email address or password is wrong", content: json(Problem) },
+    403: { description: "The email address is not confirmed yet; the link can be sent again", content: json(Problem) },
   },
 });
 
@@ -93,6 +102,10 @@ export function identityRoutes(identity: Identity) {
   return createRouter()
     .openapi(signUpState, async (c) => c.json({ open: await identity.signUpIsOpen() }, 200))
     .openapi(signUp, async (c) => {
+      if (identity.confirmsEmailAddresses()) {
+        const sending = { language: browserLanguageOf(c.req.header("accept-language")) };
+        return c.json(await identity.signUpAndSendConfirmation(c.req.valid("json"), sending), 202);
+      }
       const { actor, sessionCookies } = await identity.signUp(c.req.valid("json"));
       setCookies(c, sessionCookies);
       return c.json(session(actor), 201);

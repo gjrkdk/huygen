@@ -68,6 +68,6 @@ export default defineConfig({
     },
     appServer(port, { SIGN_UP: "open" }, fakeEmail),
     appServer(firstAccountPort, signUpLeftOut, emailLeftOut),
-    appServer(signUpLimitPort, { SIGN_UP: "open" }, emailLeftOut, "5"),
+    appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, "5"),
   ],
 });

@@ -1,15 +1,8 @@
-import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { addTimeEntry, password } from "./steps";
+import { addTimeEntry, signUp } from "./steps";
 
 test("a client in yen has its rates, its draft and its invoice in yen", async ({ page }) => {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByLabel("Default currency")).toHaveValue("EUR");
@@ -66,13 +59,7 @@ test("a client in yen has its rates, its draft and its invoice in yen", async ({
 });
 
 test("a Dutch invoice page and the invoice list write dollars with cents and yen without decimals in the app's English notation", async ({ page }) => {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Company name").fill("Studio");

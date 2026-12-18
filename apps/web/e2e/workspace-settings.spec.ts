@@ -1,14 +1,8 @@
-import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { signUp } from "./steps";
 
 test("a user fills in the company details, the tax name and the default tax rate", async ({ page }) => {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByLabel("Default tax rate (%)")).toHaveValue("21");
@@ -49,13 +43,7 @@ test("a user fills in the company details, the tax name and the default tax rate
 });
 
 test("an admin chooses to round time on invoices to the nearest quarter of an hour", async ({ page }) => {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByLabel("Round time on invoices")).toHaveValue("off");
@@ -71,13 +59,7 @@ test("an admin chooses to round time on invoices to the nearest quarter of an ho
 });
 
 test("an admin continues the numbering of a previous tool with a prefix of their own", async ({ page }) => {
-  await page.goto("/sign-up");
-  await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill("correct horse battery");
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();

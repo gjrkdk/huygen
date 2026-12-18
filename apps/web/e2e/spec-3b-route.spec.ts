@@ -1,17 +1,11 @@
-import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { extractText, getDocumentProxy } from "unpdf";
-import { addTimeEntry, editClient, password } from "./steps";
+import { addTimeEntry, editClient, signUp } from "./steps";
 
 test("a user invoices a business in another EU country under the suggested reverse charge, which cannot be finalised without the client's VAT number", async ({ page }) => {
   await page.clock.setFixedTime("2026-12-09T12:00:00Z");
-  await page.goto("/sign-up");
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();

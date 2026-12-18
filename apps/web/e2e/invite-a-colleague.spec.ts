@@ -1,18 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { emailsTo } from "./fake-email-outbox";
-import { password } from "./steps";
+import { password, signUp } from "./steps";
 
 test("the owner invites a colleague, who signs up through the emailed link and joins the workspace only", async ({ page, browser }) => {
   const ownerEmail = `${randomUUID()}@example.com`;
   const colleagueEmail = `${randomUUID()}@example.com`;
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(ownerEmail);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page, ownerEmail);
 
   await page.getByRole("link", { name: `Signed in as ${ownerEmail}` }).click();
   await page.getByLabel("Name").fill("Ada Lovelace");
@@ -81,13 +75,7 @@ test("the owner invites a colleague, who signs up through the emailed link and j
 
 test("an admin revokes an invitation and its link stops working", async ({ page, browser }) => {
   const colleagueEmail = `${randomUUID()}@example.com`;
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.goto("/settings/team");
   const invite = page.getByRole("form", { name: "Invite a colleague" });

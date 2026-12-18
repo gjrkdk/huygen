@@ -1,8 +1,13 @@
 import type { Email, EmailTransport } from "../billing/email-transport";
+import type { Language } from "../billing/language";
 
 export interface SystemMessage {
   subject: string;
   text: string;
+}
+
+export interface SystemEmailSending {
+  language: Language;
 }
 
 const systemSenderName = "Huygen";

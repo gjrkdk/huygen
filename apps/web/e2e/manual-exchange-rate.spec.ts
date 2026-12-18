@@ -1,16 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { addTimeEntry, password } from "./steps";
+import { addTimeEntry, signUp } from "./steps";
 
 test("without a rate for a date before the ECB's history, finalising asks for the rate by hand and the invoice records it", async ({ page }) => {
   await page.clock.setFixedTime("2026-08-31T12:00:00Z");
-  await page.goto("/sign-up");
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
-  await page.getByLabel("Your name").fill("Ada Lovelace");
-  await page.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(page).toHaveURL("/time");
+  await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Company name").fill("Studio");
