@@ -1,0 +1,19 @@
+$ shellcheck --version (0.9.0, the version in Ubuntu 24.04)
+version: 0.9.0
+$ shellcheck --external-sources deploy/hosted/*.sh
+exit=0
+
+$ shellcheck 0.12.0 (latest)
+
+In deploy/hosted/setup.sh line 55:
+    dpkg-query --show --showformat="\${Status}" "$package" 2>/dev/null | grep --quiet 'install ok installed' ||
+                                                                         ^-- SC2337 (warning): In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.
+
+
+In deploy/hosted/setup.sh line 85:
+  if aws --version 2>/dev/null | grep --quiet '^aws-cli/2'; then
+                                 ^-----------------------^ SC2337 (warning): In pipefail mode, the exit code of grep -q/-m/-L is subject to a race. Use a non-pipe input like '< <(cmd)' or '<<<' instead.
+
+For more information:
+  https://www.shellcheck.net/wiki/SC2337 -- In pipefail mode, the exit code o...
+exit=1

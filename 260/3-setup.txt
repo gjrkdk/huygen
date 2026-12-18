@@ -1,0 +1,7 @@
+$ id -u
+1001
+$ which docker
+docker: not found
+setup.sh needs root and a fresh Ubuntu: cannot run twice here.
+$ bash -n deploy/hosted/*.sh
+syntax ok

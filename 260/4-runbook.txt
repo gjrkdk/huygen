@@ -1,0 +1,12 @@
+$ grep -n "^#" deploy/hosted/README.md
+1:# Running the hosted version
+19:## What you need first
+35:## Set up a fresh server
+61:## Variables and secrets
+90:## Backups in S3
+129:## Mail through SES
+143:## Telegram
+148:## Deploy
+164:## Restore a backup
+173:### After a failed update, on the same server
+190:### Onto a fresh server
