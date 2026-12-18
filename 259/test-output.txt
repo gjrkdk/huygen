@@ -1,0 +1,27 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/259/packages/domain
+
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  21:59:36
+   Duration  12.01s (import 57%, tests 41%, transform 2%)
+
+
+ RUN  v5.1.2 /home/worker/work/huygen/259/packages/api
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  21:59:49
+   Duration  5.58s (import 75%, transform 15%, tests 10%)
+
+
+ RUN  v5.1.2 /home/worker/work/huygen/259/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  21:59:56
+   Duration  433ms (import 58%, transform 20%, tests 19%, worker 3%)
+

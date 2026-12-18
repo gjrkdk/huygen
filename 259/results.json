@@ -1,0 +1,47 @@
+[
+ {
+  "name": "1a hosted: sign up refused without checkbox",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "1b hosted: sign up works with checkbox",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "1c hosted: agreement moment shown on profile",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "1d hosted: settings link to three pages",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "1e hosted: footer on sign in and sign up",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "1f hosted: three pages in English and Dutch",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "1g hosted: required topics in texts",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "2a not hosted: legal pages 404",
+  "ok": true,
+  "note": ""
+ },
+ {
+  "name": "2b not hosted: sign up has no checkbox, no legal links, no beta notice",
+  "ok": true,
+  "note": ""
+ }
+]

@@ -1,0 +1,18 @@
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 4410
+[WebServer] $ next start --port 4410
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 4412
+[WebServer] $ next start --port 4412
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 4413
+[WebServer] $ next start --port 4413
+
+Running 7 tests using 1 worker
+
+  ✓  1 [chromium] › e2e/hosted.spec.ts:7:1 › signing up on the hosted version is refused without agreeing to the terms, and works with it (3.5s)
+  ✓  2 [chromium] › e2e/hosted.spec.ts:28:1 › signing up through an invitation on the hosted version asks for the agreement too (4.0s)
+  ✓  3 [chromium] › e2e/hosted.spec.ts:36:1 › the sign up and sign in pages link to the terms, the privacy statement and the data processing agreement (1.1s)
+  ✓  4 [chromium] › e2e/hosted.spec.ts:48:1 › the three pages show in English and in Dutch (1.5s)
+  ✓  5 [chromium] › e2e/hosted.spec.ts:71:1 › the app says Huygen is in beta and free for now, and the settings link to the three pages (2.1s)
+  ✓  6 [first account] › e2e/closed-sign-up.first.spec.ts:6:1 › under SIGN_UP=first the first account signs up, after which sign up is closed (2.3s)
+  ✓  7 [first account] › e2e/not-hosted.first.spec.ts:3:1 › without HOSTED the legal pages answer 404, and the sign in page has no legal links (1.3s)
+
+  7 passed (34.8s)
