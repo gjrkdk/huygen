@@ -4,7 +4,7 @@ import { databaseForMigrationTests } from "./migrations";
 const database = databaseForMigrationTests();
 
 it("marks every account that exists as confirmed, so it can still sign in", async () => {
-  await database.migrateThrough("0060_members_end_and_change");
+  await database.migrateThrough("0061_workspace_deletion");
   await database.sql`
     insert into users (id, name, email, email_verified) values
       ('ada', 'Ada Lovelace', 'ada@acme.example', false),

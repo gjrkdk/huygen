@@ -4,14 +4,13 @@ import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { startPath } from "@/lib/return-path";
+import { unnamedWorkspace } from "@/lib/workspace-name";
 
 interface SwitchableWorkspace {
   id: string;
   name: string | null;
   current: boolean;
 }
-
-const unnamedWorkspace = "Unnamed workspace";
 
 export function WorkspaceSwitcher({ workspaces }: { workspaces: SwitchableWorkspace[] }) {
   const current = workspaces.find((workspace) => workspace.current);

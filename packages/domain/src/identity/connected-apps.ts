@@ -91,6 +91,13 @@ async function endGrants(transaction: Transaction, connection: AppConnection) {
   await transaction.update(oauthAccessTokens).set({ revoked: sql`now()` }).where(grantedTo(oauthAccessTokens, connection));
 }
 
+export async function endGrantsOfWorkspace(transaction: Transaction, workspaceId: string) {
+  await transaction.delete(oauthConsents).where(eq(oauthConsents.referenceId, workspaceId));
+  await transaction.delete(oauthAccessTokens).where(eq(oauthAccessTokens.referenceId, workspaceId));
+  await transaction.delete(oauthRefreshTokens).where(eq(oauthRefreshTokens.referenceId, workspaceId));
+  await transaction.delete(oauthClients).where(eq(oauthClients.referenceId, workspaceId));
+}
+
 export async function accessOfAppToken(database: Database, token: AppToken): Promise<{ access: AccessLevel; app: string } | undefined> {
   return inWorkspace(database, token.workspaceId, async (transaction) => {
     const [used] = await transaction
