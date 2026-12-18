@@ -173,3 +173,38 @@ describe("a user in two workspaces", () => {
     expect((result.structuredContent as { clients: { name: string }[] }).clients.map(({ name }) => name)).toEqual(["Client of Own"]);
   });
 });
+
+describe("DELETE /v1/workspace", () => {
+  it("deletes the workspace for its owner, who lands where a user without it lands", async () => {
+    const { own, other } = await inTwoWorkspaces();
+
+    expect((await send("DELETE", "/v1/workspace", { name: "Other Agency" }, other.cookie)).status).toBe(204);
+
+    expect(await sessionOf(other.cookie)).toEqual({ user: other.session.user, workspaceId: null, role: null });
+    expect(await sessionOf(own.cookie)).toMatchObject({ workspaceId: own.session.workspaceId, role: "owner" });
+    expect(await clientNames(own.cookie)).toEqual(["Client of Own"]);
+  });
+
+  it("refuses an admin and a member", async () => {
+    const owner = await ownerOf("Gent Studio BV");
+    for (const role of ["admin", "member"] as const) {
+      const colleague = await signUp();
+      await invite(owner.cookie, colleague.email, role);
+      expect((await post(`/v1/invitations/${tokenSentTo(colleague.email)}/accept`, {}, colleague.cookie)).status).toBe(200);
+
+      const refused = await send("DELETE", "/v1/workspace", { name: "Gent Studio BV" }, colleague.cookie);
+
+      expect(refused.status).toBe(403);
+      expect(await refused.json()).toEqual({ error: "Only the owner deletes the workspace." });
+    }
+  });
+
+  it("refuses a name that is not the workspace's", async () => {
+    const owner = await ownerOf("Gent Studio BV");
+
+    await expectInvalidInput(await send("DELETE", "/v1/workspace", { name: "Gent Studio" }, owner.cookie), {
+      name: "Type the name of the workspace, Gent Studio BV, to delete it.",
+    });
+    expect(await sessionOf(owner.cookie)).toMatchObject({ workspaceId: owner.session.workspaceId });
+  });
+});

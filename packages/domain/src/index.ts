@@ -108,6 +108,7 @@ export { fakePeppolTransport, type FakePeppolOptions, type FakePeppolTransport }
 export { daysBetween } from "./calendar-date";
 export { oauthPages, type IdentityOptions } from "./identity/better-auth";
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
+export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
 export {
   PasswordResetLinkInvalid,
