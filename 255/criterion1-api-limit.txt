@@ -1,0 +1,9 @@
+Six sign ups from 192.0.2.50 via x-forwarded-for, then one from 192.0.2.51:
+attempt 1: 201
+attempt 2: 201
+attempt 3: 201
+attempt 4: 201
+attempt 5: 201
+attempt 6: 429
+
+6th body above; other address: 201
