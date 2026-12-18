@@ -1,0 +1,19 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/256/packages/api
+
+ ✓ test/email-configuration.test.ts > emailTransportFrom > gives no transport without configuration 2ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > refuses a transport it does not know 1ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > reads the optional daily limit, and has none when it is left out 2ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > refuses a daily limit that is not a whole number above zero 1ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > names the variables SMTP needs 1ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > smtp > sends the email over SMTP with its sender, reply address, recipients, subject, text and attachment 150ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > smtp > fails with the server's reason when the server refuses the email 114ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > smtp > fails when the server cannot be reached 5ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > fake > sends nothing, keeps what it would have sent in the outbox as a message file, and refuses the recipients it is told 15ms
+ ✓ test/email-configuration.test.ts > emailTransportFrom > fake > has a sending address of its own when none is set 0ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  18:15:02
+   Duration  4.58s (import 71%, tests 15%, transform 14%)
+

@@ -1,0 +1,13 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/256/packages/domain
+
+ ✓ src/billing/email-daily-limit.test.ts > the daily limit on invoice emails > refuses the email over the limit, lets another workspace send, and lets the first send again the next day 1190ms
+ ✓ src/billing/email-daily-limit.test.ts > the daily limit on invoice emails > refuses at the confirmed send as well 433ms
+ ✓ src/billing/email-daily-limit.test.ts > the daily limit on invoice emails > applies no limit when none is set 712ms
+ ✓ src/billing/email-daily-limit.test.ts > the daily limit on invoice emails > neither counts nor refuses sending over Peppol 558ms
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  18:14:54
+   Duration  7.03s (tests 64%, import 33%, transform 3%)
+
