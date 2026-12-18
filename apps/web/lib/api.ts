@@ -3,6 +3,7 @@ import {
   createApi,
   emailTransportFrom,
   harvestAccountFrom,
+  hostedFrom,
   peppolTransportFrom,
   referenceRatesFrom,
   signUpPolicyFrom,
@@ -34,6 +35,7 @@ export function getApi() {
     fetchReferenceRates: referenceRatesFrom(process.env),
     emailTransport: processWide.huygenEmailTransport,
     fetchHarvest: harvestAccountFrom(process.env),
+    hosted: hostedFrom(process.env),
   });
   return api;
 }

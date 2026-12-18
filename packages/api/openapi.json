@@ -135,6 +135,10 @@
                 "type": "string",
                 "description": "The name the team, the time list and invoices show",
                 "example": "Ada Lovelace"
+              },
+              "agreedToTerms": {
+                "type": "boolean",
+                "description": "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it"
               }
             },
             "required": [
@@ -4797,6 +4801,10 @@
             "minLength": 8,
             "maxLength": 128,
             "example": "correct horse battery"
+          },
+          "agreedToTerms": {
+            "type": "boolean",
+            "description": "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it"
           }
         },
         "required": [
@@ -4837,11 +4845,20 @@
             "type": "string",
             "format": "email",
             "example": "ada@example.com"
+          },
+          "agreedToTermsAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the user agreed to the terms and the privacy statement at sign up; null when the server did not ask"
           }
         },
         "required": [
           "name",
-          "email"
+          "email",
+          "agreedToTermsAt"
         ]
       },
       "ProfileChange": {

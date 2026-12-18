@@ -40,6 +40,7 @@ export interface ApiOptions {
   fetchReferenceRates?: FetchReferenceRates | undefined;
   emailTransport?: EmailTransport | null | undefined;
   fetchHarvest?: FetchHarvest | undefined;
+  hosted?: boolean | undefined;
 }
 
 export function createApi({
@@ -54,9 +55,10 @@ export function createApi({
   fetchReferenceRates = ecbReferenceRates(),
   emailTransport = null,
   fetchHarvest = harvestAccount(),
+  hosted = false,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -91,4 +93,5 @@ export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configurat
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpPolicyFrom } from "./sign-up-configuration";
+export { hostedFrom } from "./hosted-configuration";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";

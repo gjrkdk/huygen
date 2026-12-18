@@ -19,8 +19,8 @@ describe("changeProfile", () => {
   it("changes the name of the signed in user", async () => {
     const actor = await signedUp();
 
-    expect(await changeProfile(database, actor, { name: "  Ada King " })).toEqual({ name: "Ada King", email: actor.email });
-    expect(await getProfile(database, actor)).toEqual({ name: "Ada King", email: actor.email });
+    expect(await changeProfile(database, actor, { name: "  Ada King " })).toEqual({ name: "Ada King", email: actor.email, agreedToTermsAt: null });
+    expect(await getProfile(database, actor)).toEqual({ name: "Ada King", email: actor.email, agreedToTermsAt: null });
   });
 
   it("leaves other users alone", async () => {
@@ -29,7 +29,7 @@ describe("changeProfile", () => {
 
     await changeProfile(database, actor, { name: "Ada King" });
 
-    expect(await getProfile(database, other)).toEqual({ name: "Ada Lovelace", email: other.email });
+    expect(await getProfile(database, other)).toEqual({ name: "Ada Lovelace", email: other.email, agreedToTermsAt: null });
   });
 
   it("asks for a name", async () => {

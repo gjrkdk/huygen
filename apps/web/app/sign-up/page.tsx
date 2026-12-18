@@ -1,11 +1,13 @@
 import Link from "next/link";
+import { isHosted } from "@/lib/hosted";
+import { LegalLinks } from "@/lib/legal-links";
 import { askedPath, withReturnPath } from "@/lib/return-path";
 import { signUpIsOpen } from "@/lib/sign-up";
 import { CredentialsForm } from "../credentials-form";
 
 export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   const asked = askedPath((await searchParams).next);
-  if (await signUpIsOpen()) return <CredentialsForm kind="sign-up" askedPath={asked} linksToOtherForm />;
+  if (await signUpIsOpen()) return <CredentialsForm kind="sign-up" askedPath={asked} linksToOtherForm hosted={isHosted()} />;
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-4 px-6">
       <h1 className="text-2xl font-semibold tracking-tight">Sign up is closed</h1>
@@ -19,6 +21,11 @@ export default async function SignUpPage({ searchParams }: PageProps<"/sign-up">
           Sign in
         </Link>
       </p>
+      {isHosted() && (
+        <footer className="border-t border-stone-200 pt-4">
+          <LegalLinks />
+        </footer>
+      )}
     </main>
   );
 }

@@ -14,6 +14,10 @@ const Credentials = z
 
 const NewAccount = Credentials.extend({
   name: z.string().openapi({ description: "The name the team, the time list and invoices show", example: "Ada Lovelace" }),
+  agreedToTerms: z
+    .boolean()
+    .optional()
+    .openapi({ description: "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it" }),
 }).openapi("NewAccount");
 
 export const Session = z

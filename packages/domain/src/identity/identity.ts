@@ -58,6 +58,7 @@ export interface Credentials {
 
 export interface NewAccount extends Credentials {
   name: string;
+  agreedToTerms?: boolean | undefined;
 }
 
 export interface InvitedSignUp extends NewAccount {
@@ -193,6 +194,16 @@ function signUpThroughBetterAuth(transaction: Transaction, options: IdentityOpti
     });
 }
 
+function agreementOf({ agreedToTerms }: Pick<NewAccount, "agreedToTerms">, hosted: boolean, now: Date) {
+  if (!hosted) return null;
+  rejectInvalid<"agreedToTerms">({ agreedToTerms: agreedToTerms ? undefined : "Agree to the terms and the privacy statement to sign up." });
+  return now;
+}
+
+async function recordAgreement(transaction: Transaction, userId: string, agreedToTermsAt: Date | null) {
+  if (agreedToTermsAt) await transaction.update(users).set({ agreedToTermsAt }).where(eq(users.id, userId));
+}
+
 async function confirmAddress(transaction: Transaction, email: string) {
   await transaction.update(users).set({ emailVerified: true }).where(eq(users.email, email.toLowerCase()));
 }
@@ -212,6 +223,7 @@ async function oneFirstSignUpAtATime(transaction: Transaction) {
 
 export function createIdentity(database: Database, options: IdentityOptions) {
   const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
+  const hosted = options.hosted ?? false;
   const auth = createBetterAuth(database, options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
@@ -317,9 +329,11 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     async signUp(account: NewAccount): Promise<SignedIn> {
       if (emailConfirmationSetUp()) throw new Error("This server confirms email addresses: sign up with signUpAndSendConfirmation.");
       const validName = validatedName(account.name);
+      const agreedToTermsAt = agreementOf(account, hosted, new Date());
       return database.transaction(async (transaction) => {
         await refuseClosedSignUp(transaction);
         const { headers, response } = await signUpThroughBetterAuth(transaction, options, account, validName);
+        await recordAgreement(transaction, response.user.id, agreedToTermsAt);
         await confirmAddress(transaction, response.user.email);
         const actor = await createOwnedWorkspace(transaction, response.user, response.token!, null);
         return { actor, sessionCookies: headers.getSetCookie() };
@@ -329,8 +343,10 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     async signUpAndSendConfirmation(account: NewAccount, { language }: SystemEmailSending) {
       refuseUnlessEmailConfirmationIsUsed();
       const validName = validatedName(account.name);
+      const agreedToTermsAt = agreementOf(account, hosted, new Date());
       const user = await database.transaction(async (transaction) => {
         const { response } = await signUpThroughBetterAuth(transaction, options, account, validName);
+        await recordAgreement(transaction, response.user.id, agreedToTermsAt);
         await createOwnedWorkspace(transaction, response.user, response.token!, null);
         await transaction.delete(sessions).where(eq(sessions.token, response.token!));
         return response.user;
@@ -360,12 +376,14 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return signedInSession(user.id, user.email, sessionToken, sessionCookies);
     },
 
-    async signUpThroughInvitation({ token, name, email, password }: InvitedSignUp, now = new Date()): Promise<SignedIn> {
+    async signUpThroughInvitation({ token, name, email, password, agreedToTerms }: InvitedSignUp, now = new Date()): Promise<SignedIn> {
       const validName = validatedName(name);
+      const agreedToTermsAt = agreementOf({ agreedToTerms }, hosted, now);
       return database.transaction(async (transaction) => {
         const invitation = await openInvitation(transaction, token, now);
         refuseAnotherAddress(invitation, email, "Sign up");
         const { headers, response } = await signUpThroughBetterAuth(transaction, options, { email, password }, validName);
+        await recordAgreement(transaction, response.user.id, agreedToTermsAt);
         await confirmAddress(transaction, response.user.email);
         const actor = await acceptInvitation(transaction, invitation, response.user, now);
         await holdWorkspaceInSession(transaction, actor.userId, response.token!, actor.workspaceId);

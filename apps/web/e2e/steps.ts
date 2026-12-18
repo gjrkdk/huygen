@@ -29,12 +29,21 @@ export async function confirmationLinkSentTo(email: string) {
   return link!;
 }
 
+export function termsAgreement(page: Page) {
+  return page.getByRole("checkbox", { name: "I agree to the terms and the privacy statement." });
+}
+
+export async function agreeToTheTerms(page: Page) {
+  await termsAgreement(page).check();
+}
+
 export async function fillSignUp(page: Page, email: string) {
   await page.goto("/sign-up");
   await expect(page.getByRole("button", { name: "Sign up" })).toBeVisible();
   await page.getByLabel("Your name").fill("Ada Lovelace");
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password").fill(password);
+  await agreeToTheTerms(page);
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page.getByText(emailConfirmationSent)).toBeVisible();
 }
@@ -140,6 +149,7 @@ export async function joined(owner: Page, browser: Browser, name: string, role: 
   await expect(colleague.getByRole("heading", { name: "Join the workspace" })).toBeVisible();
   await colleague.getByLabel("Your name").fill(name);
   await colleague.getByLabel("Password").fill(password);
+  await agreeToTheTerms(colleague);
   await colleague.getByRole("button", { name: "Join the workspace" }).click();
   await expect(colleague).toHaveURL("/time");
   return colleague;

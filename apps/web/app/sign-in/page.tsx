@@ -1,3 +1,4 @@
+import { isHosted } from "@/lib/hosted";
 import { askedPath } from "@/lib/return-path";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { signUpIsOpen } from "@/lib/sign-up";
@@ -10,6 +11,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       askedPath={askedPath((await searchParams).next)}
       linksToOtherForm={await signUpIsOpen()}
       linksToPasswordReset={await passwordResetIsAvailable()}
+      hosted={isHosted()}
     />
   );
 }

@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { serverClient } from "@/lib/api";
+import { isHosted } from "@/lib/hosted";
+import { LegalLinks } from "@/lib/legal-links";
 import { SignOutButton } from "../../(signed-in)/sign-out-button";
 import { AcceptInvitation } from "./accept-invitation";
 import { InvitedSignInForm } from "./invited-sign-in-form";
@@ -70,7 +72,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
         </>
       ) : (
         <>
-          <InvitedSignUpForm token={token} email={invitation.email} />
+          <InvitedSignUpForm token={token} email={invitation.email} hosted={isHosted()} />
           <p className="text-sm text-stone-600">
             Already have an account?{" "}
             <Link href={`/invitations/${token}?account=existing`} className="font-medium text-stone-900 underline">
@@ -78,6 +80,11 @@ export default async function InvitationPage({ params, searchParams }: PageProps
             </Link>
           </p>
         </>
+      )}
+      {isHosted() && (
+        <footer className="border-t border-stone-200 pt-4">
+          <LegalLinks />
+        </footer>
       )}
     </main>
   );

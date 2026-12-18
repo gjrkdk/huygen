@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { emailsTo } from "./fake-email-outbox";
-import { password, signUp } from "./steps";
+import { agreeToTheTerms, password, signUp } from "./steps";
 
 test("the owner invites a colleague, who signs up through the emailed link and joins the workspace only", async ({ page, browser }) => {
   const ownerEmail = `${randomUUID()}@example.com`;
@@ -38,6 +38,7 @@ test("the owner invites a colleague, who signs up through the emailed link and j
   await colleague.getByLabel("Your name").fill("Grace Hopper");
   await colleague.getByLabel("Email address").fill(`${randomUUID()}@example.com`);
   await colleague.getByLabel("Password").fill(password);
+  await agreeToTheTerms(colleague);
   await colleague.getByRole("button", { name: "Join the workspace" }).click();
   await expect(colleague.getByRole("main").getByRole("alert")).toHaveText("This invitation is for another email address. Sign up with the address it was sent to.");
   await colleague.getByLabel("Email address").fill(colleagueEmail);

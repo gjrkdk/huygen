@@ -17,7 +17,16 @@ const fakeEmail = {
 
 const emailLeftOut = {};
 
-function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut, email: typeof fakeEmail | typeof emailLeftOut) {
+const hosted = { HOSTED: "true" };
+
+const hostedLeftOut = {};
+
+function appServer(
+  appPort: number,
+  signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut,
+  email: typeof fakeEmail | typeof emailLeftOut,
+  hosting: typeof hosted | typeof hostedLeftOut,
+) {
   return {
     command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
     url: `http://localhost:${appPort}/sign-in`,
@@ -33,6 +42,7 @@ function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | type
       PEPPOL_FAKE_DELIVERED_AFTER_READS: "2",
       ...email,
       ...signUp,
+      ...hosting,
     },
     reuseExistingServer: false,
     gracefulShutdown: { signal: "SIGTERM" as const, timeout: 10_000 },
@@ -58,7 +68,7 @@ export default defineConfig({
       url: `http://localhost:${fakeServicesPort}`,
       reuseExistingServer: false,
     },
-    appServer(port, { SIGN_UP: "open" }, fakeEmail),
-    appServer(firstAccountPort, signUpLeftOut, emailLeftOut),
+    appServer(port, { SIGN_UP: "open" }, fakeEmail, hosted),
+    appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut),
   ],
 });

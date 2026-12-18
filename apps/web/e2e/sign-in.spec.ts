@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { confirmationLinkSentTo, emailConfirmationSent, password, signUp } from "./steps";
+import { agreeToTheTerms, confirmationLinkSentTo, emailConfirmationSent, password, signUp } from "./steps";
 
 async function fillCredentials(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);
@@ -23,6 +23,7 @@ test("a visitor signs up, signs out and signs in again", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
   await page.getByLabel("Your name").fill("Ada Lovelace");
   await fillCredentials(page, email);
+  await agreeToTheTerms(page);
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page.getByText(emailConfirmationSent)).toBeVisible();
   await page.goto(await confirmationLinkSentTo(email));
@@ -59,6 +60,7 @@ test("an email address that already has an account is refused next to that field
   await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
   await page.getByLabel("Your name").fill("Ada Lovelace");
   await fillCredentials(page, email);
+  await agreeToTheTerms(page);
   await page.getByRole("button", { name: "Sign up" }).click();
 
   await expect(page.getByLabel("Email address")).toHaveAccessibleDescription(

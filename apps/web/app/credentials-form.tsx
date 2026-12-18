@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { LegalLinks } from "@/lib/legal-links";
+import { agreementField, TermsAgreement } from "@/lib/terms-agreement";
 import { returnPath, withReturnPath } from "@/lib/return-path";
 
 const forms = {
@@ -25,7 +27,7 @@ const forms = {
   },
 } as const;
 
-const fieldNames = ["name", "email", "password"] as const;
+const fieldNames = ["name", "email", "password", agreementField] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-3 py-2 font-normal aria-invalid:border-red-700";
 
@@ -34,11 +36,13 @@ export function CredentialsForm({
   askedPath,
   linksToOtherForm,
   linksToPasswordReset = false,
+  hosted,
 }: {
   kind: keyof typeof forms;
   askedPath: string | undefined;
   linksToOtherForm: boolean;
   linksToPasswordReset?: boolean;
+  hosted: boolean;
 }) {
   const form = forms[kind];
   const problem = useFormProblem(fieldNames);
@@ -69,7 +73,9 @@ export function CredentialsForm({
     setUnconfirmedEmail(undefined);
     const response =
       kind === "sign-up"
-        ? await browserClient().v1["sign-up"].$post({ json: { name: String(data.get("name")), ...credentials } })
+        ? await browserClient().v1["sign-up"].$post({
+            json: { name: String(data.get("name")), ...credentials, ...(hosted ? { agreedToTerms: data.has(agreementField) } : {}) },
+          })
         : await browserClient().v1["sign-in"].$post({ json: credentials });
     if (response.status === 202) {
       setConfirmationSent((await response.json()).message);
@@ -148,6 +154,9 @@ export function CredentialsForm({
               </Link>
             )}
           </div>
+          {hosted && form.asksName && (
+            <TermsAgreement describedBy={problem.describedBy(agreementField)} error={problem.fieldError(agreementField)} />
+          )}
           <button
             type="submit"
             disabled={submitting || !hydrated}
@@ -164,6 +173,11 @@ export function CredentialsForm({
             {form.other.label}
           </Link>
         </p>
+      )}
+      {hosted && (
+        <footer className="border-t border-stone-200 pt-4">
+          <LegalLinks />
+        </footer>
       )}
     </main>
   );

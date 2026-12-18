@@ -12,7 +12,7 @@ const noEmail = { EMAIL_TRANSPORT: "", BETTER_AUTH_URL: "" };
 
 function start(signUp: string, environment: Record<string, string> = noEmail) {
   return spawnSync(process.execPath, [tsx, startCheck], {
-    env: { ...process.env, ...environment, SIGN_UP: signUp },
+    env: { ...process.env, HOSTED: "", ...environment, SIGN_UP: signUp },
     encoding: "utf8",
     timeout: 60_000,
   });
@@ -36,8 +36,16 @@ describe("the start check", { timeout: 120_000 }, () => {
     expect(started.stderr).toContain('Set EMAIL_TRANSPORT to "smtp" with SMTP_HOST and EMAIL_FROM');
   });
 
+  it("stops the app on a HOSTED that is not true or false", () => {
+    const started = start("first", { ...noEmail, HOSTED: "yes" });
+
+    expect(started.status).toBe(1);
+    expect(started.stderr).toContain('HOSTED is "yes"; leave it out, or set it to "true" or "false".');
+  });
+
   it("lets the app start under first, and under open with email", () => {
     expect(start("first").status).toBe(0);
     expect(start("open", email).status).toBe(0);
+    expect(start("open", { ...email, HOSTED: "true" }).status).toBe(0);
   });
 });

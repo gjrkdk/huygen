@@ -84,6 +84,10 @@ const InvitedSignUp = z
     name: z.string().openapi({ example: "Grace Hopper" }),
     email: z.email().openapi({ example: "grace@example.com" }),
     password: z.string().min(8).max(128).openapi({ example: "correct horse battery" }),
+    agreedToTerms: z
+      .boolean()
+      .optional()
+      .openapi({ description: "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it" }),
   })
   .openapi("InvitedSignUp");
 
