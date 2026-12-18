@@ -1,22 +1,30 @@
-
- RUN  v5.1.2 /home/worker/work/huygen/253/packages/domain
-
-
+ ✓ src/identity/password-reset.test.ts > resetting a forgotten password > sets the new password through the link and ends every other session
+ ✓ src/identity/password-reset.test.ts > resetting a forgotten password > refuses a link that was already used
+ ✓ src/identity/password-reset.test.ts > resetting a forgotten password > refuses a link after one hour
+ ✓ src/identity/password-reset.test.ts > resetting a forgotten password > refuses a link that was never sent
+ ✓ src/identity/password-reset.test.ts > resetting a forgotten password > answers an unknown address the same as a known one, and sends it nothing
+ ✓ src/identity/password-reset.test.ts > a reset email that cannot be sent > answers the same as any other address, and is logged
+ ✓ src/identity/password-reset.test.ts > the reset email > comes from Huygen at the sending address and holds a link to the app
+ ✓ src/identity/password-reset.test.ts > the reset email > is written in nl when the browser asked in it
+ ✓ src/identity/password-reset.test.ts > the reset email > is written in de when the browser asked in it
+ ✓ src/identity/password-reset.test.ts > the reset email > is written in fr when the browser asked in it
+ ✓ src/identity/password-reset.test.ts > without an email transport > is not available
+ ✓ src/identity/password-reset.test.ts > without an email transport > refuses to send a link and to set a password
+ ✓ src/identity/password-reset.test.ts > without an email transport > says why
+ ✓ src/identity/password-reset.test.ts > without the configured address of the app > is not available
+ ✓ src/identity/password-reset.test.ts > without the configured address of the app > refuses to send a link and to set a password
+ ✓ src/identity/password-reset.test.ts > without the configured address of the app > says why
  Test Files  1 passed (1)
-      Tests  12 passed (12)
-   Start at  17:24:31
-   Duration  9.58s (tests 60%, import 37%, transform 3%)
-
-======
-
- RUN  v5.1.2 /home/worker/work/huygen/253/packages/api
-
-
+      Tests  16 passed (16)
+ ✓ test/password-reset.test.ts > password reset > is available on a server with email and a configured address, and not without either
+ ✓ test/password-reset.test.ts > password reset > links to the configured address, whatever host the request names
+ ✓ test/password-reset.test.ts > password reset > answers an address whose email cannot be sent the same as any other
+ ✓ test/password-reset.test.ts > password reset > answers a known and an unknown address the same, to a visitor
+ ✓ test/password-reset.test.ts > password reset > sets the new password through the link, once
+ ✓ test/password-reset.test.ts > password reset > writes the email in the language of the browser that asked: nl-BE,nl;q=0.9,en;q=0.8
+ ✓ test/password-reset.test.ts > password reset > writes the email in the language of the browser that asked: ja,de;q=0.5,fr;q=0.7
+ ✓ test/password-reset.test.ts > password reset > writes the email in the language of the browser that asked: ja
+ ✓ test/password-reset.test.ts > password reset > is refused without an email transport
+ ✓ test/password-reset.test.ts > password reset > is refused without a configured address
  Test Files  1 passed (1)
-      Tests  7 passed (7)
-   Start at  17:24:43
-   Duration  9.80s (import 58%, tests 31%, transform 10%)
-
-check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50347966106/job/155317444281	
-docker	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50347966106/job/155317442204	
-e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50347966106/job/155317443563	
+      Tests  10 passed (10)
