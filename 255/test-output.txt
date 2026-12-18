@@ -4,10 +4,23 @@
 
  Test Files  2 passed (2)
       Tests  6 passed (6)
-   Start at  16:45:40
-   Duration  21.77s (import 55%, tests 37%, transform 9%)
+   Start at  16:55:37
+   Duration  16.11s (import 53%, tests 40%, transform 7%)
 
-     Import  213 modules were evaluated 404 times · 9.16s total, 55% of tracked time
-             ~4.33s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+     Import  213 modules were evaluated 404 times · 6.31s total, 53% of tracked time
+             ~2.98s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
+
+--- e2e (only e2e/sign-up-limit.spec.ts)
+$ playwright test e2e/sign-up-limit.spec.ts
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ [WebServer] next start --port 3197[WebServer] 
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3199
+[WebServer] $ next start --port 3199
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/sign-up-limit.spec.ts:7:1 › the sign up page says to try again later once an address has signed up five times in an hour (3.1s)
+
+  1 passed (20.7s)

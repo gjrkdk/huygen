@@ -1,9 +1,7 @@
-Six sign ups from 192.0.2.50 via x-forwarded-for, then one from 192.0.2.51:
-attempt 1: 201
-attempt 2: 201
-attempt 3: 201
-attempt 4: 201
-attempt 5: 201
-attempt 6: 429
-
-6th body above; other address: 201
+address 203.0.113.200, sign up 1: 201
+address 203.0.113.200, sign up 2: 201
+address 203.0.113.200, sign up 3: 201
+address 203.0.113.200, sign up 4: 201
+address 203.0.113.200, sign up 5: 201
+address 203.0.113.200, sign up 6: 429 {"error":"Too many sign up attempts from this address. Try again later."} retry-after=3599
+address 203.0.113.199, sign up 1: 201
