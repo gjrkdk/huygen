@@ -2929,6 +2929,19 @@
           "createdAt"
         ]
       },
+      "WorkspaceDeletion": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The workspace's company name, or Unnamed workspace for a workspace without one",
+            "example": "Acme Consulting B.V."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "WorkspaceSettings": {
         "type": "object",
         "properties": {
@@ -8454,6 +8467,48 @@
                 }
               }
             }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete the workspace with all its data",
+        "description": "Only the owner deletes the workspace, after typing its name. Its clients, projects, tasks, rates, time, invoices and credit notes with their PDFs, sends and payments, its Peppol connection, imports, invitations, memberships and connected apps are deleted in one go, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The members keep their accounts and lose access.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkspaceDeletion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The workspace was deleted"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
