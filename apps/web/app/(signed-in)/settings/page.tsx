@@ -3,6 +3,7 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { Refusal, refusalOf } from "@/lib/refusal";
+import { unnamedWorkspace } from "@/lib/workspace-name";
 import { ConnectedAppsPanel } from "./connected-apps-panel";
 import { DeleteWorkspace } from "./delete-workspace";
 import { InvoiceNumberingForm } from "./invoice-numbering-form";
@@ -58,7 +59,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           Import from Harvest or a CSV file
         </Link>
       </section>
-      {role === "owner" && <DeleteWorkspace workspaceName={settings.companyName ?? "Unnamed workspace"} />}
+      {role === "owner" && <DeleteWorkspace workspaceName={settings.companyName ?? unnamedWorkspace} />}
     </main>
   );
 }

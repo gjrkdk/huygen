@@ -132,10 +132,16 @@ type WorkspaceReference = {
 
 async function workspaceReferences(): Promise<WorkspaceReference[]> {
   const columns = await database.execute<WorkspaceReference>(sql`
-    select table_name as "table", column_name as "column" from information_schema.columns
+    select referencing.relname as "table", attribute.attname as "column"
+    from pg_constraint foreign_key
+    join pg_class referencing on referencing.oid = foreign_key.conrelid
+    join pg_attribute attribute on attribute.attrelid = foreign_key.conrelid and attribute.attnum = any (foreign_key.conkey)
+    where foreign_key.contype = 'f' and foreign_key.confrelid = 'public.workspaces'::regclass
+    union
+    select table_name, column_name from information_schema.columns
     where table_schema = 'public'
       and (column_name in ('workspace_id', 'current_workspace_id', 'reference_id') or (table_name = 'workspaces' and column_name = 'id'))
-    order by table_name, column_name`);
+    order by 1, 2`);
   return [...columns];
 }
 
