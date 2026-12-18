@@ -70,7 +70,7 @@ SMTP_USER=huygen
 SMTP_PASSWORD=
 ```
 
-`EMAIL_FROM` is the address every invoice email comes from. Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Without `EMAIL_TRANSPORT` the email section is hidden. Apply a change with `docker compose up -d`.
+`EMAIL_FROM` is the address every invoice email comes from. Port 465 connects over TLS; other ports upgrade with STARTTLS when the server offers it. For a server without sign in, leave `SMTP_USER` and `SMTP_PASSWORD` out. Without `EMAIL_TRANSPORT` the email section is hidden. To cap how many invoice emails one workspace sends per day, set `EMAIL_DAILY_LIMIT` to a whole number; the day is the calendar day in UTC, and once it is reached sending works again tomorrow. Left out, there is no cap, and sending over Peppol is never limited. Apply a change with `docker compose up -d`.
 
 ## Peppol
 

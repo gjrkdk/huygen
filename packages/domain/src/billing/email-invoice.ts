@@ -12,9 +12,9 @@ import { existingInvoice, withDatesThatApply } from "./get-invoice";
 import type { Invoice } from "./invoice";
 import { validatedToday } from "./invoice-dates";
 import { invoiceEmailContent } from "./invoice-email";
-import { DraftNotEmailable, EmailNotConfigured, InvoiceEmailNotSent } from "./invoice-errors";
+import { DailyEmailLimitReached, DraftNotEmailable, EmailNotConfigured, InvoiceEmailNotSent } from "./invoice-errors";
 import { fileNameOf } from "./invoice-file-name";
-import { appendSend, loadSends } from "./invoice-sends";
+import { appendSend, countEmailSendsOnDay, loadSends } from "./invoice-sends";
 import { loadInvoicePdf, loadInvoiceXml } from "./invoice-store";
 import { estimatingRateIn } from "./national-vat";
 import { invoiceToSendOf, sendAction, type SendableInvoice } from "./invoice-to-send";
@@ -112,7 +112,10 @@ async function emailed(
   invoice: SendableInvoice,
   { email, recipients, extraLine }: { email: Omit<Email, "to">; recipients: string[]; extraLine: string | null },
   transport: EmailTransport,
+  today: string,
 ) {
+  const limit = transport.dailyLimit;
+  if (limit != null && (await countEmailSendsOnDay(transaction, actor.workspaceId, today)) >= limit) throw new DailyEmailLimitReached();
   const before = await loadSends(transaction, actor.workspaceId, invoice.id);
   try {
     await transport.send({ ...email, to: recipients });
@@ -153,7 +156,7 @@ export async function emailInvoice(
   return inWorkspace(database, workspaceId, async (transaction) => {
     const invoice = emailable(await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true }));
     const { email } = await composed(transaction, workspaceId, invoice, configuredTransport, extraLine);
-    await emailed(transaction, actor, invoice, { email, recipients, extraLine }, configuredTransport);
+    await emailed(transaction, actor, invoice, { email, recipients, extraLine }, configuredTransport, today);
     return withDatesThatApply(transaction, workspaceId, invoice, today, estimatingRateIn(transaction));
   });
 }
@@ -201,6 +204,7 @@ export async function emailConfirmedInvoice(
   input: InvoiceEmailSendInput,
   code: string,
   transport: EmailTransport | null,
+  today = todayInUtc(),
 ) {
   refuseUnlessAdmin(actor, "invoices");
   const configuredTransport = configured(transport);
@@ -208,7 +212,7 @@ export async function emailConfirmedInvoice(
     const prepared = await preparedEmail(transaction, actor.workspaceId, invoiceId, input, configuredTransport);
     const confirmation = await claimedConfirmation(transaction, actor, { action: sendAction, subjectId: prepared.invoice.id, code });
     confirmation.rejectIfChanged(prepared.preview);
-    const send = await emailed(transaction, actor, prepared.invoice, prepared, configuredTransport);
+    const send = await emailed(transaction, actor, prepared.invoice, prepared, configuredTransport, today);
     return { ...prepared.preview, send };
   });
 }

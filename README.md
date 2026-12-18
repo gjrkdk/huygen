@@ -66,6 +66,7 @@ How to connect Claude, Claude Code and Cursor, which tools there are, which ones
 | `SMTP_PORT`                         | With `smtp`: its port; left out, 587. Port 465 connects over TLS, other ports upgrade with STARTTLS when the server offers it                        |
 | `SMTP_USER`                         | With `smtp`: the user to sign in with; set it with `SMTP_PASSWORD`, or leave both out for a server without sign-in                                  |
 | `SMTP_PASSWORD`                     | With `smtp`: the password of `SMTP_USER`                                                                                                            |
+| `EMAIL_DAILY_LIMIT`                 | A cap on the invoice emails one workspace sends per calendar day in UTC; left out, there is no cap. Peppol is not limited                           |
 | `EMAIL_FAKE_OUTBOX`                 | With the fake: a folder where every email it would have sent is written as an `.eml` file; left out, it keeps them in memory only                   |
 | `EMAIL_FAKE_REFUSED_RECIPIENTS`     | With the fake: addresses separated by commas that it refuses, as a mail server would, so a failed send can be tried                                 |
 

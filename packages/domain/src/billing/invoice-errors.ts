@@ -127,3 +127,9 @@ export class InvoiceNotPayable extends Error {
     super("Only a finalised invoice can be paid; a draft or a credit note cannot.");
   }
 }
+
+export class DailyEmailLimitReached extends Error {
+  constructor() {
+    super("This workspace has reached its daily limit of invoice emails. Sending works again tomorrow.");
+  }
+}

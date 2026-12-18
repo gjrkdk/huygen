@@ -33,6 +33,20 @@ describe("emailTransportFrom", () => {
     );
   });
 
+  it("reads the optional daily limit, and has none when it is left out", () => {
+    const smtp = { EMAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.example.com", EMAIL_FROM: "a@b.example" };
+    expect(emailTransportFrom(smtp)!.dailyLimit ?? null).toBeNull();
+    expect(emailTransportFrom({ ...smtp, EMAIL_DAILY_LIMIT: " 25 " })!.dailyLimit).toBe(25);
+    expect(emailTransportFrom({ EMAIL_TRANSPORT: "fake", EMAIL_DAILY_LIMIT: "3" })!.dailyLimit).toBe(3);
+    expect(emailTransportFrom({ EMAIL_TRANSPORT: "fake", EMAIL_DAILY_LIMIT: "" })!.dailyLimit ?? null).toBeNull();
+  });
+
+  it("refuses a daily limit that is not a whole number above zero", () => {
+    for (const EMAIL_DAILY_LIMIT of ["0", "-1", "2.5", "many"]) {
+      expect(() => emailTransportFrom({ EMAIL_TRANSPORT: "fake", EMAIL_DAILY_LIMIT })).toThrow("EMAIL_DAILY_LIMIT needs a whole number above zero.");
+    }
+  });
+
   it("names the variables SMTP needs", () => {
     expect(() => emailTransportFrom({ EMAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.example.com" })).toThrow(
       "EMAIL_TRANSPORT is smtp, so SMTP_HOST and EMAIL_FROM need to be set.",
