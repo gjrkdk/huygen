@@ -148,6 +148,10 @@ The same keys let people connect their Google calendar from their profile. Add `
 
 For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected calendar with a standup at 09:00, a weekly meeting at 11:00 and a workshop at 14:00 on the day asked, and the same weekly meeting the day before, without Google.
 
+## Suggested hours from the Microsoft calendar
+
+The Microsoft keys let people connect their Microsoft 365 or outlook.com calendar from their profile, in the same way. In the app registration in Microsoft Entra ID, add `https://huygen.example.com/api/auth/callback/microsoft-calendar` as a second redirect URI of the platform "Web", and add the delegated Microsoft Graph permission `Calendars.Read` under API permissions. Connecting asks, in a consent of its own apart from signing in, for `Calendars.Read` and `offline_access`; it does not make Microsoft a way to sign in, and only the Microsoft account of the person's own email address connects. Huygen reads the events of the default calendar and treats them as it treats Google's: all day, declined and free events are not suggested. Someone with both calendars connected sees the suggestions of both. Some organizations let only an admin consent to an app; an admin of such a tenant grants `Calendars.Read` for the organization once in the Azure portal.
+
 ## Back up and restore
 
 All data is in Postgres, in the `postgres` volume. Make a backup with `pg_dump` into a file on the server:

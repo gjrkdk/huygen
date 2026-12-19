@@ -27,7 +27,7 @@ import { rejectInvalid } from "../../invalid-input";
 import { addTimeEntryIn, type CalendarOrigin } from "../add-time-entry";
 import { elapsedMinutes, readStartAndEnd } from "../duration";
 import type { NewTimeEntry, TimeEntry } from "../time-entry";
-import type { Calendar, CalendarEvent, CalendarRange } from "./calendar";
+import type { Calendar, CalendarEvent, CalendarRange, SourcedCalendarEvent } from "./calendar";
 import { isTimeZone, localDateOf, localTimeOf, momentAt, startOfDayIn } from "./local-time";
 
 export interface SuggestionDay {
@@ -37,6 +37,7 @@ export interface SuggestionDay {
 
 export interface CalendarSuggestion {
   eventId: string;
+  calendar: CalendarProvider;
   title: string;
   date: string;
   start: string;
@@ -61,7 +62,7 @@ export interface SuggestionApproval extends SuggestionDay, SuggestionChange {
 }
 
 interface SuggestedEvent {
-  event: CalendarEvent;
+  event: SourcedCalendarEvent;
   suggestion: CalendarSuggestion;
 }
 
@@ -74,8 +75,6 @@ export class CalendarSuggestionNotFound extends Error {
     super("This event is no longer a suggestion. It may have changed in your calendar, or it was approved or ignored already.");
   }
 }
-
-const calendar: CalendarProvider = "google";
 
 const daysBefore = 7;
 
@@ -140,6 +139,7 @@ interface Destination {
 }
 
 interface ChoiceKey {
+  calendar: CalendarProvider;
   kind: CalendarChoiceKind;
   key: string;
 }
@@ -149,23 +149,23 @@ function titleKeyOf(title: string) {
   return trimmed ? createHash("sha256").update(trimmed).digest("hex") : null;
 }
 
-function choiceKeysOf(event: CalendarEvent): ChoiceKey[] {
-  const title = titleKeyOf(event.title);
+function choiceKeysOf({ calendar, seriesId, title }: SourcedCalendarEvent): ChoiceKey[] {
+  const titleKey = titleKeyOf(title);
   return [
-    ...(event.seriesId ? [{ kind: "series" as const, key: event.seriesId }] : []),
-    ...(title ? [{ kind: "title" as const, key: title }] : []),
+    ...(seriesId ? [{ calendar, kind: "series" as const, key: seriesId }] : []),
+    ...(titleKey ? [{ calendar, kind: "title" as const, key: titleKey }] : []),
   ];
 }
 
-function choiceIdOf({ kind, key }: ChoiceKey) {
-  return `${kind}:${key}`;
+function choiceIdOf({ calendar, kind, key }: ChoiceKey) {
+  return `${calendar} ${kind} ${key}`;
 }
 
-async function choicesAmong(transaction: Transaction, actor: Actor, events: CalendarEvent[]) {
+async function choicesAmong(transaction: Transaction, actor: Actor, events: SourcedCalendarEvent[]) {
   const keys = events.flatMap(choiceKeysOf);
   if (keys.length === 0) return new Map<string, Destination>();
   const rows = await transaction
-    .select({ kind: calendarChoices.kind, key: calendarChoices.key, projectId: calendarChoices.projectId, availableTaskId: tasks.id })
+    .select({ calendar: calendarChoices.calendar, kind: calendarChoices.kind, key: calendarChoices.key, projectId: calendarChoices.projectId, availableTaskId: tasks.id })
     .from(calendarChoices)
     .leftJoin(
       projectTasks,
@@ -180,14 +180,17 @@ async function choicesAmong(transaction: Transaction, actor: Actor, events: Cale
       and(
         eq(calendarChoices.workspaceId, actor.workspaceId),
         eq(calendarChoices.userId, actor.userId),
-        eq(calendarChoices.calendar, calendar),
-        or(...keys.map(({ kind, key }) => and(eq(calendarChoices.kind, kind), eq(calendarChoices.key, key)))),
+        or(
+          ...keys.map(({ calendar, kind, key }) =>
+            and(eq(calendarChoices.calendar, calendar), eq(calendarChoices.kind, kind), eq(calendarChoices.key, key)),
+          ),
+        ),
       ),
     );
   return new Map(rows.map((row) => [choiceIdOf(row), { projectId: row.projectId, taskId: row.availableTaskId }]));
 }
 
-function destinationOf(event: CalendarEvent, choices: Map<string, Destination>): Destination | null {
+function destinationOf(event: SourcedCalendarEvent, choices: Map<string, Destination>): Destination | null {
   for (const key of choiceKeysOf(event)) {
     const chosen = choices.get(choiceIdOf(key));
     if (chosen) return chosen;
@@ -195,21 +198,22 @@ function destinationOf(event: CalendarEvent, choices: Map<string, Destination>):
   return null;
 }
 
-async function remember(transaction: Transaction, actor: Actor, event: CalendarEvent, { projectId, taskId }: Destination) {
+async function remember(transaction: Transaction, actor: Actor, event: SourcedCalendarEvent, { projectId, taskId }: Destination) {
   const keys = choiceKeysOf(event);
   if (keys.length === 0) return;
   await transaction
     .insert(calendarChoices)
-    .values(keys.map(({ kind, key }) => ({ workspaceId: actor.workspaceId, userId: actor.userId, calendar, kind, key, projectId, taskId })))
+    .values(keys.map(({ calendar, kind, key }) => ({ workspaceId: actor.workspaceId, userId: actor.userId, calendar, kind, key, projectId, taskId })))
     .onConflictDoUpdate({
       target: [calendarChoices.workspaceId, calendarChoices.userId, calendarChoices.calendar, calendarChoices.kind, calendarChoices.key],
       set: { projectId, taskId, chosenAt: sql`now()` },
     });
 }
 
-function suggestionOf(event: CalendarEvent, timeZone: string, destination: Destination | null): CalendarSuggestion {
+function suggestionOf(event: SourcedCalendarEvent, timeZone: string, destination: Destination | null): CalendarSuggestion {
   return {
     eventId: event.id,
+    calendar: event.calendar,
     title: event.title,
     date: localDateOf(event.startsAt, timeZone),
     start: localTimeOf(event.startsAt, timeZone),
@@ -229,22 +233,25 @@ function asUser<T>(database: Database, actor: Actor, work: (transaction: Transac
   });
 }
 
-async function decidedAmong(transaction: Transaction, actor: Actor, events: CalendarEvent[]) {
+function decisionKeyOf(calendar: CalendarProvider, eventId: string) {
+  return `${calendar} ${eventId}`;
+}
+
+async function decidedAmong(transaction: Transaction, actor: Actor, events: SourcedCalendarEvent[]) {
   if (events.length === 0) return new Set<string>();
   const decided = await transaction
-    .select({ eventId: calendarDecisions.eventId })
+    .select({ calendar: calendarDecisions.calendar, eventId: calendarDecisions.eventId })
     .from(calendarDecisions)
     .where(
       and(
         eq(calendarDecisions.userId, actor.userId),
-        eq(calendarDecisions.calendar, calendar),
         inArray(
           calendarDecisions.eventId,
           events.map(({ id }) => id),
         ),
       ),
     );
-  return new Set(decided.map(({ eventId }) => eventId));
+  return new Set(decided.map(({ calendar, eventId }) => decisionKeyOf(calendar, eventId)));
 }
 
 async function suggestedEvents(database: Database, actor: Actor, source: Calendar, day: SuggestionDay) {
@@ -256,7 +263,7 @@ async function suggestedEvents(database: Database, actor: Actor, source: Calenda
     choices: await choicesAmong(transaction, actor, events),
   }));
   return events
-    .filter((event) => isSuggestible(event, range, hours) && !decided.has(event.id))
+    .filter((event) => isSuggestible(event, range, hours) && !decided.has(decisionKeyOf(event.calendar, event.id)))
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
     .map((event) => ({ event, suggestion: suggestionOf(event, day.timeZone, destinationOf(event, choices)) }));
 }
@@ -267,7 +274,7 @@ async function suggestedEvent(database: Database, actor: Actor, source: Calendar
   return suggested;
 }
 
-async function decide(transaction: Transaction, actor: Actor, eventId: string, decision: CalendarDecisionKind) {
+async function decide(transaction: Transaction, actor: Actor, { calendar, id: eventId }: SourcedCalendarEvent, decision: CalendarDecisionKind) {
   const [decided] = await transaction
     .insert(calendarDecisions)
     .values({ userId: actor.userId, calendar, eventId, decision })
@@ -305,8 +312,8 @@ function hourAsChanged(suggested: SuggestedEvent, { projectId, taskId, start, en
   };
 }
 
-async function approveIn(transaction: Transaction, actor: Actor, event: CalendarEvent, { hour, origin }: HourOfSuggestion) {
-  await decide(transaction, actor, event.id, "approved");
+async function approveIn(transaction: Transaction, actor: Actor, event: SourcedCalendarEvent, { hour, origin }: HourOfSuggestion) {
+  await decide(transaction, actor, event, "approved");
   const entry = await addTimeEntryIn(transaction, actor, hour, origin);
   await remember(transaction, actor, event, { projectId: entry.project.id, taskId: entry.task?.id ?? null });
   return entry;
@@ -343,5 +350,5 @@ export async function approveAllCalendarSuggestions(database: Database, actor: A
 export async function ignoreCalendarSuggestion(database: Database, actor: Actor, source: Calendar, input: SuggestionIgnoring) {
   const day = validatedDay(input);
   const { event } = await suggestedEvent(database, actor, source, day, input.eventId);
-  await asUser(database, actor, (transaction) => decide(transaction, actor, event.id, "ignored"));
+  await asUser(database, actor, (transaction) => decide(transaction, actor, event, "ignored"));
 }

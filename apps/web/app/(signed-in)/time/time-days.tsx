@@ -22,7 +22,10 @@ interface Day {
   entries: Entry[];
 }
 
-export type CalendarState = "none" | "connected" | "disconnected";
+export interface CalendarState {
+  reads: boolean;
+  disconnected: (keyof CalendarTexts["providers"])[];
+}
 
 function suggestionsOn(suggestions: Suggestion[], date: string) {
   return suggestions.filter((suggestion) => suggestion.date === date);
@@ -34,31 +37,43 @@ function datesOf(days: Day[], suggestions: Suggestion[]) {
 
 type Problem = "disconnected" | "loadFailed";
 
-function useSuggestions(calendar: CalendarState) {
+function useSuggestions(reads: boolean) {
   const [asked, setAsked] = useState<{ date: string; timeZone: string } | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const [loads, setLoads] = useState(0);
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
-    if (calendar !== "connected") return;
+    if (!reads) return;
+    let latest = true;
     const day = { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
     setAsked(day);
     browserClient()
       .v1["calendar-suggestions"].$get({ query: day })
       .then(async (response) => {
-        if (response.ok) setSuggestions((await response.json()).suggestions);
-        else setProblem(response.status === 409 ? "disconnected" : "loadFailed");
+        if (!response.ok) {
+          if (latest) setProblem(response.status === 409 ? "disconnected" : "loadFailed");
+          return;
+        }
+        const { suggestions: fetched } = await response.json();
+        if (!latest) return;
+        setSuggestions(fetched);
+        setProblem(null);
       })
-      .catch(() => setProblem("loadFailed"));
-  }, [calendar, loads]);
+      .catch(() => {
+        if (latest) setProblem("loadFailed");
+      });
+    return () => {
+      latest = false;
+    };
+  }, [reads, reloads]);
 
   return {
     asked,
     suggestions,
     problem,
-    forget: (isGone: (suggestion: Suggestion) => boolean) => setSuggestions((shown) => shown.filter((item) => !isGone(item))),
-    reload: () => setLoads((count) => count + 1),
+    forget: (eventId: string) => setSuggestions((shown) => shown.filter((item) => item.eventId !== eventId)),
+    reload: () => setReloads((count) => count + 1),
   };
 }
 
@@ -76,35 +91,35 @@ export function TimeDays({
   texts: CalendarTexts;
 }) {
   const router = useRouter();
-  const { asked, suggestions, problem, forget, reload } = useSuggestions(calendar);
+  const { asked, suggestions, problem, forget, reload } = useSuggestions(calendar.reads);
 
-  function decided(isGone?: (suggestion: Suggestion) => boolean) {
-    return async (response: Response) => {
-      if (response.ok) {
-        if (isGone) forget(isGone);
-        reload();
-        router.refresh();
-      }
-      return response;
-    };
+  function refreshed(response: Response) {
+    if (response.ok) {
+      reload();
+      router.refresh();
+    }
+    return response;
   }
 
-  function sameEvent({ eventId }: Suggestion) {
-    return (suggestion: Suggestion) => suggestion.eventId === eventId;
+  function decided(eventId: string) {
+    return (response: Response) => {
+      if (response.ok) forget(eventId);
+      return refreshed(response);
+    };
   }
 
   function suggestionItem(suggestion: Suggestion): ReactNode {
     const day = asked!;
     const suggestionsApi = browserClient().v1["calendar-suggestions"][":eventId"];
-    const param = { eventId: suggestion.eventId };
+    const param = { eventId: encodeURIComponent(suggestion.eventId) };
     return (
       <CalendarSuggestionItem
         key={`suggestion-${suggestion.eventId}-${suggestion.projectId}-${suggestion.taskId}`}
         suggestion={suggestion}
         projects={projects}
         texts={texts}
-        onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(decided(sameEvent(suggestion)))}
-        onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(decided(sameEvent(suggestion)))}
+        onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(decided(suggestion.eventId))}
+        onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(decided(suggestion.eventId))}
       />
     );
   }
@@ -112,23 +127,28 @@ export function TimeDays({
   function approveAllOn(date: string) {
     return browserClient()
       .v1["calendar-suggestions"]["approve-all"].$post({ json: { date, timeZone: asked!.timeZone } })
-      .then(decided());
+      .then(refreshed);
   }
 
   const dates = datesOf(days, suggestions);
-  const shownProblem = calendar === "disconnected" ? "disconnected" : problem;
-  const notice = shownProblem && texts[shownProblem];
+  const disconnectedNotices = calendar.disconnected.map((provider) => texts.providers[provider].disconnected);
+  const reconnectNotices = disconnectedNotices.length === 0 && problem === "disconnected" ? [texts.disconnected] : disconnectedNotices;
+  const reconnectLink = (
+    <Link href="/profile" className="font-medium text-stone-900 underline">
+      {texts.reconnectOnProfile}
+    </Link>
+  );
 
   return (
     <>
-      {notice && (
+      {reconnectNotices.map((notice) => (
+        <p key={notice} role="status" className="text-sm text-stone-600">
+          {notice} {reconnectLink}
+        </p>
+      ))}
+      {problem === "loadFailed" && (
         <p role="status" className="text-sm text-stone-600">
-          {notice}{" "}
-          {shownProblem === "disconnected" && (
-            <Link href="/profile" className="font-medium text-stone-900 underline">
-              {texts.reconnectOnProfile}
-            </Link>
-          )}
+          {texts.loadFailed}
         </p>
       )}
       {dates.length === 0 ? (

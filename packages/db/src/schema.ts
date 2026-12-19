@@ -1238,7 +1238,7 @@ export const auditRecords = pgTable(
   ],
 );
 
-export const calendarProviders = ["google"] as const;
+export const calendarProviders = ["google", "microsoft"] as const;
 
 export type CalendarProvider = (typeof calendarProviders)[number];
 
@@ -1259,7 +1259,7 @@ export const calendarDecisions = pgTable(
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.calendar, table.eventId] }),
-    check("calendar_decisions_calendar_check", sql`${table.calendar} in ('google')`),
+    check("calendar_decisions_calendar_check", sql`${table.calendar} in ('google', 'microsoft')`),
     check("calendar_decisions_decision_check", sql`${table.decision} in ('approved', 'ignored')`),
   ],
 );
@@ -1296,7 +1296,7 @@ export const calendarChoices = pgTable(
       columns: [table.workspaceId, table.taskId],
       foreignColumns: [tasks.workspaceId, tasks.id],
     }),
-    check("calendar_choices_calendar_check", sql`${table.calendar} in ('google')`),
+    check("calendar_choices_calendar_check", sql`${table.calendar} in ('google', 'microsoft')`),
     check("calendar_choices_kind_check", sql`${table.kind} in ('series', 'title')`),
   ],
 );

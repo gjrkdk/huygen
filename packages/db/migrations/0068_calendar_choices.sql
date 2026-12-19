@@ -8,7 +8,7 @@ CREATE TABLE "calendar_choices" (
 	"task_id" uuid,
 	"chosen_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "calendar_choices_workspace_id_user_id_calendar_kind_key_pk" PRIMARY KEY("workspace_id","user_id","calendar","kind","key"),
-	CONSTRAINT "calendar_choices_calendar_check" CHECK ("calendar_choices"."calendar" in ('google')),
+	CONSTRAINT "calendar_choices_calendar_check" CHECK ("calendar_choices"."calendar" in ('google', 'microsoft')),
 	CONSTRAINT "calendar_choices_kind_check" CHECK ("calendar_choices"."kind" in ('series', 'title'))
 );
 --> statement-breakpoint

@@ -1,5 +1,5 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asMemberUser, eq, isNull, members, sessions, users, type Database, type Role, type Transaction } from "@huygen/db";
+import { and, asMemberUser, eq, isNull, members, sessions, users, type CalendarProvider, type Database, type Role, type Transaction } from "@huygen/db";
 import { createEmailVerificationToken } from "better-auth/api";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
 import {
@@ -13,8 +13,8 @@ import {
   type SignInProvider,
 } from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import type { ReadGoogleCalendar } from "../tracking/calendar/calendar";
-import { googleCalendarOf, googleCalendarProviderId, googleCalendarStatusOf, type CalendarConnection } from "./google-calendar";
+import { combinedCalendar } from "../tracking/calendar/calendar";
+import { calendarOfProviderId, calendarProviderIdOf, calendarStatusOf, connectedCalendarOf, type CalendarConnection, type CalendarReaders } from "./calendar-connections";
 import {
   emailConfirmationLinkValidSeconds,
   emailConfirmationMessage,
@@ -428,15 +428,16 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return providerRedirect(headers, response.url);
     },
 
-    async startConnectingGoogleCalendar(requestHeaders: Headers): Promise<ProviderRedirect> {
-      refuseUnlessOn("google");
+    async startConnectingCalendar(provider: CalendarProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
+      refuseUnlessOn(provider);
       const { user } = await sessionOf(requestHeaders);
+      const providerId = calendarProviderIdOf(provider);
       const { headers, response } = await auth.api.linkSocialAccount({
         headers: requestHeaders,
         body: {
-          provider: googleCalendarProviderId,
+          provider: providerId,
           callbackURL: "/profile",
-          errorCallbackURL: "/profile?provider=google-calendar",
+          errorCallbackURL: `/profile?provider=${providerId}`,
           loginHint: user.email,
           disableRedirect: true,
         },
@@ -447,12 +448,11 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     async calendarConnections(requestHeaders: Headers): Promise<CalendarConnection[]> {
       const { user } = await sessionOf(requestHeaders);
-      return providers.includes("google") ? [{ provider: "google", status: await googleCalendarStatusOf(database, user.id) }] : [];
+      return Promise.all(providers.map(async (provider) => ({ provider, status: await calendarStatusOf(database, provider, user.id) })));
     },
 
-    googleCalendar(read: ReadGoogleCalendar) {
-      refuseUnlessOn("google");
-      return googleCalendarOf(database, options.google!, read);
+    calendars(readers: CalendarReaders) {
+      return providers.length === 0 ? null : combinedCalendar(providers.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
     },
 
     async signInMethods(requestHeaders: Headers) {
@@ -466,8 +466,9 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     handleProviderCallback(request: Request) {
-      if (new URL(request.url).pathname.endsWith(`/${googleCalendarProviderId}`)) {
-        refuseUnlessOn("google");
+      const calendar = calendarOfProviderId(new URL(request.url).pathname.split("/").at(-1) ?? "");
+      if (calendar) {
+        refuseUnlessOn(calendar);
         return auth.handler(request);
       }
       const provider = providerOfCallback(request);

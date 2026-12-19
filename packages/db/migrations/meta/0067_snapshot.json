@@ -1,5 +1,5 @@
 {
-  "id": "ab98cb60-bb88-4bd4-bdcd-d3b4be50de04",
+  "id": "4e451ac6-1d6d-40bb-8a2b-60d2905f32f5",
   "prevId": "356de968-b01a-4586-8dec-d4a5293d703b",
   "version": "7",
   "dialect": "postgresql",
@@ -245,145 +245,6 @@
       },
       "isRLSEnabled": false
     },
-    "public.calendar_choices": {
-      "name": "calendar_choices",
-      "schema": "",
-      "columns": {
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "calendar": {
-          "name": "calendar",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "kind": {
-          "name": "kind",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key": {
-          "name": "key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "project_id": {
-          "name": "project_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "task_id": {
-          "name": "task_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "chosen_at": {
-          "name": "chosen_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "calendar_choices_workspace_id_workspaces_id_fk": {
-          "name": "calendar_choices_workspace_id_workspaces_id_fk",
-          "tableFrom": "calendar_choices",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "calendar_choices_user_id_users_id_fk": {
-          "name": "calendar_choices_user_id_users_id_fk",
-          "tableFrom": "calendar_choices",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "calendar_choices_project_fk": {
-          "name": "calendar_choices_project_fk",
-          "tableFrom": "calendar_choices",
-          "tableTo": "projects",
-          "columnsFrom": [
-            "workspace_id",
-            "project_id"
-          ],
-          "columnsTo": [
-            "workspace_id",
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "calendar_choices_task_fk": {
-          "name": "calendar_choices_task_fk",
-          "tableFrom": "calendar_choices",
-          "tableTo": "tasks",
-          "columnsFrom": [
-            "workspace_id",
-            "task_id"
-          ],
-          "columnsTo": [
-            "workspace_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "calendar_choices_workspace_id_user_id_calendar_kind_key_pk": {
-          "name": "calendar_choices_workspace_id_user_id_calendar_kind_key_pk",
-          "columns": [
-            "workspace_id",
-            "user_id",
-            "calendar",
-            "kind",
-            "key"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "calendar_choices_calendar_check": {
-          "name": "calendar_choices_calendar_check",
-          "value": "\"calendar_choices\".\"calendar\" in ('google')"
-        },
-        "calendar_choices_kind_check": {
-          "name": "calendar_choices_kind_check",
-          "value": "\"calendar_choices\".\"kind\" in ('series', 'title')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "public.calendar_decisions": {
       "name": "calendar_decisions",
       "schema": "",
@@ -451,7 +312,7 @@
       "checkConstraints": {
         "calendar_decisions_calendar_check": {
           "name": "calendar_decisions_calendar_check",
-          "value": "\"calendar_decisions\".\"calendar\" in ('google')"
+          "value": "\"calendar_decisions\".\"calendar\" in ('google', 'microsoft')"
         },
         "calendar_decisions_decision_check": {
           "name": "calendar_decisions_decision_check",

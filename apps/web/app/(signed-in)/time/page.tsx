@@ -21,9 +21,12 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
     api.v1.profile.calendars.$get(),
   ]);
   if (!entriesResponse.ok || !projectsResponse.ok || !timerResponse.ok || !calendarsResponse.ok) return redirectToSignIn();
-  const googleCalendar = (await calendarsResponse.json()).calendars.find(({ provider }) => provider === "google")?.status;
+  const calendars = (await calendarsResponse.json()).calendars;
   const ownView = !person || person === viewer.userId;
-  const calendar: CalendarState = ownView && (googleCalendar === "connected" || googleCalendar === "disconnected") ? googleCalendar : "none";
+  const calendar: CalendarState = {
+    reads: ownView && calendars.some(({ status }) => status === "connected"),
+    disconnected: ownView ? calendars.filter(({ status }) => status === "disconnected").map(({ provider }) => provider) : [],
+  };
   const { days } = await entriesResponse.json();
   const { timer } = await timerResponse.json();
   const { projects } = await projectsResponse.json();
