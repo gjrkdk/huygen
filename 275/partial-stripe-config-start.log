@@ -1,0 +1,7 @@
+▲ Next.js 16.5.0
+- Local:         http://localhost:3303
+- Network:       http://172.31.18.2:3303
+✓ Ready in 724ms
+✓ Running next.config.ts took 193ms
+Billing needs all four Stripe variables; set STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_MONTHLY and STRIPE_PRICE_YEARLY, or leave out STRIPE_SECRET_KEY to run without billing.
+exit=1

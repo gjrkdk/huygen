@@ -1,0 +1,12 @@
+== db
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+== domain
+ Test Files  77 passed (77)
+      Tests  1308 passed (1308)
+== api
+ Test Files  61 passed | 1 skipped (62)
+      Tests  754 passed | 3 skipped (757)
+== web
+ Test Files  10 passed (10)
+      Tests  58 passed (58)
