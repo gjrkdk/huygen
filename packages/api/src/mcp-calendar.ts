@@ -6,7 +6,6 @@ import {
   NoCalendarConnected,
   type Actor,
   type Calendar,
-  type CalendarSuggestion as Suggestion,
   type Database,
 } from "@huygen/domain";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -17,6 +16,8 @@ import { whatAndWhen } from "./mcp-writing";
 import { CalendarSuggestion } from "./routes/calendar";
 import { TimeEntry } from "./schemas";
 
+type ListedSuggestion = z.infer<typeof CalendarSuggestion>;
+
 const suggestionDay = {
   date: z.string().describe("The day asked as YYYY-MM-DD; the suggestions cover it and the 7 days before it"),
   timeZone: z.string().describe("The user's time zone, an IANA name such as Europe/Amsterdam"),
@@ -24,14 +25,17 @@ const suggestionDay = {
 
 const eventId = z.string().describe("The event of the suggestion, as list_calendar_suggestions gives it");
 
-const dayOfSuggestion = "The same date and time zone the suggestion was listed with";
+const listedDay = {
+  date: suggestionDay.date.describe("The date the suggestion was listed with, as YYYY-MM-DD"),
+  timeZone: suggestionDay.timeZone,
+};
 
-function suggestionLine({ date, start, end, title, eventId: id }: Suggestion) {
+function suggestionLine({ date, start, end, title, eventId: id }: ListedSuggestion) {
   return `${formatDate(date)}, ${start} to ${end}, ${title} (event ${id})`;
 }
 
 function suggestionListText(date: string) {
-  return ({ suggestions }: { suggestions: Suggestion[] }) => {
+  return ({ suggestions }: { suggestions: ListedSuggestion[] }) => {
     const period = `from ${formatDate(addDays(date, -7))} to ${formatDate(date)}`;
     if (suggestions.length === 0) return `There are no calendar suggestions ${period}.`;
     const counted = suggestions.length === 1 ? "1 calendar suggestion" : `${suggestions.length} calendar suggestions`;
@@ -66,8 +70,7 @@ export function registerCalendarTools(server: McpServer, database: Database, act
         "Turns a calendar suggestion into an hour of the user with source calendar, on the project given and optionally a task, as log_time adds any hour: with the project's rate of that date, and refused as log_time is. The hour gets the event's times and its title as the note, unless another start and end or another note are given. The event is not suggested again in any workspace.",
       inputSchema: z.object({
         eventId,
-        date: suggestionDay.date.describe(dayOfSuggestion),
-        timeZone: suggestionDay.timeZone,
+        ...listedDay,
         projectId: z.string().describe("The project, as list_projects gives it"),
         taskId: z.string().optional().describe("A task available on the project, as list_projects gives it; leave it out for no task"),
         start: z.string().optional().describe("Another start on the event's day, as HH:MM in 24 hours in the user's time zone; give it with an end, or leave both out for the event's times"),
@@ -88,7 +91,7 @@ export function registerCalendarTools(server: McpServer, database: Database, act
     {
       title: "Ignore a calendar suggestion",
       description: "Ignores a calendar suggestion of the user: it adds no hour, and the event is not suggested again in any workspace.",
-      inputSchema: z.object({ eventId, date: suggestionDay.date.describe(dayOfSuggestion), timeZone: suggestionDay.timeZone }),
+      inputSchema: z.object({ eventId, ...listedDay }),
       outputSchema: z.object({ eventId: z.string() }),
     },
     (ignoring) =>
