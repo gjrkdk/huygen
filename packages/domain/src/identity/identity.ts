@@ -1,7 +1,16 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asMemberUser, eq, isNull, members, sessions, sql, users, type Database, type Role, type Transaction } from "@huygen/db";
+import { and, asMemberUser, eq, isNull, members, sessions, users, type Database, type Role, type Transaction } from "@huygen/db";
 import { createEmailVerificationToken } from "better-auth/api";
 import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
+import {
+  GoogleNotSetUp,
+  googleSignUpHooks,
+  signInMethodsOf,
+  signUpState,
+  unlinkGoogle,
+  type GoogleSignUpIntent,
+  type SignInProvider,
+} from "./google-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import {
   emailConfirmationLinkValidSeconds,
@@ -27,7 +36,7 @@ import { systemEmail, type SystemEmailSending } from "./system-email";
 import type { Email, EmailTransport } from "../billing/email-transport";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
-import { defaultSignUpPolicy } from "./sign-up-policy";
+import { anAccountExists, defaultSignUpPolicy, oneFirstSignUpAtATime } from "./sign-up-policy";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 import { deleteAccount, previewAccountDeletion, type AccountDeletionRequest } from "./delete-account";
 import {
@@ -74,6 +83,31 @@ export interface InvitedSignIn extends Credentials {
 const noWorkspace = { workspaceId: null, role: null } as const;
 
 const maxNameLength = 100;
+
+export interface GoogleSignUp {
+  agreedToTerms?: boolean | undefined;
+  next?: string | undefined;
+}
+
+export interface GoogleSignIn {
+  next?: string | undefined;
+}
+
+export interface ProviderRedirect {
+  redirectTo: string;
+  sessionCookies: string[];
+}
+
+const startPath = "/time";
+
+function providerRedirect(headers: Headers, redirectTo: string): ProviderRedirect {
+  return { redirectTo, sessionCookies: headers.getSetCookie() };
+}
+
+function samePath(next: string | undefined) {
+  if (!next?.startsWith("/") || next.startsWith("//") || next.includes("\\")) return startPath;
+  return next;
+}
 
 export function validatedName(name: string) {
   const trimmed = name.trim();
@@ -214,19 +248,11 @@ function cookieHeaders(sessionCookies: string[]) {
   return new Headers({ cookie: sessionCookies.map((cookie) => cookie.split(";")[0]).join("; ") });
 }
 
-async function anAccountExists(executor: Database | Transaction) {
-  const [account] = await executor.select({ id: users.id }).from(users).limit(1);
-  return account !== undefined;
-}
-
-async function oneFirstSignUpAtATime(transaction: Transaction) {
-  await transaction.execute(sql`select pg_advisory_xact_lock(hashtext('first sign up'))`);
-}
-
 export function createIdentity(database: Database, options: IdentityOptions) {
   const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
   const hosted = options.hosted ?? false;
-  const auth = createBetterAuth(database, options);
+  const auth = createBetterAuth(database, options, undefined, googleSignUpHooks(database, signUpPolicy, hosted));
+  const googleIsOn = Boolean(options.google && options.baseUrl);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
       const membership = await currentWorkspace(database, userId, sessionToken);
@@ -319,7 +345,73 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     if (await anAccountExists(transaction)) throw new SignUpClosed();
   }
 
+  function refuseUnlessGoogleIsOn() {
+    if (!googleIsOn) throw new GoogleNotSetUp();
+  }
+
+  async function redirectToGoogle(
+    body: { callbackURL: string; errorCallbackURL: string; requestSignUp?: boolean; additionalData?: Record<string, unknown> },
+  ): Promise<ProviderRedirect> {
+    refuseUnlessGoogleIsOn();
+    const { headers, response } = await auth.api.signInSocial({ body: { provider: "google", disableRedirect: true, ...body }, returnHeaders: true });
+    return providerRedirect(headers, response.url!);
+  }
+
+  function intentToSignUp(agreedToTerms: boolean | undefined, invitation: string | null): GoogleSignUpIntent {
+    const agreedToTermsAt = momentOfAgreementOrRefuse({ agreedToTerms }, hosted, new Date());
+    return { agreedToTermsAt: agreedToTermsAt?.toISOString() ?? null, invitation };
+  }
+
   return {
+    signInProviders(): SignInProvider[] {
+      return googleIsOn ? ["google"] : [];
+    },
+
+    async startGoogleSignUp({ agreedToTerms, next }: GoogleSignUp) {
+      refuseUnlessGoogleIsOn();
+      const intent = intentToSignUp(agreedToTerms, null);
+      if (signUpPolicy !== "open" && (await anAccountExists(database))) throw new SignUpClosed();
+      return redirectToGoogle({ callbackURL: samePath(next), errorCallbackURL: "/sign-up", requestSignUp: true, additionalData: signUpState(intent) });
+    },
+
+    async startGoogleSignIn({ next }: GoogleSignIn) {
+      return redirectToGoogle({ callbackURL: samePath(next), errorCallbackURL: "/sign-in" });
+    },
+
+    async startGoogleThroughInvitation(token: string, { agreedToTerms }: Pick<GoogleSignUp, "agreedToTerms">, now = new Date()) {
+      refuseUnlessGoogleIsOn();
+      const intent = intentToSignUp(agreedToTerms, token);
+      await database.transaction((transaction) => openInvitation(transaction, token, now));
+      const invitationPath = `/invitations/${encodeURIComponent(token)}`;
+      return redirectToGoogle({ callbackURL: startPath, errorCallbackURL: invitationPath, requestSignUp: true, additionalData: signUpState(intent) });
+    },
+
+    async startLinkingGoogle(requestHeaders: Headers): Promise<ProviderRedirect> {
+      refuseUnlessGoogleIsOn();
+      await sessionOf(requestHeaders);
+      const { headers, response } = await auth.api.linkSocialAccount({
+        headers: requestHeaders,
+        body: { provider: "google", callbackURL: "/profile", errorCallbackURL: "/profile", disableRedirect: true },
+        returnHeaders: true,
+      });
+      return providerRedirect(headers, response.url);
+    },
+
+    async signInMethods(requestHeaders: Headers) {
+      const { user } = await sessionOf(requestHeaders);
+      return signInMethodsOf(database, user.id);
+    },
+
+    async unlinkGoogle(requestHeaders: Headers) {
+      const { user } = await sessionOf(requestHeaders);
+      await unlinkGoogle(database, user.id);
+    },
+
+    handleGoogleCallback(request: Request) {
+      refuseUnlessGoogleIsOn();
+      return auth.handler(request);
+    },
+
     async signUpIsOpen() {
       return signUpPolicy === "open" || !(await anAccountExists(database));
     },

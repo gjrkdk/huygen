@@ -2,6 +2,7 @@ import "server-only";
 import {
   createApi,
   emailTransportFrom,
+  googleSignInFrom,
   harvestAccountFrom,
   hostedFrom,
   peppolTransportFrom,
@@ -40,6 +41,7 @@ export function getApi() {
     fetchHarvest: harvestAccountFrom(process.env),
     hosted: hostedFrom(process.env),
     stripe: stripeConfigurationFrom(process.env),
+    google: googleSignInFrom(process.env),
   });
   return api;
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { ContinueWithGoogle, GoogleProblem, startWithGoogle } from "@/lib/continue-with-google";
+import type { GoogleTexts } from "@/lib/google-texts";
 import { useFormProblem } from "@/lib/form-problem";
 import { LegalFooter } from "@/lib/legal-links";
 import { agreementField, TermsAgreement } from "@/lib/terms-agreement";
@@ -37,12 +39,16 @@ export function CredentialsForm({
   linksToOtherForm,
   linksToPasswordReset = false,
   hosted,
+  google,
+  googleTexts,
 }: {
   kind: keyof typeof forms;
   askedPath: string | undefined;
   linksToOtherForm: boolean;
   linksToPasswordReset?: boolean;
   hosted: boolean;
+  google: boolean;
+  googleTexts: GoogleTexts;
 }) {
   const form = forms[kind];
   const problem = useFormProblem(fieldNames);
@@ -50,6 +56,7 @@ export function CredentialsForm({
   const [hydrated, setHydrated] = useState(false);
   const [confirmationSent, setConfirmationSent] = useState<string>();
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>();
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => setHydrated(true), []);
 
@@ -62,6 +69,17 @@ export function CredentialsForm({
       problem.clear();
     } else await problem.report(response, form.invalidInput);
     setSubmitting(false);
+  }
+
+  function continueWithGoogle() {
+    const next = returnPath(askedPath);
+    return startWithGoogle(googleTexts, problem, setSubmitting)(() =>
+      kind === "sign-up"
+        ? browserClient().v1["sign-up"].google.$post({
+            json: { next, ...(hosted ? { agreedToTerms: new FormData(formRef.current!).has(agreementField) } : {}) },
+          })
+        : browserClient().v1["sign-in"].google.$post({ json: { next } }),
+    );
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -98,7 +116,8 @@ export function CredentialsForm({
           {confirmationSent}
         </p>
       ) : (
-        <form onSubmit={submit} className="flex flex-col gap-4">
+        <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
+          <GoogleProblem message={googleTexts.problem} />
           {problem.formError}
           {unconfirmedEmail && (
             <button
@@ -164,6 +183,7 @@ export function CredentialsForm({
           >
             {form.action}
           </button>
+          {google && <ContinueWithGoogle texts={googleTexts} onClick={continueWithGoogle} disabled={submitting || !hydrated} />}
         </form>
       )}
       {linksToOtherForm && (

@@ -4,7 +4,7 @@ import { createMiddleware } from "hono/factory";
 import { clientHeader } from "./client";
 import type { ApiEnv } from "./env";
 
-const openToVisitors = [/^\/v1\/sign-up$/, /^\/v1\/sign-in$/, /^\/v1\/password-reset(\/[^/]+)?$/, /^\/v1\/email-confirmation(\/[^/]+)?$/, /^\/v1\/invitations\/[^/]+(\/sign-up|\/sign-in)?$/];
+const openToVisitors = [/^\/v1\/sign-up(\/google)?$/, /^\/v1\/sign-in(\/google|\/providers)?$/, /^\/v1\/password-reset(\/[^/]+)?$/, /^\/v1\/email-confirmation(\/[^/]+)?$/, /^\/v1\/invitations\/[^/]+(\/sign-up|\/sign-in|\/google)?$/];
 
 const openWithoutWorkspace = [
   ["GET", /^\/v1\/session$/],

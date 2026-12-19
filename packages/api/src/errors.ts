@@ -59,6 +59,8 @@ import {
   TimeEntryRunning,
   Unauthenticated,
   UnknownApp,
+  GoogleNotSetUp,
+  OnlySignInMethod,
 } from "@huygen/domain";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -78,6 +80,8 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [EmailConfirmationNotUsed, 404],
   [PasswordResetLinkInvalid, 410],
   [PasswordResetNotSetUp, 404],
+  [GoogleNotSetUp, 404],
+  [OnlySignInMethod, 409],
   [SignUpClosed, 403],
   [Forbidden, 403],
   [NoWorkspace, 403],
