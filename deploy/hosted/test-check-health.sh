@@ -60,7 +60,9 @@ expect() {
     failures=$((failures + 1))
   fi
 }
+# shellcheck disable=SC2317
 no_messages() { [[ ! -s $work/messages ]]; }
+# shellcheck disable=SC2317
 one_message() { [[ $(wc -l <"$work/messages") -eq 1 ]]; }
 
 echo 200 >"$work/status"
