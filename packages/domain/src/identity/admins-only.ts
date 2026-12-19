@@ -10,6 +10,7 @@ const refusals = {
   projects: "Only the owner and admins add or change projects and their rates.",
   tasks: "Only the owner and admins add or change tasks.",
   time: "Only the owner and admins work with the time of others.",
+  plan: "Only the owner and admins see the plan.",
 } as const;
 
 export type AdminArea = keyof typeof refusals;

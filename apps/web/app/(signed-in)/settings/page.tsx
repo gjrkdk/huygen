@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { hasBilling } from "@/lib/billing";
 import { isHosted } from "@/lib/hosted";
 import { LegalSection } from "@/lib/legal-links";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
+import { planTextsFor } from "@/lib/plan-texts";
 import { Refusal, refusalOf } from "@/lib/refusal";
 import { unnamedWorkspace } from "@/lib/workspace-name";
 import { ConnectedAppsPanel } from "./connected-apps-panel";
@@ -42,6 +45,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <InvoiceNumberingForm numbering={await numbering.json()} />
       <InvoiceRoundingForm rounding={await rounding.json()} />
       {peppolConnection.available && <PeppolConnectionPanel connection={peppolConnection} />}
+      {hasBilling() && <PlanSection acceptLanguage={(await headers()).get("accept-language")} />}
       <section aria-labelledby="team" className="flex flex-col gap-1 border-t border-stone-200 pt-6">
         <h2 id="team" className="text-lg font-semibold tracking-tight">
           Team
@@ -68,5 +72,20 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       )}
       {role === "owner" && <DeleteWorkspace workspaceName={settings.companyName ?? unnamedWorkspace} />}
     </main>
+  );
+}
+
+function PlanSection({ acceptLanguage }: { acceptLanguage: string | null }) {
+  const texts = planTextsFor(acceptLanguage);
+  return (
+    <section aria-labelledby="plan" className="flex flex-col gap-1 border-t border-stone-200 pt-6">
+      <h2 id="plan" className="text-lg font-semibold tracking-tight">
+        {texts.title}
+      </h2>
+      <p className="text-sm text-stone-600">{texts.settingsDescription}</p>
+      <Link href="/settings/plan" className="self-start text-sm font-medium underline">
+        {texts.settingsLink}
+      </Link>
+    </section>
   );
 }

@@ -3461,6 +3461,36 @@
           "prefix"
         ]
       },
+      "WorkspacePlan": {
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": "string",
+            "enum": [
+              "free",
+              "paid"
+            ],
+            "description": "paid while the workspace has free access or a subscription that is active, trialing or past due; free otherwise",
+            "example": "paid"
+          },
+          "freeAccessUntil": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until when the workspace has the paid plan without a subscription",
+            "example": "2027-01-18T14:30:00.000Z"
+          },
+          "daysOfFreeAccessLeft": {
+            "type": "integer",
+            "description": "Whole days of free access left, a part of a day counting as one; 0 once it ended",
+            "example": 30
+          }
+        },
+        "required": [
+          "plan",
+          "freeAccessUntil",
+          "daysOfFreeAccessLeft"
+        ]
+      },
       "PeppolConnection": {
         "type": "object",
         "properties": {
@@ -9029,6 +9059,54 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/workspace/plan": {
+      "get": {
+        "summary": "Show the plan of the workspace",
+        "description": "For the owner and admins. Only on a server with billing set up, as the hosted version is.",
+        "responses": {
+          "200": {
+            "description": "The plan of the workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspacePlan"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Billing is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

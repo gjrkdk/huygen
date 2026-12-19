@@ -8,6 +8,7 @@ import {
   referenceRatesFrom,
   signUpAttemptsFrom,
   signUpPolicyFrom,
+  stripeConfigurationFrom,
   type Api,
 } from "@huygen/api";
 import { clientHeader, createClient } from "@huygen/api/client";
@@ -38,6 +39,7 @@ export function getApi() {
     emailTransport: processWide.huygenEmailTransport,
     fetchHarvest: harvestAccountFrom(process.env),
     hosted: hostedFrom(process.env),
+    stripe: stripeConfigurationFrom(process.env),
   });
   return api;
 }

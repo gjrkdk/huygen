@@ -1,4 +1,5 @@
 import {
+  BillingNotConfigured,
   ClientNotFound,
   ConfirmationRefused,
   ClientPeppolIdentifierMissing,
@@ -112,6 +113,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [CreditedInvoiceNotForPeppol, 409],
   [EInvoiceNotForPeppol, 409],
   [EmailNotConfigured, 404],
+  [BillingNotConfigured, 404],
   [DraftNotEmailable, 409],
   [DailyEmailLimitReached, 429],
   [ImportNotFound, 404],

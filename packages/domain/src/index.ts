@@ -111,6 +111,16 @@ export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identi
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
 export {
+  BillingNotConfigured,
+  getWorkspacePlan,
+  planOf,
+  subscriptionStatuses,
+  type Plan,
+  type PlanQuery,
+  type SubscriptionStatus,
+  type WorkspacePlan,
+} from "./identity/workspace-plan";
+export {
   PasswordResetLinkInvalid,
   PasswordResetNotSetUp,
   type NewPassword,
