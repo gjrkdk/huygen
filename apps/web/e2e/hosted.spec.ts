@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { agreeToTheTerms, followConfirmationLink, emailConfirmationSent, joined, password, signUp, termsAgreement } from "./steps";
+import { agreeToTheTerms, emailConfirmationSent, followConfirmationLink, joined, password, signUp, termsAgreement } from "./steps";
 
 const agreementMissing = "Agree to the terms and the privacy statement to sign up.";
 

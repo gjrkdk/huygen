@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { agreeToTheTerms, followConfirmationLink, emailConfirmationSent, password, signUp } from "./steps";
+import { agreeToTheTerms, emailConfirmationSent, followConfirmationLink, password, signUp } from "./steps";
 
 async function fillCredentials(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);
