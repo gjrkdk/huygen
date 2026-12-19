@@ -1,0 +1,10 @@
+$ playwright test e2e/delete-account.spec.ts --project=chromium
+
+Running 1 test using 1 worker
+
+  ✓  1 [chromium] › e2e/delete-account.spec.ts:17:1 › a user deletes their account after typing their email address, once they own no workspace with others (10.8s)
+
+  1 passed (30.0s)
+
+$ tsc --noEmit  (packages/domain)  exit 0
+$ tsc --noEmit  (packages/api)     exit 0
