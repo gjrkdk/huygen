@@ -104,10 +104,10 @@ test("the start page sends a signed-in user to Time", async ({ page }) => {
   await expect(page.getByText(/The database answered/)).toHaveCount(0);
 });
 
-test("without Google keys the sign up and sign in pages show no Google button", async ({ page }) => {
+test("without Google or Microsoft keys the sign up and sign in pages show no button to continue with them", async ({ page }) => {
   for (const path of ["/sign-up", "/sign-in"]) {
     await page.goto(path);
     await expect(page.getByRole("button", { name: /^(Sign up|Sign in)$/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Continue with Google" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Continue with/ })).toHaveCount(0);
   }
 });

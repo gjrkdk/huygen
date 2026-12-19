@@ -106,17 +106,19 @@ export type {
 } from "./billing/peppol-transport";
 export { fakePeppolTransport, type FakePeppolOptions, type FakePeppolTransport } from "./billing/fake-peppol-transport";
 export { daysBetween } from "./calendar-date";
-export { googleCallbackPath, oauthPages, type IdentityOptions } from "./identity/better-auth";
+export { oauthPages, providerCallbackPath, type IdentityOptions } from "./identity/better-auth";
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
 export {
-  GoogleNotSetUp,
   OnlySignInMethod,
+  ProviderNotSetUp,
+  linkedFromTheProfileOnly,
+  providerNames,
   signInMethods,
   signInProviders,
-  type GoogleKeys,
+  type ProviderKeys,
   type SignInMethod,
   type SignInProvider,
-} from "./identity/google-sign-in";
+} from "./identity/social-sign-in";
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
 export { BillingNotConfigured, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";

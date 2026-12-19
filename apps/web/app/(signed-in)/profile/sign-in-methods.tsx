@@ -1,45 +1,49 @@
 "use client";
 
+import type { SignInProvider } from "@huygen/api";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { GoogleProblem, startWithGoogle } from "@/lib/continue-with-google";
+import { ProviderProblem, startWithProvider } from "@/lib/continue-with-provider";
 import { useFormProblem } from "@/lib/form-problem";
-import type { GoogleTexts } from "@/lib/google-texts";
+import type { SignInProviderTexts } from "@/lib/sign-in-provider-texts";
 
 const buttonClass =
   "self-start rounded-md border border-stone-300 px-3 py-2 text-sm font-medium text-stone-900 hover:bg-stone-100 disabled:opacity-60";
 
 export function SignInMethods({
   methods,
-  google,
+  providers,
   texts,
   passwordReset,
 }: {
-  methods: (keyof GoogleTexts["methods"])[];
-  google: boolean;
-  texts: GoogleTexts;
+  methods: (keyof SignInProviderTexts["methods"])[];
+  providers: SignInProvider[];
+  texts: SignInProviderTexts;
   passwordReset: boolean;
 }) {
   const router = useRouter();
   const problem = useFormProblem([]);
   const [busy, setBusy] = useState(false);
-  const linkedToGoogle = methods.includes("google");
+  const linked = methods.filter((method): method is SignInProvider => method !== "password");
+  const linkable = providers.filter((provider) => !methods.includes(provider));
 
-  function linkGoogle() {
-    return startWithGoogle(texts, problem, setBusy)(() => browserClient().v1.profile["sign-in-methods"].google.$post());
+  function link(provider: SignInProvider) {
+    return startWithProvider(texts, problem, setBusy)(provider, () =>
+      browserClient().v1.profile["sign-in-methods"][":provider"].$post({ param: { provider } }),
+    );
   }
 
-  async function unlinkGoogle() {
+  async function unlink(provider: SignInProvider) {
     setBusy(true);
     problem.clear();
     try {
-      const response = await browserClient().v1.profile["sign-in-methods"].google.$delete();
+      const response = await browserClient().v1.profile["sign-in-methods"][":provider"].$delete({ param: { provider } });
       if (response.ok) router.refresh();
-      else await problem.report(response, texts.unlinkFailed);
+      else await problem.report(response, texts.unlinkFailed[provider]);
     } catch {
-      problem.fail(texts.unlinkFailed);
+      problem.fail(texts.unlinkFailed[provider]);
     }
     setBusy(false);
   }
@@ -49,7 +53,7 @@ export function SignInMethods({
       <h2 id="sign-in-methods" className="text-lg font-semibold tracking-tight">
         {texts.waysToSignIn}
       </h2>
-      <GoogleProblem message={texts.problem} />
+      <ProviderProblem message={texts.problem} />
       {problem.formError}
       <ul className="flex flex-col gap-1 text-sm">
         {methods.map((method) => (
@@ -64,16 +68,16 @@ export function SignInMethods({
           </Link>
         </p>
       )}
-      {google && !linkedToGoogle && (
-        <button type="button" onClick={linkGoogle} disabled={busy} className={buttonClass}>
-          {texts.linkGoogle}
+      {linkable.map((provider) => (
+        <button key={provider} type="button" onClick={() => link(provider)} disabled={busy} className={buttonClass}>
+          {texts.link[provider]}
         </button>
-      )}
-      {linkedToGoogle && (
-        <button type="button" onClick={unlinkGoogle} disabled={busy} className={buttonClass}>
-          {texts.unlinkGoogle}
+      ))}
+      {linked.map((provider) => (
+        <button key={provider} type="button" onClick={() => unlink(provider)} disabled={busy} className={buttonClass}>
+          {texts.unlink[provider]}
         </button>
-      )}
+      ))}
     </section>
   );
 }
