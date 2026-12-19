@@ -145,6 +145,19 @@ describe("signing up with Google under SIGN_UP", () => {
     await expect(approve(first, await first.startGoogleSignIn({}), profile)).resolves.toMatchObject({ location: expect.stringContaining("error=signup_disabled") });
   });
 
+  it("lets only one of two first Google sign ups that come back at the same moment in", async () => {
+    const first = identityOn(empty, { signUp: "first" });
+    const redirects = [await first.startGoogleSignUp({}), await first.startGoogleSignUp({})];
+    google.answerTogether(2);
+
+    const outcomes = await Promise.all(redirects.map((redirect) => approve(first, redirect)));
+
+    expect(outcomes.map(({ location }) => problemIn(location)).sort()).toEqual([null, "sign_up_closed"]);
+    const [signedIn] = outcomes.filter(({ location }) => location === "/time");
+    expect((await first.authenticate(sessionHeaders(signedIn!.sessionCookies))).role).toBe("owner");
+    expect(await first.signUpIsOpen()).toBe(false);
+  });
+
   it("lets an invited colleague sign up with Google when sign up is closed", async () => {
     const first = identityOn(empty, { signUp: "first" });
     const profile = googleProfile();

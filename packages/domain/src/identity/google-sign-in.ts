@@ -1,9 +1,9 @@
-import { accounts, and, eq, users, type Database } from "@huygen/db";
+import { accounts, and, eq, lt, ne, or, users, type Database, type Transaction } from "@huygen/db";
 import { APIError, type BetterAuthOptions } from "better-auth";
 import { getOAuthState } from "better-auth/api";
 import { InvalidInput } from "../invalid-input";
 import { acceptInvitation, InvitationClosed, InvitationNotFound, openInvitation } from "./invitations";
-import { anAccountExists, type SignUpPolicy } from "./sign-up-policy";
+import { anAccountExists, oneFirstSignUpAtATime, type SignUpPolicy } from "./sign-up-policy";
 import { createOwnedWorkspace, holdWorkspaceInSession } from "./workspaces";
 
 export interface GoogleKeys {
@@ -46,13 +46,6 @@ export const googleSignInProblems = {
 
 type GoogleSignInProblem = keyof typeof googleSignInProblems;
 
-export const googleSignInFailed = "Signing in with Google did not work. Try again.";
-
-export function googleSignInProblem(code: string | undefined) {
-  if (code === undefined) return undefined;
-  return Object.hasOwn(googleSignInProblems, code) ? googleSignInProblems[code as GoogleSignInProblem] : googleSignInFailed;
-}
-
 export class GoogleNotSetUp extends Error {
   constructor() {
     super("Signing in with Google is not set up on this server.");
@@ -92,6 +85,18 @@ async function refuseUnlessInvitedAddress(database: Database, token: string, ema
   });
 }
 
+async function refuseUnlessFirstAccount(transaction: Transaction, user: { id: string; createdAt: Date }) {
+  await oneFirstSignUpAtATime(transaction);
+  const [earlier] = await transaction
+    .select({ id: users.id })
+    .from(users)
+    .where(and(ne(users.id, user.id), or(lt(users.createdAt, user.createdAt), and(eq(users.createdAt, user.createdAt), lt(users.id, user.id)))))
+    .limit(1);
+  if (!earlier) return;
+  await transaction.delete(users).where(eq(users.id, user.id));
+  refuse("sign_up_closed");
+}
+
 async function userOf(database: Database, userId: string) {
   const [user] = await database.select({ id: users.id, email: users.email }).from(users).where(eq(users.id, userId));
   return user!;
@@ -125,6 +130,7 @@ export function googleSignUpHooks(database: Database, signUpPolicy: SignUpPolicy
           if (context?.path !== callbackPath) return;
           const intent = (await intentOfThisCallback())!;
           await database.transaction(async (transaction) => {
+            if (!intent.invitation && signUpPolicy !== "open") await refuseUnlessFirstAccount(transaction, user);
             if (intent.agreedToTermsAt) {
               await transaction.update(users).set({ agreedToTermsAt: new Date(intent.agreedToTermsAt) }).where(eq(users.id, user.id));
             }

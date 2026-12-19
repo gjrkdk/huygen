@@ -1,6 +1,6 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
-import { googleProblemOf } from "@/lib/google";
+import { googleTexts } from "@/lib/google";
 import { isHosted } from "@/lib/hosted";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { LegalSection } from "@/lib/legal-links";
@@ -35,7 +35,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       <SignInMethods
         methods={methods}
         google={providers.includes("google")}
-        googleProblem={googleProblemOf(error)}
+        texts={await googleTexts(error)}
         passwordReset={await passwordResetIsAvailable()}
       />
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}

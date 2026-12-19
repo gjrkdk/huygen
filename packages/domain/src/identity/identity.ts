@@ -1,7 +1,7 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asMemberUser, eq, isNull, members, sessions, sql, users, type Database, type Role, type Transaction } from "@huygen/db";
+import { and, asMemberUser, eq, isNull, members, sessions, users, type Database, type Role, type Transaction } from "@huygen/db";
 import { createEmailVerificationToken } from "better-auth/api";
-import { createBetterAuth, createConnectableAuth, googleCallbackPath, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
+import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
 import {
   GoogleNotSetUp,
   googleSignUpHooks,
@@ -36,7 +36,7 @@ import { systemEmail, type SystemEmailSending } from "./system-email";
 import type { Email, EmailTransport } from "../billing/email-transport";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
-import { anAccountExists, defaultSignUpPolicy } from "./sign-up-policy";
+import { anAccountExists, defaultSignUpPolicy, oneFirstSignUpAtATime } from "./sign-up-policy";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 import { deleteAccount, previewAccountDeletion, type AccountDeletionRequest } from "./delete-account";
 import {
@@ -99,6 +99,10 @@ export interface ProviderRedirect {
 }
 
 const startPath = "/time";
+
+function providerRedirect(headers: Headers, redirectTo: string): ProviderRedirect {
+  return { redirectTo, sessionCookies: headers.getSetCookie() };
+}
 
 function samePath(next: string | undefined) {
   if (!next?.startsWith("/") || next.startsWith("//") || next.includes("\\")) return startPath;
@@ -244,10 +248,6 @@ function cookieHeaders(sessionCookies: string[]) {
   return new Headers({ cookie: sessionCookies.map((cookie) => cookie.split(";")[0]).join("; ") });
 }
 
-async function oneFirstSignUpAtATime(transaction: Transaction) {
-  await transaction.execute(sql`select pg_advisory_xact_lock(hashtext('first sign up'))`);
-}
-
 export function createIdentity(database: Database, options: IdentityOptions) {
   const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
   const hosted = options.hosted ?? false;
@@ -354,7 +354,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   ): Promise<ProviderRedirect> {
     refuseUnlessGoogleIsOn();
     const { headers, response } = await auth.api.signInSocial({ body: { provider: "google", disableRedirect: true, ...body }, returnHeaders: true });
-    return { redirectTo: response.url!, sessionCookies: headers.getSetCookie() };
+    return providerRedirect(headers, response.url!);
   }
 
   function intentToSignUp(agreedToTerms: boolean | undefined, invitation: string | null): GoogleSignUpIntent {
@@ -394,7 +394,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         body: { provider: "google", callbackURL: "/profile", errorCallbackURL: "/profile", disableRedirect: true },
         returnHeaders: true,
       });
-      return { redirectTo: response.url, sessionCookies: headers.getSetCookie() };
+      return providerRedirect(headers, response.url);
     },
 
     async signInMethods(requestHeaders: Headers) {
@@ -409,7 +409,6 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     handleGoogleCallback(request: Request) {
       refuseUnlessGoogleIsOn();
-      if (new URL(request.url).pathname !== googleCallbackPath) throw new GoogleNotSetUp();
       return auth.handler(request);
     },
 

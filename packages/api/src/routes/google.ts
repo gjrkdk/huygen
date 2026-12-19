@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { googleCallbackPath, signInMethods, signInProviders, type Identity } from "@huygen/domain";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import type { ApiEnv } from "../env";
 import { createRouter } from "../router";
 import { invalidInput, json, Problem, signUpLimited, unauthenticated } from "../schemas";
@@ -120,6 +120,12 @@ const unlinkGoogle = createRoute({
   },
 });
 
+async function sendTo(c: Context, redirect: Promise<{ redirectTo: string; sessionCookies: string[] }>) {
+  const { redirectTo, sessionCookies } = await redirect;
+  setCookies(c, sessionCookies);
+  return c.json({ redirectTo }, 200);
+}
+
 export function googleCallbackRoutes(identity: Identity) {
   return new Hono<ApiEnv>().get(googleCallbackPath, (c) => identity.handleGoogleCallback(c.req.raw));
 }
@@ -127,29 +133,13 @@ export function googleCallbackRoutes(identity: Identity) {
 export function googleRoutes(identity: Identity) {
   return createRouter()
     .openapi(providers, (c) => c.json({ providers: identity.signInProviders() }, 200))
-    .openapi(googleSignUp, async (c) => {
-      const { redirectTo, sessionCookies } = await identity.startGoogleSignUp(c.req.valid("json"));
-      setCookies(c, sessionCookies);
-      return c.json({ redirectTo }, 200);
-    })
-    .openapi(googleSignIn, async (c) => {
-      const { redirectTo, sessionCookies } = await identity.startGoogleSignIn(c.req.valid("json"));
-      setCookies(c, sessionCookies);
-      return c.json({ redirectTo }, 200);
-    })
-    .openapi(googleInvitedSignUp, async (c) => {
-      const { redirectTo, sessionCookies } = await identity.startGoogleThroughInvitation(c.req.valid("param").token, c.req.valid("json"));
-      setCookies(c, sessionCookies);
-      return c.json({ redirectTo }, 200);
-    })
+    .openapi(googleSignUp, (c) => sendTo(c, identity.startGoogleSignUp(c.req.valid("json"))))
+    .openapi(googleSignIn, (c) => sendTo(c, identity.startGoogleSignIn(c.req.valid("json"))))
+    .openapi(googleInvitedSignUp, (c) => sendTo(c, identity.startGoogleThroughInvitation(c.req.valid("param").token, c.req.valid("json"))))
     .openapi(listMethods, async (c) =>
       c.json({ methods: await identity.signInMethods(c.req.raw.headers), providers: identity.signInProviders() }, 200),
     )
-    .openapi(linkGoogle, async (c) => {
-      const { redirectTo, sessionCookies } = await identity.startLinkingGoogle(c.req.raw.headers);
-      setCookies(c, sessionCookies);
-      return c.json({ redirectTo }, 200);
-    })
+    .openapi(linkGoogle, (c) => sendTo(c, identity.startLinkingGoogle(c.req.raw.headers)))
     .openapi(unlinkGoogle, async (c) => {
       await identity.unlinkGoogle(c.req.raw.headers);
       return c.body(null, 204);

@@ -110,7 +110,6 @@ export { googleCallbackPath, oauthPages, type IdentityOptions } from "./identity
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
 export {
   GoogleNotSetUp,
-  googleSignInProblem,
   OnlySignInMethod,
   signInMethods,
   signInProviders,

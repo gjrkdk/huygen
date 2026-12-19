@@ -47,6 +47,7 @@ export function googleProfile(email = `${randomUUID()}@gmail.com`, name = "Ada L
 
 export function fakeGoogle() {
   const approved = new Map<string, GoogleProfile>();
+  let waiting: { count: number; release: () => void; held: Promise<void> } | undefined;
   const realFetch = globalThis.fetch;
 
   const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
@@ -56,6 +57,11 @@ export function fakeGoogle() {
     const profile = approved.get(body.get("code") ?? "");
     if (!profile) return Response.json({ error: "invalid_grant" }, { status: 400 });
     approved.delete(body.get("code")!);
+    if (waiting) {
+      waiting.count -= 1;
+      if (waiting.count === 0) waiting.release();
+      await waiting.held;
+    }
     return Response.json({
       access_token: `access-${randomUUID()}`,
       expires_in: 3599,
@@ -67,6 +73,13 @@ export function fakeGoogle() {
 
   return {
     restore: () => spy.mockRestore(),
+    answerTogether(count: number) {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      waiting = { count, release, held };
+    },
     async approve(handleCallback: (request: Request) => Response | Promise<Response>, redirect: GoogleRedirect, profile: GoogleProfile) {
       const authorization = new URL(redirect.redirectTo);
       const code = `code-${randomUUID()}`;

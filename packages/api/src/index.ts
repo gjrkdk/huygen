@@ -115,7 +115,6 @@ export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
 export { googleSignInFrom } from "./google-configuration";
-export { googleSignInProblem } from "@huygen/domain";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 export { browserLanguageOf } from "./browser-language";

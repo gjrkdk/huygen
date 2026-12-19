@@ -1,6 +1,7 @@
 import "server-only";
-import { googleSignInProblem } from "@huygen/api";
+import { headers } from "next/headers";
 import { serverClient } from "./api";
+import { googleTextsFor } from "./google-texts";
 
 export async function googleIsOn() {
   const response = await (await serverClient()).v1["sign-in"].providers.$get();
@@ -8,6 +9,6 @@ export async function googleIsOn() {
   return (await response.json()).providers.includes("google");
 }
 
-export function googleProblemOf(error: string | string[] | undefined) {
-  return googleSignInProblem(typeof error === "string" ? error : undefined);
+export async function googleTexts(error: string | string[] | undefined) {
+  return googleTextsFor((await headers()).get("accept-language"), error);
 }

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { ContinueWithGoogle, GoogleProblem, goToGoogle, googleUnreachable } from "@/lib/continue-with-google";
+import { ContinueWithGoogle, GoogleProblem, startWithGoogle } from "@/lib/continue-with-google";
+import type { GoogleTexts } from "@/lib/google-texts";
 import { useFormProblem } from "@/lib/form-problem";
 import { agreementField, TermsAgreement } from "@/lib/terms-agreement";
 import { startPath } from "@/lib/return-path";
@@ -18,13 +19,13 @@ export function InvitedSignUpForm({
   email,
   hosted,
   google,
-  googleProblem,
+  googleTexts,
 }: {
   token: string;
   email: string;
   hosted: boolean;
   google: boolean;
-  googleProblem: string | undefined;
+  googleTexts: GoogleTexts;
 }) {
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
@@ -33,18 +34,9 @@ export function InvitedSignUpForm({
 
   useEffect(() => setHydrated(true), []);
 
-  async function continueWithGoogle() {
-    setSubmitting(true);
-    problem.clear();
-    try {
-      const json = hosted ? { agreedToTerms: new FormData(formRef.current!).has(agreementField) } : {};
-      const response = await browserClient().v1.invitations[":token"].google.$post({ param: { token }, json });
-      if (await goToGoogle(response)) return;
-      await problem.report(response, googleUnreachable);
-    } catch {
-      problem.fail(googleUnreachable);
-    }
-    setSubmitting(false);
+  function continueWithGoogle() {
+    const json = hosted ? { agreedToTerms: new FormData(formRef.current!).has(agreementField) } : {};
+    return startWithGoogle(googleTexts, problem, setSubmitting)(() => browserClient().v1.invitations[":token"].google.$post({ param: { token }, json }));
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -69,7 +61,7 @@ export function InvitedSignUpForm({
 
   return (
     <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
-      <GoogleProblem message={googleProblem} />
+      <GoogleProblem message={googleTexts.problem} />
       {problem.formError}
       <div className="flex flex-col gap-1">
         <label className="flex flex-col gap-1 text-sm font-medium">
@@ -117,7 +109,7 @@ export function InvitedSignUpForm({
       >
         Join the workspace
       </button>
-      {google && <ContinueWithGoogle onClick={continueWithGoogle} disabled={submitting || !hydrated} />}
+      {google && <ContinueWithGoogle texts={googleTexts} onClick={continueWithGoogle} disabled={submitting || !hydrated} />}
     </form>
   );
 }

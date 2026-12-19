@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { serverClient } from "@/lib/api";
-import { googleIsOn, googleProblemOf } from "@/lib/google";
+import { googleIsOn, googleTexts } from "@/lib/google";
 import { isHosted } from "@/lib/hosted";
 import { LegalFooter } from "@/lib/legal-links";
 import { SignOutButton } from "../../(signed-in)/sign-out-button";
@@ -79,7 +79,7 @@ export default async function InvitationPage({ params, searchParams }: PageProps
             email={invitation.email}
             hosted={hosted}
             google={await googleIsOn()}
-            googleProblem={googleProblemOf(error)}
+            googleTexts={await googleTexts(error)}
           />
           <p className="text-sm text-stone-600">
             Already have an account?{" "}

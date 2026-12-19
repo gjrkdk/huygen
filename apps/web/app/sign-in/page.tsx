@@ -1,4 +1,4 @@
-import { googleIsOn, googleProblemOf } from "@/lib/google";
+import { googleIsOn, googleTexts } from "@/lib/google";
 import { isHosted } from "@/lib/hosted";
 import { askedPath } from "@/lib/return-path";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
@@ -12,7 +12,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
       kind="sign-in"
       askedPath={askedPath(next)}
       google={await googleIsOn()}
-      googleProblem={googleProblemOf(error)}
+      googleTexts={await googleTexts(error)}
       linksToOtherForm={await signUpIsOpen()}
       linksToPasswordReset={await passwordResetIsAvailable()}
       hosted={isHosted()}

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { ContinueWithGoogle, GoogleProblem, goToGoogle, googleUnreachable } from "@/lib/continue-with-google";
+import { ContinueWithGoogle, GoogleProblem, startWithGoogle } from "@/lib/continue-with-google";
+import type { GoogleTexts } from "@/lib/google-texts";
 import { useFormProblem } from "@/lib/form-problem";
 import { LegalFooter } from "@/lib/legal-links";
 import { agreementField, TermsAgreement } from "@/lib/terms-agreement";
@@ -38,16 +39,16 @@ export function CredentialsForm({
   linksToOtherForm,
   linksToPasswordReset = false,
   hosted,
-  google = false,
-  googleProblem,
+  google,
+  googleTexts,
 }: {
   kind: keyof typeof forms;
   askedPath: string | undefined;
   linksToOtherForm: boolean;
   linksToPasswordReset?: boolean;
   hosted: boolean;
-  google?: boolean;
-  googleProblem?: string | undefined;
+  google: boolean;
+  googleTexts: GoogleTexts;
 }) {
   const form = forms[kind];
   const problem = useFormProblem(fieldNames);
@@ -70,23 +71,15 @@ export function CredentialsForm({
     setSubmitting(false);
   }
 
-  async function continueWithGoogle() {
-    setSubmitting(true);
-    problem.clear();
+  function continueWithGoogle() {
     const next = returnPath(askedPath);
-    try {
-      const response =
-        kind === "sign-up"
-          ? await browserClient().v1["sign-up"].google.$post({
-              json: { next, ...(hosted ? { agreedToTerms: new FormData(formRef.current!).has(agreementField) } : {}) },
-            })
-          : await browserClient().v1["sign-in"].google.$post({ json: { next } });
-      if (await goToGoogle(response)) return;
-      await problem.report(response, googleUnreachable);
-    } catch {
-      problem.fail(googleUnreachable);
-    }
-    setSubmitting(false);
+    return startWithGoogle(googleTexts, problem, setSubmitting)(() =>
+      kind === "sign-up"
+        ? browserClient().v1["sign-up"].google.$post({
+            json: { next, ...(hosted ? { agreedToTerms: new FormData(formRef.current!).has(agreementField) } : {}) },
+          })
+        : browserClient().v1["sign-in"].google.$post({ json: { next } }),
+    );
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -124,7 +117,7 @@ export function CredentialsForm({
         </p>
       ) : (
         <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
-          <GoogleProblem message={googleProblem} />
+          <GoogleProblem message={googleTexts.problem} />
           {problem.formError}
           {unconfirmedEmail && (
             <button
@@ -190,7 +183,7 @@ export function CredentialsForm({
           >
             {form.action}
           </button>
-          {google && <ContinueWithGoogle onClick={continueWithGoogle} disabled={submitting || !hydrated} />}
+          {google && <ContinueWithGoogle texts={googleTexts} onClick={continueWithGoogle} disabled={submitting || !hydrated} />}
         </form>
       )}
       {linksToOtherForm && (
