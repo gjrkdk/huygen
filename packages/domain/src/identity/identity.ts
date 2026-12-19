@@ -12,6 +12,8 @@ import {
   type SignInProvider,
 } from "./google-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import type { ReadGoogleCalendar } from "../tracking/calendar/calendar";
+import { googleCalendarOf, googleCalendarProviderId, googleCalendarStatusOf, type CalendarConnection } from "./google-calendar";
 import {
   emailConfirmationLinkValidSeconds,
   emailConfirmationMessage,
@@ -395,6 +397,36 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         returnHeaders: true,
       });
       return providerRedirect(headers, response.url);
+    },
+
+    async startConnectingGoogleCalendar(requestHeaders: Headers): Promise<ProviderRedirect> {
+      refuseUnlessGoogleIsOn();
+      const { user } = await sessionOf(requestHeaders);
+      const { headers, response } = await auth.api.linkSocialAccount({
+        headers: requestHeaders,
+        body: {
+          provider: googleCalendarProviderId,
+          callbackURL: "/profile",
+          errorCallbackURL: "/profile?calendar=google",
+          loginHint: user.email,
+          disableRedirect: true,
+        },
+        returnHeaders: true,
+      });
+      return providerRedirect(headers, response.url);
+    },
+
+    async calendarConnections(requestHeaders: Headers): Promise<CalendarConnection[]> {
+      const { user } = await sessionOf(requestHeaders);
+      return googleIsOn ? [{ provider: "google", status: await googleCalendarStatusOf(database, user.id) }] : [];
+    },
+
+    googleCalendar(read: ReadGoogleCalendar) {
+      return googleCalendarOf(
+        database,
+        async (accountId, userId) => (await auth.api.getAccessToken({ body: { accountId, userId } })).accessToken,
+        read,
+      );
     },
 
     async signInMethods(requestHeaders: Headers) {

@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { googleCallbackPath, signInMethods, signInProviders, type Identity } from "@huygen/domain";
+import { googleCalendarCallbackPath, googleCallbackPath, signInMethods, signInProviders, type Identity } from "@huygen/domain";
 import { Hono, type Context } from "hono";
 import type { ApiEnv } from "../env";
 import { createRouter } from "../router";
@@ -10,7 +10,7 @@ const Providers = z
   .array(z.enum(signInProviders))
   .openapi({ description: "The providers people can sign up and sign in with on this server; Google only when its keys are set" });
 
-const ProviderRedirect = z
+export const ProviderRedirect = z
   .object({
     redirectTo: z.string().openapi({ description: "Where to send the user: the provider's own page to sign in and allow Huygen" }),
   })
@@ -120,14 +120,16 @@ const unlinkGoogle = createRoute({
   },
 });
 
-async function sendTo(c: Context, redirect: Promise<{ redirectTo: string; sessionCookies: string[] }>) {
+export async function sendTo(c: Context, redirect: Promise<{ redirectTo: string; sessionCookies: string[] }>) {
   const { redirectTo, sessionCookies } = await redirect;
   setCookies(c, sessionCookies);
   return c.json({ redirectTo }, 200);
 }
 
 export function googleCallbackRoutes(identity: Identity) {
-  return new Hono<ApiEnv>().get(googleCallbackPath, (c) => identity.handleGoogleCallback(c.req.raw));
+  return new Hono<ApiEnv>()
+    .get(googleCallbackPath, (c) => identity.handleGoogleCallback(c.req.raw))
+    .get(googleCalendarCallbackPath, (c) => identity.handleGoogleCallback(c.req.raw));
 }
 
 export function googleRoutes(identity: Identity) {

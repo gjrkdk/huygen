@@ -463,6 +463,13 @@
       "when": 1797690883165,
       "tag": "0065_free_access",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797707762287,
+      "tag": "0066_calendar_suggestions",
+      "breakpoints": true
     }
   ]
 }

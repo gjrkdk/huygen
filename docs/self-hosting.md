@@ -123,6 +123,12 @@ They are the keys of an OAuth client of the type "Web application" in a Google C
 
 Signing up with Google follows the same rules as [Who can sign up](#who-can-sign-up): the address counts as confirmed, the sign up limit applies, and under `first` only the first account or an invitation signs up this way. An invitation is accepted only with a Google account of the invited address. A Google sign in for the address of an existing, confirmed account links Google to that account. On the profile, people see how they sign in, link Google, and unlink it as long as a password remains; someone without a password sets one through the password reset.
 
+### Suggested hours from the Google calendar
+
+The same keys let people connect their Google calendar from their profile. Add `https://huygen.example.com/api/auth/callback/google-calendar` as a second authorised redirect URI of the OAuth client, and enable the Google Calendar API in the Google Cloud project. Connecting asks, in a consent of its own, for `calendar.events.owned.readonly` with offline access; it does not make Google a way to sign in, and only the Google account of the person's own email address connects. On the time page, Huygen then fetches the events of that day and the 7 days before it from the primary calendar and shows them as suggestions to approve or ignore. It stores which events were approved or ignored, never the events themselves. When Google no longer accepts the access, the profile shows the calendar as disconnected with a button to connect it again.
+
+For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected calendar with a standup at 09:00 and a workshop at 14:00 on the day asked, without Google.
+
 ## Back up and restore
 
 All data is in Postgres, in the `postgres` volume. Make a backup with `pg_dump` into a file on the server:

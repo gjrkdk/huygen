@@ -61,6 +61,9 @@ import {
   UnknownApp,
   GoogleNotSetUp,
   OnlySignInMethod,
+  NoCalendarConnected,
+  CalendarSuggestionNotFound,
+  CalendarUnavailable,
 } from "@huygen/domain";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -82,6 +85,9 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [PasswordResetNotSetUp, 404],
   [GoogleNotSetUp, 404],
   [OnlySignInMethod, 409],
+  [NoCalendarConnected, 409],
+  [CalendarSuggestionNotFound, 404],
+  [CalendarUnavailable, 503],
   [SignUpClosed, 403],
   [Forbidden, 403],
   [NoWorkspace, 403],

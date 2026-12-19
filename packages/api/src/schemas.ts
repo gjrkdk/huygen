@@ -161,7 +161,7 @@ export const TimeEntry = z
       }),
     source: z.enum(timeEntrySources).openapi({
       description:
-        "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since. It never appears on an invoice",
+        "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since, calendar for an approved calendar suggestion nobody changed since. It never appears on an invoice",
       example: "web",
     }),
     sourceApp: z.string().nullable().openapi({

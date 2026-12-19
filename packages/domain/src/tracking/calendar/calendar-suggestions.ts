@@ -1,0 +1,190 @@
+import { and, calendarDecisions, enterMemberUser, eq, gt, inArray, inWorkspace, isNotNull, lt, timeEntries, type CalendarDecisionKind, type Database, type Transaction } from "@huygen/db";
+import { addDays, isCalendarDate } from "../../calendar-date";
+import type { Actor } from "../../identity/identity";
+import { rejectInvalid } from "../../invalid-input";
+import { addTimeEntryIn } from "../add-time-entry";
+import { elapsedMinutes } from "../duration";
+import type { Calendar, CalendarEvent, CalendarRange } from "./calendar";
+import { isTimeZone, localDateOf, localTimeOf, startOfDayIn } from "./local-time";
+
+export interface SuggestionDay {
+  date: string;
+  timeZone: string;
+}
+
+export interface CalendarSuggestion {
+  eventId: string;
+  title: string;
+  date: string;
+  start: string;
+  end: string;
+  minutes: number;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface SuggestionApproval extends SuggestionDay {
+  eventId: string;
+  projectId: string;
+  taskId?: string | null | undefined;
+}
+
+export interface SuggestionIgnoring extends SuggestionDay {
+  eventId: string;
+}
+
+export class CalendarSuggestionNotFound extends Error {
+  constructor() {
+    super("This event is no longer a suggestion. It may have changed in your calendar, or it was approved or ignored already.");
+  }
+}
+
+const calendar = "google";
+
+const daysBefore = 7;
+
+function validatedDay({ date, timeZone }: SuggestionDay) {
+  rejectInvalid<keyof SuggestionDay>({
+    date: isCalendarDate(date) ? undefined : "Give a date such as 2026-12-18.",
+    timeZone: isTimeZone(timeZone) ? undefined : "Give a time zone such as Europe/Amsterdam.",
+  });
+  return { date, timeZone };
+}
+
+function rangeOf({ date, timeZone }: SuggestionDay): CalendarRange {
+  return { from: startOfDayIn(addDays(date, -daysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
+}
+
+interface TimedHour {
+  startsAt: Date;
+  endsAt: Date;
+}
+
+const longestEvent = 24 * 60 * 60 * 1000;
+
+function startsWithin(event: CalendarEvent, { from, to }: CalendarRange) {
+  return event.startsAt >= from && event.startsAt < to;
+}
+
+function overlapsAny(event: CalendarEvent, hours: TimedHour[]) {
+  return hours.some((hour) => event.startsAt < hour.endsAt && hour.startsAt < event.endsAt);
+}
+
+function isSuggestible(event: CalendarEvent, range: CalendarRange, hours: TimedHour[]) {
+  return (
+    startsWithin(event, range) &&
+    !event.allDay &&
+    !event.declined &&
+    !event.free &&
+    event.endsAt.getTime() - event.startsAt.getTime() <= longestEvent &&
+    !overlapsAny(event, hours)
+  );
+}
+
+async function timedHoursOf(transaction: Transaction, actor: Actor, { from, to }: CalendarRange): Promise<TimedHour[]> {
+  const rows = await transaction
+    .select({ startsAt: timeEntries.startsAt, endsAt: timeEntries.endsAt })
+    .from(timeEntries)
+    .where(
+      and(
+        eq(timeEntries.workspaceId, actor.workspaceId),
+        eq(timeEntries.userId, actor.userId),
+        isNotNull(timeEntries.startsAt),
+        isNotNull(timeEntries.endsAt),
+        lt(timeEntries.startsAt, new Date(to.getTime() + longestEvent)),
+        gt(timeEntries.endsAt, from),
+      ),
+    );
+  return rows.map(({ startsAt, endsAt }) => ({ startsAt: startsAt!, endsAt: endsAt! }));
+}
+
+function suggestionOf(event: CalendarEvent, timeZone: string): CalendarSuggestion {
+  return {
+    eventId: event.id,
+    title: event.title,
+    date: localDateOf(event.startsAt, timeZone),
+    start: localTimeOf(event.startsAt, timeZone),
+    end: localTimeOf(event.endsAt, timeZone),
+    minutes: elapsedMinutes(event.startsAt, event.endsAt),
+    startsAt: event.startsAt.toISOString(),
+    endsAt: event.endsAt.toISOString(),
+  };
+}
+
+function asUser<T>(database: Database, actor: Actor, work: (transaction: Transaction) => Promise<T>) {
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await enterMemberUser(transaction, actor.userId);
+    return work(transaction);
+  });
+}
+
+async function decidedAmong(transaction: Transaction, actor: Actor, events: CalendarEvent[]) {
+  if (events.length === 0) return new Set<string>();
+  const decided = await transaction
+    .select({ eventId: calendarDecisions.eventId })
+    .from(calendarDecisions)
+    .where(
+      and(
+        eq(calendarDecisions.userId, actor.userId),
+        eq(calendarDecisions.calendar, calendar),
+        inArray(
+          calendarDecisions.eventId,
+          events.map(({ id }) => id),
+        ),
+      ),
+    );
+  return new Set(decided.map(({ eventId }) => eventId));
+}
+
+async function suggestedEvents(database: Database, actor: Actor, source: Calendar, day: SuggestionDay) {
+  const range = rangeOf(day);
+  const events = await source.eventsOf(actor.userId, range);
+  const { hours, decided } = await asUser(database, actor, async (transaction) => ({
+    hours: await timedHoursOf(transaction, actor, range),
+    decided: await decidedAmong(transaction, actor, events),
+  }));
+  return events
+    .filter((event) => isSuggestible(event, range, hours) && !decided.has(event.id))
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+}
+
+async function suggestedEvent(database: Database, actor: Actor, source: Calendar, day: SuggestionDay, eventId: string) {
+  const event = (await suggestedEvents(database, actor, source, day)).find(({ id }) => id === eventId);
+  if (!event) throw new CalendarSuggestionNotFound();
+  return event;
+}
+
+async function decide(transaction: Transaction, actor: Actor, eventId: string, decision: CalendarDecisionKind) {
+  const [decided] = await transaction
+    .insert(calendarDecisions)
+    .values({ userId: actor.userId, calendar, eventId, decision })
+    .onConflictDoNothing()
+    .returning({ eventId: calendarDecisions.eventId });
+  if (!decided) throw new CalendarSuggestionNotFound();
+}
+
+function durationOf(minutes: number) {
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+export async function listCalendarSuggestions(database: Database, actor: Actor, source: Calendar, input: SuggestionDay) {
+  const day = validatedDay(input);
+  return (await suggestedEvents(database, actor, source, day)).map((event) => suggestionOf(event, day.timeZone));
+}
+
+export async function approveCalendarSuggestion(database: Database, actor: Actor, source: Calendar, input: SuggestionApproval) {
+  const day = validatedDay(input);
+  const event = await suggestedEvent(database, actor, source, day, input.eventId);
+  const suggestion = suggestionOf(event, day.timeZone);
+  const hour = { projectId: input.projectId, taskId: input.taskId, date: suggestion.date, note: event.title, duration: durationOf(suggestion.minutes) };
+  return asUser(database, actor, async (transaction) => {
+    await decide(transaction, actor, event.id, "approved");
+    return addTimeEntryIn(transaction, actor, hour, { startsAt: event.startsAt, endsAt: event.endsAt });
+  });
+}
+
+export async function ignoreCalendarSuggestion(database: Database, actor: Actor, source: Calendar, input: SuggestionIgnoring) {
+  const day = validatedDay(input);
+  const event = await suggestedEvent(database, actor, source, day, input.eventId);
+  await asUser(database, actor, (transaction) => decide(transaction, actor, event.id, "ignored"));
+}

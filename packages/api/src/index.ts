@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, type CheckVat, type GoogleKeys, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, type Calendar, type CheckVat, type ReadGoogleCalendar, type GoogleKeys, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -7,6 +7,8 @@ import { clientRoutes } from "./routes/clients";
 import { connectedAppRoutes } from "./routes/connected-apps";
 import { accountRoutes } from "./routes/account";
 import { googleCallbackRoutes, googleRoutes } from "./routes/google";
+import { calendarRoutes } from "./routes/calendar";
+import { googleCalendarReader } from "./google-calendar";
 import { identityRoutes } from "./routes/identity";
 import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
@@ -50,6 +52,8 @@ export interface ApiOptions {
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
   google?: GoogleKeys | null | undefined;
+  readGoogleCalendar?: ReadGoogleCalendar | undefined;
+  calendar?: Calendar | null | undefined;
 }
 
 export function createApi({
@@ -68,12 +72,17 @@ export function createApi({
   hosted = false,
   stripe = null,
   google = null,
+  readGoogleCalendar = googleCalendarReader(),
+  calendar = null,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, google });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
+  const calendarSetUp = calendar
+    ? { calendar, connections: async () => [{ provider: "google" as const, status: "connected" as const }] }
+    : { calendar: google && baseUrl ? identity.googleCalendar(readGoogleCalendar) : null, connections: (headers: Headers) => identity.calendarConnections(headers) };
   const limitSignUp = signUpLimit(signUpAttemptsPerHour);
   api.use("/v1/sign-up", limitSignUp);
   api.use("/v1/invitations/:token/sign-up", limitSignUp);
@@ -94,6 +103,7 @@ export function createApi({
     .route("/", taskRoutes(database))
     .route("/", timeEntryRoutes(database))
     .route("/", timerRoutes(database))
+    .route("/", calendarRoutes(database, identity, calendarSetUp))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database))
     .route("/", planRoutes(database, stripe !== null))
@@ -119,3 +129,4 @@ export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 export { browserLanguageOf } from "./browser-language";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
+export { calendarFrom } from "./calendar-configuration";

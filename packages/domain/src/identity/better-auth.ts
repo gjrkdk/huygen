@@ -17,9 +17,10 @@ import {
 import { mcp } from "@better-auth/mcp";
 import { APIError, betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { jwt } from "better-auth/plugins";
+import { genericOAuth, jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
+import { googleCalendarProvider } from "./google-calendar";
 import type { GoogleKeys } from "./google-sign-in";
 import { passwordResetLinkValidSeconds } from "./password-reset";
 import type { SignUpPolicy } from "./sign-up-policy";
@@ -60,6 +61,10 @@ function signInWithGoogle(google: GoogleKeys | null | undefined) {
   };
 }
 
+function googlePlugins(google: GoogleKeys | null | undefined) {
+  return google ? [genericOAuth({ config: [googleCalendarProvider(google)] })] : [];
+}
+
 function baseOptions(executor: Database | Transaction, { secret, baseUrl, google }: IdentityOptions, sendResetPassword?: SendPasswordReset) {
   return {
     ...signInWithGoogle(baseUrl ? google : null),
@@ -98,7 +103,11 @@ export function createBetterAuth(
   sendResetPassword?: SendPasswordReset,
   databaseHooks?: BetterAuthOptions["databaseHooks"],
 ) {
-  return betterAuth({ ...baseOptions(executor, options, sendResetPassword), ...(databaseHooks ? { databaseHooks } : {}) });
+  return betterAuth({
+    ...baseOptions(executor, options, sendResetPassword),
+    plugins: googlePlugins(options.baseUrl ? options.google : null),
+    ...(databaseHooks ? { databaseHooks } : {}),
+  });
 }
 
 export function createConnectableAuth(database: Database, secret: string | undefined, baseUrl: string, binding: ConnectionBinding) {

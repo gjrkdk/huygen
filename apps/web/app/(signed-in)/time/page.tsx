@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { dayName } from "@/lib/day-name";
+import { calendarTexts } from "@/lib/calendar";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { chosenPerson, timeViewer } from "@/lib/time-viewer";
 import { projectOptionsOf } from "./project-option";
-import { formatMinutes } from "@huygen/api/format";
 import { AddTimeEntryForm } from "./add-time-entry-form";
 import { PersonFilter } from "./person-filter";
-import { TimeEntryItem } from "./time-entry-item";
+import { TimeDays, type CalendarState } from "./time-days";
 import { Timer } from "./timer";
 
 export default async function TimePage({ searchParams }: { searchParams: Promise<{ person?: string }> }) {
@@ -15,12 +14,16 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
   if (!viewer) return redirectToSignIn();
   const person = chosenPerson(viewer, (await searchParams).person);
   const api = await serverClient();
-  const [entriesResponse, projectsResponse, timerResponse] = await Promise.all([
+  const [entriesResponse, projectsResponse, timerResponse, calendarsResponse] = await Promise.all([
     api.v1["time-entries"].$get({ query: person ? { personId: person } : {} }),
     api.v1.projects.$get(),
     api.v1.timer.$get(),
+    api.v1.profile.calendars.$get(),
   ]);
-  if (!entriesResponse.ok || !projectsResponse.ok || !timerResponse.ok) return redirectToSignIn();
+  if (!entriesResponse.ok || !projectsResponse.ok || !timerResponse.ok || !calendarsResponse.ok) return redirectToSignIn();
+  const googleCalendar = (await calendarsResponse.json()).calendars.find(({ provider }) => provider === "google")?.status;
+  const ownView = !person || person === viewer.userId;
+  const calendar: CalendarState = ownView && (googleCalendar === "connected" || googleCalendar === "disconnected") ? googleCalendar : "none";
   const { days } = await entriesResponse.json();
   const { timer } = await timerResponse.json();
   const { projects } = await projectsResponse.json();
@@ -43,31 +46,13 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
         personId={person ?? viewer.userId}
       />
       {viewer.people && <PersonFilter people={viewer.people} chosen={person} />}
-      {days.length === 0 ? (
-        <p className="text-sm text-stone-500">No time entries yet.</p>
-      ) : (
-        days.map((day) => (
-          <section key={day.date} aria-labelledby={`day-${day.date}`} className="flex flex-col gap-2">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 id={`day-${day.date}`} className="text-lg font-semibold tracking-tight">
-                {dayName(day.date)}
-              </h2>
-              <span className="text-sm tabular-nums text-stone-600">Total {formatMinutes(day.totalMinutes)}</span>
-            </div>
-            <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
-              {day.entries.map((entry) => (
-                <TimeEntryItem
-                  key={entry.id}
-                  entry={entry}
-                  projects={projectOptions}
-                  showsPerson={viewer.people !== null || entry.person.id !== viewer.userId}
-                  ownEntry={entry.person.id === viewer.userId}
-                />
-              ))}
-            </ul>
-          </section>
-        ))
-      )}
+      <TimeDays
+        days={days}
+        projects={projectOptions}
+        viewer={{ userId: viewer.userId, seesPeople: viewer.people !== null }}
+        calendar={calendar}
+        texts={await calendarTexts()}
+      />
     </main>
   );
 }
