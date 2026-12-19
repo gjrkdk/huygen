@@ -19,6 +19,7 @@ import { readCsvColumns } from "./read-csv-columns";
 import { stageCsvImport, type CsvMapping } from "./stage-csv-import";
 import { clientsWithDetails, projectsWithRates } from "../../../../test/admin-view";
 import { FreePlanLimitReached } from "../../../identity/free-plan-limits";
+import { dayInMilliseconds } from "../../../calendar-date";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -575,7 +576,7 @@ describe("undoImport of a CSV", () => {
 });
 
 describe("importing on the free plan", () => {
-  const onTheFreePlan = { billing: true, now: new Date(Date.now() + 31 * 24 * 60 * 60 * 1000) };
+  const onTheFreePlan = { billing: true, now: new Date(Date.now() + 31 * dayInMilliseconds) };
   const initech = { name: "Initech", street: "Main Street 1", postalCode: "1011 AB", city: "Amsterdam", country: "NL" };
 
   it("is refused when it would bring the workspace above 2 clients, and creates nothing", async () => {
@@ -587,11 +588,22 @@ describe("importing on the free plan", () => {
     expect((await clientsWithDetails(database, actor)).map(({ name }) => name)).toEqual(["Initech"]);
   });
 
-  it("is allowed up to 2 clients on the free plan, and beyond them without billing", async () => {
+  it("is allowed up to 2 clients on the free plan", async () => {
     const { id } = await stageCsvImport(database, actor, { file: custom, tool: "Timely", mapping: customMapping });
 
     await expect(confirmImport(database, actor, id, {}, onTheFreePlan)).resolves.toBeDefined();
-    await addClient(database, actor, initech, undefined, { billing: false, now: onTheFreePlan.now });
-    expect(await clientsWithDetails(database, actor)).toHaveLength(3);
+
+    expect(await clientsWithDetails(database, actor)).toHaveLength(2);
+  });
+
+  it("is allowed beyond 2 clients on the paid plan and without billing", async () => {
+    await addClient(database, actor, initech);
+    await addClient(database, actor, { ...initech, name: "Initech Labs" });
+    const first = await stageCsvImport(database, actor, { file: custom, tool: "Timely", mapping: customMapping });
+    await expect(confirmImport(database, actor, first.id, {}, { billing: true })).resolves.toBeDefined();
+    const second = await stageCsvImport(database, actor, { file: custom.replaceAll("Acme", "Hooli").replace("Globex", "Umbrella"), tool: "Timely", mapping: customMapping });
+    await expect(confirmImport(database, actor, second.id, {}, { billing: false, now: onTheFreePlan.now })).resolves.toBeDefined();
+
+    expect(await clientsWithDetails(database, actor)).toHaveLength(6);
   });
 });

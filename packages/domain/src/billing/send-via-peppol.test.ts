@@ -20,6 +20,7 @@ import { getPeppolSending, refreshPeppolDelivery } from "./get-peppol-sending";
 import { listInvoices } from "./list-invoices";
 import { previewPeppolSend, sendConfirmedViaPeppol, sendViaPeppol } from "./send-via-peppol";
 import { FreePlanLimitReached } from "../identity/free-plan-limits";
+import { dayInMilliseconds } from "../calendar-date";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { PeppolUnavailable, peppolProviderActorId } from "../identity/peppol-connection";
 
@@ -420,7 +421,7 @@ describe("the invoice list", () => {
 });
 
 describe("Peppol sending on the free plan", () => {
-  const onTheFreePlan = { billing: true, now: new Date(Date.now() + 31 * 24 * 60 * 60 * 1000) };
+  const onTheFreePlan = { billing: true, now: new Date(Date.now() + 31 * dayInMilliseconds) };
   const refusal = "The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan: upgrade on the plan page in the settings.";
 
   it("is refused, and nothing is sent", async () => {

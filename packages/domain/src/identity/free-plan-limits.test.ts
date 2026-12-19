@@ -7,15 +7,14 @@ import { addClient } from "../tracking/add-client";
 import type { ClientDetails } from "../tracking/client";
 import { createIdentity, type Actor } from "./identity";
 import { FreePlanLimitReached } from "./free-plan-limits";
+import { dayInMilliseconds } from "../calendar-date";
 import { inviteColleague } from "./invitations";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
 afterAll(() => closeDatabase(database));
 
-const day = 24 * 60 * 60 * 1000;
-
-const onTheFreePlan = { billing: true, now: new Date(Date.now() + 31 * day) };
+const onTheFreePlan = { billing: true, now: new Date(Date.now() + 31 * dayInMilliseconds) };
 const onThePaidPlan = { billing: true };
 const withoutBilling = { billing: false, now: onTheFreePlan.now };
 
@@ -88,6 +87,17 @@ describe("the member limit of the free plan", () => {
       message: "The free plan has one member, the owner. Inviting a colleague needs the paid plan: upgrade on the plan page in the settings.",
     });
     expect(sending.transport.sentEmails().filter(({ to }) => to.includes(invitation.email))).toEqual([]);
+  });
+
+  it("tells an admin that the owner can upgrade", async () => {
+    const owner = await signUp();
+    const admin: Actor = { ...owner, role: "admin" };
+
+    await expect(inviteColleague(database, admin, { email: `${randomUUID()}@example.com`, role: "member" }, { ...sending, billing: true }, onTheFreePlan.now)).rejects.toMatchObject({
+      limit: "members",
+      canUpgrade: false,
+      message: "The free plan has one member, the owner. Inviting a colleague needs the paid plan: the owner of the workspace can upgrade on the plan page in the settings.",
+    });
   });
 
   it("allows inviting a colleague on the paid plan and without billing", async () => {

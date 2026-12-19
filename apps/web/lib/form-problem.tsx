@@ -10,11 +10,15 @@ export interface FormProblem<Field extends string> {
   fields: Partial<Record<Field, string>>;
 }
 
-const freePlanLimits: readonly unknown[] = ["members", "clients", "peppol"] satisfies FreePlanLimit[];
+const freePlanLimits: readonly FreePlanLimit[] = ["members", "clients", "peppol"];
+
+function isFreePlanLimit(value: unknown): value is FreePlanLimit {
+  return freePlanLimits.some((limit) => limit === value);
+}
 
 function planLimitOf(status: number, { limit, canUpgrade }: { limit?: unknown; canUpgrade?: unknown }): PlanLimitRefusal | undefined {
-  if (status !== 402 || !freePlanLimits.includes(limit)) return undefined;
-  return { limit: limit as FreePlanLimit, canUpgrade: canUpgrade === true };
+  if (status !== 402 || !isFreePlanLimit(limit)) return undefined;
+  return { limit, canUpgrade: canUpgrade === true };
 }
 
 function PlanLimitAlert({ refusal }: { refusal: PlanLimitRefusal }) {
