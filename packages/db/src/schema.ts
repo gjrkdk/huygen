@@ -1291,6 +1291,11 @@ export const calendarChoices = pgTable(
       columns: [table.workspaceId, table.projectId],
       foreignColumns: [projects.workspaceId, projects.id],
     }).onDelete("cascade"),
+    foreignKey({
+      name: "calendar_choices_task_fk",
+      columns: [table.workspaceId, table.taskId],
+      foreignColumns: [tasks.workspaceId, tasks.id],
+    }),
     check("calendar_choices_calendar_check", sql`${table.calendar} in ('google')`),
     check("calendar_choices_kind_check", sql`${table.kind} in ('series', 'title')`),
   ],

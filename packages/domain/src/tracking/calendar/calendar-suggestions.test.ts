@@ -18,6 +18,8 @@ import { colleagueOf } from "../../../test/members";
 import { addProjectRate } from "../add-project-rate";
 import { addTask } from "../add-task";
 import { archiveTask } from "../archive-task";
+import { deleteTask } from "../delete-task";
+import { deleteTimeEntry } from "../delete-time-entry";
 import { changeProjectTasks } from "../change-project-tasks";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -415,6 +417,32 @@ describe("where a calendar suggestion goes", () => {
     expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([expect.objectContaining({ projectId: project.id, taskId: null })]);
   });
 
+  it("keep the remembered project when its task is deleted", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const meetings = await addTask(database, actor, { name: "Meetings", billable: true });
+    await changeProjectTasks(database, actor, project.id, [meetings.id]);
+    const [monday, friday] = [
+      calendarEvent({ seriesId: "weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+    ];
+    calendar.connect(actor.userId, [monday, friday]);
+    const approved = await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: monday.id, projectId: project.id, taskId: meetings.id });
+    await deleteTimeEntry(database, actor, approved.id);
+
+    await deleteTask(database, actor, meetings.id);
+
+    expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([expect.objectContaining({ projectId: project.id, taskId: null })]);
+    const remembered = await inWorkspace(database, actor.workspaceId, async (transaction) => {
+      await enterMemberUser(transaction, actor.userId);
+      return transaction.execute(sql`select project_id, task_id from calendar_choices`);
+    });
+    expect(remembered).toEqual([
+      { project_id: project.id, task_id: null },
+      { project_id: project.id, task_id: null },
+    ]);
+  });
+
   it("stores the title of an event only as a hash", async () => {
     const actor = await signUp();
     const project = await projectOf(actor);
@@ -487,7 +515,7 @@ describe("changing a calendar suggestion before approving it", () => {
     expect(titlesOf(await listCalendarSuggestions(database, actor, calendar, day))).toEqual(["Meeting"]);
   });
 
-  it("keeps the event's times on a day its clocks change", async () => {
+  it("starts the hour at the time given on a day its clocks change, with the duration on the wall clock as a typed hour has", async () => {
     const actor = await signUp();
     const project = await projectOf(actor);
     const event = calendarEvent({ startsAt: "2026-03-29T06:00:00Z", endsAt: "2026-03-29T07:00:00Z" });

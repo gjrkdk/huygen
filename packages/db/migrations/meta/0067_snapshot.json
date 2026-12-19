@@ -1,5 +1,5 @@
 {
-  "id": "c37c38a3-2f78-4826-9307-49977bea9f37",
+  "id": "ab98cb60-bb88-4bd4-bdcd-d3b4be50de04",
   "prevId": "356de968-b01a-4586-8dec-d4a5293d703b",
   "version": "7",
   "dialect": "postgresql",
@@ -340,6 +340,21 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "calendar_choices_task_fk": {
+          "name": "calendar_choices_task_fk",
+          "tableFrom": "calendar_choices",
+          "tableTo": "tasks",
+          "columnsFrom": [
+            "workspace_id",
+            "task_id"
+          ],
+          "columnsTo": [
+            "workspace_id",
+            "id"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },

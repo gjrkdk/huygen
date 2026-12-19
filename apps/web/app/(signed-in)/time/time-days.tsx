@@ -38,6 +38,7 @@ function useSuggestions(calendar: CalendarState) {
   const [asked, setAsked] = useState<{ date: string; timeZone: string } | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [loads, setLoads] = useState(0);
 
   useEffect(() => {
     if (calendar !== "connected") return;
@@ -50,13 +51,14 @@ function useSuggestions(calendar: CalendarState) {
         else setProblem(response.status === 409 ? "disconnected" : "loadFailed");
       })
       .catch(() => setProblem("loadFailed"));
-  }, [calendar]);
+  }, [calendar, loads]);
 
   return {
     asked,
     suggestions,
     problem,
     forget: (isGone: (suggestion: Suggestion) => boolean) => setSuggestions((shown) => shown.filter((item) => !isGone(item))),
+    reload: () => setLoads((count) => count + 1),
   };
 }
 
@@ -74,12 +76,13 @@ export function TimeDays({
   texts: CalendarTexts;
 }) {
   const router = useRouter();
-  const { asked, suggestions, problem, forget } = useSuggestions(calendar);
+  const { asked, suggestions, problem, forget, reload } = useSuggestions(calendar);
 
-  function decided(isGone: (suggestion: Suggestion) => boolean) {
+  function decided(isGone?: (suggestion: Suggestion) => boolean) {
     return async (response: Response) => {
       if (response.ok) {
-        forget(isGone);
+        if (isGone) forget(isGone);
+        reload();
         router.refresh();
       }
       return response;
@@ -96,7 +99,7 @@ export function TimeDays({
     const param = { eventId: suggestion.eventId };
     return (
       <CalendarSuggestionItem
-        key={`suggestion-${suggestion.eventId}`}
+        key={`suggestion-${suggestion.eventId}-${suggestion.projectId}-${suggestion.taskId}`}
         suggestion={suggestion}
         projects={projects}
         texts={texts}
@@ -109,7 +112,7 @@ export function TimeDays({
   function approveAllOn(date: string) {
     return browserClient()
       .v1["calendar-suggestions"]["approve-all"].$post({ json: { date, timeZone: asked!.timeZone } })
-      .then(decided((suggestion) => suggestion.date === date && suggestion.projectId !== null));
+      .then(decided());
   }
 
   const dates = datesOf(days, suggestions);

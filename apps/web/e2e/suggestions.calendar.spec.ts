@@ -28,7 +28,8 @@ test("the time page shows calendar events as suggestions; one is approved into a
   await expect(standup).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("listitem").filter({ hasText: "From the calendar" })).toContainText("Acme workshop");
-  await expect(page.getByRole("listitem", { name: /^Suggested from your calendar/ })).toHaveCount(0);
+  await expect(workshop).toHaveCount(0);
+  await expect(standup).toHaveCount(0);
 });
 
 test("a suggestion is changed before it is approved, and the hour has the changed project, times and note", async ({ page }) => {
@@ -51,4 +52,32 @@ test("a suggestion is changed before it is approved, and the hour has the change
   await expect(hour).toContainText("Website");
   await expect(hour).toContainText("Acme workshop and the roadmap");
   await expect(hour).toContainText("0:45");
+});
+
+test("a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  await page.goto("/time");
+  const weeklies = page.getByRole("listitem", { name: "Suggested from your calendar: Weekly" });
+  const approveAll = page.getByRole("button", { name: "Approve all with a project" });
+  await expect(weeklies).toHaveCount(2);
+  await expect(approveAll).toHaveCount(0);
+
+  const yesterday = weeklies.last();
+  await yesterday.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await yesterday.getByRole("button", { name: "Approve" }).click();
+
+  await expect(weeklies).toHaveCount(1);
+  await expect(weeklies.getByLabel("Project").locator("option:checked")).toHaveText("Website · Acme");
+  await expect(approveAll).toHaveCount(1);
+
+  await approveAll.click();
+
+  await expect(weeklies).toHaveCount(0);
+  await expect(page.getByRole("listitem").filter({ hasText: "From the calendar" }).filter({ hasText: "Weekly" })).toHaveCount(2);
+  await expect(page.getByRole("listitem", { name: "Suggested from your calendar: Standup" })).toBeVisible();
+  await expect(page.getByRole("listitem", { name: "Suggested from your calendar: Acme workshop" })).toBeVisible();
+  await expect(approveAll).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("listitem", { name: /^Suggested from your calendar/ })).toHaveCount(2);
 });

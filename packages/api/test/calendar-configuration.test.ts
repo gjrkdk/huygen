@@ -8,13 +8,18 @@ describe("the calendar configuration", () => {
     expect(calendarFrom({})).toBeNull();
   });
 
-  it("gives every user a standup and a workshop on the day asked with the fake", async () => {
+  it("gives every user a weekly the day before, and a standup, a weekly and a workshop on the day asked with the fake", async () => {
     const events = await calendarFrom({ GOOGLE_CALENDAR: "fake" })!.eventsOf("any user", dayInAmsterdam);
 
-    expect(events.map(({ title, startsAt, endsAt }) => ({ title, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() }))).toEqual([
-      { title: "Standup", startsAt: "2026-12-18T08:00:00.000Z", endsAt: "2026-12-18T08:15:00.000Z" },
-      { title: "Acme workshop", startsAt: "2026-12-18T13:00:00.000Z", endsAt: "2026-12-18T14:30:00.000Z" },
+    expect(
+      events.map(({ title, seriesId, startsAt, endsAt }) => ({ title, seriesId, startsAt: startsAt.toISOString(), endsAt: endsAt.toISOString() })),
+    ).toEqual([
+      { title: "Weekly", seriesId: "weekly", startsAt: "2026-12-17T10:00:00.000Z", endsAt: "2026-12-17T11:00:00.000Z" },
+      { title: "Standup", seriesId: null, startsAt: "2026-12-18T08:00:00.000Z", endsAt: "2026-12-18T08:15:00.000Z" },
+      { title: "Weekly", seriesId: "weekly", startsAt: "2026-12-18T10:00:00.000Z", endsAt: "2026-12-18T11:00:00.000Z" },
+      { title: "Acme workshop", seriesId: null, startsAt: "2026-12-18T13:00:00.000Z", endsAt: "2026-12-18T14:30:00.000Z" },
     ]);
+    expect(new Set(events.map(({ id }) => id)).size).toBe(4);
   });
 
   it("refuses another value", () => {
