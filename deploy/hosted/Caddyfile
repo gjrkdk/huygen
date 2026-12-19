@@ -1,0 +1,4 @@
+{$HUYGEN_DOMAIN} {
+	encode
+	reverse_proxy huygen:3000
+}
