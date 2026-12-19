@@ -329,9 +329,12 @@ export async function approveAllCalendarSuggestions(database: Database, actor: A
   const ready = (await suggestedEvents(database, actor, source, day)).filter(({ suggestion }) => suggestion.date === day.date && suggestion.projectId);
   return asUser(database, actor, async (transaction) => {
     const entries: TimeEntry[] = [];
+    const approved: TimedHour[] = [];
     for (const suggested of ready) {
+      if (overlapsAny(suggested.event, approved)) continue;
       const destination = { projectId: suggested.suggestion.projectId!, taskId: suggested.suggestion.taskId };
       entries.push(await approveIn(transaction, actor, suggested.event, hourAsSuggested(suggested, destination)));
+      approved.push(suggested.event);
     }
     return entries;
   });

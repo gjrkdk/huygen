@@ -536,6 +536,24 @@ describe("approving all calendar suggestions of a day", () => {
     ]);
   });
 
+  it("leaves a suggestion that overlaps one it approved, as approving one at a time does", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const [chosen, first, overlapping, later] = [
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-11T09:00:00Z", endsAt: "2026-12-11T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+      calendarEvent({ title: "Weekly", startsAt: "2026-12-18T09:30:00Z", endsAt: "2026-12-18T10:30:00Z" }),
+      calendarEvent({ title: "Weekly", startsAt: "2026-12-18T10:30:00Z", endsAt: "2026-12-18T11:00:00Z" }),
+    ];
+    calendar.connect(actor.userId, [chosen, first, overlapping, later]);
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: chosen.id, projectId: project.id });
+
+    const entries = await approveAllCalendarSuggestions(database, actor, calendar, day);
+
+    expect(entries.map(({ startsAt }) => startsAt)).toEqual(["2026-12-18T09:00:00.000Z", "2026-12-18T10:30:00.000Z"]);
+    expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([]);
+  });
+
   it("approves nothing on a day without suggestions that have a project", async () => {
     const actor = await signUp();
     calendar.connect(actor.userId, [calendarEvent({ startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" })]);

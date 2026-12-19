@@ -38,9 +38,9 @@ function knownProject(projects: ProjectOption[], projectId: string | null) {
 
 function changesOf(data: FormData, suggestion: Suggestion, changing: boolean) {
   if (!changing) return {};
-  const [start, end, note] = ["start", "end", "note"].map((name) => String(data.get(name)));
-  const times = start !== suggestion.start || end !== suggestion.end ? { start: start!, end: end! } : {};
-  return { ...times, ...(note !== suggestion.title ? { note: note! } : {}) };
+  const [start, end, note] = [data.get("start"), data.get("end"), data.get("note")].map(String) as [string, string, string];
+  const times = start !== suggestion.start || end !== suggestion.end ? { start, end } : {};
+  return { ...times, ...(note !== suggestion.title ? { note } : {}) };
 }
 
 export function CalendarSuggestionItem({

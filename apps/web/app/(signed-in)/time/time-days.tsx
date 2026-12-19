@@ -56,7 +56,7 @@ function useSuggestions(calendar: CalendarState) {
     asked,
     suggestions,
     problem,
-    forget: (approved: (suggestion: Suggestion) => boolean) => setSuggestions((shown) => shown.filter((item) => !approved(item))),
+    forget: (isGone: (suggestion: Suggestion) => boolean) => setSuggestions((shown) => shown.filter((item) => !isGone(item))),
   };
 }
 
@@ -76,10 +76,10 @@ export function TimeDays({
   const router = useRouter();
   const { asked, suggestions, problem, forget } = useSuggestions(calendar);
 
-  function decided(approved: (suggestion: Suggestion) => boolean) {
+  function decided(isGone: (suggestion: Suggestion) => boolean) {
     return async (response: Response) => {
       if (response.ok) {
-        forget(approved);
+        forget(isGone);
         router.refresh();
       }
       return response;
