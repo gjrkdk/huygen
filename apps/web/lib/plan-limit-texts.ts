@@ -31,9 +31,9 @@ const dutch: PlanLimitTexts = {
     }, waarop ${canUpgrade ? "je kunt" : "de eigenaar van de workspace kan"} overstappen.`,
 };
 
-const invoiceLanguages = ["en", "nl", "de", "fr"];
+const huygenLanguages = ["en", "nl", "de", "fr"];
 
 export function planLimitTextsFor(browserLanguages: readonly string[]): PlanLimitTexts {
-  const preferred = browserLanguages.map((tag) => tag.toLowerCase().split("-")[0]).find((language) => invoiceLanguages.includes(language ?? ""));
+  const preferred = browserLanguages.map((tag) => tag.toLowerCase().split("-")[0]).find((language) => huygenLanguages.includes(language ?? ""));
   return preferred === "nl" ? dutch : english;
 }
