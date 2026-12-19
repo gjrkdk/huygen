@@ -66,6 +66,21 @@ describe("the legal documents", () => {
     for (const mention of mentions) expect(text).toContain(mention);
   });
 
+  it.each([
+    ["en", ["free plan", "paid plan", "$9", "€9", "$90", "€90", "per member", "30 days", "Link", "merchant of record", "VAT", "60 days", "disputes", "end of the paid period", "read only"]],
+    ["nl", ["gratis plan", "betaalde plan", "$9", "€9", "$90", "€90", "per lid", "30 dagen", "Link", "merchant of record", "btw", "60 dagen", "geschillen", "einde van de betaalde periode", "alleen lezen"]],
+  ] as const)("in %s, the terms describe the plans, who sells them and how cancelling works", async (language, mentions) => {
+    const terms = JSON.stringify(await legalDocument(language, "terms"));
+
+    for (const mention of mentions) expect(terms).toContain(mention);
+  });
+
+  it.each(["en", "nl"] as const)("in %s, the privacy statement names Stripe for payment data", async (language) => {
+    const privacy = JSON.stringify(await legalDocument(language, "privacy"));
+
+    expect(privacy).toContain("Stripe");
+  });
+
   it.each(legalDocuments)("let the Dutch text of %s prevail, in both languages", async (document) => {
     expect(JSON.stringify(await legalDocument("en", document))).toContain("the Dutch text prevails");
     expect(JSON.stringify(await legalDocument("nl", document))).toContain("de Nederlandse tekst voor");

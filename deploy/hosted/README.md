@@ -21,6 +21,7 @@ Both scripts that can fail on their own, the backup and the update, send a messa
 - A Hetzner Cloud project `huygen` with your SSH key added to it.
 - The AWS account `huygen`, with the S3 bucket and the IAM user from [Backups in S3](#backups-in-s3) and SES from [Mail through SES](#mail-through-ses).
 - A Telegram bot and chat, from [Telegram](#telegram).
+- A live Stripe account for Bold Innovations BV with Managed Payments, from [Billing through Stripe](#billing-through-stripe). The server runs without it, and then has no plans.
 - A domain name for the server. The hosted version runs on `huygen.boldinnovations.io`, an A record in the `boldinnovations.io` zone that points at the IPv4 address of the server. Use a real name rather than a wildcard DNS service such as `<ip>.sslip.io`: KPN Veilig Browsen and other network and mail filters block sslip.io, so people on those networks could not open Huygen or the links in its emails.
 - The image on GHCR set to public (GitHub, the package `huygen`, Package settings, Change visibility), so the server pulls it without a token.
 - A deploy key pair for the deploy workflow:
@@ -74,6 +75,8 @@ Docker updates its packages only when you run `apt upgrade`; unattended upgrades
 | `EMAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT` | `smtp`, `email-smtp.eu-central-1.amazonaws.com` and `587`, as in the example      |
 | `EMAIL_FROM`                           | An address on the sending subdomain from [Mail through SES](#mail-through-ses)         |
 | `SMTP_USER`, `SMTP_PASSWORD`           | The SMTP credentials of SES                                                            |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | The restricted key and the webhook signing secret from [Billing through Stripe](#billing-through-stripe) |
+| `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` | The ids of the monthly and yearly prices, from the same section                  |
 
 `BETTER_AUTH_URL` is `https://` followed by `HUYGEN_DOMAIN`; `deploy/hosted/compose.yaml` sets it, with `SIGN_UP`, `HOSTED` and `EMAIL_DAILY_LIMIT`, and those win over `.env`. Any other variable of [`.env.example`](../../.env.example) in the repository root, such as Peppol, can be added. Apply a change with `docker compose up -d` in `/opt/huygen`.
 
@@ -141,6 +144,78 @@ In the AWS account `huygen`, region eu-central-1:
    Add the three CNAME records it answers with to the DNS of boldinnovations.io, and wait until the identity shows as verified. Add a DMARC record for the subdomain too, such as `_dmarc.huygen.boldinnovations.io TXT "v=DMARC1; p=none"`.
 2. In the SES console, SMTP settings, create SMTP credentials. They are an IAM user with a user name and a password for SMTP; put them in `SMTP_USER` and `SMTP_PASSWORD` in `/opt/huygen/.env`, and set `EMAIL_FROM` to an address on the subdomain, such as `huygen@huygen.boldinnovations.io`.
 3. Request production access in the SES console, Account dashboard. Until AWS grants it, SES only sends to verified addresses, so a sign up by anyone else gets no confirmation email.
+
+## Billing through Stripe
+
+The hosted version sells the paid plan through Stripe Managed Payments: Link, a company of Stripe, sells the subscription as merchant of record and collects and files the taxes in every country. Billing only exists when the four `STRIPE_` variables in `/opt/huygen/.env` are set; with none of them the server runs without plans, and with only some of them Huygen refuses to start. Do this once, in live mode, with the owner of the Stripe account. Try the same steps in a sandbox first if anything has changed in Stripe.
+
+### The account
+
+1. Complete the Stripe account for Bold Innovations BV in live mode: the business details with the KvK number and VAT number, the representative and their identity check, and the bank account for payouts. Stripe shows what is missing under Settings, Business.
+2. Enable Managed Payments in the Dashboard and accept its terms, as in [Stripe's guide](https://docs.stripe.com/payments/managed-payments). Stripe checks that the business and the product are eligible; wait until it is enabled before going on.
+3. Under Settings, Business, Public details, set the name customers see to Huygen, the support email and `https://huygen.boldinnovations.io` as the website, with the terms at `https://huygen.boldinnovations.io/legal/en/terms` and the privacy statement at `https://huygen.boldinnovations.io/legal/en/privacy`.
+
+### The product and the prices
+
+One product with the tax code for software as a service for business use, `txcd_10103001`, and two prices per member, each in USD with a EUR option and exclusive of tax. Run these on your own machine with a secret key of the live account; never put that key on the server:
+
+```sh
+key=sk_live_...
+product=$(curl -s https://api.stripe.com/v1/products -u "$key:" \
+  -d name=Huygen -d tax_code=txcd_10103001 | jq -r .id)
+curl -s https://api.stripe.com/v1/prices -u "$key:" -d product="$product" \
+  -d currency=usd -d unit_amount=900 -d tax_behavior=exclusive -d "recurring[interval]=month" \
+  -d "currency_options[eur][unit_amount]=900" -d "currency_options[eur][tax_behavior]=exclusive" \
+  -d lookup_key=huygen-monthly | jq -r .id
+curl -s https://api.stripe.com/v1/prices -u "$key:" -d product="$product" \
+  -d currency=usd -d unit_amount=9000 -d tax_behavior=exclusive -d "recurring[interval]=year" \
+  -d "currency_options[eur][unit_amount]=9000" -d "currency_options[eur][tax_behavior]=exclusive" \
+  -d lookup_key=huygen-yearly | jq -r .id
+```
+
+The two ids they print, `price_...`, are `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. Stripe picks USD or EUR by where the buyer is, and adaptive pricing shows other currencies at checkout; leave it on under Settings, Payments, Adaptive pricing. A price cannot be changed afterwards: for a new price, make a new one, put its id in `.env` and archive the old one.
+
+### The webhook
+
+Under Developers, Webhooks, add an endpoint:
+
+- URL: `https://huygen.boldinnovations.io/webhooks/stripe`
+- Events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.payment_failed`
+
+Its signing secret, `whsec_...`, is `STRIPE_WEBHOOK_SECRET`. Huygen answers 400 to an event with a wrong signature and handles every event once, so Stripe may send one again without harm.
+
+### The customer portal
+
+Under Settings, Billing, Customer portal, in live mode:
+
+- Payment methods: customers can update them.
+- Subscriptions: customers can switch plans between the monthly and the yearly price of the Huygen product, with prorations, and cannot change the quantity: the number of members decides it.
+- Cancellations: customers can cancel, at the end of the billing period.
+- Invoice history: shown.
+- Customer information: customers can update their billing address and tax number.
+
+Save it as the default configuration: Huygen opens the portal with it.
+
+### Failed payments
+
+Under Settings, Billing, Subscriptions and emails, Manage failed payments:
+
+- Retries: Smart Retries, 8 tries within 2 weeks.
+- After the last try fails: cancel the subscription. The workspace then falls back to the free plan.
+- Emails: send customers an email when a payment fails and when a card is about to expire, with a link to the customer portal.
+
+### The keys on the server
+
+The server gets a restricted key, not the secret key. Under Developers, API keys, create a restricted key `huygen-server` with write access to Checkout Sessions, Customers, Customer portal and Subscriptions, and read access to Prices, Products, Invoices and Events, and keep the others at none. Should Huygen log that Stripe refused a request for a missing permission, add the permission it names. Then put the four variables in `/opt/huygen/.env` on the server:
+
+```sh
+STRIPE_SECRET_KEY=rk_live_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRICE_MONTHLY=price_...
+STRIPE_PRICE_YEARLY=price_...
+```
+
+Apply them with `docker compose up -d` in `/opt/huygen`, and keep a copy in the password manager with the rest of `.env`. Check it: sign up with a new account, open the plan page in the settings and see the days of free access left; pay with a real card for one member, see the paid plan; open the portal, cancel and refund the payment from the Stripe Dashboard.
 
 ## Telegram
 

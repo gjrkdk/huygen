@@ -31,7 +31,7 @@ docker compose up -d
 docker compose ps
 ```
 
-Huygen waits for Postgres, runs the migrations and serves on port 3000. A missing `BETTER_AUTH_SECRET`, an invalid `SIGN_UP` or `HOSTED`, `SIGN_UP=open` without email or a failed migration stops Huygen with a message that says what to fix. Because `compose.yaml` sets `restart: unless-stopped`, the container then starts again and again with the same message, and `docker compose ps` shows it as restarting. Read the reason with `docker compose logs huygen`, fix `.env`, and run `docker compose up -d`. Open the address, sign up, and your workspace is created with the first account.
+Huygen waits for Postgres, runs the migrations and serves on port 3000. A missing `BETTER_AUTH_SECRET`, an invalid `SIGN_UP` or `HOSTED`, `SIGN_UP=open` without email, only some of the Stripe variables or a failed migration stops Huygen with a message that says what to fix. Because `compose.yaml` sets `restart: unless-stopped`, the container then starts again and again with the same message, and `docker compose ps` shows it as restarting. Read the reason with `docker compose logs huygen`, fix `.env`, and run `docker compose up -d`. Open the address, sign up, and your workspace is created with the first account.
 
 ## Make a secret
 
@@ -85,6 +85,19 @@ RECOMMAND_API_SECRET=
 ```
 
 Without `PEPPOL_TRANSPORT` the Peppol actions are hidden and finalising invoices still works. To have Huygen follow the status of sent documents as it changes, add a webhook in the Recommand dashboard for all companies, pointing at `https://huygen.example.com/webhooks/recommand`, with a secret of your choice, and set the same secret as `RECOMMAND_WEBHOOK_SECRET`. Without a webhook Huygen reads the status from Recommand when it is shown. `RECOMMAND_URL` is only for another address of Recommand.
+
+## Plans and billing
+
+A self hosted Huygen has no plans and no limits: every workspace can have as many members and clients as it likes and send through Peppol, and there is no plan page. Billing is off unless all four of these are set:
+
+```sh
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_PRICE_MONTHLY=
+STRIPE_PRICE_YEARLY=
+```
+
+They are there for the hosted version, which sells a paid plan through Stripe; leave them out. Setting some of them but not all stops Huygen at start with a message that names the missing ones. Without them the webhook at `/webhooks/stripe` answers 404.
 
 ## Who can sign up
 

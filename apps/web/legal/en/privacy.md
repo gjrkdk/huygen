@@ -1,6 +1,6 @@
 # Privacy statement
 
-Version of 18 December 2026. This statement is written in English and in Dutch. If the two differ, the Dutch text prevails.
+Version of 19 December 2026. This statement is written in English and in Dutch. If the two differ, the Dutch text prevails.
 
 ## Who we are
 
@@ -14,19 +14,24 @@ For the data your workspace stores about its own clients, contacts and colleague
 - Your sessions: a session cookie in your browser, and on our server the IP address and browser of each session. We need these to keep you signed in and to keep accounts safe.
 - What you put in a workspace: clients, projects, tasks, rates, hours, invoices, settings, invitations and the apps you connect. We store these because the service is made to keep them for you.
 - Emails we send: the email address and the content of invoice emails, invitations and the links to confirm an address or reset a password.
+- The plan of a workspace: until when it has free access, and for a paid plan the identifiers that Stripe gives the customer and the subscription, its status, monthly or yearly, the number of members and the end of the current period. We need these to know which plan a workspace has. We never see or store card details.
 - Security limits: to stop scripts that try to sign up or sign in many times, we count attempts per IP address in memory for at most an hour. These counts are not written to disk.
 
 We do not sell your data, we do not show advertising and we do not use tracking or analytics cookies. The only cookie is the session cookie, which is needed for signing in.
 
 ## Legal basis
 
-We process your account, sessions and workspace data because it is needed to provide the service you signed up for (article 6(1)(b) GDPR). We process IP addresses and security limits because we have a legitimate interest in keeping the service and your account safe (article 6(1)(f) GDPR).
+We process your account, sessions and workspace data because it is needed to provide the service you signed up for (article 6(1)(b) GDPR). We process the plan of a workspace because it is needed to provide the plan you chose (article 6(1)(b) GDPR). We process IP addresses and security limits because we have a legitimate interest in keeping the service and your account safe (article 6(1)(f) GDPR).
 
 ## Where your data is
 
-Your data stays in the European Union. The app and its database run on a server of Hetzner Online GmbH in a data centre in the European Union. Email goes out through Amazon SES of Amazon Web Services EMEA SARL, and the nightly backups are stored, encrypted, in Amazon S3, both in a region of Amazon Web Services in the European Union.
+Your data stays in the European Union, apart from the payment details that Stripe processes, as described under Payments. The app and its database run on a server of Hetzner Online GmbH in a data centre in the European Union. Email goes out through Amazon SES of Amazon Web Services EMEA SARL, and the nightly backups are stored, encrypted, in Amazon S3, both in a region of Amazon Web Services in the European Union.
 
 If your workspace uses them, a few features send data to the service they connect to: a VAT number is checked with VIES of the European Commission, e-invoices sent through Peppol go through the access point Recommand, and an import from Harvest reads your data at Harvest with the token you give.
+
+## Payments
+
+When the owner of a workspace pays for the paid plan, the payment goes through Stripe. The subscription is sold by Link, a company of Stripe, as merchant of record, so Stripe processes the payment data itself: the name, email address, billing address, tax number and card or other payment details the owner enters at checkout and in the customer portal. Stripe does so as controller under its own privacy policy, which it shows at checkout, and may process this data outside the European Union. From Stripe we only receive what is listed above under the plan of a workspace.
 
 ## How long we keep it
 
