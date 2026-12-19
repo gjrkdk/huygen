@@ -12,7 +12,7 @@ const variables = {
   priceYearly: "STRIPE_PRICE_YEARLY",
 } as const satisfies Record<keyof StripeConfiguration, string>;
 
-function listed(names: string[]) {
+function inEnglishList(names: string[]) {
   return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
@@ -26,7 +26,7 @@ export function stripeConfigurationFrom(environment: Readonly<Record<string, str
   if (set.length === 0) return null;
   if (missing.length > 0) {
     throw new Error(
-      `Billing needs all four Stripe variables; set ${listed(missing)}, or leave out ${listed(set)} to run without billing.`,
+      `Billing needs all four Stripe variables; set ${inEnglishList(missing)}, or leave out ${inEnglishList(set)} to run without billing.`,
     );
   }
   return values as StripeConfiguration;
