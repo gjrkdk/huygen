@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, signInProviders, type Calendar, type CheckVat, type ProviderKeys, type ReadGoogleCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -9,6 +9,7 @@ import { accountRoutes } from "./routes/account";
 import { providerCallbackRoutes, signInProviderRoutes } from "./routes/sign-in-providers";
 import { calendarRoutes } from "./routes/calendar";
 import { googleCalendarReader } from "./google-calendar";
+import { microsoftCalendarReader } from "./microsoft-calendar";
 import { identityRoutes } from "./routes/identity";
 import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
@@ -53,7 +54,8 @@ export interface ApiOptions {
   stripe?: StripeConfiguration | null | undefined;
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
-  readGoogleCalendar?: ReadGoogleCalendar | undefined;
+  readGoogleCalendar?: ReadCalendar | undefined;
+  readMicrosoftCalendar?: ReadCalendar | undefined;
   calendar?: Calendar | null | undefined;
 }
 
@@ -75,6 +77,7 @@ export function createApi({
   google = null,
   microsoft = null,
   readGoogleCalendar = googleCalendarReader(),
+  readMicrosoftCalendar = microsoftCalendarReader(),
   calendar = null,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
@@ -84,7 +87,10 @@ export function createApi({
   registerInvalidInput(api.openAPIRegistry);
   const calendarSetUp = calendar
     ? { calendar, connections: async () => [{ provider: "google" as const, status: "connected" as const }] }
-    : { calendar: google && baseUrl ? identity.googleCalendar(readGoogleCalendar) : null, connections: (headers: Headers) => identity.calendarConnections(headers) };
+    : {
+        calendar: identity.calendars({ google: readGoogleCalendar, microsoft: readMicrosoftCalendar }),
+        connections: (headers: Headers) => identity.calendarConnections(headers),
+      };
   const limitSignUp = signUpLimit(signUpAttemptsPerHour);
   api.use("/v1/sign-up", limitSignUp);
   api.use("/v1/invitations/:token/sign-up", limitSignUp);

@@ -1,3 +1,5 @@
+import type { CalendarProvider } from "@huygen/db";
+
 export interface CalendarEvent {
   id: string;
   seriesId: string | null;
@@ -14,8 +16,12 @@ export interface CalendarRange {
   to: Date;
 }
 
+export interface SourcedCalendarEvent extends CalendarEvent {
+  calendar: CalendarProvider;
+}
+
 export interface Calendar {
-  eventsOf(userId: string, range: CalendarRange): Promise<CalendarEvent[]>;
+  eventsOf(userId: string, range: CalendarRange): Promise<SourcedCalendarEvent[]>;
 }
 
 export class NoCalendarConnected extends Error {
@@ -24,7 +30,7 @@ export class NoCalendarConnected extends Error {
   }
 }
 
-export type ReadGoogleCalendar = (accessToken: string, range: CalendarRange) => Promise<CalendarEvent[]>;
+export type ReadCalendar = (accessToken: string, range: CalendarRange) => Promise<CalendarEvent[]>;
 
 export class CalendarAccessRefused extends Error {
   constructor() {
@@ -36,4 +42,17 @@ export class CalendarUnavailable extends Error {
   constructor() {
     super("Your calendar could not be reached. Try again in a moment.");
   }
+}
+
+export function combinedCalendar(calendars: Calendar[]): Calendar {
+  return {
+    async eventsOf(userId, range) {
+      const read = await Promise.allSettled(calendars.map((calendar) => calendar.eventsOf(userId, range)));
+      const failure = read.find((result) => result.status === "rejected" && !(result.reason instanceof NoCalendarConnected));
+      if (failure?.status === "rejected") throw failure.reason;
+      const connected = read.filter((result) => result.status === "fulfilled");
+      if (connected.length === 0) throw new NoCalendarConnected();
+      return connected.flatMap(({ value }) => value);
+    },
+  };
 }

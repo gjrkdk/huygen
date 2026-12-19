@@ -291,8 +291,10 @@ export {
   NoCalendarConnected,
   type Calendar,
   type CalendarEvent,
+  combinedCalendar,
   type CalendarRange,
-  type ReadGoogleCalendar,
+  type ReadCalendar,
+  type SourcedCalendarEvent,
 } from "./tracking/calendar/calendar";
 export {
   approveCalendarSuggestion,
@@ -306,8 +308,9 @@ export {
 } from "./tracking/calendar/calendar-suggestions";
 export { calendarEvent, fakeCalendar, type FakeCalendar } from "./tracking/calendar/fake-calendar";
 export {
+  calendarCallbackPathOf,
   calendarConnectionStatuses,
-  googleCalendarCallbackPath,
   type CalendarConnection,
   type CalendarConnectionStatus,
-} from "./identity/google-calendar";
+  type CalendarReaders,
+} from "./identity/calendar-connections";

@@ -1652,7 +1652,8 @@
                 "provider": {
                   "type": "string",
                   "enum": [
-                    "google"
+                    "google",
+                    "microsoft"
                   ]
                 },
                 "status": {
@@ -1670,7 +1671,7 @@
                 "status"
               ]
             },
-            "description": "The calendars the user can connect on this server; Google only when its keys are set"
+            "description": "The calendars the user can connect on this server: Google and Microsoft, each only when its keys are set"
           }
         },
         "required": [
@@ -1694,6 +1695,14 @@
         "properties": {
           "eventId": {
             "type": "string"
+          },
+          "calendar": {
+            "type": "string",
+            "enum": [
+              "google",
+              "microsoft"
+            ],
+            "description": "The calendar the event comes from"
           },
           "title": {
             "type": "string",
@@ -1729,6 +1738,7 @@
         },
         "required": [
           "eventId",
+          "calendar",
           "title",
           "date",
           "start",
@@ -7389,13 +7399,29 @@
         }
       }
     },
-    "/v1/profile/calendars/google": {
+    "/v1/profile/calendars/{provider}": {
       "post": {
-        "summary": "Start connecting the user's Google calendar",
-        "description": "Asks Google, in a consent of its own, for read access to the events of the user's own calendars, offline. Only the Google account of the user's own email address connects; another comes back to /profile?calendar=google with the error email_does_not_match. Connecting does not make Google a way to sign in.",
+        "summary": "Start connecting the user's Google or Microsoft calendar",
+        "description": "Asks the provider, in a consent of its own apart from signing in, for read access to the user's calendar, offline: from Google calendar.events.owned.readonly, from Microsoft Calendars.Read and offline_access. Only the account of the user's own email address connects; another comes back to /profile?provider=google-calendar or /profile?provider=microsoft-calendar with the error email_does_not_match. Connecting does not make the provider a way to sign in.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "description": "google, or microsoft for Microsoft 365 and outlook.com"
+            },
+            "required": true,
+            "description": "google, or microsoft for Microsoft 365 and outlook.com",
+            "name": "provider",
+            "in": "path"
+          }
+        ],
         "responses": {
           "200": {
-            "description": "Where to send the user: Google's own page to allow Huygen. Google sends the user back to /api/auth/callback/google-calendar, which returns to /profile.",
+            "description": "Where to send the user: the provider's own page to allow Huygen. The provider sends the user back to /api/auth/callback/google-calendar or /api/auth/callback/microsoft-calendar, which returns to /profile.",
             "content": {
               "application/json": {
                 "schema": {
@@ -7425,7 +7451,7 @@
             }
           },
           "404": {
-            "description": "Google is not set up on this server",
+            "description": "The provider is not set up on this server",
             "content": {
               "application/json": {
                 "schema": {
@@ -7440,7 +7466,7 @@
     "/v1/calendar-suggestions": {
       "get": {
         "summary": "List the user's calendar suggestions of a day and the 7 days before it",
-        "description": "Fetches the events of the user's primary calendar now. Left out: all day events, events the user declined, events marked as free, events that overlap an hour of the user in this workspace that has a start and an end, and events the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+        "description": "Fetches the events of the user's primary Google calendar and default Microsoft calendar now, of each one connected. Left out: all day events, events the user declined, events marked as free, events that overlap an hour of the user in this workspace that has a start and an end, and events the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
         "parameters": [
           {
             "schema": {

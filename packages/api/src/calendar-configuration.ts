@@ -13,6 +13,7 @@ function fakeEventsOn({ to }: CalendarRange) {
   const midnight = to.getTime() - 24 * hour;
   return fakeDay.map(({ name, title, startsAfterMidnight, lasts }) => ({
     id: `${name}${new Date(midnight).toISOString().slice(0, 10).replaceAll("-", "")}`,
+    calendar: "google" as const,
     seriesId: null,
     title,
     allDay: false,
