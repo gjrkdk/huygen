@@ -1,0 +1,19 @@
+﻿2026-12-19T09:43:17.5712972Z ##[group]Run bash <(curl --silent --show-error --location https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7 && ./actionlint
+2026-12-19T09:43:17.5714166Z ^[[36;1mbash <(curl --silent --show-error --location https://raw.githubusercontent.com/rhysd/actionlint/v1.7.7/scripts/download-actionlint.bash) 1.7.7 && ./actionlint^[[0m
+2026-12-19T09:43:17.5757034Z shell: /usr/bin/bash -e {0}
+2026-12-19T09:43:17.5757221Z ##[endgroup]
+2026-12-19T09:43:17.6338901Z   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+2026-12-19T09:43:17.6339458Z Start downloading actionlint v1.7.7 to /home/runner/work/huygen/huygen
+2026-12-19T09:43:17.6341725Z Detected OS=linux ext=tar.gz arch=amd64
+2026-12-19T09:43:17.6343949Z                                  Dload  Upload   Total   Spent    Left  Speed
+2026-12-19T09:43:17.6344515Z Downloading https://github.com/rhysd/actionlint/releases/download/v1.7.7/actionlint_1.7.7_linux_amd64.tar.gz with curl
+2026-12-19T09:43:17.6345683Z 
+2026-12-19T09:43:17.7283104Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-19T09:43:17.7283676Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-19T09:43:17.7878894Z actionlint
+2026-12-19T09:43:17.8219548Z 
+2026-12-19T09:43:17.8220226Z 100 2031k  100 2031k    0     0  10.6M      0 --:--:-- --:--:-- --:--:-- 10.6M
+2026-12-19T09:43:17.8264281Z Downloaded and unarchived executable: /home/runner/work/huygen/huygen/actionlint
+2026-12-19T09:43:17.8287023Z Done: 1.7.7
+2026-12-19T09:43:17.8288777Z installed by downloading from release page
+2026-12-19T09:43:17.8289100Z built with go1.23.4 compiler for linux/amd64

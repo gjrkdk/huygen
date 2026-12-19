@@ -1,3 +1,2 @@
-$ mutation: check-health.sh without the retry (message after one failure)
 FAIL: no_messages
-exit code: 1
+exit=1
