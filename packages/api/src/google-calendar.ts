@@ -1,4 +1,4 @@
-import { CalendarAccessRefused, CalendarUnavailable, type CalendarEvent, type ReadGoogleCalendar } from "@huygen/domain";
+import { CalendarAccessRefused, CalendarUnavailable, type CalendarEvent, type ReadCalendar } from "@huygen/domain";
 
 const officialApi = "https://www.googleapis.com/calendar/v3";
 const timeoutMilliseconds = 30_000;
@@ -46,7 +46,7 @@ function hasTimes(event: GoogleEvent) {
   return event.status !== "cancelled" && event.start !== undefined && event.end !== undefined;
 }
 
-export function googleCalendarReader(fetchImplementation: typeof fetch = fetch, baseUrl = officialApi): ReadGoogleCalendar {
+export function googleCalendarReader(fetchImplementation: typeof fetch = fetch, baseUrl = officialApi): ReadCalendar {
   async function page(accessToken: string, query: URLSearchParams): Promise<GooglePage> {
     const response = await fetchImplementation(`${baseUrl}/calendars/primary/events?${query}`, {
       headers: { authorization: `Bearer ${accessToken}`, accept: "application/json" },

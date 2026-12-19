@@ -1,5 +1,5 @@
 import { calendarEvent, fakeCalendar } from "@huygen/domain";
-import { fakeGoogle, fakeGoogleKeys, googleProfile } from "@huygen/domain/fake-sign-in-providers";
+import { fakeGoogle, fakeGoogleKeys, fakeMicrosoft, fakeMicrosoftKeys, googleProfile, microsoftProfile } from "@huygen/domain/fake-sign-in-providers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApi } from "../src/index";
 import { api, sharedDatabaseOptions, signUp } from "./api";
@@ -40,7 +40,7 @@ describe("/v1/calendar-suggestions", () => {
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual({
       suggestions: [
-        { eventId: standup.id, title: "Standup", date: "2026-12-18", start: "09:00", end: "09:15", minutes: 15, startsAt: "2026-12-18T08:00:00.000Z", endsAt: "2026-12-18T08:15:00.000Z" },
+        { eventId: standup.id, calendar: "google", title: "Standup", date: "2026-12-18", start: "09:00", end: "09:15", minutes: 15, startsAt: "2026-12-18T08:00:00.000Z", endsAt: "2026-12-18T08:15:00.000Z" },
         expect.objectContaining({ eventId: workshop.id, title: "Acme workshop", start: "14:00", end: "15:30" }),
       ],
     });
@@ -115,5 +115,58 @@ describe("the Google calendar over the API", () => {
     const listed = (await (await get(suggestionsOfTheDay, cookie, googleApi)).json()) as { suggestions: { title: string }[] };
     expect(listed.suggestions.map(({ title }) => title)).toEqual(["Standup"]);
     expect(tokens).toHaveLength(1);
+  });
+});
+
+describe("the Microsoft calendar over the API", () => {
+  let microsoft: ReturnType<typeof fakeMicrosoft>;
+  afterEach(() => microsoft.restore());
+
+  it("connects next to Google, and suggests the events of both", async () => {
+    const graphId = "AAkALgAAAAAAHYQDEapmEc2byACqAC-EWg0AIiLKjG2I7E-Xvk_ys6MD0wAAGG72RgAAEg==";
+    const bothApi = createApi({
+      ...sharedDatabaseOptions,
+      baseUrl: "http://localhost",
+      google: fakeGoogleKeys,
+      microsoft: fakeMicrosoftKeys,
+      readGoogleCalendar: async () => [calendarEvent({ title: "Standup", startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:15:00Z" })],
+      readMicrosoftCalendar: async () => [
+        calendarEvent({ id: graphId, title: "Acme workshop", startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" }),
+      ],
+    });
+    const { cookie, email } = await signUp();
+    async function connect(provider: "google" | "microsoft") {
+      const started = await send("POST", `/v1/profile/calendars/${provider}`, {}, cookie, bothApi);
+      const { redirectTo } = (await started.json()) as { redirectTo: string };
+      const oauth = provider === "google" ? fakeGoogle() : fakeMicrosoft();
+      const { location } = await oauth.approve(
+        (request) => bothApi.request(request),
+        { redirectTo, sessionCookies: [cookie, ...started.headers.getSetCookie()] },
+        provider === "google" ? googleProfile(email) : microsoftProfile(email),
+      );
+      if (provider === "google") oauth.restore();
+      else microsoft = oauth;
+      return location;
+    }
+
+    expect(await connect("google")).toBe("/profile");
+    expect(await connect("microsoft")).toBe("/profile");
+
+    expect(await (await get("/v1/profile/calendars", cookie, bothApi)).json()).toEqual({
+      calendars: [
+        { provider: "google", status: "connected" },
+        { provider: "microsoft", status: "connected" },
+      ],
+    });
+    const listed = (await (await get(suggestionsOfTheDay, cookie, bothApi)).json()) as { suggestions: { title: string; calendar: string }[] };
+    expect(listed.suggestions.map(({ title, calendar: from }) => ({ title, from }))).toEqual([
+      { title: "Standup", from: "google" },
+      { title: "Acme workshop", from: "microsoft" },
+    ]);
+
+    const ignored = await send("POST", `/v1/calendar-suggestions/${encodeURIComponent(graphId)}/ignore`, day, cookie, bothApi);
+    expect(ignored.status).toBe(204);
+    const left = (await (await get(suggestionsOfTheDay, cookie, bothApi)).json()) as { suggestions: { title: string }[] };
+    expect(left.suggestions.map(({ title }) => title)).toEqual(["Standup"]);
   });
 });

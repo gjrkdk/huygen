@@ -21,7 +21,10 @@ interface Day {
   entries: Entry[];
 }
 
-export type CalendarState = "none" | "connected" | "disconnected";
+export interface CalendarState {
+  reads: boolean;
+  disconnected: (keyof CalendarTexts["providers"])[];
+}
 
 function suggestionsOn(suggestions: Suggestion[], date: string) {
   return suggestions.filter((suggestion) => suggestion.date === date);
@@ -33,13 +36,13 @@ function datesOf(days: Day[], suggestions: Suggestion[]) {
 
 type Problem = "disconnected" | "loadFailed";
 
-function useSuggestions(calendar: CalendarState) {
+function useSuggestions(reads: boolean) {
   const [asked, setAsked] = useState<{ date: string; timeZone: string } | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
 
   useEffect(() => {
-    if (calendar !== "connected") return;
+    if (!reads) return;
     const day = { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
     setAsked(day);
     browserClient()
@@ -49,7 +52,7 @@ function useSuggestions(calendar: CalendarState) {
         else setProblem(response.status === 409 ? "disconnected" : "loadFailed");
       })
       .catch(() => setProblem("loadFailed"));
-  }, [calendar]);
+  }, [reads]);
 
   return { asked, suggestions, problem, forget: (eventId: string) => setSuggestions((shown) => shown.filter((item) => item.eventId !== eventId)) };
 }
@@ -68,7 +71,7 @@ export function TimeDays({
   texts: CalendarTexts;
 }) {
   const router = useRouter();
-  const { asked, suggestions, problem, forget } = useSuggestions(calendar);
+  const { asked, suggestions, problem, forget } = useSuggestions(calendar.reads);
 
   function decided(eventId: string) {
     return async (response: Response) => {
@@ -83,7 +86,7 @@ export function TimeDays({
   function suggestionItem(suggestion: Suggestion): ReactNode {
     const day = asked!;
     const suggestionsApi = browserClient().v1["calendar-suggestions"][":eventId"];
-    const param = { eventId: suggestion.eventId };
+    const param = { eventId: encodeURIComponent(suggestion.eventId) };
     return (
       <CalendarSuggestionItem
         key={`suggestion-${suggestion.eventId}`}
@@ -97,19 +100,24 @@ export function TimeDays({
   }
 
   const dates = datesOf(days, suggestions);
-  const shownProblem = calendar === "disconnected" ? "disconnected" : problem;
-  const notice = shownProblem && texts[shownProblem];
+  const disconnectedNotices = calendar.disconnected.map((provider) => texts.providers[provider].disconnected);
+  const reconnectNotices = disconnectedNotices.length === 0 && problem === "disconnected" ? [texts.disconnected] : disconnectedNotices;
+  const reconnectLink = (
+    <Link href="/profile" className="font-medium text-stone-900 underline">
+      {texts.reconnectOnProfile}
+    </Link>
+  );
 
   return (
     <>
-      {notice && (
+      {reconnectNotices.map((notice) => (
+        <p key={notice} role="status" className="text-sm text-stone-600">
+          {notice} {reconnectLink}
+        </p>
+      ))}
+      {problem === "loadFailed" && (
         <p role="status" className="text-sm text-stone-600">
-          {notice}{" "}
-          {shownProblem === "disconnected" && (
-            <Link href="/profile" className="font-medium text-stone-900 underline">
-              {texts.reconnectOnProfile}
-            </Link>
-          )}
+          {texts.loadFailed}
         </p>
       )}
       {dates.length === 0 ? (

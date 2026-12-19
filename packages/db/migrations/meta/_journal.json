@@ -470,6 +470,13 @@
       "when": 1797707762287,
       "tag": "0066_calendar_suggestions",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797715803485,
+      "tag": "0067_microsoft_calendar",
+      "breakpoints": true
     }
   ]
 }

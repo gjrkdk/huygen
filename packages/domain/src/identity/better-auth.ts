@@ -20,7 +20,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { genericOAuth, jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
-import { googleCalendarProvider } from "./google-calendar";
+import { calendarOAuthProvider, calendarProviderIdOf } from "./calendar-connections";
 import { signInProviders, type ProviderKeys, type SignInProvider } from "./social-sign-in";
 import { passwordResetLinkValidSeconds } from "./password-reset";
 import type { SignUpPolicy } from "./sign-up-policy";
@@ -83,13 +83,14 @@ function signInWithProviders(options: IdentityOptions) {
           }
         : {}),
     },
-    account: { accountLinking: { enabled: true, trustedProviders: on } },
+    account: { accountLinking: { enabled: true, trustedProviders: [...on, ...on.map(calendarProviderIdOf)] } },
     onAPIError: { errorURL: "/sign-in" },
   };
 }
 
 function calendarPlugins(options: IdentityOptions) {
-  return options.google && providersOn(options).includes("google") ? [genericOAuth({ config: [googleCalendarProvider(options.google)] })] : [];
+  const on = providersOn(options);
+  return on.length === 0 ? [] : [genericOAuth({ config: on.map((provider) => calendarOAuthProvider(provider, options[provider]!)) })];
 }
 
 function baseOptions(executor: Database | Transaction, options: IdentityOptions, sendResetPassword?: SendPasswordReset) {

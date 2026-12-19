@@ -17,6 +17,10 @@ interface FakeProvider {
   tokenEndpoint: string;
   scope: string;
   claims: (profile: ProviderProfile) => Record<string, unknown>;
+  calendarScopes: (asked: string[]) => string[];
+  offline: (authorization: URL) => boolean;
+  rotatesRefreshTokens: boolean;
+  revokedGrant: Record<string, string>;
 }
 
 export const fakeGoogleKeys = { clientId: "fake-google-client-id.apps.googleusercontent.com", clientSecret: "fake-google-client-secret" };
@@ -37,6 +41,13 @@ const google: FakeProvider = {
     name: profile.name,
     picture: "https://lh3.googleusercontent.com/a/fake",
   }),
+  calendarScopes: (asked) => {
+    const calendar = asked.filter((scope) => scope.startsWith("https://www.googleapis.com/auth/calendar"));
+    return calendar.length === 0 ? [] : ["openid", "https://www.googleapis.com/auth/userinfo.email", ...calendar];
+  },
+  offline: (authorization) => authorization.searchParams.get("access_type") === "offline",
+  rotatesRefreshTokens: false,
+  revokedGrant: { error: "invalid_grant", error_description: "Token has been expired or revoked." },
 };
 
 const microsoft: FakeProvider = {
@@ -53,6 +64,15 @@ const microsoft: FakeProvider = {
     name: profile.name,
     preferred_username: profile.email,
   }),
+  calendarScopes: (asked) => (asked.includes("Calendars.Read") ? ["openid", "email", "Calendars.Read"] : []),
+  offline: (authorization) => authorization.searchParams.get("scope")?.split(" ").includes("offline_access") ?? false,
+  rotatesRefreshTokens: true,
+  revokedGrant: {
+    error: "invalid_grant",
+    error_description:
+      "AADSTS70000: The provided value for the input parameter 'refresh_token' or 'assertion' is not valid. Trace ID: 4a1b7a64-0d12-4c41-9a9a-0d5c1b2a6f00",
+    error_codes: "[70000]",
+  },
 };
 
 function base64Url(value: object) {
@@ -65,9 +85,8 @@ function unsignedIdToken(provider: FakeProvider, profile: ProviderProfile) {
 }
 
 function grantedScopeOf(provider: FakeProvider, authorization: URL) {
-  const asked = authorization.searchParams.get("scope")?.split(" ") ?? [];
-  const calendar = asked.filter((scope) => scope.startsWith("https://www.googleapis.com/auth/calendar"));
-  return calendar.length === 0 ? provider.scope : ["openid", "https://www.googleapis.com/auth/userinfo.email", ...calendar].join(" ");
+  const calendar = provider.calendarScopes(authorization.searchParams.get("scope")?.split(" ") ?? []);
+  return calendar.length === 0 ? provider.scope : calendar.join(" ");
 }
 
 interface Approval {
@@ -92,7 +111,9 @@ function fakeProvider(provider: FakeProvider) {
   const approved = new Map<string, Approval>();
   const refreshable = new Map<string, string>();
   const refreshed: string[] = [];
+  const refreshRequests: URLSearchParams[] = [];
   let refreshesDown = false;
+  let interactionRequired = false;
   let waiting: { count: number; release: () => void; held: Promise<void> } | undefined;
   const realFetch = globalThis.fetch;
 
@@ -101,12 +122,28 @@ function fakeProvider(provider: FakeProvider) {
     if (url !== provider.tokenEndpoint) return realFetch(input, init);
     const body = new URLSearchParams(String(init?.body));
     if (body.get("grant_type") === "refresh_token") {
+      refreshRequests.push(body);
       if (refreshesDown) return Response.json({ error: "internal_failure" }, { status: 503 });
-      const scope = refreshable.get(body.get("refresh_token") ?? "");
-      if (scope === undefined) return Response.json({ error: "invalid_grant", error_description: "Token has been expired or revoked." }, { status: 400 });
+      const used = body.get("refresh_token") ?? "";
+      const scope = refreshable.get(used);
+      if (interactionRequired) {
+        return Response.json(
+          {
+            error: "interaction_required",
+            error_description: "AADSTS50076: Due to a configuration change made by your administrator, you must use multi-factor authentication to access the resource.",
+            error_codes: [50076],
+          },
+          { status: 400 },
+        );
+      }
+      if (scope === undefined) return Response.json(provider.revokedGrant, { status: 400 });
       const accessToken = `access-${randomUUID()}`;
       refreshed.push(accessToken);
-      return Response.json({ access_token: accessToken, expires_in: 3599, scope, token_type: "Bearer" });
+      if (!provider.rotatesRefreshTokens) return Response.json({ access_token: accessToken, expires_in: 3599, scope, token_type: "Bearer" });
+      const refreshToken = `refresh-${randomUUID()}`;
+      refreshable.delete(used);
+      refreshable.set(refreshToken, scope);
+      return Response.json({ access_token: accessToken, refresh_token: refreshToken, expires_in: 3599, scope, token_type: "Bearer" });
     }
     const approval = approved.get(body.get("code") ?? "");
     if (!approval) return Response.json({ error: "invalid_grant" }, { status: 400 });
@@ -132,8 +169,12 @@ function fakeProvider(provider: FakeProvider) {
   return {
     restore: () => spy.mockRestore(),
     refreshed,
+    refreshRequests,
     takeRefreshesDown() {
       refreshesDown = true;
+    },
+    requireInteraction() {
+      interactionRequired = true;
     },
     revokeEverything() {
       refreshable.clear();
@@ -148,7 +189,7 @@ function fakeProvider(provider: FakeProvider) {
     async approve(handleCallback: (request: Request) => Response | Promise<Response>, redirect: ProviderRedirect, profile: ProviderProfile) {
       const authorization = new URL(redirect.redirectTo);
       const code = `code-${randomUUID()}`;
-      approved.set(code, { profile, scope: grantedScopeOf(provider, authorization), offline: authorization.searchParams.get("access_type") === "offline" });
+      approved.set(code, { profile, scope: grantedScopeOf(provider, authorization), offline: provider.offline(authorization) });
       const callback = new URL(authorization.searchParams.get("redirect_uri")!);
       callback.search = new URLSearchParams({ code, state: authorization.searchParams.get("state")! }).toString();
       const response = await handleCallback(new Request(callback, { headers: { cookie: cookieHeader(redirect.sessionCookies) } }));

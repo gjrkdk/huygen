@@ -32,7 +32,7 @@ const CalendarConnections = z
           }),
         }),
       )
-      .openapi({ description: "The calendars the user can connect on this server; Google only when its keys are set" }),
+      .openapi({ description: "The calendars the user can connect on this server: Google and Microsoft, each only when its keys are set" }),
   })
   .openapi("CalendarConnections");
 
@@ -55,6 +55,7 @@ const SuggestionApproval = SuggestionDay.extend({
 const CalendarSuggestion = z
   .object({
     eventId: z.string(),
+    calendar: z.enum(calendarProviders).openapi({ description: "The calendar the event comes from" }),
     title: z.string().openapi({ description: "The event's title, which becomes the note of the hour", example: "Acme workshop" }),
     date: date.openapi({ description: "The day the event starts in the user's time zone" }),
     start: z.string().openapi({ description: "The start in the user's time zone", example: "14:00" }),
@@ -80,18 +81,24 @@ const connections = createRoute({
   responses: { 200: { description: "The calendars", content: json(CalendarConnections) }, ...unauthenticated },
 });
 
-const connectGoogle = createRoute({
+const calendarProvider = z.object({
+  provider: z.enum(calendarProviders).openapi({ description: "google, or microsoft for Microsoft 365 and outlook.com" }),
+});
+
+const connect = createRoute({
   method: "post",
-  path: "/v1/profile/calendars/google",
-  summary: "Start connecting the user's Google calendar",
+  path: "/v1/profile/calendars/{provider}",
+  summary: "Start connecting the user's Google or Microsoft calendar",
   description:
-    "Asks Google, in a consent of its own, for read access to the events of the user's own calendars, offline. Only the Google account of the user's own email address connects; another comes back to /profile?calendar=google with the error email_does_not_match. Connecting does not make Google a way to sign in.",
+    "Asks the provider, in a consent of its own apart from signing in, for read access to the user's calendar, offline: from Google calendar.events.owned.readonly, from Microsoft Calendars.Read and offline_access. Only the account of the user's own email address connects; another comes back to /profile?provider=google-calendar or /profile?provider=microsoft-calendar with the error email_does_not_match. Connecting does not make the provider a way to sign in.",
+  request: { params: calendarProvider },
   responses: {
     200: {
-      description: "Where to send the user: Google's own page to allow Huygen. Google sends the user back to /api/auth/callback/google-calendar, which returns to /profile.",
+      description:
+        "Where to send the user: the provider's own page to allow Huygen. The provider sends the user back to /api/auth/callback/google-calendar or /api/auth/callback/microsoft-calendar, which returns to /profile.",
       content: json(ProviderRedirect),
     },
-    404: { description: "Google is not set up on this server", content: json(Problem) },
+    404: { description: "The provider is not set up on this server", content: json(Problem) },
     ...unauthenticated,
   },
 });
@@ -101,7 +108,7 @@ const list = createRoute({
   path: "/v1/calendar-suggestions",
   summary: "List the user's calendar suggestions of a day and the 7 days before it",
   description:
-    "Fetches the events of the user's primary calendar now. Left out: all day events, events the user declined, events marked as free, events that overlap an hour of the user in this workspace that has a start and an end, and events the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+    "Fetches the events of the user's primary Google calendar and default Microsoft calendar now, of each one connected. Left out: all day events, events the user declined, events marked as free, events that overlap an hour of the user in this workspace that has a start and an end, and events the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
   request: { query: SuggestionDay },
   responses: {
     200: { description: "The suggestions, earliest first", content: json(z.object({ suggestions: z.array(CalendarSuggestion) })) },
@@ -152,7 +159,7 @@ export function calendarRoutes(database: Database, identity: Identity, { calenda
 
   return createRouter()
     .openapi(connections, async (c) => c.json({ calendars: await connectionsOf(c.req.raw.headers) }, 200))
-    .openapi(connectGoogle, (c) => sendTo(c, identity.startConnectingGoogleCalendar(c.req.raw.headers)))
+    .openapi(connect, (c) => sendTo(c, identity.startConnectingCalendar(c.req.valid("param").provider, c.req.raw.headers)))
     .openapi(list, async (c) =>
       c.json({ suggestions: await listCalendarSuggestions(database, c.get("actor"), connected(), c.req.valid("query")) }, 200),
     )

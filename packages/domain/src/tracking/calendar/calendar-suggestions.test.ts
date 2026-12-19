@@ -10,7 +10,7 @@ import type { Project } from "../project";
 import { approveCalendarSuggestion, CalendarSuggestionNotFound, ignoreCalendarSuggestion, listCalendarSuggestions } from "./calendar-suggestions";
 import { listTimeEntries } from "../list-time-entries";
 import { calendarEvent, fakeCalendar } from "./fake-calendar";
-import { NoCalendarConnected } from "./calendar";
+import { combinedCalendar, NoCalendarConnected } from "./calendar";
 import { addTimeEntry } from "../add-time-entry";
 import { startTimer } from "../start-timer";
 import { stopTimer } from "../stop-timer";
@@ -239,6 +239,72 @@ describe("ignoring a calendar suggestion", () => {
     calendar.connect(actor.userId, []);
 
     await expect(ignoreCalendarSuggestion(database, actor, calendar, { ...day, eventId: "unknown" })).rejects.toThrow(CalendarSuggestionNotFound);
+  });
+});
+
+describe("a user with both a Google and a Microsoft calendar", () => {
+  const day = { date: "2026-12-18", timeZone: amsterdam };
+  const google = fakeCalendar("google");
+  const microsoft = fakeCalendar("microsoft");
+  const both = combinedCalendar([google, microsoft]);
+
+  it("sees suggestions from both, earliest first, each with the calendar it comes from", async () => {
+    const actor = await signUp();
+    google.connect(actor.userId, [calendarEvent({ title: "Workshop", startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" })]);
+    microsoft.connect(actor.userId, [
+      calendarEvent({ title: "Standup", startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:15:00Z" }),
+      calendarEvent({ title: "Day off", allDay: true, startsAt: "2026-12-17T00:00:00Z", endsAt: "2026-12-18T00:00:00Z" }),
+    ]);
+
+    const suggestions = await listCalendarSuggestions(database, actor, both, day);
+
+    expect(suggestions).toEqual([
+      expect.objectContaining({ title: "Standup", calendar: "microsoft", start: "09:00", end: "09:15" }),
+      expect.objectContaining({ title: "Workshop", calendar: "google", start: "14:00", end: "15:30" }),
+    ]);
+  });
+
+  it("approves and ignores a suggestion of either calendar", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const standup = calendarEvent({ title: "Standup", startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:15:00Z" });
+    const workshop = calendarEvent({ title: "Workshop", startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" });
+    const review = calendarEvent({ title: "Review", startsAt: "2026-12-18T15:00:00Z", endsAt: "2026-12-18T16:00:00Z" });
+    google.connect(actor.userId, [workshop]);
+    microsoft.connect(actor.userId, [standup, review]);
+
+    await approveCalendarSuggestion(database, actor, both, { ...day, eventId: standup.id, projectId: project.id });
+    await ignoreCalendarSuggestion(database, actor, both, { ...day, eventId: workshop.id });
+
+    expect(titlesOf(await listCalendarSuggestions(database, actor, both, day))).toEqual(["Review"]);
+    expect((await listTimeEntries(database, actor)).flatMap(({ entries }) => entries.map(({ note, source }) => ({ note, source })))).toEqual([
+      { note: "Standup", source: "calendar" },
+    ]);
+  });
+
+  it("keeps a decision to the calendar it was made in", async () => {
+    const actor = await signUp();
+    const id = randomUUID();
+    google.connect(actor.userId, [calendarEvent({ id, title: "In Google", startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:15:00Z" })]);
+    microsoft.connect(actor.userId, []);
+    await ignoreCalendarSuggestion(database, actor, both, { ...day, eventId: id });
+    google.connect(actor.userId, []);
+    microsoft.connect(actor.userId, [calendarEvent({ id, title: "In Microsoft", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T09:15:00Z" })]);
+
+    expect(titlesOf(await listCalendarSuggestions(database, actor, both, day))).toEqual(["In Microsoft"]);
+  });
+
+  it("still sees the suggestions of one when the other is not connected", async () => {
+    const actor = await signUp();
+    microsoft.connect(actor.userId, [calendarEvent({ title: "Standup", startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:15:00Z" })]);
+
+    expect(titlesOf(await listCalendarSuggestions(database, actor, both, day))).toEqual(["Standup"]);
+  });
+
+  it("is refused when neither is connected", async () => {
+    const actor = await signUp();
+
+    await expect(listCalendarSuggestions(database, actor, both, day)).rejects.toThrow(NoCalendarConnected);
   });
 });
 
