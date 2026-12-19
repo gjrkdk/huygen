@@ -167,99 +167,6 @@
           "password"
         ]
       },
-      "SignInProviders": {
-        "type": "object",
-        "properties": {
-          "providers": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "google"
-              ]
-            },
-            "description": "The providers people can sign up and sign in with on this server; Google only when its keys are set"
-          }
-        },
-        "required": [
-          "providers"
-        ]
-      },
-      "ProviderRedirect": {
-        "type": "object",
-        "properties": {
-          "redirectTo": {
-            "type": "string",
-            "description": "Where to send the user: the provider's own page to sign in and allow Huygen"
-          }
-        },
-        "required": [
-          "redirectTo"
-        ]
-      },
-      "GoogleSignUp": {
-        "type": "object",
-        "properties": {
-          "agreedToTerms": {
-            "type": "boolean",
-            "description": "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it"
-          },
-          "next": {
-            "type": "string",
-            "description": "The path on this server to return to after signing in; another site is ignored",
-            "example": "/invoices"
-          }
-        }
-      },
-      "GoogleSignIn": {
-        "type": "object",
-        "properties": {
-          "next": {
-            "type": "string",
-            "description": "The path on this server to return to after signing in; another site is ignored",
-            "example": "/invoices"
-          }
-        }
-      },
-      "GoogleInvitedSignUp": {
-        "type": "object",
-        "properties": {
-          "agreedToTerms": {
-            "type": "boolean",
-            "description": "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it"
-          }
-        }
-      },
-      "SignInMethods": {
-        "type": "object",
-        "properties": {
-          "methods": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "password",
-                "google"
-              ]
-            },
-            "description": "The ways the signed in user can sign in"
-          },
-          "providers": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "enum": [
-                "google"
-              ]
-            },
-            "description": "The providers people can sign up and sign in with on this server; Google only when its keys are set"
-          }
-        },
-        "required": [
-          "methods",
-          "providers"
-        ]
-      },
       "PasswordResetState": {
         "type": "object",
         "properties": {
@@ -1768,6 +1675,18 @@
         },
         "required": [
           "calendars"
+        ]
+      },
+      "ProviderRedirect": {
+        "type": "object",
+        "properties": {
+          "redirectTo": {
+            "type": "string",
+            "description": "Where to send the user: the provider's own page to sign in and allow Huygen"
+          }
+        },
+        "required": [
+          "redirectTo"
         ]
       },
       "CalendarSuggestion": {
@@ -5247,6 +5166,90 @@
         "required": [
           "workspaceId"
         ]
+      },
+      "SignInProviders": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ]
+            },
+            "description": "The providers people can sign up and sign in with on this server; each only when its keys are set"
+          }
+        },
+        "required": [
+          "providers"
+        ]
+      },
+      "ProviderSignUp": {
+        "type": "object",
+        "properties": {
+          "agreedToTerms": {
+            "type": "boolean",
+            "description": "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it"
+          },
+          "next": {
+            "type": "string",
+            "description": "The path on this server to return to after signing in; another site is ignored",
+            "example": "/invoices"
+          }
+        }
+      },
+      "ProviderSignIn": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": "string",
+            "description": "The path on this server to return to after signing in; another site is ignored",
+            "example": "/invoices"
+          }
+        }
+      },
+      "ProviderInvitedSignUp": {
+        "type": "object",
+        "properties": {
+          "agreedToTerms": {
+            "type": "boolean",
+            "description": "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it"
+          }
+        }
+      },
+      "SignInMethods": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "password",
+                "google",
+                "microsoft"
+              ]
+            },
+            "description": "The ways the signed in user can sign in"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ]
+            },
+            "description": "The providers people can sign up and sign in with on this server; each only when its keys are set"
+          }
+        },
+        "required": [
+          "methods",
+          "providers"
+        ]
       }
     },
     "parameters": {}
@@ -5416,319 +5419,6 @@
           },
           "401": {
             "description": "There is no valid session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/sign-in/providers": {
-      "get": {
-        "summary": "List the providers people can sign in with besides a password",
-        "responses": {
-          "200": {
-            "description": "The providers that are on",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInProviders"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/sign-up/google": {
-      "post": {
-        "summary": "Start signing up with Google",
-        "description": "Asks Google only for the profile and the email address, which counts as confirmed. Follows the rules of signing up: under HOSTED=true the terms are agreed to first, the sign up limit applies, and under SIGN_UP=first only the first account signs up this way. A Google account whose address already has an account signs in to it instead.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GoogleSignUp"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Where to send the user to sign in at Google; the cookie that ties the answer to this request is set. Google sends the user back to /api/auth/callback/google, which signs in and redirects to the path asked for, or on a problem to the page that started it with an error code.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProviderRedirect"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Sign up is closed on this server; an invitation is needed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Signing in with Google is not set up on this server",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "$ref": "#/components/responses/InvalidInput"
-          },
-          "429": {
-            "description": "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/sign-in/google": {
-      "post": {
-        "summary": "Start signing in with Google",
-        "description": "Signs in the account the Google account is linked to, or links it to the account with the same confirmed email address. An address without an account is not signed up: the user comes back with the error signup_disabled.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GoogleSignIn"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Where to send the user to sign in at Google; the cookie that ties the answer to this request is set. Google sends the user back to /api/auth/callback/google, which signs in and redirects to the path asked for, or on a problem to the page that started it with an error code.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProviderRedirect"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Signing in with Google is not set up on this server",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "$ref": "#/components/responses/InvalidInput"
-          }
-        }
-      }
-    },
-    "/v1/invitations/{token}/google": {
-      "post": {
-        "summary": "Start accepting an invitation with Google",
-        "description": "A new account joins the workspace when its Google address is the invited address; otherwise it comes back with the error invitation_for_another_address. An existing account signs in and comes back to the invitation to accept it.",
-        "parameters": [
-          {
-            "schema": {
-              "type": "string"
-            },
-            "required": true,
-            "name": "token",
-            "in": "path"
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/GoogleInvitedSignUp"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Where to send the user to sign in at Google; the cookie that ties the answer to this request is set. Google sends the user back to /api/auth/callback/google, which signs in and redirects to the path asked for, or on a problem to the page that started it with an error code.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProviderRedirect"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "The invitation does not exist, or Google is not set up on this server",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "The invitation was used, revoked or has expired",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "$ref": "#/components/responses/InvalidInput"
-          },
-          "429": {
-            "description": "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/profile/sign-in-methods": {
-      "get": {
-        "summary": "List the ways the signed in user can sign in",
-        "responses": {
-          "200": {
-            "description": "The sign in methods",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInMethods"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "There is no valid session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The user is no longer in any workspace",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/v1/profile/sign-in-methods/google": {
-      "post": {
-        "summary": "Start linking Google to the signed in user",
-        "description": "Only a Google account with the user's own email address links; another comes back to /profile with the error email_does_not_match.",
-        "responses": {
-          "200": {
-            "description": "Where to send the user to sign in at Google; the cookie that ties the answer to this request is set. Google sends the user back to /api/auth/callback/google, which signs in and redirects to the path asked for, or on a problem to the page that started it with an error code.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProviderRedirect"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "There is no valid session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The user is no longer in any workspace",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Signing in with Google is not set up on this server",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Unlink Google from the signed in user",
-        "responses": {
-          "204": {
-            "description": "Google is no longer a way to sign in"
-          },
-          "401": {
-            "description": "There is no valid session",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "The user is no longer in any workspace",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Google is the only way the user signs in; set a password through the password reset first",
             "content": {
               "application/json": {
                 "schema": {
@@ -12038,6 +11728,392 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/sign-in/providers": {
+      "get": {
+        "summary": "List the providers people can sign in with besides a password",
+        "responses": {
+          "200": {
+            "description": "The providers that are on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInProviders"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sign-up/{provider}": {
+      "post": {
+        "summary": "Start signing up with Google or Microsoft",
+        "description": "Asks the provider only for the profile and the email address, which counts as confirmed. Follows the rules of signing up: under HOSTED=true the terms are agreed to first, the sign up limit applies, and under SIGN_UP=first only the first account signs up this way. A Google account whose address already has an account signs in to it instead. A Microsoft account is never linked to an existing account by its email address, because some Microsoft tenants let an admin set any address: the user comes back with the error account_not_linked and links Microsoft from the profile while signed in.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderSignUp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the user to sign in at the provider; the cookie that ties the answer to this request is set. The provider sends the user back to /api/auth/callback/{provider}, which signs in and redirects to the path asked for, or on a problem to the page that started it with the provider and an error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sign up is closed on this server; an invitation is needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Signing in with this provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sign-in/{provider}": {
+      "post": {
+        "summary": "Start signing in with Google or Microsoft",
+        "description": "Signs in the account the provider's account is linked to. A Google account is linked to the account with the same confirmed email address. A Microsoft account is never linked to an existing account by its email address, because some Microsoft tenants let an admin set any address: the user comes back with the error account_not_linked and links Microsoft from the profile while signed in. An address without an account is not signed up: the user comes back with the error signup_disabled.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderSignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the user to sign in at the provider; the cookie that ties the answer to this request is set. The provider sends the user back to /api/auth/callback/{provider}, which signs in and redirects to the path asked for, or on a problem to the page that started it with the provider and an error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Signing in with this provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invitations/{token}/{provider}": {
+      "post": {
+        "summary": "Start accepting an invitation with Google or Microsoft",
+        "description": "A new account joins the workspace when the provider's address is the invited address; otherwise it comes back with the error invitation_for_another_address. An existing account linked to the provider signs in and comes back to the invitation to accept it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "token",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderInvitedSignUp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the user to sign in at the provider; the cookie that ties the answer to this request is set. The provider sends the user back to /api/auth/callback/{provider}, which signs in and redirects to the path asked for, or on a problem to the page that started it with the provider and an error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The invitation does not exist, or the provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The invitation was used, revoked or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/sign-in-methods": {
+      "get": {
+        "summary": "List the ways the signed in user can sign in",
+        "responses": {
+          "200": {
+            "description": "The sign in methods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethods"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/sign-in-methods/{provider}": {
+      "post": {
+        "summary": "Start linking Google or Microsoft to the signed in user",
+        "description": "Only an account of the provider with the user's own email address links; another comes back to /profile with the error email_does_not_match.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where to send the user to sign in at the provider; the cookie that ties the answer to this request is set. The provider sends the user back to /api/auth/callback/{provider}, which signs in and redirects to the path asked for, or on a problem to the page that started it with the provider and an error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Signing in with this provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unlink Google or Microsoft from the signed in user",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The provider is no longer a way to sign in"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The provider is the only way the user signs in; set a password through the password reset first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

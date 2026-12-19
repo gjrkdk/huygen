@@ -13,7 +13,7 @@ import {
 } from "@huygen/domain";
 import { createRouter } from "../router";
 import { date, invalidInput, json, Problem, TimeEntry, unauthenticated } from "../schemas";
-import { ProviderRedirect, sendTo } from "./google";
+import { ProviderRedirect, sendTo } from "./sign-in-providers";
 
 export interface CalendarSetUp {
   calendar: Calendar | null;

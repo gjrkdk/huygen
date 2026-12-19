@@ -1,5 +1,5 @@
 import { calendarEvent, fakeCalendar } from "@huygen/domain";
-import { fakeGoogle, fakeGoogleKeys, googleProfile } from "@huygen/domain/fake-google";
+import { fakeGoogle, fakeGoogleKeys, googleProfile } from "@huygen/domain/fake-sign-in-providers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createApi } from "../src/index";
 import { api, sharedDatabaseOptions, signUp } from "./api";

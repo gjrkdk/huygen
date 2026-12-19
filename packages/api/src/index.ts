@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, type Calendar, type CheckVat, type ReadGoogleCalendar, type GoogleKeys, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type Calendar, type CheckVat, type ProviderKeys, type ReadGoogleCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -6,7 +6,7 @@ import { healthRoutes } from "./routes/health";
 import { clientRoutes } from "./routes/clients";
 import { connectedAppRoutes } from "./routes/connected-apps";
 import { accountRoutes } from "./routes/account";
-import { googleCallbackRoutes, googleRoutes } from "./routes/google";
+import { providerCallbackRoutes, signInProviderRoutes } from "./routes/sign-in-providers";
 import { calendarRoutes } from "./routes/calendar";
 import { googleCalendarReader } from "./google-calendar";
 import { identityRoutes } from "./routes/identity";
@@ -51,7 +51,8 @@ export interface ApiOptions {
   fetchHarvest?: FetchHarvest | undefined;
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
-  google?: GoogleKeys | null | undefined;
+  google?: ProviderKeys | null | undefined;
+  microsoft?: ProviderKeys | null | undefined;
   readGoogleCalendar?: ReadGoogleCalendar | undefined;
   calendar?: Calendar | null | undefined;
 }
@@ -72,11 +73,12 @@ export function createApi({
   hosted = false,
   stripe = null,
   google = null,
+  microsoft = null,
   readGoogleCalendar = googleCalendarReader(),
   calendar = null,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, google });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, google, microsoft });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -86,16 +88,17 @@ export function createApi({
   const limitSignUp = signUpLimit(signUpAttemptsPerHour);
   api.use("/v1/sign-up", limitSignUp);
   api.use("/v1/invitations/:token/sign-up", limitSignUp);
-  api.use("/v1/sign-up/google", limitSignUp);
-  api.use("/v1/invitations/:token/google", limitSignUp);
+  for (const provider of signInProviders) {
+    api.use(`/v1/sign-up/${provider}`, limitSignUp);
+    api.use(`/v1/invitations/:token/${provider}`, limitSignUp);
+  }
   api.use("/v1/*", sessionGuard(identity));
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
-  api.route("/", googleCallbackRoutes(identity));
+  api.route("/", providerCallbackRoutes(identity));
   api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
   return api
     .route("/", identityRoutes(identity))
-    .route("/", googleRoutes(identity))
     .route("/", passwordResetRoutes(identity))
     .route("/", emailConfirmationRoutes(identity))
     .route("/", clientRoutes(database, checkVat))
@@ -116,7 +119,8 @@ export function createApi({
     .route("/", teamRoutes(database, identity, emailTransport))
     .route("/", profileRoutes(database))
     .route("/", accountRoutes(identity))
-    .route("/", workspacesRoutes(database, identity));
+    .route("/", workspacesRoutes(database, identity))
+    .route("/", signInProviderRoutes(identity));
 }
 
 export type Api = ReturnType<typeof createApi>;
@@ -124,9 +128,10 @@ export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configurat
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
-export { googleSignInFrom } from "./google-configuration";
+export { googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 export { browserLanguageOf } from "./browser-language";
+export { linkedFromTheProfileOnly, providerNames, signInProviders, type SignInProvider } from "@huygen/domain";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
 export { calendarFrom } from "./calendar-configuration";

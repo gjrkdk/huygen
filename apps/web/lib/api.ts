@@ -4,6 +4,7 @@ import {
   createApi,
   emailTransportFrom,
   googleSignInFrom,
+  microsoftSignInFrom,
   harvestAccountFrom,
   hostedFrom,
   peppolTransportFrom,
@@ -43,6 +44,7 @@ export function getApi() {
     hosted: hostedFrom(process.env),
     stripe: stripeConfigurationFrom(process.env),
     google: googleSignInFrom(process.env),
+    microsoft: microsoftSignInFrom(process.env),
     calendar: calendarFrom(process.env),
   });
   return api;

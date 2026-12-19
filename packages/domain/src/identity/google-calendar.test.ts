@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { accounts, and, closeDatabase, createDatabase, eq } from "@huygen/db";
 import { afterAll, afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { fakeGoogle, fakeGoogleKeys, googleProfile, type GoogleProfile } from "../../test/fake-google";
+import { fakeGoogle, fakeGoogleKeys, googleProfile, type ProviderProfile } from "../../test/fake-sign-in-providers";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type CalendarRange } from "../tracking/calendar/calendar";
-import { GoogleNotSetUp } from "./google-sign-in";
+import { ProviderNotSetUp } from "./social-sign-in";
 import { createIdentity } from "./identity";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -28,12 +28,12 @@ async function signedIn(email = `${randomUUID()}@example.com`) {
 }
 
 async function connectCalendar(
-  { headers, sessionCookies, googleAccount }: { headers: Headers; sessionCookies: string[]; googleAccount: GoogleProfile },
+  { headers, sessionCookies, googleAccount }: { headers: Headers; sessionCookies: string[]; googleAccount: ProviderProfile },
   email: string,
 ) {
   const redirect = await identity.startConnectingGoogleCalendar(headers);
   const approval = await google.approve(
-    identity.handleGoogleCallback,
+    identity.handleProviderCallback,
     { ...redirect, sessionCookies: [...sessionCookies, ...redirect.sessionCookies] },
     { ...googleAccount, email },
   );
@@ -86,7 +86,7 @@ describe("connecting the Google calendar", () => {
 
     const back = new URL(approval.location, appUrl);
     expect(back.pathname).toBe("/profile");
-    expect(back.searchParams.get("calendar")).toBe("google");
+    expect(back.searchParams.get("provider")).toBe("google-calendar");
     expect(back.searchParams.get("error")).toBe("email_does_not_match");
     expect(await identity.calendarConnections(user.headers)).toEqual([{ provider: "google", status: "not_connected" }]);
   });
@@ -159,6 +159,6 @@ describe("connecting the Google calendar", () => {
     const headers = sessionHeaders(sessionCookies);
 
     expect(await withoutGoogle.calendarConnections(headers)).toEqual([]);
-    await expect(withoutGoogle.startConnectingGoogleCalendar(headers)).rejects.toThrow(GoogleNotSetUp);
+    await expect(withoutGoogle.startConnectingGoogleCalendar(headers)).rejects.toThrow(ProviderNotSetUp);
   });
 });

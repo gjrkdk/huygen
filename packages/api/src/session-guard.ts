@@ -1,10 +1,18 @@
-import type { Identity } from "@huygen/domain";
+import { signInProviders, type Identity } from "@huygen/domain";
 import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { clientHeader } from "./client";
 import type { ApiEnv } from "./env";
 
-const openToVisitors = [/^\/v1\/sign-up(\/google)?$/, /^\/v1\/sign-in(\/google|\/providers)?$/, /^\/v1\/password-reset(\/[^/]+)?$/, /^\/v1\/email-confirmation(\/[^/]+)?$/, /^\/v1\/invitations\/[^/]+(\/sign-up|\/sign-in|\/google)?$/];
+const providerPaths = signInProviders.map((provider) => `\\/${provider}`).join("|");
+
+const openToVisitors = [
+  new RegExp(`^\\/v1\\/sign-up(${providerPaths})?$`),
+  new RegExp(`^\\/v1\\/sign-in(${providerPaths}|\\/providers)?$`),
+  /^\/v1\/password-reset(\/[^/]+)?$/,
+  /^\/v1\/email-confirmation(\/[^/]+)?$/,
+  new RegExp(`^\\/v1\\/invitations\\/[^/]+(\\/sign-up|\\/sign-in|${providerPaths})?$`),
+];
 
 const openWithoutWorkspace = [
   ["GET", /^\/v1\/session$/],

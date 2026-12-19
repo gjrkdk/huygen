@@ -1,16 +1,17 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asMemberUser, eq, isNull, members, sessions, users, type Database, type Role, type Transaction } from "@huygen/db";
 import { createEmailVerificationToken } from "better-auth/api";
-import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
+import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
 import {
-  GoogleNotSetUp,
-  googleSignUpHooks,
+  ProviderNotSetUp,
+  providerSignUpHooks,
   signInMethodsOf,
+  signInProviders,
   signUpState,
-  unlinkGoogle,
-  type GoogleSignUpIntent,
+  unlinkProvider,
+  type ProviderSignUpIntent,
   type SignInProvider,
-} from "./google-sign-in";
+} from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import type { ReadGoogleCalendar } from "../tracking/calendar/calendar";
 import { googleCalendarOf, googleCalendarProviderId, googleCalendarStatusOf, type CalendarConnection } from "./google-calendar";
@@ -86,12 +87,12 @@ const noWorkspace = { workspaceId: null, role: null } as const;
 
 const maxNameLength = 100;
 
-export interface GoogleSignUp {
+export interface ProviderSignUp {
   agreedToTerms?: boolean | undefined;
   next?: string | undefined;
 }
 
-export interface GoogleSignIn {
+export interface ProviderSignIn {
   next?: string | undefined;
 }
 
@@ -253,8 +254,8 @@ function cookieHeaders(sessionCookies: string[]) {
 export function createIdentity(database: Database, options: IdentityOptions) {
   const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
   const hosted = options.hosted ?? false;
-  const auth = createBetterAuth(database, options, undefined, googleSignUpHooks(database, signUpPolicy, hosted));
-  const googleIsOn = Boolean(options.google && options.baseUrl);
+  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted));
+  const providers = providersOn(options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
       const membership = await currentWorkspace(database, userId, sessionToken);
@@ -347,67 +348,95 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     if (await anAccountExists(transaction)) throw new SignUpClosed();
   }
 
-  function refuseUnlessGoogleIsOn() {
-    if (!googleIsOn) throw new GoogleNotSetUp();
+  function refuseUnlessOn(provider: SignInProvider) {
+    if (!providers.includes(provider)) throw new ProviderNotSetUp(provider);
   }
 
-  async function redirectToGoogle(
+  function pageOf(path: string, provider: SignInProvider) {
+    return `${path}?${new URLSearchParams({ provider })}`;
+  }
+
+  async function redirectToProvider(
+    provider: SignInProvider,
     body: { callbackURL: string; errorCallbackURL: string; requestSignUp?: boolean; additionalData?: Record<string, unknown> },
   ): Promise<ProviderRedirect> {
-    refuseUnlessGoogleIsOn();
-    const { headers, response } = await auth.api.signInSocial({ body: { provider: "google", disableRedirect: true, ...body }, returnHeaders: true });
+    refuseUnlessOn(provider);
+    const { headers, response } = await auth.api.signInSocial({
+      body: { provider, disableRedirect: true, ...body, errorCallbackURL: pageOf(body.errorCallbackURL, provider) },
+      returnHeaders: true,
+    });
     return providerRedirect(headers, response.url!);
   }
 
-  function intentToSignUp(agreedToTerms: boolean | undefined, invitation: string | null): GoogleSignUpIntent {
+  function intentToSignUp(agreedToTerms: boolean | undefined, invitation: string | null): ProviderSignUpIntent {
     const agreedToTermsAt = momentOfAgreementOrRefuse({ agreedToTerms }, hosted, new Date());
     return { agreedToTermsAt: agreedToTermsAt?.toISOString() ?? null, invitation };
   }
 
+  function providerOfCallback(request: Request) {
+    const provider = new URL(request.url).pathname.split("/").at(-1);
+    return signInProviders.find((known) => known === provider);
+  }
+
   return {
     signInProviders(): SignInProvider[] {
-      return googleIsOn ? ["google"] : [];
+      return providers;
     },
 
-    async startGoogleSignUp({ agreedToTerms, next }: GoogleSignUp) {
-      refuseUnlessGoogleIsOn();
+    async startProviderSignUp(provider: SignInProvider, { agreedToTerms, next }: ProviderSignUp) {
+      refuseUnlessOn(provider);
       const intent = intentToSignUp(agreedToTerms, null);
       if (signUpPolicy !== "open" && (await anAccountExists(database))) throw new SignUpClosed();
-      return redirectToGoogle({ callbackURL: samePath(next), errorCallbackURL: "/sign-up", requestSignUp: true, additionalData: signUpState(intent) });
+      return redirectToProvider(provider, {
+        callbackURL: samePath(next),
+        errorCallbackURL: "/sign-up",
+        requestSignUp: true,
+        additionalData: signUpState(intent),
+      });
     },
 
-    async startGoogleSignIn({ next }: GoogleSignIn) {
-      return redirectToGoogle({ callbackURL: samePath(next), errorCallbackURL: "/sign-in" });
+    async startProviderSignIn(provider: SignInProvider, { next }: ProviderSignIn) {
+      return redirectToProvider(provider, { callbackURL: samePath(next), errorCallbackURL: "/sign-in" });
     },
 
-    async startGoogleThroughInvitation(token: string, { agreedToTerms }: Pick<GoogleSignUp, "agreedToTerms">, now = new Date()) {
-      refuseUnlessGoogleIsOn();
+    async startProviderInvitedSignUp(
+      provider: SignInProvider,
+      token: string,
+      { agreedToTerms }: Pick<ProviderSignUp, "agreedToTerms">,
+      now = new Date(),
+    ) {
+      refuseUnlessOn(provider);
       const intent = intentToSignUp(agreedToTerms, token);
       await database.transaction((transaction) => openInvitation(transaction, token, now));
       const invitationPath = `/invitations/${encodeURIComponent(token)}`;
-      return redirectToGoogle({ callbackURL: startPath, errorCallbackURL: invitationPath, requestSignUp: true, additionalData: signUpState(intent) });
+      return redirectToProvider(provider, {
+        callbackURL: startPath,
+        errorCallbackURL: invitationPath,
+        requestSignUp: true,
+        additionalData: signUpState(intent),
+      });
     },
 
-    async startLinkingGoogle(requestHeaders: Headers): Promise<ProviderRedirect> {
-      refuseUnlessGoogleIsOn();
+    async startLinkingProvider(provider: SignInProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
+      refuseUnlessOn(provider);
       await sessionOf(requestHeaders);
       const { headers, response } = await auth.api.linkSocialAccount({
         headers: requestHeaders,
-        body: { provider: "google", callbackURL: "/profile", errorCallbackURL: "/profile", disableRedirect: true },
+        body: { provider, callbackURL: "/profile", errorCallbackURL: pageOf("/profile", provider), disableRedirect: true },
         returnHeaders: true,
       });
       return providerRedirect(headers, response.url);
     },
 
     async startConnectingGoogleCalendar(requestHeaders: Headers): Promise<ProviderRedirect> {
-      refuseUnlessGoogleIsOn();
+      refuseUnlessOn("google");
       const { user } = await sessionOf(requestHeaders);
       const { headers, response } = await auth.api.linkSocialAccount({
         headers: requestHeaders,
         body: {
           provider: googleCalendarProviderId,
           callbackURL: "/profile",
-          errorCallbackURL: "/profile?calendar=google",
+          errorCallbackURL: "/profile?provider=google-calendar",
           loginHint: user.email,
           disableRedirect: true,
         },
@@ -418,11 +447,11 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     async calendarConnections(requestHeaders: Headers): Promise<CalendarConnection[]> {
       const { user } = await sessionOf(requestHeaders);
-      return googleIsOn ? [{ provider: "google", status: await googleCalendarStatusOf(database, user.id) }] : [];
+      return providers.includes("google") ? [{ provider: "google", status: await googleCalendarStatusOf(database, user.id) }] : [];
     },
 
     googleCalendar(read: ReadGoogleCalendar) {
-      refuseUnlessGoogleIsOn();
+      refuseUnlessOn("google");
       return googleCalendarOf(database, options.google!, read);
     },
 
@@ -431,13 +460,19 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return signInMethodsOf(database, user.id);
     },
 
-    async unlinkGoogle(requestHeaders: Headers) {
+    async unlinkProvider(provider: SignInProvider, requestHeaders: Headers) {
       const { user } = await sessionOf(requestHeaders);
-      await unlinkGoogle(database, user.id);
+      await unlinkProvider(database, user.id, provider);
     },
 
-    handleGoogleCallback(request: Request) {
-      refuseUnlessGoogleIsOn();
+    handleProviderCallback(request: Request) {
+      if (new URL(request.url).pathname.endsWith(`/${googleCalendarProviderId}`)) {
+        refuseUnlessOn("google");
+        return auth.handler(request);
+      }
+      const provider = providerOfCallback(request);
+      if (!provider) return new Response(null, { status: 404 });
+      refuseUnlessOn(provider);
       return auth.handler(request);
     },
 

@@ -1,6 +1,6 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
-import { googleTexts } from "@/lib/google";
+import { signInProviderTexts } from "@/lib/sign-in-providers";
 import { calendarTexts } from "@/lib/calendar";
 import { isHosted } from "@/lib/hosted";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
@@ -13,8 +13,8 @@ import { ProfileForm } from "./profile-form";
 import { SignInMethods } from "./sign-in-methods";
 
 export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
-  const { error, calendar } = await searchParams;
-  const calendarProblem = calendar === "google" ? error : undefined;
+  const { provider, error } = await searchParams;
+  const calendarProblem = provider === "google-calendar" ? error : undefined;
   const client = await serverClient();
   const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars] = await Promise.all([
     client.v1.profile.$get(),
@@ -39,8 +39,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       <ProfileForm name={profile.name} />
       <SignInMethods
         methods={methods}
-        google={providers.includes("google")}
-        texts={await googleTexts(calendarProblem === undefined ? error : undefined)}
+        providers={providers}
+        texts={await signInProviderTexts(calendarProblem === undefined ? { provider, error } : {})}
         passwordReset={await passwordResetIsAvailable()}
       />
       {googleCalendar && <CalendarConnection status={googleCalendar.status} texts={await calendarTexts(calendarProblem)} />}

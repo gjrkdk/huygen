@@ -1,7 +1,7 @@
 import { accounts, and, desc, eq, type CalendarProvider, type Database } from "@huygen/db";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type Calendar, type ReadGoogleCalendar } from "../tracking/calendar/calendar";
-import type { GoogleKeys } from "./google-sign-in";
+import type { ProviderKeys } from "./social-sign-in";
 
 export const googleCalendarProviderId = "google-calendar";
 
@@ -22,7 +22,7 @@ const timeoutMilliseconds = 30_000;
 
 const refreshAheadMilliseconds = 60_000;
 
-export function googleCalendarProvider(google: GoogleKeys): GenericOAuthConfig {
+export function googleCalendarProvider(google: ProviderKeys): GenericOAuthConfig {
   return {
     providerId: googleCalendarProviderId,
     ...google,
@@ -65,7 +65,7 @@ function isFresh({ accessToken, accessTokenExpiresAt }: CalendarAccount) {
   return accessToken !== null && accessTokenExpiresAt !== null && accessTokenExpiresAt.getTime() - Date.now() > refreshAheadMilliseconds;
 }
 
-async function refreshed(database: Database, google: GoogleKeys, account: CalendarAccount) {
+async function refreshed(database: Database, google: ProviderKeys, account: CalendarAccount) {
   const response = await fetch(tokenUrl, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
@@ -85,7 +85,7 @@ async function refreshed(database: Database, google: GoogleKeys, account: Calend
   return answer.access_token;
 }
 
-export function googleCalendarOf(database: Database, google: GoogleKeys, read: ReadGoogleCalendar): Calendar {
+export function googleCalendarOf(database: Database, google: ProviderKeys, read: ReadGoogleCalendar): Calendar {
   return {
     async eventsOf(userId, range) {
       const account = await calendarAccountOf(database, userId);

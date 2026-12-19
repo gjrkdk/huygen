@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase, type Database } from "@huygen/db";
 import type { RunningPostgres } from "@huygen/db/postgres";
 import { afterAll, afterEach, beforeEach, describe, expect, inject, it } from "vitest";
-import { fakeGoogle, fakeGoogleKeys, googleProfile, type GoogleRedirect } from "../../test/fake-google";
+import { fakeGoogle, fakeGoogleKeys, googleProfile, type ProviderRedirect } from "../../test/fake-sign-in-providers";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { startEmptyDatabase } from "../../test/temporary-database";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
-import { GoogleNotSetUp, googleSignInProblems, OnlySignInMethod } from "./google-sign-in";
+import { OnlySignInMethod, ProviderNotSetUp, signInProblems } from "./social-sign-in";
 import { createIdentity, SignUpClosed, type Identity } from "./identity";
 import { inviteColleague } from "./invitations";
 import { getProfile } from "./profile";
@@ -41,8 +41,8 @@ beforeEach(() => {
 });
 afterEach(() => google.restore());
 
-function approve(on: Identity, redirect: GoogleRedirect, profile = googleProfile()) {
-  return google.approve(on.handleGoogleCallback, redirect, profile);
+function approve(on: Identity, redirect: ProviderRedirect, profile = googleProfile()) {
+  return google.approve(on.handleProviderCallback, redirect, profile);
 }
 
 function problemIn(location: string) {
@@ -58,7 +58,7 @@ async function invitationTo(email: string, on = database) {
 
 describe("signing up with Google", () => {
   it("asks Google only for the profile and the email address", async () => {
-    const { redirectTo } = await identity.startGoogleSignUp({});
+    const { redirectTo } = await identity.startProviderSignUp("google", {});
 
     const authorization = new URL(redirectTo);
     expect(authorization.origin + authorization.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
@@ -70,7 +70,7 @@ describe("signing up with Google", () => {
   it("creates an account with a confirmed address that owns a new workspace", async () => {
     const profile = googleProfile();
 
-    const { location, sessionCookies } = await approve(identity, await identity.startGoogleSignUp({}), profile);
+    const { location, sessionCookies } = await approve(identity, await identity.startProviderSignUp("google", {}), profile);
 
     expect(location).toBe("/time");
     const actor = await identity.authenticate(sessionHeaders(sessionCookies));
@@ -81,23 +81,23 @@ describe("signing up with Google", () => {
   });
 
   it("returns to the page the user asked for, and only on this site", async () => {
-    expect((await approve(identity, await identity.startGoogleSignUp({ next: "/invoices" }))).location).toBe("/invoices");
-    expect((await approve(identity, await identity.startGoogleSignUp({ next: "https://evil.example/" }))).location).toBe("/time");
-    expect((await approve(identity, await identity.startGoogleSignUp({ next: "//evil.example/" }))).location).toBe("/time");
+    expect((await approve(identity, await identity.startProviderSignUp("google", { next: "/invoices" }))).location).toBe("/invoices");
+    expect((await approve(identity, await identity.startProviderSignUp("google", { next: "https://evil.example/" }))).location).toBe("/time");
+    expect((await approve(identity, await identity.startProviderSignUp("google", { next: "//evil.example/" }))).location).toBe("/time");
   });
 });
 
 describe("signing up with Google on the hosted version", () => {
   it("is refused before leaving for Google without agreeing to the terms", async () => {
-    await expect(hosted.startGoogleSignUp({})).rejects.toMatchObject({ fields: { agreedToTerms: googleSignInProblems.terms_not_agreed } });
-    await expect(hosted.startGoogleSignUp({ agreedToTerms: false })).rejects.toMatchObject({
-      fields: { agreedToTerms: googleSignInProblems.terms_not_agreed },
+    await expect(hosted.startProviderSignUp("google", {})).rejects.toMatchObject({ fields: { agreedToTerms: signInProblems.terms_not_agreed } });
+    await expect(hosted.startProviderSignUp("google", { agreedToTerms: false })).rejects.toMatchObject({
+      fields: { agreedToTerms: signInProblems.terms_not_agreed },
     });
   });
 
   it("stores the moment the user agreed, before leaving for Google", async () => {
     const before = new Date();
-    const redirect = await hosted.startGoogleSignUp({ agreedToTerms: true });
+    const redirect = await hosted.startProviderSignUp("google", { agreedToTerms: true });
     const after = new Date();
 
     const { sessionCookies } = await approve(hosted, redirect);
@@ -125,15 +125,15 @@ describe("signing up with Google under SIGN_UP", () => {
   it("lets the first account sign up under first, and refuses the next one before leaving for Google", async () => {
     const first = identityOn(empty, { signUp: "first" });
 
-    const { sessionCookies } = await approve(first, await first.startGoogleSignUp({}));
+    const { sessionCookies } = await approve(first, await first.startProviderSignUp("google", {}));
 
     expect((await first.authenticate(sessionHeaders(sessionCookies))).role).toBe("owner");
-    await expect(first.startGoogleSignUp({})).rejects.toThrow(SignUpClosed);
+    await expect(first.startProviderSignUp("google", {})).rejects.toThrow(SignUpClosed);
   });
 
   it("refuses a sign up that comes back from Google after the first account was made", async () => {
     const first = identityOn(empty, { signUp: "first" });
-    const redirect = await first.startGoogleSignUp({});
+    const redirect = await first.startProviderSignUp("google", {});
     await passwordAccountsOn(empty).signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
     const profile = googleProfile();
 
@@ -142,12 +142,12 @@ describe("signing up with Google under SIGN_UP", () => {
     expect(location.startsWith("/sign-up?")).toBe(true);
     expect(problemIn(location)).toBe("sign_up_closed");
     expect(sessionCookies.some((cookie) => cookie.includes("session_token=") && !cookie.includes("Max-Age=0"))).toBe(false);
-    await expect(approve(first, await first.startGoogleSignIn({}), profile)).resolves.toMatchObject({ location: expect.stringContaining("error=signup_disabled") });
+    await expect(approve(first, await first.startProviderSignIn("google", {}), profile)).resolves.toMatchObject({ location: expect.stringContaining("error=signup_disabled") });
   });
 
   it("lets only one of two first Google sign ups that come back at the same moment in", async () => {
     const first = identityOn(empty, { signUp: "first" });
-    const redirects = [await first.startGoogleSignUp({}), await first.startGoogleSignUp({})];
+    const redirects = [await first.startProviderSignUp("google", {}), await first.startProviderSignUp("google", {})];
     google.answerTogether(2);
 
     const outcomes = await Promise.all(redirects.map((redirect) => approve(first, redirect)));
@@ -163,7 +163,7 @@ describe("signing up with Google under SIGN_UP", () => {
     const profile = googleProfile();
     const { inviter, token } = await invitationTo(profile.email, empty);
 
-    const { location, sessionCookies } = await approve(first, await first.startGoogleThroughInvitation(token, {}), profile);
+    const { location, sessionCookies } = await approve(first, await first.startProviderInvitedSignUp("google", token, {}), profile);
 
     expect(location).toBe("/time");
     expect(await first.authenticate(sessionHeaders(sessionCookies))).toMatchObject({ workspaceId: inviter.workspaceId, role: "member" });
@@ -175,11 +175,11 @@ describe("accepting an invitation with Google", () => {
     const { token } = await invitationTo(uniqueEmail());
     const other = googleProfile();
 
-    const { location } = await approve(identity, await identity.startGoogleThroughInvitation(token, {}), other);
+    const { location } = await approve(identity, await identity.startProviderInvitedSignUp("google", token, {}), other);
 
     expect(location.startsWith(`/invitations/${token}?`)).toBe(true);
     expect(problemIn(location)).toBe("invitation_for_another_address");
-    await expect(approve(identity, await identity.startGoogleSignIn({}), other)).resolves.toMatchObject({
+    await expect(approve(identity, await identity.startProviderSignIn("google", {}), other)).resolves.toMatchObject({
       location: expect.stringContaining("error=signup_disabled"),
     });
   });
@@ -189,7 +189,7 @@ describe("accepting an invitation with Google", () => {
     await accounts.signUp({ name: "Grace Hopper", email, password });
     const { inviter, token } = await invitationTo(email);
 
-    const { location, sessionCookies } = await approve(identity, await identity.startGoogleThroughInvitation(token, {}), googleProfile(email));
+    const { location, sessionCookies } = await approve(identity, await identity.startProviderInvitedSignUp("google", token, {}), googleProfile(email));
 
     expect(location).toBe("/time");
     expect(await identity.authenticate(sessionHeaders(sessionCookies))).toMatchObject({ workspaceId: inviter.workspaceId, role: "member" });
@@ -200,7 +200,7 @@ describe("accepting an invitation with Google", () => {
     await accounts.signUp({ name: "Grace Hopper", email: other, password });
     const { token } = await invitationTo(uniqueEmail());
 
-    const { location, sessionCookies } = await approve(identity, await identity.startGoogleThroughInvitation(token, {}), googleProfile(other));
+    const { location, sessionCookies } = await approve(identity, await identity.startProviderInvitedSignUp("google", token, {}), googleProfile(other));
 
     expect(problemIn(location)).toBe("invitation_for_another_address");
     expect(sessionCookies.some((cookie) => cookie.includes("session_token=") && !cookie.includes("Max-Age=0"))).toBe(false);
@@ -209,11 +209,11 @@ describe("accepting an invitation with Google", () => {
   it("asks for the agreement on the hosted version", async () => {
     const { token } = await invitationTo(uniqueEmail());
 
-    await expect(hosted.startGoogleThroughInvitation(token, {})).rejects.toMatchObject({ fields: { agreedToTerms: googleSignInProblems.terms_not_agreed } });
+    await expect(hosted.startProviderInvitedSignUp("google", token, {})).rejects.toMatchObject({ fields: { agreedToTerms: signInProblems.terms_not_agreed } });
   });
 
   it("is refused before leaving for Google when the invitation is not valid", async () => {
-    await expect(identity.startGoogleThroughInvitation("not-a-token", {})).rejects.toThrow("This invitation link is not valid.");
+    await expect(identity.startProviderInvitedSignUp("google", "not-a-token", {})).rejects.toThrow("This invitation link is not valid.");
   });
 });
 
@@ -222,7 +222,7 @@ describe("signing in with Google", () => {
     const email = uniqueEmail();
     const { actor } = await accounts.signUp({ name: "Ada Lovelace", email, password });
 
-    const { location, sessionCookies } = await approve(identity, await identity.startGoogleSignIn({}), googleProfile(email.toUpperCase()));
+    const { location, sessionCookies } = await approve(identity, await identity.startProviderSignIn("google", {}), googleProfile(email.toUpperCase()));
 
     expect(location).toBe("/time");
     const headers = sessionHeaders(sessionCookies);
@@ -232,16 +232,16 @@ describe("signing in with Google", () => {
 
   it("signs in the account the Google account is linked to", async () => {
     const profile = googleProfile();
-    const signedUp = await approve(identity, await identity.startGoogleSignUp({}), profile);
+    const signedUp = await approve(identity, await identity.startProviderSignUp("google", {}), profile);
     const { userId } = await identity.authenticate(sessionHeaders(signedUp.sessionCookies));
 
-    const { sessionCookies } = await approve(identity, await identity.startGoogleSignIn({ next: "/clients" }), profile);
+    const { sessionCookies } = await approve(identity, await identity.startProviderSignIn("google", { next: "/clients" }), profile);
 
     expect((await identity.authenticate(sessionHeaders(sessionCookies))).userId).toBe(userId);
   });
 
   it("does not sign up an address that has no account", async () => {
-    const { location } = await approve(identity, await identity.startGoogleSignIn({}));
+    const { location } = await approve(identity, await identity.startProviderSignIn("google", {}));
 
     expect(location.startsWith("/sign-in?")).toBe(true);
     expect(problemIn(location)).toBe("signup_disabled");
@@ -251,7 +251,7 @@ describe("signing in with Google", () => {
     const email = uniqueEmail();
     await identity.signUpAndSendConfirmation({ name: "Ada Lovelace", email, password }, { language: "en" });
 
-    const { location } = await approve(identity, await identity.startGoogleSignIn({}), googleProfile(email));
+    const { location } = await approve(identity, await identity.startProviderSignIn("google", {}), googleProfile(email));
 
     expect(problemIn(location)).toBe("account_not_linked");
   });
@@ -264,11 +264,11 @@ describe("the sign in methods of a profile", () => {
     const headers = sessionHeaders(sessionCookies);
     expect(await identity.signInMethods(headers)).toEqual(["password"]);
 
-    const linked = await approve(identity, await identity.startLinkingGoogle(headers), googleProfile(email));
+    const linked = await approve(identity, await identity.startLinkingProvider("google", headers), googleProfile(email));
 
     expect(linked.location).toBe("/profile");
     expect(await identity.signInMethods(headers)).toEqual(["password", "google"]);
-    await identity.unlinkGoogle(headers);
+    await identity.unlinkProvider("google", headers);
     expect(await identity.signInMethods(headers)).toEqual(["password"]);
   });
 
@@ -276,24 +276,24 @@ describe("the sign in methods of a profile", () => {
     const { sessionCookies } = await accounts.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
     const headers = sessionHeaders(sessionCookies);
 
-    const { location } = await approve(identity, await identity.startLinkingGoogle(headers));
+    const { location } = await approve(identity, await identity.startLinkingProvider("google", headers));
 
     expect(problemIn(location)).toBe("email_does_not_match");
     expect(await identity.signInMethods(headers)).toEqual(["password"]);
   });
 
   it("refuses to unlink Google when it is the only way to sign in", async () => {
-    const { sessionCookies } = await approve(identity, await identity.startGoogleSignUp({}));
+    const { sessionCookies } = await approve(identity, await identity.startProviderSignUp("google", {}));
     const headers = sessionHeaders(sessionCookies);
 
     expect(await identity.signInMethods(headers)).toEqual(["google"]);
-    await expect(identity.unlinkGoogle(headers)).rejects.toThrow(OnlySignInMethod);
+    await expect(identity.unlinkProvider("google", headers)).rejects.toThrow(OnlySignInMethod);
     expect(await identity.signInMethods(headers)).toEqual(["google"]);
   });
 
   it("lets an account without a password set one through the password reset", async () => {
     const profile = googleProfile();
-    await approve(identity, await identity.startGoogleSignUp({}), profile);
+    await approve(identity, await identity.startProviderSignUp("google", {}), profile);
 
     await identity.requestPasswordReset({ email: profile.email }, { language: "en" });
     const [sent] = transport.sentEmails().filter(({ to }) => to.includes(profile.email));
@@ -310,7 +310,7 @@ describe("a server without Google keys", () => {
   it("offers no Google sign in and refuses to start one", async () => {
     expect(withoutKeys.signInProviders()).toEqual([]);
     expect(identity.signInProviders()).toEqual(["google"]);
-    await expect(withoutKeys.startGoogleSignUp({})).rejects.toThrow(GoogleNotSetUp);
-    await expect(withoutKeys.startGoogleSignIn({})).rejects.toThrow(GoogleNotSetUp);
+    await expect(withoutKeys.startProviderSignUp("google", {})).rejects.toThrow(ProviderNotSetUp);
+    await expect(withoutKeys.startProviderSignIn("google", {})).rejects.toThrow(ProviderNotSetUp);
   });
 });
