@@ -1,0 +1,7 @@
+link found: true
+scanner plain GET: status 200, has button: true
+scanner browser: button visible, url /confirm-email/...
+after scanner: sign in refused, address unconfirmed
+person pressed button: landed on /time signed in
+link on already confirmed address: message shown
+Sign in link leads to /sign-in
