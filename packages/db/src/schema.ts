@@ -1264,6 +1264,38 @@ export const calendarDecisions = pgTable(
   ],
 );
 
+export const calendarChoiceKinds = ["series", "title"] as const;
+
+export type CalendarChoiceKind = (typeof calendarChoiceKinds)[number];
+
+export const calendarChoices = pgTable(
+  "calendar_choices",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    calendar: text("calendar", { enum: calendarProviders }).notNull(),
+    kind: text("kind", { enum: calendarChoiceKinds }).notNull(),
+    key: text("key").notNull(),
+    projectId: uuid("project_id").notNull(),
+    taskId: uuid("task_id"),
+    chosenAt: timestamp("chosen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.userId, table.calendar, table.kind, table.key] }),
+    foreignKey({
+      name: "calendar_choices_project_fk",
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("cascade"),
+    check("calendar_choices_calendar_check", sql`${table.calendar} in ('google')`),
+    check("calendar_choices_kind_check", sql`${table.kind} in ('series', 'title')`),
+  ],
+);
+
 export const referenceRates = pgTable(
   "reference_rates",
   {

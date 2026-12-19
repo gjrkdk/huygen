@@ -9,6 +9,7 @@ import type { CalendarTexts } from "@/lib/calendar-texts";
 import { dayItems } from "@/lib/day-items";
 import { dayName } from "@/lib/day-name";
 import { localDateOf } from "@/lib/local-date";
+import { ApproveAllSuggestions } from "./approve-all-suggestions";
 import { CalendarSuggestionItem, type Suggestion } from "./calendar-suggestion-item";
 import type { ProjectOption } from "./project-option";
 import { TimeEntryItem } from "./time-entry-item";
@@ -51,7 +52,12 @@ function useSuggestions(calendar: CalendarState) {
       .catch(() => setProblem("loadFailed"));
   }, [calendar]);
 
-  return { asked, suggestions, problem, forget: (eventId: string) => setSuggestions((shown) => shown.filter((item) => item.eventId !== eventId)) };
+  return {
+    asked,
+    suggestions,
+    problem,
+    forget: (approved: (suggestion: Suggestion) => boolean) => setSuggestions((shown) => shown.filter((item) => !approved(item))),
+  };
 }
 
 export function TimeDays({
@@ -70,14 +76,18 @@ export function TimeDays({
   const router = useRouter();
   const { asked, suggestions, problem, forget } = useSuggestions(calendar);
 
-  function decided(eventId: string) {
+  function decided(approved: (suggestion: Suggestion) => boolean) {
     return async (response: Response) => {
       if (response.ok) {
-        forget(eventId);
+        forget(approved);
         router.refresh();
       }
       return response;
     };
+  }
+
+  function sameEvent({ eventId }: Suggestion) {
+    return (suggestion: Suggestion) => suggestion.eventId === eventId;
   }
 
   function suggestionItem(suggestion: Suggestion): ReactNode {
@@ -90,10 +100,16 @@ export function TimeDays({
         suggestion={suggestion}
         projects={projects}
         texts={texts}
-        onApprove={(projectId) => suggestionsApi.approve.$post({ param, json: { ...day, projectId } }).then(decided(suggestion.eventId))}
-        onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(decided(suggestion.eventId))}
+        onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(decided(sameEvent(suggestion)))}
+        onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(decided(sameEvent(suggestion)))}
       />
     );
+  }
+
+  function approveAllOn(date: string) {
+    return browserClient()
+      .v1["calendar-suggestions"]["approve-all"].$post({ json: { date, timeZone: asked!.timeZone } })
+      .then(decided((suggestion) => suggestion.date === date && suggestion.projectId !== null));
   }
 
   const dates = datesOf(days, suggestions);
@@ -125,6 +141,9 @@ export function TimeDays({
                 </h2>
                 {day && <span className="text-sm tabular-nums text-stone-600">Total {formatMinutes(day.totalMinutes)}</span>}
               </div>
+              {suggestionsOn(suggestions, date).some(({ projectId }) => projectId !== null) && (
+                <ApproveAllSuggestions texts={texts} onApproveAll={() => approveAllOn(date)} />
+              )}
               <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
                 {dayItems(day?.entries ?? [], suggestionsOn(suggestions, date)).map((item) =>
                   "entry" in item ? (

@@ -5,6 +5,7 @@ import { formatMinutes } from "@huygen/api/format";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { useFormProblem } from "@/lib/form-problem";
 import type { ProjectOption } from "./project-option";
+import { TaskSelect } from "./task-select";
 
 export interface Suggestion {
   eventId: string;
@@ -14,12 +15,33 @@ export interface Suggestion {
   end: string;
   minutes: number;
   startsAt: string;
+  projectId: string | null;
+  taskId: string | null;
 }
 
-const fieldNames = ["projectId"] as const;
+export interface SuggestionChoice {
+  projectId: string;
+  taskId: string | null;
+  start?: string;
+  end?: string;
+  note?: string;
+}
+
+const fieldNames = ["projectId", "taskId", "start", "end", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 text-stone-900 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 bg-white px-2 py-1 font-medium text-stone-900 hover:bg-stone-100 disabled:opacity-60";
+
+function knownProject(projects: ProjectOption[], projectId: string | null) {
+  return projects.some((project) => project.id === projectId) ? projectId! : "";
+}
+
+function changesOf(data: FormData, suggestion: Suggestion, changing: boolean) {
+  if (!changing) return {};
+  const [start, end, note] = ["start", "end", "note"].map((name) => String(data.get(name)));
+  const times = start !== suggestion.start || end !== suggestion.end ? { start: start!, end: end! } : {};
+  return { ...times, ...(note !== suggestion.title ? { note: note! } : {}) };
+}
 
 export function CalendarSuggestionItem({
   suggestion,
@@ -31,11 +53,15 @@ export function CalendarSuggestionItem({
   suggestion: Suggestion;
   projects: ProjectOption[];
   texts: CalendarTexts;
-  onApprove: (projectId: string) => Promise<Response>;
+  onApprove: (choice: SuggestionChoice) => Promise<Response>;
   onIgnore: () => Promise<Response>;
 }) {
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
+  const [changing, setChanging] = useState(false);
+  const [projectId, setProjectId] = useState(knownProject(projects, suggestion.projectId));
+  const tasks = projects.find((project) => project.id === projectId)?.tasks ?? [];
+  const suggestedTask = projectId === suggestion.projectId && tasks.some((task) => task.id === suggestion.taskId) ? suggestion.taskId! : "";
 
   async function send(request: () => Promise<Response>, unexpectedFailure: string) {
     setSubmitting(true);
@@ -51,8 +77,9 @@ export function CalendarSuggestionItem({
 
   function approve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const projectId = String(new FormData(event.currentTarget).get("projectId"));
-    return send(() => onApprove(projectId), texts.approveFailed);
+    const data = new FormData(event.currentTarget);
+    const choice = { projectId: String(data.get("projectId")), taskId: String(data.get("taskId") ?? "") || null, ...changesOf(data, suggestion, changing) };
+    return send(() => onApprove(choice), texts.approveFailed);
   }
 
   const title = suggestion.title || texts.noTitle;
@@ -74,7 +101,14 @@ export function CalendarSuggestionItem({
         <div className="flex flex-1 flex-col gap-1">
           <label className="flex flex-col gap-1">
             {texts.project}
-            <select name="projectId" required defaultValue="" {...problem.describedBy("projectId")} className={inputClass}>
+            <select
+              name="projectId"
+              required
+              value={projectId}
+              onChange={(event) => setProjectId(event.target.value)}
+              {...problem.describedBy("projectId")}
+              className={inputClass}
+            >
               <option value="" disabled>
                 {texts.chooseProject}
               </option>
@@ -87,9 +121,48 @@ export function CalendarSuggestionItem({
           </label>
           {problem.fieldError("projectId")}
         </div>
+        {tasks.length > 0 && (
+          <div className="flex flex-1 flex-col gap-1">
+            <label className="flex flex-col gap-1">
+              {texts.task}
+              <TaskSelect key={projectId} tasks={tasks} none={texts.noTask} defaultValue={suggestedTask} {...problem.describedBy("taskId")} className={inputClass} />
+            </label>
+            {problem.fieldError("taskId")}
+          </div>
+        )}
+        {changing && (
+          <>
+            <div className="flex flex-col gap-1">
+              <label className="flex flex-col gap-1">
+                {texts.start}
+                <input name="start" type="time" required defaultValue={suggestion.start} {...problem.describedBy("start")} className={inputClass} />
+              </label>
+              {problem.fieldError("start")}
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="flex flex-col gap-1">
+                {texts.end}
+                <input name="end" type="time" required defaultValue={suggestion.end} {...problem.describedBy("end")} className={inputClass} />
+              </label>
+              {problem.fieldError("end")}
+            </div>
+            <div className="flex basis-full flex-col gap-1">
+              <label className="flex flex-col gap-1">
+                {texts.note}
+                <input name="note" defaultValue={suggestion.title} {...problem.describedBy("note")} className={inputClass} />
+              </label>
+              {problem.fieldError("note")}
+            </div>
+          </>
+        )}
         <button type="submit" disabled={submitting} className={buttonClass}>
           {texts.approve}
         </button>
+        {!changing && (
+          <button type="button" disabled={submitting} onClick={() => setChanging(true)} className={buttonClass}>
+            {texts.change}
+          </button>
+        )}
         <button type="button" disabled={submitting} onClick={() => send(onIgnore, texts.ignoreFailed)} className={buttonClass}>
           {texts.ignore}
         </button>

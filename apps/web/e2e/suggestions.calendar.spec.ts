@@ -30,3 +30,25 @@ test("the time page shows calendar events as suggestions; one is approved into a
   await expect(page.getByRole("listitem").filter({ hasText: "From the calendar" })).toContainText("Acme workshop");
   await expect(page.getByRole("listitem", { name: /^Suggested from your calendar/ })).toHaveCount(0);
 });
+
+test("a suggestion is changed before it is approved, and the hour has the changed project, times and note", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  await page.goto("/time");
+  const workshop = page.getByRole("listitem", { name: "Suggested from your calendar: Acme workshop" });
+  await expect(workshop).toContainText("14:00 to 15:30");
+  await expect(page.getByRole("button", { name: "Approve all with a project" })).toHaveCount(0);
+
+  await workshop.getByRole("button", { name: "Change" }).click();
+  await workshop.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await workshop.getByLabel("Start").fill("14:15");
+  await workshop.getByLabel("End").fill("15:00");
+  await workshop.getByLabel("Note").fill("Acme workshop and the roadmap");
+  await workshop.getByRole("button", { name: "Approve" }).click();
+
+  await expect(workshop).toHaveCount(0);
+  const hour = page.getByRole("listitem").filter({ hasText: "From the calendar" });
+  await expect(hour).toContainText("Website");
+  await expect(hour).toContainText("Acme workshop and the roadmap");
+  await expect(hour).toContainText("0:45");
+});

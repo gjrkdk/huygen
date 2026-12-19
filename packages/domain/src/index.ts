@@ -295,12 +295,14 @@ export {
   type ReadGoogleCalendar,
 } from "./tracking/calendar/calendar";
 export {
+  approveAllCalendarSuggestions,
   approveCalendarSuggestion,
   CalendarSuggestionNotFound,
   ignoreCalendarSuggestion,
   listCalendarSuggestions,
   type CalendarSuggestion,
   type SuggestionApproval,
+  type SuggestionChange,
   type SuggestionDay,
   type SuggestionIgnoring,
 } from "./tracking/calendar/calendar-suggestions";

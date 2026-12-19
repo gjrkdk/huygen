@@ -40,7 +40,18 @@ describe("/v1/calendar-suggestions", () => {
     expect(listed.status).toBe(200);
     expect(await listed.json()).toEqual({
       suggestions: [
-        { eventId: standup.id, title: "Standup", date: "2026-12-18", start: "09:00", end: "09:15", minutes: 15, startsAt: "2026-12-18T08:00:00.000Z", endsAt: "2026-12-18T08:15:00.000Z" },
+        {
+          eventId: standup.id,
+          title: "Standup",
+          date: "2026-12-18",
+          start: "09:00",
+          end: "09:15",
+          minutes: 15,
+          startsAt: "2026-12-18T08:00:00.000Z",
+          endsAt: "2026-12-18T08:15:00.000Z",
+          projectId: null,
+          taskId: null,
+        },
         expect.objectContaining({ eventId: workshop.id, title: "Acme workshop", start: "14:00", end: "15:30" }),
       ],
     });
@@ -55,6 +66,39 @@ describe("/v1/calendar-suggestions", () => {
 
     const again = await send("POST", `/v1/calendar-suggestions/${standup.id}/ignore`, day, cookie);
     expect(again.status).toBe(404);
+  });
+
+  it("approves a changed suggestion, then suggests its project again and approves all of a day that have one", async () => {
+    const { cookie, session } = await signUp();
+    const project = await projectFor(cookie);
+    const [monday, friday, lunch] = [
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+      calendarEvent({ title: "Lunch", startsAt: "2026-12-18T11:00:00Z", endsAt: "2026-12-18T12:00:00Z" }),
+    ];
+    calendar.connect(session.user.id, [monday, friday, lunch]);
+
+    const changed = await send(
+      "POST",
+      `/v1/calendar-suggestions/${monday.id}/approve`,
+      { ...day, projectId: project.id, taskId: null, start: "10:30", end: "11:00", note: "Weekly, short" },
+      cookie,
+    );
+    expect(changed.status).toBe(201);
+    expect(await changed.json()).toMatchObject({ note: "Weekly, short", durationMinutes: 30, startsAt: "2026-12-14T09:30:00.000Z" });
+    const listed = (await (await get(suggestionsOfTheDay, cookie)).json()) as { suggestions: { eventId: string; projectId: string | null }[] };
+    expect(listed.suggestions.map(({ eventId, projectId }) => [eventId, projectId])).toEqual([
+      [friday.id, project.id],
+      [lunch.id, null],
+    ]);
+
+    const all = await send("POST", "/v1/calendar-suggestions/approve-all", day, cookie);
+
+    expect(all.status).toBe(201);
+    expect(await all.json()).toEqual({ timeEntries: [expect.objectContaining({ note: "Weekly", durationMinutes: 60, source: "calendar" })] });
+    expect(((await (await get(suggestionsOfTheDay, cookie)).json()) as { suggestions: unknown[] }).suggestions).toEqual([
+      expect.objectContaining({ eventId: lunch.id }),
+    ]);
   });
 
   it("asks for a date and a time zone", async () => {

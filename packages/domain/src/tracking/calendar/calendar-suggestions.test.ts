@@ -7,7 +7,7 @@ import { createIdentity, type Actor } from "../../identity/identity";
 import { addClient } from "../add-client";
 import { addProject } from "../add-project";
 import type { Project } from "../project";
-import { approveCalendarSuggestion, CalendarSuggestionNotFound, ignoreCalendarSuggestion, listCalendarSuggestions } from "./calendar-suggestions";
+import { approveAllCalendarSuggestions, approveCalendarSuggestion, CalendarSuggestionNotFound, ignoreCalendarSuggestion, listCalendarSuggestions } from "./calendar-suggestions";
 import { listTimeEntries } from "../list-time-entries";
 import { calendarEvent, fakeCalendar } from "./fake-calendar";
 import { NoCalendarConnected } from "./calendar";
@@ -50,6 +50,10 @@ beforeAll(async () => {
 
 function titlesOf(suggestions: { title: string }[]) {
   return suggestions.map(({ title }) => title);
+}
+
+function destinationsOf(suggestions: { title: string; projectId: string | null }[]) {
+  return suggestions.map(({ title, projectId }) => [title, projectId]);
 }
 
 describe("calendar suggestions", () => {
@@ -304,5 +308,239 @@ describe("the privacy of calendar suggestions", () => {
     expect(dump).not.toContain("secret standup");
     expect(dump.match(/secret workshop/g)).toHaveLength(1);
     expect(dump).toContain(standup.id);
+  });
+});
+
+describe("where a calendar suggestion goes", () => {
+  const day = { date: "2026-12-18", timeZone: amsterdam };
+
+  it("takes the project and task last chosen for the same recurring series in this workspace", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const meetings = await addTask(database, actor, { name: "Meetings", billable: true });
+    await changeProjectTasks(database, actor, project.id, [meetings.id]);
+    const [monday, friday] = [
+      calendarEvent({ seriesId: "weekly", title: "Acme weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", title: "Renamed weekly", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+    ];
+    calendar.connect(actor.userId, [monday, friday]);
+
+    expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([
+      expect.objectContaining({ eventId: monday.id, projectId: null, taskId: null }),
+      expect.objectContaining({ eventId: friday.id, projectId: null, taskId: null }),
+    ]);
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: monday.id, projectId: project.id, taskId: meetings.id });
+
+    expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([
+      expect.objectContaining({ eventId: friday.id, projectId: project.id, taskId: meetings.id }),
+    ]);
+  });
+
+  it("takes them from the same title in this workspace when the series has no earlier choice, and else suggests no project", async () => {
+    const actor = await signUp();
+    const [website, intranet] = [await projectOf(actor), await projectOf(actor)];
+    const [reviewed, sameTitle, otherSeriesSameTitle, chosenSeries, unknown] = [
+      calendarEvent({ title: "Design review", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" }),
+      calendarEvent({ title: "  Design review ", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+      calendarEvent({ seriesId: "new-series", title: "Design review", startsAt: "2026-12-18T10:00:00Z", endsAt: "2026-12-18T11:00:00Z" }),
+      calendarEvent({ seriesId: "intranet-sync", title: "Sync", startsAt: "2026-12-15T09:00:00Z", endsAt: "2026-12-15T10:00:00Z" }),
+      calendarEvent({ title: "Something new", startsAt: "2026-12-18T12:00:00Z", endsAt: "2026-12-18T13:00:00Z" }),
+    ];
+    const seriesOverTitle = calendarEvent({ seriesId: "intranet-sync", title: "Design review", startsAt: "2026-12-18T14:00:00Z", endsAt: "2026-12-18T15:00:00Z" });
+    calendar.connect(actor.userId, [reviewed, sameTitle, otherSeriesSameTitle, chosenSeries, unknown, seriesOverTitle]);
+
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: reviewed.id, projectId: website.id });
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: chosenSeries.id, projectId: intranet.id });
+
+    expect(destinationsOf(await listCalendarSuggestions(database, actor, calendar, day))).toEqual([
+      ["  Design review ", website.id],
+      ["Design review", website.id],
+      ["Something new", null],
+      ["Design review", intranet.id],
+    ]);
+  });
+
+  it("follows the latest choice", async () => {
+    const actor = await signUp();
+    const [website, intranet] = [await projectOf(actor), await projectOf(actor)];
+    const [first, second, third] = ["2026-12-14", "2026-12-15", "2026-12-18"].map((date) =>
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: `${date}T09:00:00Z`, endsAt: `${date}T10:00:00Z` }),
+    );
+    calendar.connect(actor.userId, [first!, second!, third!]);
+
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: first!.id, projectId: website.id });
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: second!.id, projectId: intranet.id });
+
+    expect(destinationsOf(await listCalendarSuggestions(database, actor, calendar, day))).toEqual([["Weekly", intranet.id]]);
+  });
+
+  it("are remembered per workspace and per user", async () => {
+    const { actor, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const project = await projectOf(actor);
+    const other = await identity.createWorkspace(sessionHeaders(sessionCookies), { name: "Side business" });
+    const colleague = await colleagueOf(database, identity, actor);
+    const [monday, friday] = [
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+    ];
+    calendar.connect(actor.userId, [monday, friday]);
+    calendar.connect(colleague.userId, [friday]);
+
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: monday.id, projectId: project.id });
+
+    expect(destinationsOf(await listCalendarSuggestions(database, actor, calendar, day))).toEqual([["Weekly", project.id]]);
+    expect(destinationsOf(await listCalendarSuggestions(database, other, calendar, day))).toEqual([["Weekly", null]]);
+    expect(destinationsOf(await listCalendarSuggestions(database, colleague, calendar, day))).toEqual([["Weekly", null]]);
+    const seenByTheColleague = await inWorkspace(database, actor.workspaceId, async (transaction) => {
+      await enterMemberUser(transaction, colleague.userId);
+      return transaction.execute(sql`select key from calendar_choices`);
+    });
+    expect(seenByTheColleague).toEqual([]);
+  });
+
+  it("leave out a remembered task that is no longer available on the project", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const meetings = await addTask(database, actor, { name: "Meetings", billable: true });
+    await changeProjectTasks(database, actor, project.id, [meetings.id]);
+    const [monday, friday] = [
+      calendarEvent({ seriesId: "weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+    ];
+    calendar.connect(actor.userId, [monday, friday]);
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: monday.id, projectId: project.id, taskId: meetings.id });
+
+    await archiveTask(database, actor, meetings.id);
+
+    expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([expect.objectContaining({ projectId: project.id, taskId: null })]);
+  });
+
+  it("stores the title of an event only as a hash", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const event = calendarEvent({ title: "A secret title", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" });
+    calendar.connect(actor.userId, [event]);
+
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: event.id, projectId: project.id, note: "Shown note" });
+
+    const stored = await inWorkspace(database, actor.workspaceId, async (transaction) => {
+      await enterMemberUser(transaction, actor.userId);
+      return transaction.execute(sql`select to_jsonb(c) as row from calendar_choices c`);
+    });
+    expect(stored).toHaveLength(1);
+    expect(JSON.stringify(stored)).not.toContain("secret");
+  });
+});
+
+describe("changing a calendar suggestion before approving it", () => {
+  const day = { date: "2026-12-18", timeZone: amsterdam };
+
+  it("approves the project, task, times and note given, and remembers the project and task chosen", async () => {
+    const actor = await signUp();
+    const [website, intranet] = [await projectOf(actor), await projectOf(actor)];
+    const meetings = await addTask(database, actor, { name: "Meetings", billable: true });
+    await changeProjectTasks(database, actor, intranet.id, [meetings.id]);
+    const [monday, friday] = [
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+    ];
+    calendar.connect(actor.userId, [monday, friday]);
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: monday.id, projectId: website.id });
+
+    const entry = await approveCalendarSuggestion(database, actor, calendar, {
+      ...day,
+      eventId: friday.id,
+      projectId: intranet.id,
+      taskId: meetings.id,
+      start: "10:15",
+      end: "11:45",
+      note: "Weekly, and the intranet roadmap",
+    });
+
+    expect(entry).toMatchObject({
+      date: "2026-12-18",
+      durationMinutes: 90,
+      startsAt: "2026-12-18T09:15:00.000Z",
+      note: "Weekly, and the intranet roadmap",
+      source: "calendar",
+      project: { id: intranet.id },
+      task: { id: meetings.id },
+    });
+    const next = calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-18T15:00:00Z", endsAt: "2026-12-18T16:00:00Z" });
+    calendar.connect(actor.userId, [next]);
+    expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([expect.objectContaining({ projectId: intranet.id, taskId: meetings.id })]);
+  });
+
+  it("needs both a start and an end later than the start, and keeps the suggestion when they are wrong", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const event = calendarEvent({ startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" });
+    calendar.connect(actor.userId, [event]);
+    const approval = { ...day, eventId: event.id, projectId: project.id };
+
+    expect(await invalidFieldsOf(approveCalendarSuggestion(database, actor, calendar, { ...approval, start: "10:00" }))).toEqual({
+      end: "Enter a start and an end such as 09:00 and 10:30.",
+    });
+    expect(await invalidFieldsOf(approveCalendarSuggestion(database, actor, calendar, { ...approval, start: "11:00", end: "10:00" }))).toEqual({
+      end: "The end must be later than the start.",
+    });
+    expect(titlesOf(await listCalendarSuggestions(database, actor, calendar, day))).toEqual(["Meeting"]);
+  });
+
+  it("keeps the event's times on a day its clocks change", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const event = calendarEvent({ startsAt: "2026-03-29T06:00:00Z", endsAt: "2026-03-29T07:00:00Z" });
+    calendar.connect(actor.userId, [event]);
+
+    const entry = await approveCalendarSuggestion(database, actor, calendar, {
+      date: "2026-03-29",
+      timeZone: amsterdam,
+      eventId: event.id,
+      projectId: project.id,
+      start: "01:30",
+      end: "03:30",
+    });
+
+    expect(entry).toMatchObject({ startsAt: "2026-03-29T00:30:00.000Z", durationMinutes: 120 });
+  });
+});
+
+describe("approving all calendar suggestions of a day", () => {
+  const day = { date: "2026-12-18", timeZone: amsterdam };
+
+  it("approves only the suggestions of that day that have a project", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const meetings = await addTask(database, actor, { name: "Meetings", billable: true });
+    await changeProjectTasks(database, actor, project.id, [meetings.id]);
+    const [chosen, earlierDay, sameDay, sameTitle, noProject] = [
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-11T09:00:00Z", endsAt: "2026-12-11T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+      calendarEvent({ title: "Weekly", startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T13:30:00Z" }),
+      calendarEvent({ title: "Lunch", startsAt: "2026-12-18T11:00:00Z", endsAt: "2026-12-18T12:00:00Z" }),
+    ];
+    calendar.connect(actor.userId, [chosen, earlierDay, sameDay, sameTitle, noProject]);
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: chosen.id, projectId: project.id, taskId: meetings.id });
+
+    const entries = await approveAllCalendarSuggestions(database, actor, calendar, day);
+
+    expect(entries).toEqual([
+      expect.objectContaining({ startsAt: "2026-12-18T09:00:00.000Z", durationMinutes: 60, note: "Weekly", source: "calendar", project: expect.objectContaining({ id: project.id }), task: expect.objectContaining({ id: meetings.id }) }),
+      expect.objectContaining({ startsAt: "2026-12-18T13:00:00.000Z", durationMinutes: 30, note: "Weekly", task: expect.objectContaining({ id: meetings.id }) }),
+    ]);
+    expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([
+      expect.objectContaining({ eventId: earlierDay.id, projectId: project.id }),
+      expect.objectContaining({ eventId: noProject.id, projectId: null }),
+    ]);
+  });
+
+  it("approves nothing on a day without suggestions that have a project", async () => {
+    const actor = await signUp();
+    calendar.connect(actor.userId, [calendarEvent({ startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" })]);
+
+    expect(await approveAllCalendarSuggestions(database, actor, calendar, day)).toEqual([]);
+    expect(await listCalendarSuggestions(database, actor, calendar, day)).toHaveLength(1);
   });
 });
