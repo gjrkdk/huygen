@@ -29,12 +29,17 @@ const hosted = {
 
 const hostedLeftOut = {};
 
+const fakeGoogleKeys = { GOOGLE_CLIENT_ID: "end-to-end.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "end-to-end-google-secret" };
+
+const googleLeftOut = {};
+
 function appServer(
   appPort: number,
   signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut,
   email: typeof fakeEmail | typeof emailLeftOut,
   hosting: typeof hosted | typeof hostedLeftOut,
   attemptsPerHour = "100000",
+  google: typeof fakeGoogleKeys | typeof googleLeftOut = googleLeftOut,
 ) {
   return {
     command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
@@ -53,6 +58,7 @@ function appServer(
       ...email,
       ...signUp,
       ...hosting,
+      ...google,
     },
     reuseExistingServer: false,
     gracefulShutdown: { signal: "SIGTERM" as const, timeout: 10_000 },
@@ -84,7 +90,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     appServer(port, { SIGN_UP: "open" }, fakeEmail, hosted),
-    appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut),
+    appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut, undefined, fakeGoogleKeys),
     appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, hostedLeftOut, "5"),
   ],
 });

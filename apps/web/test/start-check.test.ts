@@ -10,11 +10,13 @@ const email = { EMAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.example", EMAIL_FROM: 
 
 const withoutStripe = { STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "", STRIPE_PRICE_MONTHLY: "", STRIPE_PRICE_YEARLY: "" };
 
+const withoutGoogle = { GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" };
+
 const noEmail = { EMAIL_TRANSPORT: "", BETTER_AUTH_URL: "" };
 
 function start(signUp: string, environment: Record<string, string> = noEmail) {
   return spawnSync(process.execPath, [tsx, startCheck], {
-    env: { ...process.env, HOSTED: "", ...withoutStripe, ...environment, SIGN_UP: signUp },
+    env: { ...process.env, HOSTED: "", ...withoutStripe, ...withoutGoogle, ...environment, SIGN_UP: signUp },
     encoding: "utf8",
     timeout: 60_000,
   });
@@ -56,6 +58,19 @@ describe("the start check", { timeout: 120_000 }, () => {
     const stripe = { STRIPE_SECRET_KEY: "sk_test_123", STRIPE_WEBHOOK_SECRET: "whsec_123", STRIPE_PRICE_MONTHLY: "price_monthly", STRIPE_PRICE_YEARLY: "price_yearly" };
 
     expect(start("first", { ...noEmail, ...stripe }).status).toBe(0);
+  });
+
+  it("stops the app with only one of the two Google keys, naming the one that is missing", () => {
+    const started = start("first", { ...noEmail, BETTER_AUTH_URL: "https://huygen.example", GOOGLE_CLIENT_ID: "client" });
+
+    expect(started.status).toBe(1);
+    expect(started.stderr).toContain("set GOOGLE_CLIENT_SECRET, or leave out GOOGLE_CLIENT_ID to run without Google.");
+  });
+
+  it("lets the app start with both Google keys", () => {
+    const google = { BETTER_AUTH_URL: "https://huygen.example", GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret" };
+
+    expect(start("first", { ...noEmail, ...google }).status).toBe(0);
   });
 
   it("lets the app start under first, and under open with email", () => {

@@ -15,11 +15,12 @@ import {
   type Transaction,
 } from "@huygen/db";
 import { mcp } from "@better-auth/mcp";
-import { APIError, betterAuth } from "better-auth";
+import { APIError, betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
+import type { GoogleKeys } from "./google-sign-in";
 import { passwordResetLinkValidSeconds } from "./password-reset";
 import type { SignUpPolicy } from "./sign-up-policy";
 
@@ -29,6 +30,7 @@ export interface IdentityOptions {
   signUp?: SignUpPolicy | undefined;
   emailTransport?: EmailTransport | null | undefined;
   hosted?: boolean | undefined;
+  google?: GoogleKeys | null | undefined;
 }
 
 export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;
@@ -45,8 +47,22 @@ export function mcpResource(baseUrl: string) {
 
 const identitySchema = { user: users, session: sessions, account: accounts, verification: verifications };
 
-function baseOptions(executor: Database | Transaction, { secret, baseUrl }: IdentityOptions, sendResetPassword?: SendPasswordReset) {
+export const googleCallbackPath = "/api/auth/callback/google";
+
+function signInWithGoogle(google: GoogleKeys | null | undefined) {
+  if (!google) return {};
   return {
+    socialProviders: {
+      google: { ...google, disableImplicitSignUp: true, includeGrantedScopes: false, prompt: "select_account" as const },
+    },
+    account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
+    onAPIError: { errorURL: "/sign-in" },
+  };
+}
+
+function baseOptions(executor: Database | Transaction, { secret, baseUrl, google }: IdentityOptions, sendResetPassword?: SendPasswordReset) {
+  return {
+    ...signInWithGoogle(baseUrl ? google : null),
     ...(secret ? { secret } : {}),
     ...(baseUrl ? { baseURL: baseUrl } : {}),
     emailAndPassword: {
@@ -76,8 +92,13 @@ function baseOptions(executor: Database | Transaction, { secret, baseUrl }: Iden
   };
 }
 
-export function createBetterAuth(executor: Database | Transaction, options: IdentityOptions, sendResetPassword?: SendPasswordReset) {
-  return betterAuth(baseOptions(executor, options, sendResetPassword));
+export function createBetterAuth(
+  executor: Database | Transaction,
+  options: IdentityOptions,
+  sendResetPassword?: SendPasswordReset,
+  databaseHooks?: BetterAuthOptions["databaseHooks"],
+) {
+  return betterAuth({ ...baseOptions(executor, options, sendResetPassword), ...(databaseHooks ? { databaseHooks } : {}) });
 }
 
 export function createConnectableAuth(database: Database, secret: string | undefined, baseUrl: string, binding: ConnectionBinding) {

@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { ContinueWithGoogle, GoogleProblem, goToGoogle, googleUnreachable } from "@/lib/continue-with-google";
 import { useFormProblem } from "@/lib/form-problem";
 import { LegalFooter } from "@/lib/legal-links";
 import { agreementField, TermsAgreement } from "@/lib/terms-agreement";
@@ -37,12 +38,16 @@ export function CredentialsForm({
   linksToOtherForm,
   linksToPasswordReset = false,
   hosted,
+  google = false,
+  googleProblem,
 }: {
   kind: keyof typeof forms;
   askedPath: string | undefined;
   linksToOtherForm: boolean;
   linksToPasswordReset?: boolean;
   hosted: boolean;
+  google?: boolean;
+  googleProblem?: string | undefined;
 }) {
   const form = forms[kind];
   const problem = useFormProblem(fieldNames);
@@ -50,6 +55,7 @@ export function CredentialsForm({
   const [hydrated, setHydrated] = useState(false);
   const [confirmationSent, setConfirmationSent] = useState<string>();
   const [unconfirmedEmail, setUnconfirmedEmail] = useState<string>();
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => setHydrated(true), []);
 
@@ -61,6 +67,25 @@ export function CredentialsForm({
       setUnconfirmedEmail(undefined);
       problem.clear();
     } else await problem.report(response, form.invalidInput);
+    setSubmitting(false);
+  }
+
+  async function continueWithGoogle() {
+    setSubmitting(true);
+    problem.clear();
+    const next = returnPath(askedPath);
+    try {
+      const response =
+        kind === "sign-up"
+          ? await browserClient().v1["sign-up"].google.$post({
+              json: { next, ...(hosted ? { agreedToTerms: new FormData(formRef.current!).has(agreementField) } : {}) },
+            })
+          : await browserClient().v1["sign-in"].google.$post({ json: { next } });
+      if (await goToGoogle(response)) return;
+      await problem.report(response, googleUnreachable);
+    } catch {
+      problem.fail(googleUnreachable);
+    }
     setSubmitting(false);
   }
 
@@ -98,7 +123,8 @@ export function CredentialsForm({
           {confirmationSent}
         </p>
       ) : (
-        <form onSubmit={submit} className="flex flex-col gap-4">
+        <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
+          <GoogleProblem message={googleProblem} />
           {problem.formError}
           {unconfirmedEmail && (
             <button
@@ -164,6 +190,7 @@ export function CredentialsForm({
           >
             {form.action}
           </button>
+          {google && <ContinueWithGoogle onClick={continueWithGoogle} disabled={submitting || !hydrated} />}
         </form>
       )}
       {linksToOtherForm && (

@@ -110,6 +110,19 @@ They are there for the hosted version, which sells a paid plan through Stripe; l
 
 Any other value stops Huygen at start with a message that names the two.
 
+## Sign in with Google
+
+People can sign up and sign in with their Google account when both of these are set, with `BETTER_AUTH_URL` set to the public address of the server:
+
+```sh
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+```
+
+They are the keys of an OAuth client of the type "Web application" in a Google Cloud project of your own, with `https://huygen.example.com/api/auth/callback/google` as its authorised redirect URI. Signing in asks Google only for the profile and the email address. Without the keys no Google button shows; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing.
+
+Signing up with Google follows the same rules as [Who can sign up](#who-can-sign-up): the address counts as confirmed, the sign up limit applies, and under `first` only the first account or an invitation signs up this way. An invitation is accepted only with a Google account of the invited address. A Google sign in for the address of an existing, confirmed account links Google to that account. On the profile, people see how they sign in, link Google, and unlink it as long as a password remains; someone without a password sets one through the password reset.
+
 ## Back up and restore
 
 All data is in Postgres, in the `postgres` volume. Make a backup with `pg_dump` into a file on the server:

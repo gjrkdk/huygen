@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, type CheckVat, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, type CheckVat, type GoogleKeys, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -6,6 +6,7 @@ import { healthRoutes } from "./routes/health";
 import { clientRoutes } from "./routes/clients";
 import { connectedAppRoutes } from "./routes/connected-apps";
 import { accountRoutes } from "./routes/account";
+import { googleCallbackRoutes, googleRoutes } from "./routes/google";
 import { identityRoutes } from "./routes/identity";
 import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
@@ -48,6 +49,7 @@ export interface ApiOptions {
   fetchHarvest?: FetchHarvest | undefined;
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
+  google?: GoogleKeys | null | undefined;
 }
 
 export function createApi({
@@ -65,21 +67,26 @@ export function createApi({
   fetchHarvest = harvestAccount(),
   hosted = false,
   stripe = null,
+  google = null,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, google });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
   const limitSignUp = signUpLimit(signUpAttemptsPerHour);
   api.use("/v1/sign-up", limitSignUp);
   api.use("/v1/invitations/:token/sign-up", limitSignUp);
+  api.use("/v1/sign-up/google", limitSignUp);
+  api.use("/v1/invitations/:token/google", limitSignUp);
   api.use("/v1/*", sessionGuard(identity));
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
+  api.route("/", googleCallbackRoutes(identity));
   api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
   return api
     .route("/", identityRoutes(identity))
+    .route("/", googleRoutes(identity))
     .route("/", passwordResetRoutes(identity))
     .route("/", emailConfirmationRoutes(identity))
     .route("/", clientRoutes(database, checkVat))
@@ -107,6 +114,8 @@ export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configurat
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
+export { googleSignInFrom } from "./google-configuration";
+export { googleSignInProblem } from "@huygen/domain";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 export { browserLanguageOf } from "./browser-language";
