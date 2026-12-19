@@ -3,7 +3,6 @@ import {
   accounts,
   and,
   asMemberUser,
-  confirmations,
   enterWorkspace,
   eq,
   invitations,
@@ -21,10 +20,12 @@ import {
   type Database,
   type Transaction,
 } from "@huygen/db";
+import { dropConfirmationsOf } from "../confirmation/confirmation";
 import { rejectInvalid } from "../invalid-input";
 import { removeWorkspace, unnamedWorkspaceName } from "./delete-workspace";
 import { Forbidden, type Actor } from "./identity";
-import { leave } from "./team-changes";
+import { activeMembership } from "./person";
+import { endOwnMembership } from "./team-changes";
 
 export interface AccountDeletionRequest {
   email: string;
@@ -41,7 +42,7 @@ export interface AccountDeletion {
   blockingWorkspaces: WorkspaceOfAccount[];
 }
 
-export type Account = Pick<Actor, "userId" | "email" | "channel">;
+export type AccountHolder = Pick<Actor, "userId" | "email" | "channel">;
 
 interface MembershipOfAccount {
   memberId: string;
@@ -54,21 +55,23 @@ interface MembershipOfAccount {
 type Lock = "lock" | "read";
 
 async function membershipsOf(transaction: Transaction, userId: string, lock: Lock): Promise<MembershipOfAccount[]> {
-  const own = await transaction
-    .select({ memberId: members.id, workspaceId: members.workspaceId, role: members.role })
+  const joined = await transaction
+    .select({ workspaceId: members.workspaceId })
     .from(members)
     .where(and(eq(members.userId, userId), isNull(members.endedAt)));
   const memberships: MembershipOfAccount[] = [];
-  for (const { memberId, workspaceId, role } of own) {
+  for (const { workspaceId } of joined) {
     await enterWorkspace(transaction, workspaceId);
     const workspace = transaction.select({ name: workspaces.companyName }).from(workspaces).where(eq(workspaces.id, workspaceId));
     const [named] = lock === "lock" ? await workspace.for("update") : await workspace;
+    const [own] = await transaction.select({ memberId: members.id, role: members.role }).from(members).where(activeMembership(workspaceId, userId));
+    if (!own) continue;
     const others = await transaction
       .select({ id: members.id })
       .from(members)
       .where(and(eq(members.workspaceId, workspaceId), ne(members.userId, userId), isNull(members.endedAt)))
       .limit(1);
-    memberships.push({ memberId, workspaceId, workspaceName: named?.name ?? unnamedWorkspaceName, role, othersStay: others.length > 0 });
+    memberships.push({ ...own, workspaceId, workspaceName: named?.name ?? unnamedWorkspaceName, othersStay: others.length > 0 });
   }
   return memberships.sort((a, b) => a.workspaceName.localeCompare(b.workspaceName));
 }
@@ -110,15 +113,15 @@ function refuseAnotherEmail(email: string, typed: string) {
   });
 }
 
-async function leaveForGood(transaction: Transaction, account: Account, membership: MembershipOfAccount, placeholder: string, now: Date) {
+async function leaveForGood(transaction: Transaction, holder: AccountHolder, membership: MembershipOfAccount, placeholder: string, now: Date) {
   const { workspaceId, memberId, role } = membership;
   await enterWorkspace(transaction, workspaceId);
-  await leave(transaction, { ...account, workspaceId, role }, memberId, now);
-  await transaction.delete(confirmations).where(and(eq(confirmations.workspaceId, workspaceId), eq(confirmations.userId, account.userId)));
+  await endOwnMembership(transaction, { ...holder, workspaceId, role }, memberId, now);
+  await dropConfirmationsOf(transaction, { workspaceId, userId: holder.userId });
   await transaction
     .update(invitations)
     .set({ email: placeholder })
-    .where(and(eq(invitations.workspaceId, workspaceId), eq(invitations.acceptedByUserId, account.userId)));
+    .where(and(eq(invitations.workspaceId, workspaceId), eq(invitations.acceptedByUserId, holder.userId)));
 }
 
 async function anonymise(transaction: Transaction, userId: string, placeholder: string, now: Date) {
@@ -135,10 +138,10 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
     .where(eq(users.id, userId));
 }
 
-export function deleteAccount(database: Database, account: Account, request: AccountDeletionRequest, now = new Date()) {
-  return asMemberUser(database, account.userId, async (transaction) => {
-    const email = await emailOf(transaction, account.userId, "lock");
-    const memberships = await membershipsOf(transaction, account.userId, "lock");
+export function deleteAccount(database: Database, holder: AccountHolder, request: AccountDeletionRequest, now = new Date()) {
+  return asMemberUser(database, holder.userId, async (transaction) => {
+    const email = await emailOf(transaction, holder.userId, "lock");
+    const memberships = await membershipsOf(transaction, holder.userId, "lock");
     const deletion = deletionOf(email, memberships);
     refuseWhileOwningATeam(deletion);
     refuseAnotherEmail(email, request.email);
@@ -148,8 +151,8 @@ export function deleteAccount(database: Database, account: Account, request: Acc
       await removeWorkspace(transaction, id);
     }
     for (const membership of memberships.filter(({ role }) => role !== "owner")) {
-      await leaveForGood(transaction, account, membership, placeholder, now);
+      await leaveForGood(transaction, holder, membership, placeholder, now);
     }
-    await anonymise(transaction, account.userId, placeholder, now);
+    await anonymise(transaction, holder.userId, placeholder, now);
   });
 }

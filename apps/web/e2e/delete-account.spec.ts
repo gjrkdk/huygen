@@ -45,6 +45,7 @@ test("a user deletes their account after typing their email address, once they o
   await ownerDeletion.getByRole("button", { name: "Delete your account" }).click();
   await expect(ownerDeletion.getByRole("list", { name: "Deleted with your account" }).getByRole("listitem")).toHaveText(["Studio B.V."]);
   await expect(ownerDeletion).toContainText("This cannot be undone. Invoices may have to be kept for years by law");
+  await expect(ownerDeletion.getByRole("link", { name: "invoice list" })).toHaveAttribute("href", "/invoices");
   await ownerDeletion.getByLabel(`Type ${ownerEmail} to confirm`).fill(ownerEmail);
   await ownerDeletion.getByRole("button", { name: "Delete for good" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

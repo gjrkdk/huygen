@@ -26,7 +26,7 @@ export default async function NoWorkspacePage() {
       <div>
         <SignOutButton />
       </div>
-      <DeleteAccount deletion={await deletion.json()} />
+      <DeleteAccount deletion={await deletion.json()} withInvoiceList={false} />
     </main>
   );
 }

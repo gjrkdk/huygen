@@ -27,11 +27,27 @@ const buttonClass =
 function Blocked({ workspace }: { workspace: WorkspaceOfAccount }) {
   return (
     <p className="text-sm text-stone-900">
-      You own {workspace.name}, which has other members. Hand the ownership to an admin or delete that workspace first. Both are in the{" "}
-      <Link href="/settings" className="font-medium underline">
-        settings
-      </Link>{" "}
-      of that workspace.
+      You own {workspace.name}, which has other members. Hand the ownership to an admin or delete that workspace first. Switch to it to find
+      both in its settings.
+    </p>
+  );
+}
+
+function RetentionWarning({ withInvoiceList }: { withInvoiceList: boolean }) {
+  return (
+    <p className="text-sm text-stone-900">
+      This cannot be undone. Invoices may have to be kept for years by law, so download them first
+      {withInvoiceList ? (
+        <>
+          {" "}
+          from the{" "}
+          <Link href="/invoices" className="font-medium underline">
+            invoice list
+          </Link>{" "}
+          of each workspace that is deleted
+        </>
+      ) : null}
+      .
     </p>
   );
 }
@@ -50,7 +66,7 @@ function GoingWithTheAccount({ workspaces }: { workspaces: WorkspaceOfAccount[] 
   );
 }
 
-export function DeleteAccount({ deletion }: { deletion: AccountDeletion }) {
+export function DeleteAccount({ deletion, withInvoiceList }: { deletion: AccountDeletion; withInvoiceList: boolean }) {
   const router = useRouter();
   const problem = useFormProblem(fieldNames);
   const [confirming, setConfirming] = useState(false);
@@ -91,7 +107,7 @@ export function DeleteAccount({ deletion }: { deletion: AccountDeletion }) {
       ) : confirming ? (
         <form onSubmit={deleteForGood} className="flex flex-col gap-3">
           <GoingWithTheAccount workspaces={deletion.deletedWorkspaces} />
-          <p className="text-sm text-stone-900">This cannot be undone. Invoices may have to be kept for years by law, so download them first.</p>
+          <RetentionWarning withInvoiceList={withInvoiceList} />
           <label htmlFor="delete-account-email" className="text-sm font-medium">
             Type {deletion.email} to confirm
           </label>

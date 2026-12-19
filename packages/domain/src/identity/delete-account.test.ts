@@ -1,8 +1,24 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase, eq, invitations, inWorkspace, oauthClients, oauthConsents, oauthRefreshTokens, workspaces } from "@huygen/db";
+import {
+  accounts,
+  closeDatabase,
+  confirmations,
+  createDatabase,
+  eq,
+  invitations,
+  inWorkspace,
+  oauthClients,
+  oauthConsents,
+  oauthRefreshTokens,
+  sessions,
+  users,
+  verifications,
+  workspaces,
+} from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { invalidFieldsOf } from "../../test/invalid-input";
+import { issueConfirmation } from "../confirmation/confirmation";
 import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
 import { addTimeEntry } from "../tracking/add-time-entry";
@@ -59,10 +75,38 @@ async function grantsOf(account: Actor) {
   await database.insert(oauthRefreshTokens).values({ id: randomUUID(), token: randomUUID(), ...granted });
 }
 
-async function grantsLeftFor(userId: string) {
-  const consents = await database.select({ id: oauthConsents.id }).from(oauthConsents).where(eq(oauthConsents.userId, userId));
-  const tokens = await database.select({ id: oauthRefreshTokens.id }).from(oauthRefreshTokens).where(eq(oauthRefreshTokens.userId, userId));
-  return consents.length + tokens.length;
+async function rowsLeftFor(userId: string, workspaceId: string) {
+  const count = async (rows: Promise<unknown[]>) => (await rows).length;
+  return {
+    consents: await count(database.select({ id: oauthConsents.id }).from(oauthConsents).where(eq(oauthConsents.userId, userId))),
+    refreshTokens: await count(database.select({ id: oauthRefreshTokens.id }).from(oauthRefreshTokens).where(eq(oauthRefreshTokens.userId, userId))),
+    registeredClients: await count(database.select({ id: oauthClients.id }).from(oauthClients).where(eq(oauthClients.userId, userId))),
+    sessions: await count(database.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, userId))),
+    passwordAccounts: await count(database.select({ id: accounts.id }).from(accounts).where(eq(accounts.userId, userId))),
+    verifications: await count(database.select({ id: verifications.id }).from(verifications).where(eq(verifications.value, userId))),
+    confirmations: await count(
+      inWorkspace(database, workspaceId, (transaction) =>
+        transaction.select({ id: confirmations.id }).from(confirmations).where(eq(confirmations.userId, userId)),
+      ),
+    ),
+  };
+}
+
+async function registeredClientAndPasswordResetOf(account: Actor) {
+  const clientId = randomUUID();
+  await database.insert(oauthClients).values({ id: clientId, clientId, name: "Own Agent", redirectUris: ["http://127.0.0.1/callback"], userId: account.userId });
+  await database
+    .insert(verifications)
+    .values({ id: randomUUID(), identifier: `reset-password:${randomUUID()}`, value: account.userId, expiresAt: new Date(Date.now() + 3_600_000) });
+  await database.update(users).set({ image: "https://example.com/ada.png", agreedToTermsAt: new Date("2026-12-01T10:00:00Z") }).where(eq(users.id, account.userId));
+}
+
+async function userRowOf(userId: string) {
+  const [user] = await database
+    .select({ name: users.name, email: users.email, emailVerified: users.emailVerified, image: users.image, agreedToTermsAt: users.agreedToTermsAt, deletedAt: users.deletedAt })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user!;
 }
 
 async function invitedAddressesIn(workspaceId: string) {
@@ -83,10 +127,19 @@ describe("deleteAccount", () => {
     inColleaguesWorkspace = await joined(leaving, colleague.actor);
     const { id: clientId } = await addClient(database, colleague.actor, globex);
     const { id: projectId } = await addProject(database, colleague.actor, { clientId, name: "App", hourlyRate: { amount: 10000, currency: "EUR" } });
-    await addTimeEntry(database, inColleaguesWorkspace, { projectId, date: "2026-12-01", duration: "2:00" });
+    const entry = await addTimeEntry(database, inColleaguesWorkspace, { projectId, date: "2026-12-01", duration: "2:00" });
+    await inWorkspace(database, colleague.actor.workspaceId, (transaction) =>
+      issueConfirmation(transaction, inColleaguesWorkspace, { action: "delete_time_entry", subjectId: entry.id, preview: entry }),
+    );
     await grantsOf(inColleaguesWorkspace);
     await grantsOf(leaving.actor);
+    await registeredClientAndPasswordResetOf(leaving.actor);
   }, 60_000);
+
+  it("starts from an account with a grant, a session, a password, a reset link and a confirmation", async () => {
+    const before = await rowsLeftFor(leaving.actor.userId, colleague.actor.workspaceId);
+    expect(Object.keys(before).filter((kind) => before[kind as keyof typeof before] === 0)).toEqual([]);
+  });
 
   it("lists the workspaces that go with the account", async () => {
     expect(await identity.accountDeletion(leaving.headers)).toEqual({
@@ -111,8 +164,22 @@ describe("deleteAccount", () => {
     expect(await workspaceExists(colleague.actor.workspaceId)).toBe(true);
     expect((await listTeam(database, colleague.actor)).members.map(({ userId }) => userId)).toEqual([colleague.actor.userId]);
     expect((await listUnbilledTime(database, colleague.actor)).entries.map(({ person }) => person)).toEqual(["Deleted user"]);
-    expect(await grantsLeftFor(leaving.actor.userId)).toBe(0);
     expect(await invitedAddressesIn(colleague.actor.workspaceId)).not.toContain(leaving.email);
+  });
+
+  it("leaves the user row as an empty shell and no grant, session, password, reset link or confirmation behind", async () => {
+    const shell = await userRowOf(leaving.actor.userId);
+
+    expect(shell).toEqual({ name: "", email: expect.stringMatching(/^deleted-[\w-]+@deleted\.invalid$/), emailVerified: false, image: null, agreedToTermsAt: null, deletedAt: expect.any(Date) });
+    expect(await rowsLeftFor(leaving.actor.userId, colleague.actor.workspaceId)).toEqual({
+      consents: 0,
+      refreshTokens: 0,
+      registeredClients: 0,
+      sessions: 0,
+      passwordAccounts: 0,
+      verifications: 0,
+      confirmations: 0,
+    });
   });
 
   it("ends the old session and the old password", async () => {

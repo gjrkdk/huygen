@@ -56,11 +56,11 @@ export async function leaveWorkspace(database: Database, actor: Actor, now = new
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const leaving = await lockedTeamOf(transaction, actor);
     if (leaving.role === "owner") throw new Forbidden(ownerStays);
-    await leave(transaction, { ...actor, role: leaving.role }, leaving.id, now);
+    await endOwnMembership(transaction, { ...actor, role: leaving.role }, leaving.id, now);
   });
 }
 
-export async function leave(transaction: Transaction, actor: Actor, memberId: string, now: Date) {
+export async function endOwnMembership(transaction: Transaction, actor: Actor, memberId: string, now: Date) {
   await endMembership(transaction, actor, actor.userId, now);
   await recordAudit(transaction, actor, {
     action: "workspace.member_left",

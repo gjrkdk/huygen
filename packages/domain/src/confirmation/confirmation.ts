@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, confirmations, eq, sql, type ConfirmableAction, type Transaction } from "@huygen/db";
-import type { Actor } from "../identity/identity";
+import type { Actor, WorkspaceMember } from "../identity/identity";
 import { ConfirmationRefused } from "./confirmation-refused";
 
 export const minutesValid = 10;
@@ -97,4 +97,8 @@ export async function claimedConfirmation(transaction: Transaction, actor: Actor
       if (fingerprintOf(preview) !== confirmation.previewFingerprint) throw new ConfirmationRefused(refusals.changed);
     },
   };
+}
+
+export async function dropConfirmationsOf(transaction: Transaction, member: WorkspaceMember) {
+  await transaction.delete(confirmations).where(and(eq(confirmations.workspaceId, member.workspaceId), eq(confirmations.userId, member.userId)));
 }

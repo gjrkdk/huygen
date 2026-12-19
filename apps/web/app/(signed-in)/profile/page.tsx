@@ -28,7 +28,7 @@ export default async function ProfilePage() {
       <ProfileForm name={profile.name} />
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
       {role !== "owner" && <LeaveWorkspace />}
-      <DeleteAccount deletion={await deletion.json()} />
+      <DeleteAccount deletion={await deletion.json()} withInvoiceList />
       {isHosted() && (
         <LegalSection>
           {profile.agreedToTermsAt && (
