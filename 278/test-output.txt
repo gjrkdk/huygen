@@ -1,0 +1,5 @@
+@huygen/domain: tsc ok; vitest: 78 files, 1320 passed
+@huygen/api:    tsc ok; vitest: 760 passed, 3 skipped
+@huygen/web:    typecheck ok; vitest: 11 files, 61 passed
+playwright --project "free plan": third-client.free-plan.spec.ts, 2 passed (English and Dutch)
+gh pr checks 292: draft PR, all four checks "skipping" (none red)
