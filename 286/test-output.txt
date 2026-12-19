@@ -1,0 +1,34 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/286/packages/domain
+
+
+ Test Files  2 passed (2)
+      Tests  36 passed (36)
+   Start at  20:00:11
+   Duration  32.94s (tests 79%, import 19%, transform 1%)
+
+
+ RUN  v5.1.2 /home/worker/work/huygen/286/packages/api
+
+
+ Test Files  3 passed (3)
+      Tests  16 passed (16)
+   Start at  20:00:45
+   Duration  15.63s (import 82%, tests 14%, transform 4%)
+
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/286/apps/web
+
+
+ Test Files  11 passed (11)
+      Tests  64 passed (64)
+   Start at  20:01:03
+   Duration  74.18s (tests 89%, import 10%, transform 1%)
+
+
+gh pr checks 295:
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50532908726/job/155923297899	
+docker	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50532908726/job/155923264960	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50532908726/job/155923264157	
+hosted	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50532908726/job/155923264628	
