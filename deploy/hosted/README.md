@@ -75,7 +75,7 @@ Docker updates its packages only when you run `apt upgrade`; unattended upgrades
 | `EMAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT` | `smtp`, `email-smtp.eu-central-1.amazonaws.com` and `587`, as in the example      |
 | `EMAIL_FROM`                           | An address on the sending subdomain from [Mail through SES](#mail-through-ses)         |
 | `SMTP_USER`, `SMTP_PASSWORD`           | The SMTP credentials of SES                                                            |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | The restricted key and the webhook signing secret from [Billing through Stripe](#billing-through-stripe) |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | The live secret key and the webhook signing secret from [Billing through Stripe](#billing-through-stripe) |
 | `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` | The ids of the monthly and yearly prices, from the same section                  |
 
 `BETTER_AUTH_URL` is `https://` followed by `HUYGEN_DOMAIN`; `deploy/hosted/compose.yaml` sets it, with `SIGN_UP`, `HOSTED` and `EMAIL_DAILY_LIMIT`, and those win over `.env`. Any other variable of [`.env.example`](../../.env.example) in the repository root, such as Peppol, can be added. Apply a change with `docker compose up -d` in `/opt/huygen`.
@@ -157,7 +157,7 @@ The hosted version sells the paid plan through Stripe Managed Payments: Link, a 
 
 ### The product and the prices
 
-One product with the tax code for software as a service for business use, `txcd_10103001`, and two prices per member, each in USD with a EUR option and exclusive of tax. Run these on your own machine with a secret key of the live account; never put that key on the server:
+One product with the tax code for software as a service for business use, `txcd_10103001`, and two prices per member, each in USD with a EUR option and exclusive of tax. Run these on your own machine with the secret key of the live account:
 
 ```sh
 key=sk_live_...
@@ -192,7 +192,6 @@ Under Settings, Billing, Customer portal, in live mode:
 - Subscriptions: customers can switch plans between the monthly and the yearly price of the Huygen product, with prorations, and cannot change the quantity: the number of members decides it.
 - Cancellations: customers can cancel, at the end of the billing period.
 - Invoice history: shown.
-- Customer information: customers can update their billing address and tax number.
 
 Save it as the default configuration: Huygen opens the portal with it.
 
@@ -200,16 +199,16 @@ Save it as the default configuration: Huygen opens the portal with it.
 
 Under Settings, Billing, Subscriptions and emails, Manage failed payments:
 
-- Retries: Smart Retries, 8 tries within 2 weeks.
+- Retries: Smart Retries, for up to 2 weeks.
 - After the last try fails: cancel the subscription. The workspace then falls back to the free plan.
-- Emails: send customers an email when a payment fails and when a card is about to expire, with a link to the customer portal.
+- Emails: send customers an email when a payment fails, with a link to the customer portal.
 
 ### The keys on the server
 
-The server gets a restricted key, not the secret key. Under Developers, API keys, create a restricted key `huygen-server` with write access to Checkout Sessions, Customers, Customer portal and Subscriptions, and read access to Prices, Products, Invoices and Events, and keep the others at none. Should Huygen log that Stripe refused a request for a missing permission, add the permission it names. Then put the four variables in `/opt/huygen/.env` on the server:
+Put the four variables in `/opt/huygen/.env` on the server, with the secret key of the live account under Developers, API keys:
 
 ```sh
-STRIPE_SECRET_KEY=rk_live_...
+STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRICE_MONTHLY=price_...
 STRIPE_PRICE_YEARLY=price_...

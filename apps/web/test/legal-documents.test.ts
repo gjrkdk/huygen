@@ -67,8 +67,8 @@ describe("the legal documents", () => {
   });
 
   it.each([
-    ["en", ["free plan", "paid plan", "$9", "€9", "$90", "€90", "per member", "30 days", "Link", "merchant of record", "VAT", "60 days", "disputes", "end of the paid period", "read only"]],
-    ["nl", ["gratis plan", "betaalde plan", "$9", "€9", "$90", "€90", "per lid", "30 dagen", "Link", "merchant of record", "btw", "60 dagen", "geschillen", "einde van de betaalde periode", "alleen lezen"]],
+    ["en", ["free plan", "paid plan", "$9", "€9", "$90", "€90", "per member", "30 days for free", "Link, a company of Stripe", "merchant of record", "VAT", "60 days", "disputes", "end of the paid period", "read only"]],
+    ["nl", ["gratis plan", "betaalde plan", "$9", "€9", "$90", "€90", "per lid", "30 dagen gratis", "Link, een bedrijf van Stripe", "merchant of record", "btw", "60 dagen", "geschillen", "einde van de betaalde periode", "alleen lezen"]],
   ] as const)("in %s, the terms describe the plans, who sells them and how cancelling works", async (language, mentions) => {
     const terms = JSON.stringify(await legalDocument(language, "terms"));
 

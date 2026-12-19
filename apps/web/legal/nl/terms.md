@@ -24,7 +24,7 @@ Alleen de eigenaar van een workspace kan betalen, zien wat het kost en het abonn
 - Een maandabonnement wordt elke maand betaald, een jaarabonnement elk jaar, vooraf.
 - Komt er een lid bij of gaat er een weg, dan verandert het aantal leden op het abonnement mee. Het verschil voor de rest van de periode komt bij of in mindering op de volgende factuur, nooit als aparte afschrijving.
 - Mislukt een betaling, dan probeert Link het ongeveer twee weken opnieuw en mailt het de eigenaar. De workspace houdt zolang het betaalde plan. Mislukt ook de laatste poging, dan eindigt het abonnement.
-- De eigenaar kan via de link op de planpagina de kaart wijzigen, wisselen tussen maandelijks en jaarlijks, facturen downloaden en opzeggen.
+- De eigenaar kan vanaf de planpagina de kaart wijzigen, wisselen tussen maandelijks en jaarlijks, facturen downloaden en opzeggen.
 
 ## Opzeggen en het gratis plan
 

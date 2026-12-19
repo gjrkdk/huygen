@@ -24,13 +24,13 @@ Only the owner of a workspace can pay, see what it costs and manage the subscrip
 - A monthly subscription is paid each month, a yearly one each year, in advance.
 - When a member joins or leaves, the number of members on the subscription changes with it. The difference for the rest of the period is added to or credited on the next invoice, never charged separately.
 - When a payment fails, Link tries again for about two weeks and emails the owner. The workspace keeps the paid plan meanwhile. If the last attempt fails too, the subscription ends.
-- The owner can change the card, switch between monthly and yearly, download invoices and cancel through the link on the plan page.
+- The owner can change the card, switch between monthly and yearly, download invoices and cancel from the plan page.
 
 ## Cancelling and the free plan
 
 When the owner cancels, the subscription stops at the end of the paid period. The workspace keeps the paid plan until then, and nothing already paid is refunded for the rest of that period, unless Link refunds it as above.
 
-When the paid plan ends, when the free access ends, after cancelling or after a payment failed for good, the workspace falls back to the free plan. Nothing is deleted. A workspace that is above a limit of the free plan, for example with more than one member or more than 2 clients, becomes read only for everyone in it: you can read and export everything, but not change anything, until the owner pays again or brings the workspace back within the limits, for example by removing members.
+When the paid plan ends, because the free access ends, after cancelling or after a payment failed for good, the workspace falls back to the free plan. Nothing is deleted. A workspace that is above a limit of the free plan, for example with more than one member or more than 2 clients, becomes read only for everyone in it: you can read and export everything, but not change anything, until the owner pays again or brings the workspace back within the limits, for example by removing members.
 
 ## Your account
 
