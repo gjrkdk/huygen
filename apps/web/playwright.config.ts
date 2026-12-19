@@ -5,8 +5,10 @@ const port = Number(process.env.E2E_PORT ?? 3197);
 const fakeServicesPort = port + 1;
 const firstAccountPort = port + 2;
 const signUpLimitPort = port + 3;
+const freePlanPort = port + 4;
 const firstAccountOnly = /\.first\.spec\.ts$/;
 const signUpLimitOnly = /\.limit\.spec\.ts$/;
+const freePlanOnly = /\.free-plan\.spec\.ts$/;
 
 const signUpLeftOut = {};
 
@@ -27,13 +29,15 @@ const hosted = {
   STRIPE_PRICE_YEARLY: "price_yearly",
 };
 
+const hostedOnTheFreePlan = { ...hosted, FREE_ACCESS_DAYS: "0" };
+
 const hostedLeftOut = {};
 
 function appServer(
   appPort: number,
   signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut,
   email: typeof fakeEmail | typeof emailLeftOut,
-  hosting: typeof hosted | typeof hostedLeftOut,
+  hosting: typeof hosted | typeof hostedOnTheFreePlan | typeof hostedLeftOut,
   attemptsPerHour = "100000",
 ) {
   return {
@@ -65,7 +69,7 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly], use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly, freePlanOnly], use: { ...devices["Desktop Chrome"] } },
     {
       name: "first account",
       testMatch: firstAccountOnly,
@@ -75,6 +79,11 @@ export default defineConfig({
       name: "sign up limit",
       testMatch: signUpLimitOnly,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${signUpLimitPort}` },
+    },
+    {
+      name: "free plan",
+      testMatch: freePlanOnly,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${freePlanPort}` },
     },
   ],
   webServer: [
@@ -86,5 +95,6 @@ export default defineConfig({
     appServer(port, { SIGN_UP: "open" }, fakeEmail, hosted),
     appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut),
     appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, hostedLeftOut, "5"),
+    appServer(freePlanPort, { SIGN_UP: "open" }, fakeEmail, hostedOnTheFreePlan),
   ],
 });

@@ -29,6 +29,7 @@ export interface IdentityOptions {
   signUp?: SignUpPolicy | undefined;
   emailTransport?: EmailTransport | null | undefined;
   hosted?: boolean | undefined;
+  freeAccessDays?: number | undefined;
 }
 
 export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;

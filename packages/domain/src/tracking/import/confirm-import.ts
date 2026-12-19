@@ -33,6 +33,8 @@ import { oneImportAtATime } from "./import-lock";
 import { countsOfPlan, planImport, type Outcome, type PlannedClient, type PlannedProject, type PlannedTask } from "./import-plan";
 import { numberingSuggestionOf, stagedImportOf, type StagedImport } from "./staged-import";
 import { refuseUnlessAdmin } from "../../identity/admins-only";
+import { noPlanLimits, refuseClientsBeyondTheFreePlan } from "../../identity/free-plan-limits";
+import type { PlanQuery } from "../../identity/workspace-plan";
 
 interface CreatedRecord {
   kind: ImportedRecordKind;
@@ -80,7 +82,13 @@ function rejectMissingChoices({ dateOrderChoice, people, person }: ImportData) {
   });
 }
 
-export function confirmImport(database: Database, actor: Actor, importId: string, { invoiceNumbering }: ImportConfirmation = {}) {
+export function confirmImport(
+  database: Database,
+  actor: Actor,
+  importId: string,
+  { invoiceNumbering }: ImportConfirmation = {},
+  workspacePlan: PlanQuery = noPlanLimits,
+) {
   refuseUnlessAdmin(actor, "imports");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const { workspaceId } = actor;
@@ -100,6 +108,7 @@ export function confirmImport(database: Database, actor: Actor, importId: string
       tasks: onlyNew(plan.tasks),
       timeEntries: plan.timeEntries.filter((entry) => entry.outcome === "new"),
     };
+    await refuseClientsBeyondTheFreePlan(transaction, actor, created.clients.length, workspacePlan);
     const idOf = new Map<PlannedClient | PlannedProject | PlannedTask, string>();
     for (const planned of [...plan.clients, ...plan.projects, ...plan.tasks]) if (planned.recordId) idOf.set(planned, planned.recordId);
 

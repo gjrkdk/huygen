@@ -42,6 +42,23 @@ export const forbidden = {
   },
 } as const;
 
+export const FreePlanLimitProblem = z
+  .object({
+    error: z.string().openapi({
+      example: "The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings.",
+    }),
+    limit: z.enum(["members", "clients", "peppol"]).openapi({ description: "The limit of the free plan this would go past" }),
+    canUpgrade: z.boolean().openapi({ description: "Whether the session is the owner, who can upgrade; admins ask the owner" }),
+  })
+  .openapi("FreePlanLimitProblem");
+
+export const freePlanLimit = {
+  402: {
+    description: "The workspace is on the free plan of a server with billing, and this needs the paid plan",
+    content: { "application/json": { schema: FreePlanLimitProblem } },
+  },
+} as const;
+
 export const signUpLimited = {
   429: {
     description: "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",

@@ -739,6 +739,33 @@
           }
         ]
       },
+      "FreePlanLimitProblem": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings."
+          },
+          "limit": {
+            "type": "string",
+            "enum": [
+              "members",
+              "clients",
+              "peppol"
+            ],
+            "description": "The limit of the free plan this would go past"
+          },
+          "canUpgrade": {
+            "type": "boolean",
+            "description": "Whether the session is the owner, who can upgrade; admins ask the owner"
+          }
+        },
+        "required": [
+          "error",
+          "limit",
+          "canUpgrade"
+        ]
+      },
       "CurrencyChange": {
         "type": "object",
         "properties": {
@@ -5508,6 +5535,16 @@
               }
             }
           },
+          "402": {
+            "description": "The workspace is on the free plan of a server with billing, and this needs the paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreePlanLimitProblem"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
@@ -9360,6 +9397,16 @@
               }
             }
           },
+          "402": {
+            "description": "The workspace is on the free plan of a server with billing, and this needs the paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreePlanLimitProblem"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
@@ -10052,6 +10099,16 @@
               }
             }
           },
+          "402": {
+            "description": "The workspace is on the free plan of a server with billing, and this needs the paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreePlanLimitProblem"
+                }
+              }
+            }
+          },
           "403": {
             "description": "The role of the session does not allow this, or the user is no longer in any workspace",
             "content": {
@@ -10215,6 +10272,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "The workspace is on the free plan of a server with billing, and this needs the paid plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreePlanLimitProblem"
                 }
               }
             }

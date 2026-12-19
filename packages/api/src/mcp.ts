@@ -61,6 +61,7 @@ function huygenServer(
   fetchReferenceRates: FetchReferenceRates,
   checkVat: CheckVat,
   transports: SendingTransports,
+  billing: boolean,
 ) {
   const server = accessBoundServer(access);
   const readOnly = { readOnlyHint: true };
@@ -169,10 +170,10 @@ function huygenServer(
     ({ invoiceId, today }) => toolResult(() => invoiceDetail(database, actor, invoiceId, today, fetchReferenceRates), invoiceText),
   );
 
-  registerWritingTools(server, database, actor, checkVat);
+  registerWritingTools(server, database, actor, checkVat, billing);
   registerInvoicingTools(server, database, actor);
   registerConfirmingTools(server, database, actor, fetchReferenceRates);
-  registerSendingTool(server, database, actor, transports);
+  registerSendingTool(server, database, actor, { transports, billing });
 
   return server;
 }
@@ -183,9 +184,10 @@ export function mcpRoutes(
   fetchReferenceRates: FetchReferenceRates,
   checkVat: CheckVat,
   transports: SendingTransports,
+  billing: boolean,
 ) {
   const serveAs = identity.protectMcp((request, { actor, access }) =>
-    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates, checkVat, transports)).fetch(request),
+    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates, checkVat, transports, billing)).fetch(request),
   );
   return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => serveAs(c.req.raw));
 }

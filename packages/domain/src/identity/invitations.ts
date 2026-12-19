@@ -29,6 +29,7 @@ import { isUuid } from "../tracking/project";
 import { Forbidden, type Actor } from "./identity";
 import { invoiceEmailSenderOf } from "./workspace-settings";
 import { refuseUnlessAdmin } from "./admins-only";
+import { refuseOnTheFreePlan } from "./free-plan-limits";
 import { isInvitableRole, noInvitableRole } from "./roles";
 import { displayName } from "./display-name";
 
@@ -92,6 +93,7 @@ export interface NewInvitation {
 export interface InvitationSending {
   transport: EmailTransport | null;
   appUrl: string;
+  billing?: boolean | undefined;
 }
 
 const daysValid = 7;
@@ -159,7 +161,7 @@ export async function inviteColleague(
   database: Database,
   actor: Actor,
   input: NewInvitation,
-  { transport, appUrl }: InvitationSending,
+  { transport, appUrl, billing = false }: InvitationSending,
   now = new Date(),
 ): Promise<Invitation> {
   const { email, role } = validated(input);
@@ -168,6 +170,7 @@ export async function inviteColleague(
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + daysValid * dayInMilliseconds);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await refuseOnTheFreePlan(transaction, actor, "members", { billing, now });
     await refuseKnownAddress(transaction, actor.workspaceId, email, now);
     const [invitation] = await transaction
       .insert(invitations)

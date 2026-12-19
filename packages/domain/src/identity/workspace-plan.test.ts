@@ -56,6 +56,16 @@ describe("getWorkspacePlan", () => {
     await expect(getWorkspacePlan(database, member, { billing: true })).rejects.toThrow("Only the owner and admins see the plan.");
   });
 
+  it("gives a new workspace as many days of free access as the server sets, none included", async () => {
+    const { actor } = await createIdentity(database, { ...testIdentityOptions, freeAccessDays: 0 }).signUp({
+      name: "Ada Lovelace",
+      email: `${randomUUID()}@example.com`,
+      password: "correct horse battery",
+    });
+
+    expect(await getWorkspacePlan(database, actor, { billing: true })).toMatchObject({ plan: "free", daysOfFreeAccessLeft: 0 });
+  });
+
   it("does not exist without billing", async () => {
     const owner = await signUp();
 

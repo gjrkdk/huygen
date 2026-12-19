@@ -48,6 +48,7 @@ export interface ApiOptions {
   fetchHarvest?: FetchHarvest | undefined;
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
+  freeAccessDays?: number | undefined;
 }
 
 export function createApi({
@@ -65,9 +66,11 @@ export function createApi({
   fetchHarvest = harvestAccount(),
   hosted = false,
   stripe = null,
+  freeAccessDays,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted });
+  const billing = stripe !== null;
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -77,26 +80,26 @@ export function createApi({
   api.use("/v1/*", sessionGuard(identity));
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
-  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
+  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }, billing));
   return api
     .route("/", identityRoutes(identity))
     .route("/", passwordResetRoutes(identity))
     .route("/", emailConfirmationRoutes(identity))
-    .route("/", clientRoutes(database, checkVat))
+    .route("/", clientRoutes(database, checkVat, billing))
     .route("/", projectRoutes(database))
     .route("/", taskRoutes(database))
     .route("/", timeEntryRoutes(database))
     .route("/", timerRoutes(database))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database))
-    .route("/", planRoutes(database, stripe !== null))
-    .route("/", peppolRoutes(database, peppolTransport))
+    .route("/", planRoutes(database, billing))
+    .route("/", peppolRoutes(database, peppolTransport, billing))
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
     .route("/", statusRoutes(database))
     .route("/", consentRoutes(database, identity))
     .route("/", connectedAppRoutes(database))
-    .route("/", importRoutes(database, fetchHarvest))
-    .route("/", teamRoutes(database, identity, emailTransport))
+    .route("/", importRoutes(database, fetchHarvest, billing))
+    .route("/", teamRoutes(database, identity, emailTransport, billing))
     .route("/", profileRoutes(database))
     .route("/", accountRoutes(identity))
     .route("/", workspacesRoutes(database, identity));
@@ -109,5 +112,6 @@ export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
+export { freeAccessDaysFrom } from "./free-access-configuration";
 export { browserLanguageOf } from "./browser-language";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";

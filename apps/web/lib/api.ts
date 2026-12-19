@@ -2,6 +2,7 @@ import "server-only";
 import {
   createApi,
   emailTransportFrom,
+  freeAccessDaysFrom,
   harvestAccountFrom,
   hostedFrom,
   peppolTransportFrom,
@@ -40,6 +41,7 @@ export function getApi() {
     fetchHarvest: harvestAccountFrom(process.env),
     hosted: hostedFrom(process.env),
     stripe: stripeConfigurationFrom(process.env),
+    freeAccessDays: freeAccessDaysFrom(process.env),
   });
   return api;
 }

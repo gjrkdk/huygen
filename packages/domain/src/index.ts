@@ -110,7 +110,8 @@ export { oauthPages, type IdentityOptions } from "./identity/better-auth";
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
-export { BillingNotConfigured, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
+export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
+export { FreePlanLimitReached, type FreePlanLimit } from "./identity/free-plan-limits";
 export {
   PasswordResetLinkInvalid,
   PasswordResetNotSetUp,
