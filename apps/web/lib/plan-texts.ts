@@ -6,7 +6,7 @@ interface FreeAccess {
   freeAccessUntil: Date;
 }
 
-type Interval = "month" | "year";
+export type Interval = "month" | "year";
 
 interface Paying {
   interval: Interval;
@@ -38,7 +38,8 @@ const english = {
   members: ({ quantity }: Pick<Paying, "quantity">) =>
     quantity === 1 ? "1 member counts, the owner." : `${quantity} members count, owner included.`,
   nextPayment: ({ currentPeriodEnd }: Pick<Paying, "currentPeriodEnd">) => `Next payment on ${englishDate(currentPeriodEnd)}.`,
-  choose: "Pay for the paid plan for every member of the workspace, owner included. Stripe adds the tax when you pay.",
+  choose: "Pay for every member of the workspace, owner included. Stripe adds the tax when you pay.",
+  checkoutCompleted: "Thank you for paying. The paid plan shows here as soon as Stripe confirms the payment; reload the page in a moment.",
   pay: { month: "Pay monthly", year: "Pay yearly" } satisfies Record<Interval, string>,
   checkoutFailed: "Stripe Checkout could not be opened. Try again.",
 };
@@ -59,7 +60,8 @@ const dutch: PlanTexts = {
     `${formatMoneyIn("nl", pricePerMember)} per lid per ${interval === "month" ? "maand" : "jaar"}, exclusief belasting.`,
   members: ({ quantity }) => (quantity === 1 ? "1 lid telt mee, de eigenaar." : `${quantity} leden tellen mee, de eigenaar inbegrepen.`),
   nextPayment: ({ currentPeriodEnd }) => `Volgende betaling op ${dutchDate(currentPeriodEnd)}.`,
-  choose: "Betaal het betaalde abonnement voor elk lid van de workspace, de eigenaar inbegrepen. Stripe rekent de belasting erbij als je betaalt.",
+  choose: "Betaal voor elk lid van de workspace, de eigenaar inbegrepen. Stripe rekent de belasting erbij als je betaalt.",
+  checkoutCompleted: "Bedankt voor je betaling. Het betaalde abonnement staat hier zodra Stripe de betaling bevestigt; laad de pagina zo opnieuw.",
   pay: { month: "Maandelijks betalen", year: "Jaarlijks betalen" },
   checkoutFailed: "Stripe Checkout kon niet worden geopend. Probeer het opnieuw.",
 };

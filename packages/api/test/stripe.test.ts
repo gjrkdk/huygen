@@ -51,7 +51,8 @@ describe("stripeBilling", () => {
       customerEmail: "ada@gentstudio.example",
       customerId: null,
       trialEnd: new Date("2027-01-18T12:00:00Z"),
-      returnUrl: "https://huygen.example/settings/plan",
+      successUrl: "https://huygen.example/settings/plan?checkout=completed",
+      cancelUrl: "https://huygen.example/settings/plan",
     });
 
     expect(checkout).toEqual({ url: "https://checkout.stripe.com/c/pay/cs_test_1" });
@@ -67,7 +68,7 @@ describe("stripeBilling", () => {
       client_reference_id: "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b",
       "subscription_data[metadata][workspace_id]": "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b",
       "subscription_data[trial_end]": "1800273600",
-      success_url: "https://huygen.example/settings/plan",
+      success_url: "https://huygen.example/settings/plan?checkout=completed",
       cancel_url: "https://huygen.example/settings/plan",
       customer_email: "ada@gentstudio.example",
     });

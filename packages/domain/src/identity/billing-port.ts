@@ -27,7 +27,8 @@ export interface CheckoutRequest {
   customerEmail: string;
   customerId: string | null;
   trialEnd: Date | null;
-  returnUrl: string;
+  successUrl: string;
+  cancelUrl: string;
 }
 
 export interface BillingPort {

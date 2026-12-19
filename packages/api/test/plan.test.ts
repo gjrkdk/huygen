@@ -67,7 +67,8 @@ describe("POST /v1/workspace/plan/checkout", () => {
       interval: "year",
       quantity: 2,
       customerEmail: owner.email,
-      returnUrl: "http://localhost/settings/plan",
+      successUrl: "http://localhost/settings/plan?checkout=completed",
+      cancelUrl: "http://localhost/settings/plan",
     });
   });
 

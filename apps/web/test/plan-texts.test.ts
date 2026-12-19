@@ -50,6 +50,7 @@ describe("the texts of what the workspace pays", () => {
     expect(texts.nextPayment(paying)).toBe("Next payment on 19 December 2027.");
     expect(texts.pay.month).toBe("Pay monthly");
     expect(texts.pay.year).toBe("Pay yearly");
+    expect(texts.checkoutCompleted).toBe("Thank you for paying. The paid plan shows here as soon as Stripe confirms the payment; reload the page in a moment.");
   });
 
   it("give the interval, the price, the members that count and the next payment, in Dutch", () => {
@@ -62,6 +63,7 @@ describe("the texts of what the workspace pays", () => {
     expect(texts.nextPayment(paying)).toBe("Volgende betaling op 19 december 2027.");
     expect(texts.pay.month).toBe("Maandelijks betalen");
     expect(texts.pay.year).toBe("Jaarlijks betalen");
+    expect(texts.checkoutCompleted).toBe("Bedankt voor je betaling. Het betaalde abonnement staat hier zodra Stripe de betaling bevestigt; laad de pagina zo opnieuw.");
   });
 });
 

@@ -99,6 +99,24 @@ describe("keepSubscription", () => {
     expect((await getWorkspacePlan(database, owner, { billing: true })).subscription).toMatchObject({ status: "active", quantity: 4 });
   });
 
+  it("keeps the paid subscription when a second paid one of the workspace arrives, and takes a new one after it ended", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+    const first = subscriptionOf(owner, { quantity: 2 });
+    const second = subscriptionOf(owner, { quantity: 7 });
+    billing.keep(first);
+    billing.keep(second);
+    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: first.id });
+
+    expect(await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: second.id })).toEqual({ handled: false });
+    expect((await getWorkspacePlan(database, owner, { billing: true })).subscription?.quantity).toBe(2);
+
+    billing.keep({ ...first, status: "canceled" });
+    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: first.id });
+    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: second.id });
+    expect((await getWorkspacePlan(database, owner, { billing: true })).subscription?.quantity).toBe(7);
+  });
+
   it("ignores a subscription without a workspace, or of a workspace that no longer exists", async () => {
     const billing = fakeBillingPort();
     const owner = await signUp();
@@ -125,7 +143,7 @@ describe("the plan of a workspace with a subscription", () => {
   });
 });
 
-const returnUrl = "https://huygen.example/settings/plan";
+const returnUrls = { successUrl: "https://huygen.example/settings/plan?checkout=completed", cancelUrl: "https://huygen.example/settings/plan" };
 
 describe("startCheckout", () => {
   it("asks for the chosen interval with one paid member for each active member, owner included, and returns to the plan page", async () => {
@@ -136,7 +154,7 @@ describe("startCheckout", () => {
     await leaveWorkspace(database, leaving);
     const billing = fakeBillingPort();
 
-    const checkout = await startCheckout(database, owner, billing, { interval: "month", returnUrl, now: afterFreeAccess });
+    const checkout = await startCheckout(database, owner, billing, { interval: "month", ...returnUrls, now: afterFreeAccess });
 
     expect(checkout).toEqual({ url: "https://checkout.stripe.example/1" });
     expect(billing.lastCheckout()).toEqual({
@@ -146,7 +164,7 @@ describe("startCheckout", () => {
       customerEmail: owner.email,
       customerId: null,
       trialEnd: null,
-      returnUrl,
+      ...returnUrls,
     });
   });
 
@@ -155,7 +173,7 @@ describe("startCheckout", () => {
     const billing = fakeBillingPort();
     const { freeAccessUntil } = await getWorkspacePlan(database, owner, { billing: true });
 
-    await startCheckout(database, owner, billing, { interval: "year", returnUrl });
+    await startCheckout(database, owner, billing, { interval: "year", ...returnUrls });
 
     expect(billing.lastCheckout()).toMatchObject({ interval: "year", quantity: 1, trialEnd: freeAccessUntil });
   });
@@ -164,7 +182,7 @@ describe("startCheckout", () => {
     const owner = await signUp();
     const billing = fakeBillingPort();
 
-    await startCheckout(database, owner, billing, { interval: "year", returnUrl, now: new Date(Date.now() + 28.5 * day) });
+    await startCheckout(database, owner, billing, { interval: "year", ...returnUrls, now: new Date(Date.now() + 28.5 * day) });
 
     expect(billing.lastCheckout()).toMatchObject({ trialEnd: null });
   });
@@ -174,8 +192,8 @@ describe("startCheckout", () => {
     const admin = await colleagueOf(database, identity, owner, "admin");
     const billing = fakeBillingPort();
 
-    await expect(startCheckout(database, admin, billing, { interval: "month", returnUrl })).rejects.toThrow(Forbidden);
-    await expect(startCheckout(database, admin, billing, { interval: "month", returnUrl })).rejects.toThrow("Only the owner pays for the plan.");
+    await expect(startCheckout(database, admin, billing, { interval: "month", ...returnUrls })).rejects.toThrow(Forbidden);
+    await expect(startCheckout(database, admin, billing, { interval: "month", ...returnUrls })).rejects.toThrow("Only the owner pays for the plan.");
     expect(billing.checkouts).toEqual([]);
   });
 
@@ -186,17 +204,17 @@ describe("startCheckout", () => {
     billing.keep(subscription);
     await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id });
 
-    await expect(startCheckout(database, owner, billing, { interval: "month", returnUrl })).rejects.toThrow(SubscriptionAlreadyActive);
+    await expect(startCheckout(database, owner, billing, { interval: "month", ...returnUrls })).rejects.toThrow(SubscriptionAlreadyActive);
 
     billing.keep({ ...subscription, status: "canceled" });
     await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id });
-    await startCheckout(database, owner, billing, { interval: "month", returnUrl });
+    await startCheckout(database, owner, billing, { interval: "month", ...returnUrls });
     expect(billing.lastCheckout()).toMatchObject({ customerId: "cus_Ada" });
   });
 
   it("does not exist without billing", async () => {
     const owner = await signUp();
 
-    await expect(startCheckout(database, owner, null, { interval: "month", returnUrl })).rejects.toThrow(BillingNotConfigured);
+    await expect(startCheckout(database, owner, null, { interval: "month", ...returnUrls })).rejects.toThrow(BillingNotConfigured);
   });
 });

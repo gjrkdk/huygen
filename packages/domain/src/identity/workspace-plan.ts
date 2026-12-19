@@ -6,8 +6,12 @@ import type { Actor } from "./identity";
 
 export type Plan = "free" | "paid";
 
+export const paidStatuses = ["active", "trialing", "past_due"] as const satisfies readonly SubscriptionStatus[];
+
+export type PaidStatus = (typeof paidStatuses)[number];
+
 export interface PlanSubscription {
-  status: SubscriptionStatus;
+  status: PaidStatus;
   interval: BillingInterval;
   quantity: number;
   currentPeriodEnd: Date;
@@ -37,10 +41,8 @@ export class BillingNotConfigured extends Error {
   }
 }
 
-const paidStatuses: readonly SubscriptionStatus[] = ["active", "trialing", "past_due"];
-
-export function countsAsPaid(status: SubscriptionStatus | null) {
-  return status !== null && paidStatuses.includes(status);
+export function countsAsPaid(status: SubscriptionStatus | null): status is PaidStatus {
+  return paidStatuses.some((paid) => paid === status);
 }
 
 export function planOf({ freeAccessUntil, subscriptionStatus }: PlanSituation, now: Date): Plan {
@@ -70,7 +72,7 @@ export async function getWorkspacePlan(database: Database, actor: Actor, { billi
       .where(eq(workspaces.id, actor.workspaceId)),
   );
   const { freeAccessUntil, status, interval, quantity, currentPeriodEnd, priceAmount, priceCurrency } = workspace!;
-  const shown = actor.role === "owner" && status !== null && countsAsPaid(status);
+  const shown = actor.role === "owner" && countsAsPaid(status);
   return {
     plan: planOf({ freeAccessUntil, subscriptionStatus: status }, now),
     freeAccessUntil,

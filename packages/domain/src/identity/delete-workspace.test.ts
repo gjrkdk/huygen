@@ -125,8 +125,9 @@ async function everythingIn(owner: Actor) {
   await inviteColleague(database, owner, { email: `${randomUUID()}@example.com`, role: "member" }, { transport: fakeEmailTransport(), appUrl: "https://huygen.example" });
   await grantsOfAnApp(owner, member);
   const billing = fakeBillingPort();
+  const subscriptionId = `sub_${randomUUID()}`;
   billing.keep({
-    id: `sub_${randomUUID()}`,
+    id: subscriptionId,
     customerId: "cus_Gent",
     workspaceId: owner.workspaceId,
     status: "canceled",
@@ -135,7 +136,7 @@ async function everythingIn(owner: Actor) {
     currentPeriodEnd: new Date("2027-01-01T00:00:00Z"),
     pricePerMember: { amount: 900, currency: "EUR" },
   });
-  await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: billing.subscriptions.keys().next().value! });
+  await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId });
   return { admin, member };
 }
 

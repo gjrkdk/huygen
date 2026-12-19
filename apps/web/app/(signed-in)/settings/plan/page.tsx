@@ -1,23 +1,25 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { planTextsFor } from "@/lib/plan-texts";
 import { Refusal, refusalOf } from "@/lib/refusal";
 import { CheckoutButtons } from "./checkout-buttons";
 
-export default async function PlanPage() {
+export default async function PlanPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
   const texts = planTextsFor((await headers()).get("accept-language"));
   const client = await serverClient();
-  const response = await client.v1.workspace.plan.$get();
+  const [sessionResponse, response] = await Promise.all([client.v1.session.$get(), client.v1.workspace.plan.$get()]);
+  if (!sessionResponse.ok) return redirectToSignIn();
+  const { role } = await sessionResponse.json();
+  if (role === null) redirect("/no-workspace");
   if (response.status === 404) notFound();
   const refusal = await refusalOf(response);
   if (refusal) return <Refusal title={texts.title} message={refusal} />;
   if (!response.ok) return redirectToSignIn();
   const { plan, daysOfFreeAccessLeft, freeAccessUntil, subscription } = await response.json();
-  const session = await client.v1.session.$get();
-  const isOwner = session.ok && (await session.json()).role === "owner";
+  const checkoutCompleted = (await searchParams).checkout === "completed";
 
   return (
     <main className="mx-auto flex max-w-xl flex-col gap-6 px-6 py-12">
@@ -41,7 +43,8 @@ export default async function PlanPage() {
           <p className="text-sm text-stone-600">{texts.freeAccess({ daysOfFreeAccessLeft, freeAccessUntil: new Date(freeAccessUntil) })}</p>
         )}
       </section>
-      {isOwner && !subscription && <CheckoutButtons texts={{ choose: texts.choose, pay: texts.pay, checkoutFailed: texts.checkoutFailed }} />}
+      {role === "owner" && !subscription && checkoutCompleted && <p role="status" className="text-sm text-stone-600">{texts.checkoutCompleted}</p>}
+      {role === "owner" && !subscription && !checkoutCompleted && <CheckoutButtons texts={{ choose: texts.choose, pay: texts.pay, checkoutFailed: texts.checkoutFailed }} />}
     </main>
   );
 }

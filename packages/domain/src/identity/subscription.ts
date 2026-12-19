@@ -15,13 +15,14 @@ export class SubscriptionAlreadyActive extends Error {
 
 export interface CheckoutChoice {
   interval: BillingInterval;
-  returnUrl: string;
+  successUrl: string;
+  cancelUrl: string;
   now?: Date;
 }
 
 const shortestTrialInMilliseconds = 2 * dayInMilliseconds;
 
-export async function startCheckout(database: Database, actor: Actor, billing: BillingPort | null, { interval, returnUrl, now = new Date() }: CheckoutChoice) {
+export async function startCheckout(database: Database, actor: Actor, billing: BillingPort | null, { interval, successUrl, cancelUrl, now = new Date() }: CheckoutChoice) {
   if (billing === null) throw new BillingNotConfigured();
   if (actor.role !== "owner") throw new Forbidden("Only the owner pays for the plan.");
   const { workspace, activeMembers } = await inWorkspace(database, actor.workspaceId, async (transaction) => {
@@ -48,7 +49,8 @@ export async function startCheckout(database: Database, actor: Actor, billing: B
     customerEmail: actor.email,
     customerId: workspace.customerId,
     trialEnd: trialLongEnough ? workspace.freeAccessUntil : null,
-    returnUrl,
+    successUrl,
+    cancelUrl,
   });
 }
 
@@ -88,8 +90,8 @@ export async function keepSubscription(database: Database, billing: BillingPort,
   return inWorkspace(database, workspaceId, async (transaction) => {
     const [before] = await transaction.select(storedColumns).from(workspaces).where(eq(workspaces.id, workspaceId)).for("update");
     if (!before) return { handled: false };
-    const replacesAPaidOne = before.subscriptionId !== null && before.subscriptionId !== subscription.id && countsAsPaid(before.subscriptionStatus);
-    if (replacesAPaidOne && !countsAsPaid(subscription.status)) return { handled: false };
+    const anotherOneIsPaid = before.subscriptionId !== subscription.id && countsAsPaid(before.subscriptionStatus);
+    if (anotherOneIsPaid) return { handled: false };
     const [first] = await transaction
       .insert(handledBillingEvents)
       .values({ eventId, workspaceId })

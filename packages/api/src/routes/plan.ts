@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getWorkspacePlan, startCheckout, type BillingPort, type Database, type Identity } from "@huygen/domain";
+import { getWorkspacePlan, paidStatuses, startCheckout, type BillingPort, type Database, type Identity } from "@huygen/domain";
 import { createRouter } from "../router";
 import { Problem, forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
@@ -9,7 +9,7 @@ const interval = z.enum(["month", "year"]).openapi({ description: "Whether the w
 
 const PlanSubscription = z
   .object({
-    status: z.enum(["active", "trialing", "past_due"]).openapi({
+    status: z.enum(paidStatuses).openapi({
       description: "trialing while the payments wait for the free access to end; past_due while Stripe retries a failed payment",
       example: "active",
     }),
@@ -89,7 +89,6 @@ export function planRoutes(database: Database, identity: Identity, billing: Bill
           freeAccessUntil: freeAccessUntil.toISOString(),
           subscription: subscription && {
             ...subscription,
-            status: subscription.status as "active" | "trialing" | "past_due",
             currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
           },
         },
@@ -97,7 +96,8 @@ export function planRoutes(database: Database, identity: Identity, billing: Bill
       );
     })
     .openapi(checkout, async (c) => {
-      const returnUrl = new URL("/settings/plan", identity.appUrlOf(c.req.raw)).toString();
-      return c.json(await startCheckout(database, c.get("actor"), billing, { interval: c.req.valid("json").interval, returnUrl }), 200);
+      const planPage = new URL("/settings/plan", identity.appUrlOf(c.req.raw));
+      const returnUrls = { successUrl: `${planPage}?checkout=completed`, cancelUrl: planPage.toString() };
+      return c.json(await startCheckout(database, c.get("actor"), billing, { interval: c.req.valid("json").interval, ...returnUrls }), 200);
     });
 }

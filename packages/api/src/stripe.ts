@@ -81,8 +81,8 @@ function checkoutForm(request: CheckoutRequest, price: string) {
     "line_items[0][quantity]": String(request.quantity),
     client_reference_id: request.workspaceId,
     "subscription_data[metadata][workspace_id]": request.workspaceId,
-    success_url: request.returnUrl,
-    cancel_url: request.returnUrl,
+    success_url: request.successUrl,
+    cancel_url: request.cancelUrl,
   });
   if (request.customerId === null) form.set("customer_email", request.customerEmail);
   else form.set("customer", request.customerId);

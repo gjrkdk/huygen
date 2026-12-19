@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
-
-type Interval = "month" | "year";
+import type { Interval } from "@/lib/plan-texts";
 
 export interface CheckoutTexts {
   choose: string;
