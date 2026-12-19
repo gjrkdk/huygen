@@ -422,11 +422,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     googleCalendar(read: ReadGoogleCalendar) {
-      return googleCalendarOf(
-        database,
-        async (accountId, userId) => (await auth.api.getAccessToken({ body: { accountId, userId } })).accessToken,
-        read,
-      );
+      refuseUnlessGoogleIsOn();
+      return googleCalendarOf(database, options.google!, read);
     },
 
     async signInMethods(requestHeaders: Headers) {

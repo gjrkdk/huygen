@@ -22,11 +22,11 @@ interface Day {
 
 export type CalendarState = "none" | "connected" | "disconnected";
 
-function suggestionsDay(suggestions: Suggestion[], date: string) {
+function suggestionsOn(suggestions: Suggestion[], date: string) {
   return suggestions.filter((suggestion) => suggestion.date === date);
 }
 
-function between(entries: Entry[], suggestions: Suggestion[]) {
+function interleavedByStart(entries: Entry[], suggestions: Suggestion[]) {
   const pending = [...suggestions];
   const items: ({ entry: Entry } | { suggestion: Suggestion })[] = [];
   for (const entry of entries) {
@@ -137,7 +137,7 @@ export function TimeDays({
                 {day && <span className="text-sm tabular-nums text-stone-600">Total {formatMinutes(day.totalMinutes)}</span>}
               </div>
               <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
-                {between(day?.entries ?? [], suggestionsDay(suggestions, date)).map((item) =>
+                {interleavedByStart(day?.entries ?? [], suggestionsOn(suggestions, date)).map((item) =>
                   "entry" in item ? (
                     <TimeEntryItem
                       key={item.entry.id}

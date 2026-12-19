@@ -1,6 +1,6 @@
-import { accounts, and, desc, eq, type Database } from "@huygen/db";
+import { accounts, and, desc, eq, type CalendarProvider, type Database } from "@huygen/db";
 import type { GenericOAuthConfig } from "better-auth/plugins";
-import { CalendarAccessRefused, NoCalendarConnected, type Calendar, type ReadGoogleCalendar } from "../tracking/calendar/calendar";
+import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type Calendar, type ReadGoogleCalendar } from "../tracking/calendar/calendar";
 import type { GoogleKeys } from "./google-sign-in";
 
 export const googleCalendarProviderId = "google-calendar";
@@ -12,16 +12,22 @@ export const calendarConnectionStatuses = ["not_connected", "connected", "discon
 export type CalendarConnectionStatus = (typeof calendarConnectionStatuses)[number];
 
 export interface CalendarConnection {
-  provider: "google";
+  provider: CalendarProvider;
   status: CalendarConnectionStatus;
 }
+
+const tokenUrl = "https://oauth2.googleapis.com/token";
+
+const timeoutMilliseconds = 30_000;
+
+const refreshAheadMilliseconds = 60_000;
 
 export function googleCalendarProvider(google: GoogleKeys): GenericOAuthConfig {
   return {
     providerId: googleCalendarProviderId,
     ...google,
     authorizationUrl: "https://accounts.google.com/o/oauth2/v2/auth",
-    tokenUrl: "https://oauth2.googleapis.com/token",
+    tokenUrl,
     scopes: ["openid", "email", "https://www.googleapis.com/auth/calendar.events.owned.readonly"],
     accessType: "offline",
     prompt: "consent",
@@ -32,7 +38,7 @@ export function googleCalendarProvider(google: GoogleKeys): GenericOAuthConfig {
 
 async function calendarAccountOf(database: Database, userId: string) {
   const [account] = await database
-    .select({ id: accounts.id, refreshToken: accounts.refreshToken })
+    .select({ id: accounts.id, accessToken: accounts.accessToken, accessTokenExpiresAt: accounts.accessTokenExpiresAt, refreshToken: accounts.refreshToken })
     .from(accounts)
     .where(and(eq(accounts.userId, userId), eq(accounts.providerId, googleCalendarProviderId)))
     .orderBy(desc(accounts.updatedAt))
@@ -53,17 +59,39 @@ async function forgetTokens(database: Database, accountId: string) {
     .where(eq(accounts.id, accountId));
 }
 
-export type AccessTokenOf = (accountId: string, userId: string) => Promise<string>;
+type CalendarAccount = NonNullable<Awaited<ReturnType<typeof calendarAccountOf>>> & { refreshToken: string };
 
-export function googleCalendarOf(database: Database, accessTokenOf: AccessTokenOf, read: ReadGoogleCalendar): Calendar {
+function isFresh({ accessToken, accessTokenExpiresAt }: CalendarAccount) {
+  return accessToken !== null && accessTokenExpiresAt !== null && accessTokenExpiresAt.getTime() - Date.now() > refreshAheadMilliseconds;
+}
+
+async function refreshed(database: Database, google: GoogleKeys, account: CalendarAccount) {
+  const response = await fetch(tokenUrl, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: account.refreshToken, client_id: google.clientId, client_secret: google.clientSecret }),
+    signal: AbortSignal.timeout(timeoutMilliseconds),
+  }).catch(() => {
+    throw new CalendarUnavailable();
+  });
+  const answer = (await response.json().catch(() => ({}))) as { access_token?: string; expires_in?: number; error?: string };
+  if (answer.error === "invalid_grant") {
+    await forgetTokens(database, account.id);
+    throw new NoCalendarConnected();
+  }
+  if (!response.ok || !answer.access_token) throw new CalendarUnavailable();
+  const accessTokenExpiresAt = new Date(Date.now() + (answer.expires_in ?? 3600) * 1000);
+  await database.update(accounts).set({ accessToken: answer.access_token, accessTokenExpiresAt }).where(eq(accounts.id, account.id));
+  return answer.access_token;
+}
+
+export function googleCalendarOf(database: Database, google: GoogleKeys, read: ReadGoogleCalendar): Calendar {
   return {
     async eventsOf(userId, range) {
       const account = await calendarAccountOf(database, userId);
       if (!account?.refreshToken) throw new NoCalendarConnected();
-      const accessToken = await accessTokenOf(account.id, userId).catch(async () => {
-        await forgetTokens(database, account.id);
-        throw new NoCalendarConnected();
-      });
+      const connected = { ...account, refreshToken: account.refreshToken };
+      const accessToken = isFresh(connected) ? connected.accessToken! : await refreshed(database, google, connected);
       return read(accessToken, range).catch(async (error: unknown) => {
         if (!(error instanceof CalendarAccessRefused)) throw error;
         await forgetTokens(database, account.id);

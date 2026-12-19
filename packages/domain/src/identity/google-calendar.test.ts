@@ -3,7 +3,7 @@ import { accounts, and, closeDatabase, createDatabase, eq } from "@huygen/db";
 import { afterAll, afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import { fakeGoogle, fakeGoogleKeys, googleProfile, type GoogleProfile } from "../../test/fake-google";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
-import { CalendarAccessRefused, NoCalendarConnected, type CalendarRange } from "../tracking/calendar/calendar";
+import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type CalendarRange } from "../tracking/calendar/calendar";
 import { GoogleNotSetUp } from "./google-sign-in";
 import { createIdentity } from "./identity";
 
@@ -121,6 +121,18 @@ describe("connecting the Google calendar", () => {
     await connectCalendar(user, actor.email);
     expect(await identity.calendarConnections(headers)).toEqual([{ provider: "google", status: "connected" }]);
     await expect(calendar.eventsOf(actor.userId, range)).resolves.toEqual([]);
+  });
+
+  it("stays connected when Google cannot refresh the token for a moment", async () => {
+    const user = await signedIn();
+    await connectCalendar(user, user.actor.email);
+    const calendar = identity.googleCalendar(readerSeeing([]));
+    google.takeRefreshesDown();
+    await expireAccessTokenOf(user.actor.userId);
+
+    await expect(calendar.eventsOf(user.actor.userId, range)).rejects.toThrow(CalendarUnavailable);
+
+    expect(await identity.calendarConnections(user.headers)).toEqual([{ provider: "google", status: "connected" }]);
   });
 
   it("shows the calendar as disconnected once Google refuses its access token", async () => {

@@ -63,6 +63,7 @@ export function fakeGoogle() {
   const approved = new Map<string, Approval>();
   const refreshable = new Map<string, string>();
   const refreshed: string[] = [];
+  let refreshesDown = false;
   let waiting: { count: number; release: () => void; held: Promise<void> } | undefined;
   const realFetch = globalThis.fetch;
 
@@ -71,6 +72,7 @@ export function fakeGoogle() {
     if (url !== tokenEndpoint) return realFetch(input, init);
     const body = new URLSearchParams(String(init?.body));
     if (body.get("grant_type") === "refresh_token") {
+      if (refreshesDown) return Response.json({ error: "internal_failure" }, { status: 503 });
       const scope = refreshable.get(body.get("refresh_token") ?? "");
       if (scope === undefined) return Response.json({ error: "invalid_grant", error_description: "Token has been expired or revoked." }, { status: 400 });
       const accessToken = `access-${randomUUID()}`;
@@ -101,6 +103,9 @@ export function fakeGoogle() {
   return {
     restore: () => spy.mockRestore(),
     refreshed,
+    takeRefreshesDown() {
+      refreshesDown = true;
+    },
     revokeEverything() {
       refreshable.clear();
     },

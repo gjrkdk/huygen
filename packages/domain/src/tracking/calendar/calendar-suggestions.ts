@@ -1,4 +1,4 @@
-import { and, calendarDecisions, enterMemberUser, eq, gt, inArray, inWorkspace, isNotNull, lt, timeEntries, type CalendarDecisionKind, type Database, type Transaction } from "@huygen/db";
+import { and, calendarDecisions, type CalendarProvider, enterMemberUser, eq, gt, inArray, inWorkspace, isNotNull, lt, timeEntries, type CalendarDecisionKind, type Database, type Transaction } from "@huygen/db";
 import { addDays, isCalendarDate } from "../../calendar-date";
 import type { Actor } from "../../identity/identity";
 import { rejectInvalid } from "../../invalid-input";
@@ -39,7 +39,7 @@ export class CalendarSuggestionNotFound extends Error {
   }
 }
 
-const calendar = "google";
+const calendar: CalendarProvider = "google";
 
 const daysBefore = 7;
 
