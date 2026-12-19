@@ -308,7 +308,6 @@ export {
 } from "./tracking/calendar/calendar-suggestions";
 export { calendarEvent, fakeCalendar, type FakeCalendar } from "./tracking/calendar/fake-calendar";
 export {
-  calendarCallbackPathOf,
   calendarConnectionStatuses,
   type CalendarConnection,
   type CalendarConnectionStatus,

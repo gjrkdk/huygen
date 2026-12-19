@@ -23,7 +23,7 @@ function graphAnswering(pages: unknown[] | (() => Response)) {
 const accepted = { response: "accepted", time: "2026-12-01T10:12:00Z" };
 
 const recordedPage = {
-  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('robin%40agency.example')/calendarView(id,subject,isAllDay,isCancelled,showAs,responseStatus,seriesMasterId,type,start,end)",
+  "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('robin%40agency.example')/calendarView(id,subject,isAllDay,isCancelled,showAs,responseStatus,seriesMasterId,start,end)",
   value: [
     {
       "@odata.etag": 'W/"DwAAABYAAAAiIsqMbYjsT5e/T7KzowPTAAAYbwlQ"',
@@ -32,7 +32,6 @@ const recordedPage = {
       isAllDay: false,
       isCancelled: false,
       showAs: "busy",
-      type: "singleInstance",
       seriesMasterId: null,
       responseStatus: { response: "organizer", time: "0001-01-01T00:00:00Z" },
       start: { dateTime: "2026-12-18T13:00:00.0000000", timeZone: "UTC" },
@@ -45,7 +44,6 @@ const recordedPage = {
       isAllDay: false,
       isCancelled: false,
       showAs: "busy",
-      type: "occurrence",
       seriesMasterId: "AAkALgAAAAAAHYQDEapmEc2byACqAC-EWg0AIiLKjG2I7E-Xvk_ys6MD0wAAGG72RgAA",
       responseStatus: accepted,
       start: { dateTime: "2026-12-18T08:00:00.0000000", timeZone: "UTC" },
@@ -57,7 +55,6 @@ const recordedPage = {
       isAllDay: false,
       isCancelled: false,
       showAs: "free",
-      type: "singleInstance",
       seriesMasterId: null,
       responseStatus: { response: "declined", time: "2026-12-16T09:00:00Z" },
       start: { dateTime: "2026-12-17T15:00:00.0000000", timeZone: "UTC" },
@@ -69,7 +66,6 @@ const recordedPage = {
       isAllDay: false,
       isCancelled: false,
       showAs: "free",
-      type: "singleInstance",
       seriesMasterId: null,
       responseStatus: { response: "organizer", time: "0001-01-01T00:00:00Z" },
       start: { dateTime: "2026-12-16T06:00:00.0000000", timeZone: "UTC" },
@@ -81,7 +77,6 @@ const recordedPage = {
       isAllDay: true,
       isCancelled: false,
       showAs: "oof",
-      type: "singleInstance",
       seriesMasterId: null,
       responseStatus: { response: "organizer", time: "0001-01-01T00:00:00Z" },
       start: { dateTime: "2026-12-15T00:00:00.0000000", timeZone: "UTC" },
@@ -93,7 +88,6 @@ const recordedPage = {
       isAllDay: false,
       isCancelled: false,
       showAs: "tentative",
-      type: "singleInstance",
       seriesMasterId: null,
       responseStatus: { response: "tentativelyAccepted", time: "2026-12-10T12:00:00Z" },
       start: { dateTime: "2026-12-14T14:00:00.0000000", timeZone: "UTC" },

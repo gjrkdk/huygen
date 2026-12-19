@@ -48,15 +48,13 @@ export function calendarProviderIdOf(provider: CalendarProvider) {
   return `${provider}-calendar`;
 }
 
-export function calendarCallbackPathOf(provider: CalendarProvider) {
-  return `/api/auth/callback/${calendarProviderIdOf(provider)}`;
-}
-
 export function calendarOfProviderId(providerId: string): CalendarProvider | undefined {
   return calendarProviders.find((provider) => calendarProviderIdOf(provider) === providerId);
 }
 
 const timeoutMilliseconds = 30_000;
+
+const grantNoLongerWorks = ["invalid_grant", "interaction_required"];
 
 const refreshAheadMilliseconds = 60_000;
 
@@ -126,7 +124,7 @@ async function refreshed(database: Database, provider: CalendarProvider, keys: P
     throw new CalendarUnavailable();
   });
   const answer = (await response.json().catch(() => ({}))) as RefreshAnswer;
-  if (answer.error === "invalid_grant") {
+  if (answer.error && grantNoLongerWorks.includes(answer.error)) {
     await forgetTokens(database, account.id);
     throw new NoCalendarConnected();
   }

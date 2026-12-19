@@ -2,6 +2,7 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { signInProviderTexts } from "@/lib/sign-in-providers";
 import { calendarTexts } from "@/lib/calendar";
+import { cameBackFromCalendar } from "@/lib/calendar-texts";
 import { isHosted } from "@/lib/hosted";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { LegalSection } from "@/lib/legal-links";
@@ -14,7 +15,6 @@ import { SignInMethods } from "./sign-in-methods";
 
 export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
   const { provider, error } = await searchParams;
-  const calendarProblem = provider === "google-calendar" || provider === "microsoft-calendar";
   const client = await serverClient();
   const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars] = await Promise.all([
     client.v1.profile.$get(),
@@ -40,7 +40,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       <SignInMethods
         methods={methods}
         providers={providers}
-        texts={await signInProviderTexts(calendarProblem ? {} : { provider, error })}
+        texts={await signInProviderTexts(cameBackFromCalendar(provider) ? {} : { provider, error })}
         passwordReset={await passwordResetIsAvailable()}
       />
       {calendarConnections.length > 0 && <CalendarConnections calendars={calendarConnections} texts={await calendarTexts({ provider, error })} />}

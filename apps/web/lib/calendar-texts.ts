@@ -93,6 +93,10 @@ export type CalendarTexts = typeof english & {
   problem?: { provider: CalendarProvider; text: string } | undefined;
 };
 
+export function cameBackFromCalendar(provider: string | string[] | undefined) {
+  return calendarOfReturn(provider) !== undefined;
+}
+
 function calendarOfReturn(provider: string | string[] | undefined): CalendarProvider | undefined {
   if (provider === "google-calendar") return "google";
   if (provider === "microsoft-calendar") return "microsoft";

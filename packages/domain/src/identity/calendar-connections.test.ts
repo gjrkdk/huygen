@@ -262,6 +262,18 @@ describe("connecting the Microsoft calendar", () => {
     expect(authorization.searchParams.get("redirect_uri")).toBe(`${appUrl}/api/auth/callback/microsoft-calendar`);
   });
 
+  it("shows the calendar as disconnected once Microsoft wants the user to sign in again", async () => {
+    const user = await signedIn();
+    const redirect = await identity.startConnectingCalendar("microsoft", user.headers);
+    await microsoft.approve(identity.handleProviderCallback, { ...redirect, sessionCookies: [...user.sessionCookies, ...redirect.sessionCookies] }, microsoftProfile(user.actor.email));
+    microsoft.requireInteraction();
+    await expireAccessTokenOf(user.actor.userId, "microsoft");
+
+    await expect(identity.calendars(readersWith({}))!.eventsOf(user.actor.userId, range)).rejects.toThrow(NoCalendarConnected);
+
+    expect(statusesOf(await identity.calendarConnections(user.headers)).microsoft).toBe("disconnected");
+  });
+
   it("refreshes with the refresh token Microsoft gave last, for the calendar scopes", async () => {
     const user = await signedIn();
     const redirect = await identity.startConnectingCalendar("microsoft", user.headers);
