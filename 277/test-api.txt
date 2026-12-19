@@ -1,0 +1,10 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/277/packages/api
+
+
+ Test Files  3 passed (3)
+      Tests  23 passed (23)
+   Start at  16:49:33
+   Duration  16.70s (import 60%, tests 34%, transform 5%)
+
+exit 0
