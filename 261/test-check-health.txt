@@ -1,0 +1,2 @@
+$ bash deploy/hosted/test-check-health.sh
+exit code: 0
