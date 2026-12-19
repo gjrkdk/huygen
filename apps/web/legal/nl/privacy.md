@@ -1,6 +1,6 @@
 # Privacyverklaring
 
-Versie van 18 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
+Versie van 19 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
 
 ## Wie wij zijn
 
@@ -14,19 +14,24 @@ Voor de gegevens die je workspace over zijn eigen klanten, contactpersonen en co
 - Je sessies: een sessiecookie in je browser, en op onze server het IP-adres en de browser van elke sessie. Die hebben we nodig om je ingelogd te houden en accounts veilig te houden.
 - Wat je in een workspace zet: klanten, projecten, taken, tarieven, uren, facturen, instellingen, uitnodigingen en de apps die je koppelt. Die slaan we op omdat de dienst er is om ze voor je te bewaren.
 - E-mails die we versturen: het e-mailadres en de inhoud van factuurmails, uitnodigingen en de links om een adres te bevestigen of een wachtwoord te herstellen.
+- Het plan van een workspace: tot wanneer hij gratis toegang heeft, en bij een betaald plan de kenmerken die Stripe aan de klant en het abonnement geeft, de status, maandelijks of jaarlijks, het aantal leden en het einde van de lopende periode. Die hebben we nodig om te weten welk plan een workspace heeft. Kaartgegevens zien en bewaren wij nooit.
 - Beveiligingslimieten: om scripts te stoppen die vaak proberen aan te melden of in te loggen, tellen we pogingen per IP-adres in het geheugen, hooguit een uur. Die tellingen worden niet op schijf geschreven.
 
 Wij verkopen je gegevens niet, tonen geen advertenties en gebruiken geen tracking- of analysecookies. De enige cookie is de sessiecookie, die nodig is om in te loggen.
 
 ## Grondslag
 
-Wij verwerken je account, sessies en workspacegegevens omdat dat nodig is om de dienst te leveren waarvoor je je aanmeldde (artikel 6, lid 1, onder b AVG). Wij verwerken IP-adressen en beveiligingslimieten omdat wij een gerechtvaardigd belang hebben bij een veilige dienst en een veilig account (artikel 6, lid 1, onder f AVG).
+Wij verwerken je account, sessies en workspacegegevens omdat dat nodig is om de dienst te leveren waarvoor je je aanmeldde (artikel 6, lid 1, onder b AVG). Wij verwerken het plan van een workspace omdat dat nodig is om het gekozen plan te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken IP-adressen en beveiligingslimieten omdat wij een gerechtvaardigd belang hebben bij een veilige dienst en een veilig account (artikel 6, lid 1, onder f AVG).
 
 ## Waar je gegevens staan
 
-Je gegevens blijven in de Europese Unie. De app en zijn database draaien op een server van Hetzner Online GmbH in een datacenter in de Europese Unie. E-mail gaat de deur uit via Amazon SES van Amazon Web Services EMEA SARL, en de nachtelijke back-ups worden versleuteld bewaard in Amazon S3, beide in een regio van Amazon Web Services in de Europese Unie.
+Je gegevens blijven in de Europese Unie, behalve de betaalgegevens die Stripe verwerkt, zoals beschreven onder Betalingen. De app en zijn database draaien op een server van Hetzner Online GmbH in een datacenter in de Europese Unie. E-mail gaat de deur uit via Amazon SES van Amazon Web Services EMEA SARL, en de nachtelijke back-ups worden versleuteld bewaard in Amazon S3, beide in een regio van Amazon Web Services in de Europese Unie.
 
 Als je workspace ze gebruikt, sturen een paar functies gegevens naar de dienst waarmee ze verbinden: een btw-nummer wordt gecontroleerd bij VIES van de Europese Commissie, e-facturen via Peppol gaan via het access point Recommand, en een import uit Harvest leest je gegevens bij Harvest met het token dat je opgeeft.
+
+## Betalingen
+
+Betaalt de eigenaar van een workspace voor het betaalde plan, dan gaat de betaling via Stripe. Het abonnement wordt verkocht door Link, een bedrijf van Stripe, als merchant of record, dus Stripe verwerkt de betaalgegevens zelf: de naam, het e-mailadres, het factuuradres, het belastingnummer en de kaart- of andere betaalgegevens die de eigenaar bij het afrekenen en in het klantportaal invult. Stripe doet dat als verwerkingsverantwoordelijke onder zijn eigen privacybeleid, dat het bij het afrekenen toont, en kan deze gegevens buiten de Europese Unie verwerken. Van Stripe ontvangen wij alleen wat hierboven bij het plan van een workspace staat.
 
 ## Hoe lang wij ze bewaren
 
