@@ -1,4 +1,8 @@
-$ docker compose config  -> not run, no docker on this server
-Not verified. Left to CI job hosted.
-
-compose.yaml uses !reset, so plain YAML parsers reject it; only docker compose can validate it.
+# CI job 'hosted', step 4: docker compose --file compose.yaml --file deploy/hosted/compose.yaml config --quiet -> success
+##[group]Run docker compose --file compose.yaml --file deploy/hosted/compose.yaml config --quiet
+docker compose --file compose.yaml --file deploy/hosted/compose.yaml config --quiet
+shell: /usr/bin/bash -e {0}
+env:
+  HUYGEN_VERSION: 0.0.0
+  HUYGEN_DOMAIN: 203.0.113.10.sslip.io
+##[endgroup]

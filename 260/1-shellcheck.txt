@@ -1,18 +1,15 @@
-$ shellcheck: not available on the factory server, installing it was refused
-Not run. CI job hosted (shellcheck deploy/hosted/*.sh) is skipping on the draft PR.
+# CI job 'hosted' on PR #268 at 894b02a (run 50467467331, job 155720740092)
+# Step 3: shellcheck --external-sources deploy/hosted/*.sh -> success
+step 1: Set up job -> success
+step 2: Run actions/checkout@v4 -> success
+step 3: Run shellcheck --external-sources deploy/hosted/*.sh -> success
+step 4: Validate the compose files -> success
+step 5: Run the setup script twice -> success
+step 6: Check what setup left behind -> success
+step 12: Post Run actions/checkout@v4 -> success
+step 13: Complete job -> success
 
-Previous finding SC2337 (setup.sh lines 55, 85) is fixed in b1e29ce:
-    [[ $(dpkg-query --show --showformat="\${Status}" "$package" 2>/dev/null) == "install ok installed" ]] ||
-  if [[ $(aws --version 2>/dev/null) == aws-cli/2* ]]; then
-
-$ grep for remaining pipes into grep --quiet:
-(none)
-
-$ bash -n
-ok backup.sh
-ok common.sh
-ok setup.sh
-ok update.sh
-
-ci.yml hosted job:
-82:      - run: shellcheck --external-sources deploy/hosted/*.sh
+##[group]Run shellcheck --external-sources deploy/hosted/*.sh
+shellcheck --external-sources deploy/hosted/*.sh
+shell: /usr/bin/bash -e {0}
+##[endgroup]

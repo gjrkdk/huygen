@@ -1,7 +1,35 @@
-$ sudo deploy/hosted/setup.sh  -> not run, needs root on a fresh Ubuntu; no root here
+# CI job 'hosted', step 5: setup.sh run twice on the runner VM
+sudo /opt/huygen/deploy/hosted/setup.sh
+sudo /opt/huygen/deploy/hosted/setup.sh | tee "$RUNNER_TEMP/second-run"
+test "$(cat "$RUNNER_TEMP/second-run")" = "Nothing to change."
+changed: installed unattended-upgrades
+changed: firewall lets in only 22, 80 and 443
+changed: /etc/ssh/sshd_config.d/00-huygen.conf
+changed: /opt/huygen/.env with a new secret and database password, to fill in
+changed: user deploy
+changed: /etc/sudoers.d/huygen-deploy
+changed: /home/deploy/.ssh/authorized_keys
+changed: /etc/systemd/system/huygen-backup.service
+changed: /etc/systemd/system/huygen-backup.timer
+changed: nightly backup timer
+Nothing to change.
 
-$ deploy/hosted/setup.sh as uid 1001
-Run setup.sh as root, for example with sudo.
-exit=1
-
-Not verified: idempotence (two runs, second says "Nothing to change."). Left to CI job hosted.
+# step 6: sshd password auth off, ufw active, timer active, deploy forced command
+##[group]Run sudo sshd -T | grep --quiet '^passwordauthentication no$'
+sudo sshd -T | grep --quiet '^passwordauthentication no$'
+sudo ufw status | grep --quiet '^Status: active'
+systemctl is-active --quiet huygen-backup.timer
+set +e
+ssh -i "$RUNNER_TEMP/key" -o StrictHostKeyChecking=no -o BatchMode=yes deploy@localhost 'not-a-version' 2>"$RUNNER_TEMP/deploy-answer"
+status=$?
+set -e
+cat "$RUNNER_TEMP/deploy-answer"
+test "$status" = 2
+grep --quiet '^Usage: update.sh <version>' "$RUNNER_TEMP/deploy-answer"
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+Warning: Permanently added 'localhost' (ED25519) to the list of known hosts.
+Usage: update.sh <version>, such as 0.2.0
+Post job cleanup.
+http.https://github.com/.extraheader
+##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
