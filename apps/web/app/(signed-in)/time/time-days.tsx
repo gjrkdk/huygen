@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { formatMinutes } from "@huygen/api/format";
 import { browserClient } from "@/lib/browser-api";
 import type { CalendarTexts } from "@/lib/calendar-texts";
+import { dayItems } from "@/lib/day-items";
 import { dayName } from "@/lib/day-name";
 import { localDateOf } from "@/lib/local-date";
 import { CalendarSuggestionItem, type Suggestion } from "./calendar-suggestion-item";
@@ -24,18 +25,6 @@ export type CalendarState = "none" | "connected" | "disconnected";
 
 function suggestionsOn(suggestions: Suggestion[], date: string) {
   return suggestions.filter((suggestion) => suggestion.date === date);
-}
-
-function interleavedByStart(entries: Entry[], suggestions: Suggestion[]) {
-  const pending = [...suggestions];
-  const items: ({ entry: Entry } | { suggestion: Suggestion })[] = [];
-  for (const entry of entries) {
-    if (entry.startsAt !== null) {
-      while (pending.length > 0 && pending[0]!.startsAt < entry.startsAt) items.push({ suggestion: pending.shift()! });
-    }
-    items.push({ entry });
-  }
-  return [...items, ...pending.map((suggestion) => ({ suggestion }))];
 }
 
 function datesOf(days: Day[], suggestions: Suggestion[]) {
@@ -137,7 +126,7 @@ export function TimeDays({
                 {day && <span className="text-sm tabular-nums text-stone-600">Total {formatMinutes(day.totalMinutes)}</span>}
               </div>
               <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
-                {interleavedByStart(day?.entries ?? [], suggestionsOn(suggestions, date)).map((item) =>
+                {dayItems(day?.entries ?? [], suggestionsOn(suggestions, date)).map((item) =>
                   "entry" in item ? (
                     <TimeEntryItem
                       key={item.entry.id}

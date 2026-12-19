@@ -135,6 +135,23 @@ describe("connecting the Google calendar", () => {
     expect(await identity.calendarConnections(user.headers)).toEqual([{ provider: "google", status: "connected" }]);
   });
 
+  it("refreshes the token once when Google refuses an access token that had not expired yet", async () => {
+    const user = await signedIn();
+    const { actor, headers } = user;
+    await connectCalendar(user, actor.email);
+    const tokens: string[] = [];
+    const calendar = identity.googleCalendar(async (accessToken) => {
+      tokens.push(accessToken);
+      if (tokens.length === 1) throw new CalendarAccessRefused();
+      return [];
+    });
+
+    await expect(calendar.eventsOf(actor.userId, range)).resolves.toEqual([]);
+
+    expect(tokens[1]).toBe(google.refreshed.at(-1));
+    expect(await identity.calendarConnections(headers)).toEqual([{ provider: "google", status: "connected" }]);
+  });
+
   it("shows the calendar as disconnected once Google refuses its access token", async () => {
     const user = await signedIn();
     const { actor, headers } = user;

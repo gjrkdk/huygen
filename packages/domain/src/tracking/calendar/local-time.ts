@@ -41,12 +41,16 @@ export function localTimeOf(moment: Date, timeZone: string) {
 
 function offsetAt(moment: Date, timeZone: string) {
   const { date, time, second } = partsOf(moment, timeZone);
-  const asUtc = Date.parse(`${date}T${time}:${second}Z`);
-  return asUtc - Math.floor(moment.getTime() / 1000) * 1000;
+  const wallClockAsUtc = Date.parse(`${date}T${time}:${second}Z`);
+  const momentInWholeSeconds = Math.floor(moment.getTime() / 1000) * 1000;
+  return wallClockAsUtc - momentInWholeSeconds;
 }
 
 export function startOfDayIn(date: string, timeZone: string) {
   const midnightInUtc = Date.parse(`${date}T00:00:00Z`);
-  const guess = midnightInUtc - offsetAt(new Date(midnightInUtc), timeZone);
-  return new Date(midnightInUtc - offsetAt(new Date(guess), timeZone));
+  const firstGuess = midnightInUtc - offsetAt(new Date(midnightInUtc), timeZone);
+  const secondGuess = midnightInUtc - offsetAt(new Date(firstGuess), timeZone);
+  const thirdGuess = midnightInUtc - offsetAt(new Date(secondGuess), timeZone);
+  const onTheDay = [firstGuess, secondGuess, thirdGuess].filter((guess) => localDateOf(new Date(guess), timeZone) === date);
+  return new Date(Math.min(...onTheDay));
 }

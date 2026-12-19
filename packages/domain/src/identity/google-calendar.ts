@@ -61,8 +61,9 @@ async function forgetTokens(database: Database, accountId: string) {
 
 type CalendarAccount = NonNullable<Awaited<ReturnType<typeof calendarAccountOf>>> & { refreshToken: string };
 
-function isFresh({ accessToken, accessTokenExpiresAt }: CalendarAccount) {
-  return accessToken !== null && accessTokenExpiresAt !== null && accessTokenExpiresAt.getTime() - Date.now() > refreshAheadMilliseconds;
+function freshAccessTokenOf({ accessToken, accessTokenExpiresAt }: CalendarAccount) {
+  const fresh = accessToken !== null && accessTokenExpiresAt !== null && accessTokenExpiresAt.getTime() - Date.now() > refreshAheadMilliseconds;
+  return fresh ? accessToken : null;
 }
 
 async function refreshed(database: Database, google: ProviderKeys, account: CalendarAccount) {
@@ -91,11 +92,18 @@ export function googleCalendarOf(database: Database, google: ProviderKeys, read:
       const account = await calendarAccountOf(database, userId);
       if (!account?.refreshToken) throw new NoCalendarConnected();
       const connected = { ...account, refreshToken: account.refreshToken };
-      const accessToken = isFresh(connected) ? connected.accessToken! : await refreshed(database, google, connected);
-      return read(accessToken, range).catch(async (error: unknown) => {
+      const stored = freshAccessTokenOf(connected);
+      const readWith = async (accessToken: string) => read(accessToken, range);
+      const readAfterRefreshing = async () =>
+        readWith(await refreshed(database, google, connected)).catch(async (error: unknown) => {
+          if (!(error instanceof CalendarAccessRefused)) throw error;
+          await forgetTokens(database, account.id);
+          throw new NoCalendarConnected();
+        });
+      if (stored === null) return readAfterRefreshing();
+      return readWith(stored).catch((error: unknown) => {
         if (!(error instanceof CalendarAccessRefused)) throw error;
-        await forgetTokens(database, account.id);
-        throw new NoCalendarConnected();
+        return readAfterRefreshing();
       });
     },
   };
