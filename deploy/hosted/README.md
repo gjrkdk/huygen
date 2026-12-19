@@ -85,7 +85,7 @@ Docker updates its packages only when you run `apt upgrade`; unattended upgrades
 | `AWS_DEFAULT_REGION`                         | `eu-central-1`                                                         |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`     | The bot and chat that get a message when a backup or an update fails   |
 
-The deploy and health workflows have their own repository secrets and variables; they are listed with those workflows.
+The deploy and health workflows read repository secrets and variables, listed under [Workflows](#workflows).
 
 ## Backups in S3
 
@@ -160,6 +160,25 @@ That runs `update.sh 0.2.0` as root, and nothing else: the key of `deploy` runs 
 ```
 
 `update.sh` backs up the database first, checks out the tag `v0.2.0` of the repository, pulls the image `0.2.0` and the newest Postgres 18 and Caddy 2, sets `HUYGEN_VERSION`, starts it and waits up to five minutes until it is healthy. When any step fails it sends a message to Telegram that names the step and stops. A version that is not a plain version number, such as `v0.2.0` or `latest`, is refused with exit code 2 before anything happens. Migrations only go forward, so it never goes back to the old version by itself: the backup it made is there for a manual restore, as below.
+
+## Workflows
+
+Two GitHub Actions workflows run the hosted version. Set these in the repository settings, under Secrets and variables, Actions.
+
+| Name                 | Kind     | Used by | Value                                                                                   |
+| -------------------- | -------- | ------- | --------------------------------------------------------------------------------------- |
+| `DEPLOY_HOST`        | secret   | Deploy  | The address of the server, such as `203.0.113.10`                                       |
+| `DEPLOY_SSH_KEY`     | secret   | Deploy  | The contents of `huygen-deploy`, the private deploy key                                 |
+| `DEPLOY_KNOWN_HOSTS` | secret   | Deploy  | The output of `ssh-keyscan -t ed25519 <ip>`, run from a machine you trust               |
+| `HUYGEN_URL`         | variable | Health  | The address of the hosted version, such as `https://203.0.113.10.sslip.io`              |
+| `TELEGRAM_BOT_TOKEN` | secret   | Health  | The token of the Telegram bot                                                           |
+| `TELEGRAM_CHAT_ID`   | secret   | Health  | The chat that gets the message                                                          |
+
+**Deploy** (`deploy.yml`) starts when the publish workflow has pushed a version tag, and when a release is published by hand. A release made by the publish workflow itself does not start other workflows, so the publish workflow starts Deploy directly after it has made the release. Deploy only runs for a tag such as `v0.2.0`; any other release is skipped. It waits up to 30 minutes until the image `ghcr.io/gjrkdk/huygen:<version>` exists, then runs `ssh deploy@<DEPLOY_HOST> <version>`. To deploy by hand, run the workflow from the Actions tab and give a published version, such as `0.2.0`.
+
+**Health** (`health.yml`) runs every 10 minutes, and by hand from the Actions tab. It requests `<HUYGEN_URL>/health`. When that fails it waits a minute and requests it again; only when the second request fails too does it send a message to Telegram and fail. One failed request sends nothing. GitHub may start a scheduled run a few minutes late. After moving to a new address, update `HUYGEN_URL` here.
+
+`test-check-health.sh` tests the health check against a local server; CI runs it.
 
 ## Restore a backup
 
