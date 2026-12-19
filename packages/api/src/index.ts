@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, type CheckVat, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, type CheckVat, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport, type BillingPort } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -16,6 +16,7 @@ import { consentRoutes, oauthServerRoutes } from "./routes/oauth";
 import { peppolRoutes } from "./routes/peppol";
 import { planRoutes } from "./routes/plan";
 import { recommandWebhookRoutes } from "./routes/recommand-webhook";
+import { stripeWebhookRoutes } from "./routes/stripe-webhook";
 import { profileRoutes } from "./routes/profile";
 import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
@@ -30,6 +31,7 @@ import { registerInvalidInput } from "./schemas";
 import { sessionGuard } from "./session-guard";
 import { defaultSignUpAttemptsPerHour } from "./sign-up-configuration";
 import { signUpLimit } from "./sign-up-limit";
+import { stripeBilling } from "./stripe";
 import type { StripeConfiguration } from "./stripe-configuration";
 import { viesVatChecker } from "./vies";
 
@@ -48,6 +50,7 @@ export interface ApiOptions {
   fetchHarvest?: FetchHarvest | undefined;
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
+  billing?: BillingPort | undefined;
 }
 
 export function createApi({
@@ -65,7 +68,9 @@ export function createApi({
   fetchHarvest = harvestAccount(),
   hosted = false,
   stripe = null,
+  billing: billingPort,
 }: ApiOptions) {
+  const billing = stripe === null ? null : (billingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted });
   const api = createRouter();
@@ -89,7 +94,8 @@ export function createApi({
     .route("/", timerRoutes(database))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database))
-    .route("/", planRoutes(database, stripe !== null))
+    .route("/", planRoutes(database, identity, billing))
+    .route("/", stripeWebhookRoutes(database, billing, stripe?.webhookSecret ?? null))
     .route("/", peppolRoutes(database, peppolTransport))
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
     .route("/", statusRoutes(database))

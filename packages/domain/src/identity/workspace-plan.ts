@@ -1,16 +1,24 @@
 import { eq, inWorkspace, workspaces, type Database } from "@huygen/db";
 import { dayInMilliseconds } from "../calendar-date";
 import { refuseUnlessAdmin } from "./admins-only";
+import type { BillingInterval, PricePerMember, SubscriptionStatus } from "./billing-port";
 import type { Actor } from "./identity";
 
-export type SubscriptionStatus = "incomplete" | "incomplete_expired" | "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "paused";
-
 export type Plan = "free" | "paid";
+
+export interface PlanSubscription {
+  status: SubscriptionStatus;
+  interval: BillingInterval;
+  quantity: number;
+  currentPeriodEnd: Date;
+  pricePerMember: PricePerMember | null;
+}
 
 export interface WorkspacePlan {
   plan: Plan;
   freeAccessUntil: Date;
   daysOfFreeAccessLeft: number;
+  subscription: PlanSubscription | null;
 }
 
 export interface PlanSituation {
@@ -31,9 +39,13 @@ export class BillingNotConfigured extends Error {
 
 const paidStatuses: readonly SubscriptionStatus[] = ["active", "trialing", "past_due"];
 
+export function countsAsPaid(status: SubscriptionStatus | null) {
+  return status !== null && paidStatuses.includes(status);
+}
+
 export function planOf({ freeAccessUntil, subscriptionStatus }: PlanSituation, now: Date): Plan {
   if (freeAccessUntil > now) return "paid";
-  return subscriptionStatus !== null && paidStatuses.includes(subscriptionStatus) ? "paid" : "free";
+  return countsAsPaid(subscriptionStatus) ? "paid" : "free";
 }
 
 function daysLeftUntil(moment: Date, now: Date) {
@@ -44,12 +56,33 @@ export async function getWorkspacePlan(database: Database, actor: Actor, { billi
   if (!billing) throw new BillingNotConfigured();
   refuseUnlessAdmin(actor, "plan");
   const [workspace] = await inWorkspace(database, actor.workspaceId, (transaction) =>
-    transaction.select({ freeAccessUntil: workspaces.freeAccessUntil }).from(workspaces).where(eq(workspaces.id, actor.workspaceId)),
+    transaction
+      .select({
+        freeAccessUntil: workspaces.freeAccessUntil,
+        status: workspaces.subscriptionStatus,
+        interval: workspaces.subscriptionInterval,
+        quantity: workspaces.subscriptionQuantity,
+        currentPeriodEnd: workspaces.subscriptionPeriodEnd,
+        priceAmount: workspaces.subscriptionPricePerMemberAmount,
+        priceCurrency: workspaces.subscriptionPricePerMemberCurrency,
+      })
+      .from(workspaces)
+      .where(eq(workspaces.id, actor.workspaceId)),
   );
-  const { freeAccessUntil } = workspace!;
+  const { freeAccessUntil, status, interval, quantity, currentPeriodEnd, priceAmount, priceCurrency } = workspace!;
+  const shown = actor.role === "owner" && status !== null && countsAsPaid(status);
   return {
-    plan: planOf({ freeAccessUntil, subscriptionStatus: null }, now),
+    plan: planOf({ freeAccessUntil, subscriptionStatus: status }, now),
     freeAccessUntil,
     daysOfFreeAccessLeft: daysLeftUntil(freeAccessUntil, now),
+    subscription: shown
+      ? {
+          status,
+          interval: interval!,
+          quantity: quantity!,
+          currentPeriodEnd: currentPeriodEnd!,
+          pricePerMember: priceAmount === null ? null : { amount: priceAmount, currency: priceCurrency! },
+        }
+      : null,
   };
 }

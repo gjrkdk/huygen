@@ -282,6 +282,8 @@ export type Role = (typeof roles)[number];
 export const invoiceRoundingSteps = [6, 15, 30] as const;
 export const invoiceRoundingDirections = ["up", "nearest"] as const;
 export const peppolVerificationStatuses = ["pending", "verified"] as const;
+export const subscriptionStatuses = ["incomplete", "incomplete_expired", "trialing", "active", "past_due", "canceled", "unpaid", "paused"] as const;
+export const billingIntervals = ["month", "year"] as const;
 export const languages = ["en", "nl", "de", "fr"] as const;
 
 export const workspaces = pgTable(
@@ -319,6 +321,14 @@ export const workspaces = pgTable(
     freeAccessUntil: timestamp("free_access_until", { withTimezone: true })
       .notNull()
       .default(sql`now() + interval '30 days'`),
+    stripeCustomerId: text("stripe_customer_id"),
+    subscriptionId: text("subscription_id"),
+    subscriptionStatus: text("subscription_status", { enum: subscriptionStatuses }),
+    subscriptionInterval: text("subscription_interval", { enum: billingIntervals }),
+    subscriptionQuantity: integer("subscription_quantity"),
+    subscriptionPeriodEnd: timestamp("subscription_period_end", { withTimezone: true }),
+    subscriptionPricePerMemberAmount: integer("subscription_price_per_member_amount"),
+    subscriptionPricePerMemberCurrency: text("subscription_price_per_member_currency"),
     createdAt: createdAt(),
   },
   (table) => [
@@ -351,8 +361,31 @@ export const workspaces = pgTable(
     ),
     check("workspaces_default_language_check", sql`${table.defaultLanguage} in ('en', 'nl', 'de', 'fr')`),
     check("workspaces_default_currency_check", sql`${table.defaultCurrency} ~ '^[A-Z]{3}$'`),
+    uniqueIndex("workspaces_subscription_id_index").on(table.subscriptionId),
+    check(
+      "workspaces_subscription_status_check",
+      sql`${table.subscriptionStatus} in ('incomplete', 'incomplete_expired', 'trialing', 'active', 'past_due', 'canceled', 'unpaid', 'paused')`,
+    ),
+    check("workspaces_subscription_interval_check", sql`${table.subscriptionInterval} in ('month', 'year')`),
+    check(
+      "workspaces_subscription_check",
+      sql`(${table.subscriptionId} is null) = (${table.subscriptionStatus} is null) and (${table.subscriptionId} is null) = (${table.subscriptionInterval} is null) and (${table.subscriptionId} is null) = (${table.subscriptionQuantity} is null) and (${table.subscriptionId} is null) = (${table.subscriptionPeriodEnd} is null)`,
+    ),
+    check(
+      "workspaces_subscription_price_check",
+      sql`(${table.subscriptionPricePerMemberAmount} is null) = (${table.subscriptionPricePerMemberCurrency} is null)`,
+    ),
+    check("workspaces_subscription_price_currency_check", sql`${table.subscriptionPricePerMemberCurrency} ~ '^[A-Z]{3}$'`),
   ],
 );
+
+export const handledBillingEvents = pgTable("handled_billing_events", {
+  eventId: text("event_id").primaryKey(),
+  workspaceId: uuid("workspace_id")
+    .notNull()
+    .references(() => workspaces.id, { onDelete: "cascade" }),
+  handledAt: timestamp("handled_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 export const members = pgTable(
   "members",
@@ -1209,6 +1242,7 @@ export const auditActions = [
   "workspace.member_left",
   "workspace.role_changed",
   "workspace.ownership_transferred",
+  "workspace.subscription_changed",
 ] as const;
 
 export type AuditAction = (typeof auditActions)[number];
@@ -1233,7 +1267,7 @@ export const auditRecords = pgTable(
     index("audit_records_workspace_id_subject_id_index").on(table.workspaceId, table.subjectId),
     check(
       "audit_records_action_check",
-      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added', 'import.confirmed', 'import.undone', 'workspace.member_invited', 'workspace.invitation_accepted', 'workspace.invitation_revoked', 'member.rate_added', 'project.billing_mode_changed', 'project.member_rate_added', 'workspace.member_removed', 'workspace.member_left', 'workspace.role_changed', 'workspace.ownership_transferred')`,
+      sql`${table.action} in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added', 'import.confirmed', 'import.undone', 'workspace.member_invited', 'workspace.invitation_accepted', 'workspace.invitation_revoked', 'member.rate_added', 'project.billing_mode_changed', 'project.member_rate_added', 'workspace.member_removed', 'workspace.member_left', 'workspace.role_changed', 'workspace.ownership_transferred', 'workspace.subscription_changed')`,
     ),
   ],
 );

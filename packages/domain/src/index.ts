@@ -110,7 +110,10 @@ export { oauthPages, type IdentityOptions } from "./identity/better-auth";
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
-export { BillingNotConfigured, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
+export { BillingNotConfigured, getWorkspacePlan, type Plan, type PlanSubscription, type WorkspacePlan } from "./identity/workspace-plan";
+export { SubscriptionAlreadyActive, keepSubscription, startCheckout, type BillingEvent, type CheckoutChoice } from "./identity/subscription";
+export type { BillingInterval, BillingPort, CheckoutRequest, PricePerMember, Subscription, SubscriptionStatus } from "./identity/billing-port";
+export { fakeBillingPort, type FakeBillingPort } from "./identity/fake-billing-port";
 export {
   PasswordResetLinkInvalid,
   PasswordResetNotSetUp,

@@ -29,6 +29,8 @@ import { listClients } from "../tracking/list-clients";
 import { startTimer } from "../tracking/start-timer";
 import { connectApp } from "./connected-apps";
 import { deleteWorkspace } from "./delete-workspace";
+import { fakeBillingPort } from "./fake-billing-port";
+import { keepSubscription } from "./subscription";
 import { createIdentity, Forbidden, type Actor } from "./identity";
 import { inviteColleague } from "./invitations";
 import { connectToPeppol, getPeppolConnection } from "./peppol-connection";
@@ -122,6 +124,18 @@ async function everythingIn(owner: Actor) {
   await startTimer(database, member, { projectId: website.id, date: "2026-12-16" });
   await inviteColleague(database, owner, { email: `${randomUUID()}@example.com`, role: "member" }, { transport: fakeEmailTransport(), appUrl: "https://huygen.example" });
   await grantsOfAnApp(owner, member);
+  const billing = fakeBillingPort();
+  billing.keep({
+    id: `sub_${randomUUID()}`,
+    customerId: "cus_Gent",
+    workspaceId: owner.workspaceId,
+    status: "canceled",
+    interval: "month",
+    quantity: 3,
+    currentPeriodEnd: new Date("2027-01-01T00:00:00Z"),
+    pricePerMember: { amount: 900, currency: "EUR" },
+  });
+  await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: billing.subscriptions.keys().next().value! });
   return { admin, member };
 }
 
