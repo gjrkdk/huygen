@@ -25,7 +25,7 @@ async function lockedTeamOf(transaction: Transaction, actor: Actor) {
   return membershipOf(transaction, actor.workspaceId, actor.userId);
 }
 
-async function endMembership(transaction: Transaction, actor: Actor, userId: string, endedAt: Date) {
+export async function endMembership(transaction: Transaction, actor: Actor, userId: string, endedAt: Date) {
   const member = { workspaceId: actor.workspaceId, userId };
   await waitForOtherTimerActionsOfMember(transaction, member);
   await stopRunningTimer(transaction, actor, endedAt, member);

@@ -1,4 +1,5 @@
 import type { Identity } from "@huygen/domain";
+import type { Context } from "hono";
 import { createMiddleware } from "hono/factory";
 import { clientHeader } from "./client";
 import type { ApiEnv } from "./env";
@@ -8,6 +9,8 @@ const openToVisitors = [/^\/v1\/sign-up$/, /^\/v1\/sign-in$/, /^\/v1\/password-r
 const openWithoutWorkspace = [
   ["GET", /^\/v1\/session$/],
   ["POST", /^\/v1\/sign-out$/],
+  ["GET", /^\/v1\/account\/deletion$/],
+  ["DELETE", /^\/v1\/account$/],
   ["POST", /^\/v1\/workspaces$/],
   ["POST", /^\/v1\/invitations\/[^/]+\/accept$/],
 ] as const;
@@ -19,12 +22,15 @@ function authenticatesItself(method: string, path: string) {
   );
 }
 
+export function channelOf(c: Context) {
+  return { source: c.req.header(clientHeader) === "web" ? "web" : "api" } as const;
+}
+
 export function sessionGuard(identity: Identity) {
   return createMiddleware<ApiEnv>(async (c, next) => {
     if (!authenticatesItself(c.req.method, c.req.path)) {
       const actor = await identity.authenticate(c.req.raw.headers);
-      const source = c.req.header(clientHeader) === "web" ? "web" : "api";
-      c.set("actor", { ...actor, channel: { source } });
+      c.set("actor", { ...actor, channel: channelOf(c) });
     }
     await next();
   });
