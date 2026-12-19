@@ -1,75 +1,14 @@
-C0 no remembered choice: workshop project="" standup project=""; approve-all buttons: 0
-ids: website=true support=true design=true
-C1/C2 approve yesterday workshop (Website, Design): status 201 {"id":"fe9691b9-d51e-4965-97d9-83d7d54b506c","date":"2026-12-18","durationMinutes":90,"minutesBeforeRun":0,"note":"Acme workshop","source":"calendar","sourceApp":null,"startsAt":"2026-12-18T13:00:00.000Z","person":{"id":"CBdkBAcYNJJTICGVboGGYl12w9C2g8Qo","name":"Ada Lovelace"},"project":{"id":"f118790a-dd4d-4993-b0e3-d4a2765c055e","name":"Website","client":{"id":"8c2214b7-d819-4a96-890f-530825c74cfe","name":"Acme"}},"hourlyRate":{"amount":9550,"currency":"EUR"},"task":{"id":"47c5adf8-f6da-4fd4-84ad-1c91a8412482","name":"Design","billable":true,"archived":false},"onInvoice":false,"invoicedElsewhere":null}
-C2 tomorrow's suggestions after that: [{"title":"Standup","projectId":null,"taskId":null},{"title":"Acme workshop","projectId":"Website","taskId":"Design"}]
-C2 UI today: workshop project="f118790a-dd4d-4993-b0e3-d4a2765c055e" task="Design"; standup project=""
-NL main text:
-Time
-Week view
-Timer
-Project
-Support · Acme
-Website · Acme
-Task
-No task
-Design
-Note
-Start timer
-Add a time entry
-Project
-Support · Acme
-Website · Acme
-Task
-No task
-Design
-Date
-Duration
-Note
-Add entry
-Saturday 19 December 2026
-Alles met een project goedkeuren
-VOORGESTELD UIT JE AGENDA
-Standup
-09:00 tot 09:15
-0:15
-Project
-Kies een project
-Support · Acme
-Website · Acme
-Begin
-Eind
-Notitie
-Goedkeuren
-Negeren
-VOORGESTELD UIT JE AGENDA
-Acme workshop
-14:00 tot 15:30
-1:30
-Project
-Kies een project
-Support · Acme
-Website · Acme
-Taak
-Geen taak
-Design
-Goedkeuren
-Wijzigen
-Negeren
-Friday 18 December 2026
-Total 1:30
-Website · Acme
-Design
-Acme workshop
-From the calendar
-€95.50 per hour
-1:30
-Edit
-Delete
-EN dash check: none; NL dash check: none
-approve-all buttons: 1
-C4 after approve all: workshop suggestion count 0, standup suggestion count 1
-C4 hours: Website · Acme Design Acme workshop From the calendar €95.50 per hour 1:30 Edit Resume Delete | Website · Acme Design Acme workshop From the calendar €95.50 per hour 1:30 Edit Delete
-C3 hours after change: Website · Acme Design Acme workshop From the calendar €95.50 per hour 1:30 Edit Resume Delete | Support · Acme Standup and planning From the calendar €95.50 per hour 0:45 Edit Resume Delete | Website · Acme Design Acme workshop From the calendar €95.50 per hour 1:30 Edit Delete
-C1/C2 tomorrow after standup change (standup should be Support): [{"title":"Standup","projectId":"Support","taskId":null},{"title":"Acme workshop","projectId":"Website","taskId":"Design"}]
-C2 approve workshop 2 days ago on Support, no task: 201
-C2 latest wins, tomorrow: [{"title":"Standup","projectId":"Support","taskId":null},{"title":"Acme workshop","projectId":"Support","taskId":null}]
+setup: signed up with a test account and confirmed it
+setup: client Acme, projects Website (task Design) and Support
+C1 suggestions without memory: ["Suggested from your calendar: Standup","Suggested from your calendar: Weekly","Suggested from your calendar: Acme workshop","Suggested from your calendar: Weekly"]
+C1 selected projects: ["Choose a project","Choose a project","Choose a project","Choose a project"]
+C1 approve-all buttons: 0
+C2 series memory: today's Weekly is now suggested on "Website · Acme" / "Design" (approved yesterday's Weekly on Website + Design)
+C2 Standup (other title, no series) project: "Choose a project"
+C3 hour after change: Support · Acme Standup and planning From the calendar €95.50 per hour 0:45 Edit Resume Delete
+C3 hour persists after reload
+C4 approve-all buttons before: 1; workshop project: "Choose a project"
+C4 after approve all: weekly hours 2, workshop still a suggestion: 1, approve-all buttons: 0
+C4 workshop (no project) still suggested after reload
+C7 Dutch page text has en/em dash: false
+C7 Dutch buttons: ["Sign out","Start timer","Add entry","Edit","Resume","Delete","Edit","Resume","Delete","Goedkeuren","Wijzigen","Negeren","Edit","Delete"]

@@ -1,50 +1,58 @@
-== domain: vitest run src/tracking/calendar
 
  RUN  v5.1.2 /home/worker/work/huygen/288/packages/domain
 
 
  Test Files  2 passed (2)
-      Tests  36 passed (36)
-   Start at  21:55:52
-   Duration  17.71s (tests 72%, import 25%, transform 2%)
+      Tests  37 passed (37)
+   Start at  22:25:18
+   Duration  15.13s (tests 78%, import 20%, transform 2%)
 
-exit 0
-== api: vitest run test/calendar-suggestions.test.ts
 
  RUN  v5.1.2 /home/worker/work/huygen/288/packages/api
 
 
- Test Files  1 passed (1)
-      Tests  5 passed (5)
-   Start at  21:56:12
-   Duration  9.92s (import 57%, tests 33%, transform 10%)
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+   Start at  22:25:35
+   Duration  12.98s (import 63%, tests 26%, transform 10%)
 
-exit 0
-== web: vitest run test/calendar-texts.test.ts
 
  RUN  v5.1.2 /home/worker/work/huygen/288/apps/web
 
 
  Test Files  1 passed (1)
       Tests  2 passed (2)
-   Start at  21:56:23
-   Duration  3.93s (import 85%, transform 14%)
+   Start at  22:25:50
+   Duration  4.33s (import 85%, transform 14%)
 
-exit 0
-== web e2e: playwright test --project=calendar
-[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
-[WebServer] $ [WebServer] next start --port 3197
-[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3199
-[WebServer] $ next start --port 3199
-[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3200
-[WebServer] $ next start --port 3200
-[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3201
-[WebServer] $ [WebServer] next start --port 3201
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > approving a calendar suggestion > adds an hour with source calendar, the event title as note and the event's times, on the project chosen 495ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > a user in several workspaces > is not suggested an event again in any workspace once it was approved or ignored in one 333ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > the privacy of calendar suggestions > stores no title, time or attendee of an event, only which events were decided 309ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > takes the project and task last chosen for the same recurring series in this workspace 337ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > takes them from the same title in this workspace when the series has no earlier choice, and else suggests no project 358ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > follows the latest choice 353ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > are remembered per workspace and per user 505ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > leave out a remembered task that is no longer available on the project 303ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > keep the remembered project when its task is deleted 303ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > stores the title of an event only as a hash 250ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > changing a calendar suggestion before approving it > approves the project, task, times and note given, and remembers the project and task chosen 357ms
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3611
+[WebServer] $ next start --port 3611
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3613
+[WebServer] $ next start --port 3613
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3614
+[WebServer] $ [WebServer] next start --port 3614
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3615
+[WebServer] $ [WebServer] next start --port 3615
 
-Running 2 tests using 1 worker
+Running 3 tests using 1 worker
 
-  ✓  1 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (10.3s)
-  ✓  2 [calendar] › e2e/suggestions.calendar.spec.ts:34:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (6.1s)
+  ✓  1 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (18.0s)
+  ✓  2 [calendar] › e2e/suggestions.calendar.spec.ts:35:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (12.7s)
+  ✓  3 [calendar] › e2e/suggestions.calendar.spec.ts:57:1 › a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project (13.3s)
 
-  2 passed (50.8s)
-exit 0
+  3 passed (1.4m)
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50547368995/job/155968480363	
+docker	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50547368995/job/155968479797	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50547368995/job/155968511001	
+hosted	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50547368995/job/155968508046	
