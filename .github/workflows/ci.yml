@@ -80,6 +80,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: shellcheck --external-sources deploy/hosted/*.sh
+      - run: deploy/hosted/test-check-health.sh
       - name: Validate the compose files
         run: docker compose --file compose.yaml --file deploy/hosted/compose.yaml config --quiet
         env:

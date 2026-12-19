@@ -1,0 +1,64 @@
+name: Deploy
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: A version that has been published, such as 0.2.0
+        required: true
+        type: string
+
+concurrency:
+  group: deploy-hosted
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || format('v{0}', inputs.version) }}
+    steps:
+      - id: version
+        run: |
+          if [[ ! $TAG =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "$TAG is not a version tag such as v0.2.0, so nothing is deployed."
+            echo "deploy=false" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "deploy=true" >>"$GITHUB_OUTPUT"
+          echo "version=${TAG#v}" >>"$GITHUB_OUTPUT"
+      - name: Wait until the image of the version exists
+        if: steps.version.outputs.deploy == 'true'
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}:${{ steps.version.outputs.version }}
+        run: |
+          for _ in $(seq 1 60); do
+            if docker buildx imagetools inspect "$IMAGE" >/dev/null 2>&1; then
+              echo "$IMAGE exists."
+              exit 0
+            fi
+            echo "Waiting for $IMAGE, which the publish workflow pushes."
+            sleep 30
+          done
+          echo "$IMAGE did not appear within 30 minutes." >&2
+          exit 1
+      - name: Update the server
+        if: steps.version.outputs.deploy == 'true'
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          install --directory --mode=700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" >~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "deploy@$DEPLOY_HOST" "$VERSION"
