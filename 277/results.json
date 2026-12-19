@@ -1,19 +1,25 @@
 [
   {
-    "criterion": "3 plan page / 1 only owner",
-    "name": "owner sees pay buttons before paying",
+    "criterion": "setup",
+    "name": "workspace with owner, admin and member",
     "ok": true,
-    "detail": "buttons: Pay monthly,Pay yearly"
+    "detail": "ok"
   },
   {
     "criterion": "1 only owner",
-    "name": "admin sees no pay buttons",
+    "name": "owner sees Pay monthly and Pay yearly",
     "ok": true,
-    "detail": ""
+    "detail": "Pay monthly,Pay yearly"
   },
   {
     "criterion": "1 only owner",
-    "name": "member is refused the plan",
+    "name": "admin sees the plan but no pay buttons",
+    "ok": true,
+    "detail": "Settings | Plan | Paid plan | 30 days of free access left, until 18 January 2027."
+  },
+  {
+    "criterion": "1 only owner",
+    "name": "member is told only owner and admins see the plan",
     "ok": true,
     "detail": ""
   },
@@ -36,10 +42,28 @@
     "detail": "401"
   },
   {
+    "criterion": "1 only owner",
+    "name": "refused calls did not reach Stripe",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "2 port",
+    "name": "reading the plan (pages and GET /v1/workspace/plan, 8 reads) made no request to Stripe",
+    "ok": true,
+    "detail": "requests before 0, after 0"
+  },
+  {
+    "criterion": "1 checkout session",
+    "name": "one session created, with an API key",
+    "ok": true,
+    "detail": ""
+  },
+  {
     "criterion": "1 checkout session",
     "name": "mode=subscription",
     "ok": true,
-    "detail": ""
+    "detail": "subscription"
   },
   {
     "criterion": "1 checkout session",
@@ -51,7 +75,7 @@
     "criterion": "1 checkout session",
     "name": "chosen price (yearly)",
     "ok": true,
-    "detail": ""
+    "detail": "price_yearly"
   },
   {
     "criterion": "1 checkout session",
@@ -61,140 +85,236 @@
   },
   {
     "criterion": "1 checkout session",
-    "name": "returns to the plan page",
+    "name": "success_url returns to the plan page",
     "ok": true,
-    "detail": "http://localhost:3390/settings/plan?checkout=completed | http://localhost:3390/settings/plan"
+    "detail": "http://localhost:3611/settings/plan?checkout=completed"
   },
   {
-    "criterion": "extra (PR claim)",
-    "name": "trial_end set while >2 days free access left",
+    "criterion": "1 checkout session",
+    "name": "cancel_url returns to the plan page",
+    "ok": true,
+    "detail": "http://localhost:3611/settings/plan"
+  },
+  {
+    "criterion": "1 checkout session",
+    "name": "workspace id as client_reference_id and subscription metadata",
     "ok": true,
     "detail": ""
   },
   {
-    "criterion": "4 plan page",
-    "name": "owner sees paid plan",
+    "criterion": "PR extra",
+    "name": "trial_end set to the end of the free access (30 days left)",
     "ok": true,
-    "detail": ""
-  },
-  {
-    "criterion": "4 plan page",
-    "name": "owner sees interval and price",
-    "ok": true,
-    "detail": "Settings | Plan | Paid plan | €90.00 per member per year, plus tax. | 3 members count, owner included. | Next payment on 18 January 2027."
-  },
-  {
-    "criterion": "4 plan page",
-    "name": "owner sees members that count (3)",
-    "ok": true,
-    "detail": ""
-  },
-  {
-    "criterion": "4 plan page",
-    "name": "owner sees next payment date",
-    "ok": true,
-    "detail": ""
-  },
-  {
-    "criterion": "4 plan page",
-    "name": "admin sees plan only (paid, no price, members, payment)",
-    "ok": true,
-    "detail": "Settings | Plan | Paid plan | 30 days of free access left, until 18 January 2027."
-  },
-  {
-    "criterion": "4 plan page",
-    "name": "API: owner subscription present, admin null",
-    "ok": true,
-    "detail": "{\"status\":\"trialing\",\"interval\":\"year\",\"quantity\":3,\"currentPeriodEnd\":\"2027-01-18T16:52:01.000Z\",\"pricePerMember\":{\"amount\":9000,\"currency\":\"EUR\"}}"
-  },
-  {
-    "criterion": "extra (PR claim)",
-    "name": "second checkout refused with 409",
-    "ok": true,
-    "detail": "409 {\"error\":\"The workspace already pays for the plan.\"}"
+    "detail": "2027-01-18T17:35:44.000Z"
   },
   {
     "criterion": "3 webhook",
-    "name": "invalid signature answers 400",
+    "name": "invalid signature (wrong secret) answers 400",
     "ok": true,
     "detail": "400"
   },
   {
     "criterion": "3 webhook",
-    "name": "malformed signature header answers 400",
+    "name": "invalid signature (garbled header) answers 400",
     "ok": true,
     "detail": "400"
   },
   {
     "criterion": "3 webhook",
-    "name": "missing signature answers 400",
+    "name": "invalid signature (no header) answers 400",
     "ok": true,
     "detail": "400"
   },
   {
-    "criterion": "5 no billing",
-    "name": "webhook answers 404 without billing configured",
+    "criterion": "3 webhook",
+    "name": "invalid signature (stale timestamp, otherwise valid signature) answers 400",
     "ok": true,
-    "detail": "404"
-  },
-  {
-    "criterion": "5 no billing",
-    "name": "(context) plan endpoint is unauthenticated 401/404 without billing",
-    "ok": true,
-    "detail": "401"
-  },
-  {
-    "criterion": "7 texts",
-    "name": "plan page in Dutch for nl browser",
-    "ok": true,
-    "detail": "Instellingen | Abonnement | Betaald abonnement | € 90,00 per lid per jaar, exclusief belasting. | 3 leden tellen mee, de eigenaar inbegrepen. | Volgende betaling op 18 januari 2027."
-  },
-  {
-    "criterion": "7 texts",
-    "name": "no en dash on owner/admin/NL plan pages",
-    "ok": true,
-    "detail": ""
-  },
-  {
-    "criterion": "7 texts",
-    "name": "no em dash on owner/admin/NL plan pages",
-    "ok": true,
-    "detail": ""
+    "detail": "400"
   },
   {
     "criterion": "3 webhook",
-    "name": "valid signed subscription.updated answers 200",
+    "name": "invalid signatures changed nothing",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "4 plan page",
+    "name": "back from checkout before the webhook: owner is told the paid plan shows once Stripe confirms",
+    "ok": true,
+    "detail": "Thank you for paying. The paid plan shows here as soon as Stripe confirms the payment; reload the page in a moment."
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "valid checkout.session.completed answers 200",
     "ok": true,
     "detail": "200"
   },
   {
     "criterion": "3 webhook",
-    "name": "update stored: quantity 5",
+    "name": "subscription id, status, interval, quantity, period end and price stored",
     "ok": true,
-    "detail": "{\"status\":\"trialing\",\"interval\":\"year\",\"quantity\":5,\"currentPeriodEnd\":\"2027-01-18T16:52:01.000Z\",\"pricePerMember\":{\"amount\":9000,\"currency\":\"EUR\"}}"
+    "detail": "{\"status\":\"trialing\",\"interval\":\"year\",\"quantity\":3,\"currentPeriodEnd\":\"2027-01-18T17:35:44.000Z\",\"pricePerMember\":{\"amount\":9000,\"currency\":\"EUR\"}}"
   },
   {
     "criterion": "3 webhook",
-    "name": "repeated event id answers 200 and changes nothing (quantity stays 5 though Stripe now says 9)",
-    "ok": true,
-    "detail": "200 {\"status\":\"trialing\",\"interval\":\"year\",\"quantity\":5,\"currentPeriodEnd\":\"2027-01-18T16:52:01.000Z\",\"pricePerMember\":{\"amount\":9000,\"currency\":\"EUR\"}}"
-  },
-  {
-    "criterion": "3 webhook",
-    "name": "control: a new event id picks up Stripe's 9",
-    "ok": true,
-    "detail": "{\"status\":\"trialing\",\"interval\":\"year\",\"quantity\":9,\"currentPeriodEnd\":\"2027-01-18T16:52:01.000Z\",\"pricePerMember\":{\"amount\":9000,\"currency\":\"EUR\"}}"
-  },
-  {
-    "criterion": "3 webhook",
-    "name": "status past_due stored",
-    "ok": true,
-    "detail": "{\"status\":\"past_due\",\"interval\":\"year\",\"quantity\":3,\"currentPeriodEnd\":\"2027-01-18T16:52:01.000Z\",\"pricePerMember\":{\"amount\":9000,\"currency\":\"EUR\"}}"
-  },
-  {
-    "criterion": "3 webhook",
-    "name": "deletion followed: subscription no longer counts",
+    "name": "the handler read the subscription from Stripe with currency_options expanded",
     "ok": true,
     "detail": ""
+  },
+  {
+    "criterion": "4 plan page",
+    "name": "owner: paid plan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "4 plan page",
+    "name": "owner: interval and price",
+    "ok": true,
+    "detail": "€90.00 per member per year, plus tax."
+  },
+  {
+    "criterion": "4 plan page",
+    "name": "owner: members that count",
+    "ok": true,
+    "detail": "3 members count, owner included."
+  },
+  {
+    "criterion": "4 plan page",
+    "name": "owner: next payment date",
+    "ok": true,
+    "detail": "Next payment on 18 January 2027."
+  },
+  {
+    "criterion": "4 plan page",
+    "name": "owner: no pay buttons any more",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "4 plan page",
+    "name": "admin sees the plan only (no interval, price, members or next payment)",
+    "ok": true,
+    "detail": "Settings | Plan | Paid plan | 30 days of free access left, until 18 January 2027."
+  },
+  {
+    "criterion": "4 plan page",
+    "name": "API: subscription is null for admin, an object for owner",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "PR extra",
+    "name": "second checkout while paying is refused with 409",
+    "ok": true,
+    "detail": "409 {\"error\":\"The workspace already pays for the plan.\"}"
+  },
+  {
+    "criterion": "7 texts",
+    "name": "Dutch: paid plan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "7 texts",
+    "name": "Dutch: price",
+    "ok": true,
+    "detail": "€ 90,00 per lid per jaar, exclusief belasting."
+  },
+  {
+    "criterion": "7 texts",
+    "name": "Dutch: members",
+    "ok": true,
+    "detail": "3 leden tellen mee, de eigenaar inbegrepen."
+  },
+  {
+    "criterion": "7 texts",
+    "name": "Dutch: next payment",
+    "ok": true,
+    "detail": "Volgende betaling op 18 januari 2027."
+  },
+  {
+    "criterion": "7 texts",
+    "name": "no en or em dash on the English plan page (owner)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "7 texts",
+    "name": "no en or em dash on the Dutch plan page (owner)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "7 texts",
+    "name": "no dash in the checkout-completed notice",
+    "ok": true,
+    "detail": "Thank you for paying. The paid plan shows here as soon as Stripe confirms the payment; reload the page in a moment."
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "subscription.updated answers 200",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "update followed: quantity 5",
+    "ok": true,
+    "detail": "5"
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "repeated event id answers 200",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "repeated event ignored: still 5 and Stripe not read again",
+    "ok": true,
+    "detail": "reads 2 -> 2"
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "a new event id picks up the new state (9)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "status past_due followed",
+    "ok": true,
+    "detail": "past_due"
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "two events at once: both 200 and the newest state (7) wins",
+    "ok": true,
+    "detail": "200,200 qty 7"
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "subscription.deleted answers 200",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "criterion": "3 webhook",
+    "name": "deletion followed: no subscription on the plan any more",
+    "ok": true,
+    "detail": "{\"plan\":\"paid\",\"daysOfFreeAccessLeft\":30,\"freeAccessUntil\":\"2027-01-18T17:35:44.197Z\",\"subscription\":null}"
+  },
+  {
+    "criterion": "5 no billing",
+    "name": "POST /webhooks/stripe on an instance without the STRIPE_ variables answers 404",
+    "ok": true,
+    "detail": "404"
+  },
+  {
+    "criterion": "5 no billing",
+    "name": "same with an unsigned body",
+    "ok": true,
+    "detail": "404"
   }
 ]

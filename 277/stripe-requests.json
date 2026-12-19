@@ -1,0 +1,73 @@
+{
+  "sessions": [
+    {
+      "authorization": "present",
+      "form": {
+        "mode": "subscription",
+        "managed_payments[enabled]": "true",
+        "line_items[0][price]": "price_yearly",
+        "line_items[0][quantity]": "3",
+        "client_reference_id": "47c1edf6-82f7-48ca-b365-6e0cc5891cfd",
+        "subscription_data[metadata][workspace_id]": "47c1edf6-82f7-48ca-b365-6e0cc5891cfd",
+        "success_url": "http://localhost:3611/settings/plan?checkout=completed",
+        "cancel_url": "http://localhost:3611/settings/plan",
+        "customer_email": "e4ea5ec2-d2be-4962-8218-8eff39681d2b@example.com",
+        "subscription_data[trial_end]": "1800293744"
+      }
+    }
+  ],
+  "reads": [
+    {
+      "id": "sub_verify_b6f829f1",
+      "expand": [
+        "items.data.price.currency_options"
+      ]
+    },
+    {
+      "id": "sub_verify_b6f829f1",
+      "expand": [
+        "items.data.price.currency_options"
+      ]
+    },
+    {
+      "id": "sub_verify_b6f829f1",
+      "expand": [
+        "items.data.price.currency_options"
+      ]
+    },
+    {
+      "id": "sub_verify_b6f829f1",
+      "expand": [
+        "items.data.price.currency_options"
+      ]
+    },
+    {
+      "id": "sub_verify_b6f829f1",
+      "expand": [
+        "items.data.price.currency_options"
+      ]
+    },
+    {
+      "id": "sub_verify_b6f829f1",
+      "expand": [
+        "items.data.price.currency_options"
+      ]
+    },
+    {
+      "id": "sub_verify_b6f829f1",
+      "expand": [
+        "items.data.price.currency_options"
+      ]
+    }
+  ],
+  "requests": [
+    "POST /v1/checkout/sessions",
+    "GET /v1/subscriptions/sub_verify_b6f829f1",
+    "GET /v1/subscriptions/sub_verify_b6f829f1",
+    "GET /v1/subscriptions/sub_verify_b6f829f1",
+    "GET /v1/subscriptions/sub_verify_b6f829f1",
+    "GET /v1/subscriptions/sub_verify_b6f829f1",
+    "GET /v1/subscriptions/sub_verify_b6f829f1",
+    "GET /v1/subscriptions/sub_verify_b6f829f1"
+  ]
+}
