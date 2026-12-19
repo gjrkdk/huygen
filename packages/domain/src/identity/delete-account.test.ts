@@ -1,0 +1,226 @@
+import { randomUUID } from "node:crypto";
+import {
+  accounts,
+  closeDatabase,
+  confirmations,
+  createDatabase,
+  eq,
+  invitations,
+  inWorkspace,
+  oauthClients,
+  oauthConsents,
+  oauthRefreshTokens,
+  sessions,
+  users,
+  verifications,
+  workspaces,
+} from "@huygen/db";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { sessionHeaders, testIdentityOptions } from "../../test/identity";
+import { invalidFieldsOf } from "../../test/invalid-input";
+import { issueConfirmation } from "../confirmation/confirmation";
+import { addClient } from "../tracking/add-client";
+import { addProject } from "../tracking/add-project";
+import { addTimeEntry } from "../tracking/add-time-entry";
+import { listUnbilledTime } from "../tracking/time-overview";
+import { connectApp } from "./connected-apps";
+import { createIdentity, Forbidden, InvalidCredentials, Unauthenticated, type Actor } from "./identity";
+import { fakeEmailTransport } from "../billing/fake-email-transport";
+import { inviteColleague, listTeam } from "./invitations";
+import { transferOwnership } from "./team-changes";
+
+const database = createDatabase(inject("databaseUrl"));
+const identity = createIdentity(database, testIdentityOptions);
+afterAll(() => closeDatabase(database));
+
+const password = "correct horse battery";
+
+const globex = { name: "Globex", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
+
+interface Account {
+  actor: Actor;
+  email: string;
+  headers: Headers;
+}
+
+async function signedUp(name: string): Promise<Account> {
+  const email = `${randomUUID()}@example.com`;
+  const { actor, sessionCookies } = await identity.signUp({ name, email, password });
+  await inWorkspace(database, actor.workspaceId, (transaction) =>
+    transaction.update(workspaces).set({ companyName: `${name} Studio` }).where(eq(workspaces.id, actor.workspaceId)),
+  );
+  return { actor, email, headers: sessionHeaders(sessionCookies) };
+}
+
+async function joined(account: Account, owner: Actor): Promise<Actor> {
+  const transport = fakeEmailTransport();
+  await inviteColleague(database, owner, { email: account.email, role: "admin" }, { transport, appUrl: "https://huygen.example" });
+  const token = transport.sentEmails()[0]!.text.match(/invitations\/([\w-]+)/)![1]!;
+  return identity.acceptInvitation(account.headers, token);
+}
+
+async function workspaceExists(workspaceId: string) {
+  const [workspace] = await inWorkspace(database, workspaceId, (transaction) =>
+    transaction.select({ id: workspaces.id }).from(workspaces).where(eq(workspaces.id, workspaceId)),
+  );
+  return workspace !== undefined;
+}
+
+async function grantsOf(account: Actor) {
+  const clientId = randomUUID();
+  await database.insert(oauthClients).values({ id: clientId, clientId, name: "Test Agent", redirectUris: ["http://127.0.0.1/callback"], referenceId: account.workspaceId });
+  await connectApp(database, account, clientId, "full");
+  const granted = { clientId, userId: account.userId, referenceId: account.workspaceId, scopes: ["openid"] };
+  await database.insert(oauthConsents).values({ id: randomUUID(), ...granted });
+  await database.insert(oauthRefreshTokens).values({ id: randomUUID(), token: randomUUID(), ...granted });
+}
+
+async function rowsLeftFor(userId: string, workspaceId: string) {
+  const count = async (rows: Promise<unknown[]>) => (await rows).length;
+  return {
+    consents: await count(database.select({ id: oauthConsents.id }).from(oauthConsents).where(eq(oauthConsents.userId, userId))),
+    refreshTokens: await count(database.select({ id: oauthRefreshTokens.id }).from(oauthRefreshTokens).where(eq(oauthRefreshTokens.userId, userId))),
+    registeredClients: await count(database.select({ id: oauthClients.id }).from(oauthClients).where(eq(oauthClients.userId, userId))),
+    sessions: await count(database.select({ id: sessions.id }).from(sessions).where(eq(sessions.userId, userId))),
+    passwordAccounts: await count(database.select({ id: accounts.id }).from(accounts).where(eq(accounts.userId, userId))),
+    verifications: await count(database.select({ id: verifications.id }).from(verifications).where(eq(verifications.value, userId))),
+    confirmations: await count(
+      inWorkspace(database, workspaceId, (transaction) =>
+        transaction.select({ id: confirmations.id }).from(confirmations).where(eq(confirmations.userId, userId)),
+      ),
+    ),
+  };
+}
+
+async function registeredClientAndPasswordResetOf(account: Actor) {
+  const clientId = randomUUID();
+  await database.insert(oauthClients).values({ id: clientId, clientId, name: "Own Agent", redirectUris: ["http://127.0.0.1/callback"], userId: account.userId });
+  await database
+    .insert(verifications)
+    .values({ id: randomUUID(), identifier: `reset-password:${randomUUID()}`, value: account.userId, expiresAt: new Date(Date.now() + 3_600_000) });
+  await database.update(users).set({ image: "https://example.com/ada.png", agreedToTermsAt: new Date("2026-12-01T10:00:00Z") }).where(eq(users.id, account.userId));
+}
+
+async function userRowOf(userId: string) {
+  const [user] = await database
+    .select({ name: users.name, email: users.email, emailVerified: users.emailVerified, image: users.image, agreedToTermsAt: users.agreedToTermsAt, deletedAt: users.deletedAt })
+    .from(users)
+    .where(eq(users.id, userId));
+  return user!;
+}
+
+async function invitedAddressesIn(workspaceId: string) {
+  const invited = await inWorkspace(database, workspaceId, (transaction) =>
+    transaction.select({ email: invitations.email }).from(invitations).where(eq(invitations.workspaceId, workspaceId)),
+  );
+  return invited.map(({ email }) => email);
+}
+
+describe("deleteAccount", () => {
+  let leaving: Account;
+  let colleague: Account;
+  let inColleaguesWorkspace: Actor;
+
+  beforeAll(async () => {
+    leaving = await signedUp("Ada");
+    colleague = await signedUp("Grace");
+    inColleaguesWorkspace = await joined(leaving, colleague.actor);
+    const { id: clientId } = await addClient(database, colleague.actor, globex);
+    const { id: projectId } = await addProject(database, colleague.actor, { clientId, name: "App", hourlyRate: { amount: 10000, currency: "EUR" } });
+    const entry = await addTimeEntry(database, inColleaguesWorkspace, { projectId, date: "2026-12-01", duration: "2:00" });
+    await inWorkspace(database, colleague.actor.workspaceId, (transaction) =>
+      issueConfirmation(transaction, inColleaguesWorkspace, { action: "delete_time_entry", subjectId: entry.id, preview: entry }),
+    );
+    await grantsOf(inColleaguesWorkspace);
+    await grantsOf(leaving.actor);
+    await registeredClientAndPasswordResetOf(leaving.actor);
+  }, 60_000);
+
+  it("starts from an account with a grant, a session, a password, a reset link and a confirmation", async () => {
+    const before = await rowsLeftFor(leaving.actor.userId, colleague.actor.workspaceId);
+    expect(Object.keys(before).filter((kind) => before[kind as keyof typeof before] === 0)).toEqual([]);
+  });
+
+  it("lists the workspaces that go with the account", async () => {
+    expect(await identity.accountDeletion(leaving.headers)).toEqual({
+      email: leaving.email,
+      deletedWorkspaces: [{ id: leaving.actor.workspaceId, name: "Ada Studio" }],
+      blockingWorkspaces: [],
+    });
+  });
+
+  it("refuses an email address that is not the account's", async () => {
+    expect(await invalidFieldsOf(identity.deleteAccount(leaving.headers, { email: colleague.email }))).toEqual({
+      email: `Type your email address, ${leaving.email}, to delete your account.`,
+    });
+    expect(await workspaceExists(leaving.actor.workspaceId)).toBe(true);
+    expect((await identity.session(leaving.headers)).userId).toBe(leaving.actor.userId);
+  });
+
+  it("deletes the account and the workspaces it owned alone, and keeps a workspace it was only a member of", async () => {
+    await identity.deleteAccount(leaving.headers, { email: ` ${leaving.email.toUpperCase()} ` });
+
+    expect(await workspaceExists(leaving.actor.workspaceId)).toBe(false);
+    expect(await workspaceExists(colleague.actor.workspaceId)).toBe(true);
+    expect((await listTeam(database, colleague.actor)).members.map(({ userId }) => userId)).toEqual([colleague.actor.userId]);
+    expect((await listUnbilledTime(database, colleague.actor)).entries.map(({ person }) => person)).toEqual(["Deleted user"]);
+    expect(await invitedAddressesIn(colleague.actor.workspaceId)).not.toContain(leaving.email);
+  });
+
+  it("leaves the user row as an empty shell and no grant, session, password, reset link or confirmation behind", async () => {
+    const shell = await userRowOf(leaving.actor.userId);
+
+    expect(shell).toEqual({ name: "", email: expect.stringMatching(/^deleted-[\w-]+@deleted\.invalid$/), emailVerified: false, image: null, agreedToTermsAt: null, deletedAt: expect.any(Date) });
+    expect(await rowsLeftFor(leaving.actor.userId, colleague.actor.workspaceId)).toEqual({
+      consents: 0,
+      refreshTokens: 0,
+      registeredClients: 0,
+      sessions: 0,
+      passwordAccounts: 0,
+      verifications: 0,
+      confirmations: 0,
+    });
+  });
+
+  it("ends the old session and the old password", async () => {
+    await expect(identity.session(leaving.headers)).rejects.toThrow(Unauthenticated);
+    await expect(identity.signIn({ email: leaving.email, password })).rejects.toThrow(InvalidCredentials);
+  });
+
+  it("frees the email address for a new account", async () => {
+    const { actor } = await identity.signUp({ name: "Ada", email: leaving.email, password });
+    expect(actor.userId).not.toBe(leaving.actor.userId);
+  });
+});
+
+describe("deleteAccount of an owner with a team", () => {
+  it("is refused while the account owns a workspace with other members", async () => {
+    const owner = await signedUp("Linus");
+    const member = await signedUp("Margaret");
+    await joined(member, owner.actor);
+
+    expect(await identity.accountDeletion(owner.headers)).toEqual({
+      email: owner.email,
+      deletedWorkspaces: [],
+      blockingWorkspaces: [{ id: owner.actor.workspaceId, name: "Linus Studio" }],
+    });
+    await expect(identity.deleteAccount(owner.headers, { email: owner.email })).rejects.toThrow(
+      new Forbidden("You own Linus Studio, which has other members. Hand the ownership to an admin or delete that workspace first."),
+    );
+    expect(await workspaceExists(owner.actor.workspaceId)).toBe(true);
+    expect((await identity.session(owner.headers)).userId).toBe(owner.actor.userId);
+  });
+
+  it("goes once the ownership is handed over, and the workspace stays with its new owner", async () => {
+    const owner = await signedUp("Barbara");
+    const member = await signedUp("Frances");
+    const asAdmin = await joined(member, owner.actor);
+    await transferOwnership(database, owner.actor, asAdmin.userId);
+
+    await identity.deleteAccount(owner.headers, { email: owner.email });
+
+    expect(await workspaceExists(owner.actor.workspaceId)).toBe(true);
+    expect(await workspaceExists(member.actor.workspaceId)).toBe(true);
+    expect((await listTeam(database, { ...asAdmin, role: "owner" })).members.map(({ userId }) => userId)).toEqual([asAdmin.userId]);
+  });
+});

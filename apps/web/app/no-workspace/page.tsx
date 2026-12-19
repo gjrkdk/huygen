@@ -2,12 +2,14 @@ import { redirect } from "next/navigation";
 import { serverClient } from "@/lib/api";
 import { startPath } from "@/lib/return-path";
 import { redirectToSignIn } from "@/lib/sign-in";
+import { DeleteAccount } from "../(signed-in)/profile/delete-account";
 import { SignOutButton } from "../(signed-in)/sign-out-button";
 import { NewWorkspaceForm } from "../(signed-in)/workspaces/new/new-workspace-form";
 
 export default async function NoWorkspacePage() {
-  const response = await (await serverClient()).v1.session.$get();
-  if (!response.ok) return redirectToSignIn();
+  const client = await serverClient();
+  const [response, deletion] = await Promise.all([client.v1.session.$get(), client.v1.account.deletion.$get()]);
+  if (!response.ok || !deletion.ok) return redirectToSignIn();
   const { user, workspaceId } = await response.json();
   if (workspaceId) redirect(startPath);
 
@@ -24,6 +26,7 @@ export default async function NoWorkspacePage() {
       <div>
         <SignOutButton />
       </div>
+      <DeleteAccount deletion={await deletion.json()} withInvoiceList={false} />
     </main>
   );
 }

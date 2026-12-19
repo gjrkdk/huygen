@@ -5,6 +5,7 @@ import { harvestAccount } from "./harvest";
 import { healthRoutes } from "./routes/health";
 import { clientRoutes } from "./routes/clients";
 import { connectedAppRoutes } from "./routes/connected-apps";
+import { accountRoutes } from "./routes/account";
 import { identityRoutes } from "./routes/identity";
 import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
@@ -92,6 +93,7 @@ export function createApi({
     .route("/", importRoutes(database, fetchHarvest))
     .route("/", teamRoutes(database, identity, emailTransport))
     .route("/", profileRoutes(database))
+    .route("/", accountRoutes(identity))
     .route("/", workspacesRoutes(database, identity));
 }
 

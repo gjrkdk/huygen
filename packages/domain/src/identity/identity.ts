@@ -28,6 +28,7 @@ import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invita
 import { roleAllows } from "./roles";
 import { defaultSignUpPolicy } from "./sign-up-policy";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
+import { deleteAccount, previewAccountDeletion, type AccountDeletionRequest } from "./delete-account";
 import {
   currentWorkspace,
   createOwnedWorkspace,
@@ -471,6 +472,18 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     async signOut(requestHeaders: Headers) {
       await sessionOf(requestHeaders);
+      const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
+      return { sessionCookies: headers.getSetCookie() };
+    },
+
+    async accountDeletion(requestHeaders: Headers) {
+      const { user } = await sessionOf(requestHeaders);
+      return previewAccountDeletion(database, user.id);
+    },
+
+    async deleteAccount(requestHeaders: Headers, request: AccountDeletionRequest, channel?: Channel) {
+      const { user } = await sessionOf(requestHeaders);
+      await deleteAccount(database, { userId: user.id, email: user.email, channel }, request);
       const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
       return { sessionCookies: headers.getSetCookie() };
     },

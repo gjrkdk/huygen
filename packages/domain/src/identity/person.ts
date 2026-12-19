@@ -1,7 +1,9 @@
-import { and, eq, isNull, members, timeEntries, users } from "@huygen/db";
+import { and, eq, isNull, members, sql, timeEntries, users } from "@huygen/db";
 import { displayName } from "./display-name";
 
-export const personColumns = { personName: displayName, personEndedAt: members.endedAt };
+const removed = sql<boolean>`${members.endedAt} is not null and ${users.deletedAt} is null`;
+
+export const personColumns = { personName: displayName, personRemoved: removed };
 
 export class MemberNotFound extends Error {
   constructor() {
@@ -17,6 +19,6 @@ export const membershipOfEntry = and(eq(members.workspaceId, timeEntries.workspa
 
 export const userOfMembership = eq(users.id, members.userId);
 
-export function shownNameOf({ personName, personEndedAt }: { personName: string; personEndedAt: Date | null }) {
-  return personEndedAt ? `${personName} (removed)` : personName;
+export function shownNameOf({ personName, personRemoved }: { personName: string; personRemoved: boolean }) {
+  return personRemoved ? `${personName} (removed)` : personName;
 }

@@ -4873,6 +4873,66 @@
           "name"
         ]
       },
+      "AccountDeletion": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "The address to type to delete the account",
+            "example": "ada@example.com"
+          },
+          "deletedWorkspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceOfAccount"
+            },
+            "description": "The workspaces the user owns alone: they are deleted with the account, with all their data"
+          },
+          "blockingWorkspaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceOfAccount"
+            },
+            "description": "The workspaces the user owns that have other members: while there is one, the account cannot be deleted"
+          }
+        },
+        "required": [
+          "email",
+          "deletedWorkspaces",
+          "blockingWorkspaces"
+        ]
+      },
+      "WorkspaceOfAccount": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The workspace's company name, or Unnamed workspace for a workspace without one",
+            "example": "Acme Consulting B.V."
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AccountDeletionRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "ada@example.com"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
       "WorkspaceOfUser": {
         "type": "object",
         "properties": {
@@ -10763,6 +10823,78 @@
           },
           "403": {
             "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/account/deletion": {
+      "get": {
+        "summary": "Show what deleting the account of the signed in user deletes",
+        "description": "Answers a user who is no longer in any workspace too.",
+        "responses": {
+          "200": {
+            "description": "What goes with the account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountDeletion"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/account": {
+      "delete": {
+        "summary": "Delete the account of the signed in user and sign out",
+        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeletionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The account was deleted and signed out; the session cookie is cleared"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user owns a workspace that has other members",
             "content": {
               "application/json": {
                 "schema": {

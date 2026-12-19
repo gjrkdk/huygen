@@ -332,8 +332,8 @@ async function creditedTimeEntriesOf(transaction: Transaction, workspaceId: stri
     .where(and(eq(creditedTimeEntries.workspaceId, workspaceId), inArray(creditedTimeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(creditedTimeEntries.date), asc(creditedTimeEntries.timeEntryId));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes, personName, personEndedAt } of rows) {
-    const person = personName === null ? null : shownNameOf({ personName, personEndedAt });
+  for (const { invoiceLineId, timeEntryId, date, durationMinutes, note, invoicedMinutes, personName, personRemoved } of rows) {
+    const person = personName === null ? null : shownNameOf({ personName, personRemoved });
     const entry = { id: timeEntryId, date, durationMinutes, note, invoicedMinutes, person };
     entriesByLine.set(invoiceLineId, [...(entriesByLine.get(invoiceLineId) ?? []), entry]);
   }

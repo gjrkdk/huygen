@@ -10,7 +10,7 @@ export interface WorkspaceDeletion {
 
 const onlyTheOwner = "Only the owner deletes the workspace.";
 
-const unnamedWorkspaceName = "Unnamed workspace";
+export const unnamedWorkspaceName = "Unnamed workspace";
 
 async function lockedWorkspaceOfOwner(transaction: Transaction, actor: Actor) {
   const [workspace] = await transaction
@@ -33,8 +33,12 @@ export async function deleteWorkspace(database: Database, actor: Actor, { name }
     rejectInvalid<keyof WorkspaceDeletion>({
       name: name.trim() === workspaceName ? undefined : `Type the name of the workspace, ${workspaceName}, to delete it.`,
     });
-    await endGrantsOfWorkspace(transaction, actor.workspaceId);
-    await transaction.update(sessions).set({ currentWorkspaceId: null }).where(eq(sessions.currentWorkspaceId, actor.workspaceId));
-    await transaction.delete(workspaces).where(eq(workspaces.id, actor.workspaceId));
+    await removeWorkspace(transaction, actor.workspaceId);
   });
+}
+
+export async function removeWorkspace(transaction: Transaction, workspaceId: string) {
+  await endGrantsOfWorkspace(transaction, workspaceId);
+  await transaction.update(sessions).set({ currentWorkspaceId: null }).where(eq(sessions.currentWorkspaceId, workspaceId));
+  await transaction.delete(workspaces).where(eq(workspaces.id, workspaceId));
 }

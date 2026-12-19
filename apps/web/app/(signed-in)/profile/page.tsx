@@ -3,17 +3,19 @@ import { serverClient } from "@/lib/api";
 import { isHosted } from "@/lib/hosted";
 import { LegalSection } from "@/lib/legal-links";
 import { ConnectedAppsPanel } from "../settings/connected-apps-panel";
+import { DeleteAccount } from "./delete-account";
 import { LeaveWorkspace } from "./leave-workspace";
 import { ProfileForm } from "./profile-form";
 
 export default async function ProfilePage() {
   const client = await serverClient();
-  const [response, sessionResponse, connectedApps] = await Promise.all([
+  const [response, sessionResponse, connectedApps, deletion] = await Promise.all([
     client.v1.profile.$get(),
     client.v1.session.$get(),
     client.v1["connected-apps"].$get(),
+    client.v1.account.deletion.$get(),
   ]);
-  if (!response.ok || !sessionResponse.ok || !connectedApps.ok) return redirectToSignIn();
+  if (!response.ok || !sessionResponse.ok || !connectedApps.ok || !deletion.ok) return redirectToSignIn();
   const profile = await response.json();
   const { role } = await sessionResponse.json();
 
@@ -26,6 +28,7 @@ export default async function ProfilePage() {
       <ProfileForm name={profile.name} />
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
       {role !== "owner" && <LeaveWorkspace />}
+      <DeleteAccount deletion={await deletion.json()} withInvoiceList />
       {isHosted() && (
         <LegalSection>
           {profile.agreedToTermsAt && (
