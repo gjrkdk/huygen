@@ -6,10 +6,12 @@ import {
   confirmations,
   enterWorkspace,
   eq,
+  invitations,
   isNull,
   members,
   ne,
   oauthAccessTokens,
+  oauthClients,
   oauthConsents,
   oauthRefreshTokens,
   sessions,
@@ -19,11 +21,10 @@ import {
   type Database,
   type Transaction,
 } from "@huygen/db";
-import { recordAudit } from "../audit/record-audit";
 import { rejectInvalid } from "../invalid-input";
 import { removeWorkspace, unnamedWorkspaceName } from "./delete-workspace";
 import { Forbidden, type Actor } from "./identity";
-import { endMembership } from "./team-changes";
+import { leave } from "./team-changes";
 
 export interface AccountDeletionRequest {
   email: string;
@@ -42,53 +43,55 @@ export interface AccountDeletion {
 
 export type Account = Pick<Actor, "userId" | "email" | "channel">;
 
-interface Membership extends WorkspaceOfAccount {
+interface MembershipOfAccount {
   memberId: string;
+  workspaceId: string;
+  workspaceName: string;
   role: Actor["role"];
   othersStay: boolean;
 }
 
-async function membershipsOf(transaction: Transaction, userId: string): Promise<Membership[]> {
+type Lock = "lock" | "read";
+
+async function membershipsOf(transaction: Transaction, userId: string, lock: Lock): Promise<MembershipOfAccount[]> {
   const own = await transaction
     .select({ memberId: members.id, workspaceId: members.workspaceId, role: members.role })
     .from(members)
     .where(and(eq(members.userId, userId), isNull(members.endedAt)));
-  const memberships: Membership[] = [];
+  const memberships: MembershipOfAccount[] = [];
   for (const { memberId, workspaceId, role } of own) {
     await enterWorkspace(transaction, workspaceId);
-    const [workspace] = await transaction
-      .select({ name: workspaces.companyName })
-      .from(workspaces)
-      .where(eq(workspaces.id, workspaceId))
-      .for("update");
+    const workspace = transaction.select({ name: workspaces.companyName }).from(workspaces).where(eq(workspaces.id, workspaceId));
+    const [named] = lock === "lock" ? await workspace.for("update") : await workspace;
     const others = await transaction
       .select({ id: members.id })
       .from(members)
       .where(and(eq(members.workspaceId, workspaceId), ne(members.userId, userId), isNull(members.endedAt)))
       .limit(1);
-    memberships.push({ memberId, id: workspaceId, name: workspace?.name ?? unnamedWorkspaceName, role, othersStay: others.length > 0 });
+    memberships.push({ memberId, workspaceId, workspaceName: named?.name ?? unnamedWorkspaceName, role, othersStay: others.length > 0 });
   }
-  return memberships.sort((a, b) => a.name.localeCompare(b.name));
+  return memberships.sort((a, b) => a.workspaceName.localeCompare(b.workspaceName));
 }
 
-async function lockedEmailOf(transaction: Transaction, userId: string) {
-  const [user] = await transaction.select({ email: users.email }).from(users).where(eq(users.id, userId)).for("update");
-  return user!.email;
+async function emailOf(transaction: Transaction, userId: string, lock: Lock) {
+  const user = transaction.select({ email: users.email }).from(users).where(eq(users.id, userId));
+  const [found] = lock === "lock" ? await user.for("update") : await user;
+  return found!.email;
 }
 
-function deletionOf(email: string, memberships: Membership[]): AccountDeletion {
+function deletionOf(email: string, memberships: MembershipOfAccount[]): AccountDeletion {
   const owned = memberships.filter(({ role }) => role === "owner");
-  const named = ({ id, name }: Membership) => ({ id, name });
+  const shown = ({ workspaceId, workspaceName }: MembershipOfAccount) => ({ id: workspaceId, name: workspaceName });
   return {
     email,
-    deletedWorkspaces: owned.filter(({ othersStay }) => !othersStay).map(named),
-    blockingWorkspaces: owned.filter(({ othersStay }) => othersStay).map(named),
+    deletedWorkspaces: owned.filter(({ othersStay }) => !othersStay).map(shown),
+    blockingWorkspaces: owned.filter(({ othersStay }) => othersStay).map(shown),
   };
 }
 
 export function previewAccountDeletion(database: Database, userId: string): Promise<AccountDeletion> {
   return asMemberUser(database, userId, async (transaction) =>
-    deletionOf(await lockedEmailOf(transaction, userId), await membershipsOf(transaction, userId)),
+    deletionOf(await emailOf(transaction, userId, "read"), await membershipsOf(transaction, userId, "read")),
   );
 }
 
@@ -107,44 +110,46 @@ function refuseAnotherEmail(email: string, typed: string) {
   });
 }
 
-async function leave(transaction: Transaction, account: Account, membership: Membership, now: Date) {
-  const actor = { ...account, workspaceId: membership.id, role: membership.role };
-  await enterWorkspace(transaction, membership.id);
-  await endMembership(transaction, actor, account.userId, now);
-  await transaction.delete(confirmations).where(and(eq(confirmations.workspaceId, membership.id), eq(confirmations.userId, account.userId)));
-  await recordAudit(transaction, actor, {
-    action: "workspace.member_left",
-    subjectId: membership.memberId,
-    before: { userId: account.userId, role: membership.role },
-    after: null,
-  });
+async function leaveForGood(transaction: Transaction, account: Account, membership: MembershipOfAccount, placeholder: string, now: Date) {
+  const { workspaceId, memberId, role } = membership;
+  await enterWorkspace(transaction, workspaceId);
+  await leave(transaction, { ...account, workspaceId, role }, memberId, now);
+  await transaction.delete(confirmations).where(and(eq(confirmations.workspaceId, workspaceId), eq(confirmations.userId, account.userId)));
+  await transaction
+    .update(invitations)
+    .set({ email: placeholder })
+    .where(and(eq(invitations.workspaceId, workspaceId), eq(invitations.acceptedByUserId, account.userId)));
 }
 
-async function anonymise(transaction: Transaction, userId: string, now: Date) {
+async function anonymise(transaction: Transaction, userId: string, placeholder: string, now: Date) {
   await transaction.delete(oauthConsents).where(eq(oauthConsents.userId, userId));
   await transaction.delete(oauthAccessTokens).where(eq(oauthAccessTokens.userId, userId));
   await transaction.delete(oauthRefreshTokens).where(eq(oauthRefreshTokens.userId, userId));
+  await transaction.delete(oauthClients).where(eq(oauthClients.userId, userId));
   await transaction.delete(sessions).where(eq(sessions.userId, userId));
   await transaction.delete(accounts).where(eq(accounts.userId, userId));
   await transaction.delete(verifications).where(eq(verifications.value, userId));
   await transaction
     .update(users)
-    .set({ name: "", email: `deleted-${randomUUID()}@deleted.invalid`, emailVerified: false, image: null, agreedToTermsAt: null, deletedAt: now })
+    .set({ name: "", email: placeholder, emailVerified: false, image: null, agreedToTermsAt: null, deletedAt: now })
     .where(eq(users.id, userId));
 }
 
 export function deleteAccount(database: Database, account: Account, request: AccountDeletionRequest, now = new Date()) {
   return asMemberUser(database, account.userId, async (transaction) => {
-    const email = await lockedEmailOf(transaction, account.userId);
-    const memberships = await membershipsOf(transaction, account.userId);
+    const email = await emailOf(transaction, account.userId, "lock");
+    const memberships = await membershipsOf(transaction, account.userId, "lock");
     const deletion = deletionOf(email, memberships);
     refuseWhileOwningATeam(deletion);
     refuseAnotherEmail(email, request.email);
+    const placeholder = `deleted-${randomUUID()}@deleted.invalid`;
     for (const { id } of deletion.deletedWorkspaces) {
       await enterWorkspace(transaction, id);
       await removeWorkspace(transaction, id);
     }
-    for (const membership of memberships.filter(({ role }) => role !== "owner")) await leave(transaction, account, membership, now);
-    await anonymise(transaction, account.userId, now);
+    for (const membership of memberships.filter(({ role }) => role !== "owner")) {
+      await leaveForGood(transaction, account, membership, placeholder, now);
+    }
+    await anonymise(transaction, account.userId, placeholder, now);
   });
 }

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase, eq, inWorkspace, oauthClients, oauthConsents, oauthRefreshTokens, workspaces } from "@huygen/db";
+import { closeDatabase, createDatabase, eq, invitations, inWorkspace, oauthClients, oauthConsents, oauthRefreshTokens, workspaces } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { invalidFieldsOf } from "../../test/invalid-input";
@@ -65,6 +65,13 @@ async function grantsLeftFor(userId: string) {
   return consents.length + tokens.length;
 }
 
+async function invitedAddressesIn(workspaceId: string) {
+  const invited = await inWorkspace(database, workspaceId, (transaction) =>
+    transaction.select({ email: invitations.email }).from(invitations).where(eq(invitations.workspaceId, workspaceId)),
+  );
+  return invited.map(({ email }) => email);
+}
+
 describe("deleteAccount", () => {
   let leaving: Account;
   let colleague: Account;
@@ -105,6 +112,7 @@ describe("deleteAccount", () => {
     expect((await listTeam(database, colleague.actor)).members.map(({ userId }) => userId)).toEqual([colleague.actor.userId]);
     expect((await listUnbilledTime(database, colleague.actor)).entries.map(({ person }) => person)).toEqual(["Deleted user"]);
     expect(await grantsLeftFor(leaving.actor.userId)).toBe(0);
+    expect(await invitedAddressesIn(colleague.actor.workspaceId)).not.toContain(leaving.email);
   });
 
   it("ends the old session and the old password", async () => {

@@ -334,12 +334,12 @@ export async function selectTimeEntries(
       taskName,
       taskBillable,
       taskArchived,
-      personEndedAt,
+      personRemoved,
       ...entry
     }) => ({
       ...entry,
       startsAt: startsAt?.toISOString() ?? null,
-      person: { id: personId, name: shownNameOf({ personName, personEndedAt }) },
+      person: { id: personId, name: shownNameOf({ personName, personRemoved }) },
       project: { id: projectId, name: projectName, client: { id: clientId, name: clientName } },
       hourlyRate: moneyOf(amount, currency),
       task: taskId === null ? null : { id: taskId, name: taskName!, billable: taskBillable!, archived: taskArchived! },

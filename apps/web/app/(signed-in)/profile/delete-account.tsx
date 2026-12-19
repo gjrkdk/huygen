@@ -46,7 +46,6 @@ function GoingWithTheAccount({ workspaces }: { workspaces: WorkspaceOfAccount[] 
           <li key={id}>{name}</li>
         ))}
       </ul>
-      <p className="text-sm text-stone-900">This cannot be undone. Invoices may have to be kept for years by law, so download them first.</p>
     </>
   );
 }
@@ -92,6 +91,7 @@ export function DeleteAccount({ deletion }: { deletion: AccountDeletion }) {
       ) : confirming ? (
         <form onSubmit={deleteForGood} className="flex flex-col gap-3">
           <GoingWithTheAccount workspaces={deletion.deletedWorkspaces} />
+          <p className="text-sm text-stone-900">This cannot be undone. Invoices may have to be kept for years by law, so download them first.</p>
           <label htmlFor="delete-account-email" className="text-sm font-medium">
             Type {deletion.email} to confirm
           </label>

@@ -86,9 +86,9 @@ export async function uninvoicedTimeEntries(
     )
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt))
     .for("update", { of: timeEntries });
-  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, personName, personEndedAt, ...entry }) => ({
+  return rows.map(({ projectId, projectName, taskId, taskName, amount, currency, durationMinutes, personName, personRemoved, ...entry }) => ({
     ...entry,
-    person: shownNameOf({ personName, personEndedAt }),
+    person: shownNameOf({ personName, personRemoved }),
     durationMinutes: durationMinutes!,
     project: { id: projectId, name: projectName },
     task: taskId === null ? null : { id: taskId, name: taskName! },
@@ -143,8 +143,8 @@ export async function timeEntriesOnInvoiceLines(
     .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.invoiceLineId, invoiceLineIds)))
     .orderBy(asc(timeEntries.date), asc(timeEntries.createdAt));
   const entriesByLine = new Map<string, InvoicedTimeEntry[]>();
-  for (const { invoiceLineId, durationMinutes, invoicedMinutes, personName, personEndedAt, ...entry } of rows) {
-    const person = shownNameOf({ personName, personEndedAt });
+  for (const { invoiceLineId, durationMinutes, invoicedMinutes, personName, personRemoved, ...entry } of rows) {
+    const person = shownNameOf({ personName, personRemoved });
     const invoiced = { ...entry, durationMinutes: durationMinutes!, invoicedMinutes: invoicedMinutes!, person };
     entriesByLine.set(invoiceLineId!, [...(entriesByLine.get(invoiceLineId!) ?? []), invoiced]);
   }

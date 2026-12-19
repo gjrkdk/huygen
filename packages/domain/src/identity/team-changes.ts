@@ -25,7 +25,7 @@ async function lockedTeamOf(transaction: Transaction, actor: Actor) {
   return membershipOf(transaction, actor.workspaceId, actor.userId);
 }
 
-export async function endMembership(transaction: Transaction, actor: Actor, userId: string, endedAt: Date) {
+async function endMembership(transaction: Transaction, actor: Actor, userId: string, endedAt: Date) {
   const member = { workspaceId: actor.workspaceId, userId };
   await waitForOtherTimerActionsOfMember(transaction, member);
   await stopRunningTimer(transaction, actor, endedAt, member);
@@ -56,13 +56,17 @@ export async function leaveWorkspace(database: Database, actor: Actor, now = new
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const leaving = await lockedTeamOf(transaction, actor);
     if (leaving.role === "owner") throw new Forbidden(ownerStays);
-    await endMembership(transaction, actor, actor.userId, now);
-    await recordAudit(transaction, actor, {
-      action: "workspace.member_left",
-      subjectId: leaving.id,
-      before: { userId: actor.userId, role: leaving.role },
-      after: null,
-    });
+    await leave(transaction, { ...actor, role: leaving.role }, leaving.id, now);
+  });
+}
+
+export async function leave(transaction: Transaction, actor: Actor, memberId: string, now: Date) {
+  await endMembership(transaction, actor, actor.userId, now);
+  await recordAudit(transaction, actor, {
+    action: "workspace.member_left",
+    subjectId: memberId,
+    before: { userId: actor.userId, role: actor.role },
+    after: null,
   });
 }
 
