@@ -1,10 +1,12 @@
-$ playwright test e2e/delete-account.spec.ts --project=chromium
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3297
+[WebServer] $ next start --port 3297
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3299
+[WebServer] $ next start --port 3299
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3300
+[WebServer] $ next start --port 3300
 
 Running 1 test using 1 worker
 
-  ✓  1 [chromium] › e2e/delete-account.spec.ts:17:1 › a user deletes their account after typing their email address, once they own no workspace with others (10.8s)
+  ✓  1 [chromium] › e2e/delete-account.spec.ts:17:1 › a user deletes their account after typing their email address, once they own no workspace with others (12.8s)
 
-  1 passed (30.0s)
-
-$ tsc --noEmit  (packages/domain)  exit 0
-$ tsc --noEmit  (packages/api)     exit 0
+  1 passed (32.2s)

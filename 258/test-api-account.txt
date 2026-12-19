@@ -1,10 +1,15 @@
 
  RUN  v5.1.2 /home/worker/work/huygen/258/packages/api
 
+ ✓ test/account.test.ts > GET /v1/account/deletion > lists the workspaces that go with the account and those that stop it 731ms
+ ✓ test/account.test.ts > DELETE /v1/account > deletes the account, signs it out and ends its password 351ms
+ ✓ test/account.test.ts > DELETE /v1/account > deletes an account that is no longer in any workspace 200ms
+ ✓ test/account.test.ts > DELETE /v1/account > refuses an email address that is not the account's 168ms
+ ✓ test/account.test.ts > DELETE /v1/account > refuses while the account owns a workspace with other members 346ms
+ ✓ test/account.test.ts > DELETE /v1/account > asks to sign in first 3ms
 
  Test Files  1 passed (1)
       Tests  6 passed (6)
-   Start at  09:33:18
-   Duration  13.80s (import 52%, tests 39%, transform 9%)
+   Start at  10:20:26
+   Duration  7.90s (import 53%, tests 37%, transform 9%)
 
-done

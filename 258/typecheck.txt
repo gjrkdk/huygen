@@ -1,0 +1,10 @@
+== typecheck domain
+$ tsc
+== typecheck api
+$ tsc
+== typecheck db
+$ tsc
+== typecheck web
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully

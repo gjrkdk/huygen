@@ -1,9 +1,18 @@
 
  RUN  v5.1.2 /home/worker/work/huygen/258/packages/domain
 
+ ✓ src/identity/delete-account.test.ts > deleteAccount > starts from an account with a grant, a session, a password, a reset link and a confirmation 26ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > lists the workspaces that go with the account 20ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > refuses an email address that is not the account's 34ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > deletes the account and the workspaces it owned alone, and keeps a workspace it was only a member of 102ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > leaves the user row as an empty shell and no grant, session, password, reset link or confirmation behind 15ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > ends the old session and the old password 174ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > frees the email address for a new account 152ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount of an owner with a team > is refused while the account owns a workspace with other members 408ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount of an owner with a team > goes once the ownership is handed over, and the workspace stays with its new owner 435ms
 
  Test Files  1 passed (1)
-      Tests  7 passed (7)
-   Start at  09:33:08
-   Duration  6.69s (import 47%, tests 47%, transform 5%)
+      Tests  9 passed (9)
+   Start at  10:20:18
+   Duration  6.59s (tests 54%, import 41%, transform 5%)
 
