@@ -6,7 +6,7 @@ export function isCalendarDate(text: string) {
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text);
 }
 
-const dayInMilliseconds = 24 * 60 * 60 * 1000;
+export const dayInMilliseconds = 24 * 60 * 60 * 1000;
 
 export function addDays(date: string, days: number) {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * dayInMilliseconds).toISOString().slice(0, 10);

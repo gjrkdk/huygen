@@ -14,6 +14,10 @@ test("under SIGN_UP=first the first account signs up, after which sign up is clo
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page).toHaveURL("/time");
   await expect(page.getByRole("note")).toHaveCount(0);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan" })).toHaveCount(0);
+  expect((await page.goto("/settings/plan"))?.status()).toBe(404);
   await page.context().clearCookies();
 
   await page.goto("/sign-up");

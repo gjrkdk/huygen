@@ -14,6 +14,7 @@ import { emailConfirmationRoutes } from "./routes/email-confirmation";
 import { passwordResetRoutes } from "./routes/password-reset";
 import { consentRoutes, oauthServerRoutes } from "./routes/oauth";
 import { peppolRoutes } from "./routes/peppol";
+import { planRoutes } from "./routes/plan";
 import { recommandWebhookRoutes } from "./routes/recommand-webhook";
 import { profileRoutes } from "./routes/profile";
 import { projectRoutes } from "./routes/projects";
@@ -29,6 +30,7 @@ import { registerInvalidInput } from "./schemas";
 import { sessionGuard } from "./session-guard";
 import { defaultSignUpAttemptsPerHour } from "./sign-up-configuration";
 import { signUpLimit } from "./sign-up-limit";
+import type { StripeConfiguration } from "./stripe-configuration";
 import { viesVatChecker } from "./vies";
 
 export interface ApiOptions {
@@ -45,6 +47,7 @@ export interface ApiOptions {
   emailTransport?: EmailTransport | null | undefined;
   fetchHarvest?: FetchHarvest | undefined;
   hosted?: boolean | undefined;
+  stripe?: StripeConfiguration | null | undefined;
 }
 
 export function createApi({
@@ -61,6 +64,7 @@ export function createApi({
   emailTransport = null,
   fetchHarvest = harvestAccount(),
   hosted = false,
+  stripe = null,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted });
@@ -85,6 +89,7 @@ export function createApi({
     .route("/", timerRoutes(database))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database))
+    .route("/", planRoutes(database, stripe !== null))
     .route("/", peppolRoutes(database, peppolTransport))
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
     .route("/", statusRoutes(database))
@@ -103,4 +108,6 @@ export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
 export { hostedFrom } from "./hosted-configuration";
+export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
+export { browserLanguageOf } from "./browser-language";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";

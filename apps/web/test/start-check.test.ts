@@ -8,11 +8,13 @@ const tsx = createRequire(import.meta.resolve("@huygen/api")).resolve("tsx/cli")
 
 const email = { EMAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.example", EMAIL_FROM: "huygen@example.com", BETTER_AUTH_URL: "https://huygen.example" };
 
+const withoutStripe = { STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "", STRIPE_PRICE_MONTHLY: "", STRIPE_PRICE_YEARLY: "" };
+
 const noEmail = { EMAIL_TRANSPORT: "", BETTER_AUTH_URL: "" };
 
 function start(signUp: string, environment: Record<string, string> = noEmail) {
   return spawnSync(process.execPath, [tsx, startCheck], {
-    env: { ...process.env, HOSTED: "", ...environment, SIGN_UP: signUp },
+    env: { ...process.env, HOSTED: "", ...withoutStripe, ...environment, SIGN_UP: signUp },
     encoding: "utf8",
     timeout: 60_000,
   });
@@ -41,6 +43,19 @@ describe("the start check", { timeout: 120_000 }, () => {
 
     expect(started.status).toBe(1);
     expect(started.stderr).toContain('HOSTED is "yes"; leave it out, or set it to "true" or "false".');
+  });
+
+  it("stops the app on a partial Stripe configuration, naming the variables that are missing", () => {
+    const started = start("first", { ...noEmail, STRIPE_SECRET_KEY: "sk_test_123", STRIPE_WEBHOOK_SECRET: "", STRIPE_PRICE_MONTHLY: "", STRIPE_PRICE_YEARLY: "" });
+
+    expect(started.status).toBe(1);
+    expect(started.stderr).toContain("set STRIPE_WEBHOOK_SECRET, STRIPE_PRICE_MONTHLY and STRIPE_PRICE_YEARLY");
+  });
+
+  it("lets the app start with all four Stripe variables", () => {
+    const stripe = { STRIPE_SECRET_KEY: "sk_test_123", STRIPE_WEBHOOK_SECRET: "whsec_123", STRIPE_PRICE_MONTHLY: "price_monthly", STRIPE_PRICE_YEARLY: "price_yearly" };
+
+    expect(start("first", { ...noEmail, ...stripe }).status).toBe(0);
   });
 
   it("lets the app start under first, and under open with email", () => {

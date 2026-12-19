@@ -316,6 +316,9 @@ export const workspaces = pgTable(
     invoiceRoundingDirection: text("invoice_rounding_direction", { enum: invoiceRoundingDirections })
       .notNull()
       .default("up"),
+    freeAccessUntil: timestamp("free_access_until", { withTimezone: true })
+      .notNull()
+      .default(sql`now() + interval '30 days'`),
     createdAt: createdAt(),
   },
   (table) => [

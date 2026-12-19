@@ -19,7 +19,13 @@ const fakeEmail = {
 
 const emailLeftOut = {};
 
-const hosted = { HOSTED: "true" };
+const hosted = {
+  HOSTED: "true",
+  STRIPE_SECRET_KEY: "sk_test_end_to_end",
+  STRIPE_WEBHOOK_SECRET: "whsec_end_to_end",
+  STRIPE_PRICE_MONTHLY: "price_monthly",
+  STRIPE_PRICE_YEARLY: "price_yearly",
+};
 
 const hostedLeftOut = {};
 
