@@ -48,17 +48,25 @@ describe("signing up under open", () => {
     expect((await post("/v1/sign-in", { email, password })).status).toBe(200);
   });
 
-  it("refuses a link that was already used", async () => {
+  it("says so when the link is followed again after the address is confirmed", async () => {
     const email = uniqueEmail();
     await post("/v1/sign-up", { name: "Ada Lovelace", email, password });
     const token = tokenSentTo(email);
     await post(`/v1/email-confirmation/${token}`, {});
 
-    const reused = await post(`/v1/email-confirmation/${token}`, {});
+    const followedAgain = await post(`/v1/email-confirmation/${token}`, {});
 
-    expect(reused.status).toBe(410);
-    expect(await reused.json()).toEqual({
-      error: "This link to confirm your email address has expired or has already been used. Sign in to send a new link.",
+    expect(followedAgain.status).toBe(409);
+    expect(followedAgain.headers.getSetCookie()).toEqual([]);
+    expect(await followedAgain.json()).toEqual({ error: "Your email address is already confirmed. Sign in to go to your workspace." });
+  });
+
+  it("refuses a link that is not valid", async () => {
+    const refused = await post("/v1/email-confirmation/not-a-token", {});
+
+    expect(refused.status).toBe(410);
+    expect(await refused.json()).toEqual({
+      error: "This link to confirm your email address has expired or is not valid. Sign in to send a new link.",
     });
   });
 

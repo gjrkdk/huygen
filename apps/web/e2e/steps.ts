@@ -48,9 +48,14 @@ export async function fillSignUp(page: Page, email: string) {
   await expect(page.getByText(emailConfirmationSent)).toBeVisible();
 }
 
+export async function followConfirmationLink(page: Page, email: string) {
+  await page.goto(await confirmationLinkSentTo(email));
+  await page.getByRole("button", { name: "Confirm and sign in" }).click();
+}
+
 export async function signUp(page: Page, email = `${randomUUID()}@example.com`) {
   await fillSignUp(page, email);
-  await page.goto(await confirmationLinkSentTo(email));
+  await followConfirmationLink(page, email);
   await expect(page).toHaveURL("/time");
   return email;
 }

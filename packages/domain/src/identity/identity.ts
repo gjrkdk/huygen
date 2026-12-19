@@ -8,6 +8,7 @@ import {
   emailConfirmationMessage,
   emailConfirmationResent,
   emailConfirmationSent,
+  EmailAlreadyConfirmed,
   EmailConfirmationLinkInvalid,
   EmailConfirmationNotUsed,
   EmailNotConfirmed,
@@ -372,7 +373,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         throw isBetterAuthError(error, "UNAUTHORIZED") ? new EmailConfirmationLinkInvalid() : error;
       });
       const sessionCookies = headers.getSetCookie();
-      if (sessionCookies.length === 0) throw new EmailConfirmationLinkInvalid();
+      if (sessionCookies.length === 0) throw new EmailAlreadyConfirmed();
       const { user, token: sessionToken } = await sessionOf(cookieHeaders(sessionCookies));
       return signedInSession(user.id, user.email, sessionToken, sessionCookies);
     },

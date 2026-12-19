@@ -35,7 +35,8 @@ const confirmEmail = createRoute({
   responses: {
     200: { description: "Confirmed and signed in to the new workspace; the session cookie is set", content: json(Session) },
     ...notUsed,
-    410: { description: "The link has expired, has already been used or is not valid", content: json(Problem) },
+    409: { description: "The address is already confirmed; sign in instead", content: json(Problem) },
+    410: { description: "The link has expired or is not valid", content: json(Problem) },
   },
 });
 

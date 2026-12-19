@@ -27,7 +27,13 @@ export class EmailNotConfirmed extends Error {
 
 export class EmailConfirmationLinkInvalid extends Error {
   constructor() {
-    super("This link to confirm your email address has expired or has already been used. Sign in to send a new link.");
+    super("This link to confirm your email address has expired or is not valid. Sign in to send a new link.");
+  }
+}
+
+export class EmailAlreadyConfirmed extends Error {
+  constructor() {
+    super("Your email address is already confirmed. Sign in to go to your workspace.");
   }
 }
 

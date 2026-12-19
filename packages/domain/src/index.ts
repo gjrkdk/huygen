@@ -118,6 +118,7 @@ export {
 } from "./identity/password-reset";
 export { type SystemEmailSending } from "./identity/system-email";
 export {
+  EmailAlreadyConfirmed,
   EmailConfirmationLinkInvalid,
   EmailConfirmationNotUsed,
   EmailNotConfirmed,

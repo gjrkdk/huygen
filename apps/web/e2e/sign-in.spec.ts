@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { agreeToTheTerms, confirmationLinkSentTo, emailConfirmationSent, password, signUp } from "./steps";
+import { agreeToTheTerms, followConfirmationLink, emailConfirmationSent, password, signUp } from "./steps";
 
 async function fillCredentials(page: Page, email: string) {
   await page.getByLabel("Email address").fill(email);
@@ -26,7 +26,7 @@ test("a visitor signs up, signs out and signs in again", async ({ page }) => {
   await agreeToTheTerms(page);
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page.getByText(emailConfirmationSent)).toBeVisible();
-  await page.goto(await confirmationLinkSentTo(email));
+  await followConfirmationLink(page, email);
 
   await expect(page).toHaveURL("/time");
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();

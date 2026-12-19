@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { startEmptyDatabase } from "../../test/temporary-database";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
-import { EmailConfirmationLinkInvalid, EmailConfirmationNotUsed, EmailNotConfirmed } from "./email-confirmation";
+import { EmailAlreadyConfirmed, EmailConfirmationLinkInvalid, EmailConfirmationNotUsed, EmailNotConfirmed } from "./email-confirmation";
 import { createIdentity, InvalidCredentials, type Actor } from "./identity";
 import { inviteColleague } from "./invitations";
 
@@ -101,13 +101,13 @@ describe("signing in before confirming", () => {
 });
 
 describe("the confirmation link", () => {
-  it("is refused once it has been used", async () => {
+  it("says the address is already confirmed when it is followed again, without signing in", async () => {
     const email = uniqueEmail();
     await identity.signUpAndSendConfirmation({ name: "Ada Lovelace", email, password }, english);
     const token = tokenSentTo(email);
     await identity.confirmEmail({ token });
 
-    await expect(identity.confirmEmail({ token })).rejects.toThrow(EmailConfirmationLinkInvalid);
+    await expect(identity.confirmEmail({ token })).rejects.toThrow(EmailAlreadyConfirmed);
   });
 
   it("is refused after 24 hours, and the account stays unconfirmed", async () => {
@@ -116,7 +116,7 @@ describe("the confirmation link", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 25 * 60 * 60 * 1000 });
 
     await expect(identity.confirmEmail({ token: tokenSentTo(email) })).rejects.toThrow(
-      "This link to confirm your email address has expired or has already been used. Sign in to send a new link.",
+      "This link to confirm your email address has expired or is not valid. Sign in to send a new link.",
     );
     vi.useRealTimers();
     await expect(identity.signIn({ email, password })).rejects.toThrow(EmailNotConfirmed);
