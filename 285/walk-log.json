@@ -1,0 +1,38 @@
+[
+ {
+  "n": "no keys: no Google button on sign-in",
+  "ok": true
+ },
+ {
+  "n": "no keys: no Google button on sign-up",
+  "ok": true
+ },
+ {
+  "n": "no keys: Google endpoint refuses",
+  "ok": true,
+  "note": "status 404"
+ },
+ {
+  "n": "keys: Google button on sign in",
+  "ok": true
+ },
+ {
+  "n": "scopes: only openid email profile",
+  "ok": true,
+  "note": "scope=email profile openid; include_granted_scopes=null"
+ },
+ {
+  "n": "hosted: terms must be ticked before leaving for Google",
+  "ok": true,
+  "note": "url=http://localhost:4401/sign-up alerts/invalid=6"
+ },
+ {
+  "n": "hosted: ticked terms leaves for Google",
+  "ok": true,
+  "note": "https://accounts.google.com/o/oauth2/v2/auth?response_type=c"
+ },
+ {
+  "n": "texts: Dutch Google button",
+  "ok": true
+ }
+]

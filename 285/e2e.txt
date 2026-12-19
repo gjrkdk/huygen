@@ -1,0 +1,24 @@
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 4500
+[WebServer] $ [WebServer] next start --port 4500
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 4502
+[WebServer] $ next start --port 4502
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 4503
+[WebServer] $ [WebServer] next start --port 4503
+
+Running 13 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/sign-in.spec.ts:16:1 › a visitor signs up, signs out and signs in again (4.2s)
+  ✓   2 [chromium] › e2e/sign-in.spec.ts:46:1 › an unknown account is refused with a message (947ms)
+  ✓   3 [chromium] › e2e/sign-in.spec.ts:56:1 › an email address that already has an account is refused next to that field (2.0s)
+  ✓   4 [chromium] › e2e/sign-in.spec.ts:71:1 › signing in returns to the page that was asked for, with its query string (2.9s)
+  ✓   5 [chromium] › e2e/sign-in.spec.ts:85:3 › signing in refuses to return to https://example.org/time and goes to Time (2.6s)
+  ✓   6 [chromium] › e2e/sign-in.spec.ts:85:3 › signing in refuses to return to //example.org/time and goes to Time (2.2s)
+  ✓   7 [chromium] › e2e/sign-in.spec.ts:85:3 › signing in refuses to return to /\example.org/time and goes to Time (2.3s)
+  ✓   8 [chromium] › e2e/sign-in.spec.ts:85:3 › signing in refuses to return to /.//example.org/time and goes to Time (2.6s)
+  ✓   9 [chromium] › e2e/sign-in.spec.ts:85:3 › signing in refuses to return to javascript:alert(1) and goes to Time (2.3s)
+  ✓  10 [chromium] › e2e/sign-in.spec.ts:98:1 › the start page sends a signed-in user to Time (1.9s)
+  ✓  11 [chromium] › e2e/sign-in.spec.ts:107:1 › without Google keys the sign up and sign in pages show no Google button (689ms)
+  ✓  12 [first account] › e2e/google.first.spec.ts:3:1 › with Google keys the sign in page leaves for Google, asking only for the profile and the email address (1.5s)
+  ✓  13 [first account] › e2e/google.first.spec.ts:15:1 › coming back from Google with a problem says what it was (435ms)
+
+  13 passed (46.0s)

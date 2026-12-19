@@ -1,0 +1,12 @@
+ ✓ test/google-sign-in.test.ts > signing in with Google over the API > tells which sign in providers are on 26ms
+ ✓ test/google-sign-in.test.ts > signing in with Google over the API > refuses to start a Google sign in without the keys 6ms
+ ✓ test/google-sign-in.test.ts > signing in with Google over the API > signs up, comes back from Google signed in and shows the session 166ms
+ ✓ test/google-sign-in.test.ts > signing in with Google over the API > applies the sign up limit to signing up with Google 25ms
+ ✓ test/google-sign-in.test.ts > signing in with Google over the API > refuses to start accepting an invitation that is not valid 9ms
+ ✓ test/google-sign-in.test.ts > the sign in methods of the profile over the API > lists the methods and refuses to unlink the only one 81ms
+ ✓ test/google-sign-in.test.ts > the sign in methods of the profile over the API > starts linking Google and unlinks it while a password remains 239ms
+ ✓ test/google-configuration.test.ts > googleSignInFrom > leaves Google off without its keys 5ms
+ ✓ test/google-configuration.test.ts > googleSignInFrom > turns Google on with both keys 1ms
+ ✓ test/google-configuration.test.ts > googleSignInFrom > refuses only one of the two keys 3ms
+ ✓ test/google-configuration.test.ts > googleSignInFrom > refuses the keys without the address of the server that Google sends people back to 2ms
+      Tests  11 passed (11)

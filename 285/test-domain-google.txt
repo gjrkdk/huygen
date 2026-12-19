@@ -1,0 +1,24 @@
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google > asks Google only for the profile and the email address 129ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google > creates an account with a confirmed address that owns a new workspace 172ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google > returns to the page the user asked for, and only on this site 118ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google on the hosted version > is refused before leaving for Google without agreeing to the terms 2ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google on the hosted version > stores the moment the user agreed, before leaving for Google 55ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google under SIGN_UP > lets the first account sign up under first, and refuses the next one before leaving for Google 2259ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google under SIGN_UP > refuses a sign up that comes back from Google after the first account was made 2668ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google under SIGN_UP > lets only one of two first Google sign ups that come back at the same moment in 2327ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google under SIGN_UP > lets an invited colleague sign up with Google when sign up is closed 2504ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > is refused when the Google address is not the invited address 193ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > adds the workspace to an existing account with the invited address 383ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > does not sign in an existing account of another address through the invitation 328ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > asks for the agreement on the hosted version 144ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > is refused before leaving for Google when the invitation is not valid 5ms
+ ✓ src/identity/google-sign-in.test.ts > signing in with Google > links Google to an existing account with the same address 176ms
+ ✓ src/identity/google-sign-in.test.ts > signing in with Google > signs in the account the Google account is linked to 71ms
+ ✓ src/identity/google-sign-in.test.ts > signing in with Google > does not sign up an address that has no account 19ms
+ ✓ src/identity/google-sign-in.test.ts > signing in with Google > does not link an account whose address is not confirmed yet 139ms
+ ✓ src/identity/google-sign-in.test.ts > the sign in methods of a profile > lets a signed in user link Google and unlink it again while a password remains 182ms
+ ✓ src/identity/google-sign-in.test.ts > the sign in methods of a profile > refuses to link a Google account of another address 165ms
+ ✓ src/identity/google-sign-in.test.ts > the sign in methods of a profile > refuses to unlink Google when it is the only way to sign in 39ms
+ ✓ src/identity/google-sign-in.test.ts > the sign in methods of a profile > lets an account without a password set one through the password reset 302ms
+ ✓ src/identity/google-sign-in.test.ts > a server without Google keys > offers no Google sign in and refuses to start one 1ms
+      Tests  23 passed (23)

@@ -1,0 +1,28 @@
+[
+ {
+  "n": "profile lists methods",
+  "ok": true
+ },
+ {
+  "n": "profile offers linking Google",
+  "ok": true
+ },
+ {
+  "n": "link Google leaves for Google",
+  "ok": true,
+  "note": "https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client"
+ },
+ {
+  "n": "after first account: no Google sign up button",
+  "ok": true
+ },
+ {
+  "n": "after first account Google sign up API refused",
+  "ok": true,
+  "note": "status 403"
+ },
+ {
+  "n": "sign in still leaves for Google",
+  "ok": true
+ }
+]

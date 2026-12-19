@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/285/apps/web
+
+
+ Test Files  11 passed (11)
+      Tests  62 passed (62)
+   Start at  18:46:11
+   Duration  40.43s (tests 86%, import 12%, transform 2%)
+
