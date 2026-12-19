@@ -5362,8 +5362,18 @@
               }
             }
           },
+          "409": {
+            "description": "The address is already confirmed; sign in instead",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "410": {
-            "description": "The link has expired, has already been used or is not valid",
+            "description": "The link has expired or is not valid",
             "content": {
               "application/json": {
                 "schema": {

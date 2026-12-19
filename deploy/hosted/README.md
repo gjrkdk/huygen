@@ -21,6 +21,7 @@ Both scripts that can fail on their own, the backup and the update, send a messa
 - A Hetzner Cloud project `huygen` with your SSH key added to it.
 - The AWS account `huygen`, with the S3 bucket and the IAM user from [Backups in S3](#backups-in-s3) and SES from [Mail through SES](#mail-through-ses).
 - A Telegram bot and chat, from [Telegram](#telegram).
+- A domain name for the server. The hosted version runs on `huygen.boldinnovations.io`, an A record in the `boldinnovations.io` zone that points at the IPv4 address of the server. Use a real name rather than a wildcard DNS service such as `<ip>.sslip.io`: KPN Veilig Browsen and other network and mail filters block sslip.io, so people on those networks could not open Huygen or the links in its emails.
 - The image on GHCR set to public (GitHub, the package `huygen`, Package settings, Change visibility), so the server pulls it without a token.
 - A deploy key pair for the deploy workflow:
 
@@ -51,10 +52,11 @@ Keep a copy of `/opt/huygen/.env` and `/etc/huygen/server.env` in the password m
    ```
 
    It installs Docker from Docker's own packages, the AWS CLI, `ufw` and unattended upgrades; lets in only TCP 22, 80 and 443; turns off password sign in over SSH; creates the user `deploy`, which may only run `update.sh`; schedules the nightly backup; and makes `/opt/huygen/.env` with a new `BETTER_AUTH_SECRET` and `POSTGRES_PASSWORD` and `/etc/huygen/server.env` from their examples. It refuses to turn off passwords when there is no SSH key to sign in with. Every change prints a line that starts with `changed:`; a run that has nothing to do prints `Nothing to change.`
-4. Fill in the two files, as in [Variables and secrets](#variables-and-secrets).
-5. Run `setup.sh` again, so it lets the deploy key in.
-6. Deploy the first version, as in [Deploy](#deploy).
-7. Open `https://<ip>.sslip.io`, check that `https://<ip>.sslip.io/health` answers 200, and sign up to see that the confirmation email arrives.
+4. Point the A record of `huygen.boldinnovations.io` at the IPv4 address of the server, and wait until `dig +short huygen.boldinnovations.io` answers that address: Caddy asks Let's Encrypt for a certificate only for a name that already points at the server.
+5. Fill in the two files, as in [Variables and secrets](#variables-and-secrets).
+6. Run `setup.sh` again, so it lets the deploy key in.
+7. Deploy the first version, as in [Deploy](#deploy).
+8. Open `https://huygen.boldinnovations.io`, check that `https://huygen.boldinnovations.io/health` answers 200, and sign up to see that the confirmation email arrives.
 
 Docker updates its packages only when you run `apt upgrade`; unattended upgrades install the security updates of Ubuntu itself. Docker opens the ports it publishes past `ufw`, which is why the hosted compose file publishes only 80 and 443.
 
@@ -66,7 +68,7 @@ Docker updates its packages only when you run `apt upgrade`; unattended upgrades
 | -------------------------------------- | -------------------------------------------------------------------------------------- |
 | `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME` | Leave as they are, so `docker compose` in `/opt/huygen` uses both compose files        |
 | `HUYGEN_VERSION`                       | Set by `update.sh`; the version that runs                                              |
-| `HUYGEN_DOMAIN`                        | `<ip>.sslip.io` with the IPv4 address of the server, such as `203.0.113.10.sslip.io`; later the domain |
+| `HUYGEN_DOMAIN`                        | `huygen.boldinnovations.io`, the name whose A record points at the server              |
 | `BETTER_AUTH_SECRET`                   | Made by `setup.sh`; never change it, or everyone is signed out                         |
 | `POSTGRES_PASSWORD`                    | Made by `setup.sh`; Postgres takes it on its first start                               |
 | `EMAIL_TRANSPORT`, `SMTP_HOST`, `SMTP_PORT` | `smtp`, `email-smtp.eu-central-1.amazonaws.com` and `587`, as in the example      |
@@ -170,7 +172,7 @@ Two GitHub Actions workflows run the hosted version. Set these in the repository
 | `DEPLOY_HOST`        | secret   | Deploy  | The address of the server, such as `203.0.113.10`                                       |
 | `DEPLOY_SSH_KEY`     | secret   | Deploy  | The contents of `huygen-deploy`, the private deploy key                                 |
 | `DEPLOY_KNOWN_HOSTS` | secret   | Deploy  | The output of `ssh-keyscan -t ed25519 <ip>`, run from a machine you trust               |
-| `HUYGEN_URL`         | variable | Health  | The address of the hosted version, such as `https://203.0.113.10.sslip.io`              |
+| `HUYGEN_URL`         | variable | Health  | The address of the hosted version, `https://huygen.boldinnovations.io`                  |
 | `TELEGRAM_BOT_TOKEN` | secret   | Health  | The token of the Telegram bot                                                           |
 | `TELEGRAM_CHAT_ID`   | secret   | Health  | The chat that gets the message                                                          |
 
@@ -209,7 +211,7 @@ The role `huygen_app` belongs to the Postgres server, not to the database, so it
 ### Onto a fresh server
 
 1. Set up the new server as in [Set up a fresh server](#set-up-a-fresh-server), steps 1 to 3, and check out the version that made the backup, or a newer one.
-2. Put the saved `/opt/huygen/.env` and `/etc/huygen/server.env` back in place of the ones `setup.sh` made, so `BETTER_AUTH_SECRET` and `POSTGRES_PASSWORD` are the same as before. Set `HUYGEN_VERSION` to the version you checked out, and `HUYGEN_DOMAIN` to `<new ip>.sslip.io` when the server has a new address. Run `setup.sh` again, so it lets the deploy key in.
+2. Put the saved `/opt/huygen/.env` and `/etc/huygen/server.env` back in place of the ones `setup.sh` made, so `BETTER_AUTH_SECRET` and `POSTGRES_PASSWORD` are the same as before. Set `HUYGEN_VERSION` to the version you checked out. When the server has a new address, point the A record of `huygen.boldinnovations.io` at it and wait until `dig` answers the new address; `HUYGEN_DOMAIN` stays the same. Run `setup.sh` again, so it lets the deploy key in.
 3. Copy the backup to the server:
 
    ```sh

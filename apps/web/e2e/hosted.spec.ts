@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { agreeToTheTerms, confirmationLinkSentTo, emailConfirmationSent, joined, password, signUp, termsAgreement } from "./steps";
+import { agreeToTheTerms, emailConfirmationSent, followConfirmationLink, joined, password, signUp, termsAgreement } from "./steps";
 
 const agreementMissing = "Agree to the terms and the privacy statement to sign up.";
 
@@ -18,7 +18,7 @@ test("signing up on the hosted version is refused without agreeing to the terms,
   await agreeToTheTerms(page);
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page.getByText(emailConfirmationSent)).toBeVisible();
-  await page.goto(await confirmationLinkSentTo(email));
+  await followConfirmationLink(page, email);
   await expect(page).toHaveURL("/time");
 
   await page.getByRole("link", { name: `Signed in as ${email}` }).click();

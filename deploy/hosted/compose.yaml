@@ -4,7 +4,7 @@ services:
     build: !reset null
     ports: !reset []
     environment:
-      BETTER_AUTH_URL: https://${HUYGEN_DOMAIN:?Set HUYGEN_DOMAIN to the address of the server, such as 203.0.113.10.sslip.io}
+      BETTER_AUTH_URL: https://${HUYGEN_DOMAIN:?Set HUYGEN_DOMAIN to the address of the server, such as huygen.boldinnovations.io}
       SIGN_UP: open
       HOSTED: "true"
       EMAIL_DAILY_LIMIT: "50"
