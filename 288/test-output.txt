@@ -1,58 +1,353 @@
+$ npx vitest run src/tracking src/identity/delete-workspace.test.ts --reporter=default
 
  RUN  v5.1.2 /home/worker/work/huygen/288/packages/domain
 
+ ✓ src/tracking/import/harvest-import.test.ts (62 tests) 19722ms
+   ✓ stageHarvestImport (5)
+     ✓ fetches the account once with the token and shows what the import would create 429ms
+     ✓ matches clients, projects within their client and tasks by name, ignoring case and surrounding spaces 347ms
+     ✓ refuses without a token or an account id, before asking Harvest 308ms
+     ✓ refuses while the workspace has no country, which imported clients get 413ms
+   ✓ getImportPreview (4)
+     ✓ does not show another user's staged import 439ms
+   ✓ confirmImport (18)
+     ✓ writes clients, projects, tasks and time from the staged data 336ms
+     ✓ brings time invoiced in Harvest over invoiced there, with its invoice number 391ms
+     ✓ locks time invoiced in Harvest: it cannot be changed or deleted, is not unbilled and no draft takes it 379ms
+     ✓ keeps the rate of time invoiced in Harvest when a project or task rate covering its date is added 377ms
+     ✓ keeps the rate of time invoiced in Harvest when its client changes currency 316ms
+     ✓ never changes a matched record and adds the imported time to it 372ms
+     ✓ keeps the number of a rate in the currency of a matched client, as a currency change does 368ms
+     ✓ creates nothing twice when the same account is imported again 402ms
+     ✓ writes everything once when staged imports of the same account are confirmed at the same time 615ms
+     ✓ leaves out a project whose client was not fetched, with its time 329ms
+     ✓ leaves out time on a project that was not fetched 343ms
+     ✓ imports time whose task was not fetched without a task 302ms
+     ✓ skips a task it imported before after the user deleted it 391ms
+     ✓ imports new time on a deleted imported task without its task 326ms
+     ✓ confirms a staged import only once 314ms
+   ✓ invoice numbering after Harvest (12)
+     ✓ suggests nothing in a workspace with a finalised invoice 388ms
+     ✓ suggests nothing again once an import has set the numbering 319ms
+     ✓ sets a numbering the user changed and leaves the numbering alone when they skip it 513ms
+     ✓ refuses to set the numbering once the workspace has a finalised invoice, writing nothing 331ms
+   ✓ changeImport with a person (4)
+     ✓ gives a project billed by person the rate of the chosen person 334ms
+   ✓ undoImport (13)
+     ✓ removes the clients, projects, tasks and time entries the import created 316ms
+     ✓ removes a project it created together with the rates people were given on it 330ms
+     ✓ leaves matched clients, projects and tasks and their own time, without the imported time 391ms
+     ✓ keeps a client and project it created that now hold the user's own time, with the project's tasks 319ms
+     ✓ removes credited time and keeps the client, project and task the credited invoice names 423ms
+     ✓ keeps a project and its task that a later import added time to, and that import can still be undone 341ms
+     ✓ removes time invoiced in Harvest, which is on no Huygen invoice 308ms
+     ✓ does not undo another user's import 457ms
+     ✓ lets the same import run again afterwards 307ms
+     ✓ refuses while imported time is on a draft invoice, says why and removes nothing 328ms
+     ✓ refuses while imported time is on a finalised invoice, says why and removes nothing 415ms
+   ✓ listImports (1)
+     ✓ lists the confirmed imports, newest first, with their source, date and counts, and no longer lists an undone one 322ms
+ ✓ src/tracking/timer.test.ts (52 tests) 16075ms
+   ✓ startTimer (1)
+     ✓ adds a running entry on a project with the date the browser sends, a start time and no duration 508ms
+   ✓ the task of a timer (4)
+     ✓ is a task available on the project, shown with the running entry 354ms
+     ✓ refuses a task of the workspace that is not available on the project, and leaves the running timer alone 363ms
+     ✓ refuses an archived task 322ms
+     ✓ refuses a task of another workspace 537ms
+   ✓ one running timer per member (5)
+     ✓ stops the running timer when another one starts 327ms
+     ✓ leaves one timer running when two start at the same time 374ms
+     ✓ does not stop the timer of another member 528ms
+   ✓ stopTimer (14)
+     ✓ sets the duration to the elapsed time and keeps the entry and its start time 311ms
+     ✓ rounds the elapsed time half up to whole minutes, so a stop at 09:10:30 gives 11 minutes 317ms
+     ✓ records at least one minute when stopped after 2026-12-04T09:00:01Z (one second) 351ms
+   ✓ the audit log of a timer (1)
+     ✓ records the start, the stop by another start and a plain stop, with the values before and after 309ms
+   ✓ resumeTimer (18)
+     ✓ runs an entry of today again and adds the minutes of the new run to it when it stops 356ms
+     ✓ keeps the entry at most 24 hours, so a stop at 2026-12-05T11:59:00Z gives 1439 minutes 350ms
+     ✓ refuses an entry that has 24 hours already 332ms
+     ✓ refuses an entry on an invoice 338ms
+     ✓ refuses an entry of another member or workspace, and an id that is no entry 473ms
+     ✓ counts the minutes the entry had in the total of its day while it runs 343ms
+     ✓ leaves one timer running when a resume and a start happen at the same time 358ms
+   ✓ getTimer (1)
+     ✓ shows the running entry of the member, and nothing once it stops 448ms
+   ✓ changeTimer (5)
+     ✓ changes the project, task and note of the running entry, and keeps it running 304ms
+     ✓ refuses a task that is not available on the project, and an unknown project 306ms
+ ✓ src/tracking/member-rates.test.ts (24 tests) 29166ms
+   ✓ a member's default rate (5)
+     ✓ is set by an admin with a start date and shows on the team 1053ms
+     ✓ cannot be set by a member 700ms
+     ✓ is refused for someone outside the workspace 1430ms
+     ✓ is in the workspace's default currency 799ms
+     ✓ writes an audit record 682ms
+   ✓ the rate of an entry on a project billing by person (6)
+     ✓ is the person's default rate from its start date, and the project rate before it 717ms
+     ✓ is not shown to the member whose time it is 768ms
+     ✓ is the task rate when the task has one 1448ms
+     ✓ is the project rate for a person without a default rate 851ms
+     ✓ is the same number on a client in another currency 945ms
+     ✓ is the project rate on a project billing at the project rate 1280ms
+   ✓ a new default rate (3)
+     ✓ gives the person's unbilled time from its start date the new rate, and leaves invoiced and earlier time alone 1527ms
+     ✓ leaves the time of other people and of projects billing at the project rate alone 1283ms
+     ✓ does not change time covered by a later default rate 1499ms
+   ✓ a change of billing mode (4)
+     ✓ to by person gives unbilled time the person's rate, and leaves invoiced time alone 1924ms
+     ✓ back to the project rate gives unbilled time the project rate 1363ms
+     ✓ cannot be made by a member 1796ms
+     ✓ refuses a mode that does not exist 1486ms
+   ✓ an entry changed on a project billing by person (3)
+     ✓ gets the person's rate on a new date their default rate covers, and the project rate on a date before it 1526ms
+     ✓ gets the person's rate when it moves onto the project from one billing at the project rate 1648ms
+     ✓ gets the task rate when it is given a task with a rate, and the person's rate when the task is taken off 1514ms
+   ✓ a new project rate on a project billing by person (1)
+     ✓ leaves time at a person's default rate alone and gives time of people without one the new rate 868ms
+   ✓ a new task rate on a project billing by person (1)
+     ✓ gives the task's time from its start date the task rate, and leaves earlier time at the person's rate 956ms
+   ✓ time released from a deleted draft on a project billing by person (1)
+     ✓ gets the person's default rate again 1077ms
+ ✓ src/tracking/project-member-rates.test.ts (18 tests) 14609ms
+   ✓ a person's rate on a project (8)
+     ✓ is set by an admin with a start date and shows on the project 1144ms
+     ✓ is not shown to a member 740ms
+     ✓ is changed by a rate of the same person with the same start date 786ms
+     ✓ cannot be set by a member 714ms
+     ✓ is refused for someone outside the workspace 1449ms
+     ✓ is refused on a project billing at the project rate 626ms
+     ✓ is in the client's currency 691ms
+     ✓ writes an audit record 734ms
+   ✓ the rate of an entry on a project billing by person (5)
+     ✓ is the person's rate on the project from its start date, winning over their default rate 780ms
+     ✓ is the project rate before the person's rate on the project starts, for a person without a default rate 744ms
+     ✓ is the task rate when the task has one 912ms
+     ✓ is the person's rate on that project only 788ms
+     ✓ is the project rate again when the project goes back to billing at the project rate 817ms
+   ✓ a new rate of a person on a project (3)
+     ✓ gives the person's unbilled time on the project from its start date the new rate, and leaves invoiced and earlier time alone 798ms
+     ✓ leaves the time of other people alone 667ms
+     ✓ does not change time covered by a later rate of the person on the project 683ms
+   ✓ a new default rate or project rate (1)
+     ✓ leaves time at the person's rate on the project alone 806ms
+   ✓ a change of the client's currency (1)
+     ✓ moves the rates of people on its projects to the new currency as the same number, and counts them in the preview 710ms
+ ✓ src/tracking/import/csv/csv-import.test.ts (40 tests) 10502ms
+   ✓ readCsvColumns (2)
+     ✓ reads the columns of a file separated by commas, semicolons or tabs 470ms
+   ✓ confirmImport from a CSV (23)
+     ✓ writes clients, projects, tasks and time with the rate of each row, from the tool the user named 317ms
+     ✓ creates nothing twice when the same file, whose rows have no id, is uploaded again 320ms
+     ✓ splits a task that is billable in some rows and not in others, and gives non-billable time without a task a non-billable task 303ms
+     ✓ refuses the person whose rows, with the rows without a person, are in different currencies for one client 324ms
+   ✓ undoImport of a CSV (1)
+     ✓ removes only what the import created, including fingerprinted and invoiced time, and names the tool 380ms
+ ✓ src/tracking/time-entries.test.ts (79 tests) 10093ms
+   ✓ addTimeEntry (15)
+     ✓ adds an entry on a project with a date, a duration and a note 355ms
+   ✓ listTimeEntries (2)
+     ✓ groups the entries by day, newest day first, with the total per day 386ms
+     ✓ does not show the entries of another workspace 475ms
+   ✓ the hourly rate of a time entry (4)
+     ✓ is copied from the project rate valid on the entry's date 473ms
+     ✓ is the rate with the earliest start date for a date before every rate 345ms
+     ✓ is copied again from the rate valid on the new date when the entry's date changes 377ms
+     ✓ is copied from the new project's rate valid on the entry's new date when the entry moves 416ms
+   ✓ changeTimeEntry (9)
+     ✓ changes the date, duration and note of an entry without moving it 371ms
+     ✓ moves an entry to another project, which gives it that project's rate 325ms
+     ✓ leaves a moved entry alone when either project's rate changes afterwards 346ms
+   ✓ a time entry on an invoice (1)
+     ✓ can be neither changed nor deleted, and is listed as on an invoice 361ms
+   ✓ the task of a time entry (14)
+     ✓ can be set, changed and cleared when the entry is changed 383ms
+     ✓ refuses moving an entry with its task to a project where that task is not available 366ms
+     ✓ can be kept when it is no longer available on the entry's project 363ms
+     ✓ stays on an entry, and is shown with it, after it is archived 305ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts (33 tests) 9728ms
+   ✓ calendar suggestions (5)
+     ✓ leave out all day, declined and free events, and events that overlap an hour with a start and an end 385ms
+     ✓ leave out only events that overlap the user's own hours 303ms
+   ✓ approving a calendar suggestion (5)
+     ✓ adds an hour with source calendar, the event title as note and the event's times, on the project chosen 334ms
+     ✓ follows the rules of adding an hour: the rate of the event's date, and only an available task 426ms
+     ✓ happens once, even when asked twice at the same moment 330ms
+   ✓ a user with both a Google and a Microsoft calendar (5)
+     ✓ approves and ignores a suggestion of either calendar 303ms
+   ✓ a user in several workspaces (1)
+     ✓ is not suggested an event again in any workspace once it was approved or ignored in one 323ms
+   ✓ where a calendar suggestion goes (7)
+     ✓ takes the project and task last chosen for the same recurring series in this workspace 346ms
+     ✓ takes them from the same title in this workspace when the series has no earlier choice, and else suggests no project 337ms
+     ✓ follows the latest choice 336ms
+     ✓ are remembered per workspace and per user 520ms
+     ✓ leave out a remembered task that is no longer available on the project 323ms
+     ✓ keep the remembered project when its task is deleted 380ms
+     ✓ stores the title of an event only as a hash 347ms
+   ✓ changing a calendar suggestion before approving it (3)
+     ✓ approves the project, task, times and note given, and remembers the project and task chosen 381ms
+   ✓ approving all calendar suggestions of a day (3)
+     ✓ approves only the suggestions of that day that have a project 339ms
+ ✓ src/tracking/task-rates.test.ts (21 tests) 9796ms
+   ✓ a task rate on a project (21)
+     ✓ is copied onto an entry on that task from its start date on 610ms
+     ✓ is copied onto a timer started on its task from its start date on, and not before 450ms
+     ✓ gives a running timer on its task a rate with a start date in the past 425ms
+     ✓ leaves entries on other tasks, without a task and before its start date on the project rate 542ms
+     ✓ gives the uninvoiced entries on its task from its start date on the new rate, up to a later task rate 570ms
+     ✓ wins over a project rate, also one with a later start date 532ms
+     ✓ lets a project rate in the past rewrite the entries on tasks that it does not cover 443ms
+     ✓ is copied onto an entry on a task that is not billable 352ms
+     ✓ is copied onto an entry that moves onto its task, and left behind when it moves off 425ms
+     ✓ is copied onto a running timer that moves onto its task, and left behind when it moves off 413ms
+     ✓ replaces the task rate that starts on the same date 491ms
+     ✓ shows in the project's rate history next to its project rates, the latest start date first 491ms
+     ✓ writes an audit record that lists which entries got a new rate 505ms
+     ✓ is given to entries released from a deleted draft invoice 537ms
+     ✓ can only be given to a task that is available on the project 336ms
+     ✓ stays with the project when its task is taken off, and no new rate can be given to that task 533ms
+     ✓ can be given to an archived task on the project, whose uninvoiced entries get it 378ms
+     ✓ cannot be given to a task on a project of another workspace 548ms
+     ✓ is not shown to another workspace 602ms
+     ✓ goes with its task when the task is deleted 340ms
+ ✓ src/tracking/time-of-others.test.ts (14 tests) 6207ms
+   ✓ an admin (10)
+     ✓ sees the time of everyone in the workspace with the person's name 789ms
+     ✓ sees someone without a name by their email address, in the list, the week and the team alike 503ms
+     ✓ filters the time list by person 705ms
+     ✓ sees a row per person in the week overview and filters it by person 727ms
+     ✓ logs time on behalf of a member at the member's default rate, not the admin's 741ms
+     ✓ changes a member's time at the member's default rate, not the admin's 741ms
+     ✓ cannot change or delete a member's time once it is on an invoice 713ms
+ ✓ src/tracking/client-vat-check.test.ts (21 tests) 5628ms
+   ✓ the VIES check when a client is added (12)
+     ✓ stores the proof of a valid number and sends the workspace's VAT number as requester 457ms
+     ✓ does not check when the client is in the workspace's country 333ms
+   ✓ the VIES check when a client is changed (5)
+     ✓ checks again when the VAT number changes and replaces the stored result 327ms
+   ✓ checkClientVat (4)
+     ✓ does not check a client of another workspace 407ms
+ ✓ src/identity/delete-workspace.test.ts (5 tests) 2511ms
+ ✓ src/tracking/client-currency.test.ts (9 tests) 4530ms
+   ✓ changing the currency of a client (7)
+     ✓ changes the currency of its rates, unbilled time and open drafts without converting an amount 835ms
+     ✓ is refused once the client has a finalised invoice, and nothing changes 581ms
+     ✓ is refused once the client has a credit note 530ms
+     ✓ leaves the invoices and time of other clients untouched 511ms
+     ✓ writes one audit record for the client that lists what changed with it, and one for each draft 482ms
+     ✓ keeps the number a user sees when the currencies have a different number of decimals 342ms
+     ✓ keeps the number a user sees on the lines of a draft when the decimals differ 339ms
+   ✓ the preview of a change of currency (2)
+     ✓ counts the rates, unbilled time entries and open drafts that change with it 405ms
+     ✓ says why the currency cannot change once the client has a finalised invoice 480ms
+ ✓ src/tracking/project-rates.test.ts (11 tests) 4634ms
+   ✓ a project rate with a start date in the past (11)
+     ✓ is copied onto a timer started on a date it covers 462ms
+     ✓ gives the uninvoiced entries from that date on the new rate, and leaves invoiced and earlier entries alone 484ms
+     ✓ does not change the entries covered by a later rate 549ms
+     ✓ replaces the rate that starts on the same date, and gives its entries the new rate 381ms
+     ✓ gives entries dated before every start date the replacing rate when the project's first rate is replaced 383ms
+     ✓ gives entries dated before every start date the rate with the earliest start date 348ms
+     ✓ makes a rate with an earlier start than every other rate the earliest, also for the entries before it 458ms
+     ✓ gives entries released from a deleted draft invoice the rate valid on their date 418ms
+     ✓ writes an audit record that lists which entries got a new rate 440ms
+     ✓ writes the new rate into the audit log of every entry that got it 396ms
+ ✓ src/tracking/week.test.ts (9 tests) 3073ms
+   ✓ getWeek (9)
+     ✓ has a row per project and task with entries in the week, a cell per day from Monday, and totals 713ms
+     ✓ lets a cell be typed in when it holds no entry or one entry that is not on an invoice and not running 456ms
+     ✓ counts a resumed entry by the minutes it had before its current run 330ms
+     ✓ keeps the empty cells of an archived task read only and its entries changeable 355ms
+     ✓ shows only the user's own entries 424ms
+ ✓ src/tracking/member-access.test.ts (22 tests) 2324ms
+   ✓ a member (21)
+     ✓ logs time and reads it back without a rate 488ms
+     ✓ sums only their own time, without amounts 482ms
+   ✓ an admin (1)
+     ✓ keeps managing clients, projects, tasks and rates and seeing the rates 379ms
+ ✓ src/tracking/tasks.test.ts (21 tests) 2001ms
+   ✓ deleteTask (5)
+     ✓ deletes a task that no time entry uses, also from the projects it was available on 357ms
+     ✓ refuses to delete a task that a time entry uses, archived or not 314ms
+ ✓ src/tracking/import/csv/recognise-csv-export.test.ts (7 tests) 1960ms
+   ✓ recognising an export (3)
+     ✓ recognises Harvest and fills in its mapping 408ms
+   ✓ importing a recognised export (4)
+     ✓ brings in Harvest time with its rate, billability, currency and invoiced time 320ms
+ ✓ src/tracking/projects.test.ts (27 tests) 2061ms
+ ✓ src/tracking/clients.test.ts (29 tests) 1477ms
+ ✓ src/tracking/time-entry-audit.test.ts (3 tests) 842ms
+ ✓ src/tracking/client-invoice-email.test.ts (11 tests) 630ms
+ ✓ src/tracking/calendar/local-time.test.ts (9 tests) 61ms
+ ✓ src/tracking/import/csv/csv-values.test.ts (55 tests) 31ms
 
- Test Files  2 passed (2)
-      Tests  37 passed (37)
-   Start at  22:25:18
-   Duration  15.13s (tests 78%, import 20%, transform 2%)
+ Test Files  23 passed (23)
+      Tests  582 passed (582)
+   Start at  23:16:28
+   Duration  212.60s (tests 77%, import 22%)
 
+exit: 0
+$ npx vitest run test/calendar-configuration.test.ts test/calendar-suggestions.test.ts --reporter=default
 
  RUN  v5.1.2 /home/worker/work/huygen/288/packages/api
 
+ ✓ test/calendar-suggestions.test.ts (6 tests) 2507ms
+   ✓ /v1/calendar-suggestions (4)
+     ✓ lists the suggestions of a day, approves one into an hour and ignores another 666ms
+     ✓ approves a changed suggestion, then suggests its project again and approves all of a day that have one 415ms
+   ✓ the Google calendar over the API (1)
+     ✓ connects the calendar from the profile, shows it connected and reads its events with the token 460ms
+   ✓ the Microsoft calendar over the API (1)
+     ✓ connects next to Google, and suggests the events of both 537ms
+ ✓ test/calendar-configuration.test.ts (3 tests) 11ms
 
- Test Files  3 passed (3)
-      Tests  13 passed (13)
-   Start at  22:25:35
-   Duration  12.98s (import 63%, tests 26%, transform 10%)
+ Test Files  2 passed (2)
+      Tests  9 passed (9)
+   Start at  23:20:02
+   Duration  9.81s (import 53%, tests 41%, transform 6%)
 
+exit: 0
+$ npx vitest run test/calendar-texts.test.ts --reporter=default
 
  RUN  v5.1.2 /home/worker/work/huygen/288/apps/web
 
+ ✓ test/calendar-texts.test.ts (4 tests) 11ms
 
  Test Files  1 passed (1)
-      Tests  2 passed (2)
-   Start at  22:25:50
-   Duration  4.33s (import 85%, transform 14%)
+      Tests  4 passed (4)
+   Start at  23:20:14
+   Duration  4.29s (import 85%, transform 15%)
 
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > approving a calendar suggestion > adds an hour with source calendar, the event title as note and the event's times, on the project chosen 495ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > a user in several workspaces > is not suggested an event again in any workspace once it was approved or ignored in one 333ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > the privacy of calendar suggestions > stores no title, time or attendee of an event, only which events were decided 309ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > takes the project and task last chosen for the same recurring series in this workspace 337ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > takes them from the same title in this workspace when the series has no earlier choice, and else suggests no project 358ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > follows the latest choice 353ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > are remembered per workspace and per user 505ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > leave out a remembered task that is no longer available on the project 303ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > keep the remembered project when its task is deleted 303ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > where a calendar suggestion goes > stores the title of an event only as a hash 250ms
- ✓ src/tracking/calendar/calendar-suggestions.test.ts > changing a calendar suggestion before approving it > approves the project, task, times and note given, and remembers the project and task chosen 357ms
-[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3611
-[WebServer] $ next start --port 3611
-[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3613
-[WebServer] $ next start --port 3613
-[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3614
-[WebServer] $ [WebServer] next start --port 3614
-[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3615
-[WebServer] $ [WebServer] next start --port 3615
+exit: 0
+$ pnpm --filter @huygen/web exec playwright test --project calendar
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ [WebServer] next start --port 3197[WebServer] 
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3199
+[WebServer] $ next start --port 3199
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3200
+[WebServer] $ next start --port 3200
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3201
+[WebServer] $ next start --port 3201
 
 Running 3 tests using 1 worker
 
-  ✓  1 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (18.0s)
-  ✓  2 [calendar] › e2e/suggestions.calendar.spec.ts:35:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (12.7s)
-  ✓  3 [calendar] › e2e/suggestions.calendar.spec.ts:57:1 › a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project (13.3s)
+  ✓  1 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (9.9s)
+  ✓  2 [calendar] › e2e/suggestions.calendar.spec.ts:35:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (6.3s)
+  ✓  3 [calendar] › e2e/suggestions.calendar.spec.ts:57:1 › a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project (6.9s)
 
-  3 passed (1.4m)
-check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50547368995/job/155968480363	
-docker	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50547368995/job/155968479797	
-e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50547368995/job/155968511001	
-hosted	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50547368995/job/155968508046	
+  3 passed (56.5s)
+exit: 0
+$ db tests
+
+ RUN  v5.1.2 /home/worker/work/huygen/288/packages/db
+
+
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+   Start at  23:21:24
+   Duration  75.44s (tests 76%, import 23%)
+
+exit: 0
