@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { isHosted } from "@/lib/hosted";
+import { LegalSection } from "@/lib/legal-links";
 import { LocalTodayRedirect } from "@/lib/local-today-redirect";
 import { Refusal, refusalOf } from "@/lib/refusal";
 import { unnamedWorkspace } from "@/lib/workspace-name";
@@ -59,6 +61,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           Import from Harvest or a CSV file
         </Link>
       </section>
+      {isHosted() && (
+        <LegalSection>
+          <p className="text-sm text-stone-600">The terms, the privacy statement and the data processing agreement of the hosted Huygen.</p>
+        </LegalSection>
+      )}
       {role === "owner" && <DeleteWorkspace workspaceName={settings.companyName ?? unnamedWorkspace} />}
     </main>
   );

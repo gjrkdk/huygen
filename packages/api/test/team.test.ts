@@ -160,8 +160,8 @@ describe("GET and PUT /v1/profile", () => {
     const changed = await send("PUT", "/v1/profile", { name: "Ada Lovelace" }, cookie);
 
     expect(changed.status).toBe(200);
-    expect(await changed.json()).toEqual({ name: "Ada Lovelace", email: address });
-    expect(await (await get("/v1/profile", { cookie })).json()).toEqual({ name: "Ada Lovelace", email: address });
+    expect(await changed.json()).toEqual({ name: "Ada Lovelace", email: address, agreedToTermsAt: null });
+    expect(await (await get("/v1/profile", { cookie })).json()).toEqual({ name: "Ada Lovelace", email: address, agreedToTermsAt: null });
     await expectInvalidInput(await send("PUT", "/v1/profile", { name: "" }, cookie), { name: "Enter your name." });
   });
 });

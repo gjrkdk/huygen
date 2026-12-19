@@ -18,7 +18,7 @@ import {
 } from "@huygen/domain";
 import { createRouter } from "../router";
 import { forbidden, invalidInput, json, Money, Problem, startsOn, startsTodayByDefault, signInRequired, signUpLimited, unauthenticated } from "../schemas";
-import { Session, session, setCookies } from "./identity";
+import { AgreedToTerms, Session, session, setCookies } from "./identity";
 
 const InvitableRole = z
   .enum(invitableRoles, { error: "Choose admin or member." })
@@ -84,6 +84,7 @@ const InvitedSignUp = z
     name: z.string().openapi({ example: "Grace Hopper" }),
     email: z.email().openapi({ example: "grace@example.com" }),
     password: z.string().min(8).max(128).openapi({ example: "correct horse battery" }),
+    agreedToTerms: AgreedToTerms,
   })
   .openapi("InvitedSignUp");
 

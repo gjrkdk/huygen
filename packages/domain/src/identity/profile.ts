@@ -4,13 +4,14 @@ import { validatedName, type Actor } from "./identity";
 export interface Profile {
   name: string;
   email: string;
+  agreedToTermsAt: Date | null;
 }
 
 export interface ProfileChange {
   name: string;
 }
 
-const profileColumns = { name: users.name, email: users.email };
+const profileColumns = { name: users.name, email: users.email, agreedToTermsAt: users.agreedToTermsAt };
 
 export async function getProfile(database: Database, actor: Actor): Promise<Profile> {
   const [profile] = await database.select(profileColumns).from(users).where(eq(users.id, actor.userId));

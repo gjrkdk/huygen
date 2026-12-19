@@ -19,7 +19,17 @@ const fakeEmail = {
 
 const emailLeftOut = {};
 
-function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut, email: typeof fakeEmail | typeof emailLeftOut, attemptsPerHour = "100000") {
+const hosted = { HOSTED: "true" };
+
+const hostedLeftOut = {};
+
+function appServer(
+  appPort: number,
+  signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut,
+  email: typeof fakeEmail | typeof emailLeftOut,
+  hosting: typeof hosted | typeof hostedLeftOut,
+  attemptsPerHour = "100000",
+) {
   return {
     command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
     url: `http://localhost:${appPort}/sign-in`,
@@ -36,6 +46,7 @@ function appServer(appPort: number, signUp: { SIGN_UP: "first" | "open" } | type
       SIGN_UP_ATTEMPTS_PER_HOUR: attemptsPerHour,
       ...email,
       ...signUp,
+      ...hosting,
     },
     reuseExistingServer: false,
     gracefulShutdown: { signal: "SIGTERM" as const, timeout: 10_000 },
@@ -66,8 +77,8 @@ export default defineConfig({
       url: `http://localhost:${fakeServicesPort}`,
       reuseExistingServer: false,
     },
-    appServer(port, { SIGN_UP: "open" }, fakeEmail),
-    appServer(firstAccountPort, signUpLeftOut, emailLeftOut),
-    appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, "5"),
+    appServer(port, { SIGN_UP: "open" }, fakeEmail, hosted),
+    appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut),
+    appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, hostedLeftOut, "5"),
   ],
 });
