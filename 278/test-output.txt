@@ -1,5 +1,73 @@
-@huygen/domain: tsc ok; vitest: 78 files, 1320 passed
-@huygen/api:    tsc ok; vitest: 760 passed, 3 skipped
-@huygen/web:    typecheck ok; vitest: 11 files, 61 passed
-playwright --project "free plan": third-client.free-plan.spec.ts, 2 passed (English and Dutch)
-gh pr checks 292: draft PR, all four checks "skipping" (none red)
+Verification of #278 against PR #292 at dfd6c16 (2026-12-19)
+
+== browser/API/MCP checks (Playwright, local app, scratch Postgres) ==
+PASS S1 owner starts on the free plan  [Settings Plan Free plan Free access ended on 19 December 2026.]
+PASS S1 two clients are allowed on the free plan
+PASS S1 third client refused, names the limit  [The free plan has at most 2 clients. Adding another client needs the paid plan, which you can upgrade to. See the plan]
+PASS S1 owner told they can upgrade  [The free plan has at most 2 clients. Adding another client needs the paid plan, which you can upgrade to. See the plan]
+PASS S1 third client was not created
+PASS S1 link to the plan page  [/settings/plan]
+PASS S1 link opens the plan page
+PASS S1 invite refused, names the limit and links to the plan  [The free plan has one member, the owner. Inviting a colleague needs the paid plan, which you can upgrade to. See the plan]
+PASS S1 REST add client -> 402 limit clients canUpgrade  [{"error":"The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings.","limit":"clients","canUpgrade":true}]
+PASS S1 REST invite -> 402 limit members canUpgrade  [{"error":"The free plan has one member, the owner. Inviting a colleague needs the paid plan: upgrade on the plan page in the settings.","limit":"members","canUpgrade":true}]
+PASS S1 project on free plan  [201]
+PASS S1 hours logged on free plan
+PASS S2 new workspace is on the paid plan  [Settings Plan Paid plan 30 days of free access left, until 18 January 2027.]
+PASS S2 paid plan: three clients allowed
+PASS S2 paid plan: admin and member invited and joined
+PASS S2 paid plan: invoice finalised, Peppol send available
+PASS S2 same workspace is now on the free plan  [Settings Plan Free plan Free access ended on 18 December 2026.]
+PASS S2 Peppol send refused on free plan in the browser, names the limit  [The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan, which you can upgrade to. See the plan |  // Peppol Not sent over Peppol. The free plan does not send invoice]
+PASS S2 nothing was sent over Peppol  [Peppol Not sent over Peppol. The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan, which you can upgrade to. See the plan Send via Peppol]
+PASS S2 admin: client refused with limit, owner can upgrade, link to plan  [The free plan has at most 2 clients. Adding another client needs the paid plan, which the owner of the workspace can upgrade to. See the plan]
+PASS S2 admin: invite refused, owner can upgrade  [The free plan has one member, the owner. Inviting a colleague needs the paid plan, which the owner of the workspace can upgrade to. See the plan]
+PASS S2 admin REST: 402 canUpgrade false  [{"error":"The free plan has at most 2 clients. Adding another client needs the paid plan: the owner of the workspace can upgrade on the plan page in the settings.","limit":"clients","canUpgrade":false]
+PASS S2 member can log hours on free plan
+PASS S2 free plan: project can still be added
+PASS S2 free plan: invoice draft creation not refused
+FAIL S2 REST Peppol send -> 402 limit peppol  [404 {}]
+FAIL S2 Peppol history stays empty  [{"error":"Some fields are not filled in correctly.","fields":{"today":"Give today's date, such as 2026-12-10."}}]
+PASS S3 REST Peppol send -> 402 limit peppol canUpgrade  [402 {"error":"The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan: upgrade on the plan page in the settings.","limit":"peppol","canUpgrade":true}]
+PASS S3 nothing was sent: Peppol history empty  [{"status":null,"canSend":true,"history":[]}]
+PASS S3 MCP create_client refused as tool error naming the limit  [[{"type":"text","text":"The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings."}]]
+PASS S3 MCP send_invoice via peppol refused naming the limit  [[{"type":"text","text":"The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan: upgrade on the plan page in the settings."}]]
+PASS S4 workspace is on the free plan
+PASS S4 emailing an invoice works on the free plan  [201 {"id":"f8ca8f14-617e-4af6-99b8-ae41a3740fe9","status":"finalised","number":"2026-0001","taxName":"VAT","nationalVat":null,"client":{"id":"b51a979b-7b99-48f0-bee1-31a011911ff2","name":"Acme"},"peri]
+PASS S4 Dutch refusal names the limit and links to the plan  [Het gratis abonnement heeft maximaal 2 klanten. Voor nog een klant is het betaalde abonnement nodig, waarop je kunt overstappen. Bekijk het abonnement]
+PASS S4 no en or em dash in the Dutch refusal
+PASS S4 without billing: four clients, no refusal
+PASS S4 without billing: invitation accepted
+PASS S4 without billing the plan page answers 404  [404]
+PASS S5 workspace on free plan
+PASS S5 free plan: draft invoice created from hours (invoices not limited)
+
+Note: the two FAIL lines for S2 REST Peppol are a bug in my script (it took the invoice id with its ?today= query); the same checks pass in S3.
+
+== @huygen/domain ==
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ Test Files  1 failed | 77 passed (78)
+      Tests  1 failed | 1321 passed (1322)
+tsc exit 0
+the 1 failure (project-member-rates.test.ts, a file this PR does not touch) was a 5s timeout under load; rerun alone with free-plan-limits.test.ts: 2 files, 25 tests passed
+
+== @huygen/api ==
+ Test Files  62 passed | 1 skipped (63)
+      Tests  766 passed | 3 skipped (769)
+tsc exit 0
+
+== @huygen/web ==
+ Test Files  11 passed (11)
+      Tests  61 passed (61)
+typecheck exit 0
+
+== e2e: playwright --project "free plan" ==
+  ✓  1 [free plan] › e2e/third-client.free-plan.spec.ts:14:1 › on the free plan, a third client is refused with a link to the plan page (7.2s)
+  ✓  2 [free plan] › e2e/third-client.free-plan.spec.ts:33:1 › the refusal shows in Dutch to a browser that prefers Dutch (5.2s)
+  2 passed (47.1s)
+
+== gh pr checks 292 ==
+check	skipping
+docker	skipping
+e-invoices	skipping
+hosted	skipping
