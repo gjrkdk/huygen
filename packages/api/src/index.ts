@@ -102,7 +102,7 @@ export function createApi({
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
   api.route("/", providerCallbackRoutes(identity));
-  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
+  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }, calendarSetUp.calendar));
   return api
     .route("/", identityRoutes(identity))
     .route("/", passwordResetRoutes(identity))

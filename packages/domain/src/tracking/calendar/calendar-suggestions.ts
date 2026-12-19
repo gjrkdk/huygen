@@ -2,10 +2,11 @@ import { and, calendarDecisions, type CalendarProvider, enterMemberUser, eq, gt,
 import { addDays, isCalendarDate } from "../../calendar-date";
 import type { Actor } from "../../identity/identity";
 import { rejectInvalid } from "../../invalid-input";
-import { addTimeEntryIn } from "../add-time-entry";
-import { elapsedMinutes } from "../duration";
+import { addTimeEntryIn, type CalendarOrigin } from "../add-time-entry";
+import { elapsedMinutes, readStartAndEnd } from "../duration";
+import type { NewTimeEntry } from "../time-entry";
 import type { Calendar, CalendarEvent, CalendarRange, SourcedCalendarEvent } from "./calendar";
-import { isTimeZone, localDateOf, localTimeOf, startOfDayIn } from "./local-time";
+import { isTimeZone, localDateOf, localTimeOf, momentAt, startOfDayIn } from "./local-time";
 
 export interface SuggestionDay {
   date: string;
@@ -24,10 +25,16 @@ export interface CalendarSuggestion {
   endsAt: string;
 }
 
-export interface SuggestionApproval extends SuggestionDay {
-  eventId: string;
+export interface SuggestionChange {
   projectId: string;
   taskId?: string | null | undefined;
+  start?: string | undefined;
+  end?: string | undefined;
+  note?: string | null | undefined;
+}
+
+export interface SuggestionApproval extends SuggestionDay, SuggestionChange {
+  eventId: string;
 }
 
 export interface SuggestionIgnoring extends SuggestionDay {
@@ -170,6 +177,25 @@ function durationOf(minutes: number) {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
+interface HourOfSuggestion {
+  hour: NewTimeEntry;
+  origin: CalendarOrigin;
+}
+
+function hourAsChanged(event: SourcedCalendarEvent, { projectId, taskId, start, end, note }: SuggestionChange, timeZone: string): HourOfSuggestion {
+  const suggestion = suggestionOf(event, timeZone);
+  const hour = { projectId, taskId, date: suggestion.date, note: note === undefined ? event.title : note };
+  if (start === undefined && end === undefined) {
+    return { hour: { ...hour, duration: durationOf(suggestion.minutes) }, origin: { startsAt: event.startsAt, endsAt: event.endsAt } };
+  }
+  const times = readStartAndEnd(start, end);
+  if (times.problems) rejectInvalid<keyof SuggestionChange>(times.problems);
+  return {
+    hour: { ...hour, start, end },
+    origin: { startsAt: momentAt(suggestion.date, start!, timeZone), endsAt: momentAt(suggestion.date, end!, timeZone) },
+  };
+}
+
 export async function listCalendarSuggestions(database: Database, actor: Actor, source: Calendar, input: SuggestionDay) {
   const day = validatedDay(input);
   return (await suggestedEvents(database, actor, source, day)).map((event) => suggestionOf(event, day.timeZone));
@@ -178,11 +204,10 @@ export async function listCalendarSuggestions(database: Database, actor: Actor, 
 export async function approveCalendarSuggestion(database: Database, actor: Actor, source: Calendar, input: SuggestionApproval) {
   const day = validatedDay(input);
   const event = await suggestedEvent(database, actor, source, day, input.eventId);
-  const suggestion = suggestionOf(event, day.timeZone);
-  const hour = { projectId: input.projectId, taskId: input.taskId, date: suggestion.date, note: event.title, duration: durationOf(suggestion.minutes) };
+  const { hour, origin } = hourAsChanged(event, input, day.timeZone);
   return asUser(database, actor, async (transaction) => {
     await decide(transaction, actor, event, "approved");
-    return addTimeEntryIn(transaction, actor, hour, { startsAt: event.startsAt, endsAt: event.endsAt });
+    return addTimeEntryIn(transaction, actor, hour, origin);
   });
 }
 
