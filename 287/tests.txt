@@ -1,0 +1,9 @@
+Verified commit a3fca88 (PR #296), 2026-12-19. Only the packages the PR touches; the full suite runs in CI.
+@huygen/domain  vitest src/tracking/calendar src/identity/google : 3 files, 47 tests passed
+@huygen/api     vitest google-calendar, calendar-suggestions, calendar-configuration : 3 files, 12 tests passed
+@huygen/db      pnpm test : 17 files, 30 tests passed
+@huygen/web     vitest calendar-texts, google-texts : 4 tests passed
+typecheck (tsc) db, domain, api, web : no errors
+gh pr checks 296 : all four checks "skipping" (draft PR), none red
+App: next build, started with GOOGLE_CALENDAR=fake (port 3297) and without Google keys (port 3298), temporary Postgres.
+Walkthrough: Playwright headless Chromium, timezone Europe/Amsterdam, session.webm.
