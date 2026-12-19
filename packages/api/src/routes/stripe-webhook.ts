@@ -3,26 +3,25 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "../env";
 import { stripeSignatureIsValid } from "../stripe";
+import { jsonOf } from "../raw-json";
 
 const StripeEvent = z.object({ id: z.string().min(1), type: z.string(), data: z.object({ object: z.unknown() }) });
 
-const CompletedCheckout = z.object({ mode: z.literal("subscription"), subscription: z.string().min(1) });
+const CompletedCheckout = z.object({ mode: z.literal("subscription"), subscription: z.string().min(1), client_reference_id: z.uuid() });
 
-const ChangedSubscription = z.object({ id: z.string().min(1) });
+const ChangedSubscription = z.object({ id: z.string().min(1), metadata: z.object({ workspace_id: z.uuid() }) });
 
 const subscriptionEvents = new Set(["customer.subscription.updated", "customer.subscription.deleted"]);
 
-function jsonOf(rawBody: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(rawBody));
-  } catch {
-    return undefined;
+function subscriptionOf({ type, data }: z.infer<typeof StripeEvent>) {
+  if (type === "checkout.session.completed") {
+    const checkout = CompletedCheckout.safeParse(data.object).data;
+    return checkout && { subscriptionId: checkout.subscription, workspaceId: checkout.client_reference_id };
   }
-}
-
-function subscriptionIdOf({ type, data }: z.infer<typeof StripeEvent>) {
-  if (type === "checkout.session.completed") return CompletedCheckout.safeParse(data.object).data?.subscription;
-  if (subscriptionEvents.has(type)) return ChangedSubscription.safeParse(data.object).data?.id;
+  if (subscriptionEvents.has(type)) {
+    const subscription = ChangedSubscription.safeParse(data.object).data;
+    return subscription && { subscriptionId: subscription.id, workspaceId: subscription.metadata.workspace_id };
+  }
   return undefined;
 }
 
@@ -36,8 +35,8 @@ export function stripeWebhookRoutes(database: Database, billing: BillingPort | n
     }
     const event = StripeEvent.safeParse(jsonOf(rawBody));
     if (!event.success) return c.json({ error: "The event is not one Huygen knows." }, 400);
-    const subscriptionId = subscriptionIdOf(event.data);
-    if (subscriptionId !== undefined) await keepSubscription(database, billing, { eventId: event.data.id, subscriptionId });
+    const subscription = subscriptionOf(event.data);
+    if (subscription !== undefined) await keepSubscription(database, billing, { eventId: event.data.id, ...subscription });
     return c.json({ received: true }, 200);
   });
 }

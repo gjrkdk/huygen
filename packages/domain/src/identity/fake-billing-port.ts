@@ -3,6 +3,7 @@ import type { BillingPort, CheckoutRequest, Subscription } from "./billing-port"
 export function fakeBillingPort() {
   const checkouts: CheckoutRequest[] = [];
   const subscriptions = new Map<string, Subscription>();
+  let heldRead: Promise<void> | null = null;
   const port: BillingPort = {
     async startCheckout(request) {
       checkouts.push(request);
@@ -10,6 +11,9 @@ export function fakeBillingPort() {
     },
     async readSubscription(subscriptionId) {
       const subscription = subscriptions.get(subscriptionId);
+      const hold = heldRead;
+      heldRead = null;
+      if (hold) await hold;
       if (!subscription) throw new Error(`No subscription ${subscriptionId}.`);
       return subscription;
     },
@@ -21,6 +25,11 @@ export function fakeBillingPort() {
     lastCheckout: () => checkouts.at(-1),
     keep(subscription: Subscription) {
       subscriptions.set(subscription.id, subscription);
+    },
+    holdNextRead() {
+      let release!: () => void;
+      heldRead = new Promise((resolve) => (release = resolve));
+      return release;
     },
   };
 }

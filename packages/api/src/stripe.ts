@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import type { BillingInterval, BillingPort, CheckoutRequest, Subscription, SubscriptionStatus } from "@huygen/domain";
+import { billingIntervals, subscriptionStatuses, type BillingInterval, type BillingPort, type CheckoutRequest, type Subscription } from "@huygen/domain";
 import { z } from "zod";
 import type { StripeConfiguration } from "./stripe-configuration";
 
@@ -23,31 +23,30 @@ const uuid = z.uuid();
 const StripeSubscription = z.object({
   id: z.string().min(1),
   customer: z.union([z.string().min(1), z.object({ id: z.string().min(1) })]),
-  status: z.enum(["incomplete", "incomplete_expired", "trialing", "active", "past_due", "canceled", "unpaid", "paused"]),
+  status: z.enum(subscriptionStatuses),
   currency: z.string().length(3),
   current_period_end: z.number().int().optional(),
   metadata: z.record(z.string(), z.string()).default({}),
   items: z.object({
-    data: z
-      .array(
+    data: z.tuple(
+      [
         z.object({
-          quantity: z.number().int().nonnegative().nullable(),
+          quantity: z.number().int().nonnegative(),
           current_period_end: z.number().int().optional(),
           price: z.object({
             currency: z.string().length(3),
             unit_amount: z.number().int().nullable(),
             currency_options: z.record(z.string(), z.object({ unit_amount: z.number().int().nullable() })).nullish(),
-            recurring: z.object({ interval: z.string() }).nullable(),
+            recurring: z.object({ interval: z.enum(billingIntervals) }),
           }),
         }),
-      )
-      .min(1),
+      ],
+      z.unknown(),
+    ),
   }),
 });
 
-const intervals: readonly string[] = ["month", "year"] satisfies BillingInterval[];
-
-function amountIn(currency: string, price: z.infer<typeof StripeSubscription>["items"]["data"][number]["price"]) {
+function amountIn(currency: string, price: z.infer<typeof StripeSubscription>["items"]["data"][0]["price"]) {
   if (price.currency === currency) return price.unit_amount;
   return price.currency_options?.[currency]?.unit_amount ?? null;
 }
@@ -55,19 +54,17 @@ function amountIn(currency: string, price: z.infer<typeof StripeSubscription>["i
 export function subscriptionFromStripe(object: unknown): Subscription {
   const subscription = StripeSubscription.parse(object);
   const [item] = subscription.items.data;
-  const interval = item!.price.recurring?.interval;
-  if (interval === undefined || !intervals.includes(interval)) throw new Error(`Subscription ${subscription.id} is not billed by month or year.`);
-  const periodEnd = item!.current_period_end ?? subscription.current_period_end;
+  const periodEnd = item.current_period_end ?? subscription.current_period_end;
   if (periodEnd === undefined) throw new Error(`Subscription ${subscription.id} has no current period end.`);
-  const amount = amountIn(subscription.currency, item!.price);
+  const amount = amountIn(subscription.currency, item.price);
   const workspaceId = subscription.metadata.workspace_id;
   return {
     id: subscription.id,
     customerId: typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id,
     workspaceId: workspaceId !== undefined && uuid.safeParse(workspaceId).success ? workspaceId : null,
-    status: subscription.status satisfies SubscriptionStatus,
-    interval: interval as BillingInterval,
-    quantity: item!.quantity ?? 1,
+    status: subscription.status,
+    interval: item.price.recurring.interval,
+    quantity: item.quantity,
     currentPeriodEnd: new Date(periodEnd * 1000),
     pricePerMember: amount === null ? null : { amount, currency: subscription.currency.toUpperCase() },
   };

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../test/identity";
+import { listAuditRecords } from "../audit/list-audit-records";
 import { colleagueOf } from "../../test/members";
 import type { Subscription } from "./billing-port";
 import { fakeBillingPort } from "./fake-billing-port";
@@ -37,6 +38,15 @@ function subscriptionOf(owner: Actor, changes: Partial<Subscription> = {}): Subs
 
 const afterFreeAccess = new Date(Date.now() + 31 * day);
 
+function eventAbout({ id, workspaceId }: Subscription) {
+  return { eventId: `evt_${randomUUID()}`, subscriptionId: id, workspaceId: workspaceId! };
+}
+
+async function subscriptionRecords(owner: Actor) {
+  const records = await listAuditRecords(database, owner, owner.workspaceId);
+  return records.filter(({ action }) => action === "workspace.subscription_changed");
+}
+
 describe("keepSubscription", () => {
   it("stores the subscription with the workspace, which then has the paid plan after its free access", async () => {
     const owner = await signUp();
@@ -44,7 +54,7 @@ describe("keepSubscription", () => {
     const subscription = subscriptionOf(owner);
     billing.keep(subscription);
 
-    expect(await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id })).toEqual({ handled: true });
+    expect(await keepSubscription(database, billing, eventAbout(subscription))).toEqual({ handled: true });
 
     expect(await getWorkspacePlan(database, owner, { billing: true, now: afterFreeAccess })).toMatchObject({
       plan: "paid",
@@ -63,7 +73,7 @@ describe("keepSubscription", () => {
     const billing = fakeBillingPort();
     const subscription = subscriptionOf(owner, { quantity: 2 });
     billing.keep(subscription);
-    const event = { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id };
+    const event = eventAbout(subscription);
     await keepSubscription(database, billing, event);
     billing.keep({ ...subscription, quantity: 5 });
 
@@ -77,10 +87,10 @@ describe("keepSubscription", () => {
     const billing = fakeBillingPort();
     const subscription = subscriptionOf(owner);
     billing.keep(subscription);
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id });
+    await keepSubscription(database, billing, eventAbout(subscription));
     billing.keep({ ...subscription, status: "canceled" });
 
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id });
+    await keepSubscription(database, billing, eventAbout(subscription));
 
     expect(await getWorkspacePlan(database, owner, { billing: true, now: afterFreeAccess })).toMatchObject({ plan: "free", subscription: null });
   });
@@ -92,9 +102,9 @@ describe("keepSubscription", () => {
     const current = subscriptionOf(owner, { quantity: 4 });
     billing.keep(older);
     billing.keep(current);
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: current.id });
+    await keepSubscription(database, billing, eventAbout(current));
 
-    expect(await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: older.id })).toEqual({ handled: false });
+    expect(await keepSubscription(database, billing, eventAbout(older))).toEqual({ handled: false });
 
     expect((await getWorkspacePlan(database, owner, { billing: true })).subscription).toMatchObject({ status: "active", quantity: 4 });
   });
@@ -106,27 +116,99 @@ describe("keepSubscription", () => {
     const second = subscriptionOf(owner, { quantity: 7 });
     billing.keep(first);
     billing.keep(second);
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: first.id });
+    await keepSubscription(database, billing, eventAbout(first));
 
-    expect(await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: second.id })).toEqual({ handled: false });
+    expect(await keepSubscription(database, billing, eventAbout(second))).toEqual({ handled: false });
     expect((await getWorkspacePlan(database, owner, { billing: true })).subscription?.quantity).toBe(2);
 
     billing.keep({ ...first, status: "canceled" });
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: first.id });
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: second.id });
+    await keepSubscription(database, billing, eventAbout(first));
+    await keepSubscription(database, billing, eventAbout(second));
     expect((await getWorkspacePlan(database, owner, { billing: true })).subscription?.quantity).toBe(7);
   });
 
-  it("ignores a subscription without a workspace, or of a workspace that no longer exists", async () => {
+  it("ignores an event of a workspace that no longer exists, or about a subscription of another workspace", async () => {
     const billing = fakeBillingPort();
     const owner = await signUp();
-    const withoutWorkspace = subscriptionOf(owner, { workspaceId: null });
-    const ofAnotherWorkspace = subscriptionOf(owner, { workspaceId: randomUUID() });
-    billing.keep(withoutWorkspace);
-    billing.keep(ofAnotherWorkspace);
+    const other = await signUp();
+    const ofAGoneWorkspace = subscriptionOf(owner, { workspaceId: randomUUID() });
+    const ofTheOther = subscriptionOf(other);
+    billing.keep(ofAGoneWorkspace);
+    billing.keep(ofTheOther);
 
-    expect(await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: withoutWorkspace.id })).toEqual({ handled: false });
-    expect(await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: ofAnotherWorkspace.id })).toEqual({ handled: false });
+    expect(await keepSubscription(database, billing, eventAbout(ofAGoneWorkspace))).toEqual({ handled: false });
+    expect(await keepSubscription(database, billing, { ...eventAbout(ofTheOther), workspaceId: owner.workspaceId })).toEqual({ handled: false });
+    expect((await getWorkspacePlan(database, owner, { billing: true })).subscription).toBeNull();
+  });
+
+  it("writes the change of the subscription in the audit log, as done by the billing provider", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+    const subscription = subscriptionOf(owner, { customerId: "cus_Audit" });
+    billing.keep(subscription);
+    const event = eventAbout(subscription);
+
+    await keepSubscription(database, billing, event);
+    await keepSubscription(database, billing, event);
+
+    expect(await subscriptionRecords(owner)).toEqual([
+      expect.objectContaining({
+        actorUserId: "billing-provider",
+        before: {
+          stripeCustomerId: null,
+          subscriptionId: null,
+          subscriptionStatus: null,
+          subscriptionInterval: null,
+          subscriptionQuantity: null,
+          subscriptionPeriodEnd: null,
+          subscriptionPricePerMemberAmount: null,
+          subscriptionPricePerMemberCurrency: null,
+        },
+        after: {
+          stripeCustomerId: "cus_Audit",
+          subscriptionId: subscription.id,
+          subscriptionStatus: "active",
+          subscriptionInterval: "year",
+          subscriptionQuantity: 3,
+          subscriptionPeriodEnd: "2027-12-19T15:00:00.000Z",
+          subscriptionPricePerMemberAmount: 9000,
+          subscriptionPricePerMemberCurrency: "EUR",
+        },
+      }),
+    ]);
+  });
+
+  it("writes nothing in the audit log for an event it ignores", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+    const first = subscriptionOf(owner);
+    const second = subscriptionOf(owner);
+    billing.keep(first);
+    billing.keep(second);
+    await keepSubscription(database, billing, eventAbout(first));
+
+    await keepSubscription(database, billing, eventAbout(second));
+
+    expect(await subscriptionRecords(owner)).toHaveLength(1);
+  });
+
+  it("stores the newest state when two events about the subscription are handled at the same time", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+    const subscription = subscriptionOf(owner);
+    billing.keep(subscription);
+    await keepSubscription(database, billing, eventAbout(subscription));
+    const releaseFirstRead = billing.holdNextRead();
+
+    const updated = keepSubscription(database, billing, eventAbout(subscription));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    billing.keep({ ...subscription, status: "canceled" });
+    const deleted = keepSubscription(database, billing, eventAbout(subscription));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    releaseFirstRead();
+    await Promise.all([updated, deleted]);
+
+    expect(await getWorkspacePlan(database, owner, { billing: true, now: afterFreeAccess })).toMatchObject({ plan: "free", subscription: null });
   });
 });
 
@@ -136,7 +218,7 @@ describe("the plan of a workspace with a subscription", () => {
     const billing = fakeBillingPort();
     const subscription = subscriptionOf(owner);
     billing.keep(subscription);
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id });
+    await keepSubscription(database, billing, eventAbout(subscription));
     const admin: Actor = { ...owner, role: "admin" };
 
     expect(await getWorkspacePlan(database, admin, { billing: true, now: afterFreeAccess })).toMatchObject({ plan: "paid", subscription: null });
@@ -202,12 +284,12 @@ describe("startCheckout", () => {
     const billing = fakeBillingPort();
     const subscription = subscriptionOf(owner, { customerId: "cus_Ada" });
     billing.keep(subscription);
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id });
+    await keepSubscription(database, billing, eventAbout(subscription));
 
     await expect(startCheckout(database, owner, billing, { interval: "month", ...returnUrls })).rejects.toThrow(SubscriptionAlreadyActive);
 
     billing.keep({ ...subscription, status: "canceled" });
-    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id });
+    await keepSubscription(database, billing, eventAbout(subscription));
     await startCheckout(database, owner, billing, { interval: "month", ...returnUrls });
     expect(billing.lastCheckout()).toMatchObject({ customerId: "cus_Ada" });
   });

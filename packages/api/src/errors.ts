@@ -61,6 +61,7 @@ import {
   Unauthenticated,
   UnknownApp,
 } from "@huygen/domain";
+import { StripeRefused } from "./stripe";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -68,6 +69,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 type ProblemClass = abstract new (...args: never[]) => Error;
 
 const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
+  [StripeRefused, 502],
   [InvalidInput, 422],
   [InvoiceEmailNotSent, 502],
   [NoExchangeRate, 503],

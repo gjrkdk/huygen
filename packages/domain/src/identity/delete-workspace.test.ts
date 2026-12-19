@@ -136,7 +136,7 @@ async function everythingIn(owner: Actor) {
     currentPeriodEnd: new Date("2027-01-01T00:00:00Z"),
     pricePerMember: { amount: 900, currency: "EUR" },
   });
-  await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId });
+  await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId, workspaceId: owner.workspaceId });
   return { admin, member };
 }
 

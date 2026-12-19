@@ -40,7 +40,9 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
             <p className="text-sm text-stone-600">{texts.nextPayment({ currentPeriodEnd: new Date(subscription.currentPeriodEnd) })}</p>
           </>
         ) : (
-          <p className="text-sm text-stone-600">{texts.freeAccess({ daysOfFreeAccessLeft, freeAccessUntil: new Date(freeAccessUntil) })}</p>
+          (plan === "free" || daysOfFreeAccessLeft > 0) && (
+            <p className="text-sm text-stone-600">{texts.freeAccess({ daysOfFreeAccessLeft, freeAccessUntil: new Date(freeAccessUntil) })}</p>
+          )
         )}
       </section>
       {role === "owner" && !subscription && checkoutCompleted && <p role="status" className="text-sm text-stone-600">{texts.checkoutCompleted}</p>}

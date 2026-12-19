@@ -57,6 +57,7 @@ export async function startCheckout(database: Database, actor: Actor, billing: B
 export interface BillingEvent {
   eventId: string;
   subscriptionId: string;
+  workspaceId: string;
 }
 
 const storedColumns = {
@@ -83,14 +84,11 @@ function columnsOf(subscription: Subscription) {
   };
 }
 
-export async function keepSubscription(database: Database, billing: BillingPort, { eventId, subscriptionId }: BillingEvent) {
-  const subscription = await billing.readSubscription(subscriptionId);
-  const { workspaceId } = subscription;
-  if (workspaceId === null) return { handled: false };
+export async function keepSubscription(database: Database, billing: BillingPort, { eventId, subscriptionId, workspaceId }: BillingEvent) {
   return inWorkspace(database, workspaceId, async (transaction) => {
     const [before] = await transaction.select(storedColumns).from(workspaces).where(eq(workspaces.id, workspaceId)).for("update");
     if (!before) return { handled: false };
-    const anotherOneIsPaid = before.subscriptionId !== subscription.id && countsAsPaid(before.subscriptionStatus);
+    const anotherOneIsPaid = before.subscriptionId !== subscriptionId && countsAsPaid(before.subscriptionStatus);
     if (anotherOneIsPaid) return { handled: false };
     const [first] = await transaction
       .insert(handledBillingEvents)
@@ -98,6 +96,8 @@ export async function keepSubscription(database: Database, billing: BillingPort,
       .onConflictDoNothing()
       .returning({ eventId: handledBillingEvents.eventId });
     if (!first) return { handled: false };
+    const subscription = await billing.readSubscription(subscriptionId);
+    if (subscription.workspaceId !== workspaceId) return { handled: false };
     const after = columnsOf(subscription);
     await transaction.update(workspaces).set(after).where(eq(workspaces.id, workspaceId));
     await recordAudit(transaction, { userId: billingProviderActorId, workspaceId }, {
