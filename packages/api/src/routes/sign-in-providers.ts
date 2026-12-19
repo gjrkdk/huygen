@@ -12,7 +12,7 @@ const Providers = z
 
 const provider = z.enum(signInProviders).openapi({ param: { name: "provider", in: "path" }, example: "google" });
 
-const ProviderRedirect = z
+export const ProviderRedirect = z
   .object({
     redirectTo: z.string().openapi({ description: "Where to send the user: the provider's own page to sign in and allow Huygen" }),
   })
@@ -125,7 +125,7 @@ const unlinkProvider = createRoute({
   },
 });
 
-async function sendTo(c: Context, redirect: Promise<{ redirectTo: string; sessionCookies: string[] }>) {
+export async function sendTo(c: Context, redirect: Promise<{ redirectTo: string; sessionCookies: string[] }>) {
   const { redirectTo, sessionCookies } = await redirect;
   setCookies(c, sessionCookies);
   return c.json({ redirectTo }, 200);

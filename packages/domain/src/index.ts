@@ -1,4 +1,4 @@
-export { accessLevels, billingModes, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -285,3 +285,29 @@ export {
   ImportSourceUnavailable,
   WorkspaceCountryMissing,
 } from "./tracking/import/import-errors";
+export {
+  CalendarAccessRefused,
+  CalendarUnavailable,
+  NoCalendarConnected,
+  type Calendar,
+  type CalendarEvent,
+  type CalendarRange,
+  type ReadGoogleCalendar,
+} from "./tracking/calendar/calendar";
+export {
+  approveCalendarSuggestion,
+  CalendarSuggestionNotFound,
+  ignoreCalendarSuggestion,
+  listCalendarSuggestions,
+  type CalendarSuggestion,
+  type SuggestionApproval,
+  type SuggestionDay,
+  type SuggestionIgnoring,
+} from "./tracking/calendar/calendar-suggestions";
+export { calendarEvent, fakeCalendar, type FakeCalendar } from "./tracking/calendar/fake-calendar";
+export {
+  calendarConnectionStatuses,
+  googleCalendarCallbackPath,
+  type CalendarConnection,
+  type CalendarConnectionStatus,
+} from "./identity/google-calendar";

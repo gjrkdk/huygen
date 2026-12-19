@@ -13,6 +13,8 @@ import {
   type SignInProvider,
 } from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import type { ReadGoogleCalendar } from "../tracking/calendar/calendar";
+import { googleCalendarOf, googleCalendarProviderId, googleCalendarStatusOf, type CalendarConnection } from "./google-calendar";
 import {
   emailConfirmationLinkValidSeconds,
   emailConfirmationMessage,
@@ -426,6 +428,33 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return providerRedirect(headers, response.url);
     },
 
+    async startConnectingGoogleCalendar(requestHeaders: Headers): Promise<ProviderRedirect> {
+      refuseUnlessOn("google");
+      const { user } = await sessionOf(requestHeaders);
+      const { headers, response } = await auth.api.linkSocialAccount({
+        headers: requestHeaders,
+        body: {
+          provider: googleCalendarProviderId,
+          callbackURL: "/profile",
+          errorCallbackURL: "/profile?provider=google-calendar",
+          loginHint: user.email,
+          disableRedirect: true,
+        },
+        returnHeaders: true,
+      });
+      return providerRedirect(headers, response.url);
+    },
+
+    async calendarConnections(requestHeaders: Headers): Promise<CalendarConnection[]> {
+      const { user } = await sessionOf(requestHeaders);
+      return providers.includes("google") ? [{ provider: "google", status: await googleCalendarStatusOf(database, user.id) }] : [];
+    },
+
+    googleCalendar(read: ReadGoogleCalendar) {
+      refuseUnlessOn("google");
+      return googleCalendarOf(database, options.google!, read);
+    },
+
     async signInMethods(requestHeaders: Headers) {
       const { user } = await sessionOf(requestHeaders);
       return signInMethodsOf(database, user.id);
@@ -437,6 +466,10 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     handleProviderCallback(request: Request) {
+      if (new URL(request.url).pathname.endsWith(`/${googleCalendarProviderId}`)) {
+        refuseUnlessOn("google");
+        return auth.handler(request);
+      }
       const provider = providerOfCallback(request);
       if (!provider) return new Response(null, { status: 404 });
       refuseUnlessOn(provider);

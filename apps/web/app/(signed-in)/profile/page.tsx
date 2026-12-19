@@ -1,26 +1,31 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { signInProviderTexts } from "@/lib/sign-in-providers";
+import { calendarTexts } from "@/lib/calendar";
 import { isHosted } from "@/lib/hosted";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { LegalSection } from "@/lib/legal-links";
 import { ConnectedAppsPanel } from "../settings/connected-apps-panel";
 import { DeleteAccount } from "./delete-account";
 import { LeaveWorkspace } from "./leave-workspace";
+import { CalendarConnection } from "./calendar-connection";
 import { ProfileForm } from "./profile-form";
 import { SignInMethods } from "./sign-in-methods";
 
 export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
   const { provider, error } = await searchParams;
+  const calendarProblem = provider === "google-calendar" ? error : undefined;
   const client = await serverClient();
-  const [response, sessionResponse, connectedApps, deletion, signInMethods] = await Promise.all([
+  const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars] = await Promise.all([
     client.v1.profile.$get(),
     client.v1.session.$get(),
     client.v1["connected-apps"].$get(),
     client.v1.account.deletion.$get(),
     client.v1.profile["sign-in-methods"].$get(),
+    client.v1.profile.calendars.$get(),
   ]);
-  if (!response.ok || !sessionResponse.ok || !connectedApps.ok || !deletion.ok || !signInMethods.ok) return redirectToSignIn();
+  if (!response.ok || !sessionResponse.ok || !connectedApps.ok || !deletion.ok || !signInMethods.ok || !calendars.ok) return redirectToSignIn();
+  const googleCalendar = (await calendars.json()).calendars.find(({ provider }) => provider === "google");
   const { methods, providers } = await signInMethods.json();
   const profile = await response.json();
   const { role } = await sessionResponse.json();
@@ -35,9 +40,10 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       <SignInMethods
         methods={methods}
         providers={providers}
-        texts={await signInProviderTexts({ provider, error })}
+        texts={await signInProviderTexts(calendarProblem === undefined ? { provider, error } : {})}
         passwordReset={await passwordResetIsAvailable()}
       />
+      {googleCalendar && <CalendarConnection status={googleCalendar.status} texts={await calendarTexts(calendarProblem)} />}
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
       {role !== "owner" && <LeaveWorkspace />}
       <DeleteAccount deletion={await deletion.json()} withInvoiceList />

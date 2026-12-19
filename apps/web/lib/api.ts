@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  calendarFrom,
   createApi,
   emailTransportFrom,
   googleSignInFrom,
@@ -44,6 +45,7 @@ export function getApi() {
     stripe: stripeConfigurationFrom(process.env),
     google: googleSignInFrom(process.env),
     microsoft: microsoftSignInFrom(process.env),
+    calendar: calendarFrom(process.env),
   });
   return api;
 }

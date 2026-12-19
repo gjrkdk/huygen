@@ -142,6 +142,12 @@ Signing in asks Microsoft only for the profile and the email address. Without th
 
 Signing up with Microsoft follows the same rules as signing up with Google. One thing differs: a Microsoft sign in never links to an existing account by its email address, because some Microsoft tenants let an admin give a user any address ("nOAuth"). Someone whose address already has an account is told to sign in to it first and link Microsoft from the profile; there they link and unlink Microsoft as long as another way to sign in remains.
 
+## Suggested hours from the Google calendar
+
+The same keys let people connect their Google calendar from their profile. Add `https://huygen.example.com/api/auth/callback/google-calendar` as a second authorised redirect URI of the OAuth client, and enable the Google Calendar API in the Google Cloud project. Connecting asks, in a consent of its own, for `calendar.events.owned.readonly` with offline access; it does not make Google a way to sign in, and only the Google account of the person's own email address connects. On the time page, Huygen then fetches the events of that day and the 7 days before it from the primary calendar and shows them as suggestions to approve or ignore. It stores which events were approved or ignored, never the events themselves. When Google no longer accepts the access, the profile shows the calendar as disconnected with a button to connect it again.
+
+For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected calendar with a standup at 09:00 and a workshop at 14:00 on the day asked, without Google.
+
 ## Back up and restore
 
 All data is in Postgres, in the `postgres` volume. Make a backup with `pg_dump` into a file on the server:

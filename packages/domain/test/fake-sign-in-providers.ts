@@ -64,6 +64,18 @@ function unsignedIdToken(provider: FakeProvider, profile: ProviderProfile) {
   return `${base64Url({ alg: "RS256", kid: "fake", typ: "JWT" })}.${base64Url({ ...provider.claims(profile), iat: now, exp: now + 3600 })}.signature`;
 }
 
+function grantedScopeOf(provider: FakeProvider, authorization: URL) {
+  const asked = authorization.searchParams.get("scope")?.split(" ") ?? [];
+  const calendar = asked.filter((scope) => scope.startsWith("https://www.googleapis.com/auth/calendar"));
+  return calendar.length === 0 ? provider.scope : ["openid", "https://www.googleapis.com/auth/userinfo.email", ...calendar].join(" ");
+}
+
+interface Approval {
+  profile: ProviderProfile;
+  scope: string;
+  offline: boolean;
+}
+
 function cookieHeader(cookies: string[]) {
   return cookies.map((cookie) => cookie.split(";")[0]).join("; ");
 }
@@ -77,7 +89,10 @@ export function microsoftProfile(email = `${randomUUID()}@outlook.com`, name = "
 }
 
 function fakeProvider(provider: FakeProvider) {
-  const approved = new Map<string, ProviderProfile>();
+  const approved = new Map<string, Approval>();
+  const refreshable = new Map<string, string>();
+  const refreshed: string[] = [];
+  let refreshesDown = false;
   let waiting: { count: number; release: () => void; held: Promise<void> } | undefined;
   const realFetch = globalThis.fetch;
 
@@ -85,25 +100,44 @@ function fakeProvider(provider: FakeProvider) {
     const url = input instanceof Request ? input.url : String(input);
     if (url !== provider.tokenEndpoint) return realFetch(input, init);
     const body = new URLSearchParams(String(init?.body));
-    const profile = approved.get(body.get("code") ?? "");
-    if (!profile) return Response.json({ error: "invalid_grant" }, { status: 400 });
+    if (body.get("grant_type") === "refresh_token") {
+      if (refreshesDown) return Response.json({ error: "internal_failure" }, { status: 503 });
+      const scope = refreshable.get(body.get("refresh_token") ?? "");
+      if (scope === undefined) return Response.json({ error: "invalid_grant", error_description: "Token has been expired or revoked." }, { status: 400 });
+      const accessToken = `access-${randomUUID()}`;
+      refreshed.push(accessToken);
+      return Response.json({ access_token: accessToken, expires_in: 3599, scope, token_type: "Bearer" });
+    }
+    const approval = approved.get(body.get("code") ?? "");
+    if (!approval) return Response.json({ error: "invalid_grant" }, { status: 400 });
+    const { profile, scope, offline } = approval;
     approved.delete(body.get("code")!);
     if (waiting) {
       waiting.count -= 1;
       if (waiting.count === 0) waiting.release();
       await waiting.held;
     }
+    const refreshToken = offline ? `refresh-${randomUUID()}` : undefined;
+    if (refreshToken) refreshable.set(refreshToken, scope);
     return Response.json({
       access_token: `access-${randomUUID()}`,
       expires_in: 3599,
-      scope: provider.scope,
+      scope,
       token_type: "Bearer",
       id_token: unsignedIdToken(provider, profile),
+      ...(refreshToken ? { refresh_token: refreshToken } : {}),
     });
   });
 
   return {
     restore: () => spy.mockRestore(),
+    refreshed,
+    takeRefreshesDown() {
+      refreshesDown = true;
+    },
+    revokeEverything() {
+      refreshable.clear();
+    },
     answerTogether(count: number) {
       let release = () => {};
       const held = new Promise<void>((resolve) => {
@@ -114,7 +148,7 @@ function fakeProvider(provider: FakeProvider) {
     async approve(handleCallback: (request: Request) => Response | Promise<Response>, redirect: ProviderRedirect, profile: ProviderProfile) {
       const authorization = new URL(redirect.redirectTo);
       const code = `code-${randomUUID()}`;
-      approved.set(code, profile);
+      approved.set(code, { profile, scope: grantedScopeOf(provider, authorization), offline: authorization.searchParams.get("access_type") === "offline" });
       const callback = new URL(authorization.searchParams.get("redirect_uri")!);
       callback.search = new URLSearchParams({ code, state: authorization.searchParams.get("state")! }).toString();
       const response = await handleCallback(new Request(callback, { headers: { cookie: cookieHeader(redirect.sessionCookies) } }));
