@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { ContinueWithGoogle, GoogleProblem, startWithGoogle } from "@/lib/continue-with-google";
-import type { GoogleTexts } from "@/lib/google-texts";
+import type { SignInProvider } from "@huygen/api";
+import { ContinueWithProviders, ProviderProblem, startWithProvider } from "@/lib/continue-with-provider";
+import type { SignInProviderTexts } from "@/lib/sign-in-provider-texts";
 import { useFormProblem } from "@/lib/form-problem";
 import { agreementField, TermsAgreement } from "@/lib/terms-agreement";
 import { startPath } from "@/lib/return-path";
@@ -18,14 +19,14 @@ export function InvitedSignUpForm({
   token,
   email,
   hosted,
-  google,
-  googleTexts,
+  providers,
+  providerTexts,
 }: {
   token: string;
   email: string;
   hosted: boolean;
-  google: boolean;
-  googleTexts: GoogleTexts;
+  providers: SignInProvider[];
+  providerTexts: SignInProviderTexts;
 }) {
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
@@ -34,9 +35,11 @@ export function InvitedSignUpForm({
 
   useEffect(() => setHydrated(true), []);
 
-  function continueWithGoogle() {
+  function continueWith(provider: SignInProvider) {
     const json = hosted ? { agreedToTerms: new FormData(formRef.current!).has(agreementField) } : {};
-    return startWithGoogle(googleTexts, problem, setSubmitting)(() => browserClient().v1.invitations[":token"].google.$post({ param: { token }, json }));
+    return startWithProvider(providerTexts, problem, setSubmitting)(provider, () =>
+      browserClient().v1.invitations[":token"][":provider"].$post({ param: { token, provider }, json }),
+    );
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -61,7 +64,7 @@ export function InvitedSignUpForm({
 
   return (
     <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
-      <GoogleProblem message={googleTexts.problem} />
+      <ProviderProblem message={providerTexts.problem} />
       {problem.formError}
       <div className="flex flex-col gap-1">
         <label className="flex flex-col gap-1 text-sm font-medium">
@@ -109,7 +112,7 @@ export function InvitedSignUpForm({
       >
         Join the workspace
       </button>
-      {google && <ContinueWithGoogle texts={googleTexts} onClick={continueWithGoogle} disabled={submitting || !hydrated} />}
+      <ContinueWithProviders providers={providers} texts={providerTexts} onClick={continueWith} disabled={submitting || !hydrated} />
     </form>
   );
 }

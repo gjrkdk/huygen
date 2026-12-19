@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
-import { ContinueWithGoogle, GoogleProblem, startWithGoogle } from "@/lib/continue-with-google";
-import type { GoogleTexts } from "@/lib/google-texts";
+import type { SignInProvider } from "@huygen/api";
+import { ContinueWithProviders, ProviderProblem, startWithProvider } from "@/lib/continue-with-provider";
+import type { SignInProviderTexts } from "@/lib/sign-in-provider-texts";
 import { useFormProblem } from "@/lib/form-problem";
 import { LegalFooter } from "@/lib/legal-links";
 import { agreementField, TermsAgreement } from "@/lib/terms-agreement";
@@ -39,16 +40,16 @@ export function CredentialsForm({
   linksToOtherForm,
   linksToPasswordReset = false,
   hosted,
-  google,
-  googleTexts,
+  providers,
+  providerTexts,
 }: {
   kind: keyof typeof forms;
   askedPath: string | undefined;
   linksToOtherForm: boolean;
   linksToPasswordReset?: boolean;
   hosted: boolean;
-  google: boolean;
-  googleTexts: GoogleTexts;
+  providers: SignInProvider[];
+  providerTexts: SignInProviderTexts;
 }) {
   const form = forms[kind];
   const problem = useFormProblem(fieldNames);
@@ -71,14 +72,16 @@ export function CredentialsForm({
     setSubmitting(false);
   }
 
-  function continueWithGoogle() {
+  function continueWith(provider: SignInProvider) {
     const next = returnPath(askedPath);
-    return startWithGoogle(googleTexts, problem, setSubmitting)(() =>
+    const param = { provider };
+    return startWithProvider(providerTexts, problem, setSubmitting)(provider, () =>
       kind === "sign-up"
-        ? browserClient().v1["sign-up"].google.$post({
+        ? browserClient().v1["sign-up"][":provider"].$post({
+            param,
             json: { next, ...(hosted ? { agreedToTerms: new FormData(formRef.current!).has(agreementField) } : {}) },
           })
-        : browserClient().v1["sign-in"].google.$post({ json: { next } }),
+        : browserClient().v1["sign-in"][":provider"].$post({ param, json: { next } }),
     );
   }
 
@@ -117,7 +120,7 @@ export function CredentialsForm({
         </p>
       ) : (
         <form ref={formRef} onSubmit={submit} className="flex flex-col gap-4">
-          <GoogleProblem message={googleTexts.problem} />
+          <ProviderProblem message={providerTexts.problem} />
           {problem.formError}
           {unconfirmedEmail && (
             <button
@@ -183,7 +186,7 @@ export function CredentialsForm({
           >
             {form.action}
           </button>
-          {google && <ContinueWithGoogle texts={googleTexts} onClick={continueWithGoogle} disabled={submitting || !hydrated} />}
+          <ContinueWithProviders providers={providers} texts={providerTexts} onClick={continueWith} disabled={submitting || !hydrated} />
         </form>
       )}
       {linksToOtherForm && (

@@ -20,7 +20,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
-import type { GoogleKeys } from "./google-sign-in";
+import { signInProviders, type ProviderKeys, type SignInProvider } from "./social-sign-in";
 import { passwordResetLinkValidSeconds } from "./password-reset";
 import type { SignUpPolicy } from "./sign-up-policy";
 
@@ -30,7 +30,8 @@ export interface IdentityOptions {
   signUp?: SignUpPolicy | undefined;
   emailTransport?: EmailTransport | null | undefined;
   hosted?: boolean | undefined;
-  google?: GoogleKeys | null | undefined;
+  google?: ProviderKeys | null | undefined;
+  microsoft?: ProviderKeys | null | undefined;
 }
 
 export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;
@@ -47,22 +48,49 @@ export function mcpResource(baseUrl: string) {
 
 const identitySchema = { user: users, session: sessions, account: accounts, verification: verifications };
 
-export const googleCallbackPath = "/api/auth/callback/google";
+export const providerCallbackPath = "/api/auth/callback/:provider";
 
-function signInWithGoogle(google: GoogleKeys | null | undefined) {
-  if (!google) return {};
+export function providersOn({ baseUrl, google, microsoft }: IdentityOptions): SignInProvider[] {
+  if (!baseUrl) return [];
+  return signInProviders.filter((provider) => ({ google, microsoft })[provider]);
+}
+
+const workAndPersonalAccounts = "common";
+
+const profileAndEmailAddress = ["openid", "profile", "email"];
+
+function signInWithProviders(options: IdentityOptions) {
+  const on = providersOn(options);
+  if (on.length === 0) return {};
+  const { google, microsoft } = options;
   return {
     socialProviders: {
-      google: { ...google, disableImplicitSignUp: true, includeGrantedScopes: false, prompt: "select_account" as const },
+      ...(google
+        ? { google: { ...google, disableImplicitSignUp: true, includeGrantedScopes: false, prompt: "select_account" as const } }
+        : {}),
+      ...(microsoft
+        ? {
+            microsoft: {
+              ...microsoft,
+              tenantId: workAndPersonalAccounts,
+              disableDefaultScope: true,
+              scope: profileAndEmailAddress,
+              disableProfilePhoto: true,
+              disableImplicitSignUp: true,
+              prompt: "select_account" as const,
+            },
+          }
+        : {}),
     },
-    account: { accountLinking: { enabled: true, trustedProviders: ["google"] } },
+    account: { accountLinking: { enabled: true, trustedProviders: on } },
     onAPIError: { errorURL: "/sign-in" },
   };
 }
 
-function baseOptions(executor: Database | Transaction, { secret, baseUrl, google }: IdentityOptions, sendResetPassword?: SendPasswordReset) {
+function baseOptions(executor: Database | Transaction, options: IdentityOptions, sendResetPassword?: SendPasswordReset) {
+  const { secret, baseUrl } = options;
   return {
-    ...signInWithGoogle(baseUrl ? google : null),
+    ...signInWithProviders(options),
     ...(secret ? { secret } : {}),
     ...(baseUrl ? { baseURL: baseUrl } : {}),
     emailAndPassword: {

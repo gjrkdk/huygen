@@ -1,6 +1,6 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
-import { googleTexts } from "@/lib/google";
+import { signInProviderTexts } from "@/lib/sign-in-providers";
 import { isHosted } from "@/lib/hosted";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { LegalSection } from "@/lib/legal-links";
@@ -11,7 +11,7 @@ import { ProfileForm } from "./profile-form";
 import { SignInMethods } from "./sign-in-methods";
 
 export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
-  const { error } = await searchParams;
+  const { provider, error } = await searchParams;
   const client = await serverClient();
   const [response, sessionResponse, connectedApps, deletion, signInMethods] = await Promise.all([
     client.v1.profile.$get(),
@@ -34,8 +34,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       <ProfileForm name={profile.name} />
       <SignInMethods
         methods={methods}
-        google={providers.includes("google")}
-        texts={await googleTexts(error)}
+        providers={providers}
+        texts={await signInProviderTexts({ provider, error })}
         passwordReset={await passwordResetIsAvailable()}
       />
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}

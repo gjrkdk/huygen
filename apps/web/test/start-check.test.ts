@@ -10,13 +10,13 @@ const email = { EMAIL_TRANSPORT: "smtp", SMTP_HOST: "smtp.example", EMAIL_FROM: 
 
 const withoutStripe = { STRIPE_SECRET_KEY: "", STRIPE_WEBHOOK_SECRET: "", STRIPE_PRICE_MONTHLY: "", STRIPE_PRICE_YEARLY: "" };
 
-const withoutGoogle = { GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" };
+const withoutProviders = { GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", MICROSOFT_CLIENT_ID: "", MICROSOFT_CLIENT_SECRET: "" };
 
 const noEmail = { EMAIL_TRANSPORT: "", BETTER_AUTH_URL: "" };
 
 function start(signUp: string, environment: Record<string, string> = noEmail) {
   return spawnSync(process.execPath, [tsx, startCheck], {
-    env: { ...process.env, HOSTED: "", ...withoutStripe, ...withoutGoogle, ...environment, SIGN_UP: signUp },
+    env: { ...process.env, HOSTED: "", ...withoutStripe, ...withoutProviders, ...environment, SIGN_UP: signUp },
     encoding: "utf8",
     timeout: 60_000,
   });
@@ -65,6 +65,15 @@ describe("the start check", { timeout: 120_000 }, () => {
 
     expect(started.status).toBe(1);
     expect(started.stderr).toContain("set GOOGLE_CLIENT_SECRET, or leave out GOOGLE_CLIENT_ID to run without Google.");
+  });
+
+  it("stops the app with only one of the two Microsoft keys, and starts it with both", () => {
+    const address = { ...noEmail, BETTER_AUTH_URL: "https://huygen.example" };
+    const started = start("first", { ...address, MICROSOFT_CLIENT_SECRET: "secret" });
+
+    expect(started.status).toBe(1);
+    expect(started.stderr).toContain("set MICROSOFT_CLIENT_ID, or leave out MICROSOFT_CLIENT_SECRET to run without Microsoft.");
+    expect(start("first", { ...address, MICROSOFT_CLIENT_ID: "client", MICROSOFT_CLIENT_SECRET: "secret" }).status).toBe(0);
   });
 
   it("lets the app start with both Google keys", () => {
