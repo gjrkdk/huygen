@@ -1,0 +1,50 @@
+== domain: vitest run src/tracking/calendar
+
+ RUN  v5.1.2 /home/worker/work/huygen/288/packages/domain
+
+
+ Test Files  2 passed (2)
+      Tests  36 passed (36)
+   Start at  21:55:52
+   Duration  17.71s (tests 72%, import 25%, transform 2%)
+
+exit 0
+== api: vitest run test/calendar-suggestions.test.ts
+
+ RUN  v5.1.2 /home/worker/work/huygen/288/packages/api
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  21:56:12
+   Duration  9.92s (import 57%, tests 33%, transform 10%)
+
+exit 0
+== web: vitest run test/calendar-texts.test.ts
+
+ RUN  v5.1.2 /home/worker/work/huygen/288/apps/web
+
+
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+   Start at  21:56:23
+   Duration  3.93s (import 85%, transform 14%)
+
+exit 0
+== web e2e: playwright test --project=calendar
+[WebServer] $ [WebServer] tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3197
+[WebServer] $ [WebServer] next start --port 3197
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3199
+[WebServer] $ next start --port 3199
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3200
+[WebServer] $ next start --port 3200
+[WebServer] $ tsx scripts/with-database.ts --temporary -- pnpm --filter @huygen/web start --port 3201
+[WebServer] $ [WebServer] next start --port 3201
+
+Running 2 tests using 1 worker
+
+  ✓  1 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (10.3s)
+  ✓  2 [calendar] › e2e/suggestions.calendar.spec.ts:34:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (6.1s)
+
+  2 passed (50.8s)
+exit 0
