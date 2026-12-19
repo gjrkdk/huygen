@@ -1,0 +1,28 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/289/packages/api
+
+ ✓ test/calendar-suggestions.test.ts > /v1/calendar-suggestions > lists the suggestions of a day, approves one into an hour and ignores another 564ms
+ ✓ test/calendar-suggestions.test.ts > /v1/calendar-suggestions > asks for a date and a time zone 157ms
+ ✓ test/calendar-suggestions.test.ts > /v1/calendar-suggestions > answers that no calendar is connected without Google keys, and offers no calendar to connect 159ms
+ ✓ test/calendar-suggestions.test.ts > the Google calendar over the API > connects the calendar from the profile, shows it connected and reads its events with the token 335ms
+ ✓ test/calendar-suggestions.test.ts > the Microsoft calendar over the API > connects next to Google, and suggests the events of both 365ms
+ ✓ test/microsoft-calendar.test.ts > reading the Microsoft calendar > asks for the calendar view of the default calendar in the range, in UTC with immutable ids, with the access token 28ms
+ ✓ test/microsoft-calendar.test.ts > reading the Microsoft calendar > reads events, recurring series, declined and free events, all day events and time zones 3ms
+ ✓ test/microsoft-calendar.test.ts > reading the Microsoft calendar > reads times in another time zone than UTC 2ms
+ ✓ test/microsoft-calendar.test.ts > reading the Microsoft calendar > follows the next pages and leaves out cancelled events 2ms
+ ✓ test/microsoft-calendar.test.ts > reading the Microsoft calendar > reports a refused access token, so the calendar shows as disconnected 2ms
+ ✓ test/microsoft-calendar.test.ts > reading the Microsoft calendar > reports any other answer as unavailable 1ms
+ ✓ test/google-calendar.test.ts > reading the Google calendar > asks for the single events of the primary calendar in the range, with the access token 30ms
+ ✓ test/google-calendar.test.ts > reading the Google calendar > reads events, recurring series, declined and free events, all day events and time zones 2ms
+ ✓ test/google-calendar.test.ts > reading the Google calendar > follows the next pages and leaves out cancelled events 2ms
+ ✓ test/google-calendar.test.ts > reading the Google calendar > reports a refused access token, so the calendar shows as disconnected 4ms
+ ✓ test/google-calendar.test.ts > reading the Google calendar > reports any other answer as unavailable 1ms
+ ✓ test/calendar-configuration.test.ts > the calendar configuration > uses Google when GOOGLE_CALENDAR is left out 3ms
+ ✓ test/calendar-configuration.test.ts > the calendar configuration > gives every user a standup and a workshop on the day asked with the fake 2ms
+ ✓ test/calendar-configuration.test.ts > the calendar configuration > refuses another value 1ms
+
+ Test Files  4 passed (4)
+      Tests  19 passed (19)
+   Start at  22:22:40
+   Duration  11.87s (import 69%, tests 20%, transform 11%)
+

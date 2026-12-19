@@ -1,0 +1,79 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/289/packages/domain
+
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > calendar suggestions > cover the day asked and the 7 days before it in the user's time zone, earliest first 185ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > calendar suggestions > leave out all day, declined and free events, and events that overlap an hour with a start and an end 297ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > calendar suggestions > leave out only events that overlap the user's own hours 221ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > calendar suggestions > need a calendar date and a time zone 2ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > calendar suggestions > are refused without a connected calendar 143ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > approving a calendar suggestion > adds an hour with source calendar, the event title as note and the event's times, on the project chosen 222ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > approving a calendar suggestion > needs a project, and keeps the suggestion when the hour cannot be added 158ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > approving a calendar suggestion > follows the rules of adding an hour: the rate of the event's date, and only an available task 344ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > approving a calendar suggestion > is refused for an event that is not a suggestion of that day 198ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > approving a calendar suggestion > happens once, even when asked twice at the same moment 243ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > ignoring a calendar suggestion > adds no hour and keeps the event from being suggested again 176ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > ignoring a calendar suggestion > is refused for an event that is not a suggestion of that day 139ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > a user with both a Google and a Microsoft calendar > sees suggestions from both, earliest first, each with the calendar it comes from 161ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > a user with both a Google and a Microsoft calendar > approves and ignores a suggestion of either calendar 268ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > a user with both a Google and a Microsoft calendar > keeps a decision to the calendar it was made in 183ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > a user with both a Google and a Microsoft calendar > still sees the suggestions of one when the other is not connected 192ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > a user with both a Google and a Microsoft calendar > is refused when neither is connected 143ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > a user in several workspaces > is not suggested an event again in any workspace once it was approved or ignored in one 256ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > the privacy of calendar suggestions > shows an owner only their own events, never a member's 188ms
+ ✓ src/tracking/calendar/calendar-suggestions.test.ts > the privacy of calendar suggestions > stores no title, time or attendee of an event, only which events were decided 234ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > shows the calendar as connected, without making it a way to sign in 401ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > connects only the account of the user's own email address 218ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > reads the calendar with the access token, and refreshes it once it expired 203ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > keeps refreshing after many expiries 230ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > shows the calendar as disconnected once its token no longer refreshes, until it is connected again 297ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > stays connected when the provider cannot refresh the token for a moment 210ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > refreshes the token once when the provider refuses an access token that had not expired yet 205ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > shows the calendar as disconnected once the provider refuses its access token 226ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > gives the events with the calendar they come from 190ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > shows the calendar as connected, without making it a way to sign in 213ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > connects only the account of the user's own email address 219ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > reads the calendar with the access token, and refreshes it once it expired 250ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > keeps refreshing after many expiries 237ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > shows the calendar as disconnected once its token no longer refreshes, until it is connected again 232ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > stays connected when the provider cannot refresh the token for a moment 186ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > refreshes the token once when the provider refuses an access token that had not expired yet 180ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > shows the calendar as disconnected once the provider refuses its access token 199ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > gives the events with the calendar they come from 156ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the Google calendar > asks Google for read access to the user's own events, offline, in a consent of its own 158ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the Microsoft calendar > asks Microsoft for Calendars.Read and offline_access, in a consent of its own for work and personal accounts 144ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the Microsoft calendar > shows the calendar as disconnected once Microsoft wants the user to sign in again 178ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the Microsoft calendar > refreshes with the refresh token Microsoft gave last, for the calendar scopes 194ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > give the events of both Google and Microsoft when both are connected 268ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > give the events of the one connected while the other is not 175ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > are none for a user who did not connect one 141ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > offer only the providers whose keys are set 167ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > are not offered without keys 158ms
+
+ Test Files  2 passed (2)
+      Tests  47 passed (47)
+   Start at  22:22:58
+   Duration  16.39s (tests 75%, import 23%, transform 2%)
+
+===WEB
+
+ RUN  v5.1.2 /home/worker/work/huygen/289/apps/web
+
+
+ Test Files  13 passed (13)
+      Tests  72 passed (72)
+   Start at  22:23:16
+   Duration  59.42s (tests 81%, import 16%, transform 2%)
+
+===API
+ RUN  v5.1.2 /home/worker/work/huygen/289/packages/api
+
+
+ Test Files  68 passed | 1 skipped (69)
+      Tests  789 passed | 3 skipped (792)
+   Start at  22:24:17
+   Duration  552.04s (tests 59%, import 40%, transform 1%)
+
+     Import  317 modules were evaluated 533 times · 211.40s total, 40% of tracked time
+             ~85.67s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
