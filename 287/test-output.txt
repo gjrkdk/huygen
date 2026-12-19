@@ -1,0 +1,84 @@
+# Tests of the packages PR #296 touches (run locally, not the full suite)
+
+## @huygen/domain: calendar suggestions, local time, google calendar identity
+
+ RUN  v5.1.2 /home/worker/work/huygen/287/packages/domain
+
+
+ Test Files  3 passed (3)
+      Tests  34 passed (34)
+   Start at  20:59:44
+   Duration  12.32s (tests 64%, import 34%, transform 2%)
+
+## @huygen/api: calendar suggestions, google adapter, configuration, format
+
+ RUN  v5.1.2 /home/worker/work/huygen/287/packages/api
+
+
+ Test Files  4 passed (4)
+      Tests  17 passed (17)
+   Start at  20:59:58
+   Duration  10.51s (import 67%, tests 24%, transform 9%)
+
+    Isolate  4 workers spawned · ~196ms startup each (spawn + environment, per file)
+             at least ~589ms faster with isolate: false — reuses workers across files instead of one per file
+
+## @huygen/web: calendar texts, day items
+
+ RUN  v5.1.2 /home/worker/work/huygen/287/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  6 passed (6)
+   Start at  21:00:09
+   Duration  3.92s (import 74%, transform 25%)
+
+## e2e, project calendar (apps/web/e2e/suggestions.calendar.spec.ts)
+1 passed (43.2s)
+
+## Test names
+it("cover the day asked and the 7 days before it in the user's time zone, earliest first", async () => {
+it("leave out all day, declined and free events, and events that overlap an hour with a start and an end", async () => {
+it("leave out only events that overlap the user's own hours", async () => {
+it("need a calendar date and a time zone", async () => {
+it("are refused without a connected calendar", async () => {
+it("adds an hour with source calendar, the event title as note and the event's times, on the project chosen", async () => {
+it("needs a project, and keeps the suggestion when the hour cannot be added", async () => {
+it("follows the rules of adding an hour: the rate of the event's date, and only an available task", async () => {
+it("is refused for an event that is not a suggestion of that day", async () => {
+it("happens once, even when asked twice at the same moment", async () => {
+it("adds no hour and keeps the event from being suggested again", async () => {
+it("is refused for an event that is not a suggestion of that day", async () => {
+it("is not suggested an event again in any workspace once it was approved or ignored in one", async () => {
+it("shows an owner only their own events, never a member's", async () => {
+it("stores no title, time or attendee of an event, only which events were decided", async () => {
+it("asks Google for read access to the user's own events, offline, in a consent of its own", async () => {
+it("shows the calendar as connected, without making Google a way to sign in", async () => {
+it("connects only the Google account of the user's own email address", async () => {
+it("reads the calendar with the access token, and refreshes it once it expired", async () => {
+it("shows the calendar as disconnected once its token no longer refreshes, until it is connected again", async () => {
+it("stays connected when Google cannot refresh the token for a moment", async () => {
+it("refreshes the token once when Google refuses an access token that had not expired yet", async () => {
+it("shows the calendar as disconnected once Google refuses its access token", async () => {
+it("has no calendar for a user who did not connect one", async () => {
+it("is not offered without Google keys", async () => {
+it("asks for the single events of the primary calendar in the range, with the access token", async () => {
+it("reads events, recurring series, declined and free events, all day events and time zones", async () => {
+it("follows the next pages and leaves out cancelled events", async () => {
+it("reports a refused access token, so the calendar shows as disconnected", async () => {
+it("reports any other answer as unavailable", async () => {
+it("lists the suggestions of a day, approves one into an hour and ignores another", async () => {
+it("asks for a date and a time zone", async () => {
+it("answers that no calendar is connected without Google keys, and offers no calendar to connect", async () => {
+it("connects the calendar from the profile, shows it connected and reads its events with the token", async () => {
+it("uses Google when GOOGLE_CALENDAR is left out", () => {
+it("gives every user a standup and a workshop on the day asked with the fake", async () => {
+it("refuses another value", () => {
+
+## gh pr checks 296 (draft PR, CI skipped, none red)
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50538570501/job/155940952473	
+docker	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50538570501/job/155940953494	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50538570501/job/155940952845	
+hosted	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50538570501/job/155940986988	
+
+## en/em dash scan of the PR diff: no hits

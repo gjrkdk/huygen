@@ -1,0 +1,49 @@
+{
+  "profile": "Calendar\n\nHuygen shows the events of your Google calendar as suggested hours on the time page. Nothing becomes an hour until you approve it, and Huygen stores no events.\n\nGoogle calendar: Connected",
+  "suggestions": [
+    "SUGGESTED FROM YOUR CALENDAR\nStandup\n09:00 to 09:15\n0:15\nProject\nChoose a project\nWebsite · Acme\nApprove\nIgnore",
+    "SUGGESTED FROM YOUR CALENDAR\nAcme workshop\n14:00 to 15:30\n1:30\nProject\nChoose a project\nWebsite · Acme\nApprove\nIgnore"
+  ],
+  "afterApprove": "Time\nWeek view\nTimer\nProject\nWebsite · Acme\nTask\nNo task\nNote\nStart timer\nAdd a time entry\nProject\nWebsite · Acme\nTask\nNo task\nDate\nDuration\nNote\nAdd entry\nSaturday 19 December 2026\nTotal 1:30\nSUGGESTED FROM YOUR CALENDAR\nStandup\n09:00 to 09:15\n0:15\nProject\nChoose a project\nWebsite · Acme\nApprove\nIgnore\nWebsite · Acme\nAcme workshop\nFrom the calendar\n€95.50 per hour\n1:30\nEdit\nResume\nDelete",
+  "afterReload": "Time\nWeek view\nTimer\nProject\nWebsite · Acme\nTask\nNo task\nNote\nStart timer\nAdd a time entry\nProject\nWebsite · Acme\nTask\nNo task\nDate\nDuration\nNote\nAdd entry\nSaturday 19 December 2026\nTotal 1:30\nWebsite · Acme\nAcme workshop\nFrom the calendar\n€95.50 per hour\n1:30\nEdit\nResume\nDelete",
+  "apiCalendars": {
+    "status": 200,
+    "body": "{\"calendars\":[{\"provider\":\"google\",\"status\":\"connected\"}]}"
+  },
+  "apiSuggestions": {
+    "status": 200,
+    "body": "{\"suggestions\":[]}"
+  },
+  "apiOpenapi": 404,
+  "noKeysProfile": "Profile\n\nSigned in as nokeys-1797714100670@example.com. Your name is shown to your team.\n\nName\nSave\nWays to sign in\nPassword\nDelete your account\n\nDeletes your name, email address and password, and signs you out everywhere. You leave the workspaces of others; the time you logged there stays, under Deleted user.\n\nDelete your account",
+  "noKeysConnectButtons": 0,
+  "noKeysCalendars": {
+    "status": 200,
+    "body": "{\"calendars\":[]}"
+  },
+  "noKeysSuggestions": {
+    "status": 409,
+    "body": "{\"error\":\"No calendar is connected. Connect your calendar from your profile.\"}"
+  },
+  "keysProfile": "Profile\n\nSigned in as consent-1797714103993@example.com. Your name is shown to your team.\n\nName\nSave\nWays to sign in\nPassword\nLink Google\nCalendar\n\nHuygen shows the events of your Google calendar as suggested hours on the time page. Nothing becomes an hour until you approve it, and Huygen stores no events.\n\nGoogle calendar: Not connected\n\nConnect Google calendar\nDelete your account\n\nDeletes your name, email address and password, and signs you out everywhere. You leave the workspaces of others; the time you logged there stays, under Deleted user.\n\nDelete your account",
+  "consentApi": {
+    "status": 200,
+    "body": "{\"redirectTo\":\"https://accounts.google.com/o/oauth2/v2/auth?response_type=code&client_id=verify.apps.googleusercontent.com&state=zy3rDNt_--LUj6mwYZ4MdFMFt5l6QnHE&scope=openid+email+https%3A%2F%2Fwww.googleapis.com%2Fauth%2Fcalendar.events.owned.readonly&redirect_uri=http%3A%2F%2Flocalhost%3A3402%2Fapi%2Fauth%2Fcallback%2Fgoogle-calendar&login_hint=consent-1797714103993%40example.com&prompt=consent&access_type=offline&code_challenge_method=S256&code_challenge=qCClQ6l8u72jINRlTeM1oB1QeEeqKeAafpGu1Z2fbTg\"}"
+  },
+  "keysButtons": [
+    "Connect Google calendar"
+  ],
+  "authorize": {
+    "response_type": "code",
+    "client_id": "verify.apps.googleusercontent.com",
+    "state": "<state>",
+    "scope": "openid email https://www.googleapis.com/auth/calendar.events.owned.readonly",
+    "redirect_uri": "http://localhost:3402/api/auth/callback/google-calendar",
+    "login_hint": "<user email>",
+    "prompt": "consent",
+    "access_type": "offline",
+    "code_challenge_method": "S256",
+    "code_challenge": "<challenge>",
+    "host": "accounts.google.com/o/oauth2/v2/auth"
+  }
+}
