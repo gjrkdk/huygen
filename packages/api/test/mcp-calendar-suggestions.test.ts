@@ -40,7 +40,7 @@ describe("list_calendar_suggestions", () => {
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toEqual({
       suggestions: [
-        { eventId: standup.id, calendar: "google", title: "Standup", date: "2026-12-18", start: "09:00", end: "09:15", minutes: 15, startsAt: "2026-12-18T08:00:00.000Z", endsAt: "2026-12-18T08:15:00.000Z" },
+        { eventId: standup.id, calendar: "google", title: "Standup", date: "2026-12-18", start: "09:00", end: "09:15", minutes: 15, startsAt: "2026-12-18T08:00:00.000Z", endsAt: "2026-12-18T08:15:00.000Z", projectId: null, taskId: null },
         expect.objectContaining({ title: "Acme workshop", start: "14:00", end: "15:30" }),
       ],
     });

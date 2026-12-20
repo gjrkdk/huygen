@@ -1277,7 +1277,6 @@ export const calendarChoices = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    calendar: text("calendar", { enum: calendarProviders }).notNull(),
     kind: text("kind", { enum: calendarChoiceKinds }).notNull(),
     key: text("key").notNull(),
     projectId: uuid("project_id").notNull(),
@@ -1285,7 +1284,7 @@ export const calendarChoices = pgTable(
     chosenAt: timestamp("chosen_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    primaryKey({ columns: [table.workspaceId, table.userId, table.calendar, table.kind, table.key] }),
+    primaryKey({ columns: [table.workspaceId, table.userId, table.kind, table.key] }),
     foreignKey({
       name: "calendar_choices_project_fk",
       columns: [table.workspaceId, table.projectId],
@@ -1296,7 +1295,6 @@ export const calendarChoices = pgTable(
       columns: [table.workspaceId, table.taskId],
       foreignColumns: [tasks.workspaceId, tasks.id],
     }),
-    check("calendar_choices_calendar_check", sql`${table.calendar} in ('google', 'microsoft')`),
     check("calendar_choices_kind_check", sql`${table.kind} in ('series', 'title')`),
   ],
 );

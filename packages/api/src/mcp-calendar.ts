@@ -57,7 +57,7 @@ export function registerCalendarTools(server: McpServer, database: Database, act
     {
       title: "List calendar suggestions",
       description:
-        "Lists the user's own calendar suggestions of a day and the 7 days before it, earliest first: the events of their connected Google and Microsoft calendars, fetched now, that could become hours. Left out: all day events, declined events, events marked as free, events that overlap an hour of the user in this workspace with a start and an end, and events the user approved or ignored in any workspace. Nobody else in the workspace sees them. Nothing becomes an hour until approve_calendar_suggestion is called.",
+        "Lists the user's own calendar suggestions of a day and the 7 days before it, earliest first: the events of their connected Google and Microsoft calendars, fetched now, that could become hours. Left out: all day events, declined events, events marked as free, events that overlap an hour of the user in this workspace with a start and an end, and events the user approved or ignored in any workspace. Each carries the project and task the user last chose for its series or title in this workspace, or null. Nobody else in the workspace sees them. Nothing becomes an hour until approve_calendar_suggestion is called.",
       inputSchema: z.object(suggestionDay),
       outputSchema: z.object({ suggestions: z.array(CalendarSuggestion) }),
       annotations: { readOnlyHint: true },
@@ -70,7 +70,7 @@ export function registerCalendarTools(server: McpServer, database: Database, act
     {
       title: "Approve a calendar suggestion",
       description:
-        "Turns a calendar suggestion into an hour of the user with source calendar, on the project given and optionally a task, as log_time adds any hour: with the project's rate of that date, and refused as log_time is. The hour gets the event's times and its title as the note, unless another start and end or another note are given. The event is not suggested again in any workspace.",
+        "Turns a calendar suggestion into an hour of the user with source calendar, on the project given and optionally a task, as log_time adds any hour: with the project's rate of that date, and refused as log_time is. The hour gets the event's times and its title as the note, unless another start and end or another note are given. The event is not suggested again in any workspace, and the project and task chosen are suggested for events of the same series or title in this workspace from then on.",
       inputSchema: z.object({
         eventId,
         ...listedDay,

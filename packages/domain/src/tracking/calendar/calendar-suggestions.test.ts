@@ -354,6 +354,53 @@ describe("a user with both a Google and a Microsoft calendar", () => {
     expect(titlesOf(await listCalendarSuggestions(database, actor, both, day))).toEqual(["In Microsoft"]);
   });
 
+  it("is suggested a title chosen in one calendar in the other, with the latest choice winning across both", async () => {
+    const actor = await signUp();
+    const [website, intranet] = [await projectOf(actor), await projectOf(actor)];
+    const [inGoogle, inMicrosoft, laterInMicrosoft, inGoogleAgain] = [
+      calendarEvent({ title: "Standup", startsAt: "2026-12-14T08:00:00Z", endsAt: "2026-12-14T08:15:00Z" }),
+      calendarEvent({ title: "Standup", startsAt: "2026-12-15T08:00:00Z", endsAt: "2026-12-15T08:15:00Z" }),
+      calendarEvent({ title: "Standup", startsAt: "2026-12-16T08:00:00Z", endsAt: "2026-12-16T08:15:00Z" }),
+      calendarEvent({ title: "Standup", startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:15:00Z" }),
+    ];
+    google.connect(actor.userId, [inGoogle, inGoogleAgain]);
+    microsoft.connect(actor.userId, [inMicrosoft, laterInMicrosoft]);
+
+    await approveCalendarSuggestion(database, actor, both, { ...day, eventId: inGoogle.id, projectId: website.id });
+
+    expect(destinationsOf(await listCalendarSuggestions(database, actor, both, day))).toEqual([
+      ["Standup", website.id],
+      ["Standup", website.id],
+      ["Standup", website.id],
+    ]);
+
+    await approveCalendarSuggestion(database, actor, both, { ...day, eventId: inMicrosoft.id, projectId: intranet.id });
+
+    expect(destinationsOf(await listCalendarSuggestions(database, actor, both, day))).toEqual([
+      ["Standup", intranet.id],
+      ["Standup", intranet.id],
+    ]);
+  });
+
+  it("keeps a recurring series to the calendar it comes from", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const inGoogle = calendarEvent({ seriesId: "weekly", title: "Acme weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" });
+    const [sameSeriesInGoogle, sameSeriesIdInMicrosoft] = [
+      calendarEvent({ seriesId: "weekly", title: "Renamed", startsAt: "2026-12-18T09:00:00Z", endsAt: "2026-12-18T10:00:00Z" }),
+      calendarEvent({ seriesId: "weekly", title: "Other weekly", startsAt: "2026-12-18T11:00:00Z", endsAt: "2026-12-18T12:00:00Z" }),
+    ];
+    google.connect(actor.userId, [inGoogle, sameSeriesInGoogle]);
+    microsoft.connect(actor.userId, [sameSeriesIdInMicrosoft]);
+
+    await approveCalendarSuggestion(database, actor, both, { ...day, eventId: inGoogle.id, projectId: project.id });
+
+    expect(destinationsOf(await listCalendarSuggestions(database, actor, both, day))).toEqual([
+      ["Renamed", project.id],
+      ["Other weekly", null],
+    ]);
+  });
+
   it("still sees the suggestions of one when the other is not connected", async () => {
     const actor = await signUp();
     microsoft.connect(actor.userId, [calendarEvent({ title: "Standup", startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:15:00Z" })]);

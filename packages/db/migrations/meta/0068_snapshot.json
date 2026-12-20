@@ -1,5 +1,5 @@
 {
-  "id": "af432467-d669-4493-93ee-963cef2719bc",
+  "id": "d85ce8d5-3a26-496e-a813-ca1775b0539c",
   "prevId": "4e451ac6-1d6d-40bb-8a2b-60d2905f32f5",
   "version": "7",
   "dialect": "postgresql",
@@ -261,12 +261,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "calendar": {
-          "name": "calendar",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -359,12 +353,11 @@
         }
       },
       "compositePrimaryKeys": {
-        "calendar_choices_workspace_id_user_id_calendar_kind_key_pk": {
-          "name": "calendar_choices_workspace_id_user_id_calendar_kind_key_pk",
+        "calendar_choices_workspace_id_user_id_kind_key_pk": {
+          "name": "calendar_choices_workspace_id_user_id_kind_key_pk",
           "columns": [
             "workspace_id",
             "user_id",
-            "calendar",
             "kind",
             "key"
           ]
@@ -373,10 +366,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
-        "calendar_choices_calendar_check": {
-          "name": "calendar_choices_calendar_check",
-          "value": "\"calendar_choices\".\"calendar\" in ('google', 'microsoft')"
-        },
         "calendar_choices_kind_check": {
           "name": "calendar_choices_kind_check",
           "value": "\"calendar_choices\".\"kind\" in ('series', 'title')"
