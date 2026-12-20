@@ -1,4 +1,4 @@
-import { eq, inWorkspace, workspaces, type Database } from "@huygen/db";
+import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { dayInMilliseconds } from "../calendar-date";
 import { refuseUnlessAdmin } from "./admins-only";
 import type { Actor } from "./identity";
@@ -29,6 +29,8 @@ export class BillingNotConfigured extends Error {
   }
 }
 
+export const defaultFreeAccessDays = 30;
+
 const paidStatuses: readonly SubscriptionStatus[] = ["active", "trialing", "past_due"];
 
 export function planOf({ freeAccessUntil, subscriptionStatus }: PlanSituation, now: Date): Plan {
@@ -40,13 +42,19 @@ function daysLeftUntil(moment: Date, now: Date) {
   return Math.max(0, Math.ceil((moment.getTime() - now.getTime()) / dayInMilliseconds));
 }
 
+async function freeAccessUntilOf(transaction: Transaction, workspaceId: string) {
+  const [workspace] = await transaction.select({ freeAccessUntil: workspaces.freeAccessUntil }).from(workspaces).where(eq(workspaces.id, workspaceId));
+  return workspace!.freeAccessUntil;
+}
+
+export async function planIn(transaction: Transaction, workspaceId: string, now: Date): Promise<Plan> {
+  return planOf({ freeAccessUntil: await freeAccessUntilOf(transaction, workspaceId), subscriptionStatus: null }, now);
+}
+
 export async function getWorkspacePlan(database: Database, actor: Actor, { billing, now = new Date() }: PlanQuery): Promise<WorkspacePlan> {
   if (!billing) throw new BillingNotConfigured();
   refuseUnlessAdmin(actor, "plan");
-  const [workspace] = await inWorkspace(database, actor.workspaceId, (transaction) =>
-    transaction.select({ freeAccessUntil: workspaces.freeAccessUntil }).from(workspaces).where(eq(workspaces.id, actor.workspaceId)),
-  );
-  const { freeAccessUntil } = workspace!;
+  const freeAccessUntil = await inWorkspace(database, actor.workspaceId, (transaction) => freeAccessUntilOf(transaction, actor.workspaceId));
   return {
     plan: planOf({ freeAccessUntil, subscriptionStatus: null }, now),
     freeAccessUntil,

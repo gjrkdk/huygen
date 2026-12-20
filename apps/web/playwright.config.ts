@@ -6,9 +6,11 @@ const fakeServicesPort = port + 1;
 const firstAccountPort = port + 2;
 const signUpLimitPort = port + 3;
 const calendarPort = port + 4;
+const freePlanPort = port + 5;
 const firstAccountOnly = /\.first\.spec\.ts$/;
 const signUpLimitOnly = /\.limit\.spec\.ts$/;
 const calendarOnly = /\.calendar\.spec\.ts$/;
+const freePlanOnly = /\.free-plan\.spec\.ts$/;
 
 const signUpLeftOut = {};
 
@@ -29,6 +31,8 @@ const hosted = {
   STRIPE_PRICE_YEARLY: "price_yearly",
 };
 
+const hostedOnTheFreePlan = { ...hosted, FREE_ACCESS_DAYS: "0" };
+
 const hostedLeftOut = {};
 
 const fakeProviderKeys = {
@@ -48,7 +52,7 @@ function appServer(
   appPort: number,
   signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut,
   email: typeof fakeEmail | typeof emailLeftOut,
-  hosting: typeof hosted | typeof hostedLeftOut,
+  hosting: typeof hosted | typeof hostedOnTheFreePlan | typeof hostedLeftOut,
   attemptsPerHour = "100000",
   providers: typeof fakeProviderKeys | typeof providersLeftOut = providersLeftOut,
   calendar: typeof fakeCalendar | typeof calendarLeftOut = calendarLeftOut,
@@ -84,7 +88,7 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly, calendarOnly], use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly, calendarOnly, freePlanOnly], use: { ...devices["Desktop Chrome"] } },
     {
       name: "first account",
       testMatch: firstAccountOnly,
@@ -100,6 +104,11 @@ export default defineConfig({
       testMatch: calendarOnly,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${calendarPort}`, timezoneId: "Europe/Amsterdam" },
     },
+    {
+      name: "free plan",
+      testMatch: freePlanOnly,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${freePlanPort}` },
+    },
   ],
   webServer: [
     {
@@ -111,5 +120,6 @@ export default defineConfig({
     appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut, undefined, fakeProviderKeys),
     appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, hostedLeftOut, "5"),
     appServer(calendarPort, { SIGN_UP: "open" }, fakeEmail, hosted, undefined, providersLeftOut, fakeCalendar),
+    appServer(freePlanPort, { SIGN_UP: "open" }, fakeEmail, hostedOnTheFreePlan),
   ],
 });

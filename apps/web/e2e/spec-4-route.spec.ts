@@ -5,6 +5,7 @@ import { addTimeEntry, editClient, signUpWithProject } from "./steps";
 
 async function finaliseInvoice(page: Page, from: string, to: string) {
   await page.getByRole("link", { name: "Invoices", exact: true }).click();
+  await expect(page).toHaveURL(/\/invoices\?today=\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByRole("heading", { name: "Invoices", exact: true })).toBeVisible();
   const draftForm = page.getByRole("form", { name: "Create a draft invoice" });
   await draftForm.getByLabel("Client").selectOption({ label: "Acme" });

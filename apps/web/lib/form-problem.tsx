@@ -1,10 +1,36 @@
 "use client";
 
+import Link from "next/link";
 import { useId, useState } from "react";
+import { planLimitTextsFor, type FreePlanLimit, type PlanLimitRefusal } from "./plan-limit-texts";
 
 export interface FormProblem<Field extends string> {
   message?: string | undefined;
+  planLimit?: PlanLimitRefusal | undefined;
   fields: Partial<Record<Field, string>>;
+}
+
+const freePlanLimits: readonly FreePlanLimit[] = ["members", "clients", "peppol"];
+
+function isFreePlanLimit(value: unknown): value is FreePlanLimit {
+  return freePlanLimits.some((limit) => limit === value);
+}
+
+function planLimitOf(status: number, { limit, canUpgrade }: { limit?: unknown; canUpgrade?: unknown }): PlanLimitRefusal | undefined {
+  if (status !== 402 || !isFreePlanLimit(limit)) return undefined;
+  return { limit, canUpgrade: canUpgrade === true };
+}
+
+function PlanLimitAlert({ refusal }: { refusal: PlanLimitRefusal }) {
+  const texts = planLimitTextsFor(navigator.languages);
+  return (
+    <p role="alert" className="text-sm text-red-700">
+      {texts.refusal(refusal)}{" "}
+      <Link href="/settings/plan" className="font-medium underline">
+        {texts.planLink}
+      </Link>
+    </p>
+  );
 }
 
 const noProblem = { fields: {} };
@@ -14,7 +40,9 @@ async function problemFrom<Field extends string>(
   fallback: string,
   fieldNames: readonly Field[],
 ): Promise<FormProblem<Field>> {
-  const body = (await response.json().catch(() => ({}))) as { error?: unknown; fields?: unknown };
+  const body = (await response.json().catch(() => ({}))) as { error?: unknown; fields?: unknown; limit?: unknown; canUpgrade?: unknown };
+  const planLimit = planLimitOf(response.status, body);
+  if (planLimit) return { planLimit, fields: {} };
   const reported = typeof body.fields === "object" && body.fields !== null ? Object.entries(body.fields) : [];
   const fields: Partial<Record<Field, string>> = {};
   const unshownMessages: string[] = [];
@@ -46,10 +74,14 @@ export function useFormProblem<Field extends string>(fieldNames: readonly Field[
           {problem.fields[field]}
         </p>
       ),
-    formError: problem.message && (
+    formError: problem.planLimit ? (
+      <PlanLimitAlert refusal={problem.planLimit} />
+    ) : (
+      problem.message && (
       <p role="alert" className="text-sm text-red-700">
         {problem.message}
       </p>
+      )
     ),
   };
 }

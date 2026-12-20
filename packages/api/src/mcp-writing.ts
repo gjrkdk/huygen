@@ -53,7 +53,7 @@ const timeEntryFields = {
   note: z.string().optional().describe("What the time was spent on"),
 };
 
-export function registerWritingTools(server: McpServer, database: Database, actor: Actor, checkVat: CheckVat) {
+export function registerWritingTools(server: McpServer, database: Database, actor: Actor, checkVat: CheckVat, billing: boolean) {
   server.registerTool(
     "log_time",
     {
@@ -95,7 +95,7 @@ export function registerWritingTools(server: McpServer, database: Database, acto
     },
     ({ fixedTaxTreatment, ...details }) =>
       toolResult(
-        () => addedClient(database, actor, { ...details, fixedTaxTreatment: fixedTreatmentOf(fixedTaxTreatment) }, checkVat),
+        () => addedClient(database, actor, { ...details, fixedTaxTreatment: fixedTreatmentOf(fixedTaxTreatment) }, checkVat, billing),
         (client) => `Added the client ${client.name}.`,
       ),
   );

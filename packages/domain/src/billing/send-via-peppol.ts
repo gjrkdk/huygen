@@ -14,6 +14,8 @@ import type { PeppolRecipientStatus } from "./peppol-recipient";
 import type { PeppolDocument, PeppolTransport } from "./peppol-transport";
 import { invoiceToSendOf, sendAction } from "./invoice-to-send";
 import { refuseUnlessAdmin } from "../identity/admins-only";
+import { noPlanLimits, refuseOnTheFreePlan } from "../identity/free-plan-limits";
+import type { PlanQuery } from "../identity/workspace-plan";
 
 type Outcome = Pick<PeppolSendEvent, "status" | "documentId" | "reason">;
 
@@ -29,7 +31,9 @@ async function handOver(transport: PeppolTransport, document: PeppolDocument): P
   }
 }
 
-async function sendable(transaction: Transaction, workspaceId: string, invoiceId: string) {
+async function sendable(transaction: Transaction, actor: Actor, invoiceId: string, plan: PlanQuery) {
+  const { workspaceId } = actor;
+  await refuseOnTheFreePlan(transaction, actor, "peppol", plan);
   const invoice = await existingInvoice(transaction, workspaceId, invoiceId, { forUpdate: true });
   if (invoice.status === "credited") throw new CreditedInvoiceNotForPeppol();
   const eInvoice = invoice.status === "draft" ? null : await loadEInvoice(transaction, workspaceId, invoice.id);
@@ -63,10 +67,10 @@ async function attempted(transaction: Transaction, actor: Actor, { invoice, xml,
   return sendingOf([...history, event]);
 }
 
-export function sendViaPeppol(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport) {
+export function sendViaPeppol(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport, plan: PlanQuery = noPlanLimits) {
   refuseUnlessAdmin(actor, "invoices");
   return inWorkspace(database, actor.workspaceId, async (transaction) =>
-    attempted(transaction, actor, await sendable(transaction, actor.workspaceId, invoiceId), transport),
+    attempted(transaction, actor, await sendable(transaction, actor, invoiceId, plan), transport),
   );
 }
 
@@ -90,22 +94,29 @@ async function reachabilityOf(transport: PeppolTransport, recipient: PeppolIdent
   }
 }
 
-export async function previewPeppolSend(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport | null) {
+export async function previewPeppolSend(database: Database, actor: Actor, invoiceId: string, transport: PeppolTransport | null, plan: PlanQuery = noPlanLimits) {
   refuseUnlessAdmin(actor, "invoices");
   const configuredTransport = configured(transport);
   const { preview, confirmation } = await inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const toSend = previewOf(await sendable(transaction, actor.workspaceId, invoiceId));
+    const toSend = previewOf(await sendable(transaction, actor, invoiceId, plan));
     return { preview: toSend, confirmation: await issueConfirmation(transaction, actor, { action: sendAction, subjectId: toSend.invoice.id, preview: toSend }) };
   });
   const reachable = await reachabilityOf(configuredTransport, preview.recipient);
   return { via: preview.via, invoice: preview.invoice, peppol: { recipient: preview.recipient, reachable }, confirmation };
 }
 
-export function sendConfirmedViaPeppol(database: Database, actor: Actor, invoiceId: string, code: string, transport: PeppolTransport | null) {
+export function sendConfirmedViaPeppol(
+  database: Database,
+  actor: Actor,
+  invoiceId: string,
+  code: string,
+  transport: PeppolTransport | null,
+  plan: PlanQuery = noPlanLimits,
+) {
   refuseUnlessAdmin(actor, "invoices");
   const configuredTransport = configured(transport);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
-    const toSend = await sendable(transaction, actor.workspaceId, invoiceId);
+    const toSend = await sendable(transaction, actor, invoiceId, plan);
     const confirmation = await claimedConfirmation(transaction, actor, { action: sendAction, subjectId: toSend.invoice.id, code });
     const preview = previewOf(toSend);
     confirmation.rejectIfChanged(preview);

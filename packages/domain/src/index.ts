@@ -121,7 +121,8 @@ export {
 } from "./identity/social-sign-in";
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
-export { BillingNotConfigured, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
+export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
+export { FreePlanLimitReached, type FreePlanLimit } from "./identity/free-plan-limits";
 export {
   PasswordResetLinkInvalid,
   PasswordResetNotSetUp,
