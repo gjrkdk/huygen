@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase, inArray, inWorkspace, oauthAccessTokens, oauthClients, oauthConsents, oauthRefreshTokens, sql, users } from "@huygen/db";
+import { closeDatabase, createDatabase, enterMemberUser, inArray, inWorkspace, oauthAccessTokens, oauthClients, oauthConsents, oauthRefreshTokens, sql, users } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { invalidFieldsOf } from "../../test/invalid-input";
@@ -21,6 +21,8 @@ import { addProjectMemberRate } from "../tracking/add-project-member-rate";
 import { addTask } from "../tracking/add-task";
 import { addTaskRate } from "../tracking/add-task-rate";
 import { addTimeEntry } from "../tracking/add-time-entry";
+import { approveCalendarSuggestion } from "../tracking/calendar/calendar-suggestions";
+import { calendarEvent, fakeCalendar } from "../tracking/calendar/fake-calendar";
 import { changeProjectBillingMode } from "../tracking/change-project-billing-mode";
 import { changeProjectTasks } from "../tracking/change-project-tasks";
 import { confirmImport } from "../tracking/import/confirm-import";
@@ -121,6 +123,11 @@ async function everythingIn(owner: Actor) {
   const next = await createDraftInvoice(database, owner, { clientId, from: "2026-12-01", to: "2026-12-31" }, "2026-12-15");
   await previewInvoiceFinalisation(database, owner, next.id, "2026-12-15");
 
+  const calendar = fakeCalendar();
+  const weekly = calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" });
+  calendar.connect(member.userId, [weekly]);
+  await approveCalendarSuggestion(database, member, calendar, { date: "2026-12-14", timeZone: "Europe/Amsterdam", eventId: weekly.id, projectId: website.id, taskId });
+
   await startTimer(database, member, { projectId: website.id, date: "2026-12-16" });
   await inviteColleague(database, owner, { email: `${randomUUID()}@example.com`, role: "member" }, { transport: fakeEmailTransport(), appUrl: "https://huygen.example" });
   await grantsOfAnApp(owner, member);
@@ -160,8 +167,9 @@ async function workspaceReferences(): Promise<WorkspaceReference[]> {
   return [...columns];
 }
 
-function rowsReferring(workspaceId: string) {
+function rowsReferring(workspaceId: string, seenBy?: string) {
   return inWorkspace(database, workspaceId, async (transaction) => {
+    if (seenBy) await enterMemberUser(transaction, seenBy);
     const counted: Record<string, number> = {};
     for (const { table, column } of await workspaceReferences()) {
       const [row] = await transaction.execute<{ count: number }>(
@@ -187,7 +195,7 @@ describe("deleteWorkspace", () => {
     ({ admin, member } = await everythingIn(owner));
     ({ owner: other } = await signedUpOwner());
     await addClient(database, other, antwerp);
-    before = await rowsReferring(owner.workspaceId);
+    before = await rowsReferring(owner.workspaceId, member.userId);
   }, 60_000);
 
   it("starts from a workspace with rows in every table that refers to a workspace", () => {
@@ -198,20 +206,20 @@ describe("deleteWorkspace", () => {
   it("refuses an admin and a member", async () => {
     await expect(deleteWorkspace(database, admin, { name: ghent.companyName })).rejects.toThrow(Forbidden);
     await expect(deleteWorkspace(database, member, { name: ghent.companyName })).rejects.toThrow(Forbidden);
-    expect(await rowsReferring(owner.workspaceId)).toEqual(before);
+    expect(await rowsReferring(owner.workspaceId, member.userId)).toEqual(before);
   });
 
   it("refuses a name that is not the workspace's", async () => {
     expect(await invalidFieldsOf(deleteWorkspace(database, owner, { name: "Gent Studio" }))).toEqual({
       name: "Type the name of the workspace, Gent Studio BV, to delete it.",
     });
-    expect(await rowsReferring(owner.workspaceId)).toEqual(before);
+    expect(await rowsReferring(owner.workspaceId, member.userId)).toEqual(before);
   });
 
   it("deletes every row that refers to the workspace and keeps its members' accounts and other workspaces", async () => {
     await deleteWorkspace(database, owner, { name: " Gent Studio BV " });
 
-    expect(referencesWithRows(await rowsReferring(owner.workspaceId))).toEqual([]);
+    expect(referencesWithRows(await rowsReferring(owner.workspaceId, member.userId))).toEqual([]);
     const accounts = await database.select({ id: users.id }).from(users).where(inArray(users.id, [owner.userId, admin.userId, member.userId]));
     expect(accounts).toHaveLength(3);
     expect(await listClients(database, other)).toHaveLength(1);

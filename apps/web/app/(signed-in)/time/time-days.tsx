@@ -9,6 +9,7 @@ import type { CalendarTexts } from "@/lib/calendar-texts";
 import { dayItems } from "@/lib/day-items";
 import { dayName } from "@/lib/day-name";
 import { localDateOf } from "@/lib/local-date";
+import { ApproveAllSuggestions } from "./approve-all-suggestions";
 import { CalendarSuggestionItem, type Suggestion } from "./calendar-suggestion-item";
 import type { ProjectOption } from "./project-option";
 import { TimeEntryItem } from "./time-entry-item";
@@ -40,21 +41,40 @@ function useSuggestions(reads: boolean) {
   const [asked, setAsked] = useState<{ date: string; timeZone: string } | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [reloads, setReloads] = useState(0);
 
   useEffect(() => {
     if (!reads) return;
+    let latest = true;
     const day = { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
     setAsked(day);
     browserClient()
       .v1["calendar-suggestions"].$get({ query: day })
       .then(async (response) => {
-        if (response.ok) setSuggestions((await response.json()).suggestions);
-        else setProblem(response.status === 409 ? "disconnected" : "loadFailed");
+        if (!response.ok) {
+          if (latest) setProblem(response.status === 409 ? "disconnected" : "loadFailed");
+          return;
+        }
+        const { suggestions: fetched } = await response.json();
+        if (!latest) return;
+        setSuggestions(fetched);
+        setProblem(null);
       })
-      .catch(() => setProblem("loadFailed"));
-  }, [reads]);
+      .catch(() => {
+        if (latest) setProblem("loadFailed");
+      });
+    return () => {
+      latest = false;
+    };
+  }, [reads, reloads]);
 
-  return { asked, suggestions, problem, forget: (eventId: string) => setSuggestions((shown) => shown.filter((item) => item.eventId !== eventId)) };
+  return {
+    asked,
+    suggestions,
+    problem,
+    forget: (eventId: string) => setSuggestions((shown) => shown.filter((item) => item.eventId !== eventId)),
+    reload: () => setReloads((count) => count + 1),
+  };
 }
 
 export function TimeDays({
@@ -71,15 +91,20 @@ export function TimeDays({
   texts: CalendarTexts;
 }) {
   const router = useRouter();
-  const { asked, suggestions, problem, forget } = useSuggestions(calendar.reads);
+  const { asked, suggestions, problem, forget, reload } = useSuggestions(calendar.reads);
+
+  function refreshed(response: Response) {
+    if (response.ok) {
+      reload();
+      router.refresh();
+    }
+    return response;
+  }
 
   function decided(eventId: string) {
-    return async (response: Response) => {
-      if (response.ok) {
-        forget(eventId);
-        router.refresh();
-      }
-      return response;
+    return (response: Response) => {
+      if (response.ok) forget(eventId);
+      return refreshed(response);
     };
   }
 
@@ -89,14 +114,20 @@ export function TimeDays({
     const param = { eventId: encodeURIComponent(suggestion.eventId) };
     return (
       <CalendarSuggestionItem
-        key={`suggestion-${suggestion.eventId}`}
+        key={`suggestion-${suggestion.eventId}-${suggestion.projectId}-${suggestion.taskId}`}
         suggestion={suggestion}
         projects={projects}
         texts={texts}
-        onApprove={(projectId) => suggestionsApi.approve.$post({ param, json: { ...day, projectId } }).then(decided(suggestion.eventId))}
+        onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(decided(suggestion.eventId))}
         onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(decided(suggestion.eventId))}
       />
     );
+  }
+
+  function approveAllOn(date: string) {
+    return browserClient()
+      .v1["calendar-suggestions"]["approve-all"].$post({ json: { date, timeZone: asked!.timeZone } })
+      .then(refreshed);
   }
 
   const dates = datesOf(days, suggestions);
@@ -133,6 +164,9 @@ export function TimeDays({
                 </h2>
                 {day && <span className="text-sm tabular-nums text-stone-600">Total {formatMinutes(day.totalMinutes)}</span>}
               </div>
+              {suggestionsOn(suggestions, date).some(({ projectId }) => projectId !== null) && (
+                <ApproveAllSuggestions texts={texts} onApproveAll={() => approveAllOn(date)} />
+              )}
               <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
                 {dayItems(day?.entries ?? [], suggestionsOn(suggestions, date)).map((item) =>
                   "entry" in item ? (

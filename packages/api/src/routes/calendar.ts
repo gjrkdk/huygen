@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  approveAllCalendarSuggestions,
   approveCalendarSuggestion,
   calendarConnectionStatuses,
   calendarProviders,
@@ -66,6 +67,12 @@ export const CalendarSuggestion = z
     minutes: z.number().int(),
     startsAt: z.string().openapi({ format: "date-time" }),
     endsAt: z.string().openapi({ format: "date-time" }),
+    projectId: z.string().nullable().openapi({
+      format: "uuid",
+      description:
+        "The project last chosen in this workspace for an event of the same recurring series, else for an event with the same title, else null",
+    }),
+    taskId: z.string().nullable().openapi({ format: "uuid", description: "The task chosen with that project, when it is still available on it" }),
   })
   .openapi("CalendarSuggestion");
 
@@ -127,10 +134,27 @@ const approve = createRoute({
   path: "/v1/calendar-suggestions/{eventId}/approve",
   summary: "Approve a calendar suggestion: it becomes an hour with source calendar on the project chosen",
   description:
-    "The hour gets the event's times and its title as the note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. The event is not suggested again in any workspace.",
+    "The hour gets the event's times and its title as the note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. The event is not suggested again in any workspace, and the project and task chosen are suggested for events of the same series or title in this workspace from then on.",
   request: { params: eventId, body: { content: json(SuggestionApproval), required: true } },
   responses: {
     201: { description: "The hour", content: json(TimeEntry) },
+    ...notASuggestion,
+    ...invalidInput,
+    ...noCalendar,
+    ...unavailable,
+    ...unauthenticated,
+  },
+});
+
+const approveAll = createRoute({
+  method: "post",
+  path: "/v1/calendar-suggestions/approve-all",
+  summary: "Approve every calendar suggestion of the day asked that has a project",
+  description:
+    "Approves, as they are suggested, the suggestions that start on the day asked and have a project; suggestions without a project and those of the 7 days before stay. Either all of them become hours or none does.",
+  request: { body: { content: json(SuggestionDay), required: true } },
+  responses: {
+    201: { description: "The hours, earliest first", content: json(z.object({ timeEntries: z.array(TimeEntry) })) },
     ...notASuggestion,
     ...invalidInput,
     ...noCalendar,
@@ -168,6 +192,9 @@ export function calendarRoutes(database: Database, identity: Identity, { calenda
     )
     .openapi(approve, async (c) =>
       c.json(await approveCalendarSuggestion(database, c.get("actor"), connected(), { ...c.req.valid("json"), ...c.req.valid("param") }), 201),
+    )
+    .openapi(approveAll, async (c) =>
+      c.json({ timeEntries: await approveAllCalendarSuggestions(database, c.get("actor"), connected(), c.req.valid("json")) }, 201),
     )
     .openapi(ignore, async (c) => {
       await ignoreCalendarSuggestion(database, c.get("actor"), connected(), { ...c.req.valid("json"), ...c.req.valid("param") });

@@ -1761,6 +1761,22 @@
           "endsAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "projectId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The project last chosen in this workspace for an event of the same recurring series, else for an event with the same title, else null"
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The task chosen with that project, when it is still available on it"
           }
         },
         "required": [
@@ -1772,7 +1788,9 @@
           "end",
           "minutes",
           "startsAt",
-          "endsAt"
+          "endsAt",
+          "projectId",
+          "taskId"
         ]
       },
       "SuggestionApproval": {
@@ -7719,7 +7737,7 @@
     "/v1/calendar-suggestions/{eventId}/approve": {
       "post": {
         "summary": "Approve a calendar suggestion: it becomes an hour with source calendar on the project chosen",
-        "description": "The hour gets the event's times and its title as the note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. The event is not suggested again in any workspace.",
+        "description": "The hour gets the event's times and its title as the note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. The event is not suggested again in any workspace, and the project and task chosen are suggested for events of the same series or title in this workspace from then on.",
         "parameters": [
           {
             "schema": {
@@ -7749,6 +7767,98 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The event is not a suggestion of that day for the user, or it was approved or ignored already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No calendar is connected, or it needs connecting again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The calendar could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/calendar-suggestions/approve-all": {
+      "post": {
+        "summary": "Approve every calendar suggestion of the day asked that has a project",
+        "description": "Approves, as they are suggested, the suggestions that start on the day asked and have a project; suggestions without a project and those of the 7 days before stay. Either all of them become hours or none does.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionDay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The hours, earliest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timeEntries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TimeEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "timeEntries"
+                  ]
                 }
               }
             }

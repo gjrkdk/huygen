@@ -301,6 +301,7 @@ export {
   type SourcedCalendarEvent,
 } from "./tracking/calendar/calendar";
 export {
+  approveAllCalendarSuggestions,
   approveCalendarSuggestion,
   CalendarSuggestionNotFound,
   ignoreCalendarSuggestion,
