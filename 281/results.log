@@ -1,0 +1,40 @@
+workspace a102748c-6e3e-4086-8d94-4d5278898292
+C4 member notice: This workspace is read only, because it is above the free plan: 3 members, where the free plan has one, and 3 clients, where the free plan has at most 2. Everyone can still read and export everything. The owner of the workspace can make changes possible again by upgrading to the paid plan or removing members.
+C4 notice on /clients: ok
+C4 notice on /projects: ok
+C4 notice on /tasks: ok
+C4 notice on /profile: ok
+C1 web refusal text: This workspace is read only, because it is above the free plan: 3 members, where the free plan has one, and 3 clients, where the free plan has at most 2. The owner of the workspace can make changes possible again by upgrading to the paid plan or removing members. See the plan
+C1 web refusal link href: /settings/plan
+C1 REST GET /v1/clients: 200
+C1 REST POST /v1/projects: 422 {"error":"Some fields are not filled in correctly.","fields":{"hourlyRate":"Invalid input: expected object, received undefined"}}
+C4 REST GET /v1/workspace/read-only: 200 {"readOnly":true,"excesses":[{"limit":"members","count":3},{"limit":"clients","count":3}],"canUpgrade":false}
+C6 Dutch owner notice: Deze workspace is alleen-lezen, omdat hij boven het gratis abonnement zit: 3 leden, waar het gratis abonnement er één heeft, en 3 klanten, waar het gratis abonnement er maximaal 2 heeft. Iedereen kan alles nog bekijken en exporteren. Stap over op het betaalde abonnement of verwijder leden om weer te kunnen wijzigen. Bekijk het abonnement
+C4 owner notice: This workspace is read only, because it is above the free plan: 3 members, where the free plan has one, and 3 clients, where the free plan has at most 2. Everyone can still read and export everything. To make changes again, upgrade to the paid plan or remove members. See the plan
+C4 owner notice on /clients: ok
+C4 owner notice on /projects: ok
+C4 owner notice on /tasks: ok
+C4 owner notice on /invoices: ok
+C4 owner notice on /settings: ok
+C4 owner notice on /settings/team: ok
+C4 owner notice on /settings/plan: ok
+C4 owner notice on /profile: ok
+C1 owner refusal: The free plan has at most 2 clients. Adding another client needs the paid plan, which you can upgrade to. See the plan
+C2 checkout request status (fake Stripe key, so not a redirect): 502
+C2 owner removed member grace: ok
+C2 owner removed member linus: ok
+C3 after removing members, notice: This workspace is read only, because it is above the free plan: 3 clients, where the free plan has at most 2. Everyone can still read and export everything. To make changes again, upgrade to the paid plan. See the plan
+C1 REST POST /v1/clients (owner, read only, 3 clients): 402 {"error":"The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings.","limit":"clients","canUpgrade":true}
+C3 back within limits: notice gone
+C3 change works again after back within limits: time entry added
+C3 REST POST /v1/clients now: 402
+C1 REST POST /v1/tasks (read only): 422 {"error":"Some fields are not filled in correctly.","fields":{"billable":"Invalid input: expected boolean, received undefined"}}
+C1 REST GET /v1/tasks (read only): 200
+C3 after paying: notice gone
+C3 REST POST /v1/tasks after paying: 422
+C2 delete label: Type Unnamed workspace to confirm
+C2 after delete, url: http://localhost:3300/time, workspaces left in db: 0
+C1 REST POST /v1/tasks (read only): 402 {"error":"This workspace is read only: it has 3 members, and the free plan has one, the owner; it has 3 clients, and the free plan has at most 2. To make changes again, upgrade on the plan page in the settings, or remove members.","readOnly":true,"excesses":[{"limit":"members","count":3},{"limit":"clients","count":3}],"canUpgrade":true}
+C1 REST GET /v1/tasks (read only): 200
+C3 after paying: notice gone
+C3 REST POST /v1/tasks after paying: 201

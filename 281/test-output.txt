@@ -1,0 +1,30 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/281/packages/domain
+
+
+ Test Files  1 passed (1)
+      Tests  19 passed (19)
+   Start at  16:24:45
+   Duration  16.68s (tests 78%, import 20%, transform 2%)
+
+
+ RUN  v5.1.2 /home/worker/work/huygen/281/packages/api
+
+
+ Test Files  1 passed (1)
+      Tests  7 passed (7)
+   Start at  16:25:03
+   Duration  12.36s (tests 54%, import 39%, transform 7%)
+
+
+ RUN  v5.1.2 /home/worker/work/huygen/281/apps/web
+
+
+ Test Files  2 passed (2)
+      Tests  7 passed (7)
+   Start at  16:25:17
+   Duration  757ms (import 41%, tests 29%, transform 17%, worker 13%)
+
+    Isolate  2 workers spawned · ~297ms startup each (spawn + environment, per file)
+             at least ~297ms faster with isolate: false — reuses workers across files instead of one per file
+
