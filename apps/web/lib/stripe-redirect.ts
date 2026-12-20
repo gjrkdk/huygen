@@ -3,18 +3,24 @@
 import { useState } from "react";
 import { useFormProblem } from "@/lib/form-problem";
 
+interface StripePage {
+  ok: true;
+  json(): Promise<{ url: string }>;
+}
+
+type Refusal = Response & { ok: false };
+
 export function useStripeRedirect(failed: string) {
   const problem = useFormProblem([]);
   const [redirecting, setRedirecting] = useState(false);
 
-  async function redirectTo(stripePage: () => Promise<Response>) {
+  async function redirectTo(stripePage: () => Promise<StripePage | Refusal>) {
     setRedirecting(true);
     problem.clear();
     try {
       const response = await stripePage();
       if (response.ok) {
-        const { url } = (await response.json()) as { url: string };
-        window.location.assign(url);
+        window.location.assign((await response.json()).url);
         return;
       }
       await problem.report(response, failed);
