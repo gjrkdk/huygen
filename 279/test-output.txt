@@ -1,31 +1,49 @@
- RUN  v5.1.2 /home/worker/work/huygen/279/apps/web
+=== db
 
-
- Test Files  15 passed (15)
-      Tests  84 passed (84)
-   Start at  14:08:11
-   Duration  72.13s (tests 85%, import 14%, transform 1%)
-
-
- RUN  v5.1.2 /home/worker/work/huygen/279/packages/api
-
-
- Test Files  4 passed (4)
-      Tests  47 passed (47)
-   Start at  14:09:24
-   Duration  30.99s (tests 54%, import 44%, transform 2%)
-
- RUN  v5.1.2 /home/worker/work/huygen/279/packages/domain
-
-
- Test Files  1 passed (1)
-      Tests  23 passed (23)
-   Start at  14:09:57
-   Duration  12.77s (tests 76%, import 22%, transform 1%)
+ RUN  v5.1.2 /home/worker/work/huygen/279/packages/db
 
 
  Test Files  17 passed (17)
       Tests  30 passed (30)
-   Start at  14:10:11
-   Duration  82.75s (tests 78%, import 22%)
+   Start at  14:57:35
+   Duration  79.82s (tests 76%, import 23%)
+
+=== domain
+
+ RUN  v5.1.2 /home/worker/work/huygen/279/packages/domain
+
+
+ Test Files  84 passed (84)
+      Tests  1470 passed (1470)
+   Start at  14:58:56
+   Duration  701.79s (tests 73%, import 26%)
+
+    Isolate  84 workers spawned · ~258ms startup each (spawn + environment, per file)
+             at least ~21.38s faster with isolate: false — reuses workers across files instead of one per file
+
+=== api
+ RUN  v5.1.2 /home/worker/work/huygen/279/packages/api
+
+
+ Test Files  72 passed | 1 skipped (73)
+      Tests  844 passed | 3 skipped (847)
+   Start at  15:10:39
+   Duration  532.33s (tests 64%, import 35%)
+
+     Import  335 modules were evaluated 560 times · 180.58s total, 35% of tracked time
+             ~72.56s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+=== web
+ RUN  v5.1.2 /home/worker/work/huygen/279/apps/web
+
+
+ Test Files  15 passed (15)
+      Tests  87 passed (87)
+   Start at  15:19:33
+   Duration  68.81s (tests 66%, import 31%, transform 3%)
+
+     Import  274 modules were evaluated 730 times · 19.81s total, 31% of tracked time
+             ~12.37s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
