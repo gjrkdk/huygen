@@ -1,46 +1,34 @@
-Verification of #291 against PR #300 (head 06ffc91)
-Only the packages the PR touches were run; the full suite is left to CI (PR is a draft, 'gh pr checks' shows all jobs skipping, none red).
+=== packages/domain typecheck
+=== packages/api typecheck
+=== apps/web typecheck
+=== domain tests
 
-@huygen/domain, src/identity (24 files): 361 passed
-@huygen/domain, calendar-connections.test.ts: 39 passed
-✓ src/identity/calendar-connections.test.ts > connecting the google calendar > shows the calendar as disconnected once its token no longer refreshes, until it is connected again
-✓ src/identity/calendar-connections.test.ts > connecting the google calendar > shows the calendar as disconnected once the provider refuses its access token
-✓ src/identity/calendar-connections.test.ts > connecting the google calendar > forgets its access when the user disconnects it, and shows no suggestions afterwards
-✓ src/identity/calendar-connections.test.ts > connecting the google calendar > keeps the user's decisions when the calendar is disconnected and connected again
-✓ src/identity/calendar-connections.test.ts > connecting the google calendar > disconnects a calendar that already lost its access
-✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > shows the calendar as disconnected once its token no longer refreshes, until it is connected again
-✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > shows the calendar as disconnected once the provider refuses its access token
-✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > forgets its access when the user disconnects it, and shows no suggestions afterwards
-✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > keeps the user's decisions when the calendar is disconnected and connected again
-✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > disconnects a calendar that already lost its access
-✓ src/identity/calendar-connections.test.ts > disconnecting the Google calendar > revokes Huygen's access at Google
-✓ src/identity/calendar-connections.test.ts > disconnecting the Google calendar > keeps the calendar connected when Google cannot be reached to revoke the access, so the user can try again
-✓ src/identity/calendar-connections.test.ts > disconnecting the Google calendar > disconnects when the user revoked the access at Google already
-✓ src/identity/calendar-connections.test.ts > connecting the Microsoft calendar > shows the calendar as disconnected once Microsoft wants the user to sign in again
-✓ src/identity/calendar-connections.test.ts > deleting the account > revokes every grant at the providers and deletes the user's decisions
-stderr | src/identity/calendar-connections.test.ts > deleting the account > deletes the account when Google cannot be reached to revoke its access
-A grant could not be revoked at its provider: GrantNotRevoked [Error]: Huygen could not reach Google to revoke its access. Try again in a moment.
-   at revokeGrant (/home/worker/work/huygen/291/packages/domain/src/identity/grant-revocation.ts:36:65)
-   at async revokeEveryGrant (/home/worker/work/huygen/291/packages/domain/src/identity/grant-revocation.ts:40:19)
-✓ src/identity/calendar-connections.test.ts > deleting the account > deletes the account when Google cannot be reached to revoke its access
-✓ src/identity/calendar-connections.test.ts > deleting the account > revokes nothing when the account cannot be deleted
+ RUN  v5.1.2 /home/worker/work/huygen/291/packages/domain
 
-@huygen/api, full package: 790 passed | 3 skipped (793)
-@huygen/api, calendar-suggestions + openapi tests: 8 passed
-apps/web, unit tests: 13 files, 75 passed
-tsc --noEmit for @huygen/domain and @huygen/api: no errors
-Dash check (U+2013, U+2014) over the 22 files changed by the PR: no hits
-C1 decisions before: approved,ignored
-C1 Google unreachable: alert shown, still connected, token rows=1
-C1 token rows after disconnect=0; revoke calls: ["2026-12-20T00:52:49.587Z calendar read with Bearer access-refres...","2026-12-20T00:52:49.844Z calendar read with Bearer access-refres...","2026-12-20T00:52:52.548Z calendar read with Bearer access-refres...","2026-12-20T00:52:56.219Z calendar read with Bearer access-refres...","2026-12-20T00:53:07.606Z revoke mode=down token=token=refres...","2026-12-20T00:53:08.486Z revoke mode=ok token=token=refres..."]
-C1 decisions after: approved,ignored
-C1 suggestions API after disconnect: 409 {"error":"No calendar is connected. Connect your calendar from your profile."}
-C2 B decisions before: approved,ignored; accounts=credential,google,google-calendar
-C2 revoke calls on deletion (Google down, deletion still succeeded): ["2026-12-20T00:53:56.487Z revoke mode=down token=token=refres...","2026-12-20T00:53:56.487Z revoke mode=down token=token=refres..."]
-C2 user rows=1, decisions=0, accounts=0
-C2b revoke calls on deletion (Google reachable): ["2026-12-20T00:54:40.283Z revoke mode=ok token=token=refres...","2026-12-20T00:54:40.283Z revoke mode=ok token=token=refres..."]
-C2b decisions=0, accounts=0
-C1 Microsoft: token rows=0, revoke calls=[]
-C1 Microsoft text: Calendar | Huygen shows the events of the calendars you connect as suggested hours on the time page. Nothing becomes an hour until you approve it, and Huygen stores no events. | Google calendar: Not connected | Connect Google calendar | Disconnecting revokes Huygen's access at Google, also for signing in with Google, which then asks for your consent again. Huygen keeps which events you approved or ignored. | Microsoft calendar: Not connected | Connect Microsoft calendar | Disconnecting deletes Huygen's tokens. Microsoft gives apps no way to withdraw your consent, so remove Huygen yourself at account.live.com/consent/Manage for a personal account or myapps.microsoft.com for a work account. Huygen keeps which events you approved or ignored.
-C3 EN has API Services User Data Policy: true, Limited Use: true, not stored: true
-C3 NL headings: ["Google- en Microsoft-accounts"]; has policy: true, Limited Use: true
+
+ Test Files  26 passed (26)
+      Tests  390 passed (390)
+   Start at  01:30:35
+   Duration  192.03s (tests 76%, import 24%)
+
+=== api tests
+
+ Test Files  68 passed | 1 skipped (69)
+      Tests  790 passed | 3 skipped (793)
+   Start at  01:33:48
+   Duration  469.54s (tests 65%, import 34%)
+
+     Import  318 modules were evaluated 535 times · 155.44s total, 34% of tracked time
+             ~63.05s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+=== web unit tests
+
+ RUN  v5.1.2 /home/worker/work/huygen/291/apps/web
+
+
+ Test Files  13 passed (13)
+      Tests  75 passed (75)
+   Start at  01:41:38
+   Duration  49.77s (tests 84%, import 14%, transform 2%)
+
