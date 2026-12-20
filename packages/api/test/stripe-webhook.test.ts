@@ -134,6 +134,17 @@ describe("POST /webhooks/stripe", () => {
     expect((await planOf(owner.cookie)).subscription).toBeNull();
   });
 
+  it("ignores a subscription deletion without a workspace and does not read the subscription", async () => {
+    const { owner, subscriptionId, event } = await paidWorkspace();
+    const deleted = event(subscriptionDeleted);
+
+    const response = await deliver({ ...deleted, data: { object: { ...deleted.data.object, metadata: {} } } });
+
+    expect(response.status).toBe(200);
+    expect(billing.reads).not.toContain(subscriptionId);
+    expect((await planOf(owner.cookie)).subscription).toBeNull();
+  });
+
   it("answers 404 without billing configured", async () => {
     const { event } = await paidWorkspace();
 
