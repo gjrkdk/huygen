@@ -30,7 +30,8 @@ import { rejectInvalid } from "../invalid-input";
 import { removeWorkspace, unnamedWorkspaceName } from "./delete-workspace";
 import { Forbidden, type Actor } from "./identity";
 import { activeMembership } from "./person";
-import { endOwnMembership, type MemberChange } from "./team-changes";
+import { cancelSubscriptions, type MembershipChange } from "./paid-members";
+import { endOwnMembership } from "./team-changes";
 
 export interface AccountDeletionRequest {
   email: string;
@@ -170,7 +171,7 @@ export function deleteAccount(
   database: Database,
   holder: AccountHolder,
   request: AccountDeletionRequest,
-  { billing = null, now = new Date() }: MemberChange = {},
+  { billing = null, now = new Date() }: MembershipChange = {},
 ): Promise<Grant[]> {
   return asMemberUser(database, holder.userId, async (transaction) => {
     const email = await emailOf(transaction, holder.userId, "lock");
@@ -179,15 +180,17 @@ export function deleteAccount(
     refuseWhileOwningATeam(deletion);
     refuseAnotherEmail(email, request.email);
     const placeholder = `deleted-${randomUUID()}@deleted.invalid`;
+    const subscriptionsToCancel = [];
     for (const { id } of deletion.deletedWorkspaces) {
       await enterWorkspace(transaction, id);
-      await removeWorkspace(transaction, id, billing);
+      subscriptionsToCancel.push(await removeWorkspace(transaction, id));
     }
     for (const membership of memberships.filter(({ role }) => role !== "owner")) {
       await leaveForGood(transaction, holder, membership, { placeholder, now, billing });
     }
     const grants = await grantsOf(transaction, holder.userId);
     await anonymise(transaction, holder.userId, placeholder, now);
+    await cancelSubscriptions(billing, subscriptionsToCancel);
     return grants;
   });
 }

@@ -4,15 +4,10 @@ import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "../tracking/
 import type { BillingPort } from "./billing-port";
 import { revokeAppsOf } from "./connected-apps";
 import { Forbidden, type Actor } from "./identity";
-import { followPaidMembers } from "./paid-members";
+import { followPaidMembers, type MembershipChange } from "./paid-members";
 import { activeMembership, MemberNotFound } from "./person";
 import { refuseUnlessAdmin } from "./admins-only";
 import { validatedRole } from "./roles";
-
-export interface MemberChange {
-  billing?: BillingPort | null | undefined;
-  now?: Date | undefined;
-}
 
 const ownerStays = "The owner cannot leave. Hand the ownership to an admin first.";
 
@@ -40,7 +35,7 @@ async function endMembership(transaction: Transaction, actor: Actor, userId: str
   await transaction.update(members).set({ endedAt }).where(activeMembership(actor.workspaceId, userId));
 }
 
-export async function removeMember(database: Database, actor: Actor, userId: string, { billing = null, now = new Date() }: MemberChange = {}) {
+export async function removeMember(database: Database, actor: Actor, userId: string, { billing = null, now = new Date() }: MembershipChange = {}) {
   refuseUnlessAdmin(actor, "team");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const own = await lockedTeamOf(transaction, actor);
@@ -60,7 +55,7 @@ export async function removeMember(database: Database, actor: Actor, userId: str
   });
 }
 
-export async function leaveWorkspace(database: Database, actor: Actor, { billing = null, now = new Date() }: MemberChange = {}) {
+export async function leaveWorkspace(database: Database, actor: Actor, { billing = null, now = new Date() }: MembershipChange = {}) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const leaving = await lockedTeamOf(transaction, actor);
     if (leaving.role === "owner") throw new Forbidden(ownerStays);

@@ -22,7 +22,7 @@ const uuid = z.uuid();
 
 const StripeSubscriptionState = z.object({
   status: z.enum(subscriptionStatuses),
-  items: z.object({ data: z.tuple([z.object({ id: z.string().min(1) })], z.unknown()) }),
+  items: z.object({ data: z.array(z.object({ id: z.string().min(1) })) }),
 });
 
 const StripeSubscription = z.object({
@@ -132,7 +132,9 @@ export function stripeBilling(
       return subscriptionFromStripe(await call("GET", path));
     },
     async changeQuantity(subscriptionId, quantity) {
-      const [item] = (await stateOf(subscriptionId)).items.data;
+      const items = (await stateOf(subscriptionId)).items.data;
+      const [item] = items;
+      if (items.length !== 1 || !item) throw new Error(`Subscription ${subscriptionId} has ${items.length} items; Huygen sells one price per member.`);
       const form = new URLSearchParams({ quantity: String(quantity), proration_behavior: "create_prorations" });
       await call("POST", `/v1/subscription_items/${encodeURIComponent(item.id)}`, form);
     },

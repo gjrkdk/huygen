@@ -3,7 +3,7 @@ import { rejectInvalid } from "../invalid-input";
 import type { BillingPort } from "./billing-port";
 import { endGrantsOfWorkspace } from "./connected-apps";
 import { Forbidden, type Actor } from "./identity";
-import { cancelSubscriptionOf } from "./paid-members";
+import { cancelSubscriptions, liveSubscriptionOf } from "./paid-members";
 import { activeMembership } from "./person";
 
 export interface WorkspaceDeletion {
@@ -35,13 +35,14 @@ export async function deleteWorkspace(database: Database, actor: Actor, { name }
     rejectInvalid<keyof WorkspaceDeletion>({
       name: name.trim() === workspaceName ? undefined : `Type the name of the workspace, ${workspaceName}, to delete it.`,
     });
-    await removeWorkspace(transaction, actor.workspaceId, billing);
+    await cancelSubscriptions(billing, [await removeWorkspace(transaction, actor.workspaceId)]);
   });
 }
 
-export async function removeWorkspace(transaction: Transaction, workspaceId: string, billing: BillingPort | null) {
-  await cancelSubscriptionOf(transaction, workspaceId, billing);
+export async function removeWorkspace(transaction: Transaction, workspaceId: string) {
+  const subscriptionToCancel = await liveSubscriptionOf(transaction, workspaceId);
   await endGrantsOfWorkspace(transaction, workspaceId);
   await transaction.update(sessions).set({ currentWorkspaceId: null }).where(eq(sessions.currentWorkspaceId, workspaceId));
   await transaction.delete(workspaces).where(eq(workspaces.id, workspaceId));
+  return subscriptionToCancel;
 }

@@ -26,9 +26,20 @@ export async function followPaidMembers(transaction: Transaction, workspaceId: s
   await billing.changeQuantity(subscription.id, await activeMemberCount(transaction, workspaceId));
 }
 
-export async function cancelSubscriptionOf(transaction: Transaction, workspaceId: string, billing: BillingPort | null) {
-  if (billing === null) return;
+export interface MembershipChange {
+  billing?: BillingPort | null | undefined;
+  now?: Date | undefined;
+}
+
+export async function liveSubscriptionOf(transaction: Transaction, workspaceId: string) {
   const subscription = await lockedSubscriptionOf(transaction, workspaceId);
-  if (!subscription?.id || subscription.status === null || hasEnded(subscription.status)) return;
-  await billing.cancelSubscription(subscription.id);
+  if (!subscription?.id || subscription.status === null || hasEnded(subscription.status)) return null;
+  return subscription.id;
+}
+
+export async function cancelSubscriptions(billing: BillingPort | null, subscriptionIds: (string | null)[]) {
+  if (billing === null) return;
+  for (const subscriptionId of subscriptionIds) {
+    if (subscriptionId !== null) await billing.cancelSubscription(subscriptionId);
+  }
 }

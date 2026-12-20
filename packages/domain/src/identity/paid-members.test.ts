@@ -3,12 +3,14 @@ import { closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { colleagueOf } from "../../test/members";
+import { listAuditRecords } from "../audit/list-audit-records";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
 import type { Subscription } from "./billing-port";
 import { deleteWorkspace } from "./delete-workspace";
-import { fakeBillingPort, type FakeBillingPort } from "./fake-billing-port";
+import { billingRefusal, fakeBillingPort, type FakeBillingPort } from "./fake-billing-port";
 import { createIdentity, type Actor } from "./identity";
-import { inviteColleague } from "./invitations";
+import { getWorkspace } from "./get-workspace";
+import { inviteColleague, listTeam } from "./invitations";
 import { keepSubscription } from "./subscription";
 import { leaveWorkspace, removeMember } from "./team-changes";
 
@@ -54,6 +56,10 @@ async function subscribed(billing: FakeBillingPort, owner: Actor, changes: Parti
   billing.keep(subscription);
   await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id, workspaceId: owner.workspaceId });
   return subscription;
+}
+
+async function auditActionsOn(owner: Actor, subjectId: string) {
+  return (await listAuditRecords(database, owner, subjectId)).map(({ action }) => action);
 }
 
 async function invite(owner: Actor, email = `${randomUUID()}@example.com`) {
@@ -127,8 +133,64 @@ describe("accepting an invitation", () => {
   });
 });
 
+describe("when the billing provider refuses", () => {
+  it("keeps the invitation open and the person out of the workspace", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    await subscribed(billing, owner);
+    const { email, token } = await invite(owner);
+    billing.refuse();
+
+    await expect(identity.signUpThroughInvitation({ token, name: "Grace Hopper", email, password })).rejects.toThrow(billingRefusal);
+
+    const team = await listTeam(database, owner);
+    expect(team.members.map((member) => member.email)).toEqual([owner.email]);
+    expect(team.invitations.map((invitation) => invitation.email)).toEqual([email]);
+    expect(await auditActionsOn(owner, team.invitations[0]!.id)).toEqual(["workspace.member_invited"]);
+  });
+
+  it("keeps a member who is removed or leaves, without an audit record", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    await subscribed(billing, owner, { quantity: 3 });
+    const removed = await colleagueOf(database, identity, owner);
+    const leaving = await colleagueOf(database, identity, owner);
+    billing.refuse();
+
+    await expect(removeMember(database, owner, removed.userId, { billing })).rejects.toThrow(billingRefusal);
+    await expect(leaveWorkspace(database, leaving, { billing })).rejects.toThrow(billingRefusal);
+
+    const team = await listTeam(database, owner);
+    expect(team.members.map((member) => member.userId).sort()).toEqual([owner.userId, removed.userId, leaving.userId].sort());
+    for (const member of team.members) expect(await auditActionsOn(owner, member.id)).toEqual([]);
+  });
+
+  it("keeps the workspace that was to be deleted", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    await subscribed(billing, owner);
+    billing.refuse();
+
+    await expect(deleteWorkspace(database, owner, { name: "Unnamed workspace" }, billing)).rejects.toThrow(billingRefusal);
+
+    expect((await getWorkspace(database, owner)).id).toBe(owner.workspaceId);
+  });
+
+  it("keeps the account that was to be deleted, with its workspace", async () => {
+    const { billing, identity } = withBilling();
+    const email = `${randomUUID()}@example.com`;
+    const { actor: owner, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email, password });
+    await subscribed(billing, owner);
+    billing.refuse();
+
+    await expect(identity.deleteAccount(sessionHeaders(sessionCookies), { email })).rejects.toThrow(billingRefusal);
+
+    expect(await identity.authenticate(sessionHeaders(sessionCookies))).toMatchObject({ workspaceId: owner.workspaceId, role: "owner" });
+  });
+});
+
 describe("removing a member and leaving", () => {
-  it("set the quantity of the subscription to the members who stay", async () => {
+  it("sets the quantity of the subscription to the members who stay", async () => {
     const { billing, identity } = withBilling();
     const owner = await signUp(identity);
     const subscription = await subscribed(billing, owner, { quantity: 3 });
@@ -144,7 +206,7 @@ describe("removing a member and leaving", () => {
     ]);
   });
 
-  it("send nothing without billing configured", async () => {
+  it("sends nothing for removing or leaving without billing configured", async () => {
     const { billing, identity } = withBilling();
     const owner = await signUp(identity);
     await subscribed(billing, owner, { quantity: 3 });

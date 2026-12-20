@@ -104,6 +104,21 @@ describe("stripeBilling", () => {
     expect(Object.fromEntries(new URLSearchParams(await update.text()))).toEqual({ quantity: "5", proration_behavior: "create_prorations" });
   });
 
+  it("refuses to change the quantity of a subscription with more than one item", async () => {
+    const methods: string[] = [];
+    const [item] = recordedSubscription.items.data;
+    const twoItems = { ...recordedSubscription, items: { ...recordedSubscription.items, data: [item, { ...item, id: "si_Second" }] } };
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        methods.push(new Request(input, init).method);
+        return Response.json(twoItems);
+      },
+    });
+
+    await expect(billing.changeQuantity("sub_1QhuygenYearly4Members", 5)).rejects.toThrow();
+    expect(methods).toEqual(["GET"]);
+  });
+
   it("cancels a subscription immediately, without prorating", async () => {
     const requests: Request[] = [];
     const billing = stripeBilling(configuration, {
