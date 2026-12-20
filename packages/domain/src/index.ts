@@ -122,8 +122,8 @@ export {
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
 export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, paidStatuses, type PaidStatus, type Plan, type PlanSubscription, type WorkspacePlan } from "./identity/workspace-plan";
-export { SubscriptionAlreadyActive, keepSubscription, startCheckout, type BillingEvent, type CheckoutChoice } from "./identity/subscription";
-export type { BillingInterval, BillingPort, CheckoutRequest, PricePerMember, Subscription, SubscriptionStatus } from "./identity/billing-port";
+export { NoSubscriptionToManage, SubscriptionAlreadyActive, keepSubscription, openCustomerPortal, startCheckout, type BillingEvent, type CheckoutChoice } from "./identity/subscription";
+export type { BillingInterval, BillingPort, CheckoutRequest, PortalRequest, PricePerMember, Subscription, SubscriptionStatus } from "./identity/billing-port";
 export { fakeBillingPort, type FakeBillingPort } from "./identity/fake-billing-port";
 export { FreePlanLimitReached, type FreePlanLimit } from "./identity/free-plan-limits";
 export {

@@ -1,12 +1,21 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { isHosted } from "@/lib/hosted";
 import { BetaNotice } from "@/lib/beta-notice";
+import { PaymentFailedNotice } from "@/lib/payment-failed-notice";
+import { showsPaymentFailed } from "@/lib/plan";
+import { planTextsFor } from "@/lib/plan-texts";
 import { SignOutButton } from "./sign-out-button";
 import { WorkspaceSwitcher } from "./workspace-switcher";
+
+async function ownerSeesPaymentFailed(client: Awaited<ReturnType<typeof serverClient>>) {
+  const response = await client.v1.workspace.plan.$get();
+  return response.ok && showsPaymentFailed(await response.json());
+}
 
 export default async function SignedInLayout({ children }: { children: ReactNode }) {
   const client = await serverClient();
@@ -17,6 +26,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
   const listed = await client.v1.workspaces.$get();
   const { workspaces } = listed.ok ? await listed.json() : { workspaces: [] };
   const isAdmin = role !== "member";
+  const paymentFailed = role === "owner" && (await ownerSeesPaymentFailed(client));
 
   return (
     <div className="min-h-screen">
@@ -57,6 +67,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
         </div>
       </header>
       {isHosted() && <BetaNotice />}
+      {paymentFailed && <PaymentFailedNotice texts={planTextsFor((await headers()).get("accept-language"))} />}
       {children}
     </div>
   );

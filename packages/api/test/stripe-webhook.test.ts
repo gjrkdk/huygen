@@ -7,6 +7,7 @@ import { api, sharedDatabaseOptions, signUp } from "./api";
 import checkoutCompleted from "./stripe/checkout-session-completed.json";
 import subscriptionDeleted from "./stripe/customer-subscription-deleted.json";
 import subscriptionUpdated from "./stripe/customer-subscription-updated.json";
+import invoicePaymentFailed from "./stripe/invoice-payment-failed.json";
 import recordedSubscription from "./stripe/subscription.json";
 
 const webhookSecret = "whsec_for_tests";
@@ -66,8 +67,47 @@ describe("POST /webhooks/stripe", () => {
       interval: "year",
       quantity: 4,
       currentPeriodEnd: "2027-12-19T15:00:00.000Z",
+      cancelAt: null,
       pricePerMember: { amount: 9000, currency: "EUR" },
     });
+  });
+
+  it("marks the subscription past due after a failed invoice payment, and the workspace keeps the paid plan", async () => {
+    const { owner, subscription, subscriptionId, event } = await paidWorkspace();
+    await deliver(event(checkoutCompleted));
+    billing.keep(subscriptionFromStripe({ ...subscription, status: "past_due" }));
+
+    const response = await deliver(event(invoicePaymentFailed));
+
+    expect(response.status).toBe(200);
+    expect(billing.reads.filter((read) => read === subscriptionId)).toHaveLength(2);
+    expect(await planOf(owner.cookie)).toMatchObject({ plan: "paid", subscription: { status: "past_due" } });
+  });
+
+  it("ignores a failed payment of an invoice that is not of a subscription of a workspace", async () => {
+    const { owner, subscriptionId, event } = await paidWorkspace();
+    const failed = event(invoicePaymentFailed);
+
+    const response = await deliver({ ...failed, data: { object: { ...failed.data.object, parent: null } } });
+
+    expect(response.status).toBe(200);
+    expect(billing.reads).not.toContain(subscriptionId);
+    expect((await planOf(owner.cookie)).subscription).toBeNull();
+  });
+
+  it("shows the end date of a subscription set to cancel at the end of its period, and the free plan once it is deleted", async () => {
+    const { owner, subscription, event } = await paidWorkspace();
+    await deliver(event(checkoutCompleted));
+    const cancelling = { ...subscription, cancel_at_period_end: true };
+    billing.keep(subscriptionFromStripe(cancelling));
+
+    await deliver(event(subscriptionUpdated));
+    expect((await planOf(owner.cookie)).subscription).toMatchObject({ status: "active", cancelAt: "2027-12-19T15:00:00.000Z" });
+
+    billing.keep(subscriptionFromStripe({ ...cancelling, status: "canceled" }));
+    await deliver(event(subscriptionDeleted));
+    const withBillingLater = await withBilling.request("/v1/workspace/plan", { headers: { cookie: owner.cookie } });
+    expect((await withBillingLater.json()) as unknown).toMatchObject({ subscription: null });
   });
 
   it("follows an update and a deletion of the subscription", async () => {

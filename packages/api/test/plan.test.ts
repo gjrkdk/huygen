@@ -1,5 +1,5 @@
-import { fakeBillingPort } from "@huygen/domain";
-import { describe, expect, it } from "vitest";
+import { createDatabase, fakeBillingPort, keepSubscription } from "@huygen/domain";
+import { describe, expect, inject, it } from "vitest";
 import { createApi, stripeConfigurationFrom } from "../src/index";
 import { api, joined, signUp, sharedDatabaseOptions } from "./api";
 
@@ -10,6 +10,7 @@ const stripe = {
   STRIPE_PRICE_YEARLY: "price_yearly",
 };
 
+const database = createDatabase(inject("databaseUrl"));
 const billing = fakeBillingPort();
 const withBilling = createApi({ ...sharedDatabaseOptions, stripe: stripeConfigurationFrom(stripe), billing });
 
@@ -92,6 +93,67 @@ describe("POST /v1/workspace/plan/checkout", () => {
     const owner = await signUp();
 
     expect((await checkout(owner.cookie, { interval: "month" }, api)).status).toBe(404);
+  });
+});
+
+function portal(cookie: string, to = withBilling) {
+  return to.request("/v1/workspace/plan/portal", { method: "POST", headers: { cookie } });
+}
+
+async function payingWorkspace() {
+  const owner = await signUp();
+  const subscription = {
+    id: `sub_${owner.session.workspaceId}`,
+    customerId: `cus_${owner.session.workspaceId}`,
+    workspaceId: owner.session.workspaceId,
+    status: "active" as const,
+    interval: "month" as const,
+    quantity: 1,
+    currentPeriodEnd: new Date("2027-01-19T15:00:00Z"),
+    cancelAt: null,
+    pricePerMember: { amount: 900, currency: "EUR" },
+  };
+  billing.keep(subscription);
+  await keepSubscription(database, billing, { eventId: `evt_${subscription.id}`, subscriptionId: subscription.id, workspaceId: subscription.workspaceId });
+  return { owner, customerId: subscription.customerId };
+}
+
+describe("POST /v1/workspace/plan/portal", () => {
+  it("sends the owner to the Stripe customer portal of the workspace, which returns to the plan page", async () => {
+    const { owner, customerId } = await payingWorkspace();
+
+    const response = await portal(owner.cookie);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ url: `https://portal.stripe.example/${billing.portals.length}` });
+    expect(billing.portals.at(-1)).toEqual({ customerId, returnUrl: "http://localhost/settings/plan" });
+  });
+
+  it("refuses an admin and a member", async () => {
+    const { owner } = await payingWorkspace();
+    const admin = await joined(owner.cookie, "admin");
+    const member = await joined(owner.cookie, "member");
+    const opened = billing.portals.length;
+
+    const asAdmin = await portal(admin.cookie);
+    const asMember = await portal(member.cookie);
+
+    expect(asAdmin.status).toBe(403);
+    expect(await asAdmin.json()).toEqual({ error: "Only the owner manages the subscription." });
+    expect(asMember.status).toBe(403);
+    expect(billing.portals).toHaveLength(opened);
+  });
+
+  it("answers 409 to a workspace that never paid", async () => {
+    const { cookie } = await signUp();
+
+    expect((await portal(cookie)).status).toBe(409);
+  });
+
+  it("answers 404 without billing configured", async () => {
+    const { owner } = await payingWorkspace();
+
+    expect((await portal(owner.cookie, api)).status).toBe(404);
   });
 });
 

@@ -15,6 +15,7 @@ export interface PlanSubscription {
   interval: BillingInterval;
   quantity: number;
   currentPeriodEnd: Date;
+  cancelAt: Date | null;
   pricePerMember: PricePerMember | null;
 }
 
@@ -75,13 +76,14 @@ export async function getWorkspacePlan(database: Database, actor: Actor, { billi
         interval: workspaces.subscriptionInterval,
         quantity: workspaces.subscriptionQuantity,
         currentPeriodEnd: workspaces.subscriptionPeriodEnd,
+        cancelAt: workspaces.subscriptionCancelAt,
         priceAmount: workspaces.subscriptionPricePerMemberAmount,
         priceCurrency: workspaces.subscriptionPricePerMemberCurrency,
       })
       .from(workspaces)
       .where(eq(workspaces.id, actor.workspaceId)),
   );
-  const { freeAccessUntil, status, interval, quantity, currentPeriodEnd, priceAmount, priceCurrency } = workspace!;
+  const { freeAccessUntil, status, interval, quantity, currentPeriodEnd, cancelAt, priceAmount, priceCurrency } = workspace!;
   const shown = actor.role === "owner" && countsAsPaid(status);
   return {
     plan: planOf({ freeAccessUntil, subscriptionStatus: status }, now),
@@ -93,6 +95,7 @@ export async function getWorkspacePlan(database: Database, actor: Actor, { billi
           interval: interval!,
           quantity: quantity!,
           currentPeriodEnd: currentPeriodEnd!,
+          cancelAt,
           pricePerMember: priceAmount === null ? null : { amount: priceAmount, currency: priceCurrency! },
         }
       : null,

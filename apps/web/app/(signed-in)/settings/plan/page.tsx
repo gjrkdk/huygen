@@ -6,6 +6,7 @@ import { serverClient } from "@/lib/api";
 import { showsFreeAccess } from "@/lib/plan";
 import { planTextsFor } from "@/lib/plan-texts";
 import { Refusal, refusalOf } from "@/lib/refusal";
+import { PortalButton } from "@/lib/portal-button";
 import { CheckoutButtons } from "./checkout-buttons";
 
 export default async function PlanPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
@@ -38,7 +39,11 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
               <p className="text-sm text-stone-600">{texts.price({ interval: subscription.interval, pricePerMember: subscription.pricePerMember })}</p>
             )}
             <p className="text-sm text-stone-600">{texts.members(subscription)}</p>
-            <p className="text-sm text-stone-600">{texts.nextPayment({ currentPeriodEnd: new Date(subscription.currentPeriodEnd) })}</p>
+            <p className="text-sm text-stone-600">
+              {subscription.cancelAt
+                ? texts.endsOn({ cancelAt: new Date(subscription.cancelAt) })
+                : texts.nextPayment({ currentPeriodEnd: new Date(subscription.currentPeriodEnd) })}
+            </p>
           </>
         ) : (
           showsFreeAccess({ plan, daysOfFreeAccessLeft }) && (
@@ -46,6 +51,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           )
         )}
       </section>
+      {subscription && <PortalButton texts={{ openPortal: texts.openPortal, portalFailed: texts.portalFailed }} />}
       {role === "owner" && !subscription && checkoutCompleted && <p role="status" className="text-sm text-stone-600">{texts.checkoutCompleted}</p>}
       {role === "owner" && !subscription && !checkoutCompleted && <CheckoutButtons texts={{ choose: texts.choose, pay: texts.pay, checkoutFailed: texts.checkoutFailed }} />}
     </main>

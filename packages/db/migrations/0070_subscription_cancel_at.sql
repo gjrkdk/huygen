@@ -1,0 +1,1 @@
+ALTER TABLE "workspaces" ADD COLUMN "subscription_cancel_at" timestamp with time zone;

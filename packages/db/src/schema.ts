@@ -327,6 +327,7 @@ export const workspaces = pgTable(
     subscriptionInterval: text("subscription_interval", { enum: billingIntervals }),
     subscriptionQuantity: integer("subscription_quantity"),
     subscriptionPeriodEnd: timestamp("subscription_period_end", { withTimezone: true }),
+    subscriptionCancelAt: timestamp("subscription_cancel_at", { withTimezone: true }),
     subscriptionPricePerMemberAmount: integer("subscription_price_per_member_amount"),
     subscriptionPricePerMemberCurrency: text("subscription_price_per_member_currency"),
     createdAt: createdAt(),

@@ -13,6 +13,12 @@ export class SubscriptionAlreadyActive extends Error {
   }
 }
 
+export class NoSubscriptionToManage extends Error {
+  constructor() {
+    super("The workspace has no subscription to manage yet. Pay for the plan first.");
+  }
+}
+
 export interface CheckoutChoice {
   interval: BillingInterval;
   successUrl: string;
@@ -54,6 +60,16 @@ export async function startCheckout(database: Database, actor: Actor, billing: B
   });
 }
 
+export async function openCustomerPortal(database: Database, actor: Actor, billing: BillingPort | null, { returnUrl }: { returnUrl: string }) {
+  if (billing === null) throw new BillingNotConfigured();
+  if (actor.role !== "owner") throw new Forbidden("Only the owner manages the subscription.");
+  const [workspace] = await inWorkspace(database, actor.workspaceId, (transaction) =>
+    transaction.select({ customerId: workspaces.stripeCustomerId }).from(workspaces).where(eq(workspaces.id, actor.workspaceId)),
+  );
+  if (!workspace?.customerId) throw new NoSubscriptionToManage();
+  return billing.openPortal({ customerId: workspace.customerId, returnUrl });
+}
+
 export interface BillingEvent {
   eventId: string;
   subscriptionId: string;
@@ -67,6 +83,7 @@ const storedColumns = {
   subscriptionInterval: workspaces.subscriptionInterval,
   subscriptionQuantity: workspaces.subscriptionQuantity,
   subscriptionPeriodEnd: workspaces.subscriptionPeriodEnd,
+  subscriptionCancelAt: workspaces.subscriptionCancelAt,
   subscriptionPricePerMemberAmount: workspaces.subscriptionPricePerMemberAmount,
   subscriptionPricePerMemberCurrency: workspaces.subscriptionPricePerMemberCurrency,
 };
@@ -79,6 +96,7 @@ function columnsOf(subscription: Subscription) {
     subscriptionInterval: subscription.interval,
     subscriptionQuantity: subscription.quantity,
     subscriptionPeriodEnd: subscription.currentPeriodEnd,
+    subscriptionCancelAt: subscription.cancelAt,
     subscriptionPricePerMemberAmount: subscription.pricePerMember?.amount ?? null,
     subscriptionPricePerMemberCurrency: subscription.pricePerMember?.currency ?? null,
   };

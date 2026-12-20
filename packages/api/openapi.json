@@ -3747,6 +3747,15 @@
             "description": "When the next payment is due",
             "example": "2027-12-19T15:00:00.000Z"
           },
+          "cancelAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When a subscription set to cancel ends, after which the workspace has the free plan; null while it renews",
+            "example": null
+          },
           "pricePerMember": {
             "type": [
               "object",
@@ -3775,9 +3784,24 @@
           "interval",
           "quantity",
           "currentPeriodEnd",
+          "cancelAt",
           "pricePerMember"
         ],
         "description": "What the workspace pays, only for the owner and only while the subscription counts; null otherwise"
+      },
+      "Portal": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The Stripe customer portal to send the owner to",
+            "example": "https://billing.stripe.com/p/session/test_a1"
+          }
+        },
+        "required": [
+          "url"
+        ]
       },
       "Checkout": {
         "type": "object",
@@ -9980,6 +10004,64 @@
           },
           "404": {
             "description": "Billing is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/workspace/plan/portal": {
+      "post": {
+        "summary": "Manage the subscription",
+        "description": "Only for the owner, also one who took over the ownership. Opens the Stripe customer portal of the workspace to change the card, switch between monthly and yearly, see the invoices or cancel, which returns to the plan page.",
+        "responses": {
+          "200": {
+            "description": "Where the owner manages the subscription",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Portal"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Billing is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workspace never paid, so it has no subscription to manage",
             "content": {
               "application/json": {
                 "schema": {

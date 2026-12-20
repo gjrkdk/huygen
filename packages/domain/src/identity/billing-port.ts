@@ -17,6 +17,7 @@ export interface Subscription {
   interval: BillingInterval;
   quantity: number;
   currentPeriodEnd: Date;
+  cancelAt: Date | null;
   pricePerMember: PricePerMember | null;
 }
 
@@ -31,7 +32,13 @@ export interface CheckoutRequest {
   cancelUrl: string;
 }
 
+export interface PortalRequest {
+  customerId: string;
+  returnUrl: string;
+}
+
 export interface BillingPort {
   startCheckout(request: CheckoutRequest): Promise<{ url: string }>;
+  openPortal(request: PortalRequest): Promise<{ url: string }>;
   readSubscription(subscriptionId: string): Promise<Subscription>;
 }

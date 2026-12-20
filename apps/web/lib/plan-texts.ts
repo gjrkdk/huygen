@@ -38,6 +38,10 @@ const english = {
   members: ({ quantity }: Pick<Paying, "quantity">) =>
     quantity === 1 ? "1 member counts, the owner." : `${quantity} members count, owner included.`,
   nextPayment: ({ currentPeriodEnd }: Pick<Paying, "currentPeriodEnd">) => `Next payment on ${englishDate(currentPeriodEnd)}.`,
+  endsOn: ({ cancelAt }: { cancelAt: Date }) => `The paid plan ends on ${englishDate(cancelAt)}. After that the workspace has the free plan.`,
+  paymentFailed: "The last payment for the plan failed. Stripe tries again in the coming days; update the card to keep the paid plan.",
+  openPortal: "Manage the subscription",
+  portalFailed: "The Stripe customer portal could not be opened. Try again.",
   choose: "Pay for every member of the workspace, owner included. Stripe adds the tax when you pay.",
   checkoutCompleted: "Thank you for paying. The paid plan shows here as soon as Stripe confirms the payment; reload the page in a moment.",
   pay: { month: "Pay monthly", year: "Pay yearly" } satisfies Record<Interval, string>,
@@ -60,6 +64,11 @@ const dutch: PlanTexts = {
     `${formatMoneyIn("nl", pricePerMember)} per lid per ${interval === "month" ? "maand" : "jaar"}, exclusief belasting.`,
   members: ({ quantity }) => (quantity === 1 ? "1 lid telt mee, de eigenaar." : `${quantity} leden tellen mee, de eigenaar inbegrepen.`),
   nextPayment: ({ currentPeriodEnd }) => `Volgende betaling op ${dutchDate(currentPeriodEnd)}.`,
+  endsOn: ({ cancelAt }) => `Het betaalde abonnement loopt af op ${dutchDate(cancelAt)}. Daarna heeft de workspace het gratis abonnement.`,
+  paymentFailed:
+    "De laatste betaling voor het abonnement is mislukt. Stripe probeert het de komende dagen opnieuw; werk de kaart bij om het betaalde abonnement te houden.",
+  openPortal: "Abonnement beheren",
+  portalFailed: "Het klantportaal van Stripe kon niet worden geopend. Probeer het opnieuw.",
   choose: "Betaal voor elk lid van de workspace, de eigenaar inbegrepen. Stripe rekent de belasting erbij als je betaalt.",
   checkoutCompleted: "Bedankt voor je betaling. Het betaalde abonnement staat hier zodra Stripe de betaling bevestigt; laad de pagina zo opnieuw.",
   pay: { month: "Maandelijks betalen", year: "Jaarlijks betalen" },
