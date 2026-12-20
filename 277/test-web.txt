@@ -1,9 +1,10 @@
+$ vitest run
 
  RUN  v5.1.2 /home/worker/work/huygen/277/apps/web
 
 
- Test Files  14 passed (14)
-      Tests  77 passed (77)
-   Start at  09:33:59
-   Duration  80.86s (tests 89%, import 10%, transform 1%)
+ Test Files  15 passed (15)
+      Tests  80 passed (80)
+   Start at  10:16:35
+   Duration  101.86s (tests 83%, import 15%, transform 1%)
 

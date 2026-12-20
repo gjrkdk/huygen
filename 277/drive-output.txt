@@ -15,7 +15,7 @@ PASS 1 checkout session | quantity = active members incl. owner (3) | 3
 PASS 1 checkout session | success_url returns to the plan page | http://localhost:3611/settings/plan?checkout=completed
 PASS 1 checkout session | cancel_url returns to the plan page | http://localhost:3611/settings/plan
 PASS 1 checkout session | workspace id as client_reference_id and subscription metadata 
-PASS PR extra | trial_end set to the end of the free access (30 days left) | 2027-01-19T09:14:17.000Z
+PASS PR extra | trial_end set to the end of the free access (30 days left) | 2027-01-19T10:15:01.000Z
 PASS 3 webhook | invalid signature (wrong secret) answers 400 | 400
 PASS 3 webhook | invalid signature (garbled header) answers 400 | 400
 PASS 3 webhook | invalid signature (no header) answers 400 | 400
@@ -23,8 +23,8 @@ PASS 3 webhook | invalid signature (stale timestamp, otherwise valid signature) 
 PASS 3 webhook | invalid signatures changed nothing 
 PASS 4 plan page | back from checkout before the webhook: owner is told the paid plan shows once Stripe confirms | Thank you for paying. The paid plan shows here as soon as Stripe confirms the payment; reload the page in a moment.
 PASS 3 webhook | valid checkout.session.completed answers 200 | 200
-plan after completed: {"plan":"paid","daysOfFreeAccessLeft":30,"freeAccessUntil":"2027-01-19T09:14:17.338Z","subscription":{"status":"trialing","interval":"year","quantity":3,"currentPeriodEnd":"2027-01-19T09:14:17.000Z","pricePerMember":{"amount":9000,"currency":"EUR"}}}
-PASS 3 webhook | subscription id, status, interval, quantity, period end and price stored | {"status":"trialing","interval":"year","quantity":3,"currentPeriodEnd":"2027-01-19T09:14:17.000Z","pricePerMember":{"amount":9000,"currency":"EUR"}}
+plan after completed: {"plan":"paid","daysOfFreeAccessLeft":30,"freeAccessUntil":"2027-01-19T10:15:01.194Z","subscription":{"status":"trialing","interval":"year","quantity":3,"currentPeriodEnd":"2027-01-19T10:15:01.000Z","pricePerMember":{"amount":9000,"currency":"EUR"}}}
+PASS 3 webhook | subscription id, status, interval, quantity, period end and price stored | {"status":"trialing","interval":"year","quantity":3,"currentPeriodEnd":"2027-01-19T10:15:01.000Z","pricePerMember":{"amount":9000,"currency":"EUR"}}
 PASS 3 webhook | the handler read the subscription from Stripe with currency_options expanded 
 PASS 4 plan page | owner: paid plan 
 PASS 4 plan page | owner: interval and price | €90.00 per member per year, plus tax.
@@ -49,7 +49,7 @@ PASS 3 webhook | a new event id picks up the new state (9)
 PASS 3 webhook | status past_due followed | past_due
 PASS 3 webhook | two events at once: both 200 and the newest state (7) wins | 200,200 qty 7
 PASS 3 webhook | subscription.deleted answers 200 
-PASS 3 webhook | deletion followed: no subscription on the plan any more | {"plan":"paid","daysOfFreeAccessLeft":30,"freeAccessUntil":"2027-01-19T09:14:17.338Z","subscription":null}
+PASS 3 webhook | deletion followed: no subscription on the plan any more | {"plan":"paid","daysOfFreeAccessLeft":30,"freeAccessUntil":"2027-01-19T10:15:01.194Z","subscription":null}
 PASS 5 no billing | POST /webhooks/stripe on an instance without the STRIPE_ variables answers 404 | 404
 PASS 5 no billing | same with an unsigned body | 404
 ALL PASSED 53

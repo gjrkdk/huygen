@@ -4,7 +4,7 @@ import { readdir, readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 const require = createRequire("/home/worker/work/huygen/277/apps/web/package.json");
 const { chromium } = require("@playwright/test");
-const S = "/home/worker/tmp/claude-1001/s/975120505135/scratchpad";
+const S = "<scratchpad>";
 const OUT = `${S}/out`;
 const APP = "http://localhost:3611", PLAIN = "http://localhost:3612", STRIPE = "http://localhost:4010";
 const SECRET = "whsec_local";
