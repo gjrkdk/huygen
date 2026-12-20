@@ -1,20 +1,24 @@
 PASS  1a suggestions show while Google is connected 
-PASS  1b an ignored event gives a stored decision 
-PASS  1c profile shows Disconnect Google and Microsoft 
-PASS  1d Google unreachable: row kept, still connected, error shown 
-PASS  1e Google revoke called once with the refresh token 2026-12-20T01:26:25.733Z POST https://oauth2.googleapis.com/revoke token=refresh-g-cal -> 200
+PASS  1b an ignored event gives a stored decision [{"calendar":"google","event_id":"su-2","decision":"ignored"}]
+PASS  1c profile shows Google calendar Connected and a Disconnect button 
+PASS  1c2 no Disconnect for Microsoft while not connected 
+PASS  1d Google unreachable: still connected, error shown, tokens kept 
+PASS  1e Google revoke called once with the refresh token 2026-12-20T12:51:10.377Z POST https://oauth2.googleapis.com/revoke token=refresh-g-cal -> 200
 PASS  1f stored calendar tokens deleted 
 PASS  1g profile shows Google calendar Not connected 
 PASS  1h decisions kept after disconnect 
 PASS  1i no suggestions after disconnect 
 PASS  1j after reconnecting, the ignored Standup stays hidden and the workshop shows 
-PASS  1k Microsoft: tokens deleted, no revoke call 
-PASS  1l Microsoft: text points to account.live.com and myapps.microsoft.com 
-PASS  2a every Google grant revoked on deletion (calendar and sign in) 2026-12-20T01:26:47.021Z POST https://oauth2.googleapis.com/revoke token=refresh-g-cal3 -> 200 | 2026-12-20T01:26:47.023Z POST https://oauth2.googleapis.com/revoke token=refresh-g-signin2 -> 200
-PASS  2b no Microsoft revoke call on deletion 
+PASS  1k0 Microsoft text names both places to remove consent 
+PASS  1k Microsoft: tokens deleted, no revoke call to anyone 
+PASS  2-pre user B has a decision and three grants 
+PASS  2a every Google grant revoked on deletion (calendar and sign in) 2026-12-20T12:52:56.356Z POST https://oauth2.googleapis.com/revoke token=refresh-g-calB -> 200 | 2026-12-20T12:52:56.357Z POST https://oauth2.googleapis.com/revoke token=refresh-g-signinB -> 200
+PASS  2b no Microsoft revoke on deletion 
 PASS  2c user's decisions deleted 
-PASS  2d account anonymised, stored tokens gone 
-PASS  2e deletion goes through while Google is unreachable (attempted, user and decisions gone) 
-PASS  3a EN privacy: Limited Use, API Services User Data Policy, events not stored 
-PASS  3b NL privacy: Limited Use, API Services User Data Policy, section present 
-19/19 checks passed
+PASS  2d every stored token of B deleted 
+PASS  2e deletion goes through while Google is unreachable (revoke attempted, decisions gone, tokens gone) 2026-12-20T12:53:48.167Z POST https://oauth2.googleapis.com/revoke token=refresh-g-calC -> UNREACHABLE
+PASS  2f the account is gone (cannot sign in) 
+PASS  2g failed revocation is logged by the server 
+PASS  3a EN privacy: section, Limited Use, API Services User Data Policy 
+PASS  3b NL privacy: section, Limited Use, API Services User Data Policy 
+23/23 checks passed

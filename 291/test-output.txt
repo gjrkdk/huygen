@@ -1,34 +1,77 @@
-=== packages/domain typecheck
-=== packages/api typecheck
-=== apps/web typecheck
-=== domain tests
+Verified at 72c2b4b (branch agent/291-disconnect-the-calendar-revoke-access-an), packages touched by PR #300 only
+
+tsc --noEmit domain, api: no output (no errors); web: next typegen && tsc: no errors
+
+$ pnpm --filter @huygen/domain exec tsc --noEmit
+$ pnpm --filter @huygen/api exec tsc --noEmit
+$ pnpm --filter @huygen/web typecheck
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+$ pnpm --filter @huygen/domain exec vitest run src/identity src/tracking/calendar
 
  RUN  v5.1.2 /home/worker/work/huygen/291/packages/domain
 
 
- Test Files  26 passed (26)
-      Tests  390 passed (390)
-   Start at  01:30:35
-   Duration  192.03s (tests 76%, import 24%)
+ Test Files  27 passed (27)
+      Tests  418 passed (418)
+   Start at  13:03:22
+   Duration  449.61s (tests 73%, import 26%)
 
-=== api tests
+    Isolate  27 workers spawned · ~471ms startup each (spawn + environment, per file)
+             at least ~12.24s faster with isolate: false — reuses workers across files instead of one per file
 
- Test Files  68 passed | 1 skipped (69)
-      Tests  790 passed | 3 skipped (793)
-   Start at  01:33:48
-   Duration  469.54s (tests 65%, import 34%)
+$ pnpm --filter @huygen/api test
+ ❯ test/free-plan-limits.test.ts:165:3
+    163|   });
+    164|
+    165|   it("applies no limit on the paid plan or without billing", async () …
+       |   ^
+    166|     for (const plan of ["paid plan", "server without billing"] as cons…
+    167|       const app = apiOnThe(plan);
 
-     Import  318 modules were evaluated 535 times · 155.44s total, 34% of tracked time
-             ~63.05s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 69 passed | 1 skipped (71)
+      Tests  1 failed | 814 passed | 3 skipped (818)
+   Start at  13:10:54
+   Duration  1066.76s (tests 60%, import 40%)
+
+     Import  323 modules were evaluated 543 times · 406.52s total, 40% of tracked time
+             ~164.70s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
-=== web unit tests
+[ELIFECYCLE] Test failed. See above for more details.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in /home/worker/work/huygen/291/packages/api
+
+$ pnpm --filter @huygen/web test
+$ vitest run
 
  RUN  v5.1.2 /home/worker/work/huygen/291/apps/web
 
 
- Test Files  13 passed (13)
-      Tests  75 passed (75)
-   Start at  01:41:38
-   Duration  49.77s (tests 84%, import 14%, transform 2%)
+ Test Files  14 passed (14)
+      Tests  78 passed (78)
+   Start at  13:28:44
+   Duration  189.37s (tests 89%, import 10%, transform 1%)
 
+
+--- @huygen/api: the one failure above (test/free-plan-limits.test.ts, not touched by the PR) under server load, rerun alone with calendar-suggestions.test.ts:
+
+ RUN  v5.1.2 /home/worker/work/huygen/291/packages/api
+
+
+ Test Files  2 passed (2)
+      Tests  21 passed (21)
+   Start at  13:32:00
+   Duration  37.51s (tests 67%, import 29%, transform 4%)
+
+
+--- gh pr checks 300
+check	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50626642085/job/156215951834	
+docker	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50626642085/job/156215993764	
+e-invoices	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50626642085/job/156215952038	
+hosted	skipping	0	https://github.com/gjrkdk/huygen/actions/runs/50626642085/job/156215952249	
