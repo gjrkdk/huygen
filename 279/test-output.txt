@@ -1,49 +1,7 @@
-=== db
-
- RUN  v5.1.2 /home/worker/work/huygen/279/packages/db
-
-
- Test Files  17 passed (17)
-      Tests  30 passed (30)
-   Start at  14:57:35
-   Duration  79.82s (tests 76%, import 23%)
-
-=== domain
-
- RUN  v5.1.2 /home/worker/work/huygen/279/packages/domain
-
-
- Test Files  84 passed (84)
-      Tests  1470 passed (1470)
-   Start at  14:58:56
-   Duration  701.79s (tests 73%, import 26%)
-
-    Isolate  84 workers spawned · ~258ms startup each (spawn + environment, per file)
-             at least ~21.38s faster with isolate: false — reuses workers across files instead of one per file
-
-=== api
- RUN  v5.1.2 /home/worker/work/huygen/279/packages/api
-
-
- Test Files  72 passed | 1 skipped (73)
-      Tests  844 passed | 3 skipped (847)
-   Start at  15:10:39
-   Duration  532.33s (tests 64%, import 35%)
-
-     Import  335 modules were evaluated 560 times · 180.58s total, 35% of tracked time
-             ~72.56s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
-=== web
- RUN  v5.1.2 /home/worker/work/huygen/279/apps/web
-
-
- Test Files  15 passed (15)
-      Tests  87 passed (87)
-   Start at  15:19:33
-   Duration  68.81s (tests 66%, import 31%, transform 3%)
-
-     Import  274 modules were evaluated 730 times · 19.81s total, 31% of tracked time
-             ~12.37s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
-             learn more: https://vitest.dev/guide/improving-performance#test-isolation
-
+Tests of the packages PR #302 touches, run locally on 248b842 (branch agent/279-customer-portal-and-failed-payments):
+db:     Test Files 17 passed (17), Tests 30 passed (30)
+domain: Test Files 85 passed (85), Tests 1487 passed (1487)
+api:    Tests 854 passed | 3 skipped (857)
+web:    Test Files 15 passed (15), Tests 87 passed (87)
+gh pr checks 302: check pass, docker pass, e-invoices pass, hosted pass
+Added lines in the PR diff with an en or em dash: 0
