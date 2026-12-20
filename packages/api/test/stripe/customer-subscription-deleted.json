@@ -1,0 +1,43 @@
+{
+  "id": "evt_1QhuygenSubscriptionDeleted",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1829228460,
+  "data": {
+    "object": {
+      "id": "sub_1QhuygenYearly4Members",
+      "object": "subscription",
+      "cancel_at_period_end": true,
+      "canceled_at": 1810000000,
+      "currency": "eur",
+      "customer": "cus_RhuygenGentStudio",
+      "ended_at": 1829228400,
+      "metadata": { "workspace_id": "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b" },
+      "status": "canceled",
+      "items": {
+        "object": "list",
+        "data": [
+          {
+            "id": "si_RhuygenYearly",
+            "object": "subscription_item",
+            "current_period_end": 1829228400,
+            "current_period_start": 1797692400,
+            "price": {
+              "id": "price_1QhuygenYearly",
+              "object": "price",
+              "currency": "usd",
+              "recurring": { "interval": "year", "interval_count": 1, "trial_period_days": null, "usage_type": "licensed" },
+              "unit_amount": 9000
+            },
+            "quantity": 5,
+            "subscription": "sub_1QhuygenYearly4Members"
+          }
+        ]
+      }
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "customer.subscription.deleted"
+}

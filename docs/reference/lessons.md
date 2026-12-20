@@ -84,3 +84,16 @@
 - Symptom: in CI on the branch for the free plan limits, `apps/web/e2e/spec-4-route.spec.ts` failed twice at its second draft invoice: the draft was not created, and the form said "Choose a client." while the period it had filled in was there.
 - Cause: the test went from `/invoices?progress=overdue` to the Invoices link and waited for the heading "Invoices", which the page it was leaving already showed. It chose the client in that old form; then `/invoices` rendered `LocalTodayRedirect`, which replaced it with `/invoices?today=...` and a new form, and the dates were filled in there. Whether it lost the race depended on the speed of the server; the extra app server for the free plan spec is the likely reason CI became slow enough.
 - Fix: after clicking a link to a page with the same heading, a test waits for the URL it lands on before it fills in a form, as `finaliseInvoice` now does with `toHaveURL`.
+
+## The price in a Stripe event is in the wrong currency for most buyers
+
+- Symptom: found while building the webhook of spec 10. The subscription in a `customer.subscription.updated` event carries its price with `unit_amount` in the default currency of the price, USD, while a buyer in the eurozone pays in EUR, so the plan page would have shown dollars to someone who pays in euros.
+- Cause: the prices of the hosted version are in USD with a EUR option, and Stripe returns `currency_options` of a price only when it is expanded, which a webhook payload never is.
+- Fix: the webhook only takes the event id, the subscription id and the workspace from the event, and the billing port reads the subscription from Stripe with `expand[]=items.data.price.currency_options` (`readSubscription` in `packages/api/src/stripe.ts`). The price per member is the one in the currency of the subscription, or none.
+- Also: reading the subscription only keeps the stored state right when events arrive out of order if the read happens after the lock on the workspace row. Stripe delivers events in parallel; read before the lock, an event that read `active` could write it over a deletion that was stored meanwhile (found in review of PR #293). `keepSubscription` locks, checks the event id, and then reads; `subscription.test.ts` holds the first read back to check it.
+
+## A paying workspace would have hit the limits of the free plan
+
+- Symptom: found while merging the limits of the free plan (#292) into the Stripe checkout branch. Both merged without a conflict in `planIn`, but a workspace whose free access had ended would have been refused a third client while it paid.
+- Cause: the limits were built before subscriptions were stored, so `planIn` passed `subscriptionStatus: null` to `planOf` as a stand in. Nothing failed once the subscription columns existed: the stand in stayed and quietly meant "never paid".
+- Fix: `planIn` reads `subscription_status` with the free access date, and `free-plan-limits.test.ts` checks that a paying workspace past its free access can add a third client. A stand in for data that a parallel ticket adds needs a test that fails when the data arrives, or it outlives its reason.

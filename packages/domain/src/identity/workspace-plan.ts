@@ -1,16 +1,28 @@
 import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { dayInMilliseconds } from "../calendar-date";
 import { refuseUnlessAdmin } from "./admins-only";
+import type { BillingInterval, PricePerMember, SubscriptionStatus } from "./billing-port";
 import type { Actor } from "./identity";
 
-export type SubscriptionStatus = "incomplete" | "incomplete_expired" | "trialing" | "active" | "past_due" | "canceled" | "unpaid" | "paused";
-
 export type Plan = "free" | "paid";
+
+export const paidStatuses = ["active", "trialing", "past_due"] as const satisfies readonly SubscriptionStatus[];
+
+export type PaidStatus = (typeof paidStatuses)[number];
+
+export interface PlanSubscription {
+  status: PaidStatus;
+  interval: BillingInterval;
+  quantity: number;
+  currentPeriodEnd: Date;
+  pricePerMember: PricePerMember | null;
+}
 
 export interface WorkspacePlan {
   plan: Plan;
   freeAccessUntil: Date;
   daysOfFreeAccessLeft: number;
+  subscription: PlanSubscription | null;
 }
 
 export interface PlanSituation {
@@ -31,33 +43,58 @@ export class BillingNotConfigured extends Error {
 
 export const defaultFreeAccessDays = 30;
 
-const paidStatuses: readonly SubscriptionStatus[] = ["active", "trialing", "past_due"];
+export function countsAsPaid(status: SubscriptionStatus | null): status is PaidStatus {
+  return paidStatuses.some((paid) => paid === status);
+}
 
 export function planOf({ freeAccessUntil, subscriptionStatus }: PlanSituation, now: Date): Plan {
   if (freeAccessUntil > now) return "paid";
-  return subscriptionStatus !== null && paidStatuses.includes(subscriptionStatus) ? "paid" : "free";
+  return countsAsPaid(subscriptionStatus) ? "paid" : "free";
 }
 
 function daysLeftUntil(moment: Date, now: Date) {
   return Math.max(0, Math.ceil((moment.getTime() - now.getTime()) / dayInMilliseconds));
 }
 
-async function freeAccessUntilOf(transaction: Transaction, workspaceId: string) {
-  const [workspace] = await transaction.select({ freeAccessUntil: workspaces.freeAccessUntil }).from(workspaces).where(eq(workspaces.id, workspaceId));
-  return workspace!.freeAccessUntil;
-}
-
 export async function planIn(transaction: Transaction, workspaceId: string, now: Date): Promise<Plan> {
-  return planOf({ freeAccessUntil: await freeAccessUntilOf(transaction, workspaceId), subscriptionStatus: null }, now);
+  const [situation] = await transaction
+    .select({ freeAccessUntil: workspaces.freeAccessUntil, subscriptionStatus: workspaces.subscriptionStatus })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return planOf(situation!, now);
 }
 
 export async function getWorkspacePlan(database: Database, actor: Actor, { billing, now = new Date() }: PlanQuery): Promise<WorkspacePlan> {
   if (!billing) throw new BillingNotConfigured();
   refuseUnlessAdmin(actor, "plan");
-  const freeAccessUntil = await inWorkspace(database, actor.workspaceId, (transaction) => freeAccessUntilOf(transaction, actor.workspaceId));
+  const [workspace] = await inWorkspace(database, actor.workspaceId, (transaction) =>
+    transaction
+      .select({
+        freeAccessUntil: workspaces.freeAccessUntil,
+        status: workspaces.subscriptionStatus,
+        interval: workspaces.subscriptionInterval,
+        quantity: workspaces.subscriptionQuantity,
+        currentPeriodEnd: workspaces.subscriptionPeriodEnd,
+        priceAmount: workspaces.subscriptionPricePerMemberAmount,
+        priceCurrency: workspaces.subscriptionPricePerMemberCurrency,
+      })
+      .from(workspaces)
+      .where(eq(workspaces.id, actor.workspaceId)),
+  );
+  const { freeAccessUntil, status, interval, quantity, currentPeriodEnd, priceAmount, priceCurrency } = workspace!;
+  const shown = actor.role === "owner" && countsAsPaid(status);
   return {
-    plan: planOf({ freeAccessUntil, subscriptionStatus: null }, now),
+    plan: planOf({ freeAccessUntil, subscriptionStatus: status }, now),
     freeAccessUntil,
     daysOfFreeAccessLeft: daysLeftUntil(freeAccessUntil, now),
+    subscription: shown
+      ? {
+          status,
+          interval: interval!,
+          quantity: quantity!,
+          currentPeriodEnd: currentPeriodEnd!,
+          pricePerMember: priceAmount === null ? null : { amount: priceAmount, currency: priceCurrency! },
+        }
+      : null,
   };
 }

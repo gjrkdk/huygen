@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "../env";
 import { recommandSignatureIsValid } from "../recommand";
+import { jsonOf } from "../raw-json";
 
 const RecommandEvent = z.object({ eventType: z.string() });
 
@@ -13,14 +14,6 @@ const DocumentEvent = z.object({
   companyId: z.string().min(1),
   documentId: z.string().min(1),
 });
-
-function jsonOf(rawBody: Uint8Array): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(rawBody));
-  } catch {
-    return undefined;
-  }
-}
 
 export function recommandWebhookRoutes(database: Database, transport: PeppolTransport | null, secret: string | null) {
   const routes = new Hono<ApiEnv>();

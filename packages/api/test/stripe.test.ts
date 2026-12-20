@@ -1,0 +1,119 @@
+import { createHmac } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { stripeBilling, stripeSignatureIsValid, subscriptionFromStripe } from "../src/stripe";
+import recordedSubscription from "./stripe/subscription.json";
+
+const configuration = { secretKey: "sk_test_123", webhookSecret: "whsec_123", priceMonthly: "price_monthly", priceYearly: "price_yearly" };
+
+function signed(secret: string, body: string, timestamp: number) {
+  return `t=${timestamp},v1=${createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex")}`;
+}
+
+describe("subscriptionFromStripe", () => {
+  it("reads the subscription, with the price per member in the currency the customer pays in", () => {
+    expect(subscriptionFromStripe(recordedSubscription)).toEqual({
+      id: "sub_1QhuygenYearly4Members",
+      customerId: "cus_RhuygenGentStudio",
+      workspaceId: "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b",
+      status: "active",
+      interval: "year",
+      quantity: 4,
+      currentPeriodEnd: new Date("2027-12-19T15:00:00.000Z"),
+      pricePerMember: { amount: 9000, currency: "EUR" },
+    });
+  });
+
+  it("has no workspace without one in the metadata, and no price without one in the currency of the subscription", () => {
+    const elsewhere = {
+      ...recordedSubscription,
+      currency: "gbp",
+      metadata: { workspace_id: "not a workspace" },
+    };
+
+    expect(subscriptionFromStripe(elsewhere)).toMatchObject({ workspaceId: null, pricePerMember: null });
+  });
+});
+
+describe("stripeBilling", () => {
+  it("starts a subscription Checkout Session with Managed Payments for the chosen price and quantity", async () => {
+    const requests: Request[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        requests.push(new Request(input, init));
+        return Response.json({ id: "cs_test_1", url: "https://checkout.stripe.com/c/pay/cs_test_1" });
+      },
+    });
+
+    const checkout = await billing.startCheckout({
+      workspaceId: "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b",
+      interval: "year",
+      quantity: 3,
+      customerEmail: "ada@gentstudio.example",
+      customerId: null,
+      trialEnd: new Date("2027-01-18T12:00:00Z"),
+      successUrl: "https://huygen.example/settings/plan?checkout=completed",
+      cancelUrl: "https://huygen.example/settings/plan",
+    });
+
+    expect(checkout).toEqual({ url: "https://checkout.stripe.com/c/pay/cs_test_1" });
+    const [request] = requests;
+    expect(request!.method).toBe("POST");
+    expect(request!.url).toBe("https://api.stripe.com/v1/checkout/sessions");
+    expect(request!.headers.get("authorization")).toBe("Bearer sk_test_123");
+    expect(Object.fromEntries(new URLSearchParams(await request!.text()))).toEqual({
+      mode: "subscription",
+      "managed_payments[enabled]": "true",
+      "line_items[0][price]": "price_yearly",
+      "line_items[0][quantity]": "3",
+      client_reference_id: "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b",
+      "subscription_data[metadata][workspace_id]": "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b",
+      "subscription_data[trial_end]": "1800273600",
+      success_url: "https://huygen.example/settings/plan?checkout=completed",
+      cancel_url: "https://huygen.example/settings/plan",
+      customer_email: "ada@gentstudio.example",
+    });
+  });
+
+  it("reads a subscription with the prices in every currency", async () => {
+    const urls: string[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input) => {
+        urls.push(String(input));
+        return Response.json(recordedSubscription);
+      },
+    });
+
+    expect((await billing.readSubscription("sub_1QhuygenYearly4Members")).pricePerMember).toEqual({ amount: 9000, currency: "EUR" });
+    expect(urls).toEqual(["https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members?expand[]=items.data.price.currency_options"]);
+  });
+
+  it("says why Stripe refused", async () => {
+    const billing = stripeBilling(configuration, {
+      fetch: async () => Response.json({ error: { message: "No such subscription: 'sub_x'" } }, { status: 404 }),
+    });
+
+    await expect(billing.readSubscription("sub_x")).rejects.toThrow("No such subscription: 'sub_x'");
+  });
+});
+
+describe("stripeSignatureIsValid", () => {
+  const body = '{"id":"evt_1"}';
+  const now = new Date("2026-12-19T12:00:00Z");
+  const timestamp = now.getTime() / 1000;
+
+  it("accepts a signature of the body with the secret, among others", () => {
+    const header = `${signed("whsec_123", body, timestamp)},v1=${"0".repeat(64)},v0=abc`;
+
+    expect(stripeSignatureIsValid("whsec_123", new TextEncoder().encode(body), header, now)).toBe(true);
+  });
+
+  it("refuses another secret, another body, an old timestamp or no header", () => {
+    const encoded = new TextEncoder().encode(body);
+
+    expect(stripeSignatureIsValid("whsec_other", encoded, signed("whsec_123", body, timestamp), now)).toBe(false);
+    expect(stripeSignatureIsValid("whsec_123", new TextEncoder().encode('{"id":"evt_2"}'), signed("whsec_123", body, timestamp), now)).toBe(false);
+    expect(stripeSignatureIsValid("whsec_123", encoded, signed("whsec_123", body, timestamp - 301), now)).toBe(false);
+    expect(stripeSignatureIsValid("whsec_123", encoded, undefined, now)).toBe(false);
+    expect(stripeSignatureIsValid("whsec_123", encoded, "garbage", now)).toBe(false);
+  });
+});

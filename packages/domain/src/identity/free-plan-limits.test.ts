@@ -9,6 +9,8 @@ import { createIdentity, type Actor } from "./identity";
 import { FreePlanLimitReached } from "./free-plan-limits";
 import { dayInMilliseconds } from "../calendar-date";
 import { inviteColleague } from "./invitations";
+import { fakeBillingPort } from "./fake-billing-port";
+import { keepSubscription } from "./subscription";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -25,6 +27,22 @@ const acme: ClientDetails = { name: "Acme", street: "Main Street 1", postalCode:
 async function signUp() {
   const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
   return actor;
+}
+
+async function paying(owner: Actor) {
+  const billing = fakeBillingPort();
+  const subscriptionId = `sub_${randomUUID()}`;
+  billing.keep({
+    id: subscriptionId,
+    customerId: "cus_Q1",
+    workspaceId: owner.workspaceId,
+    status: "active",
+    interval: "month",
+    quantity: 1,
+    currentPeriodEnd: new Date(Date.now() + 40 * dayInMilliseconds),
+    pricePerMember: { amount: 900, currency: "EUR" },
+  });
+  await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId, workspaceId: owner.workspaceId });
 }
 
 async function withClients(actor: Actor, count: number) {
@@ -51,6 +69,14 @@ describe("the client limit of the free plan", () => {
       canUpgrade: true,
       message: "The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings.",
     });
+  });
+
+  it("allows a third client once free access ended to a workspace that pays", async () => {
+    const owner = await signUp();
+    await withClients(owner, 2);
+    await paying(owner);
+
+    await expect(addClient(database, owner, acme, undefined, onTheFreePlan)).resolves.toMatchObject({ name: "Acme" });
   });
 
   it("tells an admin that the owner can upgrade", async () => {
