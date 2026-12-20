@@ -1,0 +1,63 @@
+{
+  "c1": {
+    "apiOk": true,
+    "ownerStatus": 200,
+    "adminStatus": 403,
+    "memberStatus": 403,
+    "returnUrl": "http://localhost:3300/settings/plan",
+    "ownerPlanPageHttp": 500,
+    "ownerButtonVisible": false,
+    "adminPlanHttp": 200,
+    "adminButton": 0
+  },
+  "c1_owner_only_portal": {
+    "ok": false,
+    "note": "API ok=true (owner 200, return_url http://localhost:3300/settings/plan, admin 403, member 403, never paid 409); UI: owner plan page http 500, 'Manage the subscription' button visible=false"
+  },
+  "c2": {
+    "webhook": 200,
+    "plan": "paid",
+    "status": "past_due",
+    "ownerTimeHttp": 500,
+    "alerts": 0,
+    "ownerPlanHttp": 500,
+    "adminTimeHttp": 200,
+    "memberTimeHttp": 200
+  },
+  "c2_past_due_notice": {
+    "ok": false,
+    "note": "webhook 200; API plan=paid status=past_due; UI: owner /time http 500, notices 0"
+  },
+  "c3": {
+    "webhooks": [
+      200,
+      200
+    ],
+    "cancelAtApi": "2027-01-09T14:07:53.000Z",
+    "expected": "2027-01-09T14:07:53.000Z",
+    "planPageHttp": 500,
+    "planText": "",
+    "afterPlan": "free",
+    "afterSub": null,
+    "afterPageHttp": 200,
+    "afterText": "Settings\nPlan\n\nFree plan\n\nFree access ended on 20 December 2026.\n\nPay for every member of the workspace, owner included. Stripe adds the tax when you pay.\n\nPay monthly\nPay yearly"
+  },
+  "c3_cancel_date_and_fallback": {
+    "ok": false,
+    "note": "API cancelAt=2027-01-09T14:07:53.000Z, after deletion plan=free; UI plan page with cancelling subscription http 500"
+  },
+  "c4": {
+    "transfer": 204,
+    "newRole": "owner",
+    "portalStatus": 200,
+    "customer": "cus_verify2",
+    "returnUrl": "http://localhost:3300/settings/plan",
+    "formerStatus": 403,
+    "planPageHttp": 500,
+    "button": false
+  },
+  "c4_new_owner_portal": {
+    "ok": false,
+    "note": "API: transfer 204, new owner portal 200 for cus_verify2, former owner 403; UI: plan page http 500, button visible=false"
+  }
+}
