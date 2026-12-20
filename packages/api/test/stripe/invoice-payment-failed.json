@@ -1,0 +1,36 @@
+{
+  "id": "evt_1QhuygenInvoicePaymentFailed",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1829228460,
+  "data": {
+    "object": {
+      "id": "in_1QhuygenRenewal",
+      "object": "invoice",
+      "amount_due": 43560,
+      "amount_paid": 0,
+      "amount_remaining": 43560,
+      "attempt_count": 1,
+      "attempted": true,
+      "billing_reason": "subscription_cycle",
+      "collection_method": "charge_automatically",
+      "currency": "eur",
+      "customer": "cus_RhuygenGentStudio",
+      "livemode": false,
+      "next_payment_attempt": 1829487660,
+      "parent": {
+        "type": "subscription_details",
+        "quote_details": null,
+        "subscription_details": {
+          "metadata": { "workspace_id": "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b" },
+          "subscription": "sub_1QhuygenYearly4Members"
+        }
+      },
+      "status": "open"
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "invoice.payment_failed"
+}

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { joined, signUp } from "./steps";
+import { joined, paysForThePlan, signUp } from "./steps";
 
 test("with billing, the owner sees the paid plan and 30 days of free access left under the settings", async ({ page }) => {
   await signUp(page);
@@ -62,4 +62,40 @@ test("back from Stripe Checkout, the owner is told the paid plan shows once Stri
     "Thank you for paying. The paid plan shows here as soon as Stripe confirms the payment; reload the page in a moment.",
   );
   await expect(page.getByRole("button", { name: "Pay monthly" })).toHaveCount(0);
+});
+
+test("the owner of a paying workspace opens the Stripe customer portal from the plan page", async ({ page }) => {
+  await signUp(page);
+  await paysForThePlan(page, { status: "active" });
+
+  await page.goto("/settings/plan");
+  await expect(page.getByText("Next payment on 19 December 2027.")).toBeVisible();
+  await page.getByRole("button", { name: "Manage the subscription" }).click();
+
+  await expect(page.getByRole("heading", { name: "Fake Stripe customer portal" })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("return_url")).toMatch(/\/settings\/plan$/);
+});
+
+test("a subscription set to cancel shows when the paid plan ends", async ({ page }) => {
+  await signUp(page);
+  await paysForThePlan(page, { status: "active", cancelAtPeriodEnd: true });
+
+  await page.goto("/settings/plan");
+
+  await expect(page.getByText("The paid plan ends on 19 December 2027. After that the workspace has the free plan.")).toBeVisible();
+  await expect(page.getByText(/^Next payment on/)).toHaveCount(0);
+});
+
+test("while a payment fails, the owner sees a notice with the portal on every page and an admin does not", async ({ page, browser }) => {
+  await signUp(page);
+  const admin = await joined(page, browser, "Grace Hopper", "admin");
+  await paysForThePlan(page, { status: "past_due" });
+
+  await page.goto("/time");
+
+  const notice = page.getByRole("alert").filter({ hasText: "The last payment for the plan failed." });
+  await expect(notice).toBeVisible();
+  await expect(notice.getByRole("button", { name: "Manage the subscription" })).toBeVisible();
+  await admin.goto("/time");
+  await expect(admin.getByText("The last payment for the plan failed.", { exact: false })).toHaveCount(0);
 });

@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { billingIntervals, hasEnded, subscriptionStatuses, type BillingInterval, type BillingPort, type CheckoutRequest, type Subscription } from "@huygen/domain";
 import { z } from "zod";
-import type { StripeConfiguration } from "./stripe-configuration";
+import { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 
 const officialBaseUrl = "https://api.stripe.com";
 const timeoutMilliseconds = 30_000;
@@ -31,6 +31,8 @@ const StripeSubscription = z.object({
   status: z.enum(subscriptionStatuses),
   currency: z.string().length(3),
   current_period_end: z.number().int().optional(),
+  cancel_at: z.number().int().nullish(),
+  cancel_at_period_end: z.boolean().default(false),
   metadata: z.record(z.string(), z.string()).default({}),
   items: z.object({
     data: z.tuple(
@@ -62,6 +64,7 @@ export function subscriptionFromStripe(object: unknown): Subscription {
   const periodEnd = item.current_period_end ?? subscription.current_period_end;
   if (periodEnd === undefined) throw new Error(`Subscription ${subscription.id} has no current period end.`);
   const amount = amountIn(subscription.currency, item.price);
+  const cancelAt = subscription.cancel_at ?? (subscription.cancel_at_period_end ? periodEnd : null);
   const workspaceId = subscription.metadata.workspace_id;
   return {
     id: subscription.id,
@@ -71,6 +74,7 @@ export function subscriptionFromStripe(object: unknown): Subscription {
     interval: item.price.recurring.interval,
     quantity: item.quantity,
     currentPeriodEnd: new Date(periodEnd * 1000),
+    cancelAt: cancelAt === null ? null : new Date(cancelAt * 1000),
     pricePerMember: amount === null ? null : { amount, currency: subscription.currency.toUpperCase() },
   };
 }
@@ -127,6 +131,12 @@ export function stripeBilling(
       if (!session.url) throw new Error("Stripe created a Checkout Session without a URL.");
       return { url: session.url };
     },
+    async openPortal({ customerId, returnUrl }) {
+      const form = new URLSearchParams({ customer: customerId, return_url: returnUrl });
+      const session = (await call("POST", "/v1/billing_portal/sessions", form)) as { url?: string };
+      if (!session.url) throw new Error("Stripe created a customer portal session without a URL.");
+      return { url: session.url };
+    },
     async readSubscription(subscriptionId) {
       const path = `${subscriptionPath(subscriptionId)}?expand[]=items.data.price.currency_options`;
       return subscriptionFromStripe(await call("GET", path));
@@ -143,6 +153,12 @@ export function stripeBilling(
       await call("DELETE", subscriptionPath(subscriptionId));
     },
   };
+}
+
+export function stripeBillingFrom(environment: Readonly<Record<string, string | undefined>>, fetchImplementation: typeof fetch = fetch) {
+  const configuration = stripeConfigurationFrom(environment);
+  if (configuration === null) return null;
+  return stripeBilling(configuration, { baseUrl: environment.STRIPE_URL?.trim() || undefined, fetch: fetchImplementation });
 }
 
 export function stripeSignatureIsValid(secret: string, rawBody: Uint8Array, header: string | undefined, now = new Date()) {

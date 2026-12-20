@@ -1,9 +1,10 @@
-import type { BillingPort, CheckoutRequest, Subscription } from "./billing-port";
+import type { BillingPort, CheckoutRequest, PortalRequest, Subscription } from "./billing-port";
 
 export const billingRefusal = "The billing provider refused the request.";
 
 export function fakeBillingPort() {
   const checkouts: CheckoutRequest[] = [];
+  const portals: PortalRequest[] = [];
   const subscriptions = new Map<string, Subscription>();
   const reads: string[] = [];
   const quantityChanges: { subscriptionId: string; quantity: number }[] = [];
@@ -17,6 +18,10 @@ export function fakeBillingPort() {
     async startCheckout(request) {
       checkouts.push(request);
       return { url: `https://checkout.stripe.example/${checkouts.length}` };
+    },
+    async openPortal(request) {
+      portals.push(request);
+      return { url: `https://portal.stripe.example/${portals.length}` };
     },
     async readSubscription(subscriptionId) {
       reads.push(subscriptionId);
@@ -39,6 +44,7 @@ export function fakeBillingPort() {
   return {
     ...port,
     checkouts,
+    portals,
     subscriptions,
     reads,
     quantityChanges,

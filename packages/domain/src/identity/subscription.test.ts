@@ -7,8 +7,8 @@ import { colleagueOf } from "../../test/members";
 import type { Subscription } from "./billing-port";
 import { fakeBillingPort } from "./fake-billing-port";
 import { createIdentity, Forbidden, type Actor } from "./identity";
-import { SubscriptionAlreadyActive, keepSubscription, startCheckout } from "./subscription";
-import { leaveWorkspace } from "./team-changes";
+import { NoSubscriptionToManage, SubscriptionAlreadyActive, keepSubscription, openCustomerPortal, startCheckout } from "./subscription";
+import { leaveWorkspace, transferOwnership } from "./team-changes";
 import { BillingNotConfigured, getWorkspacePlan } from "./workspace-plan";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -31,6 +31,7 @@ function subscriptionOf(owner: Actor, changes: Partial<Subscription> = {}): Subs
     interval: "year",
     quantity: 3,
     currentPeriodEnd: new Date("2027-12-19T15:00:00Z"),
+    cancelAt: null,
     pricePerMember: { amount: 9000, currency: "EUR" },
     ...changes,
   };
@@ -63,9 +64,51 @@ describe("keepSubscription", () => {
         interval: "year",
         quantity: 3,
         currentPeriodEnd: new Date("2027-12-19T15:00:00Z"),
+        cancelAt: null,
         pricePerMember: { amount: 9000, currency: "EUR" },
       },
     });
+  });
+
+  it("keeps the paid plan while a failed payment is retried, and shows the owner that it is past due", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+    const subscription = subscriptionOf(owner, { status: "past_due" });
+    billing.keep(subscription);
+
+    await keepSubscription(database, billing, eventAbout(subscription));
+
+    expect(await getWorkspacePlan(database, owner, { billing: true, now: afterFreeAccess })).toMatchObject({
+      plan: "paid",
+      subscription: { status: "past_due" },
+    });
+  });
+
+  it("shows the owner when a subscription set to cancel ends, with the paid plan until then", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+    const subscription = subscriptionOf(owner, { cancelAt: new Date("2027-12-19T15:00:00Z") });
+    billing.keep(subscription);
+
+    await keepSubscription(database, billing, eventAbout(subscription));
+
+    expect(await getWorkspacePlan(database, owner, { billing: true, now: afterFreeAccess })).toMatchObject({
+      plan: "paid",
+      subscription: { status: "active", cancelAt: new Date("2027-12-19T15:00:00Z") },
+    });
+  });
+
+  it("shows the next payment again once the owner withdraws the cancellation", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+    const subscription = subscriptionOf(owner, { cancelAt: new Date("2027-12-19T15:00:00Z") });
+    billing.keep(subscription);
+    await keepSubscription(database, billing, eventAbout(subscription));
+    billing.keep({ ...subscription, cancelAt: null });
+
+    await keepSubscription(database, billing, eventAbout(subscription));
+
+    expect((await getWorkspacePlan(database, owner, { billing: true, now: afterFreeAccess })).subscription).toMatchObject({ cancelAt: null });
   });
 
   it("ignores an event it has already handled", async () => {
@@ -161,6 +204,7 @@ describe("keepSubscription", () => {
           subscriptionInterval: null,
           subscriptionQuantity: null,
           subscriptionPeriodEnd: null,
+          subscriptionCancelAt: null,
           subscriptionPricePerMemberAmount: null,
           subscriptionPricePerMemberCurrency: null,
         },
@@ -171,6 +215,7 @@ describe("keepSubscription", () => {
           subscriptionInterval: "year",
           subscriptionQuantity: 3,
           subscriptionPeriodEnd: "2027-12-19T15:00:00.000Z",
+          subscriptionCancelAt: null,
           subscriptionPricePerMemberAmount: 9000,
           subscriptionPricePerMemberCurrency: "EUR",
         },
@@ -298,5 +343,62 @@ describe("startCheckout", () => {
     const owner = await signUp();
 
     await expect(startCheckout(database, owner, null, { interval: "month", ...returnUrls })).rejects.toThrow(BillingNotConfigured);
+  });
+});
+
+const planPage = "https://huygen.example/settings/plan";
+
+describe("openCustomerPortal", () => {
+  async function paying(owner: Actor, billing = fakeBillingPort()) {
+    const subscription = subscriptionOf(owner, { customerId: "cus_Portal" });
+    billing.keep(subscription);
+    await keepSubscription(database, billing, eventAbout(subscription));
+    return billing;
+  }
+
+  it("opens the Stripe customer portal of the workspace for the owner, which returns to the plan page", async () => {
+    const owner = await signUp();
+    const billing = await paying(owner);
+
+    expect(await openCustomerPortal(database, owner, billing, { returnUrl: planPage })).toEqual({ url: "https://portal.stripe.example/1" });
+    expect(billing.portals).toEqual([{ customerId: "cus_Portal", returnUrl: planPage }]);
+  });
+
+  it("is only for the owner", async () => {
+    const owner = await signUp();
+    const billing = await paying(owner);
+    const admin = await colleagueOf(database, identity, owner, "admin");
+    const member = await colleagueOf(database, identity, owner, "member");
+
+    await expect(openCustomerPortal(database, admin, billing, { returnUrl: planPage })).rejects.toThrow("Only the owner manages the subscription.");
+    await expect(openCustomerPortal(database, member, billing, { returnUrl: planPage })).rejects.toThrow(Forbidden);
+    expect(billing.portals).toEqual([]);
+  });
+
+  it("opens the portal of the existing subscription for a new owner after a transfer of ownership", async () => {
+    const owner = await signUp();
+    const billing = await paying(owner);
+    const admin = await colleagueOf(database, identity, owner, "admin");
+    await transferOwnership(database, owner, admin.userId);
+    const newOwner: Actor = { ...admin, role: "owner" };
+
+    await openCustomerPortal(database, newOwner, billing, { returnUrl: planPage });
+    await expect(openCustomerPortal(database, { ...owner, role: "admin" }, billing, { returnUrl: planPage })).rejects.toThrow(Forbidden);
+
+    expect(billing.portals).toEqual([{ customerId: "cus_Portal", returnUrl: planPage }]);
+  });
+
+  it("refuses a workspace that never paid", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+
+    await expect(openCustomerPortal(database, owner, billing, { returnUrl: planPage })).rejects.toThrow(NoSubscriptionToManage);
+    expect(billing.portals).toEqual([]);
+  });
+
+  it("does not exist without billing", async () => {
+    const owner = await signUp();
+
+    await expect(openCustomerPortal(database, owner, null, { returnUrl: planPage })).rejects.toThrow(BillingNotConfigured);
   });
 });

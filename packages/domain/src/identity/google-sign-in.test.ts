@@ -222,6 +222,7 @@ describe("accepting an invitation with Google", () => {
       interval: "month",
       quantity: 1,
       currentPeriodEnd: new Date("2027-01-20T12:00:00Z"),
+      cancelAt: null,
       pricePerMember: { amount: 900, currency: "EUR" },
     });
     await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId, workspaceId: inviter.workspaceId });

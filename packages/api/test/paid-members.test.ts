@@ -25,6 +25,7 @@ async function subscribed(workspaceId: string, quantity: number) {
     interval: "month",
     quantity,
     currentPeriodEnd: new Date("2027-01-20T12:00:00Z"),
+    cancelAt: null,
     pricePerMember: { amount: 900, currency: "EUR" },
   };
   billing.keep(subscription);

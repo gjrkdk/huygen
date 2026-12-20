@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getReadOnlyState, getWorkspacePlan, paidStatuses, startCheckout, type BillingPort, type Database, type Identity } from "@huygen/domain";
+import { getReadOnlyState, getWorkspacePlan, openCustomerPortal, paidStatuses, startCheckout, type BillingPort, type Database, type Identity } from "@huygen/domain";
 import { createRouter } from "../router";
 import { LimitExcess, Problem, forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
@@ -16,6 +16,10 @@ const PlanSubscription = z
     interval,
     quantity: z.int().openapi({ description: "The members the workspace pays for: its active members, owner included", example: 4 }),
     currentPeriodEnd: z.iso.datetime().openapi({ description: "When the next payment is due", example: "2027-12-19T15:00:00.000Z" }),
+    cancelAt: z.iso.datetime().nullable().openapi({
+      description: "When a subscription set to cancel ends, after which the workspace has the free plan; null while it renews",
+      example: null,
+    }),
     pricePerMember: z
       .object({
         amount: z.int().openapi({ description: "In the smallest unit of the currency, before tax", example: 9000 }),
@@ -48,6 +52,10 @@ const CheckoutChoice = z.object({ interval }).openapi("CheckoutChoice");
 const Checkout = z
   .object({ url: z.url().openapi({ description: "The Stripe Checkout page to send the owner to", example: "https://checkout.stripe.com/c/pay/cs_test_a1" }) })
   .openapi("Checkout");
+
+const Portal = z
+  .object({ url: z.url().openapi({ description: "The Stripe customer portal to send the owner to", example: "https://billing.stripe.com/p/session/test_a1" }) })
+  .openapi("Portal");
 
 const show = createRoute({
   method: "get",
@@ -103,6 +111,21 @@ const checkout = createRoute({
   },
 });
 
+const portal = createRoute({
+  method: "post",
+  path: "/v1/workspace/plan/portal",
+  summary: "Manage the subscription",
+  description:
+    "Only for the owner, also one who took over the ownership. Opens the Stripe customer portal of the workspace to change the card, switch between monthly and yearly, see the invoices or cancel, which returns to the plan page.",
+  responses: {
+    200: { description: "Where the owner manages the subscription", content: json(Portal) },
+    ...unauthenticated,
+    ...forbidden,
+    404: { description: notConfigured, content: json(Problem) },
+    409: { description: "The workspace never paid, so it has no subscription to manage", content: json(Problem) },
+  },
+});
+
 export function planRoutes(database: Database, identity: Identity, billing: BillingPort | null) {
   return createRouter()
     .openapi(show, async (c) => {
@@ -114,10 +137,15 @@ export function planRoutes(database: Database, identity: Identity, billing: Bill
           subscription: subscription && {
             ...subscription,
             currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
+            cancelAt: subscription.cancelAt?.toISOString() ?? null,
           },
         },
         200,
       );
+    })
+    .openapi(portal, async (c) => {
+      const returnUrl = new URL("/settings/plan", identity.appUrlOf(c.req.raw)).toString();
+      return c.json(await openCustomerPortal(database, c.get("actor"), billing, { returnUrl }), 200);
     })
     .openapi(checkout, async (c) => {
       const planPage = new URL("/settings/plan", identity.appUrlOf(c.req.raw));

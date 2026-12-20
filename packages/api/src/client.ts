@@ -10,3 +10,5 @@ export function createClient(baseUrl: string, options?: ClientRequestOptions) {
 type Client = ReturnType<typeof createClient>;
 
 export type InvoiceLine = InferResponseType<Client["v1"]["invoices"][":id"]["$get"], 200>["lines"][number];
+
+export type WorkspacePlan = InferResponseType<Client["v1"]["workspace"]["plan"]["$get"], 200>;

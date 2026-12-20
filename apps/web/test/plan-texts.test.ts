@@ -67,3 +67,22 @@ describe("the texts of what the workspace pays", () => {
   });
 });
 
+describe("the texts of managing the subscription", () => {
+  it("give the end date, the failed payment and the portal, in English", () => {
+    const texts = planTextsFor("en");
+
+    expect(texts.endsOn({ cancelAt: new Date("2027-12-19T15:00:00Z") })).toBe("The paid plan ends on 19 December 2027. After that the workspace has the free plan.");
+    expect(texts.paymentFailed).toBe("The last payment for the plan failed. Stripe tries again in the coming days; update the card to keep the paid plan.");
+    expect(texts.openPortal).toBe("Manage the subscription");
+    expect(texts.portalFailed).toBe("The Stripe customer portal could not be opened. Try again.");
+  });
+
+  it("give the end date, the failed payment and the portal, in Dutch", () => {
+    const texts = planTextsFor("nl");
+
+    expect(texts.endsOn({ cancelAt: new Date("2027-12-19T15:00:00Z") })).toBe("Het betaalde abonnement loopt af op 19 december 2027. Daarna heeft de workspace het gratis abonnement.");
+    expect(texts.paymentFailed).toBe("De laatste betaling voor het abonnement is mislukt. Stripe probeert het de komende dagen opnieuw; werk de kaart bij om het betaalde abonnement te houden.");
+    expect(texts.openPortal).toBe("Abonnement beheren");
+    expect(texts.portalFailed).toBe("Het klantportaal van Stripe kon niet worden geopend. Probeer het opnieuw.");
+  });
+});

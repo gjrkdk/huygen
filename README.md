@@ -58,6 +58,7 @@ How to connect Claude, Claude Code and Cursor, which tools there are, which ones
 | `SIGN_UP_ATTEMPTS_PER_HOUR`         | How many sign up attempts one address may make per hour before Huygen answers 429; left out, 5. The end-to-end tests set it high, because every sign up there comes from the same address. Anything but a whole number of 1 or more stops the app at start |
 | `VIES_URL`                          | Another address for the VIES check of VAT numbers; the end-to-end tests point it at a fake                                                          |
 | `ECB_URL`                           | Another address for the ECB's 90 day history of euro reference rates, such as a mirror or a fake; left out, the ECB's own                           |
+| `STRIPE_URL`                        | Another address for the Stripe API, such as a fake; the end-to-end tests point it at one. Left out, Stripe's own                                    |
 | `HARVEST_URL`                       | Another address for the Harvest API v2, such as a fake; left out, `https://api.harvestapp.com/v2`                                                   |
 | `PEPPOL_TRANSPORT`                  | The Peppol access point: `recommand`, or `fake` for development and tests only. Without it the Peppol actions are hidden and finalising still works |
 | `RECOMMAND_API_KEY`                 | With `recommand`: the API key from the Recommand dashboard (required)                                                                               |

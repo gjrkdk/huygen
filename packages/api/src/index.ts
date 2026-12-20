@@ -147,6 +147,7 @@ export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
 export { googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
+export { stripeBillingFrom } from "./stripe";
 export { freeAccessDaysFrom } from "./free-access-configuration";
 export { browserLanguageOf } from "./browser-language";
 export { linkedFromTheProfileOnly, providerNames, signInProviders, type SignInProvider } from "@huygen/domain";

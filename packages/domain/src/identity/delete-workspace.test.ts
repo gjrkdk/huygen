@@ -141,6 +141,7 @@ async function everythingIn(owner: Actor) {
     interval: "month",
     quantity: 3,
     currentPeriodEnd: new Date("2027-01-01T00:00:00Z"),
+    cancelAt: null,
     pricePerMember: { amount: 900, currency: "EUR" },
   });
   await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId, workspaceId: owner.workspaceId });

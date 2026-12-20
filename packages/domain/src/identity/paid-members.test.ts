@@ -50,6 +50,7 @@ async function subscribed(billing: FakeBillingPort, owner: Actor, changes: Parti
     interval: "month",
     quantity: 1,
     currentPeriodEnd: new Date("2027-01-20T12:00:00Z"),
+    cancelAt: null,
     pricePerMember: { amount: 900, currency: "EUR" },
     ...changes,
   };

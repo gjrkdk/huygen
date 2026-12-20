@@ -11,6 +11,12 @@ const CompletedCheckout = z.object({ mode: z.literal("subscription"), subscripti
 
 const ChangedSubscription = z.object({ id: z.string().min(1), metadata: z.object({ workspace_id: z.uuid() }) });
 
+const FailedInvoicePayment = z.object({
+  parent: z.object({
+    subscription_details: z.object({ subscription: z.string().min(1), metadata: z.object({ workspace_id: z.uuid() }) }),
+  }),
+});
+
 const subscriptionEvents = new Set(["customer.subscription.updated", "customer.subscription.deleted"]);
 
 function subscriptionOf({ type, data }: z.infer<typeof StripeEvent>) {
@@ -21,6 +27,11 @@ function subscriptionOf({ type, data }: z.infer<typeof StripeEvent>) {
   if (subscriptionEvents.has(type)) {
     const subscription = ChangedSubscription.safeParse(data.object).data;
     return subscription && { subscriptionId: subscription.id, workspaceId: subscription.metadata.workspace_id };
+  }
+  if (type === "invoice.payment_failed") {
+    const invoice = FailedInvoicePayment.safeParse(data.object).data;
+    const details = invoice?.parent.subscription_details;
+    return details && { subscriptionId: details.subscription, workspaceId: details.metadata.workspace_id };
   }
   return undefined;
 }

@@ -6,10 +6,18 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { isHosted } from "@/lib/hosted";
 import { BetaNotice } from "@/lib/beta-notice";
+import { PaymentFailedNotice } from "@/lib/payment-failed-notice";
+import { showsPaymentFailed } from "@/lib/plan";
+import { planTextsFor } from "@/lib/plan-texts";
 import { browserLanguagesOf } from "@/lib/plan-limit-texts";
 import { ReadOnlyNotice } from "@/lib/read-only-notice";
 import { SignOutButton } from "./sign-out-button";
 import { WorkspaceSwitcher } from "./workspace-switcher";
+
+async function ownerSeesPaymentFailed(client: Awaited<ReturnType<typeof serverClient>>) {
+  const response = await client.v1.workspace.plan.$get();
+  return response.ok && showsPaymentFailed(await response.json());
+}
 
 export default async function SignedInLayout({ children }: { children: ReactNode }) {
   const client = await serverClient();
@@ -20,6 +28,8 @@ export default async function SignedInLayout({ children }: { children: ReactNode
   const listed = await client.v1.workspaces.$get();
   const { workspaces } = listed.ok ? await listed.json() : { workspaces: [] };
   const isAdmin = role !== "member";
+  const paymentFailed = role === "owner" && (await ownerSeesPaymentFailed(client));
+  const planTexts = paymentFailed ? planTextsFor((await headers()).get("accept-language")) : null;
   const readOnlyResponse = await client.v1.workspace["read-only"].$get();
   const readOnly = readOnlyResponse.ok ? await readOnlyResponse.json() : null;
 
@@ -62,6 +72,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
         </div>
       </header>
       {isHosted() && <BetaNotice />}
+      {planTexts && <PaymentFailedNotice texts={planTexts} />}
       {readOnly?.readOnly && (
         <ReadOnlyNotice state={readOnly} browserLanguages={browserLanguagesOf((await headers()).get("accept-language"))} showsPlan={isAdmin} />
       )}

@@ -40,6 +40,7 @@ async function paying(owner: Actor) {
     interval: "month",
     quantity: 1,
     currentPeriodEnd: new Date(Date.now() + 40 * dayInMilliseconds),
+    cancelAt: null,
     pricePerMember: { amount: 900, currency: "EUR" },
   });
   await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId, workspaceId: owner.workspaceId });

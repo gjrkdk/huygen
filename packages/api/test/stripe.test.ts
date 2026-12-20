@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { stripeBilling, stripeSignatureIsValid, subscriptionFromStripe } from "../src/stripe";
+import { stripeBilling, stripeBillingFrom, stripeSignatureIsValid, subscriptionFromStripe } from "../src/stripe";
 import recordedSubscription from "./stripe/subscription.json";
 
 const configuration = { secretKey: "sk_test_123", webhookSecret: "whsec_123", priceMonthly: "price_monthly", priceYearly: "price_yearly" };
@@ -19,8 +19,14 @@ describe("subscriptionFromStripe", () => {
       interval: "year",
       quantity: 4,
       currentPeriodEnd: new Date("2027-12-19T15:00:00.000Z"),
+      cancelAt: null,
       pricePerMember: { amount: 9000, currency: "EUR" },
     });
+  });
+
+  it("reads when a subscription set to cancel ends: at cancel_at, or at the end of the period when only cancel_at_period_end is set", () => {
+    expect(subscriptionFromStripe({ ...recordedSubscription, cancel_at: 1813417200 }).cancelAt).toEqual(new Date("2027-06-19T15:00:00.000Z"));
+    expect(subscriptionFromStripe({ ...recordedSubscription, cancel_at_period_end: true }).cancelAt).toEqual(new Date("2027-12-19T15:00:00.000Z"));
   });
 
   it("has no workspace without one in the metadata, and no price without one in the currency of the subscription", () => {
@@ -71,6 +77,28 @@ describe("stripeBilling", () => {
       success_url: "https://huygen.example/settings/plan?checkout=completed",
       cancel_url: "https://huygen.example/settings/plan",
       customer_email: "ada@gentstudio.example",
+    });
+  });
+
+  it("opens a customer portal session for the customer that returns to the plan page", async () => {
+    const requests: Request[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        requests.push(new Request(input, init));
+        return Response.json({ id: "bps_1", url: "https://billing.stripe.com/p/session/test_1" });
+      },
+    });
+
+    const portal = await billing.openPortal({ customerId: "cus_RhuygenGentStudio", returnUrl: "https://huygen.example/settings/plan" });
+
+    expect(portal).toEqual({ url: "https://billing.stripe.com/p/session/test_1" });
+    const [request] = requests;
+    expect(request!.method).toBe("POST");
+    expect(request!.url).toBe("https://api.stripe.com/v1/billing_portal/sessions");
+    expect(request!.headers.get("authorization")).toBe("Bearer sk_test_123");
+    expect(Object.fromEntries(new URLSearchParams(await request!.text()))).toEqual({
+      customer: "cus_RhuygenGentStudio",
+      return_url: "https://huygen.example/settings/plan",
     });
   });
 
@@ -157,6 +185,34 @@ describe("stripeBilling", () => {
     });
 
     await expect(billing.readSubscription("sub_x")).rejects.toThrow("No such subscription: 'sub_x'");
+  });
+});
+
+describe("stripeBillingFrom", () => {
+  const environment = {
+    STRIPE_SECRET_KEY: "sk_test_123",
+    STRIPE_WEBHOOK_SECRET: "whsec_123",
+    STRIPE_PRICE_MONTHLY: "price_monthly",
+    STRIPE_PRICE_YEARLY: "price_yearly",
+  };
+
+  async function portalUrlCalledWith(variables: Record<string, string>) {
+    const urls: string[] = [];
+    const billing = stripeBillingFrom(variables, async (input) => {
+      urls.push(String(input));
+      return Response.json({ url: "https://billing.stripe.com/p/session/test_1" });
+    });
+    await billing!.openPortal({ customerId: "cus_1", returnUrl: "https://huygen.example/settings/plan" });
+    return urls[0];
+  }
+
+  it("talks to Stripe, or to the address in STRIPE_URL such as a fake", async () => {
+    expect(await portalUrlCalledWith(environment)).toBe("https://api.stripe.com/v1/billing_portal/sessions");
+    expect(await portalUrlCalledWith({ ...environment, STRIPE_URL: " http://localhost:3198/stripe " })).toBe("http://localhost:3198/stripe/v1/billing_portal/sessions");
+  });
+
+  it("is absent without billing configured", () => {
+    expect(stripeBillingFrom({ STRIPE_URL: "http://localhost:3198/stripe" })).toBeNull();
   });
 });
 
