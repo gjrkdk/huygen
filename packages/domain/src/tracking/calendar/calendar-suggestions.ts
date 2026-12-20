@@ -21,6 +21,7 @@ import {
   type Database,
   type Transaction,
 } from "@huygen/db";
+import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { addDays, isCalendarDate } from "../../calendar-date";
 import type { Actor } from "../../identity/identity";
 import { rejectInvalid } from "../../invalid-input";
@@ -272,6 +273,7 @@ async function suggestedEvent(database: Database, actor: Actor, source: Calendar
 }
 
 async function decide(transaction: Transaction, actor: Actor, { calendar, id: eventId }: SourcedCalendarEvent, decision: CalendarDecisionKind) {
+  await refuseWhileReadOnly(transaction, actor);
   const [decided] = await transaction
     .insert(calendarDecisions)
     .values({ userId: actor.userId, calendar, eventId, decision })

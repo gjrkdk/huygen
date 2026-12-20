@@ -123,6 +123,7 @@ export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-works
 export { getWorkspace } from "./identity/get-workspace";
 export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
 export { FreePlanLimitReached, type FreePlanLimit } from "./identity/free-plan-limits";
+export { getReadOnlyState, WorkspaceReadOnly, type CountedFreePlanLimit, type LimitExcess, type ReadOnlyState } from "./identity/read-only-workspace";
 export {
   PasswordResetLinkInvalid,
   PasswordResetNotSetUp,

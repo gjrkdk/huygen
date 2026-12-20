@@ -2,7 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Huygen API",
-    "version": "1"
+    "version": "1",
+    "description": "On a server with billing, a workspace on the free plan that is above a limit of it is read only: every change answers 402 with a WorkspaceReadOnlyProblem, the PaidPlanNeeded response, until the owner upgrades or brings it back within the limits. Reading and exporting keep working, and so do removing members, leaving, undoing an import, connecting and revoking an app and deleting the workspace. GET /v1/workspace/read-only tells whether it is."
   },
   "components": {
     "responses": {
@@ -12,6 +13,23 @@
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/InvalidInput"
+            }
+          }
+        }
+      },
+      "PaidPlanNeeded": {
+        "description": "On a server with billing: the workspace is on the free plan and this needs the paid plan, or the workspace is above a limit of the free plan and so read only until the owner upgrades or brings it back within the limits",
+        "content": {
+          "application/json": {
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/FreePlanLimitProblem"
+                },
+                {
+                  "$ref": "#/components/schemas/WorkspaceReadOnlyProblem"
+                }
+              ]
             }
           }
         }
@@ -38,6 +56,86 @@
         "required": [
           "error",
           "fields"
+        ]
+      },
+      "WorkspaceReadOnlyProblem": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "This workspace is read only: it has 2 members, and the free plan has one, the owner. To make changes again, upgrade on the plan page in the settings, or remove members."
+          },
+          "readOnly": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "excesses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitExcess"
+            }
+          },
+          "canUpgrade": {
+            "type": "boolean",
+            "description": "Whether the session is the owner, who can upgrade or remove members; others ask the owner"
+          }
+        },
+        "required": [
+          "error",
+          "readOnly",
+          "excesses",
+          "canUpgrade"
+        ]
+      },
+      "LimitExcess": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "string",
+            "enum": [
+              "members",
+              "clients"
+            ],
+            "description": "The limit of the free plan the workspace is above"
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many members or clients the workspace has",
+            "example": 3
+          }
+        },
+        "required": [
+          "limit",
+          "count"
+        ]
+      },
+      "FreePlanLimitProblem": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings."
+          },
+          "limit": {
+            "type": "string",
+            "enum": [
+              "members",
+              "clients",
+              "peppol"
+            ],
+            "description": "The limit of the free plan this would go past"
+          },
+          "canUpgrade": {
+            "type": "boolean",
+            "description": "Whether the session is the owner, who can upgrade; admins ask the owner"
+          }
+        },
+        "required": [
+          "error",
+          "limit",
+          "canUpgrade"
         ]
       },
       "SignUpState": {
@@ -737,33 +835,6 @@
               "vatWarning"
             ]
           }
-        ]
-      },
-      "FreePlanLimitProblem": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "string",
-            "example": "The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings."
-          },
-          "limit": {
-            "type": "string",
-            "enum": [
-              "members",
-              "clients",
-              "peppol"
-            ],
-            "description": "The limit of the free plan this would go past"
-          },
-          "canUpgrade": {
-            "type": "boolean",
-            "description": "Whether the session is the owner, who can upgrade; admins ask the owner"
-          }
-        },
-        "required": [
-          "error",
-          "limit",
-          "canUpgrade"
         ]
       },
       "CurrencyChange": {
@@ -3707,6 +3778,32 @@
           "daysOfFreeAccessLeft"
         ]
       },
+      "ReadOnlyState": {
+        "type": "object",
+        "properties": {
+          "readOnly": {
+            "type": "boolean",
+            "description": "Whether every change is refused, because the workspace is on the free plan of a server with billing and above a limit of it",
+            "example": true
+          },
+          "excesses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LimitExcess"
+            },
+            "description": "Each limit of the free plan the workspace is above; empty when it is not read only"
+          },
+          "canUpgrade": {
+            "type": "boolean",
+            "description": "Whether the session is the owner, who can upgrade or remove members"
+          }
+        },
+        "required": [
+          "readOnly",
+          "excesses",
+          "canUpgrade"
+        ]
+      },
       "PeppolConnection": {
         "type": "object",
         "properties": {
@@ -5809,14 +5906,7 @@
             }
           },
           "402": {
-            "description": "The workspace is on the free plan of a server with billing, and this needs the paid plan",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FreePlanLimitProblem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/PaidPlanNeeded"
           },
           "403": {
             "description": "The role of the session does not allow this, or the user is no longer in any workspace",
@@ -9888,6 +9978,44 @@
         }
       }
     },
+    "/v1/workspace/read-only": {
+      "get": {
+        "summary": "Show whether the workspace is read only",
+        "description": "For every member. A workspace on the free plan that is above a limit of it can be read and exported, but every change is refused until the owner upgrades or brings it back within the limits. Without billing on the server it is never read only.",
+        "responses": {
+          "200": {
+            "description": "Whether the workspace is read only, and why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadOnlyState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/workspace/peppol-connection": {
       "get": {
         "summary": "Show whether the workspace is connected to Peppol and verified by the provider",
@@ -10138,14 +10266,7 @@
             }
           },
           "402": {
-            "description": "The workspace is on the free plan of a server with billing, and this needs the paid plan",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FreePlanLimitProblem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/PaidPlanNeeded"
           },
           "403": {
             "description": "The role of the session does not allow this, or the user is no longer in any workspace",
@@ -10840,14 +10961,7 @@
             }
           },
           "402": {
-            "description": "The workspace is on the free plan of a server with billing, and this needs the paid plan",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FreePlanLimitProblem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/PaidPlanNeeded"
           },
           "403": {
             "description": "The role of the session does not allow this, or the user is no longer in any workspace",
@@ -11017,14 +11131,7 @@
             }
           },
           "402": {
-            "description": "The workspace is on the free plan of a server with billing, and this needs the paid plan",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/FreePlanLimitProblem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/PaidPlanNeeded"
           },
           "403": {
             "description": "The role of the session does not allow this, or the user is no longer in any workspace",

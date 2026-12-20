@@ -1,4 +1,5 @@
 import { imports, inWorkspace, type Database } from "@huygen/db";
+import { refuseWhileReadOnly } from "../../../identity/read-only-workspace";
 import type { Actor } from "../../../identity/identity";
 import { newClientDefaultsIn } from "../../../identity/workspace-settings";
 import { rejectInvalid } from "../../../invalid-input";
@@ -32,6 +33,7 @@ export async function stageCsvImport(database: Database, actor: Actor, upload: C
   rejectInvalid<keyof CsvUpload>({ tool: toolProblem(tool) });
   const { columns, rows: records } = csvTableOf(upload.file);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await refuseWhileReadOnly(transaction, actor);
     if (!(await workspaceCountryOf(transaction, actor.workspaceId))) throw new WorkspaceCountryMissing();
     const { currency } = await newClientDefaultsIn(transaction, actor.workspaceId);
     const { rows, dateOrders } = readCsvRows(columns, records, upload.mapping, currency);

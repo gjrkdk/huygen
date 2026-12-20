@@ -32,6 +32,7 @@ export interface IdentityOptions {
   emailTransport?: EmailTransport | null | undefined;
   hosted?: boolean | undefined;
   freeAccessDays?: number | undefined;
+  billing?: boolean | undefined;
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
 }

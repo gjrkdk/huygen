@@ -1,4 +1,5 @@
 import { eq, inWorkspace, members, workspaces, type Database, type InvitableRole, type Transaction } from "@huygen/db";
+import { allowWhileReadOnly } from "./read-only-workspace";
 import { recordAudit } from "../audit/record-audit";
 import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "../tracking/running-timer";
 import { revokeAppsOf } from "./connected-apps";
@@ -36,6 +37,7 @@ async function endMembership(transaction: Transaction, actor: Actor, userId: str
 export async function removeMember(database: Database, actor: Actor, userId: string, now = new Date()) {
   refuseUnlessAdmin(actor, "team");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    allowWhileReadOnly(transaction);
     const own = await lockedTeamOf(transaction, actor);
     refuseUnlessAdmin(own, "team");
     const removed = await membershipOf(transaction, actor.workspaceId, userId);
@@ -61,6 +63,7 @@ export async function leaveWorkspace(database: Database, actor: Actor, now = new
 }
 
 export async function endOwnMembership(transaction: Transaction, actor: Actor, memberId: string, now: Date) {
+  allowWhileReadOnly(transaction);
   await endMembership(transaction, actor, actor.userId, now);
   await recordAudit(transaction, actor, {
     action: "workspace.member_left",

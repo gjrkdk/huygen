@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getWorkspacePlan, type Database } from "@huygen/domain";
+import { getReadOnlyState, getWorkspacePlan, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Problem, forbidden, json, unauthenticated } from "../schemas";
+import { LimitExcess, Problem, forbidden, json, unauthenticated } from "../schemas";
 
 const WorkspacePlan = z
   .object({
@@ -30,9 +30,35 @@ const show = createRoute({
   },
 });
 
+const ReadOnlyState = z
+  .object({
+    readOnly: z.boolean().openapi({
+      description: "Whether every change is refused, because the workspace is on the free plan of a server with billing and above a limit of it",
+      example: true,
+    }),
+    excesses: z.array(LimitExcess).openapi({ description: "Each limit of the free plan the workspace is above; empty when it is not read only" }),
+    canUpgrade: z.boolean().openapi({ description: "Whether the session is the owner, who can upgrade or remove members" }),
+  })
+  .openapi("ReadOnlyState");
+
+const showReadOnly = createRoute({
+  method: "get",
+  path: "/v1/workspace/read-only",
+  summary: "Show whether the workspace is read only",
+  description:
+    "For every member. A workspace on the free plan that is above a limit of it can be read and exported, but every change is refused until the owner upgrades or brings it back within the limits. Without billing on the server it is never read only.",
+  responses: {
+    200: { description: "Whether the workspace is read only, and why", content: json(ReadOnlyState) },
+    ...unauthenticated,
+    ...forbidden,
+  },
+});
+
 export function planRoutes(database: Database, billing: boolean) {
-  return createRouter().openapi(show, async (c) => {
-    const { freeAccessUntil, ...plan } = await getWorkspacePlan(database, c.get("actor"), { billing });
-    return c.json({ ...plan, freeAccessUntil: freeAccessUntil.toISOString() }, 200);
-  });
+  return createRouter()
+    .openapi(show, async (c) => {
+      const { freeAccessUntil, ...plan } = await getWorkspacePlan(database, c.get("actor"), { billing });
+      return c.json({ ...plan, freeAccessUntil: freeAccessUntil.toISOString() }, 200);
+    })
+    .openapi(showReadOnly, async (c) => c.json(await getReadOnlyState(database, c.get("actor")), 200));
 }

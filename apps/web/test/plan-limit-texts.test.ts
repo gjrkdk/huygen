@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planLimitTextsFor } from "../lib/plan-limit-texts";
+import { browserLanguagesOf, planLimitTextsFor } from "../lib/plan-limit-texts";
 
 describe("the texts of a free plan limit", () => {
   it("are in English unless the browser prefers Dutch", () => {
@@ -35,5 +35,43 @@ describe("the texts of a free plan limit", () => {
     expect(refusal({ limit: "peppol", canUpgrade: true })).toBe(
       "Het gratis abonnement verstuurt geen facturen via Peppol. Daarvoor is het betaalde abonnement nodig, waarop je kunt overstappen.",
     );
+  });
+});
+
+describe("the texts of a read only workspace", () => {
+  const aboveBoth = {
+    excesses: [
+      { limit: "members" as const, count: 3 },
+      { limit: "clients" as const, count: 4 },
+    ],
+    canUpgrade: true,
+  };
+
+  it("say why and what the owner can do, in English", () => {
+    const texts = planLimitTextsFor(["en"]);
+
+    expect(texts.readOnly(aboveBoth)).toBe(
+      "This workspace is read only, because it is above the free plan: 3 members, where the free plan has one, and 4 clients, where the free plan has at most 2.",
+    );
+    expect(texts.readOnlyRemedy(aboveBoth)).toBe("To make changes again, upgrade to the paid plan or remove members.");
+    expect(texts.readOnlyRemedy({ excesses: [{ limit: "clients", count: 3 }], canUpgrade: false })).toBe(
+      "The owner of the workspace can make changes possible again by upgrading to the paid plan.",
+    );
+  });
+
+  it("say why and what the owner can do, in Dutch", () => {
+    const texts = planLimitTextsFor(["nl"]);
+
+    expect(texts.readOnly({ excesses: [{ limit: "members", count: 2 }], canUpgrade: false })).toBe(
+      "Deze workspace is alleen-lezen, omdat hij boven het gratis abonnement zit: 2 leden, waar het gratis abonnement er één heeft.",
+    );
+    expect(texts.readOnlyRemedy({ excesses: [{ limit: "members", count: 2 }], canUpgrade: false })).toBe(
+      "De eigenaar van de workspace kan wijzigen weer mogelijk maken door over te stappen op het betaalde abonnement of leden te verwijderen.",
+    );
+  });
+
+  it("follow the languages of the browser", () => {
+    expect(browserLanguagesOf("nl-BE,nl;q=0.9,en;q=0.8")).toEqual(["nl-BE", "nl", "en"]);
+    expect(browserLanguagesOf(null)).toEqual([""]);
   });
 });
