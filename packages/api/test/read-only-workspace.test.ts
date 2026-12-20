@@ -1,4 +1,4 @@
-import { createDatabase } from "@huygen/domain";
+import { createDatabase, fakeBillingPort } from "@huygen/domain";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createApi, stripeConfigurationFrom } from "../src/index";
 import { cookieFrom, email, password, sharedDatabaseOptions, tokenSentTo, uniqueEmail } from "./api";
@@ -11,7 +11,8 @@ const stripe = stripeConfigurationFrom({
   STRIPE_PRICE_YEARLY: "price_yearly",
 });
 
-const app = createApi({ ...sharedDatabaseOptions, checkVat: async () => ({ outcome: "unavailable" }), emailTransport: email, stripe });
+const billing = fakeBillingPort();
+const app = createApi({ ...sharedDatabaseOptions, checkVat: async () => ({ outcome: "unavailable" }), emailTransport: email, stripe, billing });
 const appWithoutBilling = createApi({ ...sharedDatabaseOptions, checkVat: async () => ({ outcome: "unavailable" }), emailTransport: email });
 
 const database = createDatabase(inject("databaseUrl"));
@@ -87,6 +88,15 @@ describe("a read only workspace in the REST API", () => {
       excesses: [],
       canUpgrade: true,
     });
+  });
+
+  it("lets the owner start paying", async () => {
+    const { owner } = await readOnlyWorkspace();
+
+    const response = await send(app, "POST", "/v1/workspace/plan/checkout", { interval: "month" }, owner);
+
+    expect(response.status).toBe(200);
+    expect(billing.lastCheckout()).toMatchObject({ interval: "month", quantity: 2 });
   });
 
   it("is never read only without billing", async () => {
