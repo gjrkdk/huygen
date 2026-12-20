@@ -55,7 +55,7 @@ const startAndEndExample = "Enter a start and an end such as 09:00 and 10:30.";
 export function readStartAndEnd(
   start: string | undefined,
   end: string | undefined,
-): { minutes: number; problems?: undefined } | { minutes?: undefined; problems: { start?: string | undefined; end?: string | undefined } } {
+): { minutes: number; from: number; to: number; problems?: undefined } | { minutes?: undefined; from?: undefined; to?: undefined; problems: { start?: string | undefined; end?: string | undefined } } {
   const from = minutesSinceMidnight(start);
   const to = minutesSinceMidnight(end);
   if (from === undefined || to === undefined) {
@@ -67,5 +67,5 @@ export function readStartAndEnd(
     };
   }
   if (to <= from) return { problems: { end: "The end must be later than the start." } };
-  return { minutes: to - from };
+  return { minutes: to - from, from, to };
 }

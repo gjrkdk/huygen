@@ -4,6 +4,7 @@ import {
   ignoreCalendarSuggestion,
   listCalendarSuggestions,
   NoCalendarConnected,
+  suggestedDaysBefore,
   type Actor,
   type Calendar,
   type Database,
@@ -30,13 +31,15 @@ const listedDay = {
   timeZone: suggestionDay.timeZone,
 };
 
-function suggestionLine({ date, start, end, title, eventId: id }: ListedSuggestion) {
-  return `${formatDate(date)}, ${start} to ${end}, ${title} (event ${id})`;
+const calendarNames = { google: "Google", microsoft: "Microsoft" } as const;
+
+function suggestionLine({ date, start, end, title, calendar, eventId: id }: ListedSuggestion) {
+  return `${formatDate(date)}, ${start} to ${end}, ${title} (${calendarNames[calendar]} event ${id})`;
 }
 
 function suggestionListText(date: string) {
   return ({ suggestions }: { suggestions: ListedSuggestion[] }) => {
-    const period = `from ${formatDate(addDays(date, -7))} to ${formatDate(date)}`;
+    const period = `from ${formatDate(addDays(date, -suggestedDaysBefore))} to ${formatDate(date)}`;
     if (suggestions.length === 0) return `There are no calendar suggestions ${period}.`;
     const counted = suggestions.length === 1 ? "1 calendar suggestion" : `${suggestions.length} calendar suggestions`;
     return [`${counted} ${period}:`, ...suggestions.map(suggestionLine)].join("\n");

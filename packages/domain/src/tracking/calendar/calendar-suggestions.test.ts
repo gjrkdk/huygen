@@ -175,6 +175,17 @@ describe("approving a calendar suggestion", () => {
     expect(withoutNote).toMatchObject({ durationMinutes: 15, note: null, startsAt: "2026-12-18T08:00:00.000Z" });
   });
 
+  it("reads other times with spaces around them as any hour does", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const workshop = calendarEvent({ startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" });
+    calendar.connect(actor.userId, [workshop]);
+
+    const entry = await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: workshop.id, projectId: project.id, start: " 14:15", end: "16:00 " });
+
+    expect(entry).toMatchObject({ durationMinutes: 105, startsAt: "2026-12-18T13:15:00.000Z" });
+  });
+
   it("refuses times that are not a start and an end of the day, and keeps the suggestion", async () => {
     const actor = await signUp();
     const project = await projectOf(actor);

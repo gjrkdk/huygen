@@ -47,7 +47,7 @@ describe("list_calendar_suggestions", () => {
     expect(result.content).toEqual([
       {
         type: "text",
-        text: `2 calendar suggestions from 11 Dec 2026 to 18 Dec 2026:\n18 Dec 2026, 09:00 to 09:15, Standup (event ${standup.id})\n18 Dec 2026, 14:00 to 15:30, Acme workshop (event ${workshop.id})`,
+        text: `2 calendar suggestions from 11 Dec 2026 to 18 Dec 2026:\n18 Dec 2026, 09:00 to 09:15, Standup (Google event ${standup.id})\n18 Dec 2026, 14:00 to 15:30, Acme workshop (Google event ${workshop.id})`,
       },
     ]);
     await client.close();

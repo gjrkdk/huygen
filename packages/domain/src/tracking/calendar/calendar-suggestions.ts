@@ -47,7 +47,7 @@ export class CalendarSuggestionNotFound extends Error {
   }
 }
 
-const daysBefore = 7;
+export const suggestedDaysBefore = 7;
 
 function validatedDay({ date, timeZone }: SuggestionDay) {
   rejectInvalid<keyof SuggestionDay>({
@@ -58,7 +58,7 @@ function validatedDay({ date, timeZone }: SuggestionDay) {
 }
 
 function rangeOf({ date, timeZone }: SuggestionDay): CalendarRange {
-  return { from: startOfDayIn(addDays(date, -daysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
+  return { from: startOfDayIn(addDays(date, -suggestedDaysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
 }
 
 interface TimedHour {
@@ -182,17 +182,17 @@ interface HourOfSuggestion {
   origin: CalendarOrigin;
 }
 
-function hourAsChanged(event: SourcedCalendarEvent, { projectId, taskId, start, end, note }: SuggestionChange, timeZone: string): HourOfSuggestion {
+function hourOfSuggestion(event: SourcedCalendarEvent, { projectId, taskId, start, end, note }: SuggestionChange, timeZone: string): HourOfSuggestion {
   const suggestion = suggestionOf(event, timeZone);
   const hour = { projectId, taskId, date: suggestion.date, note: note === undefined ? event.title : note };
   if (start === undefined && end === undefined) {
     return { hour: { ...hour, duration: durationOf(suggestion.minutes) }, origin: { startsAt: event.startsAt, endsAt: event.endsAt } };
   }
   const times = readStartAndEnd(start, end);
-  if (times.problems) rejectInvalid<keyof SuggestionChange>(times.problems);
+  rejectInvalid<keyof SuggestionChange>(times.problems ?? {});
   return {
     hour: { ...hour, start, end },
-    origin: { startsAt: momentAt(suggestion.date, start!, timeZone), endsAt: momentAt(suggestion.date, end!, timeZone) },
+    origin: { startsAt: momentAt(suggestion.date, times.from!, timeZone), endsAt: momentAt(suggestion.date, times.to!, timeZone) },
   };
 }
 
@@ -204,7 +204,7 @@ export async function listCalendarSuggestions(database: Database, actor: Actor, 
 export async function approveCalendarSuggestion(database: Database, actor: Actor, source: Calendar, input: SuggestionApproval) {
   const day = validatedDay(input);
   const event = await suggestedEvent(database, actor, source, day, input.eventId);
-  const { hour, origin } = hourAsChanged(event, input, day.timeZone);
+  const { hour, origin } = hourOfSuggestion(event, input, day.timeZone);
   return asUser(database, actor, async (transaction) => {
     await decide(transaction, actor, event, "approved");
     return addTimeEntryIn(transaction, actor, hour, origin);

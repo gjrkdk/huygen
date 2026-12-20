@@ -301,6 +301,7 @@ export {
   CalendarSuggestionNotFound,
   ignoreCalendarSuggestion,
   listCalendarSuggestions,
+  suggestedDaysBefore,
   type CalendarSuggestion,
   type SuggestionApproval,
   type SuggestionChange,
