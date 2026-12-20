@@ -105,7 +105,7 @@ export type {
   PeppolVerificationStatus,
 } from "./billing/peppol-transport";
 export { fakePeppolTransport, type FakePeppolOptions, type FakePeppolTransport } from "./billing/fake-peppol-transport";
-export { daysBetween } from "./calendar-date";
+export { addDays, daysBetween } from "./calendar-date";
 export { oauthPages, providerCallbackPath, type IdentityOptions } from "./identity/better-auth";
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
 export {
@@ -301,8 +301,10 @@ export {
   CalendarSuggestionNotFound,
   ignoreCalendarSuggestion,
   listCalendarSuggestions,
+  suggestedDaysBefore,
   type CalendarSuggestion,
   type SuggestionApproval,
+  type SuggestionChange,
   type SuggestionDay,
   type SuggestionIgnoring,
 } from "./tracking/calendar/calendar-suggestions";

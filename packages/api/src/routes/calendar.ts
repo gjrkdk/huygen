@@ -50,9 +50,12 @@ const eventId = z.object({ eventId: z.string().openapi({ description: "The id of
 const SuggestionApproval = SuggestionDay.extend({
   projectId: z.string().openapi({ format: "uuid" }),
   taskId: z.string().nullish().openapi({ format: "uuid", description: "A task available on the project; leave it out or null for no task" }),
+  start: z.string().optional().openapi({ description: "Another start on the event's day in the user's time zone; give it with end, or leave both out for the event's times", example: "14:00" }),
+  end: z.string().optional().openapi({ description: "Another end on the event's day in the user's time zone, later than start", example: "15:30" }),
+  note: z.string().nullish().openapi({ description: "Another note, or null for none; leave it out for the event's title" }),
 }).openapi("SuggestionApproval");
 
-const CalendarSuggestion = z
+export const CalendarSuggestion = z
   .object({
     eventId: z.string(),
     calendar: z.enum(calendarProviders).openapi({ description: "The calendar the event comes from" }),
@@ -124,7 +127,7 @@ const approve = createRoute({
   path: "/v1/calendar-suggestions/{eventId}/approve",
   summary: "Approve a calendar suggestion: it becomes an hour with source calendar on the project chosen",
   description:
-    "The hour gets the event's times and its title as the note, and is added as any hour is, with the project's rate of that date. The event is not suggested again in any workspace.",
+    "The hour gets the event's times and its title as the note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. The event is not suggested again in any workspace.",
   request: { params: eventId, body: { content: json(SuggestionApproval), required: true } },
   responses: {
     201: { description: "The hour", content: json(TimeEntry) },

@@ -148,6 +148,60 @@ describe("approving a calendar suggestion", () => {
     expect(await listCalendarSuggestions(database, actor, calendar, day)).toEqual([]);
   });
 
+  it("takes other times and another note when they are given, on the event's day in the user's time zone", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const workshop = calendarEvent({ title: "Acme workshop", startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" });
+    const standup = calendarEvent({ title: "Standup", startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:15:00Z" });
+    calendar.connect(actor.userId, [workshop, standup]);
+
+    const changed = await approveCalendarSuggestion(database, actor, calendar, {
+      ...day,
+      eventId: workshop.id,
+      projectId: project.id,
+      start: "14:15",
+      end: "16:00",
+      note: "Workshop and follow up",
+    });
+    const withoutNote = await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: standup.id, projectId: project.id, note: null });
+
+    expect(changed).toMatchObject({
+      date: "2026-12-18",
+      durationMinutes: 105,
+      startsAt: "2026-12-18T13:15:00.000Z",
+      note: "Workshop and follow up",
+      source: "calendar",
+    });
+    expect(withoutNote).toMatchObject({ durationMinutes: 15, note: null, startsAt: "2026-12-18T08:00:00.000Z" });
+  });
+
+  it("reads other times with spaces around them as any hour does", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const workshop = calendarEvent({ startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" });
+    calendar.connect(actor.userId, [workshop]);
+
+    const entry = await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: workshop.id, projectId: project.id, start: " 14:15", end: "16:00 " });
+
+    expect(entry).toMatchObject({ durationMinutes: 105, startsAt: "2026-12-18T13:15:00.000Z" });
+  });
+
+  it("refuses times that are not a start and an end of the day, and keeps the suggestion", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const workshop = calendarEvent({ startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" });
+    calendar.connect(actor.userId, [workshop]);
+    const approval = { ...day, eventId: workshop.id, projectId: project.id };
+
+    expect(await invalidFieldsOf(approveCalendarSuggestion(database, actor, calendar, { ...approval, start: "15:00", end: "14:00" }))).toEqual({
+      end: "The end must be later than the start.",
+    });
+    expect(await invalidFieldsOf(approveCalendarSuggestion(database, actor, calendar, { ...approval, start: "15:00" }))).toEqual({
+      end: "Enter a start and an end such as 09:00 and 10:30.",
+    });
+    expect(titlesOf(await listCalendarSuggestions(database, actor, calendar, day))).toEqual(["Meeting"]);
+  });
+
   it("needs a project, and keeps the suggestion when the hour cannot be added", async () => {
     const actor = await signUp();
     const workshop = calendarEvent({ startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" });
