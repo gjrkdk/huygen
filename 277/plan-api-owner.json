@@ -1,12 +1,12 @@
 {
   "plan": "paid",
   "daysOfFreeAccessLeft": 30,
-  "freeAccessUntil": "2027-01-18T17:35:44.197Z",
+  "freeAccessUntil": "2027-01-19T09:14:17.338Z",
   "subscription": {
     "status": "trialing",
     "interval": "year",
     "quantity": 3,
-    "currentPeriodEnd": "2027-01-18T17:35:44.000Z",
+    "currentPeriodEnd": "2027-01-19T09:14:17.000Z",
     "pricePerMember": {
       "amount": 9000,
       "currency": "EUR"
