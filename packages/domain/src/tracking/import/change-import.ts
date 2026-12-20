@@ -1,4 +1,5 @@
 import { and, eq, imports, inWorkspace, type Database } from "@huygen/db";
+import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import type { Actor } from "../../identity/identity";
 import { rejectInvalid } from "../../invalid-input";
 import { clientCurrencyProblem, hourlyRateProblem, type Money } from "../project";
@@ -47,6 +48,7 @@ function ratesAfter(current: Record<string, ImportedAmount> | undefined, project
 export function changeImport(database: Database, actor: Actor, importId: string, { person, dateOrder, projectRates }: ImportChange) {
   refuseUnlessAdmin(actor, "imports");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await refuseWhileReadOnly(transaction, actor);
     const staged = await stagedImportOf(transaction, actor, importId);
     rejectInvalid<keyof ImportChange>({
       person: personProblem(staged, person),

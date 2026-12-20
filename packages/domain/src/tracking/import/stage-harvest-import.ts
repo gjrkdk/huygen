@@ -1,4 +1,5 @@
 import { imports, inWorkspace, type Database } from "@huygen/db";
+import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import type { Actor } from "../../identity/identity";
 import { InvalidInput, rejectInvalid } from "../../invalid-input";
 import { workspaceCountryOf } from "../client";
@@ -15,13 +16,17 @@ export async function stageHarvestImport(database: Database, actor: Actor, crede
     token: token ? undefined : "Enter a Harvest personal access token.",
     accountId: accountId ? undefined : "Enter your Harvest account id.",
   });
-  const country = await inWorkspace(database, actor.workspaceId, (transaction) => workspaceCountryOf(transaction, actor.workspaceId));
+  const country = await inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await refuseWhileReadOnly(transaction, actor);
+    return workspaceCountryOf(transaction, actor.workspaceId);
+  });
   if (!country) throw new WorkspaceCountryMissing();
   const data = await fetchHarvest({ token, accountId }).catch((error: unknown) => {
     if (error instanceof HarvestCredentialsRefused) throw new InvalidInput<keyof HarvestCredentials>({ token: error.message });
     throw error;
   });
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await refuseWhileReadOnly(transaction, actor);
     await discardExpiredImports(transaction, actor.workspaceId);
     const [staged] = await transaction
       .insert(imports)

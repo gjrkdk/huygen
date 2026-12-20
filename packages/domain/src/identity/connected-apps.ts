@@ -14,6 +14,7 @@ import {
   type Database,
   type Transaction,
 } from "@huygen/db";
+import { allowWhileReadOnly } from "./read-only-workspace";
 import { recordAudit } from "../audit/record-audit";
 import { InvalidInput } from "../invalid-input";
 import { isUuid } from "../tracking/project";
@@ -48,6 +49,7 @@ export function accessLevelMissing() {
 
 export function connectApp(database: Database, actor: Actor, clientId: string, access: AccessLevel) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    allowWhileReadOnly(transaction);
     const [before] = await transaction
       .select({ id: connectedApps.id, access: connectedApps.access })
       .from(connectedApps)
@@ -150,6 +152,7 @@ export async function revokeAppsOf(transaction: Transaction, actor: Actor, membe
 export function revokeConnectedApp(database: Database, actor: Actor, id: string) {
   if (!isUuid(id)) throw new ConnectedAppNotFound();
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    allowWhileReadOnly(transaction);
     const [revoked] = await transaction
       .delete(connectedApps)
       .where(and(eq(connectedApps.workspaceId, actor.workspaceId), eq(connectedApps.userId, actor.userId), eq(connectedApps.id, id)))

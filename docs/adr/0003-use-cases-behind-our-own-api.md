@@ -44,3 +44,11 @@ A second exception, of 16 December 2026: migration `0060_members_end_and_change`
 ## Amendment, 11 December 2026: provider webhooks outside `/v1`
 
 Calls from a provider are not part of the public API, so they are served outside `/v1` and left out of the OpenAPI document: Recommand's webhook is `POST /webhooks/recommand`, mounted by its own route handler in the web app. It needs no session; it accepts only calls signed with the webhook secret, and hands the event to a use case, as every other route does.
+
+## Amendment, 20 December 2026: a read only workspace is refused where a change is audited
+
+A workspace on the free plan above a limit of it is read only (spec 10). Rather than a check in each of the sixty use cases that change something, the check sits where every change already passes: `recordAudit`, in the transaction of the change, so a refused change rolls back with it. The few writes without an audit record call the same `refuseWhileReadOnly` themselves, before anything leaves Huygen: issuing a confirmation code, staging or changing an import, ignoring a calendar suggestion, and emailing an invoice before the email is handed over. Identity marks the actors of a server with billing, so the web app, the REST API and MCP refuse the same way.
+
+The actions that let a workspace get back within the limits, or that keep access safe, call `allowWhileReadOnly` on their transaction, which also covers the audit records they cause further down, such as the timer a removal stops: removing a member, leaving, undoing an import, connecting and revoking an app. Deleting the workspace records no audit and needs nothing. A new use case is refused while read only unless it opts out this way.
+
+Only a member of the workspace, marked by identity, is checked. A change that no member makes passes: the billing provider keeping the subscription, which is how a workspace starts to pay, and accepting an invitation, whose person is not a member yet. Accepting is refused on the free plan instead, as inviting is, so it cannot take a workspace above its member limit.

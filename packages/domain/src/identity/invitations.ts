@@ -249,6 +249,7 @@ export async function acceptInvitation(
   billing: BillingPort | null,
 ) {
   const { workspaceId } = invitation;
+  await refuseOnTheFreePlan(transaction, { workspaceId, role: invitation.role }, "members", { billing: billing !== null, now });
   const [joined] = await transaction
     .insert(members)
     .values({ workspaceId, userId: user.id, role: invitation.role })

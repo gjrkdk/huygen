@@ -5,6 +5,17 @@ export interface PlanLimitRefusal {
   canUpgrade: boolean;
 }
 
+export type CountedFreePlanLimit = "members" | "clients";
+
+export interface ReadOnlyRefusal {
+  excesses: { limit: CountedFreePlanLimit; count: number }[];
+  canUpgrade: boolean;
+}
+
+function removingMembers({ excesses }: ReadOnlyRefusal) {
+  return excesses.some(({ limit }) => limit === "members");
+}
+
 const english = {
   planLink: "See the plan",
   refusal: ({ limit, canUpgrade }: PlanLimitRefusal) =>
@@ -15,6 +26,15 @@ const english = {
         peppol: "The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan",
       }[limit]
     }, which ${canUpgrade ? "you can" : "the owner of the workspace can"} upgrade to.`,
+  readOnly: (refusal: ReadOnlyRefusal) =>
+    `This workspace is read only, because it is above the free plan: ${refusal.excesses
+      .map(({ limit, count }) => (limit === "members" ? `${count} members, where the free plan has one` : `${count} clients, where the free plan has at most 2`))
+      .join(", and ")}.`,
+  readOnlyRemedy: (refusal: ReadOnlyRefusal) =>
+    refusal.canUpgrade
+      ? `To make changes again, upgrade to the paid plan${removingMembers(refusal) ? " or remove members" : ""}.`
+      : `The owner of the workspace can make changes possible again by upgrading to the paid plan${removingMembers(refusal) ? " or removing members" : ""}.`,
+  readOnlyReading: "Everyone can still read and export everything.",
 };
 
 export type PlanLimitTexts = typeof english;
@@ -29,9 +49,24 @@ const dutch: PlanLimitTexts = {
         peppol: "Het gratis abonnement verstuurt geen facturen via Peppol. Daarvoor is het betaalde abonnement nodig",
       }[limit]
     }, waarop ${canUpgrade ? "je kunt" : "de eigenaar van de workspace kan"} overstappen.`,
+  readOnly: (refusal) =>
+    `Deze workspace is alleen-lezen, omdat hij boven het gratis abonnement zit: ${refusal.excesses
+      .map(({ limit, count }) =>
+        limit === "members" ? `${count} leden, waar het gratis abonnement er één heeft` : `${count} klanten, waar het gratis abonnement er maximaal 2 heeft`,
+      )
+      .join(", en ")}.`,
+  readOnlyRemedy: (refusal) =>
+    refusal.canUpgrade
+      ? `Stap over op het betaalde abonnement${removingMembers(refusal) ? " of verwijder leden" : ""} om weer te kunnen wijzigen.`
+      : `De eigenaar van de workspace kan wijzigen weer mogelijk maken door over te stappen op het betaalde abonnement${removingMembers(refusal) ? " of leden te verwijderen" : ""}.`,
+  readOnlyReading: "Iedereen kan alles nog bekijken en exporteren.",
 };
 
 const huygenLanguages = ["en", "nl", "de", "fr"];
+
+export function browserLanguagesOf(acceptLanguage: string | null) {
+  return (acceptLanguage ?? "").split(",").map((range) => range.split(";")[0]!.trim());
+}
 
 export function planLimitTextsFor(browserLanguages: readonly string[]): PlanLimitTexts {
   const preferred = browserLanguages.map((tag) => tag.toLowerCase().split("-")[0]).find((language) => huygenLanguages.includes(language ?? ""));

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, confirmations, eq, sql, type ConfirmableAction, type Transaction } from "@huygen/db";
 import type { Actor, WorkspaceMember } from "../identity/identity";
 import { ConfirmationRefused } from "./confirmation-refused";
+import { refuseWhileReadOnly } from "../identity/read-only-workspace";
 
 export const minutesValid = 10;
 
@@ -50,6 +51,7 @@ export async function issueConfirmation(
   actor: Actor,
   { action, subjectId, preview }: Subject & { preview: unknown },
 ): Promise<ConfirmationCode> {
+  await refuseWhileReadOnly(transaction, actor);
   const code = randomBytes(24).toString("base64url");
   const [issued] = await transaction
     .insert(confirmations)

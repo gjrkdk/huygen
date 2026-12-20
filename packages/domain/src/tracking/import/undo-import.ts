@@ -20,6 +20,7 @@ import {
   type ImportedRecordKind,
   type Transaction,
 } from "@huygen/db";
+import { allowWhileReadOnly } from "../../identity/read-only-workspace";
 import { recordAudit } from "../../audit/record-audit";
 import type { Actor } from "../../identity/identity";
 import { isUuid } from "../project";
@@ -156,6 +157,7 @@ async function removeClients(transaction: Transaction, workspaceId: string, ids:
 export function undoImport(database: Database, actor: Actor, importId: string) {
   refuseUnlessAdmin(actor, "imports");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    allowWhileReadOnly(transaction);
     const { workspaceId } = actor;
     await oneImportAtATime(transaction, workspaceId);
     const confirmed = await lockedConfirmedImport(transaction, actor, importId);

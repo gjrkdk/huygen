@@ -63,6 +63,7 @@ export interface Actor {
   workspaceId: string;
   role: Role;
   channel?: Channel | undefined;
+  billing?: boolean | undefined;
 }
 
 export type WorkspaceMember = Pick<Actor, "workspaceId" | "userId">;
@@ -258,6 +259,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   const hosted = options.hosted ?? false;
   const freeAccessDays = options.freeAccessDays ?? defaultFreeAccessDays;
   const billing = options.billing ?? null;
+  const withBilling = <Acting extends Actor>(actor: Acting): Acting => (billing ? { ...actor, billing: true } : actor);
   const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing));
   const providers = providersOn(options);
   const binding = {
@@ -677,7 +679,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
             }
             const connection = await accessOfAppToken(database, { ...actor, clientId: String(claims.azp), issuedAt: Number(claims.iat) });
             if (!connection) return invalidToken(appUrl, revoked);
-            return handler(verified, { actor: { ...actor, channel: { source: "mcp", app: connection.app } }, access: connection.access });
+            return handler(verified, { actor: withBilling({ ...actor, channel: { source: "mcp", app: connection.app } }), access: connection.access });
           },
           { resource: mcpResource(appUrl) },
         )(request);
@@ -708,7 +710,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       const session = await currentSession(requestHeaders);
       if (session.workspaceId === null) throw new NoWorkspace();
       if (!roleAllows(session.role, required)) throw new Forbidden();
-      return session;
+      return withBilling(session);
     },
   };
 }

@@ -52,11 +52,41 @@ export const FreePlanLimitProblem = z
   })
   .openapi("FreePlanLimitProblem");
 
+export const LimitExcess = z
+  .object({
+    limit: z.enum(["members", "clients"]).openapi({ description: "The limit of the free plan the workspace is above" }),
+    count: z.int().openapi({ description: "How many members or clients the workspace has", example: 3 }),
+  })
+  .openapi("LimitExcess");
+
+export const WorkspaceReadOnlyProblem = z
+  .object({
+    error: z.string().openapi({
+      example:
+        "This workspace is read only: it has 2 members, and the free plan has one, the owner. To make changes again, upgrade on the plan page in the settings, or remove members.",
+    }),
+    readOnly: z.literal(true),
+    excesses: z.array(LimitExcess),
+    canUpgrade: z.boolean().openapi({ description: "Whether the session is the owner, who can upgrade or remove members; others ask the owner" }),
+  })
+  .openapi("WorkspaceReadOnlyProblem");
+
+export function registerPaidPlanNeeded(registry: OpenAPIHono["openAPIRegistry"]) {
+  registry.register("WorkspaceReadOnlyProblem", WorkspaceReadOnlyProblem);
+  registry.register("FreePlanLimitProblem", FreePlanLimitProblem);
+  registry.registerComponent("responses", "PaidPlanNeeded", {
+    description:
+      "On a server with billing: the workspace is on the free plan and this needs the paid plan, or the workspace is above a limit of the free plan and so read only until the owner upgrades or brings it back within the limits",
+    content: {
+      "application/json": {
+        schema: { oneOf: [{ $ref: "#/components/schemas/FreePlanLimitProblem" }, { $ref: "#/components/schemas/WorkspaceReadOnlyProblem" }] },
+      },
+    },
+  });
+}
+
 export const freePlanLimit = {
-  402: {
-    description: "The workspace is on the free plan of a server with billing, and this needs the paid plan",
-    content: { "application/json": { schema: FreePlanLimitProblem } },
-  },
+  402: { $ref: "#/components/responses/PaidPlanNeeded" },
 } as const;
 
 export const signUpLimited = {
