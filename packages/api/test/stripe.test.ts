@@ -108,14 +108,32 @@ describe("stripeBilling", () => {
     const requests: Request[] = [];
     const billing = stripeBilling(configuration, {
       fetch: async (input, init) => {
-        requests.push(new Request(input, init));
+        const request = new Request(input, init);
+        requests.push(request);
+        return Response.json({ ...recordedSubscription, status: request.method === "DELETE" ? "canceled" : "active" });
+      },
+    });
+
+    await billing.cancelSubscription("sub_1QhuygenYearly4Members");
+
+    expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      "GET https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members",
+      "DELETE https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members",
+    ]);
+  });
+
+  it("leaves a subscription that Stripe already ended", async () => {
+    const methods: string[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        methods.push(new Request(input, init).method);
         return Response.json({ ...recordedSubscription, status: "canceled" });
       },
     });
 
     await billing.cancelSubscription("sub_1QhuygenYearly4Members");
 
-    expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual(["DELETE https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members"]);
+    expect(methods).toEqual(["GET"]);
   });
 
   it("says why Stripe refused", async () => {

@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { billingIntervals, subscriptionStatuses, type BillingInterval, type BillingPort, type CheckoutRequest, type Subscription } from "@huygen/domain";
+import { billingIntervals, hasEnded, subscriptionStatuses, type BillingInterval, type BillingPort, type CheckoutRequest, type Subscription } from "@huygen/domain";
 import { z } from "zod";
 import type { StripeConfiguration } from "./stripe-configuration";
 
@@ -20,7 +20,10 @@ export class StripeRefused extends Error {
 
 const uuid = z.uuid();
 
-const SubscriptionItemOf = z.object({ items: z.object({ data: z.tuple([z.object({ id: z.string().min(1) })], z.unknown()) }) });
+const StripeSubscriptionState = z.object({
+  status: z.enum(subscriptionStatuses),
+  items: z.object({ data: z.tuple([z.object({ id: z.string().min(1) })], z.unknown()) }),
+});
 
 const StripeSubscription = z.object({
   id: z.string().min(1),
@@ -114,6 +117,10 @@ export function stripeBilling(
     return answer;
   }
 
+  async function stateOf(subscriptionId: string) {
+    return StripeSubscriptionState.parse(await call("GET", subscriptionPath(subscriptionId)));
+  }
+
   return {
     async startCheckout(request) {
       const session = (await call("POST", "/v1/checkout/sessions", checkoutForm(request, prices[request.interval]))) as { url?: string };
@@ -125,12 +132,12 @@ export function stripeBilling(
       return subscriptionFromStripe(await call("GET", path));
     },
     async changeQuantity(subscriptionId, quantity) {
-      const subscription = SubscriptionItemOf.parse(await call("GET", subscriptionPath(subscriptionId)));
-      const [item] = subscription.items.data;
+      const [item] = (await stateOf(subscriptionId)).items.data;
       const form = new URLSearchParams({ quantity: String(quantity), proration_behavior: "create_prorations" });
       await call("POST", `/v1/subscription_items/${encodeURIComponent(item.id)}`, form);
     },
     async cancelSubscription(subscriptionId) {
+      if (hasEnded((await stateOf(subscriptionId)).status)) return;
       await call("DELETE", subscriptionPath(subscriptionId));
     },
   };

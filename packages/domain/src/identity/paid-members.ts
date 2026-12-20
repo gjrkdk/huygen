@@ -1,8 +1,6 @@
 import { and, eq, isNull, members, sql, workspaces, type Transaction } from "@huygen/db";
-import type { BillingPort, SubscriptionStatus } from "./billing-port";
-import { countsAsPaid } from "./workspace-plan";
-
-const endedStatuses: readonly SubscriptionStatus[] = ["canceled", "incomplete_expired"];
+import type { BillingPort } from "./billing-port";
+import { countsAsPaid, hasEnded } from "./workspace-plan";
 
 async function lockedSubscriptionOf(transaction: Transaction, workspaceId: string) {
   const [workspace] = await transaction
@@ -31,6 +29,6 @@ export async function followPaidMembers(transaction: Transaction, workspaceId: s
 export async function cancelSubscriptionOf(transaction: Transaction, workspaceId: string, billing: BillingPort | null) {
   if (billing === null) return;
   const subscription = await lockedSubscriptionOf(transaction, workspaceId);
-  if (!subscription?.id || subscription.status === null || endedStatuses.includes(subscription.status)) return;
+  if (!subscription?.id || subscription.status === null || hasEnded(subscription.status)) return;
   await billing.cancelSubscription(subscription.id);
 }

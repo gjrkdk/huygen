@@ -73,6 +73,22 @@ describe("accepting an invitation", () => {
     expect(billing.quantityChanges).toEqual([{ subscriptionId: subscription.id, quantity: 2 }]);
   });
 
+  it("counts a member who signs in through the invitation, or accepts it while signed in", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    const subscription = await subscribed(billing, owner);
+    const first = await identity.signUp({ name: "Grace Hopper", email: `${randomUUID()}@example.com`, password });
+    const second = await identity.signUp({ name: "Alan Turing", email: `${randomUUID()}@example.com`, password });
+
+    await identity.signInThroughInvitation({ token: (await invite(owner, first.actor.email)).token, email: first.actor.email, password });
+    await identity.acceptInvitation(sessionHeaders(second.sessionCookies), (await invite(owner, second.actor.email)).token);
+
+    expect(billing.quantityChanges).toEqual([
+      { subscriptionId: subscription.id, quantity: 2 },
+      { subscriptionId: subscription.id, quantity: 3 },
+    ]);
+  });
+
   it("does not count pending invitations", async () => {
     const { billing, identity } = withBilling();
     const owner = await signUp(identity);
