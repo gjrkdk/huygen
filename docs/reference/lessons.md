@@ -60,3 +60,27 @@
 - Symptom: in the acceptance of spec 9 on a staging copy of the hosted version, an address at a Google Workspace domain was confirmed 14 seconds after the email arrived, by a request without a browser session. When the person followed the link, the page said it had expired or had already been used, and they did not land in their workspace.
 - Cause: the page confirmed by itself as soon as its script ran. Mail providers and company filters (Google Workspace, Outlook Safe Links) open links in a headless browser that runs scripts, so the scanner confirmed and got the session. A second confirm of a valid link got no session from Better Auth and was reported as an expired link.
 - Fix: the page confirms only when the person presses "Confirm and sign in", and a valid link for an address that is already confirmed answers 409 with "already confirmed, sign in" instead of 410. `apps/web/e2e/email-confirmation.spec.ts` opens the link in a second page without pressing the button and checks that signing in is still refused. A link in an email must never change anything on opening, even when the change happens in the page's script.
+
+## Two first sign ups with Google could both get in under SIGN_UP=first
+
+- Symptom: found in review of the Google sign in. Under `first`, two people who came back from Google at the same moment on a new server could both become owners of a workspace of their own.
+- Cause: Better Auth creates the user of an OAuth callback in its own transaction, and the `user.create.before` hook runs on another connection before it. The check that no account exists there cannot take the advisory lock that the password sign up holds while it writes, so two callbacks both pass it before either user is written. A test without a pause after the token exchange did not show it: the two callbacks ran one after the other.
+- Fix: `user.create.after`, which runs after the user is committed, takes the same lock and removes the new user with `sign_up_closed` when an earlier account exists. The fake Google can hold its token answers until several callbacks asked (`answerTogether`), and `google-sign-in.test.ts` uses it for the race.
+
+## A moment of trouble at Google would have disconnected every calendar
+
+- Symptom: found in review of the Google calendar suggestions. When refreshing a calendar's access token failed for any reason, such as a timeout or a 503 from Google, Huygen wiped the stored tokens and showed the calendar as disconnected, so the user had to connect it again.
+- Cause: the first build refreshed through Better Auth's `getAccessToken`, which turns every refresh failure, a revoked grant and a network error alike, into the one error `FAILED_TO_GET_ACCESS_TOKEN`. Huygen treated that error as a grant that no longer works.
+- Fix: `connectedCalendarOf` in `packages/domain/src/identity/calendar-connections.ts` (then `googleCalendarOf`) refreshes the token itself. Only Google's `invalid_grant` forgets the tokens and shows the calendar as disconnected; any other failure answers that the calendar could not be reached, and the calendar stays connected. The fake Google can take its refreshes down (`takeRefreshesDown`), and `calendar-connections.test.ts` checks that the calendar stays connected then.
+
+## A Microsoft calendar would have stopped refreshing, and would not have connected at all
+
+- Symptom: found while building the Microsoft calendar suggestions. Connecting came back with `unable_to_link_account`, and in the fake a calendar showed as disconnected after its second refresh.
+- Cause: Better Auth links an account from a generic OAuth provider only when the provider is trusted or its email address is verified. Google says `email_verified`; Microsoft's ID token has no such claim, and `microsoft-calendar` was not among the trusted providers. And Microsoft hands out a new refresh token with each refresh and may stop accepting the old one, while Google keeps the first; Huygen stored only the access token of a refresh.
+- Fix: the calendar providers are trusted for linking (`better-auth.ts`; linking still needs the same email address as the Huygen account, and a calendar provider cannot sign in), and a refresh stores the refresh token it gets back. The fake Microsoft rotates its refresh tokens, and `calendar-connections.test.ts` refreshes a calendar several times in a row.
+
+## Spec 4 chose its client in a form that was about to be replaced
+
+- Symptom: in CI on the branch for the free plan limits, `apps/web/e2e/spec-4-route.spec.ts` failed twice at its second draft invoice: the draft was not created, and the form said "Choose a client." while the period it had filled in was there.
+- Cause: the test went from `/invoices?progress=overdue` to the Invoices link and waited for the heading "Invoices", which the page it was leaving already showed. It chose the client in that old form; then `/invoices` rendered `LocalTodayRedirect`, which replaced it with `/invoices?today=...` and a new form, and the dates were filled in there. Whether it lost the race depended on the speed of the server; the extra app server for the free plan spec is the likely reason CI became slow enough.
+- Fix: after clicking a link to a page with the same heading, a test waits for the URL it lands on before it fills in a form, as `finaliseInvoice` now does with `toHaveURL`.
