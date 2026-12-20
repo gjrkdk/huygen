@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { showsFreeAccess } from "@/lib/plan";
 import { planTextsFor } from "@/lib/plan-texts";
 import { Refusal, refusalOf } from "@/lib/refusal";
 import { CheckoutButtons } from "./checkout-buttons";
@@ -40,7 +41,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
             <p className="text-sm text-stone-600">{texts.nextPayment({ currentPeriodEnd: new Date(subscription.currentPeriodEnd) })}</p>
           </>
         ) : (
-          (plan === "free" || daysOfFreeAccessLeft > 0) && (
+          showsFreeAccess({ plan, daysOfFreeAccessLeft }) && (
             <p className="text-sm text-stone-600">{texts.freeAccess({ daysOfFreeAccessLeft, freeAccessUntil: new Date(freeAccessUntil) })}</p>
           )
         )}

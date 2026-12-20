@@ -112,6 +112,22 @@ describe("POST /webhooks/stripe", () => {
     expect(response.status).toBe(200);
   });
 
+  it("ignores an event without a workspace and does not read the subscription", async () => {
+    const { owner, subscriptionId, event } = await paidWorkspace();
+    const completed = event(checkoutCompleted);
+    const updated = event(subscriptionUpdated);
+    const { client_reference_id: _, ...checkoutWithoutWorkspace } = completed.data.object;
+
+    const responses = [
+      await deliver({ ...completed, data: { object: checkoutWithoutWorkspace } }),
+      await deliver({ ...updated, data: { object: { ...updated.data.object, metadata: {} } } }),
+    ];
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(billing.reads).not.toContain(subscriptionId);
+    expect((await planOf(owner.cookie)).subscription).toBeNull();
+  });
+
   it("answers 404 without billing configured", async () => {
     const { event } = await paidWorkspace();
 
