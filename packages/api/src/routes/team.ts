@@ -17,7 +17,7 @@ import {
   type Invitation as StoredInvitation,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { forbidden, invalidInput, json, Money, Problem, startsOn, startsTodayByDefault, signInRequired, signUpLimited, unauthenticated } from "../schemas";
+import { forbidden, freePlanLimit, invalidInput, json, Money, Problem, startsOn, startsTodayByDefault, signInRequired, signUpLimited, unauthenticated } from "../schemas";
 import { AgreedToTerms, Session, session, setCookies } from "./identity";
 
 const InvitableRole = z
@@ -131,6 +131,7 @@ const invite = createRoute({
   responses: {
     201: { description: "The invitation was sent", content: json(Invitation) },
     ...invalidInput,
+    ...freePlanLimit,
     404: { description: "Email is not set up on this server", content: json(Problem) },
     502: { description: "The email could not be sent; nothing was kept", content: json(Problem) },
     ...unauthenticated,
@@ -262,14 +263,14 @@ function representation(invitation: StoredInvitation) {
   return { ...invitation, expiresAt: invitation.expiresAt.toISOString() };
 }
 
-export function teamRoutes(database: Database, identity: Identity, transport: EmailTransport | null) {
+export function teamRoutes(database: Database, identity: Identity, transport: EmailTransport | null, billing: boolean) {
   return createRouter()
     .openapi(team, async (c) => {
       const { members, invitations } = await listTeam(database, c.get("actor"));
       return c.json({ members, invitations: invitations.map(representation) }, 200);
     })
     .openapi(invite, async (c) => {
-      const sending = { transport, appUrl: identity.appUrlOf(c.req.raw) };
+      const sending = { transport, appUrl: identity.appUrlOf(c.req.raw), billing };
       const invitation = await inviteColleague(database, c.get("actor"), c.req.valid("json"), sending);
       return c.json(representation(invitation), 201);
     })

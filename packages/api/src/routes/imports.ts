@@ -18,7 +18,7 @@ import {
   type ImportPreview as PreviewOfImport,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Currency, invalidInput, json, Money, Problem, unauthenticated, forbidden } from "../schemas";
+import { Currency, freePlanLimit, invalidInput, json, Money, Problem, unauthenticated, forbidden } from "../schemas";
 import { InvoiceNumberingInput } from "./workspace";
 
 const ImportSource = z.enum(importSources).openapi("ImportSource", { description: "Where an import comes from", example: "harvest" });
@@ -303,6 +303,7 @@ const confirm = createRoute({
   responses: {
     200: { description: "The import was written", content: json(ImportResult) },
     ...importNotFound,
+    ...freePlanLimit,
     ...invalidInput,
     ...unauthenticated,
     ...forbidden,
@@ -341,7 +342,7 @@ function representation(staged: PreviewOfImport) {
   return { ...staged, stagedAt: staged.stagedAt.toISOString(), expiresAt: staged.expiresAt.toISOString() };
 }
 
-export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
+export function importRoutes(database: Database, fetchHarvest: FetchHarvest, billing: boolean) {
   return createRouter()
     .openapi(list, async (c) => {
       const past = await listImports(database, c.get("actor"));
@@ -364,7 +365,7 @@ export function importRoutes(database: Database, fetchHarvest: FetchHarvest) {
       return c.json(representation(await changeImport(database, c.get("actor"), id, c.req.valid("json"))), 200);
     })
     .openapi(confirm, async (c) => {
-      return c.json(await confirmImport(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json")), 200);
+      return c.json(await confirmImport(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json"), { billing }), 200);
     })
     .openapi(undo, async (c) => {
       return c.json(await undoImport(database, c.get("actor"), c.req.valid("param").id), 200);

@@ -18,7 +18,9 @@ import type { RenderInvoicePdf } from "./invoice-document";
 import { ClientPeppolIdentifierMissing, CreditedInvoiceNotForPeppol, EInvoiceNotForPeppol, InvoiceAlreadySentOverPeppol, InvoiceNotFound, InvoiceXmlNotFound, PeppolNotVerified } from "./invoice-errors";
 import { getPeppolSending, refreshPeppolDelivery } from "./get-peppol-sending";
 import { listInvoices } from "./list-invoices";
-import { sendViaPeppol } from "./send-via-peppol";
+import { previewPeppolSend, sendConfirmedViaPeppol, sendViaPeppol } from "./send-via-peppol";
+import { FreePlanLimitReached } from "../identity/free-plan-limits";
+import { dayInMilliseconds } from "../calendar-date";
 import { listAuditRecords } from "../audit/list-audit-records";
 import { PeppolUnavailable, peppolProviderActorId } from "../identity/peppol-connection";
 
@@ -415,5 +417,41 @@ describe("the invoice list", () => {
     const statuses = Object.fromEntries((await listInvoices(database, actor)).map(({ id, peppolStatus }) => [id, peppolStatus]));
 
     expect(statuses).toEqual({ [invoiceId]: "not_on_peppol", [draftId]: null });
+  });
+});
+
+describe("Peppol sending on the free plan", () => {
+  const onTheFreePlan = { billing: true, now: new Date(Date.now() + 31 * dayInMilliseconds) };
+  const refusal = "The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan: upgrade on the plan page in the settings.";
+
+  it("is refused, and nothing is sent", async () => {
+    const peppol = fakePeppolTransport({ participants: [antwerpOnPeppol] });
+    const { actor, invoiceId } = await finalisedInvoice(peppol);
+
+    await expect(sendViaPeppol(database, actor, invoiceId, peppol, onTheFreePlan)).rejects.toThrow(FreePlanLimitReached);
+    await expect(sendViaPeppol(database, actor, invoiceId, peppol, onTheFreePlan)).rejects.toThrow(refusal);
+    await expect(previewPeppolSend(database, actor, invoiceId, peppol, onTheFreePlan)).rejects.toMatchObject({ limit: "peppol", message: refusal });
+
+    expect(peppol.sentDocuments()).toEqual([]);
+    expect((await getPeppolSending(database, actor, invoiceId, null)).history).toEqual([]);
+  });
+
+  it("refuses a confirmed send once the workspace is on the free plan", async () => {
+    const peppol = fakePeppolTransport({ participants: [antwerpOnPeppol] });
+    const { actor, invoiceId } = await finalisedInvoice(peppol);
+    const { confirmation } = await previewPeppolSend(database, actor, invoiceId, peppol, { billing: true });
+
+    await expect(sendConfirmedViaPeppol(database, actor, invoiceId, confirmation.code, peppol, onTheFreePlan)).rejects.toMatchObject({ limit: "peppol" });
+
+    expect(peppol.sentDocuments()).toEqual([]);
+  });
+
+  it("works on the paid plan and without billing", async () => {
+    const peppol = fakePeppolTransport({ participants: [antwerpOnPeppol] });
+    const paid = await finalisedInvoice(peppol);
+    const unbilled = await finalisedInvoice(peppol);
+
+    await expect(sendViaPeppol(database, paid.actor, paid.invoiceId, peppol, { billing: true })).resolves.toMatchObject({ status: "sending" });
+    await expect(sendViaPeppol(database, unbilled.actor, unbilled.invoiceId, peppol, { billing: false, now: onTheFreePlan.now })).resolves.toMatchObject({ status: "sending" });
   });
 });

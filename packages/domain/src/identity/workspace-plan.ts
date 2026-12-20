@@ -1,4 +1,4 @@
-import { eq, inWorkspace, workspaces, type Database } from "@huygen/db";
+import { eq, inWorkspace, workspaces, type Database, type Transaction } from "@huygen/db";
 import { dayInMilliseconds } from "../calendar-date";
 import { refuseUnlessAdmin } from "./admins-only";
 import type { BillingInterval, PricePerMember, SubscriptionStatus } from "./billing-port";
@@ -41,6 +41,8 @@ export class BillingNotConfigured extends Error {
   }
 }
 
+export const defaultFreeAccessDays = 30;
+
 export function countsAsPaid(status: SubscriptionStatus | null): status is PaidStatus {
   return paidStatuses.some((paid) => paid === status);
 }
@@ -52,6 +54,14 @@ export function planOf({ freeAccessUntil, subscriptionStatus }: PlanSituation, n
 
 function daysLeftUntil(moment: Date, now: Date) {
   return Math.max(0, Math.ceil((moment.getTime() - now.getTime()) / dayInMilliseconds));
+}
+
+export async function planIn(transaction: Transaction, workspaceId: string, now: Date): Promise<Plan> {
+  const [situation] = await transaction
+    .select({ freeAccessUntil: workspaces.freeAccessUntil, subscriptionStatus: workspaces.subscriptionStatus })
+    .from(workspaces)
+    .where(eq(workspaces.id, workspaceId));
+  return planOf(situation!, now);
 }
 
 export async function getWorkspacePlan(database: Database, actor: Actor, { billing, now = new Date() }: PlanQuery): Promise<WorkspacePlan> {

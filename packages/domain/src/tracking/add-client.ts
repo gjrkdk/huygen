@@ -3,16 +3,19 @@ import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { recordAudit } from "../audit/record-audit";
 import { newClientDefaultsIn } from "../identity/workspace-settings";
+import { noPlanLimits, refuseClientsBeyondTheFreePlan } from "../identity/free-plan-limits";
+import type { PlanQuery } from "../identity/workspace-plan";
 import { checkClientVat } from "./check-client-vat";
 import { auditValuesOfClient, validatedClient, withTaxTreatments, type ClientDetails } from "./client";
 import type { CheckVat, VatWarning } from "./vat-check";
 
 export type NewClient = ClientDetails;
 
-export async function addClient(database: Database, actor: Actor, input: NewClient, checkVat?: CheckVat) {
+export async function addClient(database: Database, actor: Actor, input: NewClient, checkVat?: CheckVat, plan: PlanQuery = noPlanLimits) {
   refuseUnlessAdmin(actor, "clients");
   const client = validatedClient(input);
   const added = await inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await refuseClientsBeyondTheFreePlan(transaction, actor, 1, plan);
     const defaults = await newClientDefaultsIn(transaction, actor.workspaceId);
     const [inserted] = await transaction
       .insert(clients)
