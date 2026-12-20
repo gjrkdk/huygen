@@ -31,7 +31,7 @@ import { timerRoutes } from "./routes/timer";
 import { workspaceRoutes } from "./routes/workspace";
 import { workspacesRoutes } from "./routes/workspaces";
 import { createRouter } from "./router";
-import { registerInvalidInput } from "./schemas";
+import { registerInvalidInput, registerPaidPlanNeeded } from "./schemas";
 import { sessionGuard } from "./session-guard";
 import { defaultSignUpAttemptsPerHour } from "./sign-up-configuration";
 import { signUpLimit } from "./sign-up-limit";
@@ -93,6 +93,7 @@ export function createApi({
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
+  registerPaidPlanNeeded(api.openAPIRegistry);
   const calendarSetUp = calendar
     ? { calendar, connections: async () => [{ provider: "google" as const, status: "connected" as const }] }
     : {

@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { planLimitTextsFor, type FreePlanLimit, type PlanLimitRefusal } from "./plan-limit-texts";
+import { planLimitTextsFor, type FreePlanLimit, type PlanLimitRefusal, type ReadOnlyRefusal } from "./plan-limit-texts";
 
 export interface FormProblem<Field extends string> {
   message?: string | undefined;
   planLimit?: PlanLimitRefusal | undefined;
+  readOnly?: ReadOnlyRefusal | undefined;
   fields: Partial<Record<Field, string>>;
 }
 
@@ -21,16 +22,30 @@ function planLimitOf(status: number, { limit, canUpgrade }: { limit?: unknown; c
   return { limit, canUpgrade: canUpgrade === true };
 }
 
-function PlanLimitAlert({ refusal }: { refusal: PlanLimitRefusal }) {
+function readOnlyOf(status: number, { readOnly, excesses, canUpgrade }: { readOnly?: unknown; excesses?: unknown; canUpgrade?: unknown }): ReadOnlyRefusal | undefined {
+  if (status !== 402 || readOnly !== true || !Array.isArray(excesses)) return undefined;
+  return { excesses: excesses as ReadOnlyRefusal["excesses"], canUpgrade: canUpgrade === true };
+}
+
+function PlanAlert({ text }: { text: string }) {
   const texts = planLimitTextsFor(navigator.languages);
   return (
     <p role="alert" className="text-sm text-red-700">
-      {texts.refusal(refusal)}{" "}
+      {text}{" "}
       <Link href="/settings/plan" className="font-medium underline">
         {texts.planLink}
       </Link>
     </p>
   );
+}
+
+function PlanLimitAlert({ refusal }: { refusal: PlanLimitRefusal }) {
+  return <PlanAlert text={planLimitTextsFor(navigator.languages).refusal(refusal)} />;
+}
+
+function ReadOnlyAlert({ refusal }: { refusal: ReadOnlyRefusal }) {
+  const texts = planLimitTextsFor(navigator.languages);
+  return <PlanAlert text={`${texts.readOnly(refusal)} ${texts.readOnlyRemedy(refusal)}`} />;
 }
 
 const noProblem = { fields: {} };
@@ -40,9 +55,18 @@ async function problemFrom<Field extends string>(
   fallback: string,
   fieldNames: readonly Field[],
 ): Promise<FormProblem<Field>> {
-  const body = (await response.json().catch(() => ({}))) as { error?: unknown; fields?: unknown; limit?: unknown; canUpgrade?: unknown };
+  const body = (await response.json().catch(() => ({}))) as {
+    error?: unknown;
+    fields?: unknown;
+    limit?: unknown;
+    canUpgrade?: unknown;
+    readOnly?: unknown;
+    excesses?: unknown;
+  };
   const planLimit = planLimitOf(response.status, body);
   if (planLimit) return { planLimit, fields: {} };
+  const readOnly = readOnlyOf(response.status, body);
+  if (readOnly) return { readOnly, fields: {} };
   const reported = typeof body.fields === "object" && body.fields !== null ? Object.entries(body.fields) : [];
   const fields: Partial<Record<Field, string>> = {};
   const unshownMessages: string[] = [];
@@ -76,6 +100,8 @@ export function useFormProblem<Field extends string>(fieldNames: readonly Field[
       ),
     formError: problem.planLimit ? (
       <PlanLimitAlert refusal={problem.planLimit} />
+    ) : problem.readOnly ? (
+      <ReadOnlyAlert refusal={problem.readOnly} />
     ) : (
       problem.message && (
       <p role="alert" className="text-sm text-red-700">

@@ -1,5 +1,6 @@
 import { inWorkspace, type Database, type Transaction } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
+import { refuseWhileReadOnly } from "../identity/read-only-workspace";
 import { todayInUtc } from "../calendar-date";
 import { claimedConfirmation, issueConfirmation } from "../confirmation/confirmation";
 import { isEmailAddress } from "../email-address";
@@ -114,6 +115,7 @@ async function emailed(
   transport: EmailTransport,
   today: string,
 ) {
+  await refuseWhileReadOnly(transaction, actor);
   const limit = transport.dailyLimit;
   if (limit != null && (await countEmailSendsOnDay(transaction, actor.workspaceId, today)) >= limit) throw new DailyEmailLimitReached();
   const before = await loadSends(transaction, actor.workspaceId, invoice.id);

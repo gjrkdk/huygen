@@ -21,6 +21,7 @@ import {
   PeppolNotVerified,
   Forbidden,
   FreePlanLimitReached,
+  WorkspaceReadOnly,
   InvitationClosed,
   InvitationEmailNotSent,
   InvitationNotFound,
@@ -98,6 +99,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [SignUpClosed, 403],
   [Forbidden, 403],
   [FreePlanLimitReached, 402],
+  [WorkspaceReadOnly, 402],
   [NoWorkspace, 403],
   [UnknownApp, 404],
   [ConnectedAppNotFound, 404],
@@ -162,6 +164,7 @@ function bodyOf(error: Error) {
   if (error instanceof InvalidInput) return { error: error.message, fields: error.fields };
   if (error instanceof NoExchangeRate) return { error: error.message, currencies: error.currencies };
   if (error instanceof FreePlanLimitReached) return { error: error.message, limit: error.limit, canUpgrade: error.canUpgrade };
+  if (error instanceof WorkspaceReadOnly) return { error: error.message, readOnly: true, excesses: error.excesses, canUpgrade: error.canUpgrade };
   return { error: error.message };
 }
 

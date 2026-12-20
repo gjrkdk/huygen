@@ -126,6 +126,7 @@ export { NoSubscriptionToManage, SubscriptionAlreadyActive, keepSubscription, op
 export type { BillingInterval, BillingPort, CheckoutRequest, PortalRequest, PricePerMember, Subscription, SubscriptionStatus } from "./identity/billing-port";
 export { fakeBillingPort, type FakeBillingPort } from "./identity/fake-billing-port";
 export { FreePlanLimitReached, type FreePlanLimit } from "./identity/free-plan-limits";
+export { getReadOnlyState, WorkspaceReadOnly, type CountedFreePlanLimit, type LimitExcess, type ReadOnlyState } from "./identity/read-only-workspace";
 export {
   PasswordResetLinkInvalid,
   PasswordResetNotSetUp,

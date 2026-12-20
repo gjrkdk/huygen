@@ -1,7 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getWorkspacePlan, openCustomerPortal, paidStatuses, startCheckout, type BillingPort, type Database, type Identity } from "@huygen/domain";
+import { getReadOnlyState, getWorkspacePlan, openCustomerPortal, paidStatuses, startCheckout, type BillingPort, type Database, type Identity } from "@huygen/domain";
 import { createRouter } from "../router";
-import { Problem, forbidden, invalidInput, json, unauthenticated } from "../schemas";
+import { LimitExcess, Problem, forbidden, invalidInput, json, unauthenticated } from "../schemas";
 
 const notConfigured = "Billing is not set up on this server";
 
@@ -70,6 +70,30 @@ const show = createRoute({
   },
 });
 
+const ReadOnlyState = z
+  .object({
+    readOnly: z.boolean().openapi({
+      description: "Whether every change is refused, because the workspace is on the free plan of a server with billing and above a limit of it",
+      example: true,
+    }),
+    excesses: z.array(LimitExcess).openapi({ description: "Each limit of the free plan the workspace is above; empty when it is not read only" }),
+    canUpgrade: z.boolean().openapi({ description: "Whether the session is the owner, who can upgrade or remove members" }),
+  })
+  .openapi("ReadOnlyState");
+
+const showReadOnly = createRoute({
+  method: "get",
+  path: "/v1/workspace/read-only",
+  summary: "Show whether the workspace is read only",
+  description:
+    "For every member. A workspace on the free plan that is above a limit of it can be read and exported, but every change is refused until the owner upgrades or brings it back within the limits. Without billing on the server it is never read only.",
+  responses: {
+    200: { description: "Whether the workspace is read only, and why", content: json(ReadOnlyState) },
+    ...unauthenticated,
+    ...forbidden,
+  },
+});
+
 const checkout = createRoute({
   method: "post",
   path: "/v1/workspace/plan/checkout",
@@ -127,5 +151,6 @@ export function planRoutes(database: Database, identity: Identity, billing: Bill
       const planPage = new URL("/settings/plan", identity.appUrlOf(c.req.raw));
       const returnUrls = { successUrl: `${planPage}?checkout=completed`, cancelUrl: planPage.toString() };
       return c.json(await startCheckout(database, c.get("actor"), billing, { interval: c.req.valid("json").interval, ...returnUrls }), 200);
-    });
+    })
+    .openapi(showReadOnly, async (c) => c.json(await getReadOnlyState(database, c.get("actor")), 200));
 }

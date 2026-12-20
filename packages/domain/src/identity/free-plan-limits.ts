@@ -4,6 +4,8 @@ import { planIn, type PlanQuery } from "./workspace-plan";
 
 export type FreePlanLimit = "members" | "clients" | "peppol";
 
+export const freeMemberLimit = 1;
+
 export const freeClientLimit = 2;
 
 const limits: Record<FreePlanLimit, string> = {
@@ -31,7 +33,7 @@ async function onTheFreePlan(transaction: Transaction, workspaceId: string, { bi
   return billing && (await planIn(transaction, workspaceId, now)) === "free";
 }
 
-export async function refuseOnTheFreePlan(transaction: Transaction, actor: Actor, limit: Exclude<FreePlanLimit, "clients">, plan: PlanQuery) {
+export async function refuseOnTheFreePlan(transaction: Transaction, actor: Pick<Actor, "workspaceId" | "role">, limit: Exclude<FreePlanLimit, "clients">, plan: PlanQuery) {
   if (await onTheFreePlan(transaction, actor.workspaceId, plan)) throw new FreePlanLimitReached(limit, actor);
 }
 
