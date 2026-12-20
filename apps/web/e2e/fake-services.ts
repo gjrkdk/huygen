@@ -104,14 +104,14 @@ const stripeSubscriptions = new Map<string, unknown>();
 
 async function stripe(request: IncomingMessage, url: URL) {
   const route = url.pathname.slice(stripeBase.length);
-  const kept = /^\/state\/subscriptions\/([\w-]+)$/.exec(route);
-  if (kept && request.method === "PUT") {
-    stripeSubscriptions.set(kept[1]!, JSON.parse(await bodyOf(request)));
+  const subscriptionToKeep = /^\/state\/subscriptions\/([\w-]+)$/.exec(route);
+  if (subscriptionToKeep && request.method === "PUT") {
+    stripeSubscriptions.set(subscriptionToKeep[1]!, JSON.parse(await bodyOf(request)));
     return { status: 204, body: "" };
   }
-  const read = /^\/v1\/subscriptions\/([\w-]+)$/.exec(route);
-  if (read && request.method === "GET") {
-    const subscription = stripeSubscriptions.get(read[1]!);
+  const subscriptionToRead = /^\/v1\/subscriptions\/([\w-]+)$/.exec(route);
+  if (subscriptionToRead && request.method === "GET") {
+    const subscription = stripeSubscriptions.get(subscriptionToRead[1]!);
     return subscription ? { status: 200, body: JSON.stringify(subscription) } : { status: 404, body: JSON.stringify({ error: { message: "No such subscription" } }) };
   }
   if (route === "/v1/billing_portal/sessions" && request.method === "POST") {

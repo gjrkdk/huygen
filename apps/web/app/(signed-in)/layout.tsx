@@ -27,6 +27,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
   const { workspaces } = listed.ok ? await listed.json() : { workspaces: [] };
   const isAdmin = role !== "member";
   const paymentFailed = role === "owner" && (await ownerSeesPaymentFailed(client));
+  const planTexts = paymentFailed ? planTextsFor((await headers()).get("accept-language")) : null;
 
   return (
     <div className="min-h-screen">
@@ -67,7 +68,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
         </div>
       </header>
       {isHosted() && <BetaNotice />}
-      {paymentFailed && <PaymentFailedNotice texts={planTextsFor((await headers()).get("accept-language"))} />}
+      {planTexts && <PaymentFailedNotice texts={planTexts} />}
       {children}
     </div>
   );

@@ -67,7 +67,6 @@ describe("the texts of what the workspace pays", () => {
   });
 });
 
-
 describe("the texts of managing the subscription", () => {
   it("give the end date, the failed payment and the portal, in English", () => {
     const texts = planTextsFor("en");

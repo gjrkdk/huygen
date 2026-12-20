@@ -12,6 +12,7 @@ interface Paying {
   interval: Interval;
   quantity: number;
   currentPeriodEnd: Date;
+  cancelAt: Date;
   pricePerMember: { amount: number; currency: string };
 }
 
@@ -38,7 +39,7 @@ const english = {
   members: ({ quantity }: Pick<Paying, "quantity">) =>
     quantity === 1 ? "1 member counts, the owner." : `${quantity} members count, owner included.`,
   nextPayment: ({ currentPeriodEnd }: Pick<Paying, "currentPeriodEnd">) => `Next payment on ${englishDate(currentPeriodEnd)}.`,
-  endsOn: ({ cancelAt }: { cancelAt: Date }) => `The paid plan ends on ${englishDate(cancelAt)}. After that the workspace has the free plan.`,
+  endsOn: ({ cancelAt }: Pick<Paying, "cancelAt">) => `The paid plan ends on ${englishDate(cancelAt)}. After that the workspace has the free plan.`,
   paymentFailed: "The last payment for the plan failed. Stripe tries again in the coming days; update the card to keep the paid plan.",
   openPortal: "Manage the subscription",
   portalFailed: "The Stripe customer portal could not be opened. Try again.",

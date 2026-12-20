@@ -54,7 +54,6 @@ export interface ApiOptions {
   fetchHarvest?: FetchHarvest | undefined;
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
-  stripeUrl?: string | undefined;
   billing?: BillingPort | undefined;
   freeAccessDays?: number | undefined;
   google?: ProviderKeys | null | undefined;
@@ -79,7 +78,6 @@ export function createApi({
   fetchHarvest = harvestAccount(),
   hosted = false,
   stripe = null,
-  stripeUrl,
   billing: givenBillingPort,
   freeAccessDays,
   google = null,
@@ -89,7 +87,7 @@ export function createApi({
   calendar = null,
 }: ApiOptions) {
   const billing = stripe !== null;
-  const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe, { baseUrl: stripeUrl }));
+  const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
   const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft });
   const api = createRouter();
@@ -148,6 +146,7 @@ export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
 export { googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
+export { stripeBillingFrom } from "./stripe";
 export { freeAccessDaysFrom } from "./free-access-configuration";
 export { browserLanguageOf } from "./browser-language";
 export { linkedFromTheProfileOnly, providerNames, signInProviders, type SignInProvider } from "@huygen/domain";

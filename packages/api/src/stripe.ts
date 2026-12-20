@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { billingIntervals, hasEnded, subscriptionStatuses, type BillingInterval, type BillingPort, type CheckoutRequest, type Subscription } from "@huygen/domain";
 import { z } from "zod";
-import type { StripeConfiguration } from "./stripe-configuration";
+import { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 
 const officialBaseUrl = "https://api.stripe.com";
 const timeoutMilliseconds = 30_000;
@@ -153,6 +153,12 @@ export function stripeBilling(
       await call("DELETE", subscriptionPath(subscriptionId));
     },
   };
+}
+
+export function stripeBillingFrom(environment: Readonly<Record<string, string | undefined>>, fetchImplementation: typeof fetch = fetch) {
+  const configuration = stripeConfigurationFrom(environment);
+  if (configuration === null) return null;
+  return stripeBilling(configuration, { baseUrl: environment.STRIPE_URL?.trim() || undefined, fetch: fetchImplementation });
 }
 
 export function stripeSignatureIsValid(secret: string, rawBody: Uint8Array, header: string | undefined, now = new Date()) {

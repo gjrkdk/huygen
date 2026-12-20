@@ -12,6 +12,7 @@ import {
   referenceRatesFrom,
   signUpAttemptsFrom,
   signUpPolicyFrom,
+  stripeBillingFrom,
   stripeConfigurationFrom,
   type Api,
 } from "@huygen/api";
@@ -44,7 +45,7 @@ export function getApi() {
     fetchHarvest: harvestAccountFrom(process.env),
     hosted: hostedFrom(process.env),
     stripe: stripeConfigurationFrom(process.env),
-    stripeUrl: process.env.STRIPE_URL?.trim() || undefined,
+    billing: stripeBillingFrom(process.env) ?? undefined,
     freeAccessDays: freeAccessDaysFrom(process.env),
     google: googleSignInFrom(process.env),
     microsoft: microsoftSignInFrom(process.env),

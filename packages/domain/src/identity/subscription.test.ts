@@ -98,6 +98,19 @@ describe("keepSubscription", () => {
     });
   });
 
+  it("shows the next payment again once the owner withdraws the cancellation", async () => {
+    const owner = await signUp();
+    const billing = fakeBillingPort();
+    const subscription = subscriptionOf(owner, { cancelAt: new Date("2027-12-19T15:00:00Z") });
+    billing.keep(subscription);
+    await keepSubscription(database, billing, eventAbout(subscription));
+    billing.keep({ ...subscription, cancelAt: null });
+
+    await keepSubscription(database, billing, eventAbout(subscription));
+
+    expect((await getWorkspacePlan(database, owner, { billing: true, now: afterFreeAccess })).subscription).toMatchObject({ cancelAt: null });
+  });
+
   it("ignores an event it has already handled", async () => {
     const owner = await signUp();
     const billing = fakeBillingPort();
