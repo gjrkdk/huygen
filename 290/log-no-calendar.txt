@@ -1,0 +1,10 @@
+create client: 201
+create project: 201
+REST list no calendar: 409 {"error":"No calendar is connected. Connect your calendar from your profile."}
+REST approve no calendar: 409 {"error":"No calendar is connected. Connect your calendar from your profile."}
+REST ignore no calendar: 409 {"error":"No calendar is connected. Connect your calendar from your profile."}
+profile has Calendar region: 0
+MCP tools: list_calendar_suggestions readOnly=true, approve_calendar_suggestion readOnly=undefined, ignore_calendar_suggestion readOnly=undefined
+MCP list_calendar_suggestions no calendar: isError=true No calendar is connected. Connect your calendar from your profile.
+MCP approve_calendar_suggestion no calendar: isError=true No calendar is connected. Connect your calendar from your profile.
+MCP ignore_calendar_suggestion no calendar: isError=true No calendar is connected. Connect your calendar from your profile.

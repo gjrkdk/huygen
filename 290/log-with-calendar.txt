@@ -1,0 +1,19 @@
+create client: 201
+create project: 201
+MCP tools: list_calendar_suggestions readOnly=true, approve_calendar_suggestion readOnly=undefined, ignore_calendar_suggestion readOnly=undefined
+REST list: 200 {"suggestions":[{"eventId":"standup20261219","calendar":"google","title":"Standup","date":"2026-12-20","start":"09:00","end":"09:15","minutes":15,"startsAt":"2026-12-20T08:00:00.000Z","endsAt":"2026-12-20T08:15:00.000Z"},{"eventId":"workshop20261219","calendar":"google","title":"Acme workshop","date":"2026-12-20","start":"14:00","end":"15:30","minutes":90,"startsAt":"2026-12-20T13:00:00.000Z","endsAt":"2026-12-20T14:30:00.000Z"}]}
+REST approve with changes: 201 {"id":"6b18bf84-213c-4b4b-a8ca-9b63ee3b2d15","date":"2026-12-20","durationMinutes":105,"minutesBeforeRun":0,"note":"Workshop and follow up","source":"calendar","sourceApp":null,"startsAt":"2026-12-20T13:15:00.000Z","person":{"id":"uUWfc7I3HccPI7LVIktwOsfWwYtYhIUN","name":"Ada Lovelace"},"project":{"id":"65b57b71-c85a-463d-8a95-103288bfeb24","name":"Website","client":{"id":"d1c4ce38-365e-4543-b009-fa40f05cd2ea","name":"Acme"}},"hourlyRate":{"amount":9550,"currency":"EUR"},"task":null,"onInvoice":false,"invoicedElsewhere":null}
+REST ignore: 204
+REST list after: {"suggestions":[]}
+MCP list: isError=false 2 calendar suggestions from 12 Dec 2026 to 19 Dec 2026:
+19 Dec 2026, 09:00 to 09:15, Standup (Google event standup20261218)
+19 Dec 2026, 14:00 to 15:30, Acme workshop (Google event workshop20261218)
+MCP approve no changes: false Approved the suggestion: logged 0:15 on Website (Acme) on 19 Dec 2026.
+MCP approve padded: false Approved the suggestion: logged 1:45 on Website (Acme) on 19 Dec 2026.
+REST approve padded: 201 {"id":"d734cb78-09c9-41e4-acfd-b3d3f02f4caf","date":"2026-12-18","durationMinutes":105,"minutesBeforeRun":0,"note":"Acme workshop","source":"calendar","sourceApp":null,"startsAt":"2026-12-18T13:15:00.000Z","person":{"id":"uUWfc7I3HccPI7LVIktwOsfWwYtYhIUN","name":"Ada Lovelace"},"project":{"id":"65b57b71-c85a-463d-8a95-103288bfeb24","name":"Website","client":{"id":"d1c4ce38-365e-4543-b009-fa40f05cd2ea","name":"Acme"}},"hourlyRate":{"amount":9550,"currency":"EUR"},"task":null,"onInvoice":false,"invoicedElsewhere":null}
+REST invalid: 422 {"error":"Some fields are not filled in correctly.","fields":{"end":"The end must be later than the start."}}
+REST approve no changes: 201 {"id":"b1bffcca-8128-48a1-bf9e-88ace0e4adb4","date":"2026-12-17","durationMinutes":15,"minutesBeforeRun":0,"note":"Standup","source":"calendar","sourceApp":null,"startsAt":"2026-12-17T08:00:00.000Z","person":{"id":"uUWfc7I3HccPI7LVIktwOsfWwYtYhIUN","name":"Ada Lovelace"},"project":{"id":"65b57b71-c85a-463d-8a95-103288bfeb24","name":"Website","client":{"id":"d1c4ce38-365e-4543-b009-fa40f05cd2ea","name":"Acme"}},"hourlyRate":{"amount":9550,"currency":"EUR"},"task":null,"onInvoice":false,"invoicedElsewhere":null}
+MCP ignore: false Ignored the suggestion; it is not suggested again.
+time page hours from calendar: 5
+MCP read-only: list=false approve=true approve_calendar_suggestion is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access. ignore=true ignore_calendar_suggestion is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.
+MCP read-only visible tools: list_calendar_suggestions,approve_calendar_suggestion,ignore_calendar_suggestion

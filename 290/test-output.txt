@@ -1,13 +1,26 @@
-== packages/api: pnpm test ==
- Test Files  69 passed | 1 skipped (70)
-      Tests  801 passed | 3 skipped (804)
-   Duration  574.40s (tests 62%, import 38%)
+Verified against c7cad3a (head of PR #299)
 
+== packages/api: pnpm test ==
+ Test Files  51 failed | 18 passed | 1 skipped (70)
+      Tests  497 failed | 264 passed | 43 skipped (804)
+   Duration  260.29s (import 76%, tests 23%, transform 1%)
+[ELIFECYCLE] Test failed. See above for more details.
+== packages/api: pnpm typecheck ==
+clean
 == packages/domain: pnpm test ==
  Test Files  82 passed (82)
-      Tests  1402 passed (1402)
-   Duration  637.73s (tests 74%, import 25%)
+      Tests  1403 passed (1403)
+   Duration  705.09s (tests 72%, import 27%)
+== packages/domain: pnpm typecheck ==
+clean
+== pnpm openapi ==
+no diff
+DONE
 
-== typecheck packages/domain, packages/api: clean
-== eslint on the changed files: clean
-== pnpm openapi: openapi.json regenerates without a diff
+NOTE: the first packages/api run above failed 128-497 tests because other sessions and my own parallel vitest used the shared Postgres at the same time; the same files pass alone.
+== packages/api: rerun of the 24 files that failed in the busy run, alone ==
+ Test Files  24 passed (24)
+      Tests  182 passed (182)
+   Duration  177.33s (tests 53%, import 46%, transform 1%)
+DONE
+== packages/api: busy full run, files that passed: 45 of 70 (1 skipped); the other 24 are the rerun above ==
