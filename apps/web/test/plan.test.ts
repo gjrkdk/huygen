@@ -11,7 +11,7 @@ describe("the free access line on the plan page", () => {
     expect(showsFreeAccess({ plan: "free", daysOfFreeAccessLeft: 0 })).toBe(true);
   });
 
-  it("is hidden on a paid plan whose free access ended, as an admin of a paying workspace sees it", () => {
+  it("is hidden on a paid plan whose free access ended", () => {
     expect(showsFreeAccess({ plan: "paid", daysOfFreeAccessLeft: 0 })).toBe(false);
   });
 });

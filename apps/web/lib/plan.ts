@@ -1,5 +1,7 @@
+import type { PlanTexts } from "./plan-texts";
+
 interface PlanState {
-  plan: "paid" | "free";
+  plan: keyof PlanTexts["planName"];
   daysOfFreeAccessLeft: number;
 }
 

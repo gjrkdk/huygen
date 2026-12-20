@@ -45,7 +45,7 @@ async function paidWorkspace() {
   const subscriptionId = `sub_${randomUUID()}`;
   const subscription = ofWorkspace(recordedSubscription, owner.session.workspaceId, subscriptionId);
   billing.keep(subscriptionFromStripe(subscription));
-  const event = (recorded: object) => ({ ...ofWorkspace(recorded, owner.session.workspaceId, subscriptionId), id: `evt_${randomUUID()}` });
+  const event = <T extends object>(recorded: T) => ({ ...ofWorkspace(recorded, owner.session.workspaceId, subscriptionId), id: `evt_${randomUUID()}` });
   return { owner, subscriptionId, subscription, event };
 }
 
@@ -112,18 +112,24 @@ describe("POST /webhooks/stripe", () => {
     expect(response.status).toBe(200);
   });
 
-  it("ignores an event without a workspace and does not read the subscription", async () => {
+  it("ignores a completed checkout without a workspace and does not read the subscription", async () => {
     const { owner, subscriptionId, event } = await paidWorkspace();
     const completed = event(checkoutCompleted);
+
+    const response = await deliver({ ...completed, data: { object: { ...completed.data.object, client_reference_id: null } } });
+
+    expect(response.status).toBe(200);
+    expect(billing.reads).not.toContain(subscriptionId);
+    expect((await planOf(owner.cookie)).subscription).toBeNull();
+  });
+
+  it("ignores a subscription update without a workspace and does not read the subscription", async () => {
+    const { owner, subscriptionId, event } = await paidWorkspace();
     const updated = event(subscriptionUpdated);
-    const { client_reference_id: _, ...checkoutWithoutWorkspace } = completed.data.object;
 
-    const responses = [
-      await deliver({ ...completed, data: { object: checkoutWithoutWorkspace } }),
-      await deliver({ ...updated, data: { object: { ...updated.data.object, metadata: {} } } }),
-    ];
+    const response = await deliver({ ...updated, data: { object: { ...updated.data.object, metadata: {} } } });
 
-    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(response.status).toBe(200);
     expect(billing.reads).not.toContain(subscriptionId);
     expect((await planOf(owner.cookie)).subscription).toBeNull();
   });
