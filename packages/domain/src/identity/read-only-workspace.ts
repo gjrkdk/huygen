@@ -1,5 +1,5 @@
 import { and, clients, eq, inWorkspace, isNull, members, type Database, type Transaction } from "@huygen/db";
-import { freeClientLimit } from "./free-plan-limits";
+import { freeClientLimit, freeMemberLimit } from "./free-plan-limits";
 import type { Actor } from "./identity";
 import { planIn } from "./workspace-plan";
 
@@ -16,7 +16,7 @@ export interface ReadOnlyState {
   canUpgrade: boolean;
 }
 
-const allowedCounts: Record<CountedFreePlanLimit, number> = { members: 1, clients: freeClientLimit };
+const allowedCounts: Record<CountedFreePlanLimit, number> = { members: freeMemberLimit, clients: freeClientLimit };
 
 const reasons: Record<CountedFreePlanLimit, (count: number) => string> = {
   members: (count) => `it has ${count} members, and the free plan has one, the owner`,

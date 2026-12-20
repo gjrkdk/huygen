@@ -4,6 +4,8 @@ import { planIn, type PlanQuery } from "./workspace-plan";
 
 export type FreePlanLimit = "members" | "clients" | "peppol";
 
+export const freeMemberLimit = 1;
+
 export const freeClientLimit = 2;
 
 const limits: Record<FreePlanLimit, string> = {
