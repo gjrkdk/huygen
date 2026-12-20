@@ -105,7 +105,7 @@ export type {
   PeppolVerificationStatus,
 } from "./billing/peppol-transport";
 export { fakePeppolTransport, type FakePeppolOptions, type FakePeppolTransport } from "./billing/fake-peppol-transport";
-export { daysBetween } from "./calendar-date";
+export { addDays, daysBetween } from "./calendar-date";
 export { oauthPages, providerCallbackPath, type IdentityOptions } from "./identity/better-auth";
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
 export {
@@ -121,7 +121,8 @@ export {
 } from "./identity/social-sign-in";
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
-export { BillingNotConfigured, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
+export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
+export { FreePlanLimitReached, type FreePlanLimit } from "./identity/free-plan-limits";
 export {
   PasswordResetLinkInvalid,
   PasswordResetNotSetUp,
@@ -302,6 +303,7 @@ export {
   CalendarSuggestionNotFound,
   ignoreCalendarSuggestion,
   listCalendarSuggestions,
+  suggestedDaysBefore,
   type CalendarSuggestion,
   type SuggestionApproval,
   type SuggestionChange,

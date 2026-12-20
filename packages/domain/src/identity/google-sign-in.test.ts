@@ -10,6 +10,7 @@ import { OnlySignInMethod, ProviderNotSetUp, signInProblems } from "./social-sig
 import { createIdentity, SignUpClosed, type Identity } from "./identity";
 import { inviteColleague } from "./invitations";
 import { getProfile } from "./profile";
+import { getWorkspacePlan } from "./workspace-plan";
 import type { SignUpPolicy } from "./sign-up-policy";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -19,7 +20,7 @@ const appUrl = "https://huygen.example";
 const password = "correct horse battery";
 const transport = fakeEmailTransport({ sendingAddress: "huygen@mail.example" });
 
-function identityOn(on: Database, options: { signUp?: SignUpPolicy; hosted?: boolean } = {}) {
+function identityOn(on: Database, options: { signUp?: SignUpPolicy; hosted?: boolean; freeAccessDays?: number } = {}) {
   return createIdentity(on, { ...testIdentityOptions, baseUrl: appUrl, google: fakeGoogleKeys, emailTransport: transport, ...options });
 }
 
@@ -78,6 +79,15 @@ describe("signing up with Google", () => {
     expect(identity.confirmsEmailAddresses()).toBe(true);
     await expect(identity.resendEmailConfirmation({ email: profile.email }, { language: "en" })).resolves.toBeDefined();
     expect(transport.sentEmails().filter(({ to }) => to.includes(profile.email))).toHaveLength(0);
+  });
+
+  it("gives the new workspace as many days of free access as the server sets, none included", async () => {
+    const onTheFreePlan = identityOn(database, { freeAccessDays: 0 });
+
+    const { sessionCookies } = await approve(onTheFreePlan, await onTheFreePlan.startProviderSignUp("google", {}));
+
+    const actor = await onTheFreePlan.authenticate(sessionHeaders(sessionCookies));
+    expect(await getWorkspacePlan(database, actor, { billing: true })).toMatchObject({ plan: "free", daysOfFreeAccessLeft: 0 });
   });
 
   it("returns to the page the user asked for, and only on this site", async () => {

@@ -102,6 +102,43 @@ describe("/v1/calendar-suggestions", () => {
     ]);
   });
 
+  it("approves a suggestion with another task, other times and another note", async () => {
+    const { cookie, session } = await signUp();
+    const project = await projectFor(cookie);
+    const task = (await (await send("POST", "/v1/tasks", { name: "Meetings", billable: true }, cookie)).json()) as { id: string };
+    await send("PUT", `/v1/projects/${project.id}/tasks`, { taskIds: [task.id] }, cookie);
+    const workshop = calendarEvent({ title: "Acme workshop", startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" });
+    calendar.connect(session.user.id, [workshop]);
+
+    const approved = await send(
+      "POST",
+      `/v1/calendar-suggestions/${workshop.id}/approve`,
+      { ...day, projectId: project.id, taskId: task.id, start: "14:15", end: "16:00", note: "Workshop and follow up" },
+      cookie,
+    );
+
+    expect(approved.status).toBe(201);
+    expect(await approved.json()).toMatchObject({
+      note: "Workshop and follow up",
+      durationMinutes: 105,
+      startsAt: "2026-12-18T13:15:00.000Z",
+      task: { id: task.id },
+      source: "calendar",
+    });
+  });
+
+  it("answers which field is wrong when the times are not a start and an end", async () => {
+    const { cookie, session } = await signUp();
+    const project = await projectFor(cookie);
+    const workshop = calendarEvent({ startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" });
+    calendar.connect(session.user.id, [workshop]);
+
+    const refused = await send("POST", `/v1/calendar-suggestions/${workshop.id}/approve`, { ...day, projectId: project.id, start: "15:00", end: "14:00" }, cookie);
+
+    expect(refused.status).toBe(422);
+    expect(await (await get(suggestionsOfTheDay, cookie)).json()).toMatchObject({ suggestions: [{ eventId: workshop.id }] });
+  });
+
   it("asks for a date and a time zone", async () => {
     const { cookie, session } = await signUp();
     calendar.connect(session.user.id, []);

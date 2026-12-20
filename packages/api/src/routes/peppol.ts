@@ -11,7 +11,7 @@ import {
   type PeppolTransport,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { PeppolIdentifier, PeppolSendStatus, Problem, forbidden, invalidInput, json, unauthenticated } from "../schemas";
+import { PeppolIdentifier, PeppolSendStatus, Problem, forbidden, freePlanLimit, invalidInput, json, unauthenticated } from "../schemas";
 
 const notConfigured = "Peppol is not set up on this server";
 
@@ -94,6 +94,7 @@ const sendInvoice = createRoute({
   request: { params: invoiceId },
   responses: {
     200: { description: "The Peppol status and history after this attempt", content: json(PeppolSending) },
+    ...freePlanLimit,
     404: {
       description: `The workspace has no such invoice, the invoice has no stored XML, or ${notConfigured.toLowerCase()}`,
       content: json(Problem),
@@ -155,7 +156,7 @@ function required(transport: PeppolTransport | null) {
   return transport;
 }
 
-export function peppolRoutes(database: Database, transport: PeppolTransport | null) {
+export function peppolRoutes(database: Database, transport: PeppolTransport | null, billing: boolean) {
   const available = transport !== null;
   return createRouter()
     .openapi(showConnection, async (c) =>
@@ -171,6 +172,6 @@ export function peppolRoutes(database: Database, transport: PeppolTransport | nu
       c.json(representationOf(await getPeppolSending(database, c.get("actor"), c.req.valid("param").id, transport)), 200),
     )
     .openapi(sendInvoice, async (c) =>
-      c.json(representationOf(await sendViaPeppol(database, c.get("actor"), c.req.valid("param").id, required(transport))), 200),
+      c.json(representationOf(await sendViaPeppol(database, c.get("actor"), c.req.valid("param").id, required(transport), { billing })), 200),
     );
 }

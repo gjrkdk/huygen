@@ -52,6 +52,7 @@ export interface ApiOptions {
   fetchHarvest?: FetchHarvest | undefined;
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
+  freeAccessDays?: number | undefined;
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
   readGoogleCalendar?: ReadCalendar | undefined;
@@ -74,6 +75,7 @@ export function createApi({
   fetchHarvest = harvestAccount(),
   hosted = false,
   stripe = null,
+  freeAccessDays,
   google = null,
   microsoft = null,
   readGoogleCalendar = googleCalendarReader(),
@@ -81,7 +83,8 @@ export function createApi({
   calendar = null,
 }: ApiOptions) {
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, google, microsoft });
+  const billing = stripe !== null;
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, google, microsoft });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -102,12 +105,12 @@ export function createApi({
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
   api.route("/", providerCallbackRoutes(identity));
-  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
+  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }, billing, calendarSetUp.calendar));
   return api
     .route("/", identityRoutes(identity))
     .route("/", passwordResetRoutes(identity))
     .route("/", emailConfirmationRoutes(identity))
-    .route("/", clientRoutes(database, checkVat))
+    .route("/", clientRoutes(database, checkVat, billing))
     .route("/", projectRoutes(database))
     .route("/", taskRoutes(database))
     .route("/", timeEntryRoutes(database))
@@ -115,14 +118,14 @@ export function createApi({
     .route("/", calendarRoutes(database, identity, calendarSetUp))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database))
-    .route("/", planRoutes(database, stripe !== null))
-    .route("/", peppolRoutes(database, peppolTransport))
+    .route("/", planRoutes(database, billing))
+    .route("/", peppolRoutes(database, peppolTransport, billing))
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
     .route("/", statusRoutes(database))
     .route("/", consentRoutes(database, identity))
     .route("/", connectedAppRoutes(database))
-    .route("/", importRoutes(database, fetchHarvest))
-    .route("/", teamRoutes(database, identity, emailTransport))
+    .route("/", importRoutes(database, fetchHarvest, billing))
+    .route("/", teamRoutes(database, identity, emailTransport, billing))
     .route("/", profileRoutes(database))
     .route("/", accountRoutes(identity))
     .route("/", workspacesRoutes(database, identity))
@@ -137,6 +140,7 @@ export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
 export { googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
+export { freeAccessDaysFrom } from "./free-access-configuration";
 export { browserLanguageOf } from "./browser-language";
 export { linkedFromTheProfileOnly, providerNames, signInProviders, type SignInProvider } from "@huygen/domain";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";

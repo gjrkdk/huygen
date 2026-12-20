@@ -76,7 +76,7 @@ export class CalendarSuggestionNotFound extends Error {
   }
 }
 
-const daysBefore = 7;
+export const suggestedDaysBefore = 7;
 
 function validatedDay({ date, timeZone }: SuggestionDay) {
   rejectInvalid<keyof SuggestionDay>({
@@ -87,7 +87,7 @@ function validatedDay({ date, timeZone }: SuggestionDay) {
 }
 
 function rangeOf({ date, timeZone }: SuggestionDay): CalendarRange {
-  return { from: startOfDayIn(addDays(date, -daysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
+  return { from: startOfDayIn(addDays(date, -suggestedDaysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
 }
 
 interface TimedHour {
@@ -139,7 +139,6 @@ interface Destination {
 }
 
 interface ChoiceKey {
-  calendar: CalendarProvider;
   kind: CalendarChoiceKind;
   key: string;
 }
@@ -152,20 +151,20 @@ function titleKeyOf(title: string) {
 function choiceKeysOf({ calendar, seriesId, title }: SourcedCalendarEvent): ChoiceKey[] {
   const titleKey = titleKeyOf(title);
   return [
-    ...(seriesId ? [{ calendar, kind: "series" as const, key: seriesId }] : []),
-    ...(titleKey ? [{ calendar, kind: "title" as const, key: titleKey }] : []),
+    ...(seriesId ? [{ kind: "series" as const, key: `${calendar} ${seriesId}` }] : []),
+    ...(titleKey ? [{ kind: "title" as const, key: titleKey }] : []),
   ];
 }
 
-function choiceIdOf({ calendar, kind, key }: ChoiceKey) {
-  return `${calendar} ${kind} ${key}`;
+function choiceIdOf({ kind, key }: ChoiceKey) {
+  return `${kind} ${key}`;
 }
 
 async function choicesAmong(transaction: Transaction, actor: Actor, events: SourcedCalendarEvent[]) {
   const keys = events.flatMap(choiceKeysOf);
   if (keys.length === 0) return new Map<string, Destination>();
   const rows = await transaction
-    .select({ calendar: calendarChoices.calendar, kind: calendarChoices.kind, key: calendarChoices.key, projectId: calendarChoices.projectId, availableTaskId: tasks.id })
+    .select({ kind: calendarChoices.kind, key: calendarChoices.key, projectId: calendarChoices.projectId, availableTaskId: tasks.id })
     .from(calendarChoices)
     .leftJoin(
       projectTasks,
@@ -181,9 +180,7 @@ async function choicesAmong(transaction: Transaction, actor: Actor, events: Sour
         eq(calendarChoices.workspaceId, actor.workspaceId),
         eq(calendarChoices.userId, actor.userId),
         or(
-          ...keys.map(({ calendar, kind, key }) =>
-            and(eq(calendarChoices.calendar, calendar), eq(calendarChoices.kind, kind), eq(calendarChoices.key, key)),
-          ),
+          ...keys.map(({ kind, key }) => and(eq(calendarChoices.kind, kind), eq(calendarChoices.key, key))),
         ),
       ),
     );
@@ -203,9 +200,9 @@ async function remember(transaction: Transaction, actor: Actor, event: SourcedCa
   if (keys.length === 0) return;
   await transaction
     .insert(calendarChoices)
-    .values(keys.map(({ calendar, kind, key }) => ({ workspaceId: actor.workspaceId, userId: actor.userId, calendar, kind, key, projectId, taskId })))
+    .values(keys.map(({ kind, key }) => ({ workspaceId: actor.workspaceId, userId: actor.userId, kind, key, projectId, taskId })))
     .onConflictDoUpdate({
-      target: [calendarChoices.workspaceId, calendarChoices.userId, calendarChoices.calendar, calendarChoices.kind, calendarChoices.key],
+      target: [calendarChoices.workspaceId, calendarChoices.userId, calendarChoices.kind, calendarChoices.key],
       set: { projectId, taskId, chosenAt: sql`now()` },
     });
 }
@@ -304,11 +301,11 @@ function hourAsChanged(suggested: SuggestedEvent, { projectId, taskId, start, en
   const withNote = { ...asSuggested.hour, note: note === undefined ? asSuggested.hour.note : note };
   if (start === undefined && end === undefined) return { ...asSuggested, hour: withNote };
   const times = readStartAndEnd(start, end);
-  if (times.problems) rejectInvalid<keyof SuggestionChange>(times.problems);
+  rejectInvalid<keyof SuggestionChange>(times.problems ?? {});
   const { date } = suggested.suggestion;
   return {
     hour: { ...withNote, duration: undefined, start, end },
-    origin: { startsAt: momentAt(date, start!, timeZone), endsAt: momentAt(date, end!, timeZone) },
+    origin: { startsAt: momentAt(date, times.from!, timeZone), endsAt: momentAt(date, times.to!, timeZone) },
   };
 }
 

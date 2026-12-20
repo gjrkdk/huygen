@@ -18,6 +18,7 @@ import {
 import { rejectInvalid } from "../invalid-input";
 import { isUuid } from "../tracking/project";
 import type { Actor } from "./identity";
+import { dayInMilliseconds } from "../calendar-date";
 
 export interface Membership {
   workspaceId: string;
@@ -114,10 +115,12 @@ export async function createOwnedWorkspace(
   user: { id: string; email: string },
   sessionToken: string | null,
   companyName: string | null,
+  freeAccessDays: number,
 ): Promise<Actor> {
   const workspaceId = randomUUID();
   await enterWorkspace(transaction, workspaceId);
-  await transaction.insert(workspaces).values({ id: workspaceId, companyName, invoiceEmailAddress: user.email });
+  const freeAccessUntil = new Date(Date.now() + freeAccessDays * dayInMilliseconds);
+  await transaction.insert(workspaces).values({ id: workspaceId, companyName, invoiceEmailAddress: user.email, freeAccessUntil });
   await transaction.insert(members).values({ workspaceId, userId: user.id, role: "owner" });
   if (sessionToken) await holdWorkspaceInSession(transaction, user.id, sessionToken, workspaceId);
   return { userId: user.id, email: user.email, workspaceId, role: "owner" };
