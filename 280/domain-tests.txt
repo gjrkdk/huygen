@@ -1,0 +1,56 @@
+ RUN  v5.1.2 /home/worker/work/huygen/280/packages/domain
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google > asks Google only for the profile and the email address 214ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google > creates an account with a confirmed address that owns a new workspace 146ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google > gives the new workspace as many days of free access as the server sets, none included 81ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google > returns to the page the user asked for, and only on this site 145ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google on the hosted version > is refused before leaving for Google without agreeing to the terms 2ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google on the hosted version > stores the moment the user agreed, before leaving for Google 71ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google under SIGN_UP > lets the first account sign up under first, and refuses the next one before leaving for Google 2841ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google under SIGN_UP > refuses a sign up that comes back from Google after the first account was made 2889ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google under SIGN_UP > lets only one of two first Google sign ups that come back at the same moment in 2646ms
+ ✓ src/identity/google-sign-in.test.ts > signing up with Google under SIGN_UP > lets an invited colleague sign up with Google when sign up is closed 2997ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > is refused when the Google address is not the invited address 233ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > adds the workspace to an existing account with the invited address 485ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > counts the new member on the subscription of a paying workspace 276ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > does not sign in an existing account of another address through the invitation 411ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > asks for the agreement on the hosted version 184ms
+ ✓ src/identity/google-sign-in.test.ts > accepting an invitation with Google > is refused before leaving for Google when the invitation is not valid 4ms
+ ✓ src/identity/google-sign-in.test.ts > signing in with Google > links Google to an existing account with the same address 270ms
+ ✓ src/identity/google-sign-in.test.ts > signing in with Google > signs in the account the Google account is linked to 108ms
+ ✓ src/identity/google-sign-in.test.ts > signing in with Google > does not sign up an address that has no account 16ms
+ ✓ src/identity/google-sign-in.test.ts > signing in with Google > does not link an account whose address is not confirmed yet 220ms
+ ✓ src/identity/google-sign-in.test.ts > the sign in methods of a profile > lets a signed in user link Google and unlink it again while a password remains 260ms
+ ✓ src/identity/google-sign-in.test.ts > the sign in methods of a profile > refuses to link a Google account of another address 225ms
+ ✓ src/identity/google-sign-in.test.ts > the sign in methods of a profile > refuses to unlink Google when it is the only way to sign in 60ms
+ ✓ src/identity/google-sign-in.test.ts > the sign in methods of a profile > lets an account without a password set one through the password reset 432ms
+ ✓ src/identity/google-sign-in.test.ts > a server without Google keys > offers no Google sign in and refuses to start one 1ms
+ ✓ src/identity/team-changes.test.ts > removeMember > ends the membership but keeps the time, revokes the apps and stops the timer 493ms
+ ✓ src/identity/team-changes.test.ts > removeMember > lets an admin remove a member, but only the owner removes an admin 663ms
+ ✓ src/identity/team-changes.test.ts > removeMember > refuses a member and never removes the owner 649ms
+ ✓ src/identity/team-changes.test.ts > removeMember > does not find someone outside the team or already removed 478ms
+ ✓ src/identity/team-changes.test.ts > removeMember > no longer takes time or a default rate for a removed person 223ms
+ ✓ src/identity/team-changes.test.ts > removeMember > reopens the same membership when a removed person accepts a new invitation, with the new role and their old time 514ms
+ ✓ src/identity/team-changes.test.ts > removeMember > still refuses an invitation of someone whose membership has not ended 612ms
+ ✓ src/identity/team-changes.test.ts > removeMember > keeps the open invitations a removed admin sent 231ms
+ ✓ src/identity/team-changes.test.ts > leaveWorkspace > ends the membership of a member or admin, keeps the time and writes an audit record 309ms
+ ✓ src/identity/team-changes.test.ts > leaveWorkspace > refuses the owner, who hands the ownership over first 5ms
+ ✓ src/identity/team-changes.test.ts > changeRole > lets the owner make a member an admin and an admin a member, with audit records 226ms
+ ✓ src/identity/team-changes.test.ts > changeRole > is for the owner only and never changes the owner 395ms
+ ✓ src/identity/team-changes.test.ts > transferOwnership > makes an admin the owner and the owner an admin, with an audit record 502ms
+ ✓ src/identity/team-changes.test.ts > transferOwnership > reads the actor's role again, so a request of the former owner made with the old role is refused 655ms
+ ✓ src/identity/team-changes.test.ts > transferOwnership > goes only from the owner to an admin 637ms
+ ✓ src/identity/paid-members.test.ts > accepting an invitation > sets the quantity of the subscription to the active members, owner included 627ms
+ ✓ src/identity/paid-members.test.ts > accepting an invitation > counts a member who signs in through the invitation, or accepts it while signed in 845ms
+ ✓ src/identity/paid-members.test.ts > accepting an invitation > does not count pending invitations 451ms
+ ✓ src/identity/paid-members.test.ts > accepting an invitation > sends nothing for a workspace without a subscription, or with one that ended 862ms
+ ✓ src/identity/paid-members.test.ts > accepting an invitation > sends nothing without billing configured 383ms
+ ✓ src/identity/paid-members.test.ts > removing a member and leaving > set the quantity of the subscription to the members who stay 695ms
+ ✓ src/identity/paid-members.test.ts > removing a member and leaving > send nothing without billing configured 665ms
+ ✓ src/identity/paid-members.test.ts > deleting a workspace > cancels its subscription 211ms
+ ✓ src/identity/paid-members.test.ts > deleting a workspace > cancels nothing without a subscription, with one that ended or without billing configured 652ms
+ ✓ src/identity/paid-members.test.ts > deleting an account > cancels the subscription of each workspace it owns alone 244ms
+ ✓ src/identity/paid-members.test.ts > deleting an account > takes a member off the subscription of each workspace they leave 415ms
+ Test Files  3 passed (3)
+      Tests  51 passed (51)
+   Start at  14:31:52
+   Duration  39.15s (tests 82%, import 18%, transform 1%)

@@ -1,0 +1,28 @@
+
+ RUN  v5.1.2 /home/worker/work/huygen/280/packages/api
+
+ ✓ test/paid-members.test.ts > paid members > removing a member and leaving set the quantity of the subscription 1000ms
+ ✓ test/paid-members.test.ts > paid members > deleting the workspace cancels its subscription 267ms
+ ✓ test/paid-members.test.ts > paid members > deleting the account cancels the subscription of the workspace it owns alone 251ms
+ ✓ test/openapi.test.ts > has a committed OpenAPI document that matches the code; run `pnpm openapi` to update it 303ms
+ ✓ test/openapi.test.ts > describes invalid input once and refers to it from every operation that takes a request body 101ms
+ ✓ test/stripe.test.ts > subscriptionFromStripe > reads the subscription, with the price per member in the currency the customer pays in 13ms
+ ✓ test/stripe.test.ts > subscriptionFromStripe > has no workspace without one in the metadata, and no price without one in the currency of the subscription 2ms
+ ✓ test/stripe.test.ts > stripeBilling > starts a subscription Checkout Session with Managed Payments for the chosen price and quantity 38ms
+ ✓ test/stripe.test.ts > stripeBilling > reads a subscription with the prices in every currency 2ms
+ ✓ test/stripe.test.ts > stripeBilling > changes the quantity of the subscription item with prorations on the next invoice 4ms
+ ✓ test/stripe.test.ts > stripeBilling > cancels a subscription immediately, without prorating 2ms
+ ✓ test/stripe.test.ts > stripeBilling > leaves a subscription that Stripe already ended 2ms
+ ✓ test/stripe.test.ts > stripeBilling > says why Stripe refused 3ms
+ ✓ test/stripe.test.ts > stripeSignatureIsValid > accepts a signature of the body with the secret, among others 2ms
+ ✓ test/stripe.test.ts > stripeSignatureIsValid > refuses another secret, another body, an old timestamp or no header 1ms
+
+ Test Files  3 passed (3)
+      Tests  15 passed (15)
+   Start at  14:32:36
+   Duration  14.94s (import 76%, tests 18%, transform 5%)
+
+     Import  251 modules were evaluated 477 times · 8.43s total, 76% of tracked time
+             ~3.99s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
