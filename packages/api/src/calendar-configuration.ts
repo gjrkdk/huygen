@@ -4,24 +4,31 @@ type Environment = Readonly<Record<string, string | undefined>>;
 
 const hour = 60 * 60 * 1000;
 
-const fakeDay = [
-  { name: "standup", title: "Standup", startsAfterMidnight: 9 * hour, lasts: hour / 4 },
-  { name: "workshop", title: "Acme workshop", startsAfterMidnight: 14 * hour, lasts: 1.5 * hour },
+const day = 24 * hour;
+
+const fakeEvents = [
+  { name: "weekly", seriesId: "weekly", title: "Weekly", daysBefore: 1, startsAfterMidnight: 11 * hour, lasts: hour },
+  { name: "standup", seriesId: null, title: "Standup", daysBefore: 0, startsAfterMidnight: 9 * hour, lasts: hour / 4 },
+  { name: "weekly", seriesId: "weekly", title: "Weekly", daysBefore: 0, startsAfterMidnight: 11 * hour, lasts: hour },
+  { name: "workshop", seriesId: null, title: "Acme workshop", daysBefore: 0, startsAfterMidnight: 14 * hour, lasts: 1.5 * hour },
 ];
 
 function fakeEventsOn({ to }: CalendarRange) {
-  const midnight = to.getTime() - 24 * hour;
-  return fakeDay.map(({ name, title, startsAfterMidnight, lasts }) => ({
-    id: `${name}${new Date(midnight).toISOString().slice(0, 10).replaceAll("-", "")}`,
-    calendar: "google" as const,
-    seriesId: null,
-    title,
-    allDay: false,
-    startsAt: new Date(midnight + startsAfterMidnight),
-    endsAt: new Date(midnight + startsAfterMidnight + lasts),
-    declined: false,
-    free: false,
-  }));
+  const lastMidnight = to.getTime() - day;
+  return fakeEvents.map(({ name, seriesId, title, daysBefore, startsAfterMidnight, lasts }) => {
+    const midnight = lastMidnight - daysBefore * day;
+    return {
+      id: `${name}${new Date(midnight).toISOString().slice(0, 10).replaceAll("-", "")}`,
+      calendar: "google" as const,
+      seriesId,
+      title,
+      allDay: false,
+      startsAt: new Date(midnight + startsAfterMidnight),
+      endsAt: new Date(midnight + startsAfterMidnight + lasts),
+      declined: false,
+      free: false,
+    };
+  });
 }
 
 export function calendarFrom(environment: Environment): Calendar | null {

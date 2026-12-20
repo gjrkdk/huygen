@@ -132,7 +132,12 @@ async function joinInvitedWorkspace(database: Database, token: string, user: { i
   });
 }
 
-export function providerSignUpHooks(database: Database, signUpPolicy: SignUpPolicy, hosted: boolean): BetterAuthOptions["databaseHooks"] {
+export function providerSignUpHooks(
+  database: Database,
+  signUpPolicy: SignUpPolicy,
+  hosted: boolean,
+  freeAccessDays: number,
+): BetterAuthOptions["databaseHooks"] {
   return {
     user: {
       create: {
@@ -153,7 +158,7 @@ export function providerSignUpHooks(database: Database, signUpPolicy: SignUpPoli
             if (intent.agreedToTermsAt) {
               await transaction.update(users).set({ agreedToTermsAt: new Date(intent.agreedToTermsAt) }).where(eq(users.id, user.id));
             }
-            if (!intent.invitation) await createOwnedWorkspace(transaction, user, null, null);
+            if (!intent.invitation) await createOwnedWorkspace(transaction, user, null, null, freeAccessDays);
           });
         },
       },

@@ -21,6 +21,7 @@ import {
   TaxTreatment,
   fixedPeppolIdentifierInput,
   forbidden,
+  freePlanLimit,
   invalidInput,
   json,
   paymentTermDays,
@@ -146,6 +147,7 @@ const add = createRoute({
   responses: {
     201: { description: "The client was added", content: json(SavedClient) },
     ...invalidInput,
+    ...freePlanLimit,
     ...unauthenticated,
     ...forbidden,
   },
@@ -281,14 +283,14 @@ export async function clientList(database: Database, actor: Actor) {
   return { clients: clients.map(listed), viesChecksApply: isEuCountry(country) };
 }
 
-export async function addedClient(database: Database, actor: Actor, input: z.infer<typeof NewClient>, checkVat: CheckVat) {
-  return savedRepresentation(await addClient(database, actor, input, checkVat));
+export async function addedClient(database: Database, actor: Actor, input: z.infer<typeof NewClient>, checkVat: CheckVat, billing: boolean) {
+  return savedRepresentation(await addClient(database, actor, input, checkVat, { billing }));
 }
 
-export function clientRoutes(database: Database, checkVat: CheckVat) {
+export function clientRoutes(database: Database, checkVat: CheckVat, billing: boolean) {
   return createRouter()
     .openapi(list, async (c) => c.json(await clientList(database, c.get("actor")), 200))
-    .openapi(add, async (c) => c.json(await addedClient(database, c.get("actor"), c.req.valid("json"), checkVat), 201))
+    .openapi(add, async (c) => c.json(await addedClient(database, c.get("actor"), c.req.valid("json"), checkVat, billing), 201))
     .openapi(change, async (c) => {
       const client = await changeClient(database, c.get("actor"), c.req.valid("param").id, c.req.valid("json"), checkVat);
       return c.json(savedRepresentation(client), 200);

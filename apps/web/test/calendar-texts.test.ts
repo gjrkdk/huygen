@@ -5,6 +5,8 @@ describe("the texts around the calendar", () => {
   it("are in Dutch for a Dutch browser and in English otherwise", () => {
     expect(calendarTextsFor("nl-NL,nl;q=0.9").approve).toBe("Goedkeuren");
     expect(calendarTextsFor("de-DE").approve).toBe("Approve");
+    expect(calendarTextsFor("nl").approveAll).toBe("Alles met een project goedkeuren");
+    expect(calendarTextsFor("en").approveAll).toBe("Approve all with a project");
     expect(calendarTextsFor(null).problem).toBeUndefined();
   });
 

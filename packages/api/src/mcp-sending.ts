@@ -25,6 +25,11 @@ export interface SendingTransports {
   peppol: PeppolTransport | null;
 }
 
+interface Sending {
+  transports: SendingTransports;
+  billing: boolean;
+}
+
 const InvoiceToSendSchema = z.object({
   id: z.string(),
   kind: z.enum(["invoice", "credit_note"]),
@@ -119,10 +124,10 @@ interface SendInput {
   extraLine?: string | undefined;
 }
 
-function previewSend(database: Database, actor: Actor, transports: SendingTransports, { invoiceId, via, recipients, extraLine }: SendInput) {
+function previewSend(database: Database, actor: Actor, { transports, billing }: Sending, { invoiceId, via, recipients, extraLine }: SendInput) {
   if (via === "peppol") {
     return toolResult(
-      async () => ({ sent: false, ...(await previewPeppolSend(database, actor, invoiceId, transports.peppol)) }),
+      async () => ({ sent: false, ...(await previewPeppolSend(database, actor, invoiceId, transports.peppol, { billing })) }),
       ({ invoice, peppol, confirmation }) =>
         `Sending cannot be undone. This would send ${documentText(invoice)}, ${peppolText(peppol)}. ${confirmText("via peppol", confirmation)}`,
     );
@@ -134,11 +139,11 @@ function previewSend(database: Database, actor: Actor, transports: SendingTransp
   );
 }
 
-function confirmedSend(database: Database, actor: Actor, transports: SendingTransports, { invoiceId, via, recipients, extraLine }: SendInput, code: string) {
+function confirmedSend(database: Database, actor: Actor, { transports, billing }: Sending, { invoiceId, via, recipients, extraLine }: SendInput, code: string) {
   if (via === "peppol") {
     return toolResult(
       async () => {
-        const { sending, ...sent } = await sendConfirmedViaPeppol(database, actor, invoiceId, code, transports.peppol);
+        const { sending, ...sent } = await sendConfirmedViaPeppol(database, actor, invoiceId, code, transports.peppol, { billing });
         return { sent: sending.status === "sending", ...sent, sending: sendingOf(sending) };
       },
       ({ invoice, peppol, sending }) => peppolSentText(invoice, peppol, sending),
@@ -153,7 +158,7 @@ function confirmedSend(database: Database, actor: Actor, transports: SendingTran
   );
 }
 
-export function registerSendingTool(server: McpServer, database: Database, actor: Actor, transports: SendingTransports) {
+export function registerSendingTool(server: McpServer, database: Database, actor: Actor, sending: Sending) {
   server.registerTool(
     "send_invoice",
     {
@@ -174,7 +179,7 @@ export function registerSendingTool(server: McpServer, database: Database, actor
     },
     ({ confirmationCode, ...input }) =>
       confirmationCode === undefined
-        ? previewSend(database, actor, transports, input)
-        : confirmedSend(database, actor, transports, input, confirmationCode),
+        ? previewSend(database, actor, sending, input)
+        : confirmedSend(database, actor, sending, input, confirmationCode),
   );
 }

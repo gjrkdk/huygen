@@ -43,6 +43,7 @@ import { roleAllows } from "./roles";
 import { anAccountExists, defaultSignUpPolicy, oneFirstSignUpAtATime } from "./sign-up-policy";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 import { deleteAccount, previewAccountDeletion, type AccountDeletionRequest } from "./delete-account";
+import { defaultFreeAccessDays } from "./workspace-plan";
 import {
   currentWorkspace,
   createOwnedWorkspace,
@@ -255,7 +256,8 @@ function cookieHeaders(sessionCookies: string[]) {
 export function createIdentity(database: Database, options: IdentityOptions) {
   const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
   const hosted = options.hosted ?? false;
-  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted));
+  const freeAccessDays = options.freeAccessDays ?? defaultFreeAccessDays;
+  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays));
   const providers = providersOn(options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
@@ -501,7 +503,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         const { headers, response } = await signUpThroughBetterAuth(transaction, options, account, validName);
         await recordAgreement(transaction, response.user.id, agreedToTermsAt);
         await confirmAddress(transaction, response.user.email);
-        const actor = await createOwnedWorkspace(transaction, response.user, response.token!, null);
+        const actor = await createOwnedWorkspace(transaction, response.user, response.token!, null, freeAccessDays);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
     },
@@ -513,7 +515,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       const user = await database.transaction(async (transaction) => {
         const { response } = await signUpThroughBetterAuth(transaction, options, account, validName);
         await recordAgreement(transaction, response.user.id, agreedToTermsAt);
-        await createOwnedWorkspace(transaction, response.user, response.token!, null);
+        await createOwnedWorkspace(transaction, response.user, response.token!, null, freeAccessDays);
         await transaction.delete(sessions).where(eq(sessions.token, response.token!));
         return response.user;
       });
@@ -594,7 +596,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     async createWorkspace(requestHeaders: Headers, workspace: NewWorkspace): Promise<Actor> {
       const { user, token } = await sessionOf(requestHeaders);
       const name = validatedWorkspaceName(workspace);
-      return database.transaction((transaction) => createOwnedWorkspace(transaction, user, token, name));
+      return database.transaction((transaction) => createOwnedWorkspace(transaction, user, token, name, freeAccessDays));
     },
 
     async signIn({ email, password }: Credentials): Promise<SignedInSession> {

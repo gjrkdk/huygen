@@ -84,3 +84,9 @@
 - Symptom: found while testing account deletion with both calendars connected. With `fakeGoogle()` and `fakeMicrosoft()` active together, every token request failed with `RangeError: Maximum call stack size exceeded`, and no calendar connected.
 - Cause: each fake spied on `globalThis.fetch` with `vi.spyOn` and passed other requests on to the `fetch` it saw at creation. Spying on a function that is already a spy returns the same spy, so the second fake replaced the first fake's answers and passed requests on to itself.
 - Fix: the fakes in `packages/domain/test/fake-sign-in-providers.ts` put a `fetch` of their own in place and pass every other request on to the one before them, so they chain; `restore` puts that one back. Restore them in the reverse order of creating them.
+
+## Spec 4 chose its client in a form that was about to be replaced
+
+- Symptom: in CI on the branch for the free plan limits, `apps/web/e2e/spec-4-route.spec.ts` failed twice at its second draft invoice: the draft was not created, and the form said "Choose a client." while the period it had filled in was there.
+- Cause: the test went from `/invoices?progress=overdue` to the Invoices link and waited for the heading "Invoices", which the page it was leaving already showed. It chose the client in that old form; then `/invoices` rendered `LocalTodayRedirect`, which replaced it with `/invoices?today=...` and a new form, and the dates were filled in there. Whether it lost the race depended on the speed of the server; the extra app server for the free plan spec is the likely reason CI became slow enough.
+- Fix: after clicking a link to a page with the same heading, a test waits for the URL it lands on before it fills in a form, as `finaliseInvoice` now does with `toHaveURL`.

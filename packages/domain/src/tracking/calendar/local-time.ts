@@ -54,3 +54,9 @@ export function startOfDayIn(date: string, timeZone: string) {
   const onTheDay = [firstGuess, secondGuess, thirdGuess].filter((guess) => localDateOf(new Date(guess), timeZone) === date);
   return new Date(Math.min(...onTheDay));
 }
+
+export function momentAt(date: string, minutesSinceMidnight: number, timeZone: string) {
+  const wallClockAsUtc = Date.parse(`${date}T00:00:00Z`) + minutesSinceMidnight * 60_000;
+  const firstGuess = wallClockAsUtc - offsetAt(new Date(wallClockAsUtc), timeZone);
+  return new Date(wallClockAsUtc - offsetAt(new Date(firstGuess), timeZone));
+}
