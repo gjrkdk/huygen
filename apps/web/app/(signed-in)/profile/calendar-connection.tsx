@@ -69,13 +69,11 @@ function ProviderConnection({ provider, status, texts }: { provider: Provider; s
         </button>
       )}
       {status !== "not_connected" && (
-        <>
-          <button type="button" onClick={disconnect} disabled={busy} className={buttonClass}>
-            {providerTexts.disconnect}
-          </button>
-          <p className="text-sm text-stone-600">{providerTexts.disconnecting}</p>
-        </>
+        <button type="button" onClick={disconnect} disabled={busy} className={buttonClass}>
+          {providerTexts.disconnect}
+        </button>
       )}
+      <p className="text-sm text-stone-600">{providerTexts.whatDisconnectingDoes}</p>
     </div>
   );
 }

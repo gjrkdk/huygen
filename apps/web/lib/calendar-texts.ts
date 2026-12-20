@@ -6,20 +6,20 @@ const providerName: Record<CalendarProvider, string> = { google: "Google", micro
 
 const keptDecisions = { en: "Huygen keeps which events you approved or ignored.", nl: "Huygen onthoudt welke afspraken je hebt goedgekeurd of genegeerd." };
 
-const disconnecting: Record<"en" | "nl", Record<CalendarProvider, string>> = {
+const whatDisconnectingDoes: Record<"en" | "nl", Record<CalendarProvider, string>> = {
   en: {
-    google: `Disconnecting revokes Huygen's access at Google. ${keptDecisions.en}`,
-    microsoft: `Disconnecting deletes Huygen's access. Microsoft gives apps no way to withdraw your consent, so remove Huygen yourself at account.live.com/consent/Manage for a personal account or myapps.microsoft.com for a work account. ${keptDecisions.en}`,
+    google: `Disconnecting revokes Huygen's access at Google, also for signing in with Google, which then asks for your consent again. ${keptDecisions.en}`,
+    microsoft: `Disconnecting deletes Huygen's tokens. Microsoft gives apps no way to withdraw your consent, so remove Huygen yourself at account.live.com/consent/Manage for a personal account or myapps.microsoft.com for a work account. ${keptDecisions.en}`,
   },
   nl: {
-    google: `Ontkoppelen trekt de toegang van Huygen bij Google in. ${keptDecisions.nl}`,
-    microsoft: `Ontkoppelen verwijdert de toegang van Huygen. Microsoft laat apps je toestemming niet intrekken, dus verwijder Huygen zelf op account.live.com/consent/Manage voor een persoonlijk account of myapps.microsoft.com voor een werkaccount. ${keptDecisions.nl}`,
+    google: `Ontkoppelen trekt de toegang van Huygen bij Google in, ook voor inloggen met Google, dat dan opnieuw om je toestemming vraagt. ${keptDecisions.nl}`,
+    microsoft: `Ontkoppelen verwijdert de tokens van Huygen. Microsoft laat apps je toestemming niet intrekken, dus verwijder Huygen zelf op account.live.com/consent/Manage voor een persoonlijk account of myapps.microsoft.com voor een werkaccount. ${keptDecisions.nl}`,
   },
 };
 
 function englishProvider(name: string, provider: CalendarProvider) {
   return {
-    disconnecting: disconnecting.en[provider],
+    whatDisconnectingDoes: whatDisconnectingDoes.en[provider],
     calendar: `${name} calendar`,
     connect: `Connect ${name} calendar`,
     connectAgain: `Connect ${name} calendar again`,
@@ -43,7 +43,7 @@ function englishProblems(name: string) {
 
 function dutchProvider(name: string, provider: CalendarProvider): ReturnType<typeof englishProvider> {
   return {
-    disconnecting: disconnecting.nl[provider],
+    whatDisconnectingDoes: whatDisconnectingDoes.nl[provider],
     calendar: `${name}-agenda`,
     connect: `${name}-agenda koppelen`,
     connectAgain: `${name}-agenda opnieuw koppelen`,

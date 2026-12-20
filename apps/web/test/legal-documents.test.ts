@@ -83,7 +83,7 @@ describe("the legal documents", () => {
 
   it.each([
     ["en", ["Google and Microsoft accounts", "does not store your events", "Google API Services User Data Policy", "Limited Use", "revokes its access at Google"]],
-    ["nl", ["Google- en Microsoft-accounts", "bewaart je afspraken", "Google API Services User Data Policy", "Limited Use", "trekt Huygen zijn toegang bij Google in"]],
+    ["nl", ["Google- en Microsoft-accounts", "bewaart je afspraken", "Google API Services User Data Policy", "Limited Use", "trekt dan zijn toegang bij Google in"]],
   ] as const)("in %s, the privacy statement says what Huygen reads of Google and Microsoft accounts", async (language, mentions) => {
     const privacy = JSON.stringify(await legalDocument(language, "privacy"));
 

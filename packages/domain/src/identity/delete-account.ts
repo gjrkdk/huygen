@@ -3,7 +3,6 @@ import {
   accounts,
   and,
   asMemberUser,
-  calendarDecisions,
   enterWorkspace,
   eq,
   invitations,
@@ -22,7 +21,8 @@ import {
   type Transaction,
 } from "@huygen/db";
 import { calendarOfProviderId } from "./calendar-connections";
-import type { Grant } from "./grant-revocation";
+import { grantOf, type Grant } from "./grant-revocation";
+import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
 import { signInProviders } from "./social-sign-in";
 import { dropConfirmationsOf } from "../confirmation/confirmation";
 import { rejectInvalid } from "../invalid-input";
@@ -137,10 +137,10 @@ async function grantsOf(transaction: Transaction, userId: string): Promise<Grant
     .select({ providerId: accounts.providerId, accessToken: accounts.accessToken, refreshToken: accounts.refreshToken })
     .from(accounts)
     .where(eq(accounts.userId, userId));
-  return stored.flatMap(({ providerId, accessToken, refreshToken }) => {
+  return stored.flatMap(({ providerId, ...tokens }) => {
     const provider = providerOf(providerId);
-    const token = refreshToken ?? accessToken;
-    return provider && token ? [{ provider, token }] : [];
+    const grant = provider && grantOf(provider, tokens);
+    return grant ? [grant] : [];
   });
 }
 
@@ -151,7 +151,7 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
   await transaction.delete(oauthClients).where(eq(oauthClients.userId, userId));
   await transaction.delete(sessions).where(eq(sessions.userId, userId));
   await transaction.delete(accounts).where(eq(accounts.userId, userId));
-  await transaction.delete(calendarDecisions).where(eq(calendarDecisions.userId, userId));
+  await forgetCalendarDecisionsOf(transaction, userId);
   await transaction.delete(verifications).where(eq(verifications.value, userId));
   await transaction
     .update(users)

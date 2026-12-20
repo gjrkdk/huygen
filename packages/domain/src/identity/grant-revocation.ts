@@ -11,6 +11,11 @@ export interface Grant {
   token: string;
 }
 
+export function grantOf(provider: SignInProvider, { accessToken, refreshToken }: { accessToken: string | null; refreshToken: string | null }): Grant | null {
+  const token = refreshToken ?? accessToken;
+  return token ? { provider, token } : null;
+}
+
 const revocationUrls: Partial<Record<SignInProvider, string>> = { google: "https://oauth2.googleapis.com/revoke" };
 
 const timeoutMilliseconds = 30_000;

@@ -191,3 +191,7 @@ export async function ignoreCalendarSuggestion(database: Database, actor: Actor,
   const event = await suggestedEvent(database, actor, source, day, input.eventId);
   await asUser(database, actor, (transaction) => decide(transaction, actor, event, "ignored"));
 }
+
+export async function forgetCalendarDecisionsOf(transaction: Transaction, userId: string) {
+  await transaction.delete(calendarDecisions).where(eq(calendarDecisions.userId, userId));
+}

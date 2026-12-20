@@ -151,7 +151,7 @@ Apply the keys with `docker compose up -d`. The sections below say what each pro
 
 ### Disconnecting and deleting
 
-People disconnect a calendar from their profile. Huygen then revokes its access at Google and deletes the stored tokens; Microsoft gives apps no way to withdraw a user's consent, so for Microsoft Huygen deletes its tokens and the profile tells people where to remove Huygen from their Microsoft account. Which events were approved or ignored is kept, so they are not suggested again after connecting once more. Deleting an account revokes every grant at Google, for signing in and for the calendar, and deletes all tokens and decisions of the account.
+People disconnect a calendar from their profile. Huygen then revokes its access at Google and deletes the stored tokens; Google ends the access of the OAuth client as a whole, so a later Google sign in asks for consent again. When Google cannot be reached, the calendar stays connected and the profile asks to try again. Microsoft gives apps no way to withdraw a user's consent, so for Microsoft Huygen deletes its tokens and the profile tells people where to remove Huygen from their Microsoft account. Which events were approved or ignored is kept, so they are not suggested again after connecting once more. Deleting an account deletes all tokens and decisions of the account and then revokes every grant at Google, for signing in and for the calendar. A revocation that fails, because Google cannot be reached, does not stop the deletion: Huygen logs it, and since the tokens are gone it cannot use the grant anymore.
 
 ## Sign in with Google
 

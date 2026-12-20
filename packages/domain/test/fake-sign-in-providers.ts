@@ -135,8 +135,10 @@ function fakeProvider(provider: FakeProvider) {
       if (revocationsDown) return Response.json({ error: "internal_failure" }, { status: 503 });
       const grant = grants.find(({ tokens, revoked }) => !revoked && tokens.has(body.get("token") ?? ""));
       if (!grant) return Response.json({ error: "invalid_token", error_description: "Token expired or revoked" }, { status: 400 });
-      grant.revoked = true;
-      for (const token of grant.tokens) refreshable.delete(token);
+      for (const ofTheUser of grants.filter(({ sub }) => sub === grant.sub)) {
+        ofTheUser.revoked = true;
+        for (const token of ofTheUser.tokens) refreshable.delete(token);
+      }
       return new Response(null, { status: 200 });
     }
     if (url !== provider.tokenEndpoint) return realFetch(input, init);
