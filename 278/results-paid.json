@@ -1,0 +1,82 @@
+[
+  {
+    "name": "new workspace is on the paid plan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paid plan: a third client is added",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paid plan: an admin and a member are invited and join",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "paid plan: Peppol sending works",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "second finalised invoice ready for the downgrade",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "REST owner: add client -> 402 clients canUpgrade true",
+    "ok": true,
+    "detail": "{\"status\":402,\"body\":{\"error\":\"The free plan has at most 2 clients. Adding another client needs the paid plan: upgrade on the plan page in the settings.\",\"limit\":\"clients\",\"canUpgrade\":true}}"
+  },
+  {
+    "name": "REST owner: invite -> 402 members",
+    "ok": true,
+    "detail": "{\"status\":402,\"body\":{\"error\":\"The free plan has one member, the owner. Inviting a colleague needs the paid plan: upgrade on the plan page in the settings.\",\"limit\":\"members\",\"canUpgrade\":true}}"
+  },
+  {
+    "name": "REST admin: add client -> 402 clients canUpgrade false",
+    "ok": true,
+    "detail": "{\"status\":402,\"body\":{\"error\":\"The free plan has at most 2 clients. Adding another client needs the paid plan: the owner of the workspace can upgrade on the plan page in the settings.\",\"limit\":\"clients\",\"canUpgrade\":false}}"
+  },
+  {
+    "name": "REST admin: invite -> 402 members canUpgrade false",
+    "ok": true,
+    "detail": "{\"status\":402,\"body\":{\"error\":\"The free plan has one member, the owner. Inviting a colleague needs the paid plan: the owner of the workspace can upgrade on the plan page in the settings.\",\"limit\":\"members\",\"canUpgrade\":false}}"
+  },
+  {
+    "name": "REST owner: Peppol send -> 402 peppol",
+    "ok": false,
+    "detail": "{\"status\":404,\"body\":null}"
+  },
+  {
+    "name": "web admin: client refusal says the owner can upgrade",
+    "ok": true,
+    "detail": "The free plan has at most 2 clients. Adding another client needs the paid plan, which the owner of the workspace can upgrade to. See the plan"
+  },
+  {
+    "name": "web admin: refusal links to plan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "web admin: invitation refusal says the owner can upgrade",
+    "ok": true,
+    "detail": "The free plan has one member, the owner. Inviting a colleague needs the paid plan, which the owner of the workspace can upgrade to. See the plan"
+  },
+  {
+    "name": "web admin: Peppol refusal says the owner can upgrade",
+    "ok": true,
+    "detail": "The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan, which the owner of the workspace can upgrade to. See the plan"
+  },
+  {
+    "name": "free plan with extra members: owner hours not limited",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "free plan: member can still log hours",
+    "ok": true,
+    "detail": ""
+  }
+]

@@ -1,0 +1,10 @@
+[
+ {
+  "status": 402,
+  "body": {
+   "error": "The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan: upgrade on the plan page in the settings.",
+   "limit": "peppol",
+   "canUpgrade": true
+  }
+ }
+]

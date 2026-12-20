@@ -1,0 +1,82 @@
+[
+  {
+    "name": "free plan: two clients can be added",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "free plan: third client refused, names the limit",
+    "ok": true,
+    "detail": "The free plan has at most 2 clients. Adding another client needs the paid plan, which you can upgrade to. See the plan"
+  },
+  {
+    "name": "free plan: owner is told they can upgrade",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "free plan: Initech not in the list",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "refusal links to /settings/plan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "link opens the plan page",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "free plan: invitation refused, names the limit",
+    "ok": true,
+    "detail": "The free plan has one member, the owner. Inviting a colleague needs the paid plan, which you can upgrade to. See the plan"
+  },
+  {
+    "name": "invitation refusal links to the plan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "free plan: project and hours work",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "free plan: invoice drafted and finalised",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "free plan: invoice email sent without limit",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "free plan: Peppol sending refused, names the limit",
+    "ok": true,
+    "detail": "The free plan does not send invoices over Peppol. Sending over Peppol needs the paid plan, which you can upgrade to. See the plan"
+  },
+  {
+    "name": "Peppol refusal links to the plan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "nothing was sent over Peppol",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Dutch refusal text",
+    "ok": true,
+    "detail": "Het gratis abonnement heeft maximaal 2 klanten. Voor nog een klant is het betaalde abonnement nodig, waarop je kunt overstappen. Bekijk het abonnement"
+  },
+  {
+    "name": "Dutch refusal links to plan",
+    "ok": true,
+    "detail": ""
+  }
+]

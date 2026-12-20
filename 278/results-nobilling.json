@@ -1,0 +1,22 @@
+[
+  {
+    "name": "no billing: plan page answers 404",
+    "ok": true,
+    "detail": "404"
+  },
+  {
+    "name": "no billing: four clients, no refusal",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no billing: invitation sent",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "no billing: Peppol sending works",
+    "ok": true,
+    "detail": ""
+  }
+]
