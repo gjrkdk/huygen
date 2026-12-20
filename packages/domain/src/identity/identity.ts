@@ -1,8 +1,20 @@
 import { requireMcpAuth } from "@better-auth/mcp";
-import { and, asMemberUser, eq, isNull, members, sessions, sql, users, type Database, type Role, type Transaction } from "@huygen/db";
+import { and, asMemberUser, eq, isNull, members, sessions, users, type CalendarProvider, type Database, type Role, type Transaction } from "@huygen/db";
 import { createEmailVerificationToken } from "better-auth/api";
-import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, type IdentityOptions } from "./better-auth";
+import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
+import {
+  ProviderNotSetUp,
+  providerSignUpHooks,
+  signInMethodsOf,
+  signInProviders,
+  signUpState,
+  unlinkProvider,
+  type ProviderSignUpIntent,
+  type SignInProvider,
+} from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import { combinedCalendar } from "../tracking/calendar/calendar";
+import { calendarOfProviderId, calendarProviderIdOf, calendarStatusOf, connectedCalendarOf, type CalendarConnection, type CalendarReaders } from "./calendar-connections";
 import {
   emailConfirmationLinkValidSeconds,
   emailConfirmationMessage,
@@ -27,7 +39,7 @@ import { systemEmail, type SystemEmailSending } from "./system-email";
 import type { Email, EmailTransport } from "../billing/email-transport";
 import { acceptInvitation, openInvitation, refuseAnotherAddress } from "./invitations";
 import { roleAllows } from "./roles";
-import { defaultSignUpPolicy } from "./sign-up-policy";
+import { anAccountExists, defaultSignUpPolicy, oneFirstSignUpAtATime } from "./sign-up-policy";
 import { accessLevelMissing, accessOfAppToken, connectApp, type AccessLevel } from "./connected-apps";
 import { deleteAccount, previewAccountDeletion, type AccountDeletionRequest } from "./delete-account";
 import {
@@ -74,6 +86,31 @@ export interface InvitedSignIn extends Credentials {
 const noWorkspace = { workspaceId: null, role: null } as const;
 
 const maxNameLength = 100;
+
+export interface ProviderSignUp {
+  agreedToTerms?: boolean | undefined;
+  next?: string | undefined;
+}
+
+export interface ProviderSignIn {
+  next?: string | undefined;
+}
+
+export interface ProviderRedirect {
+  redirectTo: string;
+  sessionCookies: string[];
+}
+
+const startPath = "/time";
+
+function providerRedirect(headers: Headers, redirectTo: string): ProviderRedirect {
+  return { redirectTo, sessionCookies: headers.getSetCookie() };
+}
+
+function samePath(next: string | undefined) {
+  if (!next?.startsWith("/") || next.startsWith("//") || next.includes("\\")) return startPath;
+  return next;
+}
 
 export function validatedName(name: string) {
   const trimmed = name.trim();
@@ -214,19 +251,11 @@ function cookieHeaders(sessionCookies: string[]) {
   return new Headers({ cookie: sessionCookies.map((cookie) => cookie.split(";")[0]).join("; ") });
 }
 
-async function anAccountExists(executor: Database | Transaction) {
-  const [account] = await executor.select({ id: users.id }).from(users).limit(1);
-  return account !== undefined;
-}
-
-async function oneFirstSignUpAtATime(transaction: Transaction) {
-  await transaction.execute(sql`select pg_advisory_xact_lock(hashtext('first sign up'))`);
-}
-
 export function createIdentity(database: Database, options: IdentityOptions) {
   const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
   const hosted = options.hosted ?? false;
-  const auth = createBetterAuth(database, options);
+  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted));
+  const providers = providersOn(options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
       const membership = await currentWorkspace(database, userId, sessionToken);
@@ -319,7 +348,135 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     if (await anAccountExists(transaction)) throw new SignUpClosed();
   }
 
+  function refuseUnlessOn(provider: SignInProvider) {
+    if (!providers.includes(provider)) throw new ProviderNotSetUp(provider);
+  }
+
+  function pageOf(path: string, provider: SignInProvider) {
+    return `${path}?${new URLSearchParams({ provider })}`;
+  }
+
+  async function redirectToProvider(
+    provider: SignInProvider,
+    body: { callbackURL: string; errorCallbackURL: string; requestSignUp?: boolean; additionalData?: Record<string, unknown> },
+  ): Promise<ProviderRedirect> {
+    refuseUnlessOn(provider);
+    const { headers, response } = await auth.api.signInSocial({
+      body: { provider, disableRedirect: true, ...body, errorCallbackURL: pageOf(body.errorCallbackURL, provider) },
+      returnHeaders: true,
+    });
+    return providerRedirect(headers, response.url!);
+  }
+
+  function intentToSignUp(agreedToTerms: boolean | undefined, invitation: string | null): ProviderSignUpIntent {
+    const agreedToTermsAt = momentOfAgreementOrRefuse({ agreedToTerms }, hosted, new Date());
+    return { agreedToTermsAt: agreedToTermsAt?.toISOString() ?? null, invitation };
+  }
+
+  function providerOfCallback(request: Request) {
+    const provider = new URL(request.url).pathname.split("/").at(-1);
+    return signInProviders.find((known) => known === provider);
+  }
+
   return {
+    signInProviders(): SignInProvider[] {
+      return providers;
+    },
+
+    async startProviderSignUp(provider: SignInProvider, { agreedToTerms, next }: ProviderSignUp) {
+      refuseUnlessOn(provider);
+      const intent = intentToSignUp(agreedToTerms, null);
+      if (signUpPolicy !== "open" && (await anAccountExists(database))) throw new SignUpClosed();
+      return redirectToProvider(provider, {
+        callbackURL: samePath(next),
+        errorCallbackURL: "/sign-up",
+        requestSignUp: true,
+        additionalData: signUpState(intent),
+      });
+    },
+
+    async startProviderSignIn(provider: SignInProvider, { next }: ProviderSignIn) {
+      return redirectToProvider(provider, { callbackURL: samePath(next), errorCallbackURL: "/sign-in" });
+    },
+
+    async startProviderInvitedSignUp(
+      provider: SignInProvider,
+      token: string,
+      { agreedToTerms }: Pick<ProviderSignUp, "agreedToTerms">,
+      now = new Date(),
+    ) {
+      refuseUnlessOn(provider);
+      const intent = intentToSignUp(agreedToTerms, token);
+      await database.transaction((transaction) => openInvitation(transaction, token, now));
+      const invitationPath = `/invitations/${encodeURIComponent(token)}`;
+      return redirectToProvider(provider, {
+        callbackURL: startPath,
+        errorCallbackURL: invitationPath,
+        requestSignUp: true,
+        additionalData: signUpState(intent),
+      });
+    },
+
+    async startLinkingProvider(provider: SignInProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
+      refuseUnlessOn(provider);
+      await sessionOf(requestHeaders);
+      const { headers, response } = await auth.api.linkSocialAccount({
+        headers: requestHeaders,
+        body: { provider, callbackURL: "/profile", errorCallbackURL: pageOf("/profile", provider), disableRedirect: true },
+        returnHeaders: true,
+      });
+      return providerRedirect(headers, response.url);
+    },
+
+    async startConnectingCalendar(provider: CalendarProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
+      refuseUnlessOn(provider);
+      const { user } = await sessionOf(requestHeaders);
+      const providerId = calendarProviderIdOf(provider);
+      const { headers, response } = await auth.api.linkSocialAccount({
+        headers: requestHeaders,
+        body: {
+          provider: providerId,
+          callbackURL: "/profile",
+          errorCallbackURL: `/profile?provider=${providerId}`,
+          loginHint: user.email,
+          disableRedirect: true,
+        },
+        returnHeaders: true,
+      });
+      return providerRedirect(headers, response.url);
+    },
+
+    async calendarConnections(requestHeaders: Headers): Promise<CalendarConnection[]> {
+      const { user } = await sessionOf(requestHeaders);
+      return Promise.all(providers.map(async (provider) => ({ provider, status: await calendarStatusOf(database, provider, user.id) })));
+    },
+
+    calendars(readers: CalendarReaders) {
+      return providers.length === 0 ? null : combinedCalendar(providers.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
+    },
+
+    async signInMethods(requestHeaders: Headers) {
+      const { user } = await sessionOf(requestHeaders);
+      return signInMethodsOf(database, user.id);
+    },
+
+    async unlinkProvider(provider: SignInProvider, requestHeaders: Headers) {
+      const { user } = await sessionOf(requestHeaders);
+      await unlinkProvider(database, user.id, provider);
+    },
+
+    handleProviderCallback(request: Request) {
+      const calendar = calendarOfProviderId(new URL(request.url).pathname.split("/").at(-1) ?? "");
+      if (calendar) {
+        refuseUnlessOn(calendar);
+        return auth.handler(request);
+      }
+      const provider = providerOfCallback(request);
+      if (!provider) return new Response(null, { status: 404 });
+      refuseUnlessOn(provider);
+      return auth.handler(request);
+    },
+
     async signUpIsOpen() {
       return signUpPolicy === "open" || !(await anAccountExists(database));
     },

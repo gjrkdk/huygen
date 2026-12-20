@@ -5,8 +5,10 @@ const port = Number(process.env.E2E_PORT ?? 3197);
 const fakeServicesPort = port + 1;
 const firstAccountPort = port + 2;
 const signUpLimitPort = port + 3;
+const calendarPort = port + 4;
 const firstAccountOnly = /\.first\.spec\.ts$/;
 const signUpLimitOnly = /\.limit\.spec\.ts$/;
+const calendarOnly = /\.calendar\.spec\.ts$/;
 
 const signUpLeftOut = {};
 
@@ -29,12 +31,27 @@ const hosted = {
 
 const hostedLeftOut = {};
 
+const fakeProviderKeys = {
+  GOOGLE_CLIENT_ID: "end-to-end.apps.googleusercontent.com",
+  GOOGLE_CLIENT_SECRET: "end-to-end-google-secret",
+  MICROSOFT_CLIENT_ID: "00000000-0000-4000-8000-0000000e2e00",
+  MICROSOFT_CLIENT_SECRET: "end-to-end-microsoft-secret",
+};
+
+const providersLeftOut = {};
+
+const fakeCalendar = { GOOGLE_CALENDAR: "fake" };
+
+const calendarLeftOut = {};
+
 function appServer(
   appPort: number,
   signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut,
   email: typeof fakeEmail | typeof emailLeftOut,
   hosting: typeof hosted | typeof hostedLeftOut,
   attemptsPerHour = "100000",
+  providers: typeof fakeProviderKeys | typeof providersLeftOut = providersLeftOut,
+  calendar: typeof fakeCalendar | typeof calendarLeftOut = calendarLeftOut,
 ) {
   return {
     command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
@@ -53,6 +70,8 @@ function appServer(
       ...email,
       ...signUp,
       ...hosting,
+      ...providers,
+      ...calendar,
     },
     reuseExistingServer: false,
     gracefulShutdown: { signal: "SIGTERM" as const, timeout: 10_000 },
@@ -65,7 +84,7 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly], use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly, calendarOnly], use: { ...devices["Desktop Chrome"] } },
     {
       name: "first account",
       testMatch: firstAccountOnly,
@@ -76,6 +95,11 @@ export default defineConfig({
       testMatch: signUpLimitOnly,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${signUpLimitPort}` },
     },
+    {
+      name: "calendar",
+      testMatch: calendarOnly,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${calendarPort}`, timezoneId: "Europe/Amsterdam" },
+    },
   ],
   webServer: [
     {
@@ -84,7 +108,8 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     appServer(port, { SIGN_UP: "open" }, fakeEmail, hosted),
-    appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut),
+    appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut, undefined, fakeProviderKeys),
     appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, hostedLeftOut, "5"),
+    appServer(calendarPort, { SIGN_UP: "open" }, fakeEmail, hosted, undefined, providersLeftOut, fakeCalendar),
   ],
 });

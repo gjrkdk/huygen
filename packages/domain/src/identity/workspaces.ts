@@ -112,14 +112,14 @@ export function currentWorkspace(database: Database, userId: string, sessionToke
 export async function createOwnedWorkspace(
   transaction: Transaction,
   user: { id: string; email: string },
-  sessionToken: string,
+  sessionToken: string | null,
   companyName: string | null,
 ): Promise<Actor> {
   const workspaceId = randomUUID();
   await enterWorkspace(transaction, workspaceId);
   await transaction.insert(workspaces).values({ id: workspaceId, companyName, invoiceEmailAddress: user.email });
   await transaction.insert(members).values({ workspaceId, userId: user.id, role: "owner" });
-  await holdWorkspaceInSession(transaction, user.id, sessionToken, workspaceId);
+  if (sessionToken) await holdWorkspaceInSession(transaction, user.id, sessionToken, workspaceId);
   return { userId: user.id, email: user.email, workspaceId, role: "owner" };
 }
 

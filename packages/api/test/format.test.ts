@@ -27,6 +27,7 @@ describe("the source of a time entry in the time list", () => {
     expect(formatTimeEntrySource({ source: "api", sourceApp: null })).toBe("via API");
     expect(formatTimeEntrySource({ source: "web", sourceApp: null })).toBeNull();
     expect(formatTimeEntrySource({ source: "import", sourceApp: "Harvest" })).toBe("Imported from Harvest");
+    expect(formatTimeEntrySource({ source: "calendar", sourceApp: null })).toBe("From the calendar");
   });
 });
 

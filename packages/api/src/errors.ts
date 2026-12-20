@@ -60,6 +60,11 @@ import {
   TimeEntryRunning,
   Unauthenticated,
   UnknownApp,
+  ProviderNotSetUp,
+  OnlySignInMethod,
+  NoCalendarConnected,
+  CalendarSuggestionNotFound,
+  CalendarUnavailable,
 } from "@huygen/domain";
 import { StripeRefused } from "./stripe";
 import type { ErrorHandler } from "hono";
@@ -81,6 +86,11 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [EmailConfirmationNotUsed, 404],
   [PasswordResetLinkInvalid, 410],
   [PasswordResetNotSetUp, 404],
+  [ProviderNotSetUp, 404],
+  [OnlySignInMethod, 409],
+  [NoCalendarConnected, 409],
+  [CalendarSuggestionNotFound, 404],
+  [CalendarUnavailable, 503],
   [SignUpClosed, 403],
   [Forbidden, 403],
   [NoWorkspace, 403],

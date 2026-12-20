@@ -1,5 +1,5 @@
 {
-  "id": "4bb587da-9136-4dd4-8176-3cd803959581",
+  "id": "356de968-b01a-4586-8dec-d4a5293d703b",
   "prevId": "77ea4088-a95a-4e7b-bba4-0e46adc970d6",
   "version": "7",
   "dialect": "postgresql",
@@ -240,7 +240,83 @@
       "checkConstraints": {
         "audit_records_action_check": {
           "name": "audit_records_action_check",
-          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added', 'import.confirmed', 'import.undone', 'workspace.member_invited', 'workspace.invitation_accepted', 'workspace.invitation_revoked', 'member.rate_added', 'project.billing_mode_changed', 'project.member_rate_added', 'workspace.member_removed', 'workspace.member_left', 'workspace.role_changed', 'workspace.ownership_transferred', 'workspace.subscription_changed')"
+          "value": "\"audit_records\".\"action\" in ('time_entry.added', 'time_entry.changed', 'time_entry.deleted', 'time_entry.timer_started', 'time_entry.timer_stopped', 'time_entry.timer_resumed', 'invoice.draft_created', 'invoice.draft_deleted', 'invoice.draft_changed', 'invoice.line_added', 'invoice.line_changed', 'invoice.line_deleted', 'invoice.lines_reordered', 'invoice.time_entry_taken_off', 'invoice.finalised', 'invoice.credited', 'invoice.credit_note_created', 'invoice.tax_treatment_changed', 'invoice.language_changed', 'task.added', 'task.changed', 'task.archived', 'task.unarchived', 'task.deleted', 'project.tasks_changed', 'project.rate_added', 'project.task_rate_added', 'workspace.settings_changed', 'workspace.invoice_rounding_changed', 'workspace.invoice_numbering_changed', 'client.added', 'client.changed', 'client.vat_checked', 'workspace.peppol_connected', 'workspace.peppol_verification_changed', 'invoice.peppol_send_attempted', 'invoice.peppol_delivery_changed', 'invoice.currency_changed', 'invoice.marked_as_sent', 'invoice.marked_as_paid', 'invoice.payment_cleared', 'invoice.emailed', 'workspace.app_connected', 'workspace.app_revoked', 'project.added', 'import.confirmed', 'import.undone', 'workspace.member_invited', 'workspace.invitation_accepted', 'workspace.invitation_revoked', 'member.rate_added', 'project.billing_mode_changed', 'project.member_rate_added', 'workspace.member_removed', 'workspace.member_left', 'workspace.role_changed', 'workspace.ownership_transferred')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.calendar_decisions": {
+      "name": "calendar_decisions",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "calendar": {
+          "name": "calendar",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "event_id": {
+          "name": "event_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "decision": {
+          "name": "decision",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "calendar_decisions_user_id_users_id_fk": {
+          "name": "calendar_decisions_user_id_users_id_fk",
+          "tableFrom": "calendar_decisions",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "calendar_decisions_user_id_calendar_event_id_pk": {
+          "name": "calendar_decisions_user_id_calendar_event_id_pk",
+          "columns": [
+            "user_id",
+            "calendar",
+            "event_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "calendar_decisions_calendar_check": {
+          "name": "calendar_decisions_calendar_check",
+          "value": "\"calendar_decisions\".\"calendar\" in ('google')"
+        },
+        "calendar_decisions_decision_check": {
+          "name": "calendar_decisions_decision_check",
+          "value": "\"calendar_decisions\".\"decision\" in ('approved', 'ignored')"
         }
       },
       "isRLSEnabled": false
@@ -900,52 +976,6 @@
           ]
         }
       },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.handled_billing_events": {
-      "name": "handled_billing_events",
-      "schema": "",
-      "columns": {
-        "event_id": {
-          "name": "event_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "workspace_id": {
-          "name": "workspace_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "handled_at": {
-          "name": "handled_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "handled_billing_events_workspace_id_workspaces_id_fk": {
-          "name": "handled_billing_events_workspace_id_workspaces_id_fk",
-          "tableFrom": "handled_billing_events",
-          "tableTo": "workspaces",
-          "columnsFrom": [
-            "workspace_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -5299,7 +5329,7 @@
         },
         "time_entries_source_check": {
           "name": "time_entries_source_check",
-          "value": "\"time_entries\".\"source\" in ('web', 'api', 'mcp', 'import')"
+          "value": "\"time_entries\".\"source\" in ('web', 'api', 'mcp', 'import', 'calendar')"
         },
         "time_entries_source_app_only_for_mcp_and_import_check": {
           "name": "time_entries_source_app_only_for_mcp_and_import_check",
@@ -5641,54 +5671,6 @@
           "notNull": true,
           "default": "now() + interval '30 days'"
         },
-        "stripe_customer_id": {
-          "name": "stripe_customer_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_id": {
-          "name": "subscription_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_status": {
-          "name": "subscription_status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_interval": {
-          "name": "subscription_interval",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_quantity": {
-          "name": "subscription_quantity",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_period_end": {
-          "name": "subscription_period_end",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_price_per_member_amount": {
-          "name": "subscription_price_per_member_amount",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "subscription_price_per_member_currency": {
-          "name": "subscription_price_per_member_currency",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -5703,21 +5685,6 @@
           "columns": [
             {
               "expression": "peppol_company_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspaces_subscription_id_index": {
-          "name": "workspaces_subscription_id_index",
-          "columns": [
-            {
-              "expression": "subscription_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5785,26 +5752,6 @@
         "workspaces_default_currency_check": {
           "name": "workspaces_default_currency_check",
           "value": "\"workspaces\".\"default_currency\" ~ '^[A-Z]{3}$'"
-        },
-        "workspaces_subscription_status_check": {
-          "name": "workspaces_subscription_status_check",
-          "value": "\"workspaces\".\"subscription_status\" in ('incomplete', 'incomplete_expired', 'trialing', 'active', 'past_due', 'canceled', 'unpaid', 'paused')"
-        },
-        "workspaces_subscription_interval_check": {
-          "name": "workspaces_subscription_interval_check",
-          "value": "\"workspaces\".\"subscription_interval\" in ('month', 'year')"
-        },
-        "workspaces_subscription_check": {
-          "name": "workspaces_subscription_check",
-          "value": "(\"workspaces\".\"subscription_id\" is null) = (\"workspaces\".\"subscription_status\" is null) and (\"workspaces\".\"subscription_id\" is null) = (\"workspaces\".\"subscription_interval\" is null) and (\"workspaces\".\"subscription_id\" is null) = (\"workspaces\".\"subscription_quantity\" is null) and (\"workspaces\".\"subscription_id\" is null) = (\"workspaces\".\"subscription_period_end\" is null)"
-        },
-        "workspaces_subscription_price_check": {
-          "name": "workspaces_subscription_price_check",
-          "value": "(\"workspaces\".\"subscription_price_per_member_amount\" is null) = (\"workspaces\".\"subscription_price_per_member_currency\" is null)"
-        },
-        "workspaces_subscription_price_currency_check": {
-          "name": "workspaces_subscription_price_currency_check",
-          "value": "\"workspaces\".\"subscription_price_per_member_currency\" ~ '^[A-Z]{3}$'"
         }
       },
       "isRLSEnabled": false

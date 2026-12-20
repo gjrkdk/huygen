@@ -1,7 +1,10 @@
 import "server-only";
 import {
+  calendarFrom,
   createApi,
   emailTransportFrom,
+  googleSignInFrom,
+  microsoftSignInFrom,
   harvestAccountFrom,
   hostedFrom,
   peppolTransportFrom,
@@ -40,6 +43,9 @@ export function getApi() {
     fetchHarvest: harvestAccountFrom(process.env),
     hosted: hostedFrom(process.env),
     stripe: stripeConfigurationFrom(process.env),
+    google: googleSignInFrom(process.env),
+    microsoft: microsoftSignInFrom(process.env),
+    calendar: calendarFrom(process.env),
   });
   return api;
 }

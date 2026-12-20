@@ -110,6 +110,48 @@ They are there for the hosted version, which sells a paid plan through Stripe; l
 
 Any other value stops Huygen at start with a message that names the two.
 
+## Sign in with Google
+
+People can sign up and sign in with their Google account when both of these are set, with `BETTER_AUTH_URL` set to the public address of the server:
+
+```sh
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+```
+
+They are the keys of an OAuth client of the type "Web application" in a Google Cloud project of your own, with `https://huygen.example.com/api/auth/callback/google` as its authorised redirect URI. Signing in asks Google only for the profile and the email address. Without the keys no Google button shows; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing.
+
+Signing up with Google follows the same rules as [Who can sign up](#who-can-sign-up): the address counts as confirmed, the sign up limit applies, and under `first` only the first account or an invitation signs up this way. An invitation is accepted only with a Google account of the invited address. A Google sign in for the address of an existing, confirmed account links Google to that account. On the profile, people see how they sign in, link Google, and unlink it as long as a password remains; someone without a password sets one through the password reset.
+
+## Sign in with Microsoft
+
+People can sign up and sign in with a Microsoft work or school account (Microsoft 365) or a personal account (outlook.com) when both of these are set, with `BETTER_AUTH_URL` set to the public address of the server:
+
+```sh
+MICROSOFT_CLIENT_ID=
+MICROSOFT_CLIENT_SECRET=
+```
+
+Register an app in Microsoft Entra ID (App registrations in the Azure portal) of your own:
+
+- Supported account types: accounts in any organizational directory and personal Microsoft accounts.
+- Redirect URI: the platform "Web" with `https://huygen.example.com/api/auth/callback/microsoft`.
+- `MICROSOFT_CLIENT_ID` is the app's Application (client) ID; `MICROSOFT_CLIENT_SECRET` is the value of a client secret under Certificates & secrets. A client secret expires; make a new one before it does.
+
+Signing in asks Microsoft only for the profile and the email address. Without the keys no Microsoft button shows; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing.
+
+Signing up with Microsoft follows the same rules as signing up with Google. One thing differs: a Microsoft sign in never links to an existing account by its email address, because some Microsoft tenants let an admin give a user any address ("nOAuth"). Someone whose address already has an account is told to sign in to it first and link Microsoft from the profile; there they link and unlink Microsoft as long as another way to sign in remains.
+
+## Suggested hours from the Google calendar
+
+The same keys let people connect their Google calendar from their profile. Add `https://huygen.example.com/api/auth/callback/google-calendar` as a second authorised redirect URI of the OAuth client, and enable the Google Calendar API in the Google Cloud project. Connecting asks, in a consent of its own, for `calendar.events.owned.readonly` with offline access; it does not make Google a way to sign in, and only the Google account of the person's own email address connects. On the time page, Huygen then fetches the events of that day and the 7 days before it from the primary calendar and shows them as suggestions to approve or ignore. It stores which events were approved or ignored, never the events themselves. When Google no longer accepts the access, the profile shows the calendar as disconnected with a button to connect it again.
+
+For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected calendar with a standup at 09:00 and a workshop at 14:00 on the day asked, without Google.
+
+## Suggested hours from the Microsoft calendar
+
+The Microsoft keys let people connect their Microsoft 365 or outlook.com calendar from their profile, in the same way. In the app registration in Microsoft Entra ID, add `https://huygen.example.com/api/auth/callback/microsoft-calendar` as a second redirect URI of the platform "Web", and add the delegated Microsoft Graph permission `Calendars.Read` under API permissions. Connecting asks, in a consent of its own apart from signing in, for `Calendars.Read` and `offline_access`; it does not make Microsoft a way to sign in, and only the Microsoft account of the person's own email address connects. Huygen reads the events of the default calendar and treats them as it treats Google's: all day, declined and free events are not suggested. Someone with both calendars connected sees the suggestions of both. Some organizations let only an admin consent to an app; an admin of such a tenant grants `Calendars.Read` for the organization once in the Azure portal.
+
 ## Back up and restore
 
 All data is in Postgres, in the `postgres` volume. Make a backup with `pg_dump` into a file on the server:

@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, type CheckVat, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport, type BillingPort } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -6,6 +6,10 @@ import { healthRoutes } from "./routes/health";
 import { clientRoutes } from "./routes/clients";
 import { connectedAppRoutes } from "./routes/connected-apps";
 import { accountRoutes } from "./routes/account";
+import { providerCallbackRoutes, signInProviderRoutes } from "./routes/sign-in-providers";
+import { calendarRoutes } from "./routes/calendar";
+import { googleCalendarReader } from "./google-calendar";
+import { microsoftCalendarReader } from "./microsoft-calendar";
 import { identityRoutes } from "./routes/identity";
 import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
@@ -51,6 +55,11 @@ export interface ApiOptions {
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
   billing?: BillingPort | undefined;
+  google?: ProviderKeys | null | undefined;
+  microsoft?: ProviderKeys | null | undefined;
+  readGoogleCalendar?: ReadCalendar | undefined;
+  readMicrosoftCalendar?: ReadCalendar | undefined;
+  calendar?: Calendar | null | undefined;
 }
 
 export function createApi({
@@ -69,20 +78,36 @@ export function createApi({
   hosted = false,
   stripe = null,
   billing: billingPort,
+  google = null,
+  microsoft = null,
+  readGoogleCalendar = googleCalendarReader(),
+  readMicrosoftCalendar = microsoftCalendarReader(),
+  calendar = null,
 }: ApiOptions) {
   const billing = stripe === null ? null : (billingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, google, microsoft });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
+  const calendarSetUp = calendar
+    ? { calendar, connections: async () => [{ provider: "google" as const, status: "connected" as const }] }
+    : {
+        calendar: identity.calendars({ google: readGoogleCalendar, microsoft: readMicrosoftCalendar }),
+        connections: (headers: Headers) => identity.calendarConnections(headers),
+      };
   const limitSignUp = signUpLimit(signUpAttemptsPerHour);
   api.use("/v1/sign-up", limitSignUp);
   api.use("/v1/invitations/:token/sign-up", limitSignUp);
+  for (const provider of signInProviders) {
+    api.use(`/v1/sign-up/${provider}`, limitSignUp);
+    api.use(`/v1/invitations/:token/${provider}`, limitSignUp);
+  }
   api.use("/v1/*", sessionGuard(identity));
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
-  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }));
+  api.route("/", providerCallbackRoutes(identity));
+  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }, calendarSetUp.calendar));
   return api
     .route("/", identityRoutes(identity))
     .route("/", passwordResetRoutes(identity))
@@ -92,6 +117,7 @@ export function createApi({
     .route("/", taskRoutes(database))
     .route("/", timeEntryRoutes(database))
     .route("/", timerRoutes(database))
+    .route("/", calendarRoutes(database, identity, calendarSetUp))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database))
     .route("/", planRoutes(database, identity, billing))
@@ -105,7 +131,8 @@ export function createApi({
     .route("/", teamRoutes(database, identity, emailTransport))
     .route("/", profileRoutes(database))
     .route("/", accountRoutes(identity))
-    .route("/", workspacesRoutes(database, identity));
+    .route("/", workspacesRoutes(database, identity))
+    .route("/", signInProviderRoutes(identity));
 }
 
 export type Api = ReturnType<typeof createApi>;
@@ -113,7 +140,10 @@ export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configurat
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
+export { googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 export { browserLanguageOf } from "./browser-language";
+export { linkedFromTheProfileOnly, providerNames, signInProviders, type SignInProvider } from "@huygen/domain";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
+export { calendarFrom } from "./calendar-configuration";

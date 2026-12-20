@@ -467,8 +467,22 @@
     {
       "idx": 66,
       "version": "7",
-      "when": 1797695959007,
-      "tag": "0066_subscription",
+      "when": 1797707762287,
+      "tag": "0066_calendar_suggestions",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797715803485,
+      "tag": "0067_microsoft_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797755934208,
+      "tag": "0068_subscription",
       "breakpoints": true
     }
   ]

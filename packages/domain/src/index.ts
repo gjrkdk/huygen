@@ -1,4 +1,4 @@
-export { accessLevels, billingIntervals, billingModes, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, billingIntervals, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -105,9 +105,20 @@ export type {
   PeppolVerificationStatus,
 } from "./billing/peppol-transport";
 export { fakePeppolTransport, type FakePeppolOptions, type FakePeppolTransport } from "./billing/fake-peppol-transport";
-export { daysBetween } from "./calendar-date";
-export { oauthPages, type IdentityOptions } from "./identity/better-auth";
+export { addDays, daysBetween } from "./calendar-date";
+export { oauthPages, providerCallbackPath, type IdentityOptions } from "./identity/better-auth";
 export { defaultSignUpPolicy, signUpPolicies, type SignUpPolicy } from "./identity/sign-up-policy";
+export {
+  OnlySignInMethod,
+  ProviderNotSetUp,
+  linkedFromTheProfileOnly,
+  providerNames,
+  signInMethods,
+  signInProviders,
+  type ProviderKeys,
+  type SignInMethod,
+  type SignInProvider,
+} from "./identity/social-sign-in";
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
 export { BillingNotConfigured, getWorkspacePlan, paidStatuses, type PaidStatus, type Plan, type PlanSubscription, type WorkspacePlan } from "./identity/workspace-plan";
@@ -277,3 +288,33 @@ export {
   ImportSourceUnavailable,
   WorkspaceCountryMissing,
 } from "./tracking/import/import-errors";
+export {
+  CalendarAccessRefused,
+  CalendarUnavailable,
+  NoCalendarConnected,
+  type Calendar,
+  type CalendarEvent,
+  combinedCalendar,
+  type CalendarRange,
+  type ReadCalendar,
+  type SourcedCalendarEvent,
+} from "./tracking/calendar/calendar";
+export {
+  approveCalendarSuggestion,
+  CalendarSuggestionNotFound,
+  ignoreCalendarSuggestion,
+  listCalendarSuggestions,
+  suggestedDaysBefore,
+  type CalendarSuggestion,
+  type SuggestionApproval,
+  type SuggestionChange,
+  type SuggestionDay,
+  type SuggestionIgnoring,
+} from "./tracking/calendar/calendar-suggestions";
+export { calendarEvent, fakeCalendar, type FakeCalendar } from "./tracking/calendar/fake-calendar";
+export {
+  calendarConnectionStatuses,
+  type CalendarConnection,
+  type CalendarConnectionStatus,
+  type CalendarReaders,
+} from "./identity/calendar-connections";
