@@ -10,6 +10,7 @@ import {
   invoiceRoundingDirections,
   invoiceRoundingSteps,
   updateWorkspaceSettings,
+  type BillingPort,
   type Database,
 } from "@huygen/domain";
 import { createRouter } from "../router";
@@ -213,7 +214,7 @@ const removeWorkspace = createRoute({
   path: "/v1/workspace",
   summary: "Delete the workspace with all its data",
   description:
-    "Only the owner deletes the workspace, after typing its name. Its clients, projects, tasks, rates, time, invoices and credit notes with their PDFs, sends and payments, its Peppol connection, imports, invitations, memberships and connected apps are deleted in one go, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The members keep their accounts and lose access.",
+    "Only the owner deletes the workspace, after typing its name. Its clients, projects, tasks, rates, time, invoices and credit notes with their PDFs, sends and payments, its Peppol connection, imports, invitations, memberships and connected apps are deleted in one go, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The members keep their accounts and lose access. Its subscription to the paid plan is cancelled at once, without a refund.",
   request: { body: { content: json(WorkspaceDeletion), required: true } },
   responses: { 204: { description: "The workspace was deleted" }, ...invalidInput, ...unauthenticated, ...forbidden },
 });
@@ -289,14 +290,14 @@ const saveInvoiceNumbering = createRoute({
   },
 });
 
-export function workspaceRoutes(database: Database) {
+export function workspaceRoutes(database: Database, billing: BillingPort | null) {
   return createRouter()
     .openapi(showWorkspace, async (c) => {
       const workspace = await getWorkspace(database, c.get("actor"));
       return c.json({ id: workspace.id, createdAt: workspace.createdAt.toISOString() }, 200);
     })
     .openapi(removeWorkspace, async (c) => {
-      await deleteWorkspace(database, c.get("actor"), c.req.valid("json"));
+      await deleteWorkspace(database, c.get("actor"), c.req.valid("json"), billing);
       return c.body(null, 204);
     })
     .openapi(showSettings, async (c) => c.json(await getWorkspaceSettings(database, c.get("actor")), 200))

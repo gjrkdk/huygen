@@ -9704,7 +9704,7 @@
       },
       "delete": {
         "summary": "Delete the workspace with all its data",
-        "description": "Only the owner deletes the workspace, after typing its name. Its clients, projects, tasks, rates, time, invoices and credit notes with their PDFs, sends and payments, its Peppol connection, imports, invitations, memberships and connected apps are deleted in one go, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The members keep their accounts and lose access.",
+        "description": "Only the owner deletes the workspace, after typing its name. Its clients, projects, tasks, rates, time, invoices and credit notes with their PDFs, sends and payments, its Peppol connection, imports, invitations, memberships and connected apps are deleted in one go, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The members keep their accounts and lose access. Its subscription to the paid plan is cancelled at once, without a refund.",
         "requestBody": {
           "required": true,
           "content": {
@@ -11508,7 +11508,7 @@
     "/v1/team/members/{userId}": {
       "delete": {
         "summary": "Remove a member from the workspace",
-        "description": "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed.",
+        "description": "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed. On a workspace that pays for the paid plan, the subscription then counts the members who stay, and the unused time is credited on the next invoice.",
         "parameters": [
           {
             "schema": {
@@ -11561,7 +11561,7 @@
     "/v1/team/leave": {
       "post": {
         "summary": "Leave the workspace",
-        "description": "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving.",
+        "description": "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving. On a workspace that pays for the paid plan, the subscription then counts the members who stay.",
         "responses": {
           "204": {
             "description": "You left the workspace"
@@ -11908,7 +11908,7 @@
     "/v1/invitations/{token}/accept": {
       "post": {
         "summary": "Join the invitation's workspace with the signed in account",
-        "description": "The account must have the invited email address. The joined workspace becomes the current one of the session.",
+        "description": "The account must have the invited email address. The joined workspace becomes the current one of the session. On a workspace that pays for the paid plan, the subscription then counts the new member, with the prorated amount on the next invoice.",
         "parameters": [
           {
             "schema": {
@@ -12084,7 +12084,7 @@
     "/v1/account": {
       "delete": {
         "summary": "Delete the account of the signed in user and sign out",
-        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and so are its approved and ignored calendar events; Huygen revokes its access at Google for signing in and for the calendar, and deletes its Microsoft tokens; and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
+        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data and their subscriptions to the paid plan are cancelled, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and so are its approved and ignored calendar events; Huygen revokes its access at Google for signing in and for the calendar, and deletes its Microsoft tokens; and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
         "requestBody": {
           "required": true,
           "content": {

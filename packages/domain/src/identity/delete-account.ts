@@ -20,6 +20,7 @@ import {
   type Database,
   type Transaction,
 } from "@huygen/db";
+import type { BillingPort } from "./billing-port";
 import { calendarOfProviderId } from "./calendar-connections";
 import { grantOf, type Grant } from "./grant-revocation";
 import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
@@ -29,6 +30,7 @@ import { rejectInvalid } from "../invalid-input";
 import { removeWorkspace, unnamedWorkspaceName } from "./delete-workspace";
 import { Forbidden, type Actor } from "./identity";
 import { activeMembership } from "./person";
+import { cancelSubscriptions, type MembershipChange } from "./paid-members";
 import { endOwnMembership } from "./team-changes";
 
 export interface AccountDeletionRequest {
@@ -117,10 +119,16 @@ function refuseAnotherEmail(email: string, typed: string) {
   });
 }
 
-async function leaveForGood(transaction: Transaction, holder: AccountHolder, membership: MembershipOfAccount, placeholder: string, now: Date) {
+interface Leaving {
+  placeholder: string;
+  now: Date;
+  billing: BillingPort | null;
+}
+
+async function leaveForGood(transaction: Transaction, holder: AccountHolder, membership: MembershipOfAccount, { placeholder, now, billing }: Leaving) {
   const { workspaceId, memberId, role } = membership;
   await enterWorkspace(transaction, workspaceId);
-  await endOwnMembership(transaction, { ...holder, workspaceId, role }, memberId, now);
+  await endOwnMembership(transaction, { ...holder, workspaceId, role }, memberId, now, billing);
   await dropConfirmationsOf(transaction, { workspaceId, userId: holder.userId });
   await transaction
     .update(invitations)
@@ -159,7 +167,12 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
     .where(eq(users.id, userId));
 }
 
-export function deleteAccount(database: Database, holder: AccountHolder, request: AccountDeletionRequest, now = new Date()): Promise<Grant[]> {
+export function deleteAccount(
+  database: Database,
+  holder: AccountHolder,
+  request: AccountDeletionRequest,
+  { billing = null, now = new Date() }: MembershipChange = {},
+): Promise<Grant[]> {
   return asMemberUser(database, holder.userId, async (transaction) => {
     const email = await emailOf(transaction, holder.userId, "lock");
     const memberships = await membershipsOf(transaction, holder.userId, "lock");
@@ -167,15 +180,17 @@ export function deleteAccount(database: Database, holder: AccountHolder, request
     refuseWhileOwningATeam(deletion);
     refuseAnotherEmail(email, request.email);
     const placeholder = `deleted-${randomUUID()}@deleted.invalid`;
+    const subscriptionsToCancel = [];
     for (const { id } of deletion.deletedWorkspaces) {
       await enterWorkspace(transaction, id);
-      await removeWorkspace(transaction, id);
+      subscriptionsToCancel.push(await removeWorkspace(transaction, id));
     }
     for (const membership of memberships.filter(({ role }) => role !== "owner")) {
-      await leaveForGood(transaction, holder, membership, placeholder, now);
+      await leaveForGood(transaction, holder, membership, { placeholder, now, billing });
     }
     const grants = await grantsOf(transaction, holder.userId);
     await anonymise(transaction, holder.userId, placeholder, now);
+    await cancelSubscriptions(billing, subscriptionsToCancel);
     return grants;
   });
 }

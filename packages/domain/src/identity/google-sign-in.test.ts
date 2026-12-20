@@ -8,7 +8,10 @@ import { startEmptyDatabase } from "../../test/temporary-database";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { OnlySignInMethod, ProviderNotSetUp, signInProblems } from "./social-sign-in";
 import { createIdentity, SignUpClosed, type Identity } from "./identity";
+import type { BillingPort } from "./billing-port";
+import { fakeBillingPort } from "./fake-billing-port";
 import { inviteColleague } from "./invitations";
+import { keepSubscription } from "./subscription";
 import { getProfile } from "./profile";
 import { getWorkspacePlan } from "./workspace-plan";
 import type { SignUpPolicy } from "./sign-up-policy";
@@ -20,7 +23,7 @@ const appUrl = "https://huygen.example";
 const password = "correct horse battery";
 const transport = fakeEmailTransport({ sendingAddress: "huygen@mail.example" });
 
-function identityOn(on: Database, options: { signUp?: SignUpPolicy; hosted?: boolean; freeAccessDays?: number } = {}) {
+function identityOn(on: Database, options: { signUp?: SignUpPolicy; hosted?: boolean; freeAccessDays?: number; billing?: BillingPort } = {}) {
   return createIdentity(on, { ...testIdentityOptions, baseUrl: appUrl, google: fakeGoogleKeys, emailTransport: transport, ...options });
 }
 
@@ -203,6 +206,30 @@ describe("accepting an invitation with Google", () => {
 
     expect(location).toBe("/time");
     expect(await identity.authenticate(sessionHeaders(sessionCookies))).toMatchObject({ workspaceId: inviter.workspaceId, role: "member" });
+  });
+
+  it("counts the new member on the subscription of a paying workspace", async () => {
+    const billing = fakeBillingPort();
+    const paying = identityOn(database, { billing });
+    const email = uniqueEmail();
+    const { inviter, token } = await invitationTo(email);
+    const subscriptionId = `sub_${randomUUID()}`;
+    billing.keep({
+      id: subscriptionId,
+      customerId: "cus_Q1",
+      workspaceId: inviter.workspaceId,
+      status: "active",
+      interval: "month",
+      quantity: 1,
+      currentPeriodEnd: new Date("2027-01-20T12:00:00Z"),
+      cancelAt: null,
+      pricePerMember: { amount: 900, currency: "EUR" },
+    });
+    await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId, workspaceId: inviter.workspaceId });
+
+    await approve(paying, await paying.startProviderInvitedSignUp("google", token, {}), googleProfile(email));
+
+    expect(billing.quantityChanges).toEqual([{ subscriptionId, quantity: 2 }]);
   });
 
   it("does not sign in an existing account of another address through the invitation", async () => {

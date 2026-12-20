@@ -41,4 +41,6 @@ export interface BillingPort {
   startCheckout(request: CheckoutRequest): Promise<{ url: string }>;
   openPortal(request: PortalRequest): Promise<{ url: string }>;
   readSubscription(subscriptionId: string): Promise<Subscription>;
+  changeQuantity(subscriptionId: string, quantity: number): Promise<void>;
+  cancelSubscription(subscriptionId: string): Promise<void>;
 }

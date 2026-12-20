@@ -121,7 +121,7 @@ export {
 } from "./identity/social-sign-in";
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
-export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, paidStatuses, type PaidStatus, type Plan, type PlanSubscription, type WorkspacePlan } from "./identity/workspace-plan";
+export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, hasEnded, paidStatuses, type PaidStatus, type Plan, type PlanSubscription, type WorkspacePlan } from "./identity/workspace-plan";
 export { NoSubscriptionToManage, SubscriptionAlreadyActive, keepSubscription, openCustomerPortal, startCheckout, type BillingEvent, type CheckoutChoice } from "./identity/subscription";
 export type { BillingInterval, BillingPort, CheckoutRequest, PortalRequest, PricePerMember, Subscription, SubscriptionStatus } from "./identity/billing-port";
 export { fakeBillingPort, type FakeBillingPort } from "./identity/fake-billing-port";
