@@ -15,11 +15,13 @@ import {
   type Transaction,
 } from "@huygen/db";
 import { mcp } from "@better-auth/mcp";
-import { APIError, betterAuth } from "better-auth";
+import { APIError, betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { jwt } from "better-auth/plugins";
+import { genericOAuth, jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
+import { calendarOAuthProvider, calendarProviderIdOf } from "./calendar-connections";
+import { signInProviders, type ProviderKeys, type SignInProvider } from "./social-sign-in";
 import { passwordResetLinkValidSeconds } from "./password-reset";
 import type { SignUpPolicy } from "./sign-up-policy";
 
@@ -30,6 +32,8 @@ export interface IdentityOptions {
   emailTransport?: EmailTransport | null | undefined;
   hosted?: boolean | undefined;
   freeAccessDays?: number | undefined;
+  google?: ProviderKeys | null | undefined;
+  microsoft?: ProviderKeys | null | undefined;
 }
 
 export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;
@@ -46,8 +50,54 @@ export function mcpResource(baseUrl: string) {
 
 const identitySchema = { user: users, session: sessions, account: accounts, verification: verifications };
 
-function baseOptions(executor: Database | Transaction, { secret, baseUrl }: IdentityOptions, sendResetPassword?: SendPasswordReset) {
+export const providerCallbackPath = "/api/auth/callback/:provider";
+
+export function providersOn({ baseUrl, google, microsoft }: IdentityOptions): SignInProvider[] {
+  if (!baseUrl) return [];
+  return signInProviders.filter((provider) => ({ google, microsoft })[provider]);
+}
+
+const workAndPersonalAccounts = "common";
+
+const profileAndEmailAddress = ["openid", "profile", "email"];
+
+function signInWithProviders(options: IdentityOptions) {
+  const on = providersOn(options);
+  if (on.length === 0) return {};
+  const { google, microsoft } = options;
   return {
+    socialProviders: {
+      ...(google
+        ? { google: { ...google, disableImplicitSignUp: true, includeGrantedScopes: false, prompt: "select_account" as const } }
+        : {}),
+      ...(microsoft
+        ? {
+            microsoft: {
+              ...microsoft,
+              tenantId: workAndPersonalAccounts,
+              disableDefaultScope: true,
+              scope: profileAndEmailAddress,
+              disableProfilePhoto: true,
+              disableImplicitSignUp: true,
+              prompt: "select_account" as const,
+            },
+          }
+        : {}),
+    },
+    account: { accountLinking: { enabled: true, trustedProviders: [...on, ...on.map(calendarProviderIdOf)] } },
+    onAPIError: { errorURL: "/sign-in" },
+  };
+}
+
+function calendarPlugins(options: IdentityOptions) {
+  const on = providersOn(options);
+  return on.length === 0 ? [] : [genericOAuth({ config: on.map((provider) => calendarOAuthProvider(provider, options[provider]!)) })];
+}
+
+function baseOptions(executor: Database | Transaction, options: IdentityOptions, sendResetPassword?: SendPasswordReset) {
+  const { secret, baseUrl } = options;
+  return {
+    ...signInWithProviders(options),
     ...(secret ? { secret } : {}),
     ...(baseUrl ? { baseURL: baseUrl } : {}),
     emailAndPassword: {
@@ -77,8 +127,17 @@ function baseOptions(executor: Database | Transaction, { secret, baseUrl }: Iden
   };
 }
 
-export function createBetterAuth(executor: Database | Transaction, options: IdentityOptions, sendResetPassword?: SendPasswordReset) {
-  return betterAuth(baseOptions(executor, options, sendResetPassword));
+export function createBetterAuth(
+  executor: Database | Transaction,
+  options: IdentityOptions,
+  sendResetPassword?: SendPasswordReset,
+  databaseHooks?: BetterAuthOptions["databaseHooks"],
+) {
+  return betterAuth({
+    ...baseOptions(executor, options, sendResetPassword),
+    plugins: calendarPlugins(options),
+    ...(databaseHooks ? { databaseHooks } : {}),
+  });
 }
 
 export function createConnectableAuth(database: Database, secret: string | undefined, baseUrl: string, binding: ConnectionBinding) {

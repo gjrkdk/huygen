@@ -1,8 +1,11 @@
 import "server-only";
 import {
+  calendarFrom,
   createApi,
   emailTransportFrom,
   freeAccessDaysFrom,
+  googleSignInFrom,
+  microsoftSignInFrom,
   harvestAccountFrom,
   hostedFrom,
   peppolTransportFrom,
@@ -42,6 +45,9 @@ export function getApi() {
     hosted: hostedFrom(process.env),
     stripe: stripeConfigurationFrom(process.env),
     freeAccessDays: freeAccessDaysFrom(process.env),
+    google: googleSignInFrom(process.env),
+    microsoft: microsoftSignInFrom(process.env),
+    calendar: calendarFrom(process.env),
   });
   return api;
 }

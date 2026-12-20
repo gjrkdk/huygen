@@ -1,21 +1,32 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { signInProviderTexts } from "@/lib/sign-in-providers";
+import { calendarTexts } from "@/lib/calendar";
+import { cameBackFromCalendar } from "@/lib/calendar-texts";
 import { isHosted } from "@/lib/hosted";
+import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { LegalSection } from "@/lib/legal-links";
 import { ConnectedAppsPanel } from "../settings/connected-apps-panel";
 import { DeleteAccount } from "./delete-account";
 import { LeaveWorkspace } from "./leave-workspace";
+import { CalendarConnections } from "./calendar-connection";
 import { ProfileForm } from "./profile-form";
+import { SignInMethods } from "./sign-in-methods";
 
-export default async function ProfilePage() {
+export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
+  const { provider, error } = await searchParams;
   const client = await serverClient();
-  const [response, sessionResponse, connectedApps, deletion] = await Promise.all([
+  const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars] = await Promise.all([
     client.v1.profile.$get(),
     client.v1.session.$get(),
     client.v1["connected-apps"].$get(),
     client.v1.account.deletion.$get(),
+    client.v1.profile["sign-in-methods"].$get(),
+    client.v1.profile.calendars.$get(),
   ]);
-  if (!response.ok || !sessionResponse.ok || !connectedApps.ok || !deletion.ok) return redirectToSignIn();
+  if (!response.ok || !sessionResponse.ok || !connectedApps.ok || !deletion.ok || !signInMethods.ok || !calendars.ok) return redirectToSignIn();
+  const calendarConnections = (await calendars.json()).calendars;
+  const { methods, providers } = await signInMethods.json();
   const profile = await response.json();
   const { role } = await sessionResponse.json();
 
@@ -26,6 +37,13 @@ export default async function ProfilePage() {
         <p className="text-sm text-stone-600">Signed in as {profile.email}. Your name is shown to your team.</p>
       </div>
       <ProfileForm name={profile.name} />
+      <SignInMethods
+        methods={methods}
+        providers={providers}
+        texts={await signInProviderTexts(cameBackFromCalendar(provider) ? {} : { provider, error })}
+        passwordReset={await passwordResetIsAvailable()}
+      />
+      {calendarConnections.length > 0 && <CalendarConnections calendars={calendarConnections} texts={await calendarTexts({ provider, error })} />}
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
       {role !== "owner" && <LeaveWorkspace />}
       <DeleteAccount deletion={await deletion.json()} withInvoiceList />

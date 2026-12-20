@@ -60,6 +60,11 @@ import {
   TimeEntryRunning,
   Unauthenticated,
   UnknownApp,
+  ProviderNotSetUp,
+  OnlySignInMethod,
+  NoCalendarConnected,
+  CalendarSuggestionNotFound,
+  CalendarUnavailable,
 } from "@huygen/domain";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -79,6 +84,11 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [EmailConfirmationNotUsed, 404],
   [PasswordResetLinkInvalid, 410],
   [PasswordResetNotSetUp, 404],
+  [ProviderNotSetUp, 404],
+  [OnlySignInMethod, 409],
+  [NoCalendarConnected, 409],
+  [CalendarSuggestionNotFound, 404],
+  [CalendarUnavailable, 503],
   [SignUpClosed, 403],
   [Forbidden, 403],
   [FreePlanLimitReached, 402],

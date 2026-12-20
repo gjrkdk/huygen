@@ -64,6 +64,7 @@ An app has the role of the person who connected it: the owner, an admin or a mem
 
 - **It reads clients, projects and tasks by name only.** `list_clients` gives the names, without address, VAT number, tax treatment, language, currency or email addresses. `list_projects` gives the projects with their client and tasks, without rates.
 - **It works with the member's own time only.** With full access it logs time with `log_time`, and changes and deletes the member's own entries with `update_time_entry` and `delete_time_entry`. Time of someone else cannot be read, changed or deleted, and `log_time` refuses a `personId` of someone else. `get_time_summary` sums only the member's own time, in hours, without amounts.
+- **It works with the member's own calendar suggestions only.** Suggestions belong to the person who connected their calendar; nobody else in the workspace sees them, the owner and admins included.
 - **It sees no rates and no amounts.** What it reads leaves out hourly rates and amounts.
 - **It is refused on invoices, clients, projects, tasks, rates and the team.** `list_unbilled_time`, `list_invoices`, `get_invoice`, `create_invoice_draft`, `mark_invoice_paid`, `finalise_invoice`, `send_invoice`, `credit_invoice`, `create_client`, `create_project` and `list_team` answer with an error that gives the reason, such as "Only the owner and admins work with invoices." or "Only the owner and admins add or change clients."
 
@@ -90,6 +91,7 @@ Free to use, also with read only access.
 | `list_unbilled_time` | Lists the time a draft invoice would take, with what it would bill before tax, optionally for one client and period. |
 | `list_invoices` | Lists invoices and credit notes with their number, client, period, total and status, optionally only the open or the overdue ones. |
 | `get_invoice` | Shows one invoice or credit note with its lines, the time on them, its totals, its status, its payment date and every send. |
+| `list_calendar_suggestions` | Lists your calendar suggestions of a day and the 7 days before it, as the time page shows them. Answers that no calendar is connected until you connect one from your profile. |
 
 ### Writing tools
 
@@ -99,6 +101,8 @@ Need full access. They prepare and record work, and touch neither money nor clie
 | --- | --- |
 | `log_time` | Logs your time on a project for a day, with a duration or a start and an end, a note and optionally a task. The owner and admins can log it for another member. |
 | `update_time_entry` | Changes one of your time entries, as long as it is not on an invoice. The owner and admins can change anyone's. |
+| `approve_calendar_suggestion` | Turns one of your calendar suggestions into an hour on a project, optionally with a task, other times or another note, as the time page does. |
+| `ignore_calendar_suggestion` | Ignores one of your calendar suggestions, so it is not suggested again. |
 | `create_client` | Adds a client, with the same details and checks as the app. |
 | `create_project` | Adds a project for a client with an hourly rate. |
 | `create_invoice_draft` | Makes a draft invoice for a client and a period, as the app does. It never finalises or sends it. |

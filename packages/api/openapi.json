@@ -1318,9 +1318,10 @@
               "web",
               "api",
               "mcp",
-              "import"
+              "import",
+              "calendar"
             ],
-            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since. It never appears on an invoice",
+            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since, calendar for an approved calendar suggestion nobody changed since. It never appears on an invoice",
             "example": "web"
           },
           "sourceApp": {
@@ -1665,6 +1666,176 @@
         },
         "required": [
           "today"
+        ]
+      },
+      "CalendarConnections": {
+        "type": "object",
+        "properties": {
+          "calendars": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "google",
+                    "microsoft"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "not_connected",
+                    "connected",
+                    "disconnected"
+                  ],
+                  "description": "not_connected before the user connects it; connected while Huygen can read it; disconnected when its access can no longer be refreshed, so it needs connecting again"
+                }
+              },
+              "required": [
+                "provider",
+                "status"
+              ]
+            },
+            "description": "The calendars the user can connect on this server: Google and Microsoft, each only when its keys are set"
+          }
+        },
+        "required": [
+          "calendars"
+        ]
+      },
+      "ProviderRedirect": {
+        "type": "object",
+        "properties": {
+          "redirectTo": {
+            "type": "string",
+            "description": "Where to send the user: the provider's own page to sign in and allow Huygen"
+          }
+        },
+        "required": [
+          "redirectTo"
+        ]
+      },
+      "CalendarSuggestion": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string"
+          },
+          "calendar": {
+            "type": "string",
+            "enum": [
+              "google",
+              "microsoft"
+            ],
+            "description": "The calendar the event comes from"
+          },
+          "title": {
+            "type": "string",
+            "description": "The event's title, which becomes the note of the hour",
+            "example": "Acme workshop"
+          },
+          "date": {
+            "type": "string",
+            "description": "The day the event starts in the user's time zone",
+            "example": "2026-12-04"
+          },
+          "start": {
+            "type": "string",
+            "description": "The start in the user's time zone",
+            "example": "14:00"
+          },
+          "end": {
+            "type": "string",
+            "description": "The end in the user's time zone",
+            "example": "15:30"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "eventId",
+          "calendar",
+          "title",
+          "date",
+          "start",
+          "end",
+          "minutes",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "SuggestionApproval": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SuggestionDay"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "taskId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "A task available on the project; leave it out or null for no task"
+              },
+              "start": {
+                "type": "string",
+                "description": "Another start on the event's day in the user's time zone; give it with end, or leave both out for the event's times",
+                "example": "14:00"
+              },
+              "end": {
+                "type": "string",
+                "description": "Another end on the event's day in the user's time zone, later than start",
+                "example": "15:30"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Another note, or null for none; leave it out for the event's title"
+              }
+            },
+            "required": [
+              "projectId"
+            ]
+          }
+        ]
+      },
+      "SuggestionDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day asked; the suggestions cover it and the 7 days before it",
+            "example": "2026-12-04"
+          },
+          "timeZone": {
+            "type": "string",
+            "description": "The user's time zone, an IANA name",
+            "example": "Europe/Amsterdam"
+          }
+        },
+        "required": [
+          "date",
+          "timeZone"
         ]
       },
       "InvoiceSummary": {
@@ -5049,6 +5220,90 @@
         "required": [
           "workspaceId"
         ]
+      },
+      "SignInProviders": {
+        "type": "object",
+        "properties": {
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ]
+            },
+            "description": "The providers people can sign up and sign in with on this server; each only when its keys are set"
+          }
+        },
+        "required": [
+          "providers"
+        ]
+      },
+      "ProviderSignUp": {
+        "type": "object",
+        "properties": {
+          "agreedToTerms": {
+            "type": "boolean",
+            "description": "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it"
+          },
+          "next": {
+            "type": "string",
+            "description": "The path on this server to return to after signing in; another site is ignored",
+            "example": "/invoices"
+          }
+        }
+      },
+      "ProviderSignIn": {
+        "type": "object",
+        "properties": {
+          "next": {
+            "type": "string",
+            "description": "The path on this server to return to after signing in; another site is ignored",
+            "example": "/invoices"
+          }
+        }
+      },
+      "ProviderInvitedSignUp": {
+        "type": "object",
+        "properties": {
+          "agreedToTerms": {
+            "type": "boolean",
+            "description": "Under HOSTED=true, true to agree to the terms and the privacy statement; sign up is refused without it"
+          }
+        }
+      },
+      "SignInMethods": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "password",
+                "google",
+                "microsoft"
+              ]
+            },
+            "description": "The ways the signed in user can sign in"
+          },
+          "providers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ]
+            },
+            "description": "The providers people can sign up and sign in with on this server; each only when its keys are set"
+          }
+        },
+        "required": [
+          "methods",
+          "providers"
+        ]
       }
     },
     "parameters": {}
@@ -7157,6 +7412,381 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/profile/calendars": {
+      "get": {
+        "summary": "List the calendars the signed in user can connect, and whether they are connected",
+        "responses": {
+          "200": {
+            "description": "The calendars",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarConnections"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/calendars/{provider}": {
+      "post": {
+        "summary": "Start connecting the user's Google or Microsoft calendar",
+        "description": "Asks the provider, in a consent of its own apart from signing in, for read access to the user's calendar, offline: from Google calendar.events.owned.readonly, from Microsoft Calendars.Read and offline_access. Only the account of the user's own email address connects; another comes back to /profile?provider=google-calendar or /profile?provider=microsoft-calendar with the error email_does_not_match. Connecting does not make the provider a way to sign in.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "description": "google, or microsoft for Microsoft 365 and outlook.com"
+            },
+            "required": true,
+            "description": "google, or microsoft for Microsoft 365 and outlook.com",
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where to send the user: the provider's own page to allow Huygen. The provider sends the user back to /api/auth/callback/google-calendar or /api/auth/callback/microsoft-calendar, which returns to /profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/calendar-suggestions": {
+      "get": {
+        "summary": "List the user's calendar suggestions of a day and the 7 days before it",
+        "description": "Fetches the events of the user's primary Google calendar and default Microsoft calendar now, of each one connected. Left out: all day events, events the user declined, events marked as free, events that overlap an hour of the user in this workspace that has a start and an end, and events the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The day asked; the suggestions cover it and the 7 days before it",
+              "example": "2026-12-04"
+            },
+            "required": true,
+            "description": "The day asked; the suggestions cover it and the 7 days before it",
+            "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's time zone, an IANA name",
+              "example": "Europe/Amsterdam"
+            },
+            "required": true,
+            "description": "The user's time zone, an IANA name",
+            "name": "timeZone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The suggestions, earliest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CalendarSuggestion"
+                      }
+                    }
+                  },
+                  "required": [
+                    "suggestions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No calendar is connected, or it needs connecting again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The calendar could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/calendar-suggestions/{eventId}/approve": {
+      "post": {
+        "summary": "Approve a calendar suggestion: it becomes an hour with source calendar on the project chosen",
+        "description": "The hour gets the event's times and its title as the note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. The event is not suggested again in any workspace.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the event in the calendar"
+            },
+            "required": true,
+            "description": "The id of the event in the calendar",
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionApproval"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The event is not a suggestion of that day for the user, or it was approved or ignored already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No calendar is connected, or it needs connecting again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The calendar could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/calendar-suggestions/{eventId}/ignore": {
+      "post": {
+        "summary": "Ignore a calendar suggestion; it is not suggested again in any workspace",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the event in the calendar"
+            },
+            "required": true,
+            "description": "The id of the event in the calendar",
+            "name": "eventId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionDay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ignored"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The event is not a suggestion of that day for the user, or it was approved or ignored already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "No calendar is connected, or it needs connecting again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The calendar could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }
@@ -11208,6 +11838,392 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/sign-in/providers": {
+      "get": {
+        "summary": "List the providers people can sign in with besides a password",
+        "responses": {
+          "200": {
+            "description": "The providers that are on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInProviders"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sign-up/{provider}": {
+      "post": {
+        "summary": "Start signing up with Google or Microsoft",
+        "description": "Asks the provider only for the profile and the email address, which counts as confirmed. Follows the rules of signing up: under HOSTED=true the terms are agreed to first, the sign up limit applies, and under SIGN_UP=first only the first account signs up this way. A Google account whose address already has an account signs in to it instead. A Microsoft account is never linked to an existing account by its email address, because some Microsoft tenants let an admin set any address: the user comes back with the error account_not_linked and links Microsoft from the profile while signed in.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderSignUp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the user to sign in at the provider; the cookie that ties the answer to this request is set. The provider sends the user back to /api/auth/callback/{provider}, which signs in and redirects to the path asked for, or on a problem to the page that started it with the provider and an error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sign up is closed on this server; an invitation is needed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Signing in with this provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sign-in/{provider}": {
+      "post": {
+        "summary": "Start signing in with Google or Microsoft",
+        "description": "Signs in the account the provider's account is linked to. A Google account is linked to the account with the same confirmed email address. A Microsoft account is never linked to an existing account by its email address, because some Microsoft tenants let an admin set any address: the user comes back with the error account_not_linked and links Microsoft from the profile while signed in. An address without an account is not signed up: the user comes back with the error signup_disabled.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderSignIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the user to sign in at the provider; the cookie that ties the answer to this request is set. The provider sends the user back to /api/auth/callback/{provider}, which signs in and redirects to the path asked for, or on a problem to the page that started it with the provider and an error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Signing in with this provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/invitations/{token}/{provider}": {
+      "post": {
+        "summary": "Start accepting an invitation with Google or Microsoft",
+        "description": "A new account joins the workspace when the provider's address is the invited address; otherwise it comes back with the error invitation_for_another_address. An existing account linked to the provider signs in and comes back to the invitation to accept it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "token",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderInvitedSignUp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where to send the user to sign in at the provider; the cookie that ties the answer to this request is set. The provider sends the user back to /api/auth/callback/{provider}, which signs in and redirects to the path asked for, or on a problem to the page that started it with the provider and an error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The invitation does not exist, or the provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The invitation was used, revoked or has expired",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/sign-in-methods": {
+      "get": {
+        "summary": "List the ways the signed in user can sign in",
+        "responses": {
+          "200": {
+            "description": "The sign in methods",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethods"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/sign-in-methods/{provider}": {
+      "post": {
+        "summary": "Start linking Google or Microsoft to the signed in user",
+        "description": "Only an account of the provider with the user's own email address links; another comes back to /profile with the error email_does_not_match.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where to send the user to sign in at the provider; the cookie that ties the answer to this request is set. The provider sends the user back to /api/auth/callback/{provider}, which signs in and redirects to the path asked for, or on a problem to the page that started it with the provider and an error code.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Signing in with this provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unlink Google or Microsoft from the signed in user",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "example": "google"
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The provider is no longer a way to sign in"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The provider is the only way the user signs in; set a password through the password reset first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

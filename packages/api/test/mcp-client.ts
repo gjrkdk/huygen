@@ -10,19 +10,19 @@ import {
 import { expect } from "vitest";
 import { api } from "./api";
 
-type App = Pick<typeof api, "fetch">;
-
 export const origin = "http://localhost:3000";
 
-export function call(path: string, init?: RequestInit, app: App = api) {
-  return app.fetch(new Request(`${origin}${path}`, init));
+export function call(path: string, init?: RequestInit, on: Served = api) {
+  return on.fetch(new Request(`${origin}${path}`, init));
 }
 
-function fetchingIn(app: App) {
+type Served = Pick<typeof api, "fetch">;
+
+function fetchInProcess(on: Served) {
   return async (input: string | URL | Request, init?: RequestInit) => {
     const request = new Request(input, init);
     request.signal.throwIfAborted();
-    const response = await app.fetch(request);
+    const response = await on.fetch(request);
     request.signal.throwIfAborted();
     return response;
   };
@@ -70,19 +70,19 @@ export function memoryProvider(): OAuthClientProvider & { authorizationUrl?: URL
   };
 }
 
-export function transportFor(provider: OAuthClientProvider, app: App = api) {
-  return new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), { authProvider: provider, fetch: fetchingIn(app) });
+export function transportFor(provider: OAuthClientProvider, on: Served = api) {
+  return new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), { authProvider: provider, fetch: fetchInProcess(on) });
 }
 
-export async function startConnecting(app: App = api) {
+export async function startConnecting(on: Served = api) {
   const provider = memoryProvider();
-  const transport = transportFor(provider, app);
+  const transport = transportFor(provider, on);
   await expect(new Client({ name: "test-agent", version: "1.0.0" }).connect(transport)).rejects.toThrow(UnauthorizedError);
   return { provider, transport, authorizationUrl: provider.authorizationUrl! };
 }
 
-export async function consentPageFor(authorizationUrl: URL, cookie: string, app: App = api) {
-  const response = await app.fetch(new Request(authorizationUrl, { headers: { cookie }, redirect: "manual" }));
+export async function consentPageFor(authorizationUrl: URL, cookie: string, on: Served = api) {
+  const response = await on.fetch(new Request(authorizationUrl, { headers: { cookie }, redirect: "manual" }));
   expect(response.status).toBe(302);
   const location = new URL(response.headers.get("location")!, origin);
   expect(location.pathname).toBe("/oauth/consent");
@@ -91,7 +91,7 @@ export async function consentPageFor(authorizationUrl: URL, cookie: string, app:
 
 export type Access = "full" | "read_only";
 
-export function decide(consentPage: URL, cookie: string, decision: { allow: false } | { allow: true; access?: Access }, app: App = api) {
+export function decide(consentPage: URL, cookie: string, decision: { allow: false } | { allow: true; access?: Access }, on: Served = api) {
   return call(
     "/v1/oauth/consent",
     {
@@ -99,22 +99,22 @@ export function decide(consentPage: URL, cookie: string, decision: { allow: fals
       headers: { "content-type": "application/json", cookie },
       body: JSON.stringify({ query: consentPage.search.slice(1), ...decision }),
     },
-    app,
+    on,
   );
 }
 
-export async function allow(consentPage: URL, cookie: string, access: Access = "full", app: App = api) {
-  const response = await decide(consentPage, cookie, { allow: true, access }, app);
+export async function allow(consentPage: URL, cookie: string, access: Access = "full", on: Served = api) {
+  const response = await decide(consentPage, cookie, { allow: true, access }, on);
   expect(response.status).toBe(200);
   const { redirectTo } = (await response.json()) as { redirectTo: string };
   return new URL(redirectTo);
 }
 
-export async function connect(cookie: string, access: Access = "full", app: App = api) {
-  const { provider, transport, authorizationUrl } = await startConnecting(app);
-  const callback = await allow(await consentPageFor(authorizationUrl, cookie, app), cookie, access, app);
+export async function connect(cookie: string, access: Access = "full", on: Served = api) {
+  const { provider, transport, authorizationUrl } = await startConnecting(on);
+  const callback = await allow(await consentPageFor(authorizationUrl, cookie, on), cookie, access, on);
   await transport.finishAuth(callback.searchParams);
   const client = new Client({ name: "test-agent", version: "1.0.0" });
-  await client.connect(transportFor(provider, app));
+  await client.connect(transportFor(provider, on));
   return { client, provider };
 }

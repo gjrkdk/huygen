@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./currency": "./src/currency.ts",
     "./locales": "./src/billing/locales.ts",
-    "./testing": "./test/temporary-database.ts"
+    "./testing": "./test/temporary-database.ts",
+    "./fake-sign-in-providers": "./test/fake-sign-in-providers.ts"
   },
   "scripts": {
     "typecheck": "tsc",

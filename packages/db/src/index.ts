@@ -33,7 +33,7 @@ export function inWorkspace<T>(database: Database, workspaceId: string, work: (t
 
 export function asMemberUser<T>(database: Database, userId: string, work: (transaction: Transaction) => Promise<T>) {
   return database.transaction(async (transaction) => {
-    await transaction.execute(sql`select set_config('huygen.user_id', ${userId}, true)`);
+    await enterMemberUser(transaction, userId);
     return work(transaction);
   });
 }
@@ -47,4 +47,8 @@ export function asPeppolCompany<T>(database: Database, companyId: string, work: 
     await transaction.execute(sql`select set_config('huygen.peppol_company_id', ${companyId}, true)`);
     return work(transaction);
   });
+}
+
+export async function enterMemberUser(transaction: Transaction, userId: string) {
+  await transaction.execute(sql`select set_config('huygen.user_id', ${userId}, true)`);
 }
