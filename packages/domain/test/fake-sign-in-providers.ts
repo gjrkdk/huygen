@@ -122,7 +122,7 @@ function fakeProvider(provider: FakeProvider) {
   const grants: Grant[] = [];
   const revocationRequests: URLSearchParams[] = [];
   let refreshesDown = false;
-  let revocationsDown = false;
+  let revocationFailure: { status: number; answer: object } | undefined;
   let interactionRequired = false;
   let waiting: { count: number; release: () => void; held: Promise<void> } | undefined;
   const realFetch = globalThis.fetch;
@@ -132,7 +132,7 @@ function fakeProvider(provider: FakeProvider) {
     if (provider.revocationEndpoint && url === provider.revocationEndpoint) {
       const body = new URLSearchParams(String(init?.body));
       revocationRequests.push(body);
-      if (revocationsDown) return Response.json({ error: "internal_failure" }, { status: 503 });
+      if (revocationFailure) return Response.json(revocationFailure.answer, { status: revocationFailure.status });
       const grant = grants.find(({ tokens, revoked }) => !revoked && tokens.has(body.get("token") ?? ""));
       if (!grant) return Response.json({ error: "invalid_token", error_description: "Token expired or revoked" }, { status: 400 });
       for (const ofTheUser of grants.filter(({ sub }) => sub === grant.sub)) {
@@ -205,7 +205,10 @@ function fakeProvider(provider: FakeProvider) {
       return grants.filter(({ sub }) => sub === profile.sub).map(({ revoked }) => ({ revoked }));
     },
     takeRevocationsDown() {
-      revocationsDown = true;
+      revocationFailure = { status: 503, answer: { error: "internal_failure" } };
+    },
+    refuseRevocations() {
+      revocationFailure = { status: 400, answer: { error: "invalid_request", error_description: "Bad Request" } };
     },
     takeRefreshesDown() {
       refreshesDown = true;

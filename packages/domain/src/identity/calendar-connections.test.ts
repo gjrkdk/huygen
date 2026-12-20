@@ -317,6 +317,16 @@ describe("disconnecting the Google calendar", () => {
     expect(google.grantsOf(profile)).toEqual([{ revoked: false }]);
   });
 
+  it("keeps the calendar connected when Google refuses the revocation for another reason than an unknown token", async () => {
+    const { user, profile } = await connected();
+    google.refuseRevocations();
+
+    await expect(identity.disconnectCalendar("google", user.headers)).rejects.toThrow(GrantNotRevoked);
+
+    expect(statusesOf(await identity.calendarConnections(user.headers)).google).toBe("connected");
+    expect(google.grantsOf(profile)).toEqual([{ revoked: false }]);
+  });
+
   it("disconnects when the user revoked the access at Google already", async () => {
     const { user } = await connected();
     google.revokeEverything();
