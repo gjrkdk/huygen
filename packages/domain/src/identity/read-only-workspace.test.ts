@@ -23,6 +23,7 @@ import { dayInMilliseconds } from "../calendar-date";
 import { connectApp, listConnectedApps, revokeConnectedApp } from "./connected-apps";
 import { createIdentity, type Actor } from "./identity";
 import { deleteWorkspace } from "./delete-workspace";
+import { inviteColleague } from "./invitations";
 import { leaveWorkspace, removeMember } from "./team-changes";
 import { WorkspaceReadOnly } from "./read-only-workspace";
 
@@ -235,6 +236,23 @@ describe("what else a read only workspace refuses and allows", () => {
     await expect(
       ignoreCalendarSuggestion(database, owner, calendar, { date: "2026-12-18", timeZone: "Europe/Amsterdam", eventId: event.id }),
     ).rejects.toThrow(WorkspaceReadOnly);
+  });
+});
+
+describe("an invitation sent before the free plan", () => {
+  it("cannot be accepted on the free plan, so the workspace does not go above its member limit", async () => {
+    const billingIdentity = createIdentity(database, { ...testIdentityOptions, freeAccessDays: 0, billing: true });
+    const { owner } = await freeWorkspace();
+    const transport = fakeEmailTransport({ sendingAddress: "invitations@huygen.example" });
+    const address = `${randomUUID()}@example.com`;
+    await inviteColleague(database, owner, { email: address, role: "member" }, { transport, appUrl: "https://huygen.example", billing: false });
+    const token = transport.sentEmails().at(-1)!.text.match(/invitations\/([\w-]+)/)![1]!;
+    const { sessionCookies } = await billingIdentity.signUp({ name: "Grace Hopper", email: address, password: "correct horse battery" });
+
+    await expect(billingIdentity.acceptInvitation(sessionHeaders(sessionCookies), token)).rejects.toMatchObject({ limit: "members", canUpgrade: false });
+    await expect(addProject(database, owner, { clientId: (await listClients(database, owner))[0]!.id, name: "Portal", hourlyRate })).resolves.toMatchObject({
+      name: "Portal",
+    });
   });
 });
 
