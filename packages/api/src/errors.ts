@@ -66,6 +66,7 @@ import {
   NoCalendarConnected,
   CalendarSuggestionNotFound,
   CalendarUnavailable,
+  GrantNotRevoked,
 } from "@huygen/domain";
 import { StripeRefused } from "./stripe";
 import type { ErrorHandler } from "hono";
@@ -92,6 +93,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [NoCalendarConnected, 409],
   [CalendarSuggestionNotFound, 404],
   [CalendarUnavailable, 503],
+  [GrantNotRevoked, 503],
   [SignUpClosed, 403],
   [Forbidden, 403],
   [FreePlanLimitReached, 402],

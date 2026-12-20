@@ -110,6 +110,49 @@ They are there for the hosted version, which sells a paid plan through Stripe; l
 
 Any other value stops Huygen at start with a message that names the two.
 
+## Google and Microsoft
+
+Signing in with Google or Microsoft and the suggested hours from their calendars need an app of your own at each provider. Set up the ones you want; without its keys a provider shows no buttons at all. Each provider needs two variables, four in all, with `BETTER_AUTH_URL` set to the public address of the server:
+
+```sh
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+MICROSOFT_CLIENT_ID=
+MICROSOFT_CLIENT_SECRET=
+```
+
+The redirect addresses, with your own address in place of `https://huygen.example.com`:
+
+| Provider  | Redirect address                                                  | For                 |
+| --------- | ----------------------------------------------------------------- | ------------------- |
+| Google    | `https://huygen.example.com/api/auth/callback/google`             | Signing in          |
+| Google    | `https://huygen.example.com/api/auth/callback/google-calendar`    | The calendar        |
+| Microsoft | `https://huygen.example.com/api/auth/callback/microsoft`          | Signing in          |
+| Microsoft | `https://huygen.example.com/api/auth/callback/microsoft-calendar` | The calendar        |
+
+### A Google Cloud project
+
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project for Huygen.
+2. Under APIs & Services, Library, enable the Google Calendar API.
+3. Under Google Auth Platform, Branding, fill in the app name, a support email address and the address of your server. Under Audience, choose the user type:
+   - Internal, when everyone who uses your Huygen has an account in your Google Workspace organisation. Only accounts of the organisation can sign in, and Google asks for no verification, also not for the calendar.
+   - External, for any Google account. Signing in with the profile and the email address needs no verification. The calendar scope is sensitive: until Google has verified the app, people see Google's screen for an unverified app and at most 100 accounts can connect. While the app is in testing, add those accounts as test users; for more, publish the app and request verification under Verification Center.
+4. Under Data Access, add the scopes `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile` and `.../auth/calendar.events.owned.readonly`.
+5. Under Clients, create an OAuth client of the type "Web application" with the two Google redirect addresses as authorised redirect URIs. Its client ID is `GOOGLE_CLIENT_ID` and its client secret `GOOGLE_CLIENT_SECRET`.
+
+### A Microsoft Entra app
+
+1. In the [Azure portal](https://portal.azure.com), under Microsoft Entra ID, App registrations, register a new app with the supported account types "accounts in any organizational directory and personal Microsoft accounts".
+2. Under Authentication, add the platform "Web" with the two Microsoft redirect addresses.
+3. Under API permissions, add the delegated Microsoft Graph permissions `openid`, `email`, `profile`, `offline_access` and `Calendars.Read`. None of them needs an admin, but some organisations let only an admin consent to an app, or only to an app of a verified publisher; an admin of such an organisation grants the permissions once for the organisation.
+4. Under Certificates & secrets, create a client secret. The app's Application (client) ID is `MICROSOFT_CLIENT_ID` and the secret's value `MICROSOFT_CLIENT_SECRET`. A client secret expires; make a new one before it does.
+
+Apply the keys with `docker compose up -d`. The sections below say what each provider does once its keys are set.
+
+### Disconnecting and deleting
+
+People disconnect a calendar from their profile. Huygen then revokes its access at Google and deletes the stored tokens; Google ends the access of the OAuth client as a whole, so a later Google sign in asks for consent again. When Google cannot be reached, the calendar stays connected and the profile asks to try again. Microsoft gives apps no way to withdraw a user's consent, so for Microsoft Huygen deletes its tokens and the profile tells people where to remove Huygen from their Microsoft account. Which events were approved or ignored is kept, so they are not suggested again after connecting once more. Deleting an account deletes all tokens and decisions of the account and then revokes every grant at Google, for signing in and for the calendar. A revocation that fails, because Google cannot be reached, does not stop the deletion: Huygen logs it, and since the tokens are gone it cannot use the grant anymore.
+
 ## Sign in with Google
 
 People can sign up and sign in with their Google account when both of these are set, with `BETTER_AUTH_URL` set to the public address of the server:
