@@ -1,1 +1,2 @@
-domain tsc exit 0, api tsc exit 0
+domain tsc exit 0
+api tsc exit 0
