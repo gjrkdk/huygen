@@ -87,6 +87,37 @@ describe("stripeBilling", () => {
     expect(urls).toEqual(["https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members?expand[]=items.data.price.currency_options"]);
   });
 
+  it("changes the quantity of the subscription item with prorations on the next invoice", async () => {
+    const requests: Request[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        requests.push(new Request(input, init));
+        return Response.json(recordedSubscription);
+      },
+    });
+
+    await billing.changeQuantity("sub_1QhuygenYearly4Members", 5);
+
+    const update = requests.at(-1)!;
+    expect(update.method).toBe("POST");
+    expect(update.url).toBe("https://api.stripe.com/v1/subscription_items/si_RhuygenYearly");
+    expect(Object.fromEntries(new URLSearchParams(await update.text()))).toEqual({ quantity: "5", proration_behavior: "create_prorations" });
+  });
+
+  it("cancels a subscription immediately, without prorating", async () => {
+    const requests: Request[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        requests.push(new Request(input, init));
+        return Response.json({ ...recordedSubscription, status: "canceled" });
+      },
+    });
+
+    await billing.cancelSubscription("sub_1QhuygenYearly4Members");
+
+    expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual(["DELETE https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members"]);
+  });
+
   it("says why Stripe refused", async () => {
     const billing = stripeBilling(configuration, {
       fetch: async () => Response.json({ error: { message: "No such subscription: 'sub_x'" } }, { status: 404 }),

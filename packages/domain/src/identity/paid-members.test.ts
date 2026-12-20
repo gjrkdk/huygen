@@ -1,0 +1,196 @@
+import { randomUUID } from "node:crypto";
+import { closeDatabase, createDatabase } from "@huygen/db";
+import { afterAll, describe, expect, inject, it } from "vitest";
+import { sessionHeaders, testIdentityOptions } from "../../test/identity";
+import { colleagueOf } from "../../test/members";
+import { fakeEmailTransport } from "../billing/fake-email-transport";
+import type { Subscription } from "./billing-port";
+import { deleteWorkspace } from "./delete-workspace";
+import { fakeBillingPort, type FakeBillingPort } from "./fake-billing-port";
+import { createIdentity, type Actor } from "./identity";
+import { inviteColleague } from "./invitations";
+import { keepSubscription } from "./subscription";
+import { leaveWorkspace, removeMember } from "./team-changes";
+
+const database = createDatabase(inject("databaseUrl"));
+afterAll(() => closeDatabase(database));
+
+const password = "correct horse battery";
+
+const transport = fakeEmailTransport({ sendingAddress: "invitations@huygen.example" });
+
+function latestTokenTo(address: string) {
+  const link = transport
+    .sentEmails()
+    .filter(({ to }) => to.includes(address))
+    .at(-1)
+    ?.text.match(/https:\/\/huygen\.example\/invitations\/[\w-]+/)?.[0];
+  if (!link) throw new Error(`No invitation link was emailed to ${address}`);
+  return link.split("/").pop()!;
+}
+
+function withBilling() {
+  const billing = fakeBillingPort();
+  return { billing, identity: createIdentity(database, { ...testIdentityOptions, billing }) };
+}
+
+async function signUp(identity: ReturnType<typeof createIdentity>) {
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password });
+  return actor;
+}
+
+async function subscribed(billing: FakeBillingPort, owner: Actor, changes: Partial<Subscription> = {}) {
+  const subscription: Subscription = {
+    id: `sub_${randomUUID()}`,
+    customerId: "cus_Q1",
+    workspaceId: owner.workspaceId,
+    status: "active",
+    interval: "month",
+    quantity: 1,
+    currentPeriodEnd: new Date("2027-01-20T12:00:00Z"),
+    pricePerMember: { amount: 900, currency: "EUR" },
+    ...changes,
+  };
+  billing.keep(subscription);
+  await keepSubscription(database, billing, { eventId: `evt_${randomUUID()}`, subscriptionId: subscription.id, workspaceId: owner.workspaceId });
+  return subscription;
+}
+
+async function invite(owner: Actor, email = `${randomUUID()}@example.com`) {
+  await inviteColleague(database, owner, { email, role: "member" }, { transport, appUrl: "https://huygen.example" });
+  return { email, token: latestTokenTo(email) };
+}
+
+describe("accepting an invitation", () => {
+  it("sets the quantity of the subscription to the active members, owner included", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    const subscription = await subscribed(billing, owner);
+    const { email, token } = await invite(owner);
+
+    await identity.signUpThroughInvitation({ token, name: "Grace Hopper", email, password });
+
+    expect(billing.quantityChanges).toEqual([{ subscriptionId: subscription.id, quantity: 2 }]);
+  });
+
+  it("does not count pending invitations", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    const subscription = await subscribed(billing, owner);
+    const { email, token } = await invite(owner);
+    await invite(owner);
+
+    await identity.signUpThroughInvitation({ token, name: "Grace Hopper", email, password });
+
+    expect(billing.quantityChanges).toEqual([{ subscriptionId: subscription.id, quantity: 2 }]);
+  });
+
+  it("sends nothing for a workspace without a subscription, or with one that ended", async () => {
+    const { billing, identity } = withBilling();
+    const free = await signUp(identity);
+    const ended = await signUp(identity);
+    await subscribed(billing, ended, { status: "canceled" });
+    for (const owner of [free, ended]) {
+      const { email, token } = await invite(owner);
+      await identity.signUpThroughInvitation({ token, name: "Grace Hopper", email, password });
+    }
+
+    expect(billing.quantityChanges).toEqual([]);
+  });
+
+  it("sends nothing without billing configured", async () => {
+    const billing = fakeBillingPort();
+    const identity = createIdentity(database, testIdentityOptions);
+    const owner = await signUp(identity);
+    await subscribed(billing, owner);
+    const { email, token } = await invite(owner);
+
+    await identity.signUpThroughInvitation({ token, name: "Grace Hopper", email, password });
+
+    expect(billing.quantityChanges).toEqual([]);
+  });
+});
+
+describe("removing a member and leaving", () => {
+  it("set the quantity of the subscription to the members who stay", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    const subscription = await subscribed(billing, owner, { quantity: 3 });
+    const removed = await colleagueOf(database, identity, owner);
+    const leaving = await colleagueOf(database, identity, owner);
+
+    await removeMember(database, owner, removed.userId, { billing });
+    await leaveWorkspace(database, leaving, { billing });
+
+    expect(billing.quantityChanges).toEqual([
+      { subscriptionId: subscription.id, quantity: 2 },
+      { subscriptionId: subscription.id, quantity: 1 },
+    ]);
+  });
+
+  it("send nothing without billing configured", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    await subscribed(billing, owner, { quantity: 3 });
+    const removed = await colleagueOf(database, identity, owner);
+    const leaving = await colleagueOf(database, identity, owner);
+
+    await removeMember(database, owner, removed.userId);
+    await leaveWorkspace(database, leaving, { billing: null });
+
+    expect(billing.quantityChanges).toEqual([]);
+  });
+});
+
+describe("deleting a workspace", () => {
+  it("cancels its subscription", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    const subscription = await subscribed(billing, owner, { status: "past_due" });
+
+    await deleteWorkspace(database, owner, { name: "Unnamed workspace" }, billing);
+
+    expect(billing.cancellations).toEqual([subscription.id]);
+  });
+
+  it("cancels nothing without a subscription, with one that ended or without billing configured", async () => {
+    const { billing, identity } = withBilling();
+    const free = await signUp(identity);
+    const ended = await signUp(identity);
+    await subscribed(billing, ended, { status: "canceled" });
+    const unconfigured = await signUp(identity);
+    await subscribed(billing, unconfigured);
+
+    await deleteWorkspace(database, free, { name: "Unnamed workspace" }, billing);
+    await deleteWorkspace(database, ended, { name: "Unnamed workspace" }, billing);
+    await deleteWorkspace(database, unconfigured, { name: "Unnamed workspace" });
+
+    expect(billing.cancellations).toEqual([]);
+  });
+});
+
+describe("deleting an account", () => {
+  it("cancels the subscription of each workspace it owns alone", async () => {
+    const { billing, identity } = withBilling();
+    const email = `${randomUUID()}@example.com`;
+    const { actor: owner, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email, password });
+    const subscription = await subscribed(billing, owner);
+
+    await identity.deleteAccount(sessionHeaders(sessionCookies), { email });
+
+    expect(billing.cancellations).toEqual([subscription.id]);
+  });
+
+  it("takes a member off the subscription of each workspace they leave", async () => {
+    const { billing, identity } = withBilling();
+    const owner = await signUp(identity);
+    const subscription = await subscribed(billing, owner, { quantity: 2 });
+    const { email, token } = await invite(owner);
+    const { sessionCookies } = await identity.signUpThroughInvitation({ token, name: "Grace Hopper", email, password });
+
+    await identity.deleteAccount(sessionHeaders(sessionCookies), { email });
+
+    expect(billing.quantityChanges.at(-1)).toEqual({ subscriptionId: subscription.id, quantity: 1 });
+    expect(billing.cancellations).toEqual([]);
+  });
+});

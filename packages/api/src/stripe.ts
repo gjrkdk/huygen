@@ -20,6 +20,8 @@ export class StripeRefused extends Error {
 
 const uuid = z.uuid();
 
+const SubscriptionItemOf = z.object({ items: z.object({ data: z.tuple([z.object({ id: z.string().min(1) })], z.unknown()) }) });
+
 const StripeSubscription = z.object({
   id: z.string().min(1),
   customer: z.union([z.string().min(1), z.object({ id: z.string().min(1) })]),
@@ -87,13 +89,17 @@ function checkoutForm(request: CheckoutRequest, price: string) {
   return form;
 }
 
+function subscriptionPath(subscriptionId: string) {
+  return `/v1/subscriptions/${encodeURIComponent(subscriptionId)}`;
+}
+
 export function stripeBilling(
   { secretKey, priceMonthly, priceYearly }: StripeConfiguration,
   { baseUrl = officialBaseUrl, fetch: fetchImplementation = fetch }: StripeOptions = {},
 ): BillingPort {
   const prices: Record<BillingInterval, string> = { month: priceMonthly, year: priceYearly };
 
-  async function call(method: "GET" | "POST", path: string, form?: URLSearchParams): Promise<unknown> {
+  async function call(method: "GET" | "POST" | "DELETE", path: string, form?: URLSearchParams): Promise<unknown> {
     const response = await fetchImplementation(`${baseUrl}${path}`, {
       method,
       headers: {
@@ -115,8 +121,17 @@ export function stripeBilling(
       return { url: session.url };
     },
     async readSubscription(subscriptionId) {
-      const path = `/v1/subscriptions/${encodeURIComponent(subscriptionId)}?expand[]=items.data.price.currency_options`;
+      const path = `${subscriptionPath(subscriptionId)}?expand[]=items.data.price.currency_options`;
       return subscriptionFromStripe(await call("GET", path));
+    },
+    async changeQuantity(subscriptionId, quantity) {
+      const subscription = SubscriptionItemOf.parse(await call("GET", subscriptionPath(subscriptionId)));
+      const [item] = subscription.items.data;
+      const form = new URLSearchParams({ quantity: String(quantity), proration_behavior: "create_prorations" });
+      await call("POST", `/v1/subscription_items/${encodeURIComponent(item.id)}`, form);
+    },
+    async cancelSubscription(subscriptionId) {
+      await call("DELETE", subscriptionPath(subscriptionId));
     },
   };
 }

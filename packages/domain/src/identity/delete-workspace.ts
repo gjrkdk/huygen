@@ -1,7 +1,9 @@
 import { eq, inWorkspace, members, sessions, workspaces, type Database, type Transaction } from "@huygen/db";
 import { rejectInvalid } from "../invalid-input";
+import type { BillingPort } from "./billing-port";
 import { endGrantsOfWorkspace } from "./connected-apps";
 import { Forbidden, type Actor } from "./identity";
+import { cancelSubscriptionOf } from "./paid-members";
 import { activeMembership } from "./person";
 
 export interface WorkspaceDeletion {
@@ -26,18 +28,19 @@ async function lockedWorkspaceOfOwner(transaction: Transaction, actor: Actor) {
   return workspace.name ?? unnamedWorkspaceName;
 }
 
-export async function deleteWorkspace(database: Database, actor: Actor, { name }: WorkspaceDeletion) {
+export async function deleteWorkspace(database: Database, actor: Actor, { name }: WorkspaceDeletion, billing: BillingPort | null = null) {
   if (actor.role !== "owner") throw new Forbidden(onlyTheOwner);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const workspaceName = await lockedWorkspaceOfOwner(transaction, actor);
     rejectInvalid<keyof WorkspaceDeletion>({
       name: name.trim() === workspaceName ? undefined : `Type the name of the workspace, ${workspaceName}, to delete it.`,
     });
-    await removeWorkspace(transaction, actor.workspaceId);
+    await removeWorkspace(transaction, actor.workspaceId, billing);
   });
 }
 
-export async function removeWorkspace(transaction: Transaction, workspaceId: string) {
+export async function removeWorkspace(transaction: Transaction, workspaceId: string, billing: BillingPort | null) {
+  await cancelSubscriptionOf(transaction, workspaceId, billing);
   await endGrantsOfWorkspace(transaction, workspaceId);
   await transaction.update(sessions).set({ currentWorkspaceId: null }).where(eq(sessions.currentWorkspaceId, workspaceId));
   await transaction.delete(workspaces).where(eq(workspaces.id, workspaceId));
