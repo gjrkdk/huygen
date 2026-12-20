@@ -105,7 +105,7 @@
     "criterion": "PR extra",
     "name": "trial_end set to the end of the free access (30 days left)",
     "ok": true,
-    "detail": "2027-01-19T10:15:01.000Z"
+    "detail": "2027-01-19T12:48:59.000Z"
   },
   {
     "criterion": "3 webhook",
@@ -153,7 +153,7 @@
     "criterion": "3 webhook",
     "name": "subscription id, status, interval, quantity, period end and price stored",
     "ok": true,
-    "detail": "{\"status\":\"trialing\",\"interval\":\"year\",\"quantity\":3,\"currentPeriodEnd\":\"2027-01-19T10:15:01.000Z\",\"pricePerMember\":{\"amount\":9000,\"currency\":\"EUR\"}}"
+    "detail": "{\"status\":\"trialing\",\"interval\":\"year\",\"quantity\":3,\"currentPeriodEnd\":\"2027-01-19T12:48:59.000Z\",\"pricePerMember\":{\"amount\":9000,\"currency\":\"EUR\"}}"
   },
   {
     "criterion": "3 webhook",
@@ -303,7 +303,7 @@
     "criterion": "3 webhook",
     "name": "deletion followed: no subscription on the plan any more",
     "ok": true,
-    "detail": "{\"plan\":\"paid\",\"daysOfFreeAccessLeft\":30,\"freeAccessUntil\":\"2027-01-19T10:15:01.194Z\",\"subscription\":null}"
+    "detail": "{\"plan\":\"paid\",\"daysOfFreeAccessLeft\":30,\"freeAccessUntil\":\"2027-01-19T12:48:59.630Z\",\"subscription\":null}"
   },
   {
     "criterion": "5 no billing",

@@ -7,54 +7,54 @@
         "managed_payments[enabled]": "true",
         "line_items[0][price]": "price_yearly",
         "line_items[0][quantity]": "3",
-        "client_reference_id": "62b2fe09-b0b4-4f61-bda4-3ab76478a3af",
-        "subscription_data[metadata][workspace_id]": "62b2fe09-b0b4-4f61-bda4-3ab76478a3af",
+        "client_reference_id": "ea5fd48a-ea46-4b8e-9ae1-733b0f289a4a",
+        "subscription_data[metadata][workspace_id]": "ea5fd48a-ea46-4b8e-9ae1-733b0f289a4a",
         "success_url": "http://localhost:3611/settings/plan?checkout=completed",
         "cancel_url": "http://localhost:3611/settings/plan",
-        "customer_email": "ca2962fd-1eef-4b7f-981c-e397b1ffa566@example.com",
-        "subscription_data[trial_end]": "1800353701"
+        "customer_email": "a56ae0aa-249b-48ce-81a9-6f2d78ac4482@example.com",
+        "subscription_data[trial_end]": "1800362939"
       }
     }
   ],
   "reads": [
     {
-      "id": "sub_verify_e7835392",
+      "id": "sub_verify_5c5b3e71",
       "expand": [
         "items.data.price.currency_options"
       ]
     },
     {
-      "id": "sub_verify_e7835392",
+      "id": "sub_verify_5c5b3e71",
       "expand": [
         "items.data.price.currency_options"
       ]
     },
     {
-      "id": "sub_verify_e7835392",
+      "id": "sub_verify_5c5b3e71",
       "expand": [
         "items.data.price.currency_options"
       ]
     },
     {
-      "id": "sub_verify_e7835392",
+      "id": "sub_verify_5c5b3e71",
       "expand": [
         "items.data.price.currency_options"
       ]
     },
     {
-      "id": "sub_verify_e7835392",
+      "id": "sub_verify_5c5b3e71",
       "expand": [
         "items.data.price.currency_options"
       ]
     },
     {
-      "id": "sub_verify_e7835392",
+      "id": "sub_verify_5c5b3e71",
       "expand": [
         "items.data.price.currency_options"
       ]
     },
     {
-      "id": "sub_verify_e7835392",
+      "id": "sub_verify_5c5b3e71",
       "expand": [
         "items.data.price.currency_options"
       ]
@@ -62,12 +62,12 @@
   ],
   "requests": [
     "POST /v1/checkout/sessions",
-    "GET /v1/subscriptions/sub_verify_e7835392",
-    "GET /v1/subscriptions/sub_verify_e7835392",
-    "GET /v1/subscriptions/sub_verify_e7835392",
-    "GET /v1/subscriptions/sub_verify_e7835392",
-    "GET /v1/subscriptions/sub_verify_e7835392",
-    "GET /v1/subscriptions/sub_verify_e7835392",
-    "GET /v1/subscriptions/sub_verify_e7835392"
+    "GET /v1/subscriptions/sub_verify_5c5b3e71",
+    "GET /v1/subscriptions/sub_verify_5c5b3e71",
+    "GET /v1/subscriptions/sub_verify_5c5b3e71",
+    "GET /v1/subscriptions/sub_verify_5c5b3e71",
+    "GET /v1/subscriptions/sub_verify_5c5b3e71",
+    "GET /v1/subscriptions/sub_verify_5c5b3e71",
+    "GET /v1/subscriptions/sub_verify_5c5b3e71"
   ]
 }
