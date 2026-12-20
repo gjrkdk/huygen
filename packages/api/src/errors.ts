@@ -64,6 +64,7 @@ import {
   NoCalendarConnected,
   CalendarSuggestionNotFound,
   CalendarUnavailable,
+  GrantNotRevoked,
 } from "@huygen/domain";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
@@ -88,6 +89,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [NoCalendarConnected, 409],
   [CalendarSuggestionNotFound, 404],
   [CalendarUnavailable, 503],
+  [GrantNotRevoked, 503],
   [SignUpClosed, 403],
   [Forbidden, 403],
   [NoWorkspace, 403],

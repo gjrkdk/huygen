@@ -4,13 +4,29 @@ type CalendarProvider = "google" | "microsoft";
 
 const providerName: Record<CalendarProvider, string> = { google: "Google", microsoft: "Microsoft" };
 
-function englishProvider(name: string) {
+const keptDecisions = { en: "Huygen keeps which events you approved or ignored.", nl: "Huygen onthoudt welke afspraken je hebt goedgekeurd of genegeerd." };
+
+const disconnecting: Record<"en" | "nl", Record<CalendarProvider, string>> = {
+  en: {
+    google: `Disconnecting revokes Huygen's access at Google. ${keptDecisions.en}`,
+    microsoft: `Disconnecting deletes Huygen's access. Microsoft gives apps no way to withdraw your consent, so remove Huygen yourself at account.live.com/consent/Manage for a personal account or myapps.microsoft.com for a work account. ${keptDecisions.en}`,
+  },
+  nl: {
+    google: `Ontkoppelen trekt de toegang van Huygen bij Google in. ${keptDecisions.nl}`,
+    microsoft: `Ontkoppelen verwijdert de toegang van Huygen. Microsoft laat apps je toestemming niet intrekken, dus verwijder Huygen zelf op account.live.com/consent/Manage voor een persoonlijk account of myapps.microsoft.com voor een werkaccount. ${keptDecisions.nl}`,
+  },
+};
+
+function englishProvider(name: string, provider: CalendarProvider) {
   return {
+    disconnecting: disconnecting.en[provider],
     calendar: `${name} calendar`,
     connect: `Connect ${name} calendar`,
     connectAgain: `Connect ${name} calendar again`,
     unreachable: `Huygen could not start connecting your ${name} calendar. Try again.`,
     disconnected: `Your ${name} calendar needs connecting again before Huygen can suggest its hours.`,
+    disconnect: `Disconnect ${name} calendar`,
+    disconnectFailed: `Huygen could not disconnect your ${name} calendar. Try again.`,
   };
 }
 
@@ -25,13 +41,16 @@ function englishProblems(name: string) {
   };
 }
 
-function dutchProvider(name: string): ReturnType<typeof englishProvider> {
+function dutchProvider(name: string, provider: CalendarProvider): ReturnType<typeof englishProvider> {
   return {
+    disconnecting: disconnecting.nl[provider],
     calendar: `${name}-agenda`,
     connect: `${name}-agenda koppelen`,
     connectAgain: `${name}-agenda opnieuw koppelen`,
     unreachable: `Huygen kon het koppelen van je ${name}-agenda niet starten. Probeer het opnieuw.`,
     disconnected: `Je ${name}-agenda moet opnieuw gekoppeld worden voordat Huygen er uren uit kan voorstellen.`,
+    disconnect: `${name}-agenda ontkoppelen`,
+    disconnectFailed: `Huygen kon je ${name}-agenda niet ontkoppelen. Probeer het opnieuw.`,
   };
 }
 
@@ -117,6 +136,6 @@ export function calendarTextsFor(acceptLanguage: string | null, cameBack: { prov
   const dutchBrowser = browserLanguageOf(acceptLanguage ?? undefined) === "nl";
   const texts = dutchBrowser ? dutch : english;
   const providerTexts = dutchBrowser ? dutchProvider : englishProvider;
-  const providers = { google: providerTexts(providerName.google), microsoft: providerTexts(providerName.microsoft) };
+  const providers = { google: providerTexts(providerName.google, "google"), microsoft: providerTexts(providerName.microsoft, "microsoft") };
   return { ...texts, providers, problem: problemOf(cameBack, dutchBrowser ? dutchProblems : englishProblems) };
 }

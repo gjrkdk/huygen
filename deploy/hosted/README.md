@@ -22,6 +22,7 @@ Both scripts that can fail on their own, the backup and the update, send a messa
 - The AWS account `huygen`, with the S3 bucket and the IAM user from [Backups in S3](#backups-in-s3) and SES from [Mail through SES](#mail-through-ses).
 - A Telegram bot and chat, from [Telegram](#telegram).
 - A live Stripe account for Bold Innovations BV with Managed Payments, from [Billing through Stripe](#billing-through-stripe). The server runs without it, and then has no plans.
+- The Google Cloud project and the Microsoft Entra app from [Google and Microsoft](#google-and-microsoft), for signing in with them and the suggested hours from their calendars. The server runs without them, and then shows no Google or Microsoft buttons.
 - A domain name for the server. The hosted version runs on `huygen.boldinnovations.io`, an A record in the `boldinnovations.io` zone that points at the IPv4 address of the server. Use a real name rather than a wildcard DNS service such as `<ip>.sslip.io`: KPN Veilig Browsen and other network and mail filters block sslip.io, so people on those networks could not open Huygen or the links in its emails.
 - The image on GHCR set to public (GitHub, the package `huygen`, Package settings, Change visibility), so the server pulls it without a token.
 - A deploy key pair for the deploy workflow:
@@ -77,6 +78,8 @@ Docker updates its packages only when you run `apt upgrade`; unattended upgrades
 | `SMTP_USER`, `SMTP_PASSWORD`           | The SMTP credentials of SES                                                            |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | The live secret key and the webhook signing secret from [Billing through Stripe](#billing-through-stripe) |
 | `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` | The ids of the monthly and yearly prices, from the same section                  |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The OAuth client of the Google Cloud project from [Google and Microsoft](#google-and-microsoft) |
+| `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | The Entra app and its client secret, from the same section                   |
 
 `BETTER_AUTH_URL` is `https://` followed by `HUYGEN_DOMAIN`; `deploy/hosted/compose.yaml` sets it, with `SIGN_UP`, `HOSTED` and `EMAIL_DAILY_LIMIT`, and those win over `.env`. Any other variable of [`.env.example`](../../.env.example) in the repository root, such as Peppol, can be added. Apply a change with `docker compose up -d` in `/opt/huygen`.
 
@@ -215,6 +218,23 @@ STRIPE_PRICE_YEARLY=price_...
 ```
 
 Apply them with `docker compose up -d` in `/opt/huygen`, and keep a copy in the password manager with the rest of `.env`. Check it: sign up with a new account, open the plan page in the settings and see the days of free access left; pay with a real card for one member, see the paid plan; open the portal, cancel and refund the payment from the Stripe Dashboard.
+
+## Google and Microsoft
+
+The hosted version signs people in with Google and Microsoft and reads their calendars through a Google Cloud project and a Microsoft Entra app of Bold Innovations BV. The app does all the rest; these are the steps only the maintainer can take, once. [Google and Microsoft](../../docs/self-hosting.md#google-and-microsoft) in the self hosting guide has the screens and the scopes; the redirect addresses here start with `https://huygen.boldinnovations.io`.
+
+### The Google Cloud project
+
+1. Create the project `huygen` in the Google Cloud organisation of Bold Innovations BV, and follow the self hosting guide for the Google Calendar API, the branding, the scopes and the OAuth client. Choose the user type External. Branding needs the home page `https://huygen.boldinnovations.io`, the privacy statement `https://huygen.boldinnovations.io/legal/en/privacy` and the terms `https://huygen.boldinnovations.io/legal/en/terms`, and `boldinnovations.io` as an authorised domain, verified in Google Search Console by the owner of the domain.
+2. Put the client ID and secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `/opt/huygen/.env`, apply them with `docker compose up -d`, and sign in and connect a calendar with a test account to check it.
+3. Publish the app under Audience, then request the verification of the calendar scope under Verification Center. Google wants a demo video, unlisted on YouTube, that shows the consent screen with the app name and the scope in the address bar, connecting the calendar from the profile, the suggestions on the time page, approving one, and disconnecting; and a written reason for `calendar.events.owned.readonly`: Huygen reads the user's own events to suggest them as hours, stores no events, and only when the user opens the time page. Answer Google's emails until it is verified, which takes up to about 10 days. A sensitive scope needs no security assessment.
+4. Until Google has verified it, people see Google's screen for an unverified app and at most 100 accounts can connect a calendar. Signing in with Google works for everyone from the start.
+
+### The Microsoft Entra app
+
+1. In the Entra tenant of Bold Innovations BV, register the app as in the self hosting guide, for work, school and personal accounts. Under Branding & properties, set the home page, the privacy statement and the terms of service to the same addresses as for Google.
+2. Put the Application (client) ID and the value of a client secret in `MICROSOFT_CLIENT_ID` and `MICROSOFT_CLIENT_SECRET`, apply them and check them with a personal account and a work account. Put the expiry date of the secret in the calendar and make a new one before it.
+3. Get publisher verification, so the consent screen shows Bold Innovations BV as a verified publisher and organisations that allow consent only for verified publishers let their users connect. Enrol Bold Innovations BV in the Microsoft AI Cloud Partner Program to get a Partner ID (the MPN ID), with an email address on `boldinnovations.io` as the contact, and finish its verification of the business. Then add the Partner ID under Branding & properties, Publisher verification. The tenant needs a verified custom domain `boldinnovations.io`, and the app's publisher domain must be that domain.
 
 ## Telegram
 

@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { vi } from "vitest";
 
 export interface ProviderProfile {
   sub: string;
@@ -21,6 +20,7 @@ interface FakeProvider {
   offline: (authorization: URL) => boolean;
   rotatesRefreshTokens: boolean;
   revokedGrant: Record<string, string>;
+  revocationEndpoint?: string;
 }
 
 export const fakeGoogleKeys = { clientId: "fake-google-client-id.apps.googleusercontent.com", clientSecret: "fake-google-client-secret" };
@@ -48,6 +48,7 @@ const google: FakeProvider = {
   offline: (authorization) => authorization.searchParams.get("access_type") === "offline",
   rotatesRefreshTokens: false,
   revokedGrant: { error: "invalid_grant", error_description: "Token has been expired or revoked." },
+  revocationEndpoint: "https://oauth2.googleapis.com/revoke",
 };
 
 const microsoft: FakeProvider = {
@@ -95,6 +96,12 @@ interface Approval {
   offline: boolean;
 }
 
+interface Grant {
+  sub: string;
+  tokens: Set<string>;
+  revoked: boolean;
+}
+
 function cookieHeader(cookies: string[]) {
   return cookies.map((cookie) => cookie.split(";")[0]).join("; ");
 }
@@ -112,13 +119,26 @@ function fakeProvider(provider: FakeProvider) {
   const refreshable = new Map<string, string>();
   const refreshed: string[] = [];
   const refreshRequests: URLSearchParams[] = [];
+  const grants: Grant[] = [];
+  const revocationRequests: URLSearchParams[] = [];
   let refreshesDown = false;
+  let revocationsDown = false;
   let interactionRequired = false;
   let waiting: { count: number; release: () => void; held: Promise<void> } | undefined;
   const realFetch = globalThis.fetch;
 
-  const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+  const fakeFetch: typeof fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
+    if (provider.revocationEndpoint && url === provider.revocationEndpoint) {
+      const body = new URLSearchParams(String(init?.body));
+      revocationRequests.push(body);
+      if (revocationsDown) return Response.json({ error: "internal_failure" }, { status: 503 });
+      const grant = grants.find(({ tokens, revoked }) => !revoked && tokens.has(body.get("token") ?? ""));
+      if (!grant) return Response.json({ error: "invalid_token", error_description: "Token expired or revoked" }, { status: 400 });
+      grant.revoked = true;
+      for (const token of grant.tokens) refreshable.delete(token);
+      return new Response(null, { status: 200 });
+    }
     if (url !== provider.tokenEndpoint) return realFetch(input, init);
     const body = new URLSearchParams(String(init?.body));
     if (body.get("grant_type") === "refresh_token") {
@@ -139,8 +159,11 @@ function fakeProvider(provider: FakeProvider) {
       if (scope === undefined) return Response.json(provider.revokedGrant, { status: 400 });
       const accessToken = `access-${randomUUID()}`;
       refreshed.push(accessToken);
+      const grant = grants.find(({ tokens }) => tokens.has(used));
+      grant?.tokens.add(accessToken);
       if (!provider.rotatesRefreshTokens) return Response.json({ access_token: accessToken, expires_in: 3599, scope, token_type: "Bearer" });
       const refreshToken = `refresh-${randomUUID()}`;
+      grant?.tokens.add(refreshToken);
       refreshable.delete(used);
       refreshable.set(refreshToken, scope);
       return Response.json({ access_token: accessToken, refresh_token: refreshToken, expires_in: 3599, scope, token_type: "Bearer" });
@@ -156,20 +179,32 @@ function fakeProvider(provider: FakeProvider) {
     }
     const refreshToken = offline ? `refresh-${randomUUID()}` : undefined;
     if (refreshToken) refreshable.set(refreshToken, scope);
+    const accessToken = `access-${randomUUID()}`;
+    grants.push({ sub: profile.sub, tokens: new Set([accessToken, ...(refreshToken ? [refreshToken] : [])]), revoked: false });
     return Response.json({
-      access_token: `access-${randomUUID()}`,
+      access_token: accessToken,
       expires_in: 3599,
       scope,
       token_type: "Bearer",
       id_token: unsignedIdToken(provider, profile),
       ...(refreshToken ? { refresh_token: refreshToken } : {}),
     });
-  });
+  };
+  globalThis.fetch = fakeFetch;
 
   return {
-    restore: () => spy.mockRestore(),
+    restore() {
+      globalThis.fetch = realFetch;
+    },
     refreshed,
     refreshRequests,
+    revocationRequests,
+    grantsOf(profile: ProviderProfile) {
+      return grants.filter(({ sub }) => sub === profile.sub).map(({ revoked }) => ({ revoked }));
+    },
+    takeRevocationsDown() {
+      revocationsDown = true;
+    },
     takeRefreshesDown() {
       refreshesDown = true;
     },
@@ -178,6 +213,7 @@ function fakeProvider(provider: FakeProvider) {
     },
     revokeEverything() {
       refreshable.clear();
+      for (const grant of grants) grant.revoked = true;
     },
     answerTogether(count: number) {
       let release = () => {};

@@ -81,6 +81,15 @@ describe("the legal documents", () => {
     expect(privacy).toContain("Stripe");
   });
 
+  it.each([
+    ["en", ["Google and Microsoft accounts", "does not store your events", "Google API Services User Data Policy", "Limited Use", "revokes its access at Google"]],
+    ["nl", ["Google- en Microsoft-accounts", "bewaart je afspraken", "Google API Services User Data Policy", "Limited Use", "trekt Huygen zijn toegang bij Google in"]],
+  ] as const)("in %s, the privacy statement says what Huygen reads of Google and Microsoft accounts", async (language, mentions) => {
+    const privacy = JSON.stringify(await legalDocument(language, "privacy"));
+
+    for (const mention of mentions) expect(privacy).toContain(mention);
+  });
+
   it.each(legalDocuments)("let the Dutch text of %s prevail, in both languages", async (document) => {
     expect(JSON.stringify(await legalDocument("en", document))).toContain("the Dutch text prevails");
     expect(JSON.stringify(await legalDocument("nl", document))).toContain("de Nederlandse tekst voor");

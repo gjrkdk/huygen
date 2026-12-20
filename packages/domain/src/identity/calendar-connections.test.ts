@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { accounts, and, closeDatabase, createDatabase, eq, type CalendarProvider } from "@huygen/db";
+import { accounts, and, asMemberUser, calendarDecisions, closeDatabase, createDatabase, eq, type CalendarProvider } from "@huygen/db";
 import { afterAll, afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import {
   fakeGoogle,
@@ -12,8 +12,10 @@ import {
 } from "../../test/fake-sign-in-providers";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type CalendarEvent, type CalendarRange, type ReadCalendar } from "../tracking/calendar/calendar";
+import { ignoreCalendarSuggestion, listCalendarSuggestions } from "../tracking/calendar/calendar-suggestions";
+import { GrantNotRevoked } from "./grant-revocation";
 import { ProviderNotSetUp } from "./social-sign-in";
-import { createIdentity } from "./identity";
+import { createIdentity, Unauthenticated } from "./identity";
 
 const database = createDatabase(inject("databaseUrl"));
 afterAll(() => closeDatabase(database));
@@ -208,6 +210,46 @@ describe.each(providerCases)("connecting the $provider calendar", ({ provider, f
     expect(statusesOf(await identity.calendarConnections(user.headers))[provider]).toBe("disconnected");
   });
 
+  it("forgets its access when the user disconnects it, and shows no suggestions afterwards", async () => {
+    const user = await signedIn();
+    await connectCalendar(user);
+    const calendar = seeing([]);
+
+    await identity.disconnectCalendar(provider, user.headers);
+
+    expect(statusesOf(await identity.calendarConnections(user.headers))[provider]).toBe("not_connected");
+    await expect(calendar.eventsOf(user.actor.userId, range)).rejects.toThrow(NoCalendarConnected);
+    expect(oauth.refreshRequests).toHaveLength(0);
+  });
+
+  it("keeps the user's decisions when the calendar is disconnected and connected again", async () => {
+    const user = await signedIn();
+    await connectCalendar(user);
+    const standup = event("Standup");
+    const workshop = event("Workshop");
+    const calendar = identity.calendars(readersWith({ [provider]: async () => [standup, workshop] }))!;
+    const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+    await ignoreCalendarSuggestion(database, user.actor, calendar, { ...day, eventId: standup.id });
+
+    await identity.disconnectCalendar(provider, user.headers);
+    await connectCalendar(user);
+
+    const suggestions = await listCalendarSuggestions(database, user.actor, calendar, day);
+    expect(suggestions.map(({ title }) => title)).toEqual(["Workshop"]);
+  });
+
+  it("disconnects a calendar that already lost its access", async () => {
+    const user = await signedIn();
+    await connectCalendar(user);
+    oauth.revokeEverything();
+    await expireAccessTokenOf(user.actor.userId, provider);
+    await expect(seeing([]).eventsOf(user.actor.userId, range)).rejects.toThrow(NoCalendarConnected);
+
+    await identity.disconnectCalendar(provider, user.headers);
+
+    expect(statusesOf(await identity.calendarConnections(user.headers))[provider]).toBe("not_connected");
+  });
+
   it("gives the events with the calendar they come from", async () => {
     const user = await signedIn();
     await connectCalendar(user);
@@ -238,6 +280,50 @@ describe("connecting the Google calendar", () => {
     expect(authorization.searchParams.get("access_type")).toBe("offline");
     expect(authorization.searchParams.get("prompt")).toBe("consent");
     expect(authorization.searchParams.get("redirect_uri")).toBe(`${appUrl}/api/auth/callback/google-calendar`);
+  });
+});
+
+describe("disconnecting the Google calendar", () => {
+  let google: FakeProvider;
+  beforeEach(() => {
+    google = fakeGoogle();
+  });
+  afterEach(() => google.restore());
+
+  async function connected() {
+    const user = await signedIn();
+    const profile = googleProfile(user.actor.email);
+    const redirect = await identity.startConnectingCalendar("google", user.headers);
+    await google.approve(identity.handleProviderCallback, { ...redirect, sessionCookies: [...user.sessionCookies, ...redirect.sessionCookies] }, profile);
+    return { user, profile };
+  }
+
+  it("revokes Huygen's access at Google", async () => {
+    const { user, profile } = await connected();
+
+    await identity.disconnectCalendar("google", user.headers);
+
+    expect(google.grantsOf(profile)).toEqual([{ revoked: true }]);
+  });
+
+  it("keeps the calendar connected when Google cannot be reached to revoke the access, so the user can try again", async () => {
+    const { user, profile } = await connected();
+    google.takeRevocationsDown();
+
+    await expect(identity.disconnectCalendar("google", user.headers)).rejects.toThrow(GrantNotRevoked);
+
+    expect(statusesOf(await identity.calendarConnections(user.headers)).google).toBe("connected");
+    expect(google.grantsOf(profile)).toEqual([{ revoked: false }]);
+  });
+
+  it("disconnects when the user revoked the access at Google already", async () => {
+    const { user } = await connected();
+    google.revokeEverything();
+
+    await identity.disconnectCalendar("google", user.headers);
+
+    expect(google.revocationRequests).toHaveLength(1);
+    expect(statusesOf(await identity.calendarConnections(user.headers)).google).toBe("not_connected");
   });
 });
 
@@ -350,5 +436,71 @@ describe("the calendars of a user", () => {
     expect(await withoutProviders.calendarConnections(headers)).toEqual([]);
     expect(withoutProviders.calendars(readersWith({}))).toBeNull();
     await expect(withoutProviders.startConnectingCalendar("google", headers)).rejects.toThrow(ProviderNotSetUp);
+  });
+});
+
+describe("deleting the account", () => {
+  let google: FakeProvider;
+  let microsoft: FakeProvider;
+  beforeEach(() => {
+    google = fakeGoogle();
+    microsoft = fakeMicrosoft();
+  });
+  afterEach(() => {
+    microsoft.restore();
+    google.restore();
+  });
+
+  async function connectBoth(user: User, ofGoogle = googleProfile(user.actor.email)) {
+    for (const [provider, oauth, profile] of [
+      ["google", google, ofGoogle],
+      ["microsoft", microsoft, microsoftProfile(user.actor.email)],
+    ] as const) {
+      const redirect = await identity.startConnectingCalendar(provider, user.headers);
+      await oauth.approve(identity.handleProviderCallback, { ...redirect, sessionCookies: [...user.sessionCookies, ...redirect.sessionCookies] }, profile);
+    }
+  }
+
+  function decisionsOf(userId: string) {
+    return asMemberUser(database, userId, (transaction) => transaction.select().from(calendarDecisions).where(eq(calendarDecisions.userId, userId)));
+  }
+
+  it("revokes every grant at the providers and deletes the user's decisions", async () => {
+    const profile = googleProfile();
+    const signedUp = await google.approve(identity.handleProviderCallback, await identity.startProviderSignUp("google", {}), profile);
+    const sessionCookies = signedUp.sessionCookies.filter((cookie) => !cookie.includes("Max-Age=0"));
+    const headers = sessionHeaders(sessionCookies);
+    const actor = await identity.authenticate(headers);
+    await connectBoth({ actor, headers, sessionCookies }, profile);
+    const standup = event("Standup");
+    const calendar = identity.calendars({ google: async () => [standup], microsoft: async () => [] })!;
+    await ignoreCalendarSuggestion(database, actor, calendar, { date: "2026-12-18", timeZone: "Europe/Amsterdam", eventId: standup.id });
+
+    await identity.deleteAccount(headers, { email: actor.email });
+
+    expect(google.grantsOf(profile)).toEqual([{ revoked: true }, { revoked: true }]);
+    expect(await decisionsOf(actor.userId)).toEqual([]);
+    await expect(calendar.eventsOf(actor.userId, range)).rejects.toThrow(NoCalendarConnected);
+  });
+
+  it("deletes the account when Google cannot be reached to revoke its access", async () => {
+    const user = await signedIn();
+    await connectBoth(user);
+    google.takeRevocationsDown();
+
+    await identity.deleteAccount(user.headers, { email: user.actor.email });
+
+    await expect(identity.session(user.headers)).rejects.toThrow(Unauthenticated);
+    expect(google.revocationRequests).toHaveLength(1);
+  });
+
+  it("revokes nothing when the account cannot be deleted", async () => {
+    const user = await signedIn();
+    await connectBoth(user);
+
+    await expect(identity.deleteAccount(user.headers, { email: "someone-else@example.com" })).rejects.toThrow();
+
+    expect(google.revocationRequests).toHaveLength(0);
+    expect(statusesOf(await identity.calendarConnections(user.headers)).google).toBe("connected");
   });
 });

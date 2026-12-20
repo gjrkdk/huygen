@@ -1,6 +1,7 @@
 import { accounts, and, calendarProviders, desc, eq, type CalendarProvider, type Database } from "@huygen/db";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type Calendar, type ReadCalendar } from "../tracking/calendar/calendar";
+import { revokeGrant } from "./grant-revocation";
 import type { ProviderKeys } from "./social-sign-in";
 
 export const calendarConnectionStatuses = ["not_connected", "connected", "disconnected"] as const;
@@ -84,6 +85,16 @@ export async function calendarStatusOf(database: Database, provider: CalendarPro
   const account = await calendarAccountOf(database, provider, userId);
   if (!account) return "not_connected";
   return account.refreshToken ? "connected" : "disconnected";
+}
+
+export async function disconnectCalendar(database: Database, provider: CalendarProvider, userId: string) {
+  const ofThisCalendar = and(eq(accounts.userId, userId), eq(accounts.providerId, calendarProviderIdOf(provider)));
+  const stored = await database.select({ accessToken: accounts.accessToken, refreshToken: accounts.refreshToken }).from(accounts).where(ofThisCalendar);
+  for (const { accessToken, refreshToken } of stored) {
+    const token = refreshToken ?? accessToken;
+    if (token) await revokeGrant({ provider, token });
+  }
+  await database.delete(accounts).where(ofThisCalendar);
 }
 
 async function forgetTokens(database: Database, accountId: string) {

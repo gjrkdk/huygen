@@ -78,3 +78,9 @@
 - Symptom: found while building the Microsoft calendar suggestions. Connecting came back with `unable_to_link_account`, and in the fake a calendar showed as disconnected after its second refresh.
 - Cause: Better Auth links an account from a generic OAuth provider only when the provider is trusted or its email address is verified. Google says `email_verified`; Microsoft's ID token has no such claim, and `microsoft-calendar` was not among the trusted providers. And Microsoft hands out a new refresh token with each refresh and may stop accepting the old one, while Google keeps the first; Huygen stored only the access token of a refresh.
 - Fix: the calendar providers are trusted for linking (`better-auth.ts`; linking still needs the same email address as the Huygen account, and a calendar provider cannot sign in), and a refresh stores the refresh token it gets back. The fake Microsoft rotates its refresh tokens, and `calendar-connections.test.ts` refreshes a calendar several times in a row.
+
+## The fake Google and the fake Microsoft could not both answer in one test
+
+- Symptom: found while testing account deletion with both calendars connected. With `fakeGoogle()` and `fakeMicrosoft()` active together, every token request failed with `RangeError: Maximum call stack size exceeded`, and no calendar connected.
+- Cause: each fake spied on `globalThis.fetch` with `vi.spyOn` and passed other requests on to the `fetch` it saw at creation. Spying on a function that is already a spy returns the same spy, so the second fake replaced the first fake's answers and passed requests on to itself.
+- Fix: the fakes in `packages/domain/test/fake-sign-in-providers.ts` put a `fetch` of their own in place and pass every other request on to the one before them, so they chain; `restore` puts that one back. Restore them in the reverse order of creating them.
