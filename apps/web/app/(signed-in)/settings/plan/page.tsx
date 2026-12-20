@@ -51,7 +51,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
           )
         )}
       </section>
-      {subscription && <PortalButton texts={texts} />}
+      {subscription && <PortalButton texts={{ openPortal: texts.openPortal, portalFailed: texts.portalFailed }} />}
       {role === "owner" && !subscription && checkoutCompleted && <p role="status" className="text-sm text-stone-600">{texts.checkoutCompleted}</p>}
       {role === "owner" && !subscription && !checkoutCompleted && <CheckoutButtons texts={{ choose: texts.choose, pay: texts.pay, checkoutFailed: texts.checkoutFailed }} />}
     </main>

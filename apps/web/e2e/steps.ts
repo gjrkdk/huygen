@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { emailsTo } from "./fake-email-outbox";
 
@@ -113,6 +113,54 @@ const fakeServices = `http://localhost:${Number(process.env.E2E_PORT ?? 3197) + 
 export async function setFakeEcb(state: "up" | "down") {
   const response = await fetch(`${fakeServices}/ecb/state`, { method: "PUT", body: state });
   expect(response.ok).toBe(true);
+}
+
+export interface FakeStripeSubscription {
+  status: "active" | "past_due";
+  cancelAtPeriodEnd?: boolean;
+}
+
+const endOfPeriod = Date.parse("2027-12-19T15:00:00Z") / 1000;
+
+async function deliverStripeEvent(page: Page, type: string, object: unknown) {
+  const body = JSON.stringify({ id: `evt_${randomUUID()}`, object: "event", type, data: { object } });
+  const timestamp = Math.floor(Date.now() / 1000);
+  const signature = createHmac("sha256", "whsec_end_to_end").update(`${timestamp}.${body}`).digest("hex");
+  const response = await page.request.post("/webhooks/stripe", {
+    headers: { "content-type": "application/json", "stripe-signature": `t=${timestamp},v1=${signature}` },
+    data: body,
+  });
+  expect(response.status()).toBe(200);
+}
+
+export async function paysForThePlan(page: Page, { status, cancelAtPeriodEnd = false }: FakeStripeSubscription) {
+  const session = await page.request.get("/v1/session");
+  const { workspaceId } = (await session.json()) as { workspaceId: string };
+  const id = `sub_${workspaceId}`;
+  const subscription = {
+    id,
+    object: "subscription",
+    customer: `cus_${workspaceId}`,
+    status,
+    currency: "eur",
+    cancel_at: null,
+    cancel_at_period_end: cancelAtPeriodEnd,
+    metadata: { workspace_id: workspaceId },
+    items: {
+      data: [{ quantity: 1, current_period_end: endOfPeriod, price: { currency: "eur", unit_amount: 900, recurring: { interval: "month" } } }],
+    },
+  };
+  const kept = await fetch(`${fakeServices}/stripe/state/subscriptions/${id}`, { method: "PUT", body: JSON.stringify(subscription) });
+  expect(kept.ok).toBe(true);
+  if (status === "past_due") {
+    await deliverStripeEvent(page, "invoice.payment_failed", {
+      id: `in_${workspaceId}`,
+      object: "invoice",
+      parent: { type: "subscription_details", subscription_details: { subscription: id, metadata: { workspace_id: workspaceId } } },
+    });
+  } else {
+    await deliverStripeEvent(page, "customer.subscription.updated", subscription);
+  }
 }
 
 export async function giveTheWorkspaceACountry(page: Page) {

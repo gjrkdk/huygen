@@ -97,3 +97,9 @@
 - Symptom: found while merging the limits of the free plan (#292) into the Stripe checkout branch. Both merged without a conflict in `planIn`, but a workspace whose free access had ended would have been refused a third client while it paid.
 - Cause: the limits were built before subscriptions were stored, so `planIn` passed `subscriptionStatus: null` to `planOf` as a stand in. Nothing failed once the subscription columns existed: the stand in stayed and quietly meant "never paid".
 - Fix: `planIn` reads `subscription_status` with the free access date, and `free-plan-limits.test.ts` checks that a paying workspace past its free access can add a third client. A stand in for data that a parallel ticket adds needs a test that fails when the data arrives, or it outlives its reason.
+
+## The plan page crashed once the owner had a subscription
+
+- Symptom: found by the verifier of #279 in `next build` plus `next start`. The plan page answered 500 for an owner with a subscription, and while a payment was past due every page did, with `Functions cannot be passed directly to Client Components`. All unit and API tests passed.
+- Cause: a review tidy-up passed the whole `texts` object of the plan to the `PortalButton` client component. That object holds functions, such as `price` and `endsOn`, and React cannot serialise those to the browser. The unit tests only test the text functions and helpers and never render a page. The e2e tests could not reach a page with a subscription, because the Stripe adapter always talked to `api.stripe.com`.
+- Fix: a client component gets only the strings it shows, as `CheckoutButtons` and `PortalButton` now do. `STRIPE_URL` points the adapter at a fake Stripe in `apps/web/e2e/fake-services.ts`, and `plan.spec.ts` renders the plan page with a subscription, with a cancellation and with a past due payment. With the old prop those three tests fail with the same error.

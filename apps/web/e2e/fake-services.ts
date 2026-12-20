@@ -99,7 +99,39 @@ function bodyOf(request: IncomingMessage) {
   });
 }
 
+const stripeBase = "/stripe";
+const stripeSubscriptions = new Map<string, unknown>();
+
+async function stripe(request: IncomingMessage, url: URL) {
+  const route = url.pathname.slice(stripeBase.length);
+  const kept = /^\/state\/subscriptions\/([\w-]+)$/.exec(route);
+  if (kept && request.method === "PUT") {
+    stripeSubscriptions.set(kept[1]!, JSON.parse(await bodyOf(request)));
+    return { status: 204, body: "" };
+  }
+  const read = /^\/v1\/subscriptions\/([\w-]+)$/.exec(route);
+  if (read && request.method === "GET") {
+    const subscription = stripeSubscriptions.get(read[1]!);
+    return subscription ? { status: 200, body: JSON.stringify(subscription) } : { status: 404, body: JSON.stringify({ error: { message: "No such subscription" } }) };
+  }
+  if (route === "/v1/billing_portal/sessions" && request.method === "POST") {
+    const form = new URLSearchParams(await bodyOf(request));
+    const portal = new URL(`${stripeBase}/portal`, url);
+    portal.search = new URLSearchParams({ customer: form.get("customer") ?? "", return_url: form.get("return_url") ?? "" }).toString();
+    return { status: 200, body: JSON.stringify({ id: "bps_end_to_end", url: portal.toString() }) };
+  }
+  if (route === "/portal") {
+    return { status: 200, type: "text/html", body: `<h1>Fake Stripe customer portal</h1><p>Customer ${url.searchParams.get("customer")}</p>` };
+  }
+  return { status: 404, body: JSON.stringify({ error: { message: "Not a fake Stripe route" } }) };
+}
+
 createServer(async (request, response) => {
+  if (request.url?.startsWith(`${stripeBase}/`)) {
+    const { status, type = "application/json", body } = await stripe(request, new URL(request.url, `http://localhost:${port}`));
+    response.writeHead(status, { "content-type": type }).end(body);
+    return;
+  }
   if (request.url?.startsWith(`${harvestBase}/`)) {
     if (request.headers.authorization !== `Bearer ${harvestToken}` || request.headers["harvest-account-id"] !== harvestAccountId) {
       response.writeHead(401, { "content-type": "application/json" }).end(JSON.stringify({ error: "invalid_token" }));

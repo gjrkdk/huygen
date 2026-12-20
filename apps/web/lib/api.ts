@@ -44,6 +44,7 @@ export function getApi() {
     fetchHarvest: harvestAccountFrom(process.env),
     hosted: hostedFrom(process.env),
     stripe: stripeConfigurationFrom(process.env),
+    stripeUrl: process.env.STRIPE_URL?.trim() || undefined,
     freeAccessDays: freeAccessDaysFrom(process.env),
     google: googleSignInFrom(process.env),
     microsoft: microsoftSignInFrom(process.env),
