@@ -1,11 +1,15 @@
 setup: client Acme, projects Website (task Design) and Support
-C1/C2 without memory, selected projects: ["Choose a project","Choose a project","Choose a project","Choose a project"]
-C1/C2 approve-all buttons without memory: 0
-C1/C2 series memory: today's Weekly now Website / Design after approving yesterday's; Standup (other series, other title) has no project
-C3 hour after change: Support · Acme Standup and planning From the calendar €95.50 per hour 0:45 Edit Resume Delete
-C3 hour persists after reload
-C4 before: approve-all buttons 1; workshop project: Choose a project
-C4 after approve all: Weekly suggestions 0, workshop (no project) still suggested, approve-all buttons 0
-C4 workshop still suggested after reload
+C1 suggestions without memory: ["Suggested from your calendar: Standup","Suggested from your calendar: Weekly","Suggested from your calendar: Acme workshop","Suggested from your calendar: Weekly"]
+C1/C2 selected project per suggestion without memory: ["Choose a project","Choose a project","Choose a project","Choose a project"]
+C4 approve-all buttons without memory: 0
+C1/C2 series memory: remaining Weekly -> Website · Acme / Design
+C2 Standup (other series and title) -> Choose a project
+Standup suggestions: 1
+C3 hour after change: Support · AcmeStandup and planningFrom the calendar€95.50 per hour0:45EditResumeDelete
+C3 persists after reload: 1
+C2 title memory: other-day Standup suggestions left 0
+C4 before: approve-all buttons 1, workshop project: Choose a project
+C4 after: Weekly suggestions 0, workshop still suggested 1, approve-all buttons 0
+C4 after reload: workshop suggested 1
 C7 Dutch page has en/em dash: false
 C7 Dutch buttons: ["Sign out","Start timer","Add entry","Edit","Resume","Delete","Edit","Resume","Delete","Goedkeuren","Wijzigen","Negeren","Edit","Delete"]
