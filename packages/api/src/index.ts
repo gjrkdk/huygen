@@ -89,7 +89,7 @@ export function createApi({
   const billing = stripe !== null;
   const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, google, microsoft });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -122,7 +122,7 @@ export function createApi({
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
-    .route("/", workspaceRoutes(database))
+    .route("/", workspaceRoutes(database, billingPort))
     .route("/", planRoutes(database, identity, billingPort))
     .route("/", stripeWebhookRoutes(database, billingPort, stripe?.webhookSecret ?? null))
     .route("/", peppolRoutes(database, peppolTransport, billing))
@@ -131,7 +131,7 @@ export function createApi({
     .route("/", consentRoutes(database, identity))
     .route("/", connectedAppRoutes(database))
     .route("/", importRoutes(database, fetchHarvest, billing))
-    .route("/", teamRoutes(database, identity, emailTransport, billing))
+    .route("/", teamRoutes(database, identity, emailTransport, billingPort))
     .route("/", profileRoutes(database))
     .route("/", accountRoutes(identity))
     .route("/", workspacesRoutes(database, identity))

@@ -87,6 +87,70 @@ describe("stripeBilling", () => {
     expect(urls).toEqual(["https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members?expand[]=items.data.price.currency_options"]);
   });
 
+  it("changes the quantity of the subscription item with prorations on the next invoice", async () => {
+    const requests: Request[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        requests.push(new Request(input, init));
+        return Response.json(recordedSubscription);
+      },
+    });
+
+    await billing.changeQuantity("sub_1QhuygenYearly4Members", 5);
+
+    const update = requests.at(-1)!;
+    expect(update.method).toBe("POST");
+    expect(update.url).toBe("https://api.stripe.com/v1/subscription_items/si_RhuygenYearly");
+    expect(Object.fromEntries(new URLSearchParams(await update.text()))).toEqual({ quantity: "5", proration_behavior: "create_prorations" });
+  });
+
+  it("refuses to change the quantity of a subscription with more than one item", async () => {
+    const methods: string[] = [];
+    const [item] = recordedSubscription.items.data;
+    const twoItems = { ...recordedSubscription, items: { ...recordedSubscription.items, data: [item, { ...item, id: "si_Second" }] } };
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        methods.push(new Request(input, init).method);
+        return Response.json(twoItems);
+      },
+    });
+
+    await expect(billing.changeQuantity("sub_1QhuygenYearly4Members", 5)).rejects.toThrow();
+    expect(methods).toEqual(["GET"]);
+  });
+
+  it("cancels a subscription immediately, without prorating", async () => {
+    const requests: Request[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        const request = new Request(input, init);
+        requests.push(request);
+        return Response.json({ ...recordedSubscription, status: request.method === "DELETE" ? "canceled" : "active" });
+      },
+    });
+
+    await billing.cancelSubscription("sub_1QhuygenYearly4Members");
+
+    expect(requests.map(({ method, url }) => `${method} ${url}`)).toEqual([
+      "GET https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members",
+      "DELETE https://api.stripe.com/v1/subscriptions/sub_1QhuygenYearly4Members",
+    ]);
+  });
+
+  it("leaves a subscription that Stripe already ended", async () => {
+    const methods: string[] = [];
+    const billing = stripeBilling(configuration, {
+      fetch: async (input, init) => {
+        methods.push(new Request(input, init).method);
+        return Response.json({ ...recordedSubscription, status: "canceled" });
+      },
+    });
+
+    await billing.cancelSubscription("sub_1QhuygenYearly4Members");
+
+    expect(methods).toEqual(["GET"]);
+  });
+
   it("says why Stripe refused", async () => {
     const billing = stripeBilling(configuration, {
       fetch: async () => Response.json({ error: { message: "No such subscription: 'sub_x'" } }, { status: 404 }),

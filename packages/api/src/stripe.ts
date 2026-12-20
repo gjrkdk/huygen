@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { billingIntervals, subscriptionStatuses, type BillingInterval, type BillingPort, type CheckoutRequest, type Subscription } from "@huygen/domain";
+import { billingIntervals, hasEnded, subscriptionStatuses, type BillingInterval, type BillingPort, type CheckoutRequest, type Subscription } from "@huygen/domain";
 import { z } from "zod";
 import type { StripeConfiguration } from "./stripe-configuration";
 
@@ -19,6 +19,11 @@ export class StripeRefused extends Error {
 }
 
 const uuid = z.uuid();
+
+const StripeSubscriptionState = z.object({
+  status: z.enum(subscriptionStatuses),
+  items: z.object({ data: z.array(z.object({ id: z.string().min(1) })) }),
+});
 
 const StripeSubscription = z.object({
   id: z.string().min(1),
@@ -87,13 +92,17 @@ function checkoutForm(request: CheckoutRequest, price: string) {
   return form;
 }
 
+function subscriptionPath(subscriptionId: string) {
+  return `/v1/subscriptions/${encodeURIComponent(subscriptionId)}`;
+}
+
 export function stripeBilling(
   { secretKey, priceMonthly, priceYearly }: StripeConfiguration,
   { baseUrl = officialBaseUrl, fetch: fetchImplementation = fetch }: StripeOptions = {},
 ): BillingPort {
   const prices: Record<BillingInterval, string> = { month: priceMonthly, year: priceYearly };
 
-  async function call(method: "GET" | "POST", path: string, form?: URLSearchParams): Promise<unknown> {
+  async function call(method: "GET" | "POST" | "DELETE", path: string, form?: URLSearchParams): Promise<unknown> {
     const response = await fetchImplementation(`${baseUrl}${path}`, {
       method,
       headers: {
@@ -108,6 +117,10 @@ export function stripeBilling(
     return answer;
   }
 
+  async function stateOf(subscriptionId: string) {
+    return StripeSubscriptionState.parse(await call("GET", subscriptionPath(subscriptionId)));
+  }
+
   return {
     async startCheckout(request) {
       const session = (await call("POST", "/v1/checkout/sessions", checkoutForm(request, prices[request.interval]))) as { url?: string };
@@ -115,8 +128,19 @@ export function stripeBilling(
       return { url: session.url };
     },
     async readSubscription(subscriptionId) {
-      const path = `/v1/subscriptions/${encodeURIComponent(subscriptionId)}?expand[]=items.data.price.currency_options`;
+      const path = `${subscriptionPath(subscriptionId)}?expand[]=items.data.price.currency_options`;
       return subscriptionFromStripe(await call("GET", path));
+    },
+    async changeQuantity(subscriptionId, quantity) {
+      const items = (await stateOf(subscriptionId)).items.data;
+      const [item] = items;
+      if (items.length !== 1 || !item) throw new Error(`Subscription ${subscriptionId} has ${items.length} items; Huygen sells one price per member.`);
+      const form = new URLSearchParams({ quantity: String(quantity), proration_behavior: "create_prorations" });
+      await call("POST", `/v1/subscription_items/${encodeURIComponent(item.id)}`, form);
+    },
+    async cancelSubscription(subscriptionId) {
+      if (hasEnded((await stateOf(subscriptionId)).status)) return;
+      await call("DELETE", subscriptionPath(subscriptionId));
     },
   };
 }

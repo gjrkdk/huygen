@@ -257,7 +257,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   const signUpPolicy = options.signUp ?? defaultSignUpPolicy;
   const hosted = options.hosted ?? false;
   const freeAccessDays = options.freeAccessDays ?? defaultFreeAccessDays;
-  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays));
+  const billing = options.billing ?? null;
+  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing));
   const providers = providersOn(options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
@@ -554,7 +555,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         const { headers, response } = await signUpThroughBetterAuth(transaction, options, { email, password }, validName);
         await recordAgreement(transaction, response.user.id, agreedToTermsAt);
         await confirmAddress(transaction, response.user.email);
-        const actor = await acceptInvitation(transaction, invitation, response.user, now);
+        const actor = await acceptInvitation(transaction, invitation, response.user, now, billing);
         await holdWorkspaceInSession(transaction, actor.userId, response.token!, actor.workspaceId);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
@@ -570,7 +571,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
           .catch((error: unknown) => {
             throw isBetterAuthError(error, "UNAUTHORIZED") ? new InvalidCredentials() : error;
           });
-        const actor = await acceptInvitation(transaction, invitation, response.user, now);
+        const actor = await acceptInvitation(transaction, invitation, response.user, now, billing);
         await holdWorkspaceInSession(transaction, actor.userId, response.token, actor.workspaceId);
         return { actor, sessionCookies: headers.getSetCookie() };
       });
@@ -581,7 +582,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return database.transaction(async (transaction) => {
         const invitation = await openInvitation(transaction, token, now);
         refuseAnotherAddress(invitation, session.user.email, "Sign in");
-        const actor = await acceptInvitation(transaction, invitation, session.user, now);
+        const actor = await acceptInvitation(transaction, invitation, session.user, now, billing);
         await holdWorkspaceInSession(transaction, actor.userId, session.token, actor.workspaceId);
         return actor;
       });
@@ -651,7 +652,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     async deleteAccount(requestHeaders: Headers, request: AccountDeletionRequest, channel?: Channel) {
       const { user } = await sessionOf(requestHeaders);
-      const grants = await deleteAccount(database, { userId: user.id, email: user.email, channel }, request);
+      const grants = await deleteAccount(database, { userId: user.id, email: user.email, channel }, request, { billing });
       await revokeEveryGrant(grants);
       const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
       return { sessionCookies: headers.getSetCookie() };

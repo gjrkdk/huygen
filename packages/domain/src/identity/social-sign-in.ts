@@ -2,6 +2,7 @@ import { accounts, and, eq, lt, ne, or, users, type Database, type Transaction }
 import { APIError, type BetterAuthOptions } from "better-auth";
 import { getOAuthState } from "better-auth/api";
 import { InvalidInput } from "../invalid-input";
+import type { BillingPort } from "./billing-port";
 import { acceptInvitation, InvitationClosed, InvitationNotFound, openInvitation } from "./invitations";
 import { anAccountExists, oneFirstSignUpAtATime, type SignUpPolicy } from "./sign-up-policy";
 import { createOwnedWorkspace, holdWorkspaceInSession } from "./workspaces";
@@ -121,11 +122,17 @@ async function userOf(database: Database, userId: string) {
   return user!;
 }
 
-async function joinInvitedWorkspace(database: Database, token: string, user: { id: string; email: string }, sessionToken: string) {
+async function joinInvitedWorkspace(
+  database: Database,
+  token: string,
+  user: { id: string; email: string },
+  sessionToken: string,
+  billing: BillingPort | null,
+) {
   const now = new Date();
   await database.transaction(async (transaction) => {
     const invitation = await openInvitation(transaction, token, now);
-    await acceptInvitation(transaction, invitation, user, now).catch((error: unknown) => {
+    await acceptInvitation(transaction, invitation, user, now, billing).catch((error: unknown) => {
       if (!(error instanceof InvalidInput)) throw error;
     });
     await holdWorkspaceInSession(transaction, user.id, sessionToken, invitation.workspaceId);
@@ -137,6 +144,7 @@ export function providerSignUpHooks(
   signUpPolicy: SignUpPolicy,
   hosted: boolean,
   freeAccessDays: number,
+  billing: BillingPort | null,
 ): BetterAuthOptions["databaseHooks"] {
   return {
     user: {
@@ -180,7 +188,7 @@ export function providerSignUpHooks(
         async after(session, context) {
           if (context?.path !== callbackPath) return;
           const invitation = (await intentOfThisCallback())?.invitation;
-          if (invitation) await joinInvitedWorkspace(database, invitation, await userOf(database, session.userId), session.token);
+          if (invitation) await joinInvitedWorkspace(database, invitation, await userOf(database, session.userId), session.token, billing);
         },
       },
     },

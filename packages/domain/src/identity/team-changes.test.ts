@@ -97,7 +97,7 @@ describe("removeMember", () => {
     await connectedAppOf(member);
     const membershipId = membershipIdOf(await listTeam(database, owner), member.userId);
 
-    await removeMember(database, owner, member.userId, new Date("2026-12-15T10:30:00Z"));
+    await removeMember(database, owner, member.userId, { now: new Date("2026-12-15T10:30:00Z") });
 
     expect((await listTeam(database, owner)).members.map(({ userId }) => userId)).not.toContain(member.userId);
     await expect(identity.authenticate(headers)).rejects.toThrow(NoWorkspace);
@@ -233,7 +233,7 @@ describe("leaveWorkspace", () => {
     await connectedAppOf(admin);
     const membershipId = membershipIdOf(await listTeam(database, owner), admin.userId);
 
-    await leaveWorkspace(database, admin, new Date("2026-12-15T09:45:00Z"));
+    await leaveWorkspace(database, admin, { now: new Date("2026-12-15T09:45:00Z") });
 
     await expect(identity.authenticate(headers)).rejects.toThrow(NoWorkspace);
     expect(await listConnectedApps(database, admin)).toEqual([]);

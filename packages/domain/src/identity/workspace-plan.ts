@@ -47,6 +47,12 @@ export function countsAsPaid(status: SubscriptionStatus | null): status is PaidS
   return paidStatuses.some((paid) => paid === status);
 }
 
+const endedStatuses: readonly SubscriptionStatus[] = ["canceled", "incomplete_expired"];
+
+export function hasEnded(status: SubscriptionStatus) {
+  return endedStatuses.includes(status);
+}
+
 export function planOf({ freeAccessUntil, subscriptionStatus }: PlanSituation, now: Date): Plan {
   if (freeAccessUntil > now) return "paid";
   return countsAsPaid(subscriptionStatus) ? "paid" : "free";

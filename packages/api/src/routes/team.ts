@@ -11,6 +11,7 @@ import {
   revokeInvitation,
   roles,
   transferOwnership,
+  type BillingPort,
   type Database,
   type EmailTransport,
   type Identity,
@@ -176,7 +177,7 @@ const remove = createRoute({
   path: "/v1/team/members/{userId}",
   summary: "Remove a member from the workspace",
   description:
-    "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed.",
+    "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed. On a workspace that pays for the paid plan, the subscription then counts the members who stay, and the unused time is credited on the next invoice.",
   request: { params: memberParam },
   responses: { 204: { description: "The member was removed" }, ...memberNotFound, ...unauthenticated, ...forbidden },
 });
@@ -186,7 +187,7 @@ const leave = createRoute({
   path: "/v1/team/leave",
   summary: "Leave the workspace",
   description:
-    "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving.",
+    "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving. On a workspace that pays for the paid plan, the subscription then counts the members who stay.",
   responses: { 204: { description: "You left the workspace" }, ...unauthenticated, ...forbidden },
 });
 
@@ -249,7 +250,8 @@ const acceptInvitation = createRoute({
   method: "post",
   path: "/v1/invitations/{token}/accept",
   summary: "Join the invitation's workspace with the signed in account",
-  description: "The account must have the invited email address. The joined workspace becomes the current one of the session.",
+  description:
+    "The account must have the invited email address. The joined workspace becomes the current one of the session. On a workspace that pays for the paid plan, the subscription then counts the new member, with the prorated amount on the next invoice.",
   request: { params: tokenParam },
   responses: {
     200: { description: "Joined; the session is now in the joined workspace", content: json(Session) },
@@ -263,14 +265,14 @@ function representation(invitation: StoredInvitation) {
   return { ...invitation, expiresAt: invitation.expiresAt.toISOString() };
 }
 
-export function teamRoutes(database: Database, identity: Identity, transport: EmailTransport | null, billing: boolean) {
+export function teamRoutes(database: Database, identity: Identity, transport: EmailTransport | null, billing: BillingPort | null) {
   return createRouter()
     .openapi(team, async (c) => {
       const { members, invitations } = await listTeam(database, c.get("actor"));
       return c.json({ members, invitations: invitations.map(representation) }, 200);
     })
     .openapi(invite, async (c) => {
-      const sending = { transport, appUrl: identity.appUrlOf(c.req.raw), billing };
+      const sending = { transport, appUrl: identity.appUrlOf(c.req.raw), billing: billing !== null };
       const invitation = await inviteColleague(database, c.get("actor"), c.req.valid("json"), sending);
       return c.json(representation(invitation), 201);
     })
@@ -282,11 +284,11 @@ export function teamRoutes(database: Database, identity: Identity, transport: Em
       return c.body(null, 204);
     })
     .openapi(remove, async (c) => {
-      await removeMember(database, c.get("actor"), c.req.valid("param").userId);
+      await removeMember(database, c.get("actor"), c.req.valid("param").userId, { billing });
       return c.body(null, 204);
     })
     .openapi(leave, async (c) => {
-      await leaveWorkspace(database, c.get("actor"));
+      await leaveWorkspace(database, c.get("actor"), { billing });
       return c.body(null, 204);
     })
     .openapi(changeMemberRole, async (c) => {

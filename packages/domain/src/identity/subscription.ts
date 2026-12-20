@@ -1,8 +1,9 @@
-import { and, eq, handledBillingEvents, inWorkspace, isNull, members, sql, workspaces, type Database } from "@huygen/db";
+import { eq, handledBillingEvents, inWorkspace, workspaces, type Database } from "@huygen/db";
 import { recordAudit } from "../audit/record-audit";
 import { dayInMilliseconds } from "../calendar-date";
 import type { BillingInterval, BillingPort, Subscription } from "./billing-port";
 import { Forbidden, type Actor } from "./identity";
+import { activeMemberCount } from "./paid-members";
 import { BillingNotConfigured, countsAsPaid } from "./workspace-plan";
 
 export const billingProviderActorId = "billing-provider";
@@ -34,11 +35,7 @@ export async function startCheckout(database: Database, actor: Actor, billing: B
       })
       .from(workspaces)
       .where(eq(workspaces.id, actor.workspaceId));
-    const [active] = await transaction
-      .select({ count: sql<number>`count(*)::int` })
-      .from(members)
-      .where(and(eq(members.workspaceId, actor.workspaceId), isNull(members.endedAt)));
-    return { workspace: workspace!, activeMembers: active!.count };
+    return { workspace: workspace!, activeMembers: await activeMemberCount(transaction, actor.workspaceId) };
   });
   if (countsAsPaid(workspace.status)) throw new SubscriptionAlreadyActive();
   const trialLongEnough = workspace.freeAccessUntil.getTime() - now.getTime() > shortestTrialInMilliseconds;
