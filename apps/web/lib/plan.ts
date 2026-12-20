@@ -9,6 +9,8 @@ export function showsFreeAccess({ plan, daysOfFreeAccessLeft }: PlanState) {
   return plan === "free" || daysOfFreeAccessLeft > 0;
 }
 
-export function showsPaymentFailed({ subscription }: { subscription: { status: string } | null }) {
+type SubscriptionStatus = "active" | "trialing" | "past_due";
+
+export function showsPaymentFailed({ subscription }: { subscription: { status: SubscriptionStatus } | null }) {
   return subscription?.status === "past_due";
 }

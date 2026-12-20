@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
-import { fakeBillingPort } from "@huygen/domain";
-import { describe, expect, it } from "vitest";
+import { createDatabase, fakeBillingPort } from "@huygen/domain";
+import { afterAll, describe, expect, inject, it } from "vitest";
 import { createApi, stripeConfigurationFrom } from "../src/index";
 import { subscriptionFromStripe } from "../src/stripe";
 import { api, sharedDatabaseOptions, signUp } from "./api";
@@ -17,6 +17,8 @@ const stripe = stripeConfigurationFrom({
   STRIPE_PRICE_MONTHLY: "price_monthly",
   STRIPE_PRICE_YEARLY: "price_yearly",
 });
+const database = createDatabase(inject("databaseUrl"));
+afterAll(() => database.$client.end());
 const billing = fakeBillingPort();
 const withBilling = createApi({ ...sharedDatabaseOptions, stripe, billing });
 
@@ -48,6 +50,13 @@ async function paidWorkspace() {
   billing.keep(subscriptionFromStripe(subscription));
   const event = <T extends object>(recorded: T) => ({ ...ofWorkspace(recorded, owner.session.workspaceId, subscriptionId), id: `evt_${randomUUID()}` });
   return { owner, subscriptionId, subscription, event };
+}
+
+function endFreeAccessOf(workspaceId: string) {
+  return database.$client.begin(async (sql) => {
+    await sql`select set_config('huygen.workspace_id', ${workspaceId}, true)`;
+    await sql`update workspaces set free_access_until = now() - interval '1 day' where id = ${workspaceId}`;
+  });
 }
 
 async function planOf(cookie: string) {
@@ -97,17 +106,17 @@ describe("POST /webhooks/stripe", () => {
 
   it("shows the end date of a subscription set to cancel at the end of its period, and the free plan once it is deleted", async () => {
     const { owner, subscription, event } = await paidWorkspace();
+    await endFreeAccessOf(owner.session.workspaceId);
     await deliver(event(checkoutCompleted));
     const cancelling = { ...subscription, cancel_at_period_end: true };
     billing.keep(subscriptionFromStripe(cancelling));
 
     await deliver(event(subscriptionUpdated));
-    expect((await planOf(owner.cookie)).subscription).toMatchObject({ status: "active", cancelAt: "2027-12-19T15:00:00.000Z" });
+    expect(await planOf(owner.cookie)).toMatchObject({ plan: "paid", subscription: { status: "active", cancelAt: "2027-12-19T15:00:00.000Z" } });
 
     billing.keep(subscriptionFromStripe({ ...cancelling, status: "canceled" }));
     await deliver(event(subscriptionDeleted));
-    const withBillingLater = await withBilling.request("/v1/workspace/plan", { headers: { cookie: owner.cookie } });
-    expect((await withBillingLater.json()) as unknown).toMatchObject({ subscription: null });
+    expect(await planOf(owner.cookie)).toMatchObject({ plan: "free", subscription: null });
   });
 
   it("follows an update and a deletion of the subscription", async () => {

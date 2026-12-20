@@ -1,5 +1,5 @@
 import { createDatabase, fakeBillingPort, keepSubscription } from "@huygen/domain";
-import { describe, expect, inject, it } from "vitest";
+import { afterAll, describe, expect, inject, it } from "vitest";
 import { createApi, stripeConfigurationFrom } from "../src/index";
 import { api, joined, signUp, sharedDatabaseOptions } from "./api";
 
@@ -11,6 +11,7 @@ const stripe = {
 };
 
 const database = createDatabase(inject("databaseUrl"));
+afterAll(() => database.$client.end());
 const billing = fakeBillingPort();
 const withBilling = createApi({ ...sharedDatabaseOptions, stripe: stripeConfigurationFrom(stripe), billing });
 
