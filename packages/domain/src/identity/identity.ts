@@ -14,7 +14,8 @@ import {
 } from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { combinedCalendar } from "../tracking/calendar/calendar";
-import { calendarOfProviderId, calendarProviderIdOf, calendarStatusOf, connectedCalendarOf, type CalendarConnection, type CalendarReaders } from "./calendar-connections";
+import { revokeEveryGrant } from "./grant-revocation";
+import { calendarOfProviderId, calendarProviderIdOf, calendarStatusOf, connectedCalendarOf, disconnectCalendar, type CalendarConnection, type CalendarReaders } from "./calendar-connections";
 import {
   emailConfirmationLinkValidSeconds,
   emailConfirmationMessage,
@@ -453,6 +454,12 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       return Promise.all(providers.map(async (provider) => ({ provider, status: await calendarStatusOf(database, provider, user.id) })));
     },
 
+    async disconnectCalendar(provider: CalendarProvider, requestHeaders: Headers) {
+      refuseUnlessOn(provider);
+      const { user } = await sessionOf(requestHeaders);
+      await disconnectCalendar(database, provider, user.id);
+    },
+
     calendars(readers: CalendarReaders) {
       return providers.length === 0 ? null : combinedCalendar(providers.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
     },
@@ -644,7 +651,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     async deleteAccount(requestHeaders: Headers, request: AccountDeletionRequest, channel?: Channel) {
       const { user } = await sessionOf(requestHeaders);
-      await deleteAccount(database, { userId: user.id, email: user.email, channel }, request);
+      const grants = await deleteAccount(database, { userId: user.id, email: user.email, channel }, request);
+      await revokeEveryGrant(grants);
       const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
       return { sessionCookies: headers.getSetCookie() };
     },

@@ -197,6 +197,26 @@ describe("the Google calendar over the API", () => {
     const listed = (await (await get(suggestionsOfTheDay, cookie, googleApi)).json()) as { suggestions: { title: string }[] };
     expect(listed.suggestions.map(({ title }) => title)).toEqual(["Standup"]);
     expect(tokens).toHaveLength(1);
+
+    const disconnected = await send("DELETE", "/v1/profile/calendars/google", {}, cookie, googleApi);
+    expect(disconnected.status).toBe(204);
+    expect(google.revocationRequests).toHaveLength(1);
+    expect(await (await get("/v1/profile/calendars", cookie, googleApi)).json()).toEqual({ calendars: [{ provider: "google", status: "not_connected" }] });
+    expect((await get(suggestionsOfTheDay, cookie, googleApi)).status).toBe(409);
+  });
+
+  it("answers that Google could not be reached when it cannot revoke the access", async () => {
+    const googleApi = createApi({ ...sharedDatabaseOptions, baseUrl: "http://localhost", google: fakeGoogleKeys, readGoogleCalendar: async () => [] });
+    const { cookie, email } = await signUp();
+    const started = await send("POST", "/v1/profile/calendars/google", {}, cookie, googleApi);
+    const { redirectTo } = (await started.json()) as { redirectTo: string };
+    await google.approve((request) => googleApi.request(request), { redirectTo, sessionCookies: [cookie, ...started.headers.getSetCookie()] }, googleProfile(email));
+    google.takeRevocationsDown();
+
+    const disconnected = await send("DELETE", "/v1/profile/calendars/google", {}, cookie, googleApi);
+
+    expect(disconnected.status).toBe(503);
+    expect(await disconnected.json()).toEqual({ error: "Huygen could not reach Google to revoke its access. Try again in a moment." });
   });
 });
 

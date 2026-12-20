@@ -113,6 +113,21 @@ const connect = createRoute({
   },
 });
 
+const disconnect = createRoute({
+  method: "delete",
+  path: "/v1/profile/calendars/{provider}",
+  summary: "Disconnect the user's Google or Microsoft calendar",
+  description:
+    "Revokes Huygen's access at Google and deletes the stored tokens. Microsoft offers apps no way to revoke a user's consent, so for Microsoft Huygen deletes its tokens and the user can remove Huygen from their Microsoft account. The approved and ignored events are kept, so they are not suggested again after connecting the calendar once more. Afterwards the calendar shows as not_connected and gives no suggestions.",
+  request: { params: calendarProvider },
+  responses: {
+    204: { description: "Disconnected" },
+    404: { description: "The provider is not set up on this server", content: json(Problem) },
+    503: { description: "The provider could not be reached to revoke the access; the calendar stays connected", content: json(Problem) },
+    ...unauthenticated,
+  },
+});
+
 const list = createRoute({
   method: "get",
   path: "/v1/calendar-suggestions",
@@ -187,6 +202,10 @@ export function calendarRoutes(database: Database, identity: Identity, { calenda
   return createRouter()
     .openapi(connections, async (c) => c.json({ calendars: await connectionsOf(c.req.raw.headers) }, 200))
     .openapi(connect, (c) => sendTo(c, identity.startConnectingCalendar(c.req.valid("param").provider, c.req.raw.headers)))
+    .openapi(disconnect, async (c) => {
+      await identity.disconnectCalendar(c.req.valid("param").provider, c.req.raw.headers);
+      return c.body(null, 204);
+    })
     .openapi(list, async (c) =>
       c.json({ suggestions: await listCalendarSuggestions(database, c.get("actor"), connected(), c.req.valid("query")) }, 200),
     )

@@ -320,3 +320,4 @@ export {
   type CalendarConnectionStatus,
   type CalendarReaders,
 } from "./identity/calendar-connections";
+export { GrantNotRevoked } from "./identity/grant-revocation";

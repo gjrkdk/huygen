@@ -20,6 +20,10 @@ import {
   type Database,
   type Transaction,
 } from "@huygen/db";
+import { calendarOfProviderId } from "./calendar-connections";
+import { grantOf, type Grant } from "./grant-revocation";
+import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
+import { signInProviderOfProviderId } from "./social-sign-in";
 import { dropConfirmationsOf } from "../confirmation/confirmation";
 import { rejectInvalid } from "../invalid-input";
 import { removeWorkspace, unnamedWorkspaceName } from "./delete-workspace";
@@ -124,6 +128,22 @@ async function leaveForGood(transaction: Transaction, holder: AccountHolder, mem
     .where(and(eq(invitations.workspaceId, workspaceId), eq(invitations.acceptedByUserId, holder.userId)));
 }
 
+function providerOf(providerId: string) {
+  return signInProviderOfProviderId(providerId) ?? calendarOfProviderId(providerId);
+}
+
+async function grantsOf(transaction: Transaction, userId: string): Promise<Grant[]> {
+  const stored = await transaction
+    .select({ providerId: accounts.providerId, accessToken: accounts.accessToken, refreshToken: accounts.refreshToken })
+    .from(accounts)
+    .where(eq(accounts.userId, userId));
+  return stored.flatMap(({ providerId, ...tokens }) => {
+    const provider = providerOf(providerId);
+    const grant = provider && grantOf(provider, tokens);
+    return grant ? [grant] : [];
+  });
+}
+
 async function anonymise(transaction: Transaction, userId: string, placeholder: string, now: Date) {
   await transaction.delete(oauthConsents).where(eq(oauthConsents.userId, userId));
   await transaction.delete(oauthAccessTokens).where(eq(oauthAccessTokens.userId, userId));
@@ -131,6 +151,7 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
   await transaction.delete(oauthClients).where(eq(oauthClients.userId, userId));
   await transaction.delete(sessions).where(eq(sessions.userId, userId));
   await transaction.delete(accounts).where(eq(accounts.userId, userId));
+  await forgetCalendarDecisionsOf(transaction, userId);
   await transaction.delete(verifications).where(eq(verifications.value, userId));
   await transaction
     .update(users)
@@ -138,7 +159,7 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
     .where(eq(users.id, userId));
 }
 
-export function deleteAccount(database: Database, holder: AccountHolder, request: AccountDeletionRequest, now = new Date()) {
+export function deleteAccount(database: Database, holder: AccountHolder, request: AccountDeletionRequest, now = new Date()): Promise<Grant[]> {
   return asMemberUser(database, holder.userId, async (transaction) => {
     const email = await emailOf(transaction, holder.userId, "lock");
     const memberships = await membershipsOf(transaction, holder.userId, "lock");
@@ -153,6 +174,8 @@ export function deleteAccount(database: Database, holder: AccountHolder, request
     for (const membership of memberships.filter(({ role }) => role !== "owner")) {
       await leaveForGood(transaction, holder, membership, placeholder, now);
     }
+    const grants = await grantsOf(transaction, holder.userId);
     await anonymise(transaction, holder.userId, placeholder, now);
+    return grants;
   });
 }

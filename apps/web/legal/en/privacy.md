@@ -21,17 +21,27 @@ We do not sell your data, we do not show advertising and we do not use tracking 
 
 ## Legal basis
 
-We process your account, sessions and workspace data because it is needed to provide the service you signed up for (article 6(1)(b) GDPR). We process the plan of a workspace because it is needed to provide the plan you chose (article 6(1)(b) GDPR). We process IP addresses and security limits because we have a legitimate interest in keeping the service and your account safe (article 6(1)(f) GDPR).
+We process your account, sessions and workspace data because it is needed to provide the service you signed up for (article 6(1)(b) GDPR). We process the plan of a workspace because it is needed to provide the plan you chose (article 6(1)(b) GDPR). We process the data of a Google or Microsoft account you sign in with or whose calendar you connect because you ask us to, to provide that part of the service (article 6(1)(b) GDPR). We process IP addresses and security limits because we have a legitimate interest in keeping the service and your account safe (article 6(1)(f) GDPR).
 
 ## Where your data is
 
 Your data stays in the European Union, apart from the payment details that Stripe processes, as described under Payments. The app and its database run on a server of Hetzner Online GmbH in a data centre in the European Union. Email goes out through Amazon SES of Amazon Web Services EMEA SARL, and the nightly backups are stored, encrypted, in Amazon S3, both in a region of Amazon Web Services in the European Union.
 
-If your workspace uses them, a few features send data to the service they connect to: a VAT number is checked with VIES of the European Commission, e-invoices sent through Peppol go through the access point Recommand, and an import from Harvest reads your data at Harvest with the token you give.
+If your workspace uses them, a few features send data to the service they connect to: a VAT number is checked with VIES of the European Commission, e-invoices sent through Peppol go through the access point Recommand, an import from Harvest reads your data at Harvest with the token you give, and a calendar you connect is read at Google or Microsoft, as described under Google and Microsoft accounts.
 
 ## Payments
 
 When the owner of a workspace pays for the paid plan, the payment goes through Stripe. The subscription is sold by Link, a company of Stripe, as merchant of record, so Stripe processes the payment data itself: the name, email address, billing address, tax number and card or other payment details the owner enters at checkout and in the customer portal. Stripe does so as controller under its own privacy policy, which it shows at checkout, and may process this data outside the European Union. From Stripe we only receive what is listed above under the plan of a workspace.
+
+## Google and Microsoft accounts
+
+You can sign up and sign in with a Google or Microsoft account, and connect your Google or Microsoft calendar to have Huygen suggest hours from it. Both are optional and separate: signing in does not give Huygen your calendar.
+
+- Signing in: Huygen asks Google or Microsoft only for your name, your email address and the identifier of your account. It stores the identifier and the tokens the provider gives with your account, to sign you in.
+- Your calendar: when you connect it from your profile, Huygen asks in a consent of its own for read access to your calendar, calendar.events.owned.readonly at Google and Calendars.Read at Microsoft. When you open the time page, or ask for suggestions through the API or an agent, Huygen reads the events of that day and the 7 days before it from your primary calendar: their title, start and end, whether they last all day, whether they repeat, and whether you declined them or marked them as free. It uses them only to show you suggested hours. Nobody else in your workspace sees them, not even its owners and admins.
+- What is stored: Huygen does not store your events, their titles or their attendees. It stores the tokens that let it read your calendar, and the identifiers of the events you approved or ignored, so that they are not suggested again. An event you approve becomes an ordinary hour, with the event's title as its note and the event's start and end.
+- Google user data: Huygen's use and transfer to any other app of information received from Google APIs will adhere to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the Limited Use requirements. We use Google user data only to sign you in and to suggest hours from your calendar. We do not use it for advertising, we do not sell it, we do not use it to train AI models, and we do not transfer it to others, except as needed to provide these features, to keep the service safe, or when the law requires it. Nobody at Bold Innovations BV reads it, unless you ask us to for support, it is needed for security, or the law requires it.
+- Disconnecting: from your profile you disconnect your calendar at any time. Huygen then revokes its access at Google and deletes its tokens, and keeps which events you approved or ignored. Google ends Huygen's access as a whole, so a later sign in with Google asks for your consent again. Microsoft gives apps no way to withdraw your consent, so Huygen deletes its tokens and you remove Huygen from your Microsoft account yourself, at account.live.com/consent/Manage for a personal account or myapps.microsoft.com for a work account. You can also withdraw Huygen's access at Google yourself, at myaccount.google.com/permissions. When you delete your account, Huygen deletes all its tokens and the events you approved or ignored, and asks Google to revoke its access. If Google cannot be reached at that moment, the access ends anyway because Huygen no longer has the tokens, and you can remove Huygen at myaccount.google.com/permissions.
 
 ## How long we keep it
 

@@ -25,6 +25,10 @@ export const linkedFromTheProfileOnly: readonly SignInProvider[] = ["microsoft"]
 
 const providerIdOf: Record<SignInMethod, string> = { password: "credential", google: "google", microsoft: "microsoft" };
 
+export function signInProviderOfProviderId(providerId: string): SignInProvider | undefined {
+  return signInProviders.find((provider) => providerIdOf[provider] === providerId);
+}
+
 export interface ProviderSignUpIntent {
   agreedToTermsAt: string | null;
   invitation: string | null;
