@@ -3770,12 +3770,115 @@
             "type": "integer",
             "description": "Whole days of free access left, a part of a day counting as one; 0 once it ended",
             "example": 30
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/PlanSubscription"
           }
         },
         "required": [
           "plan",
           "freeAccessUntil",
-          "daysOfFreeAccessLeft"
+          "daysOfFreeAccessLeft",
+          "subscription"
+        ]
+      },
+      "PlanSubscription": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "trialing",
+              "past_due"
+            ],
+            "description": "trialing while the payments wait for the free access to end; past_due while Stripe retries a failed payment",
+            "example": "active"
+          },
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "description": "Whether the workspace pays by month or by year",
+            "example": "year"
+          },
+          "quantity": {
+            "type": "integer",
+            "description": "The members the workspace pays for: its active members, owner included",
+            "example": 4
+          },
+          "currentPeriodEnd": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the next payment is due",
+            "example": "2027-12-19T15:00:00.000Z"
+          },
+          "pricePerMember": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "description": "In the smallest unit of the currency, before tax",
+                "example": 9000
+              },
+              "currency": {
+                "type": "string",
+                "example": "EUR"
+              }
+            },
+            "required": [
+              "amount",
+              "currency"
+            ],
+            "description": "The price per member for each interval; null when Stripe gave none in the currency of the subscription"
+          }
+        },
+        "required": [
+          "status",
+          "interval",
+          "quantity",
+          "currentPeriodEnd",
+          "pricePerMember"
+        ],
+        "description": "What the workspace pays, only for the owner and only while the subscription counts; null otherwise"
+      },
+      "Checkout": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "The Stripe Checkout page to send the owner to",
+            "example": "https://checkout.stripe.com/c/pay/cs_test_a1"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "CheckoutChoice": {
+        "type": "object",
+        "properties": {
+          "interval": {
+            "type": "string",
+            "enum": [
+              "month",
+              "year"
+            ],
+            "description": "Whether the workspace pays by month or by year",
+            "example": "year"
+          }
+        },
+        "required": [
+          "interval"
         ]
       },
       "ReadOnlyState": {
@@ -7623,6 +7726,71 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Disconnect the user's Google or Microsoft calendar",
+        "description": "Revokes Huygen's access at Google and deletes the stored tokens. Microsoft offers apps no way to revoke a user's consent, so for Microsoft Huygen deletes its tokens and the user can remove Huygen from their Microsoft account. The approved and ignored events are kept, so they are not suggested again after connecting the calendar once more. Afterwards the calendar shows as not_connected and gives no suggestions.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ],
+              "description": "google, or microsoft for Microsoft 365 and outlook.com"
+            },
+            "required": true,
+            "description": "google, or microsoft for Microsoft 365 and outlook.com",
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Disconnected"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The provider is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The provider could not be reached to revoke the access; the calendar stays connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/calendar-suggestions": {
@@ -9602,7 +9770,7 @@
       },
       "delete": {
         "summary": "Delete the workspace with all its data",
-        "description": "Only the owner deletes the workspace, after typing its name. Its clients, projects, tasks, rates, time, invoices and credit notes with their PDFs, sends and payments, its Peppol connection, imports, invitations, memberships and connected apps are deleted in one go, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The members keep their accounts and lose access.",
+        "description": "Only the owner deletes the workspace, after typing its name. Its clients, projects, tasks, rates, time, invoices and credit notes with their PDFs, sends and payments, its Peppol connection, imports, invitations, memberships and connected apps are deleted in one go, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The members keep their accounts and lose access. Its subscription to the paid plan is cancelled at once, without a refund.",
         "requestBody": {
           "required": true,
           "content": {
@@ -9933,7 +10101,7 @@
     "/v1/workspace/plan": {
       "get": {
         "summary": "Show the plan of the workspace",
-        "description": "For the owner and admins. Only on a server with billing set up, as the hosted version is.",
+        "description": "For the owner and admins; only the owner sees what the workspace pays. Only on a server with billing set up, as the hosted version is.",
         "responses": {
           "200": {
             "description": "The plan of the workspace",
@@ -9974,6 +10142,77 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/workspace/plan/checkout": {
+      "post": {
+        "summary": "Start paying for the paid plan",
+        "description": "Only for the owner. Starts a Stripe Checkout for the chosen interval, for every active member of the workspace, owner included, which returns to the plan page. While free access lasts more than two days, the first payment waits until it ends.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutChoice"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Where the owner pays",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Checkout"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Billing is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workspace already pays for the plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
@@ -11294,7 +11533,7 @@
     "/v1/team/members/{userId}": {
       "delete": {
         "summary": "Remove a member from the workspace",
-        "description": "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed.",
+        "description": "Their time stays, on invoices and in unbilled time, shown with their name and (removed). They lose access at once, their connected apps for the workspace are revoked and a running timer of theirs is stopped. Admins remove members; only the owner removes admins; the owner cannot be removed. On a workspace that pays for the paid plan, the subscription then counts the members who stay, and the unused time is credited on the next invoice.",
         "parameters": [
           {
             "schema": {
@@ -11347,7 +11586,7 @@
     "/v1/team/leave": {
       "post": {
         "summary": "Leave the workspace",
-        "description": "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving.",
+        "description": "Ends your own membership, like removing: your time stays, your connected apps for the workspace are revoked and a running timer is stopped. The owner hands the ownership to an admin before leaving. On a workspace that pays for the paid plan, the subscription then counts the members who stay.",
         "responses": {
           "204": {
             "description": "You left the workspace"
@@ -11694,7 +11933,7 @@
     "/v1/invitations/{token}/accept": {
       "post": {
         "summary": "Join the invitation's workspace with the signed in account",
-        "description": "The account must have the invited email address. The joined workspace becomes the current one of the session.",
+        "description": "The account must have the invited email address. The joined workspace becomes the current one of the session. On a workspace that pays for the paid plan, the subscription then counts the new member, with the prorated amount on the next invoice.",
         "parameters": [
           {
             "schema": {
@@ -11870,7 +12109,7 @@
     "/v1/account": {
       "delete": {
         "summary": "Delete the account of the signed in user and sign out",
-        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
+        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data and their subscriptions to the paid plan are cancelled, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and so are its approved and ignored calendar events; Huygen revokes its access at Google for signing in and for the calendar, and deletes its Microsoft tokens; and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
         "requestBody": {
           "required": true,
           "content": {

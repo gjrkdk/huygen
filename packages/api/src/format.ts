@@ -14,6 +14,10 @@ export function formatMoney(money: { amount: number; currency: string }) {
   return formattedMoney(locales.en, money);
 }
 
+export function formatMoneyIn(language: keyof typeof locales, money: { amount: number; currency: string }) {
+  return formattedMoney(locales[language], money);
+}
+
 export function formatMinutes(minutes: number) {
   const sign = minutes < 0 ? "-" : "";
   const absolute = Math.abs(minutes);

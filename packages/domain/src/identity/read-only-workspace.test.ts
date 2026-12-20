@@ -23,6 +23,7 @@ import { dayInMilliseconds } from "../calendar-date";
 import { connectApp, listConnectedApps, revokeConnectedApp } from "./connected-apps";
 import { createIdentity, type Actor } from "./identity";
 import { deleteWorkspace } from "./delete-workspace";
+import { fakeBillingPort } from "./fake-billing-port";
 import { inviteColleague } from "./invitations";
 import { leaveWorkspace, removeMember } from "./team-changes";
 import { WorkspaceReadOnly } from "./read-only-workspace";
@@ -241,7 +242,7 @@ describe("what else a read only workspace refuses and allows", () => {
 
 describe("an invitation sent before the free plan", () => {
   it("cannot be accepted on the free plan, so the workspace does not go above its member limit", async () => {
-    const billingIdentity = createIdentity(database, { ...testIdentityOptions, freeAccessDays: 0, billing: true });
+    const billingIdentity = createIdentity(database, { ...testIdentityOptions, freeAccessDays: 0, billing: fakeBillingPort() });
     const { owner } = await freeWorkspace();
     const transport = fakeEmailTransport({ sendingAddress: "invitations@huygen.example" });
     const address = `${randomUUID()}@example.com`;
@@ -258,7 +259,7 @@ describe("an invitation sent before the free plan", () => {
 
 describe("the actor of a server with billing", () => {
   it("knows billing is set up, so that its changes are checked", async () => {
-    const billingIdentity = createIdentity(database, { ...testIdentityOptions, billing: true });
+    const billingIdentity = createIdentity(database, { ...testIdentityOptions, billing: fakeBillingPort() });
     const { sessionCookies } = await billingIdentity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
 
     await expect(billingIdentity.authenticate(sessionHeaders(sessionCookies))).resolves.toMatchObject({ billing: true });

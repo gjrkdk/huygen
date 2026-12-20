@@ -79,8 +79,27 @@
 - Cause: Better Auth links an account from a generic OAuth provider only when the provider is trusted or its email address is verified. Google says `email_verified`; Microsoft's ID token has no such claim, and `microsoft-calendar` was not among the trusted providers. And Microsoft hands out a new refresh token with each refresh and may stop accepting the old one, while Google keeps the first; Huygen stored only the access token of a refresh.
 - Fix: the calendar providers are trusted for linking (`better-auth.ts`; linking still needs the same email address as the Huygen account, and a calendar provider cannot sign in), and a refresh stores the refresh token it gets back. The fake Microsoft rotates its refresh tokens, and `calendar-connections.test.ts` refreshes a calendar several times in a row.
 
+## The fake Google and the fake Microsoft could not both answer in one test
+
+- Symptom: found while testing account deletion with both calendars connected. With `fakeGoogle()` and `fakeMicrosoft()` active together, every token request failed with `RangeError: Maximum call stack size exceeded`, and no calendar connected.
+- Cause: each fake spied on `globalThis.fetch` with `vi.spyOn` and passed other requests on to the `fetch` it saw at creation. Spying on a function that is already a spy returns the same spy, so the second fake replaced the first fake's answers and passed requests on to itself.
+- Fix: the fakes in `packages/domain/test/fake-sign-in-providers.ts` put a `fetch` of their own in place and pass every other request on to the one before them, so they chain; `restore` puts that one back. Restore them in the reverse order of creating them.
+
 ## Spec 4 chose its client in a form that was about to be replaced
 
 - Symptom: in CI on the branch for the free plan limits, `apps/web/e2e/spec-4-route.spec.ts` failed twice at its second draft invoice: the draft was not created, and the form said "Choose a client." while the period it had filled in was there.
 - Cause: the test went from `/invoices?progress=overdue` to the Invoices link and waited for the heading "Invoices", which the page it was leaving already showed. It chose the client in that old form; then `/invoices` rendered `LocalTodayRedirect`, which replaced it with `/invoices?today=...` and a new form, and the dates were filled in there. Whether it lost the race depended on the speed of the server; the extra app server for the free plan spec is the likely reason CI became slow enough.
 - Fix: after clicking a link to a page with the same heading, a test waits for the URL it lands on before it fills in a form, as `finaliseInvoice` now does with `toHaveURL`.
+
+## The price in a Stripe event is in the wrong currency for most buyers
+
+- Symptom: found while building the webhook of spec 10. The subscription in a `customer.subscription.updated` event carries its price with `unit_amount` in the default currency of the price, USD, while a buyer in the eurozone pays in EUR, so the plan page would have shown dollars to someone who pays in euros.
+- Cause: the prices of the hosted version are in USD with a EUR option, and Stripe returns `currency_options` of a price only when it is expanded, which a webhook payload never is.
+- Fix: the webhook only takes the event id, the subscription id and the workspace from the event, and the billing port reads the subscription from Stripe with `expand[]=items.data.price.currency_options` (`readSubscription` in `packages/api/src/stripe.ts`). The price per member is the one in the currency of the subscription, or none.
+- Also: reading the subscription only keeps the stored state right when events arrive out of order if the read happens after the lock on the workspace row. Stripe delivers events in parallel; read before the lock, an event that read `active` could write it over a deletion that was stored meanwhile (found in review of PR #293). `keepSubscription` locks, checks the event id, and then reads; `subscription.test.ts` holds the first read back to check it.
+
+## A paying workspace would have hit the limits of the free plan
+
+- Symptom: found while merging the limits of the free plan (#292) into the Stripe checkout branch. Both merged without a conflict in `planIn`, but a workspace whose free access had ended would have been refused a third client while it paid.
+- Cause: the limits were built before subscriptions were stored, so `planIn` passed `subscriptionStatus: null` to `planOf` as a stand in. Nothing failed once the subscription columns existed: the stand in stayed and quietly meant "never paid".
+- Fix: `planIn` reads `subscription_status` with the free access date, and `free-plan-limits.test.ts` checks that a paying workspace past its free access can add a third client. A stand in for data that a parallel ticket adds needs a test that fails when the data arrives, or it outlives its reason.

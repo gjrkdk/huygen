@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "@/lib/browser-api";
 import type { CalendarTexts } from "@/lib/calendar-texts";
@@ -15,6 +16,7 @@ const buttonClass =
 function ProviderConnection({ provider, status, texts }: { provider: Provider; status: Status; texts: CalendarTexts }) {
   const problem = useFormProblem([]);
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
   const providerTexts = texts.providers[provider];
 
   async function connect() {
@@ -29,6 +31,23 @@ function ProviderConnection({ provider, status, texts }: { provider: Provider; s
       await problem.report(response, providerTexts.unreachable);
     } catch {
       problem.fail(providerTexts.unreachable);
+    }
+    setBusy(false);
+  }
+
+  async function disconnect() {
+    setBusy(true);
+    problem.clear();
+    try {
+      const response = await browserClient().v1.profile.calendars[":provider"].$delete({ param: { provider } });
+      if (response.ok) {
+        router.refresh();
+        setBusy(false);
+        return;
+      }
+      await problem.report(response, providerTexts.disconnectFailed);
+    } catch {
+      problem.fail(providerTexts.disconnectFailed);
     }
     setBusy(false);
   }
@@ -48,6 +67,14 @@ function ProviderConnection({ provider, status, texts }: { provider: Provider; s
         <button type="button" onClick={connect} disabled={busy} className={buttonClass}>
           {status === "disconnected" ? providerTexts.connectAgain : providerTexts.connect}
         </button>
+      )}
+      {status !== "not_connected" && (
+        <>
+          <button type="button" onClick={disconnect} disabled={busy} className={buttonClass}>
+            {providerTexts.disconnect}
+          </button>
+          <p className="text-sm text-stone-600">{providerTexts.whatDisconnectingDoes}</p>
+        </>
       )}
     </div>
   );

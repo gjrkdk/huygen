@@ -30,6 +30,11 @@ describe("the texts around the calendar", () => {
     expect(calendarTextsFor("en", { provider: "google", error: "access_denied" }).problem).toBeUndefined();
   });
 
+  it("name disconnecting the Google and the Microsoft calendar", () => {
+    expect(calendarTextsFor("en").providers.google.disconnect).toBe("Disconnect Google calendar");
+    expect(calendarTextsFor("nl").providers.microsoft.disconnect).toBe("Microsoft-agenda ontkoppelen");
+  });
+
   it("have no en or em dashes", () => {
     for (const language of ["en", "nl"]) {
       const texts = calendarTextsFor(language, { provider: "microsoft-calendar", error: "email_does_not_match" });

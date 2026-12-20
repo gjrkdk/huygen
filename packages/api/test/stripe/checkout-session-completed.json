@@ -1,0 +1,30 @@
+{
+  "id": "evt_1QhuygenCheckoutCompleted",
+  "object": "event",
+  "api_version": "2026-12-16.endive",
+  "created": 1797692405,
+  "data": {
+    "object": {
+      "id": "cs_test_a1huygenCheckout",
+      "object": "checkout.session",
+      "amount_subtotal": 36000,
+      "amount_total": 43560,
+      "client_reference_id": "5b1d2a4e-8f3c-4d6a-9b7e-1c2d3e4f5a6b",
+      "currency": "eur",
+      "customer": "cus_RhuygenGentStudio",
+      "customer_email": "ada@gentstudio.example",
+      "livemode": false,
+      "metadata": {},
+      "mode": "subscription",
+      "payment_status": "paid",
+      "status": "complete",
+      "subscription": "sub_1QhuygenYearly4Members",
+      "success_url": "https://huygen.example/settings/plan",
+      "url": null
+    }
+  },
+  "livemode": false,
+  "pending_webhooks": 1,
+  "request": { "id": null, "idempotency_key": null },
+  "type": "checkout.session.completed"
+}

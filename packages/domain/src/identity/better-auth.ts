@@ -19,6 +19,7 @@ import { APIError, betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { genericOAuth, jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
+import type { BillingPort } from "./billing-port";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
 import { calendarOAuthProvider, calendarProviderIdOf } from "./calendar-connections";
 import { signInProviders, type ProviderKeys, type SignInProvider } from "./social-sign-in";
@@ -32,7 +33,7 @@ export interface IdentityOptions {
   emailTransport?: EmailTransport | null | undefined;
   hosted?: boolean | undefined;
   freeAccessDays?: number | undefined;
-  billing?: boolean | undefined;
+  billing?: BillingPort | null | undefined;
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
 }

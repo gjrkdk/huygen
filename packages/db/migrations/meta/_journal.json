@@ -484,6 +484,13 @@
       "when": 1797759386519,
       "tag": "0068_calendar_choices",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797763062443,
+      "tag": "0069_subscription",
+      "breakpoints": true
     }
   ]
 }

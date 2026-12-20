@@ -1,7 +1,30 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { getReadOnlyState, getWorkspacePlan, type Database } from "@huygen/domain";
+import { getReadOnlyState, getWorkspacePlan, paidStatuses, startCheckout, type BillingPort, type Database, type Identity } from "@huygen/domain";
 import { createRouter } from "../router";
-import { LimitExcess, Problem, forbidden, json, unauthenticated } from "../schemas";
+import { LimitExcess, Problem, forbidden, invalidInput, json, unauthenticated } from "../schemas";
+
+const notConfigured = "Billing is not set up on this server";
+
+const interval = z.enum(["month", "year"]).openapi({ description: "Whether the workspace pays by month or by year", example: "year" });
+
+const PlanSubscription = z
+  .object({
+    status: z.enum(paidStatuses).openapi({
+      description: "trialing while the payments wait for the free access to end; past_due while Stripe retries a failed payment",
+      example: "active",
+    }),
+    interval,
+    quantity: z.int().openapi({ description: "The members the workspace pays for: its active members, owner included", example: 4 }),
+    currentPeriodEnd: z.iso.datetime().openapi({ description: "When the next payment is due", example: "2027-12-19T15:00:00.000Z" }),
+    pricePerMember: z
+      .object({
+        amount: z.int().openapi({ description: "In the smallest unit of the currency, before tax", example: 9000 }),
+        currency: z.string().openapi({ example: "EUR" }),
+      })
+      .nullable()
+      .openapi({ description: "The price per member for each interval; null when Stripe gave none in the currency of the subscription" }),
+  })
+  .openapi("PlanSubscription");
 
 const WorkspacePlan = z
   .object({
@@ -14,19 +37,28 @@ const WorkspacePlan = z
       example: "2027-01-18T14:30:00.000Z",
     }),
     daysOfFreeAccessLeft: z.int().openapi({ description: "Whole days of free access left, a part of a day counting as one; 0 once it ended", example: 30 }),
+    subscription: PlanSubscription.nullable().openapi({
+      description: "What the workspace pays, only for the owner and only while the subscription counts; null otherwise",
+    }),
   })
   .openapi("WorkspacePlan");
+
+const CheckoutChoice = z.object({ interval }).openapi("CheckoutChoice");
+
+const Checkout = z
+  .object({ url: z.url().openapi({ description: "The Stripe Checkout page to send the owner to", example: "https://checkout.stripe.com/c/pay/cs_test_a1" }) })
+  .openapi("Checkout");
 
 const show = createRoute({
   method: "get",
   path: "/v1/workspace/plan",
   summary: "Show the plan of the workspace",
-  description: "For the owner and admins. Only on a server with billing set up, as the hosted version is.",
+  description: "For the owner and admins; only the owner sees what the workspace pays. Only on a server with billing set up, as the hosted version is.",
   responses: {
     200: { description: "The plan of the workspace", content: json(WorkspacePlan) },
     ...unauthenticated,
     ...forbidden,
-    404: { description: "Billing is not set up on this server", content: json(Problem) },
+    404: { description: notConfigured, content: json(Problem) },
   },
 });
 
@@ -54,11 +86,43 @@ const showReadOnly = createRoute({
   },
 });
 
-export function planRoutes(database: Database, billing: boolean) {
+const checkout = createRoute({
+  method: "post",
+  path: "/v1/workspace/plan/checkout",
+  summary: "Start paying for the paid plan",
+  description:
+    "Only for the owner. Starts a Stripe Checkout for the chosen interval, for every active member of the workspace, owner included, which returns to the plan page. While free access lasts more than two days, the first payment waits until it ends.",
+  request: { body: { content: json(CheckoutChoice), required: true } },
+  responses: {
+    200: { description: "Where the owner pays", content: json(Checkout) },
+    ...invalidInput,
+    ...unauthenticated,
+    ...forbidden,
+    404: { description: notConfigured, content: json(Problem) },
+    409: { description: "The workspace already pays for the plan", content: json(Problem) },
+  },
+});
+
+export function planRoutes(database: Database, identity: Identity, billing: BillingPort | null) {
   return createRouter()
     .openapi(show, async (c) => {
-      const { freeAccessUntil, ...plan } = await getWorkspacePlan(database, c.get("actor"), { billing });
-      return c.json({ ...plan, freeAccessUntil: freeAccessUntil.toISOString() }, 200);
+      const { freeAccessUntil, subscription, ...plan } = await getWorkspacePlan(database, c.get("actor"), { billing: billing !== null });
+      return c.json(
+        {
+          ...plan,
+          freeAccessUntil: freeAccessUntil.toISOString(),
+          subscription: subscription && {
+            ...subscription,
+            currentPeriodEnd: subscription.currentPeriodEnd.toISOString(),
+          },
+        },
+        200,
+      );
+    })
+    .openapi(checkout, async (c) => {
+      const planPage = new URL("/settings/plan", identity.appUrlOf(c.req.raw));
+      const returnUrls = { successUrl: `${planPage}?checkout=completed`, cancelUrl: planPage.toString() };
+      return c.json(await startCheckout(database, c.get("actor"), billing, { interval: c.req.valid("json").interval, ...returnUrls }), 200);
     })
     .openapi(showReadOnly, async (c) => c.json(await getReadOnlyState(database, c.get("actor")), 200));
 }

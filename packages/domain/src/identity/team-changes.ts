@@ -2,8 +2,10 @@ import { eq, inWorkspace, members, workspaces, type Database, type InvitableRole
 import { allowWhileReadOnly } from "./read-only-workspace";
 import { recordAudit } from "../audit/record-audit";
 import { stopRunningTimer, waitForOtherTimerActionsOfMember } from "../tracking/running-timer";
+import type { BillingPort } from "./billing-port";
 import { revokeAppsOf } from "./connected-apps";
 import { Forbidden, type Actor } from "./identity";
+import { followPaidMembers, type MembershipChange } from "./paid-members";
 import { activeMembership, MemberNotFound } from "./person";
 import { refuseUnlessAdmin } from "./admins-only";
 import { validatedRole } from "./roles";
@@ -34,7 +36,7 @@ async function endMembership(transaction: Transaction, actor: Actor, userId: str
   await transaction.update(members).set({ endedAt }).where(activeMembership(actor.workspaceId, userId));
 }
 
-export async function removeMember(database: Database, actor: Actor, userId: string, now = new Date()) {
+export async function removeMember(database: Database, actor: Actor, userId: string, { billing = null, now = new Date() }: MembershipChange = {}) {
   refuseUnlessAdmin(actor, "team");
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     allowWhileReadOnly(transaction);
@@ -51,18 +53,19 @@ export async function removeMember(database: Database, actor: Actor, userId: str
       before: { userId, role: removed.role },
       after: null,
     });
+    await followPaidMembers(transaction, actor.workspaceId, billing);
   });
 }
 
-export async function leaveWorkspace(database: Database, actor: Actor, now = new Date()) {
+export async function leaveWorkspace(database: Database, actor: Actor, { billing = null, now = new Date() }: MembershipChange = {}) {
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const leaving = await lockedTeamOf(transaction, actor);
     if (leaving.role === "owner") throw new Forbidden(ownerStays);
-    await endOwnMembership(transaction, { ...actor, role: leaving.role }, leaving.id, now);
+    await endOwnMembership(transaction, { ...actor, role: leaving.role }, leaving.id, now, billing);
   });
 }
 
-export async function endOwnMembership(transaction: Transaction, actor: Actor, memberId: string, now: Date) {
+export async function endOwnMembership(transaction: Transaction, actor: Actor, memberId: string, now: Date, billing: BillingPort | null) {
   allowWhileReadOnly(transaction);
   await endMembership(transaction, actor, actor.userId, now);
   await recordAudit(transaction, actor, {
@@ -71,6 +74,7 @@ export async function endOwnMembership(transaction: Transaction, actor: Actor, m
     before: { userId: actor.userId, role: actor.role },
     after: null,
   });
+  await followPaidMembers(transaction, actor.workspaceId, billing);
 }
 
 export async function changeRole(database: Database, actor: Actor, userId: string, role: InvitableRole) {

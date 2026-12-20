@@ -29,7 +29,9 @@ import { isUuid } from "../tracking/project";
 import { Forbidden, type Actor } from "./identity";
 import { invoiceEmailSenderOf } from "./workspace-settings";
 import { refuseUnlessAdmin } from "./admins-only";
+import type { BillingPort } from "./billing-port";
 import { refuseOnTheFreePlan } from "./free-plan-limits";
+import { followPaidMembers } from "./paid-members";
 import { isInvitableRole, noInvitableRole } from "./roles";
 import { displayName } from "./display-name";
 
@@ -239,7 +241,13 @@ export function refuseAnotherAddress(invitation: OpenInvitation, email: string, 
   }
 }
 
-export async function acceptInvitation(transaction: Transaction, invitation: OpenInvitation, user: { id: string; email: string }, now: Date) {
+export async function acceptInvitation(
+  transaction: Transaction,
+  invitation: OpenInvitation,
+  user: { id: string; email: string },
+  now: Date,
+  billing: BillingPort | null,
+) {
   const { workspaceId } = invitation;
   const [joined] = await transaction
     .insert(members)
@@ -261,6 +269,7 @@ export async function acceptInvitation(transaction: Transaction, invitation: Ope
     before: { email: invitation.email, role: invitation.role },
     after: { userId: user.id, role: invitation.role },
   });
+  await followPaidMembers(transaction, workspaceId, billing);
   return { userId: user.id, email: user.email, workspaceId, role: invitation.role };
 }
 

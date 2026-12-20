@@ -1,4 +1,4 @@
-export { accessLevels, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, billingIntervals, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -121,7 +121,10 @@ export {
 } from "./identity/social-sign-in";
 export { deleteWorkspace, type WorkspaceDeletion } from "./identity/delete-workspace";
 export { getWorkspace } from "./identity/get-workspace";
-export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, type Plan, type WorkspacePlan } from "./identity/workspace-plan";
+export { BillingNotConfigured, defaultFreeAccessDays, getWorkspacePlan, hasEnded, paidStatuses, type PaidStatus, type Plan, type PlanSubscription, type WorkspacePlan } from "./identity/workspace-plan";
+export { SubscriptionAlreadyActive, keepSubscription, startCheckout, type BillingEvent, type CheckoutChoice } from "./identity/subscription";
+export type { BillingInterval, BillingPort, CheckoutRequest, PricePerMember, Subscription, SubscriptionStatus } from "./identity/billing-port";
+export { fakeBillingPort, type FakeBillingPort } from "./identity/fake-billing-port";
 export { FreePlanLimitReached, type FreePlanLimit } from "./identity/free-plan-limits";
 export { getReadOnlyState, WorkspaceReadOnly, type CountedFreePlanLimit, type LimitExcess, type ReadOnlyState } from "./identity/read-only-workspace";
 export {
@@ -318,3 +321,4 @@ export {
   type CalendarConnectionStatus,
   type CalendarReaders,
 } from "./identity/calendar-connections";
+export { GrantNotRevoked } from "./identity/grant-revocation";

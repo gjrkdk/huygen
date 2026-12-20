@@ -1,5 +1,6 @@
 import {
   BillingNotConfigured,
+  SubscriptionAlreadyActive,
   ClientNotFound,
   ConfirmationRefused,
   ClientPeppolIdentifierMissing,
@@ -66,7 +67,9 @@ import {
   NoCalendarConnected,
   CalendarSuggestionNotFound,
   CalendarUnavailable,
+  GrantNotRevoked,
 } from "@huygen/domain";
+import { StripeRefused } from "./stripe";
 import type { ErrorHandler } from "hono";
 import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
@@ -74,6 +77,7 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 type ProblemClass = abstract new (...args: never[]) => Error;
 
 const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
+  [StripeRefused, 502],
   [InvalidInput, 422],
   [InvoiceEmailNotSent, 502],
   [NoExchangeRate, 503],
@@ -90,6 +94,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [NoCalendarConnected, 409],
   [CalendarSuggestionNotFound, 404],
   [CalendarUnavailable, 503],
+  [GrantNotRevoked, 503],
   [SignUpClosed, 403],
   [Forbidden, 403],
   [FreePlanLimitReached, 402],
@@ -128,6 +133,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [EInvoiceNotForPeppol, 409],
   [EmailNotConfigured, 404],
   [BillingNotConfigured, 404],
+  [SubscriptionAlreadyActive, 409],
   [DraftNotEmailable, 409],
   [DailyEmailLimitReached, 429],
   [ImportNotFound, 404],

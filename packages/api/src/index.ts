@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, signInProviders, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -20,6 +20,7 @@ import { consentRoutes, oauthServerRoutes } from "./routes/oauth";
 import { peppolRoutes } from "./routes/peppol";
 import { planRoutes } from "./routes/plan";
 import { recommandWebhookRoutes } from "./routes/recommand-webhook";
+import { stripeWebhookRoutes } from "./routes/stripe-webhook";
 import { profileRoutes } from "./routes/profile";
 import { projectRoutes } from "./routes/projects";
 import { statusRoutes } from "./routes/status";
@@ -34,6 +35,7 @@ import { registerInvalidInput, registerPaidPlanNeeded } from "./schemas";
 import { sessionGuard } from "./session-guard";
 import { defaultSignUpAttemptsPerHour } from "./sign-up-configuration";
 import { signUpLimit } from "./sign-up-limit";
+import { stripeBilling } from "./stripe";
 import type { StripeConfiguration } from "./stripe-configuration";
 import { viesVatChecker } from "./vies";
 
@@ -52,6 +54,7 @@ export interface ApiOptions {
   fetchHarvest?: FetchHarvest | undefined;
   hosted?: boolean | undefined;
   stripe?: StripeConfiguration | null | undefined;
+  billing?: BillingPort | undefined;
   freeAccessDays?: number | undefined;
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
@@ -75,6 +78,7 @@ export function createApi({
   fetchHarvest = harvestAccount(),
   hosted = false,
   stripe = null,
+  billing: givenBillingPort,
   freeAccessDays,
   google = null,
   microsoft = null,
@@ -82,9 +86,10 @@ export function createApi({
   readMicrosoftCalendar = microsoftCalendarReader(),
   calendar = null,
 }: ApiOptions) {
-  const database = createDatabase(databaseUrl);
   const billing = stripe !== null;
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing, google, microsoft });
+  const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
+  const database = createDatabase(databaseUrl);
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -118,15 +123,16 @@ export function createApi({
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
-    .route("/", workspaceRoutes(database))
-    .route("/", planRoutes(database, billing))
+    .route("/", workspaceRoutes(database, billingPort))
+    .route("/", planRoutes(database, identity, billingPort))
+    .route("/", stripeWebhookRoutes(database, billingPort, stripe?.webhookSecret ?? null))
     .route("/", peppolRoutes(database, peppolTransport, billing))
     .route("/", recommandWebhookRoutes(database, peppolTransport, recommandWebhookSecret))
     .route("/", statusRoutes(database))
     .route("/", consentRoutes(database, identity))
     .route("/", connectedAppRoutes(database))
     .route("/", importRoutes(database, fetchHarvest, billing))
-    .route("/", teamRoutes(database, identity, emailTransport, billing))
+    .route("/", teamRoutes(database, identity, emailTransport, billingPort))
     .route("/", profileRoutes(database))
     .route("/", accountRoutes(identity))
     .route("/", workspacesRoutes(database, identity))
