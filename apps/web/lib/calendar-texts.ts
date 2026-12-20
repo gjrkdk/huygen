@@ -17,7 +17,8 @@ const whatDisconnectingDoes: Record<"en" | "nl", Record<CalendarProvider, string
   },
 };
 
-function englishProvider(name: string, provider: CalendarProvider) {
+function englishProvider(provider: CalendarProvider) {
+  const name = providerName[provider];
   return {
     whatDisconnectingDoes: whatDisconnectingDoes.en[provider],
     calendar: `${name} calendar`,
@@ -41,7 +42,8 @@ function englishProblems(name: string) {
   };
 }
 
-function dutchProvider(name: string, provider: CalendarProvider): ReturnType<typeof englishProvider> {
+function dutchProvider(provider: CalendarProvider): ReturnType<typeof englishProvider> {
+  const name = providerName[provider];
   return {
     whatDisconnectingDoes: whatDisconnectingDoes.nl[provider],
     calendar: `${name}-agenda`,
@@ -136,6 +138,6 @@ export function calendarTextsFor(acceptLanguage: string | null, cameBack: { prov
   const dutchBrowser = browserLanguageOf(acceptLanguage ?? undefined) === "nl";
   const texts = dutchBrowser ? dutch : english;
   const providerTexts = dutchBrowser ? dutchProvider : englishProvider;
-  const providers = { google: providerTexts(providerName.google, "google"), microsoft: providerTexts(providerName.microsoft, "microsoft") };
+  const providers = { google: providerTexts("google"), microsoft: providerTexts("microsoft") };
   return { ...texts, providers, problem: problemOf(cameBack, dutchBrowser ? dutchProblems : englishProblems) };
 }

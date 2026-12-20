@@ -13,6 +13,7 @@ import {
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type CalendarEvent, type CalendarRange, type ReadCalendar } from "../tracking/calendar/calendar";
 import { ignoreCalendarSuggestion, listCalendarSuggestions } from "../tracking/calendar/calendar-suggestions";
+import { InvalidInput } from "../invalid-input";
 import { GrantNotRevoked } from "./grant-revocation";
 import { ProviderNotSetUp } from "./social-sign-in";
 import { createIdentity, Unauthenticated } from "./identity";
@@ -498,7 +499,7 @@ describe("deleting the account", () => {
     const user = await signedIn();
     await connectBoth(user);
 
-    await expect(identity.deleteAccount(user.headers, { email: "someone-else@example.com" })).rejects.toThrow();
+    await expect(identity.deleteAccount(user.headers, { email: "someone-else@example.com" })).rejects.toThrow(InvalidInput);
 
     expect(google.revocationRequests).toHaveLength(0);
     expect(statusesOf(await identity.calendarConnections(user.headers)).google).toBe("connected");

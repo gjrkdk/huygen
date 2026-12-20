@@ -23,7 +23,7 @@ import {
 import { calendarOfProviderId } from "./calendar-connections";
 import { grantOf, type Grant } from "./grant-revocation";
 import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
-import { signInProviders } from "./social-sign-in";
+import { signInProviderOfProviderId } from "./social-sign-in";
 import { dropConfirmationsOf } from "../confirmation/confirmation";
 import { rejectInvalid } from "../invalid-input";
 import { removeWorkspace, unnamedWorkspaceName } from "./delete-workspace";
@@ -129,7 +129,7 @@ async function leaveForGood(transaction: Transaction, holder: AccountHolder, mem
 }
 
 function providerOf(providerId: string) {
-  return signInProviders.find((provider) => provider === providerId) ?? calendarOfProviderId(providerId);
+  return signInProviderOfProviderId(providerId) ?? calendarOfProviderId(providerId);
 }
 
 async function grantsOf(transaction: Transaction, userId: string): Promise<Grant[]> {

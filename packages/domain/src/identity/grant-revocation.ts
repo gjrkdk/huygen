@@ -18,9 +18,13 @@ export function grantOf(provider: SignInProvider, { accessToken, refreshToken }:
 
 const revocationUrls: Partial<Record<SignInProvider, string>> = { google: "https://oauth2.googleapis.com/revoke" };
 
-const timeoutMilliseconds = 30_000;
+export const providerTimeoutMilliseconds = 30_000;
 
-const alreadyRevoked = 400;
+async function revokedAlready(response: Response) {
+  if (response.status !== 400) return false;
+  const answer = (await response.json().catch(() => ({}))) as { error?: string };
+  return answer.error === "invalid_token";
+}
 
 export async function revokeGrant({ provider, token }: Grant) {
   const url = revocationUrls[provider];
@@ -29,11 +33,11 @@ export async function revokeGrant({ provider, token }: Grant) {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token }),
-    signal: AbortSignal.timeout(timeoutMilliseconds),
+    signal: AbortSignal.timeout(providerTimeoutMilliseconds),
   }).catch(() => {
     throw new GrantNotRevoked(provider);
   });
-  if (!response.ok && response.status !== alreadyRevoked) throw new GrantNotRevoked(provider);
+  if (!response.ok && !(await revokedAlready(response))) throw new GrantNotRevoked(provider);
 }
 
 export async function revokeEveryGrant(grants: Grant[]) {

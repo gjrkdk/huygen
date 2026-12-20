@@ -1,7 +1,7 @@
 import { accounts, and, calendarProviders, desc, eq, type CalendarProvider, type Database } from "@huygen/db";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type Calendar, type ReadCalendar } from "../tracking/calendar/calendar";
-import { grantOf, revokeGrant } from "./grant-revocation";
+import { grantOf, providerTimeoutMilliseconds, revokeGrant } from "./grant-revocation";
 import type { ProviderKeys } from "./social-sign-in";
 
 export const calendarConnectionStatuses = ["not_connected", "connected", "disconnected"] as const;
@@ -52,8 +52,6 @@ export function calendarProviderIdOf(provider: CalendarProvider) {
 export function calendarOfProviderId(providerId: string): CalendarProvider | undefined {
   return calendarProviders.find((provider) => calendarProviderIdOf(provider) === providerId);
 }
-
-const timeoutMilliseconds = 30_000;
 
 const grantNoLongerWorks = ["invalid_grant", "interaction_required"];
 
@@ -130,7 +128,7 @@ async function refreshed(database: Database, provider: CalendarProvider, keys: P
       client_secret: keys.clientSecret,
       ...(refreshScope ? { scope: refreshScope } : {}),
     }),
-    signal: AbortSignal.timeout(timeoutMilliseconds),
+    signal: AbortSignal.timeout(providerTimeoutMilliseconds),
   }).catch(() => {
     throw new CalendarUnavailable();
   });
