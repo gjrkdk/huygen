@@ -1,0 +1,13 @@
+== packages/api: pnpm test ==
+ Test Files  69 passed | 1 skipped (70)
+      Tests  801 passed | 3 skipped (804)
+   Duration  574.40s (tests 62%, import 38%)
+
+== packages/domain: pnpm test ==
+ Test Files  82 passed (82)
+      Tests  1402 passed (1402)
+   Duration  637.73s (tests 74%, import 25%)
+
+== typecheck packages/domain, packages/api: clean
+== eslint on the changed files: clean
+== pnpm openapi: openapi.json regenerates without a diff
