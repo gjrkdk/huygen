@@ -1,0 +1,9 @@
+packages/domain: vitest run src/identity -> 28 files, 432 tests passed; tsc passed
+packages/api: vitest run test/plan.test.ts -> 1 file, 14 tests passed; tsc passed
+Playwright (local, headless Chromium, fresh workspace): "29 days of free access left, until 20 January 2027."
+
+CI head 7456801, run 50790438645:
+e-invoices pass, docker pass, hosted pass, check FAIL
+Failed: apps/web/e2e/plan.spec.ts:15 "the plan shows in Dutch to a browser that prefers Dutch"
+  Locator: getByText(/^Nog 30 dagen gratis toegang, tot \d{1,2} \w+ \d{4}\.$/)  Expected: visible, element(s) not found
+  plan.spec.ts:23 still expects 30 days; 109 passed, 1 failed
