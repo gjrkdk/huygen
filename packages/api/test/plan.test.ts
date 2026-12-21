@@ -31,7 +31,7 @@ describe("GET /v1/workspace/plan", () => {
 
     expect(response.status).toBe(200);
     const plan = (await response.json()) as { plan: string; daysOfFreeAccessLeft: number; freeAccessUntil: string };
-    expect(plan).toMatchObject({ plan: "paid", daysOfFreeAccessLeft: 30, subscription: null });
+    expect(plan).toMatchObject({ plan: "paid", daysOfFreeAccessLeft: 29, subscription: null });
     expect(Date.parse(plan.freeAccessUntil)).toBeGreaterThan(Date.now());
   });
 

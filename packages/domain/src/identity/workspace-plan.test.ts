@@ -21,16 +21,24 @@ function daysFromNow(days: number) {
 }
 
 describe("getWorkspacePlan", () => {
-  it("gives a new workspace the paid plan with 30 days of free access left", async () => {
+  it("gives a new workspace the paid plan with the same 29 whole days of free access left that Stripe Checkout shows", async () => {
     const owner = await signUp();
 
     const plan = await getWorkspacePlan(database, owner, { billing: true });
 
-    expect(plan).toMatchObject({ plan: "paid", daysOfFreeAccessLeft: 30 });
+    expect(plan).toMatchObject({ plan: "paid", daysOfFreeAccessLeft: 29 });
     expect(plan.freeAccessUntil.getTime() - Date.now()).toBeGreaterThan(30 * day - 60_000);
   });
 
-  it("counts a part of a day that is left as a day", async () => {
+  it("counts only whole days, as Stripe Checkout does", async () => {
+    const owner = await signUp();
+
+    const plan = await getWorkspacePlan(database, owner, { billing: true, now: daysFromNow(10.5) });
+
+    expect(plan).toMatchObject({ plan: "paid", daysOfFreeAccessLeft: 19 });
+  });
+
+  it("shows 1 day while less than a whole day of free access is left", async () => {
     const owner = await signUp();
 
     const plan = await getWorkspacePlan(database, owner, { billing: true, now: daysFromNow(29.5) });

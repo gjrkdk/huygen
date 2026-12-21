@@ -192,7 +192,7 @@ Its signing secret, `whsec_...`, is `STRIPE_WEBHOOK_SECRET`. Huygen answers 400 
 Under Settings, Billing, Customer portal, in live mode:
 
 - Payment methods: customers can update them.
-- Subscriptions: customers can switch plans between the monthly and the yearly price of the Huygen product, with prorations, and cannot change the quantity: the number of members decides it.
+- Subscriptions: customers can switch plans between the monthly and the yearly price of the Huygen product, with prorations, and cannot change the quantity: the number of members decides it. Set "Trial update behavior" to continue the trial (`trial_update_behavior: continue_trial`). With the default, end the trial, an owner who paid during the free access and switches between monthly and yearly loses the remaining free days and pays at once; with continue the trial, the switch keeps the free access until it ends.
 - Cancellations: customers can cancel, at the end of the billing period.
 - Invoice history: shown.
 
@@ -203,7 +203,7 @@ Save it as the default configuration: Huygen opens the portal with it.
 Under Settings, Billing, Subscriptions and emails, Manage failed payments:
 
 - Retries: Smart Retries, for up to 2 weeks.
-- After the last try fails: cancel the subscription. The workspace then falls back to the free plan.
+- After the last try fails: cancel the subscription. The workspace then falls back to the free plan. Also mark the unpaid invoice uncollectible after the subscription is cancelled (the same setting, "If all retries for a payment fail"), otherwise it stays open in the customer portal with "Pay now" although the workspace is already on the free plan.
 - Emails: send customers an email when a payment fails, with a link to the customer portal.
 
 ### The keys on the server
