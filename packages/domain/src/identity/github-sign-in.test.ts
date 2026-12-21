@@ -94,6 +94,15 @@ describe("signing up with GitHub", () => {
     expect(signInProblems.email_not_verified).toBe("Your GitHub account has no verified email address. Verify one at GitHub, then try again.");
   });
 
+  it("takes another verified address when the primary address is not verified, never the noreply address of GitHub", async () => {
+    const verified = uniqueEmail();
+    const profile = { ...gitHubProfile(), emailVerified: false, otherVerifiedEmails: [verified] };
+
+    const { sessionCookies } = await approve(identity, await identity.startProviderSignUp("github", {}), profile);
+
+    expect(await identity.authenticate(sessionHeaders(sessionCookies))).toMatchObject({ email: verified, role: "owner" });
+  });
+
   it("is refused on the hosted version before leaving for GitHub without agreeing to the terms, and stores the agreement", async () => {
     await expect(hosted.startProviderSignUp("github", {})).rejects.toMatchObject({ fields: { agreedToTerms: signInProblems.terms_not_agreed } });
 

@@ -5,6 +5,7 @@ export interface ProviderProfile {
   email: string;
   name: string;
   emailVerified?: boolean;
+  otherVerifiedEmails?: string[];
 }
 
 export interface ProviderRedirect {
@@ -79,20 +80,25 @@ const microsoft: FakeProvider = {
   },
 };
 
+function gitHubLoginOf(profile: ProviderProfile) {
+  return profile.name.toLowerCase().replaceAll(" ", "-");
+}
+
 const github: FakeProvider = {
   tokenEndpoint: "https://github.com/login/oauth/access_token",
   scope: "",
   userApi: {
     "https://api.github.com/user": (profile) => ({
       id: Number(profile.sub),
-      login: profile.name.toLowerCase().replaceAll(" ", "-"),
+      login: gitHubLoginOf(profile),
       name: profile.name,
       email: null,
       avatar_url: `https://avatars.githubusercontent.com/u/${profile.sub}?v=4`,
     }),
     "https://api.github.com/user/emails": (profile) => [
       { email: profile.email, primary: true, verified: profile.emailVerified ?? true, visibility: "private" },
-      { email: `${profile.sub}+${profile.name.toLowerCase().replaceAll(" ", "-")}@users.noreply.github.com`, primary: false, verified: true, visibility: null },
+      ...(profile.otherVerifiedEmails ?? []).map((email) => ({ email, primary: false, verified: true, visibility: null })),
+      { email: `${profile.sub}+${gitHubLoginOf(profile)}@users.noreply.github.com`, primary: false, verified: true, visibility: null },
     ],
   },
   calendarScopes: () => [],

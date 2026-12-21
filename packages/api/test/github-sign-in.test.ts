@@ -58,6 +58,15 @@ describe("signing in with GitHub over the API", () => {
     expect((await allApi.request("/v1/profile/sign-in-methods/github", { method: "DELETE", headers: { cookie } })).status).toBe(204);
   });
 
+  it("applies the sign up limit to signing up with GitHub", async () => {
+    const limited = createApi({ ...sharedDatabaseOptions, baseUrl, github: fakeGitHubKeys, signUpAttemptsPerHour: 2 });
+    const from = { "x-forwarded-for": "203.0.113.81" };
+    for (let attempt = 1; attempt <= 2; attempt++) expect((await postTo(limited, "/v1/sign-up/github", {}, from)).status).toBe(200);
+
+    expect((await postTo(limited, "/v1/sign-up/github", {}, from)).status).toBe(429);
+    expect((await postTo(limited, "/v1/sign-in/github", {}, from)).status).toBe(200);
+  });
+
   it("offers no calendar of GitHub on the profile", async () => {
     const cookie = cookieFrom(await postTo(allApi, "/v1/sign-up", { name: "Ada Lovelace", email: uniqueEmail(), password }));
 

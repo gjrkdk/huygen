@@ -23,6 +23,7 @@ import { genericOAuth, jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
 import type { BillingPort } from "./billing-port";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
+import { gitHubUserInfo } from "./github-account";
 import { calendarOAuthProvider, calendarProviderIdOf } from "./calendar-connections";
 import { providerUserInfoCheck, signInProviders, type ProviderKeys, type SignInProvider } from "./social-sign-in";
 import { passwordResetLinkValidSeconds } from "./password-reset";
@@ -96,7 +97,7 @@ function signInWithProviders(executor: Database | Transaction, options: Identity
             },
           }
         : {}),
-      ...(github ? { github: { ...github, disableImplicitSignUp: true } } : {}),
+      ...(github ? { github: { ...github, disableImplicitSignUp: true, getUserInfo: gitHubUserInfo } } : {}),
     },
     account: {
       accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [...on, ...calendarProvidersOn(options).map(calendarProviderIdOf)] },
