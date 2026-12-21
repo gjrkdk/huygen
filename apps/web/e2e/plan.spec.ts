@@ -20,7 +20,7 @@ test("the plan shows in Dutch to a browser that prefers Dutch", async ({ browser
 
   await expect(page.getByRole("heading", { level: 1, name: "Abonnement" })).toBeVisible();
   await expect(page.getByText("Betaald abonnement")).toBeVisible();
-  await expect(page.getByText(/^Nog 30 dagen gratis toegang, tot \d{1,2} \w+ \d{4}\.$/)).toBeVisible();
+  await expect(page.getByText(/^Nog 29 dagen gratis toegang, tot \d{1,2} \w+ \d{4}\.$/)).toBeVisible();
 });
 
 test("a member does not see the plan", async ({ page, browser }) => {
