@@ -1,0 +1,115 @@
+import { calendarEvent, fakeCalendar } from "@huygen/domain";
+import { describe, expect, it } from "vitest";
+import { activityFrom, calendarFrom, createApi } from "../src/index";
+import { api, sharedDatabaseOptions, signUp } from "./api";
+
+const calendar = fakeCalendar();
+const withActivity = createApi({ ...sharedDatabaseOptions, calendar, activity: activityFrom({ ACTIVITY_SOURCE: "fake" }) });
+
+const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
+const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+const suggestionsOfTheDay = `/v1/activity-suggestions?date=${day.date}&timeZone=${encodeURIComponent(day.timeZone)}`;
+
+function send(path: string, body: unknown, cookie: string, on = withActivity) {
+  return on.request(path, { method: "POST", headers: { "content-type": "application/json", cookie }, body: JSON.stringify(body) });
+}
+
+async function listed(cookie: string) {
+  const response = await withActivity.request(suggestionsOfTheDay, { headers: { cookie } });
+  expect(response.status).toBe(200);
+  return ((await response.json()) as { suggestions: { id: string; date: string; start: string; end: string }[] }).suggestions;
+}
+
+async function projectFor(cookie: string) {
+  const client = (await (await send("/v1/clients", acme, cookie)).json()) as { id: string };
+  const project = await send("/v1/projects", { clientId: client.id, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } }, cookie);
+  return (await project.json()) as { id: string };
+}
+
+describe("/v1/activity-suggestions", () => {
+  it("lists the blocks around the suggested events, approves one, changes and approves one, and ignores one", async () => {
+    const { cookie, session } = await signUp();
+    const project = await projectFor(cookie);
+    calendar.connect(session.user.id, [calendarEvent({ title: "Weekly", startsAt: "2026-12-18T10:00:00Z", endsAt: "2026-12-18T11:00:00Z" })]);
+
+    const suggestions = await listed(cookie);
+
+    expect(suggestions.map(({ date, start, end }) => `${date} ${start} to ${end}`)).toEqual([
+      "2026-12-17 13:05 to 13:45",
+      "2026-12-18 09:15 to 10:45",
+      "2026-12-18 12:05 to 12:55",
+      "2026-12-18 15:50 to 16:20",
+    ]);
+    expect(suggestions[2]).toEqual({
+      id: expect.any(String),
+      kind: "block",
+      date: "2026-12-18",
+      start: "12:05",
+      end: "12:55",
+      minutes: 50,
+      startsAt: "2026-12-18T11:05:00.000Z",
+      endsAt: "2026-12-18T11:55:00.000Z",
+      note: "Discount codes",
+      moments: [
+        {
+          at: "2026-12-18T11:20:00.000Z",
+          time: "12:20",
+          kind: "status_change",
+          source: "linear",
+          place: "Northwind shop",
+          title: "Discount codes",
+          url: "https://example.com/activity",
+          madeWithAgent: false,
+        },
+        expect.objectContaining({ time: "12:55", kind: "comment" }),
+      ],
+    });
+    const [yesterday, morning, noon, afternoon] = suggestions.map(({ id }) => `/v1/activity-suggestions/${id}`);
+
+    const approved = await send(`${morning}/approve`, { ...day, projectId: project.id }, cookie);
+    expect(approved.status).toBe(201);
+    expect(await approved.json()).toMatchObject({ note: "Repair the login on Safari, Rename the settings", durationMinutes: 90, source: "activity", sourceApp: null });
+
+    const changed = await send(`${noon}/approve`, { ...day, projectId: project.id, start: "12:00", end: "13:00", note: "Discounts" }, cookie);
+    expect(await changed.json()).toMatchObject({ note: "Discounts", durationMinutes: 60, startsAt: "2026-12-18T11:00:00.000Z" });
+
+    expect((await send(`${yesterday}/ignore`, day, cookie)).status).toBe(204);
+    expect((await send(`${yesterday}/ignore`, day, cookie)).status).toBe(404);
+    expect((await listed(cookie)).map(({ id }) => `/v1/activity-suggestions/${id}`)).toEqual([afternoon]);
+  });
+
+  it("finds the fake calendar's events on the same day as its own moments", async () => {
+    const { cookie } = await signUp();
+    const bothFake = createApi({ ...sharedDatabaseOptions, calendar: calendarFrom({ GOOGLE_CALENDAR: "fake" }), activity: activityFrom({ ACTIVITY_SOURCE: "fake" }) });
+
+    const response = await bothFake.request(suggestionsOfTheDay, { headers: { cookie } });
+
+    const { suggestions } = (await response.json()) as { suggestions: { start: string; end: string }[] };
+    expect(suggestions.map(({ start, end }) => `${start} to ${end}`)).toEqual(["13:05 to 13:45", "09:15 to 10:45", "12:05 to 12:55", "15:50 to 16:20"]);
+  });
+
+  it("says which fields are invalid", async () => {
+    const { cookie } = await signUp();
+
+    const response = await withActivity.request("/v1/activity-suggestions?date=tomorrow&timeZone=Nowhere", { headers: { cookie } });
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ fields: { date: expect.any(String), timeZone: expect.any(String) } });
+  });
+
+  it("answers that nothing is connected without a source", async () => {
+    const { cookie } = await signUp();
+    const nothingConnected = { error: "Nothing is connected that Huygen can suggest hours from your activity with." };
+
+    const responses = [
+      await api.request(suggestionsOfTheDay, { headers: { cookie } }),
+      await send("/v1/activity-suggestions/any/approve", { ...day, projectId: "any" }, cookie, api),
+      await send("/v1/activity-suggestions/any/ignore", day, cookie, api),
+    ];
+
+    for (const response of responses) {
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual(nothingConnected);
+    }
+  });
+});

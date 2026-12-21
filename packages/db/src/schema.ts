@@ -1094,7 +1094,7 @@ export const invoicePayments = pgTable(
   ],
 );
 
-export const timeEntrySources = ["web", "api", "mcp", "import", "calendar"] as const;
+export const timeEntrySources = ["web", "api", "mcp", "import", "calendar", "activity"] as const;
 
 export type TimeEntrySource = (typeof timeEntrySources)[number];
 
@@ -1169,7 +1169,7 @@ export const timeEntries = pgTable(
     ),
     check("time_entries_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
     check("time_entries_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
-    check("time_entries_source_check", sql`${table.source} in ('web', 'api', 'mcp', 'import', 'calendar')`),
+    check("time_entries_source_check", sql`${table.source} in ('web', 'api', 'mcp', 'import', 'calendar', 'activity')`),
     check(
       "time_entries_source_app_only_for_mcp_and_import_check",
       sql`(${table.sourceApp} is not null) = (${table.source} in ('mcp', 'import'))`,
@@ -1332,6 +1332,18 @@ export const calendarChoices = pgTable(
     }),
     check("calendar_choices_kind_check", sql`${table.kind} in ('series', 'title')`),
   ],
+);
+
+export const handledMoments = pgTable(
+  "handled_moments",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    momentKey: text("moment_key").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.momentKey] })],
 );
 
 export const referenceRates = pgTable(

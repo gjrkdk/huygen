@@ -8,6 +8,8 @@ import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { finaliseInvoice } from "../billing/finalise-invoice";
 import { getInvoicePdf } from "../billing/get-invoice-pdf";
 import { addTimeEntry } from "../tracking/add-time-entry";
+import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
+import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
 import { ignoreCalendarSuggestion } from "../tracking/calendar/calendar-suggestions";
 import { calendarEvent, fakeCalendar } from "../tracking/calendar/fake-calendar";
 import { previewTimeEntryDeletion } from "../tracking/delete-time-entry";
@@ -237,6 +239,21 @@ describe("what else a read only workspace refuses and allows", () => {
     await expect(
       ignoreCalendarSuggestion(database, owner, calendar, { date: "2026-12-18", timeZone: "Europe/Amsterdam", eventId: event.id }),
     ).rejects.toThrow(WorkspaceReadOnly);
+  });
+
+  it("refuses approving and ignoring an activity suggestion", async () => {
+    const { owner, clientId } = await freeWorkspace();
+    const project = await addProject(database, owner, { clientId, name: "Portal", hourlyRate });
+    await withColleague(owner);
+    const activity = fakeActivitySource();
+    activity.connect(owner.userId, [activityMoment({ at: "2026-12-18T08:32:00Z" }), activityMoment({ at: "2026-12-18T08:58:00Z" })]);
+    const sources = { activity, calendar: null };
+    const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+    const [block] = await listActivitySuggestions(database, owner, sources, day);
+
+    await expect(approveActivitySuggestion(database, owner, sources, { ...day, id: block!.id, projectId: project.id })).rejects.toThrow(WorkspaceReadOnly);
+    await expect(ignoreActivitySuggestion(database, owner, sources, { ...day, id: block!.id })).rejects.toThrow(WorkspaceReadOnly);
+    expect(await listActivitySuggestions(database, owner, sources, day)).toEqual([block]);
   });
 });
 

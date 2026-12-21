@@ -1,0 +1,111 @@
+import { and, enterMemberUser, eq, gt, inWorkspace, isNotNull, lt, timeEntries, type Database, type Transaction } from "@huygen/db";
+import { addDays, isCalendarDate } from "../calendar-date";
+import type { Actor } from "../identity/identity";
+import { rejectInvalid } from "../invalid-input";
+import type { SuggestionOrigin } from "./add-time-entry";
+import { isTimeZone, momentAt, startOfDayIn } from "./calendar/local-time";
+import { elapsedMinutes, readStartAndEnd } from "./duration";
+import type { NewTimeEntry } from "./time-entry";
+
+export interface SuggestionDay {
+  date: string;
+  timeZone: string;
+}
+
+export interface SuggestionChange {
+  projectId: string;
+  taskId?: string | null | undefined;
+  start?: string | undefined;
+  end?: string | undefined;
+  note?: string | null | undefined;
+}
+
+export interface TimeRange {
+  from: Date;
+  to: Date;
+}
+
+export interface TimeSpan {
+  startsAt: Date;
+  endsAt: Date;
+}
+
+export const suggestedDaysBefore = 7;
+
+export const longestSuggestion = 24 * 60 * 60 * 1000;
+
+export function validatedDay({ date, timeZone }: SuggestionDay) {
+  rejectInvalid<keyof SuggestionDay>({
+    date: isCalendarDate(date) ? undefined : "Give a date such as 2026-12-18.",
+    timeZone: isTimeZone(timeZone) ? undefined : "Give a time zone such as Europe/Amsterdam.",
+  });
+  return { date, timeZone };
+}
+
+export function rangeOf({ date, timeZone }: SuggestionDay): TimeRange {
+  return { from: startOfDayIn(addDays(date, -suggestedDaysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
+}
+
+export function startsWithin({ startsAt }: TimeSpan, { from, to }: TimeRange) {
+  return startsAt >= from && startsAt < to;
+}
+
+export function overlapsAny(span: TimeSpan, others: TimeSpan[]) {
+  return others.some((other) => span.startsAt < other.endsAt && other.startsAt < span.endsAt);
+}
+
+export async function timedHoursOf(transaction: Transaction, actor: Actor, { from, to }: TimeRange): Promise<TimeSpan[]> {
+  const rows = await transaction
+    .select({ startsAt: timeEntries.startsAt, endsAt: timeEntries.endsAt })
+    .from(timeEntries)
+    .where(
+      and(
+        eq(timeEntries.workspaceId, actor.workspaceId),
+        eq(timeEntries.userId, actor.userId),
+        isNotNull(timeEntries.startsAt),
+        isNotNull(timeEntries.endsAt),
+        lt(timeEntries.startsAt, new Date(to.getTime() + longestSuggestion)),
+        gt(timeEntries.endsAt, from),
+      ),
+    );
+  return rows.map(({ startsAt, endsAt }) => ({ startsAt: startsAt!, endsAt: endsAt! }));
+}
+
+export function asUser<T>(database: Database, actor: Actor, work: (transaction: Transaction) => Promise<T>) {
+  return inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await enterMemberUser(transaction, actor.userId);
+    return work(transaction);
+  });
+}
+
+function durationOf(minutes: number) {
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+export interface SuggestedHour extends TimeSpan {
+  source: SuggestionOrigin["source"];
+  date: string;
+  note: string | null;
+}
+
+export interface HourOfSuggestion {
+  hour: NewTimeEntry;
+  origin: SuggestionOrigin;
+}
+
+export function hourOf(
+  { source, date, note: suggestedNote, startsAt, endsAt }: SuggestedHour,
+  { projectId, taskId, start, end, note = suggestedNote }: SuggestionChange,
+  timeZone: string,
+): HourOfSuggestion {
+  const details = { projectId, taskId: taskId || null, date, note };
+  if (start === undefined && end === undefined) {
+    return { hour: { ...details, duration: durationOf(elapsedMinutes(startsAt, endsAt)) }, origin: { source, startsAt, endsAt } };
+  }
+  const times = readStartAndEnd(start, end);
+  rejectInvalid<keyof SuggestionChange>(times.problems ?? {});
+  return {
+    hour: { ...details, start, end },
+    origin: { source, startsAt: momentAt(date, times.from!, timeZone), endsAt: momentAt(date, times.to!, timeZone) },
+  };
+}

@@ -1,4 +1,5 @@
 import type { Calendar, CalendarRange } from "@huygen/domain";
+import { lastMidnightOf } from "./fake-day";
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -13,8 +14,8 @@ const fakeEvents = [
   { name: "workshop", seriesId: null, title: "Acme workshop", daysBefore: 0, startsAfterMidnight: 14 * hour, lasts: 1.5 * hour },
 ];
 
-function fakeEventsOn({ to }: CalendarRange) {
-  const lastMidnight = to.getTime() - day;
+function fakeEventsOn(range: CalendarRange) {
+  const lastMidnight = lastMidnightOf(range);
   return fakeEvents.map(({ name, seriesId, title, daysBefore, startsAfterMidnight, lasts }) => {
     const midnight = lastMidnight - daysBefore * day;
     return {

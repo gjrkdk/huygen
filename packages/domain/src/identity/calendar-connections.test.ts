@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { accounts, and, asMemberUser, calendarDecisions, closeDatabase, createDatabase, eq, type CalendarProvider } from "@huygen/db";
+import { accounts, and, asMemberUser, calendarDecisions, closeDatabase, createDatabase, eq, handledMoments, type CalendarProvider } from "@huygen/db";
 import { afterAll, afterEach, beforeEach, describe, expect, inject, it } from "vitest";
 import {
   fakeGoogle,
@@ -11,6 +11,8 @@ import {
   type ProviderProfile,
 } from "../../test/fake-sign-in-providers";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
+import { ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
+import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
 import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type CalendarEvent, type CalendarRange, type ReadCalendar } from "../tracking/calendar/calendar";
 import { ignoreCalendarSuggestion, listCalendarSuggestions } from "../tracking/calendar/calendar-suggestions";
 import { InvalidInput } from "../invalid-input";
@@ -524,6 +526,22 @@ describe("deleting the account", () => {
     expect(google.grantsOf(profile)).toEqual([{ revoked: true }, { revoked: true }]);
     expect(await decisionsOf(actor.userId)).toEqual([]);
     await expect(calendar.eventsOf(actor.userId, range)).rejects.toThrow(NoCalendarConnected);
+  });
+
+  it("deletes which moments of the user's activity were handled", async () => {
+    const { actor, headers } = await signedIn();
+    const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+    const activity = fakeActivitySource();
+    activity.connect(actor.userId, [activityMoment({ at: "2026-12-18T08:32:00Z" }), activityMoment({ at: "2026-12-18T08:58:00Z" })]);
+    const sources = { activity, calendar: null };
+    const [block] = await listActivitySuggestions(database, actor, sources, day);
+    await ignoreActivitySuggestion(database, actor, sources, { ...day, id: block!.id });
+    const handled = () => asMemberUser(database, actor.userId, (transaction) => transaction.select().from(handledMoments));
+    expect(await handled()).toHaveLength(2);
+
+    await identity.deleteAccount(headers, { email: actor.email });
+
+    expect(await handled()).toEqual([]);
   });
 
   it("deletes the account when Google cannot be reached to revoke its access", async () => {
