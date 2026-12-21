@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Huygen activity suggestions</title>
+<meta name="claude:search" content="Interactive prototype of time suggestions in a time tracking app, built from GitHub, Linear and coding agent activity. Pick an example day, switch how much time a suggestion covers and how agent sessions count, and watch the day timeline, the totals and the suggestion list change. A logic demo with guided walkthroughs in a quiet stone grey layout.">
+<style>
+:root {
+  --bg: #fafaf9;
+  --surface: #ffffff;
+  --off: #efeeec;
+  --line: #e7e5e4;
+  --line-strong: #d6d3d1;
+  --text: #1c1917;
+  --muted: #57534e;
+  --faint: #78716c;
+  --accent: #0f766e;
+  --accent-soft: #99e6dc;
+  --on-accent: #ffffff;
+  --agent: #6d28d9;
+  --agent-soft: #ede9fe;
+  --warn: #b45309;
+  --warn-soft: #fef3c7;
+  --meeting: #e7e5e4;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1c1917;
+    --surface: #292524;
+    --off: #1f1c1a;
+    --line: #44403c;
+    --line-strong: #57534e;
+    --text: #fafaf9;
+    --muted: #d6d3d1;
+    --faint: #a8a29e;
+    --accent: #2dd4bf;
+    --accent-soft: #115e59;
+    --on-accent: #042f2e;
+    --agent: #a78bfa;
+    --agent-soft: #3b2a6b;
+    --warn: #fbbf24;
+    --warn-soft: #422006;
+    --meeting: #57534e;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1c1917;
+  --surface: #292524;
+  --off: #1f1c1a;
+  --line: #44403c;
+  --line-strong: #57534e;
+  --text: #fafaf9;
+  --muted: #d6d3d1;
+  --faint: #a8a29e;
+  --accent: #2dd4bf;
+  --accent-soft: #115e59;
+  --on-accent: #042f2e;
+  --agent: #a78bfa;
+  --agent-soft: #3b2a6b;
+  --warn: #fbbf24;
+  --warn-soft: #422006;
+  --meeting: #57534e;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+main { max-width: 1200px; margin: 0 auto; padding: 28px 20px 72px; display: grid; gap: 28px; }
+h1 { font-size: 26px; line-height: 1.2; letter-spacing: -0.02em; margin: 0; font-weight: 650; text-wrap: balance; }
+h2 { font-size: 17px; margin: 0; letter-spacing: -0.01em; font-weight: 650; text-wrap: balance; }
+p { margin: 0; }
+.eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint); }
+.intro { display: grid; gap: 8px; max-width: 68ch; }
+.intro p:last-child { color: var(--muted); }
+.layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); align-items: start; }
+.controls { display: grid; gap: 16px; position: sticky; top: 16px; }
+.day { display: grid; gap: 16px; min-width: 0; }
+@media (max-width: 920px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .controls { position: static; }
+}
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; display: grid; gap: 12px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: 6px; padding: 4px 10px; font-weight: 500; font-size: 14px; text-align: left; }
+.btn:hover { background: var(--bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tabs, .options, .row-actions, .chips, .legend { display: flex; flex-wrap: wrap; gap: 6px; }
+.tab[aria-selected="true"] { background: var(--text); color: var(--surface); border-color: var(--text); }
+.scenario-text { color: var(--muted); font-size: 14px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; counter-reset: step; }
+.step { display: flex; gap: 10px; width: 100%; align-items: baseline; padding: 6px 10px; }
+.step::before { counter-increment: step; content: counter(step); font-variant-numeric: tabular-nums; color: var(--faint); font-size: 12px; }
+.step[aria-current="step"] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.say { padding: 10px 12px; background: var(--bg); border-radius: 6px; color: var(--muted); font-size: 14px; display: grid; gap: 6px; }
+.say ul { margin: 0; padding-left: 18px; }
+.setting { display: grid; gap: 6px; }
+.setting-name { font-size: 13px; color: var(--muted); }
+.option[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.day-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+.day-head span { font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.alert { border: 1px solid var(--warn); background: var(--warn-soft); color: var(--warn); border-radius: 8px; padding: 10px 12px; font-size: 14px; font-weight: 500; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 2px; background: var(--surface); align-content: start; }
+.tile-name, .tile-sub { font-size: 12px; color: var(--faint); }
+.tile-value { font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.2; }
+.tile.warn .tile-value { color: var(--warn); }
+.tile.agent .tile-value { color: var(--agent); }
+.timeline-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.timeline { min-width: 720px; padding: 12px 16px 12px 12px; display: grid; gap: 6px; }
+.lane { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 8px; }
+.lane-name { font-size: 12px; color: var(--faint); }
+.track { position: relative; height: 26px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.axis .track { height: 16px; border: 0; overflow: visible; }
+.hour { position: absolute; top: 0; font-size: 11px; color: var(--faint); font-variant-numeric: tabular-nums; padding-left: 3px; border-left: 1px solid var(--line-strong); line-height: 16px; }
+.off { position: absolute; top: 0; bottom: 0; background: var(--off); }
+.grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.bar { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; min-width: 3px; }
+.bar.meeting { background: var(--meeting); border: 1px solid var(--line-strong); }
+.bar.calendar { background: var(--meeting); border: 1px solid var(--faint); }
+.bar.block { background: repeating-linear-gradient(135deg, var(--accent-soft) 0 4px, var(--surface) 4px 8px); border: 1px solid var(--accent); }
+.bar.backed { background: var(--accent); }
+.bar.logged { background: var(--text); }
+.bar.running { background: var(--agent-soft); border: 1px solid var(--agent); }
+.bar.agent-time { background: var(--agent); }
+.bar.ask { background: var(--warn-soft); border: 1px dashed var(--warn); }
+.dot { position: absolute; top: 50%; width: 9px; height: 9px; transform: translate(-50%, -50%); background: var(--text); }
+.dot.github { border-radius: 50%; }
+.dot.linear { width: 8px; height: 8px; transform: translate(-50%, -50%) rotate(45deg); }
+.dot.agent { width: 10px; height: 10px; background: var(--agent); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.dot.covered { opacity: 0.35; }
+.legend { font-size: 12px; color: var(--muted); gap: 6px 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { position: relative; display: inline-block; width: 18px; height: 12px; border-radius: 3px; flex: none; }
+.swatch .dot { left: 50%; }
+.day-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.row { padding: 12px 16px; display: grid; gap: 8px; border-top: 1px solid var(--line); font-size: 14px; }
+.row:first-child { border-top: 0; }
+.row.suggestion, .row.question { background: var(--bg); color: var(--muted); }
+.row-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.row-head > span:first-child { display: grid; gap: 1px; min-width: 0; }
+.row-title { font-weight: 550; color: var(--text); }
+.row-minutes { font-weight: 550; font-variant-numeric: tabular-nums; color: var(--text); }
+.row .eyebrow.agent { color: var(--agent); }
+.row .eyebrow.question { color: var(--warn); }
+.chip { font-size: 12px; border: 1px solid var(--line-strong); border-radius: 999px; padding: 1px 8px; background: var(--surface); color: var(--muted); }
+.chip.warn { border-color: var(--warn); color: var(--warn); background: var(--warn-soft); }
+.chip.agent { border-color: var(--agent); color: var(--agent); background: var(--agent-soft); }
+.evidence { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+.evidence time { font-variant-numeric: tabular-nums; color: var(--faint); margin-right: 8px; }
+.rule ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
+.empty { padding: 16px; color: var(--faint); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <p class="eyebrow">Prototype · example data, nothing is saved</p>
+    <h1>Time suggestions from GitHub, Linear and coding agents</h1>
+    <p>A commit or a status change has a time but no length. Try two decisions on example days: how much time a suggestion may cover, and how the running time of a coding agent counts.</p>
+  </header>
+  <div class="layout">
+    <aside class="controls">
+      <section class="card" id="walk" aria-label="Walk through a day"></section>
+      <section class="card" id="play" aria-label="Change the rules"></section>
+    </aside>
+    <section class="day" id="day" aria-label="The day"></section>
+  </div>
+</main>
+
+<script id="logic">
+const Activity = (() => {
+  const minimum = 15;
+  const grid = 5;
+  const askFrom = 30;
+  const wholeDay = { start: 0, end: 1440 };
+  const down = (time) => Math.floor(time / grid) * grid;
+  const up = (time) => Math.ceil(time / grid) * grid;
+  const sum = (items, pick) => items.reduce((total, item) => total + pick(item), 0);
+  const lengthOf = (interval) => interval.end - interval.start;
+  const sourceNames = { github: "GitHub", linear: "Linear", agent: "Claude Code" };
+
+  function union(intervals) {
+    return [...intervals]
+      .sort((a, b) => a.start - b.start)
+      .reduce((merged, interval) => {
+        const last = merged[merged.length - 1];
+        if (last && interval.start <= last.end) {
+          last.end = Math.max(last.end, interval.end);
+          return merged;
+        }
+        return [...merged, { start: interval.start, end: interval.end }];
+      }, []);
+  }
+
+  function subtract(window, busy) {
+    const free = [];
+    let cursor = window.start;
+    for (const interval of union(busy)) {
+      if (interval.end <= cursor) continue;
+      if (interval.start >= window.end) break;
+      if (interval.start > cursor) free.push({ start: cursor, end: interval.start });
+      cursor = Math.max(cursor, interval.end);
+    }
+    if (cursor < window.end) free.push({ start: cursor, end: window.end });
+    return free;
+  }
+
+  function clip(interval, window) {
+    return { start: Math.max(interval.start, window.start), end: Math.min(interval.end, window.end) };
+  }
+
+  function momentsOf(day) {
+    const prompts = day.agentSessions.flatMap((session) =>
+      session.prompts.map((time, index) => ({
+        id: `${session.id}-prompt-${index}`,
+        at: time,
+        source: "agent",
+        what: `Prompt to ${session.tool}`,
+        ref: session.ref,
+        title: session.title,
+        project: session.project,
+      })),
+    );
+    return [...day.activity, ...prompts].sort((a, b) => a.at - b.at);
+  }
+
+  function clustersIn(segment, moments, joinGap) {
+    return moments
+      .filter((moment) => moment.at >= segment.start && moment.at < segment.end)
+      .reduce((clusters, moment) => {
+        const last = clusters[clusters.length - 1];
+        const previous = last?.moments[last.moments.length - 1];
+        if (last && last.project === moment.project && moment.at - previous.at <= joinGap) {
+          last.moments.push(moment);
+          return clusters;
+        }
+        return [...clusters, { project: moment.project, moments: [moment] }];
+      }, []);
+  }
+
+  function midpoint(earlier, later) {
+    return Math.min(later, Math.max(up(earlier), down((earlier + later) / 2)));
+  }
+
+  function describe(moments) {
+    const sources = [...new Set(moments.map((moment) => sourceNames[moment.source]))];
+    const titles = [...new Set(moments.map((moment) => moment.title))];
+    return { source: `From ${sources.join(" and ")}`, note: titles.slice(0, 2).join(", ") };
+  }
+
+  function blocksIn(segment, moments, working, settings) {
+    const atWork = (time) => time >= working.start && time <= working.end;
+    const clusters = clustersIn(segment, moments, settings.joinGap);
+    let floor = segment.start;
+    return clusters.map((cluster, index) => {
+      const first = cluster.moments[0].at;
+      const last = cluster.moments[cluster.moments.length - 1].at;
+      const edge = atWork(first) ? Math.max(segment.start, working.start) : segment.start;
+      const earliest = Math.max(floor, edge);
+      let start = Math.max(earliest, down(first - settings.leadIn));
+      let end = Math.min(segment.end, Math.max(up(last), start));
+      if (end - start < minimum) start = Math.max(earliest, end - minimum);
+      if (end - start < minimum) end = Math.min(segment.end, start + minimum);
+      const evidence = { start, end };
+      if (settings.cover === "block" && atWork(first)) {
+        const next = clusters[index + 1];
+        const nextGrows = next && atWork(next.moments[0].at);
+        start = earliest;
+        end = nextGrows ? midpoint(last, next.moments[0].at) : Math.max(Math.min(segment.end, working.end), evidence.end);
+      }
+      floor = end;
+      const span = clip(evidence, { start, end });
+      const backed = Math.max(0, lengthOf(span));
+      return {
+        id: `activity-${cluster.moments[0].id}`,
+        kind: "activity",
+        start,
+        end,
+        minutes: end - start,
+        backed,
+        filled: end - start - backed,
+        spans: backed > 0 ? [span] : [],
+        project: cluster.project,
+        moments: cluster.moments,
+      };
+    });
+  }
+
+  function mergeTouching(blocks) {
+    return blocks.reduce((merged, block) => {
+      const last = merged[merged.length - 1];
+      if (!last || last.project !== block.project || last.end !== block.start) return [...merged, block];
+      return [
+        ...merged.slice(0, -1),
+        {
+          ...last,
+          end: block.end,
+          minutes: last.minutes + block.minutes,
+          backed: last.backed + block.backed,
+          filled: last.filled + block.filled,
+          spans: [...last.spans, ...block.spans],
+          moments: [...last.moments, ...block.moments],
+        },
+      ];
+    }, []);
+  }
+
+  function questionsIn(working, counted, dismissed) {
+    const sorted = [...counted].sort((a, b) => a.start - b.start);
+    return subtract(working, sorted)
+      .filter((gap) => lengthOf(gap) >= askFrom)
+      .map((gap) => ({
+        id: `gap-${gap.start}-${gap.end}`,
+        kind: "question",
+        start: gap.start,
+        end: gap.end,
+        minutes: lengthOf(gap),
+        before: [...sorted].reverse().find((block) => block.end <= gap.start)?.project ?? null,
+        after: sorted.find((block) => block.start >= gap.end)?.project ?? null,
+      }))
+      .filter((question) => !dismissed.includes(question.id));
+  }
+
+  function propose(day, settings, decisions) {
+    const working = day.workingHours;
+    const meetings = day.meetings.filter((meeting) => !decisions.decidedMeetings.includes(meeting.id));
+    const sessions = day.agentSessions.filter((session) => !decisions.decidedSessions.includes(session.id));
+    const loggedMine = decisions.logged.filter((entry) => entry.kind === "mine");
+    const sessionsAsMine = settings.agent === "mine" ? sessions : [];
+    const free = subtract(wholeDay, [...meetings, ...loggedMine, ...sessionsAsMine]);
+    const isFree = (moment) => free.some((segment) => moment.at >= segment.start && moment.at < segment.end);
+    const moments = momentsOf(day)
+      .filter((moment) => !decisions.skipped.includes(moment.id))
+      .map((moment) => ({ ...moment, covered: !isFree(moment) }));
+
+    const fromCalendar = meetings.map((meeting) => ({
+      id: `calendar-${meeting.id}`,
+      kind: "calendar",
+      meetingId: meeting.id,
+      start: meeting.start,
+      end: meeting.end,
+      minutes: lengthOf(meeting),
+      project: meeting.project,
+      title: meeting.title,
+      note: meeting.title,
+      source: "From the calendar",
+    }));
+    const fromSessionsAsMine = sessionsAsMine.map((session) => ({
+      id: `session-${session.id}`,
+      kind: "agentMine",
+      sessionId: session.id,
+      start: session.start,
+      end: session.end,
+      minutes: lengthOf(session),
+      project: session.project,
+      title: session.title,
+      note: session.title,
+      source: `From ${session.tool}`,
+      prompts: session.prompts,
+    }));
+    const agentTime = settings.agent !== "separate" ? [] : sessions.map((session) => ({
+      id: `session-${session.id}`,
+      kind: "agent",
+      sessionId: session.id,
+      start: session.start,
+      end: session.end,
+      minutes: session.active,
+      project: session.project,
+      title: session.title,
+      note: session.title,
+      source: `Agent time, ${session.tool}`,
+      prompts: session.prompts,
+    }));
+    const fromActivity = free.flatMap((segment) => {
+      const blocks = blocksIn(segment, moments, working, settings);
+      return settings.cover === "block" ? mergeTouching(blocks) : blocks;
+    }).map((block) => ({ ...block, ...describe(block.moments) }));
+
+    const mine = [...fromCalendar, ...fromSessionsAsMine, ...fromActivity];
+    const counted = [...mine, ...loggedMine];
+    const overlapping = (block) => counted.some((other) => other.id !== block.id && other.start < block.end && block.start < other.end);
+    const suggestions = [...mine.map((block) => ({ ...block, overlaps: overlapping(block) })), ...agentTime].sort((a, b) => a.start - b.start);
+    const loggedAgent = decisions.logged.filter((entry) => entry.kind === "agent");
+
+    return {
+      suggestions,
+      questions: settings.cover === "ask" ? questionsIn(working, counted, decisions.dismissedGaps) : [],
+      logged: decisions.logged,
+      meetings,
+      sessions,
+      moments,
+      totals: {
+        suggested: sum(mine, (block) => block.minutes),
+        logged: sum(loggedMine, (entry) => entry.minutes),
+        filled: sum(mine, (block) => block.filled ?? 0),
+        agent: sum(agentTime, (block) => block.minutes) + sum(loggedAgent, (entry) => entry.minutes),
+        nothing: lengthOf(working) - sum(union(counted.map((block) => clip(block, working)).filter((block) => lengthOf(block) > 0)), lengthOf),
+        doubled: sum(counted, (block) => block.minutes) - sum(union(counted), lengthOf),
+      },
+    };
+  }
+
+  function handled(decisions, suggestion) {
+    if (suggestion.kind === "calendar") return { decidedMeetings: [...decisions.decidedMeetings, suggestion.meetingId] };
+    if (suggestion.kind === "activity") return { skipped: [...decisions.skipped, ...suggestion.moments.map((moment) => moment.id)] };
+    return { decidedSessions: [...decisions.decidedSessions, suggestion.sessionId] };
+  }
+
+  function decide(decisions, action) {
+    if (action.type === "approve") {
+      const { suggestion } = action;
+      const entry = {
+        id: suggestion.id,
+        kind: suggestion.kind === "agent" ? "agent" : "mine",
+        start: suggestion.start,
+        end: suggestion.end,
+        minutes: suggestion.minutes,
+        project: suggestion.project,
+        note: suggestion.note,
+        source: suggestion.source,
+      };
+      return { ...decisions, logged: [...decisions.logged, entry], ...handled(decisions, suggestion) };
+    }
+    if (action.type === "ignore") return { ...decisions, ...handled(decisions, action.suggestion) };
+    if (action.type === "answer") {
+      const { question, project } = action;
+      const entry = { id: question.id, kind: "mine", start: question.start, end: question.end, minutes: question.minutes, project, note: "", source: "Confirmed by you" };
+      return { ...decisions, logged: [...decisions.logged, entry] };
+    }
+    if (action.type === "dismiss") return { ...decisions, dismissedGaps: [...decisions.dismissedGaps, action.question.id] };
+    return decisions;
+  }
+
+  const noDecisions = () => ({ logged: [], skipped: [], decidedMeetings: [], decidedSessions: [], dismissedGaps: [] });
+
+  return { propose, decide, noDecisions, momentsOf };
+})();
+</script>
+
+<script id="page">
+const at = (clockText) => {
+  const [hours, minutes] = clockText.split(":").map(Number);
+  return hours * 60 + minutes;
+};
+const clock = (time) => `${String(Math.floor(time / 60)).padStart(2, "0")}:${String(time % 60).padStart(2, "0")}`;
+const length = (minutes) => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+const text = (value) => String(value).replace(/[&<>"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
+
+const projects = {
+  acme: { name: "Acme · Portal", agentBilling: "Billed at the agent rate of this project" },
+  northwind: { name: "Northwind · Billing API", agentBilling: "Agent time is not billed for this project" },
+};
+
+const workingHours = { start: at("09:00"), end: at("17:30") };
+const github = (id, time, what, ref, title, project) => ({ id, at: at(time), source: "github", what, ref, title, project });
+const linear = (id, time, what, title, project) => ({ id, at: at(time), source: "linear", what, ref: "Linear", title, project });
+const meeting = (id, start, end, title, project) => ({ id, start: at(start), end: at(end), title, project });
+const session = (id, start, end, active, ref, title, project, prompts) => ({ id, start: at(start), end: at(end), active, tool: "Claude Code", ref, title, project, prompts: prompts.map(at) });
+
+const defaults = { cover: "activity", leadIn: 15, joinGap: 45, agent: "separate" };
+
+const scenarios = [
+  {
+    tab: "An ordinary day",
+    text: "Two meetings, work on two projects, a lunch break that is in no calendar, and one commit in the evening. Watch what happens to lunch and to the end of the afternoon.",
+    day: {
+      workingHours,
+      meetings: [meeting("standup", "09:00", "09:15", "Standup", "acme"), meeting("review", "11:00", "12:00", "Acme sprint review", "acme")],
+      agentSessions: [],
+      activity: [
+        linear("a1", "09:32", "Moved to In Progress", "WEB-142 Login loses the return URL", "acme"),
+        github("a2", "09:58", "Commit", "acme-portal", "Keep the return URL through login", "acme"),
+        github("a3", "10:21", "Commit", "acme-portal", "Cover the redirect with a test", "acme"),
+        github("a4", "10:44", "Pull request opened", "acme-portal", "#318 Keep the return URL through login", "acme"),
+        github("a5", "13:20", "Review submitted", "billing-api", "#77 Retry failed webhooks", "northwind"),
+        github("a6", "13:41", "Review comment", "billing-api", "#77 Retry failed webhooks", "northwind"),
+        github("a7", "14:30", "Commit", "billing-api", "Add backoff to webhook retries", "northwind"),
+        github("a8", "15:12", "Commit", "billing-api", "Log the retry count", "northwind"),
+        linear("a9", "15:40", "Moved to Done", "BIL-58 Webhooks are retried with backoff", "northwind"),
+        github("a10", "16:05", "Commit", "acme-portal", "Address the review comments", "acme"),
+        github("a11", "16:18", "Pull request merged", "acme-portal", "#318 Keep the return URL through login", "acme"),
+        github("a12", "21:40", "Commit", "acme-portal", "Fix a typo in the changelog", "acme"),
+      ],
+    },
+    steps: [
+      { label: "Start with only the time with activity", settings: {}, say: "Each block starts 15 minutes before its first moment and ends at its last one. Lunch and the quiet end of the afternoon stay empty." },
+      { label: "Ask me about the gaps", settings: { cover: "ask" }, say: "The same blocks, plus one question for every stretch of working time with nothing in it. You decide, Huygen does not guess." },
+      { label: "Fill the whole free block", settings: { cover: "block" }, say: "Every block grows until it touches a meeting, the next block or the edge of the working day. The day is complete, and lunch is now on Northwind." },
+      { label: "Go back and use no lead-in", settings: { leadIn: 0 }, say: "Without a lead-in, the work before the first commit of a block counts for nothing. Compare the total with step 1." },
+    ],
+  },
+  {
+    tab: "One commit after lunch",
+    text: "A meeting in the morning, then nothing until one small commit at 14:32. This is the case where guessing goes wrong.",
+    day: {
+      workingHours,
+      meetings: [meeting("weekly", "09:30", "10:00", "Northwind weekly", "northwind")],
+      agentSessions: [],
+      activity: [github("b1", "14:32", "Commit", "billing-api", "Bump the HTTP client", "northwind")],
+    },
+    steps: [
+      { label: "Start with only the time with activity", settings: {}, say: "One commit gives 20 minutes. That is probably too little, but nothing is made up." },
+      { label: "Fill the whole free block", settings: { cover: "block" }, say: "The same commit now claims 7 hours and 30 minutes, from the end of the meeting to the end of the day. A script that guesses from commit gaps with its defaults would say 2 hours." },
+      { label: "Ask me about the gaps", settings: { cover: "ask" }, say: "Huygen suggests the 20 minutes and asks about the rest of the day." },
+    ],
+  },
+  {
+    tab: "A quiet afternoon",
+    text: "You move an issue to In Progress at 13:05, read and debug for hours, and commit the fix at 16:48. The work is real and the activity is thin.",
+    day: {
+      workingHours,
+      meetings: [meeting("standup", "09:00", "09:30", "Northwind standup", "northwind")],
+      agentSessions: [],
+      activity: [
+        github("c1", "09:48", "Commit", "billing-api", "Split the invoice mailer", "northwind"),
+        github("c2", "10:20", "Commit", "billing-api", "Send reminders from the queue", "northwind"),
+        github("c3", "10:55", "Commit", "billing-api", "Cover reminders with tests", "northwind"),
+        github("c4", "11:25", "Pull request opened", "billing-api", "#79 Send reminders from the queue", "northwind"),
+        linear("c5", "13:05", "Moved to In Progress", "WEB-150 Invoice total is off by one cent", "acme"),
+        github("c6", "16:48", "Commit", "acme-portal", "Round per line instead of per invoice", "acme"),
+        github("c7", "16:55", "Pull request opened", "acme-portal", "#321 Round per line instead of per invoice", "acme"),
+      ],
+    },
+    steps: [
+      { label: "Start with only the time with activity", settings: {}, say: "The afternoon gets two small blocks, 40 minutes together, for almost four hours of work. Covering only the activity undercounts deep work." },
+      { label: "Fill the whole free block", settings: { cover: "block" }, say: "Now the afternoon is covered. So is lunch, and most of the suggested time has no activity behind it." },
+      { label: "Ask me about the gaps", settings: { cover: "ask" }, say: "One question covers the afternoon: the time between starting the issue and committing the fix, on the same project. One click logs it." },
+      { label: "Let activity belong together up to 4 hours apart", settings: { joinGap: 240 }, say: "The status change and the fix become one block. A longer gap catches deep work, and it would catch a long break in the same way." },
+    ],
+  },
+  {
+    tab: "Coding agents at work",
+    text: "You start two Claude Code sessions, sit in a client meeting while they run, then review and ship. Each prompt you send is a moment of your own activity. The time the agent runs is something else.",
+    day: {
+      workingHours,
+      meetings: [meeting("quarterly", "14:00", "15:00", "Northwind quarterly review", "northwind")],
+      agentSessions: [
+        session("s1", "09:10", "09:50", 31, "acme-portal", "Add CSV export to the orders page", "acme", ["09:10", "09:24", "09:41"]),
+        session("s2", "13:30", "14:25", 48, "acme-portal", "Paginate the orders export", "acme", ["13:30", "13:46"]),
+        session("s3", "13:50", "15:05", 61, "billing-api", "Move webhook retries to the queue", "northwind", ["13:50"]),
+        session("s4", "15:10", "15:30", 15, "acme-portal", "Fix the failing export test", "acme", ["15:10", "15:22"]),
+      ],
+      activity: [
+        github("d1", "09:55", "Commit", "acme-portal", "Add CSV export to the orders page", "acme"),
+        github("d2", "10:05", "Pull request opened", "acme-portal", "#324 Add CSV export to the orders page", "acme"),
+        github("d3", "15:35", "Commit", "acme-portal", "Paginate the orders export", "acme"),
+        github("d4", "15:50", "Pull request opened", "acme-portal", "#325 Paginate the orders export", "acme"),
+        github("d5", "16:10", "Review submitted", "billing-api", "#81 Move webhook retries to the queue", "northwind"),
+        github("d6", "16:30", "Commit", "billing-api", "Tidy the retry worker", "northwind"),
+      ],
+    },
+    steps: [
+      { label: "Start with agent time kept apart", settings: {}, say: "Your hours come from your prompts, commits, reviews and the meeting. The running time of the agent is listed apart, and each project decides whether it is billed." },
+      { label: "Count agent sessions as my own hours", settings: { agent: "mine" }, say: "Two sessions ran while you were in a meeting. The same part of the afternoon is now counted up to three times." },
+      { label: "Use agent sessions as evidence only", settings: { agent: "evidence" }, say: "Your hours are the same as in step 1. The running time of the agent is recorded nowhere." },
+    ],
+  },
+];
+
+const controls = [
+  { key: "cover", name: "A suggestion covers", options: [["activity", "Only the time with activity"], ["ask", "The activity, and ask about gaps"], ["block", "The whole free block"]] },
+  { key: "leadIn", name: "Lead-in before the first moment of a block", options: [[0, "None"], [15, "15 min"], [30, "30 min"], [45, "45 min"]] },
+  { key: "joinGap", name: "Moments belong together when the gap is at most", options: [[30, "30 min"], [45, "45 min"], [90, "1:30"], [240, "4:00"]] },
+  { key: "agent", name: "A coding agent session counts as", options: [["evidence", "Evidence only"], ["separate", "Separate agent time"], ["mine", "My own hours"]] },
+];
+
+const measures = [
+  ["suggested", "Suggested for you"],
+  ["filled", "Suggested time without activity behind it"],
+  ["agent", "Agent time"],
+  ["nothing", "Working hours with nothing suggested"],
+  ["doubled", "Time counted more than once"],
+];
+
+let state = { scenario: 0, step: 0, settings: { ...defaults }, decisions: Activity.noDecisions(), say: scenarios[0].steps[0].say, changes: [] };
+
+const proposal = () => Activity.propose(scenarios[state.scenario].day, state.settings, state.decisions);
+
+function changesBetween(before, after) {
+  return measures
+    .filter(([key]) => before[key] !== after[key])
+    .map(([key, name]) => `${name} went from ${length(before[key])} to ${length(after[key])}.`);
+}
+
+function change(say, mutate) {
+  const before = proposal().totals;
+  mutate();
+  state.say = say;
+  state.changes = changesBetween(before, proposal().totals);
+  render();
+}
+
+function chip(label, tone = "") {
+  return `<span class="chip ${tone}">${text(label)}</span>`;
+}
+
+function button(label, action, data = {}) {
+  const attributes = Object.entries({ do: action, ...data }).map(([name, value]) => `data-${name}="${text(value)}"`).join(" ");
+  return `<button type="button" class="btn" ${attributes} data-key="${text([action, ...Object.values(data)].join("-"))}">${text(label)}</button>`;
+}
+
+function row({ tone, eyebrow, eyebrowTone = "", title, lines = [], minutes, chips = [], evidence = [], actions = [] }) {
+  return `<li class="row ${tone}">
+    <div class="row-head">
+      <span>
+        <span class="eyebrow ${eyebrowTone}">${text(eyebrow)}</span>
+        <span class="row-title">${text(title)}</span>
+        ${lines.map((line) => `<span>${text(line)}</span>`).join("")}
+      </span>
+      <span class="row-minutes">${length(minutes)}</span>
+    </div>
+    ${chips.length ? `<div class="chips">${chips.join("")}</div>` : ""}
+    ${evidence.length ? `<ul class="evidence">${evidence.join("")}</ul>` : ""}
+    ${actions.length ? `<div class="row-actions">${actions.join("")}</div>` : ""}
+  </li>`;
+}
+
+const momentLine = (moment) => `<li><time>${clock(moment.at)}</time>${text(`${moment.what} · ${moment.ref} · ${moment.title}`)}</li>`;
+const promptLine = (prompts) => `<li>${text(`${prompts.length} ${prompts.length === 1 ? "prompt" : "prompts"} from you: ${prompts.map(clock).join(", ")}`)}</li>`;
+const span = (block) => `${clock(block.start)} to ${clock(block.end)}`;
+const decisionButtons = (suggestion, approve = "Approve") => [button(approve, "approve", { id: suggestion.id }), button("Ignore", "ignore", { id: suggestion.id })];
+const overlapChip = (suggestion) => (suggestion.overlaps ? [chip("Overlaps another suggestion", "warn")] : []);
+
+function suggestionRow(suggestion) {
+  const project = projects[suggestion.project];
+  if (suggestion.kind === "calendar") {
+    return row({
+      tone: "suggestion",
+      eyebrow: "Suggested · From the calendar",
+      title: suggestion.title,
+      lines: [span(suggestion), project.name],
+      minutes: suggestion.minutes,
+      chips: [chip("Measured: a meeting has a start and an end"), ...overlapChip(suggestion)],
+      actions: decisionButtons(suggestion),
+    });
+  }
+  if (suggestion.kind === "activity") {
+    const count = suggestion.moments.length;
+    return row({
+      tone: "suggestion",
+      eyebrow: `Suggested · ${suggestion.source}`,
+      title: project.name,
+      lines: [span(suggestion), `Note: ${suggestion.note}`],
+      minutes: suggestion.minutes,
+      chips: [
+        chip(`Derived from ${count} ${count === 1 ? "moment" : "moments"}`),
+        ...(suggestion.filled > 0 ? [chip(`${length(suggestion.filled)} without activity behind it`, "warn")] : []),
+        ...overlapChip(suggestion),
+      ],
+      evidence: suggestion.moments.map(momentLine),
+      actions: decisionButtons(suggestion),
+    });
+  }
+  if (suggestion.kind === "agentMine") {
+    return row({
+      tone: "suggestion",
+      eyebrow: `Suggested · ${suggestion.source}`,
+      title: project.name,
+      lines: [span(suggestion), `Note: ${suggestion.note}`],
+      minutes: suggestion.minutes,
+      chips: [chip("The whole session counts as your hours"), ...overlapChip(suggestion)],
+      evidence: [promptLine(suggestion.prompts)],
+      actions: decisionButtons(suggestion),
+    });
+  }
+  return row({
+    tone: "suggestion",
+    eyebrow: suggestion.source,
+    eyebrowTone: "agent",
+    title: project.name,
+    lines: [`Ran ${span(suggestion)}, active for ${length(suggestion.minutes)}`, `Note: ${suggestion.note}`],
+    minutes: suggestion.minutes,
+    chips: [chip("Reported by the agent", "agent"), chip(project.agentBilling)],
+    evidence: [promptLine(suggestion.prompts)],
+    actions: decisionButtons(suggestion, "Approve as agent time"),
+  });
+}
+
+function loggedRow(entry) {
+  return row({
+    tone: "logged",
+    eyebrow: entry.kind === "agent" ? "Logged as agent time" : "Logged",
+    eyebrowTone: entry.kind === "agent" ? "agent" : "",
+    title: projects[entry.project].name,
+    lines: [span(entry), ...(entry.note ? [entry.note] : []), entry.source],
+    minutes: entry.minutes,
+  });
+}
+
+function questionRow(question) {
+  const around = [...new Set([question.before, question.after].filter(Boolean))];
+  const lines = [
+    question.before ? `Before this: ${projects[question.before].name}` : "Nothing before this",
+    question.after ? `After this: ${projects[question.after].name}` : "Nothing after this",
+  ];
+  return row({
+    tone: "question",
+    eyebrow: "Nothing recorded · What did you work on?",
+    eyebrowTone: "question",
+    title: span(question),
+    lines,
+    minutes: question.minutes,
+    actions: [
+      ...around.map((project) => button(`Add to ${projects[project].name}`, "answer", { id: question.id, project })),
+      button("Nothing to log", "dismiss", { id: question.id }),
+    ],
+  });
+}
+
+function timeline(day, result) {
+  const working = day.workingHours;
+  const times = [working.start, working.end, ...Activity.momentsOf(day).map((moment) => moment.at), ...day.agentSessions.flatMap((item) => [item.start, item.end])];
+  const from = Math.min(at("08:00"), Math.floor((Math.min(...times) - 30) / 60) * 60);
+  const to = Math.max(at("18:00"), Math.ceil((Math.max(...times) + 30) / 60) * 60);
+  const x = (time) => ((time - from) / (to - from)) * 100;
+  const place = (start, end) => `left:${x(start).toFixed(3)}%;width:${(x(end) - x(start)).toFixed(3)}%`;
+  const hourStep = to - from > 11 * 60 ? 120 : 60;
+  const hours = [];
+  for (let hour = from; hour < to; hour += hourStep) hours.push(hour);
+  const backdrop = `<span class="off" style="${place(from, working.start)}"></span><span class="off" style="${place(working.end, to)}"></span>${hours.map((hour) => `<i class="grid" style="left:${x(hour).toFixed(3)}%"></i>`).join("")}`;
+  const bar = (tone, block, label) => `<span class="bar ${tone}" style="${place(block.start, block.end)}" title="${text(label)}"></span>`;
+  const lane = (name, marks) => `<div class="lane"><span class="lane-name">${name}</span><div class="track">${backdrop}${marks}</div></div>`;
+
+  const meetings = result.meetings.map((item) => bar("meeting", item, `${item.title}, ${span(item)}`)).join("");
+  const moments = result.moments.map((moment) => `<span class="dot ${moment.source} ${moment.covered ? "covered" : ""}" style="left:${x(moment.at).toFixed(3)}%" title="${text(`${clock(moment.at)} ${moment.what} · ${moment.ref}`)}"></span>`).join("");
+  const mine = [
+    ...result.logged.filter((entry) => entry.kind === "mine").map((entry) => bar("logged", entry, `Logged, ${span(entry)}`)),
+    ...result.suggestions.map((suggestion) => {
+      if (suggestion.kind === "calendar") return bar("calendar", suggestion, `${suggestion.title}, ${span(suggestion)}`);
+      if (suggestion.kind === "agentMine") return bar("agent-time", suggestion, `Agent session as your hours, ${span(suggestion)}`);
+      if (suggestion.kind === "activity") return bar("block", suggestion, `Suggested, ${span(suggestion)}`) + suggestion.spans.map((part) => bar("backed", part, `Activity, ${span(part)}`)).join("");
+      return "";
+    }),
+    ...result.questions.map((question) => bar("ask", question, `Nothing recorded, ${span(question)}`)),
+  ].join("");
+  const agents = [
+    ...result.sessions.map((item) => bar(state.settings.agent === "separate" ? "agent-time" : "running", item, `${item.title}, ran ${span(item)}`)),
+    ...result.logged.filter((entry) => entry.kind === "agent").map((entry) => bar("logged", entry, `Logged as agent time, ${span(entry)}`)),
+  ].join("");
+
+  return `<div class="timeline-scroll"><div class="timeline">
+    <div class="lane axis"><span class="lane-name"></span><div class="track">${hours.map((hour) => `<span class="hour" style="left:${x(hour).toFixed(3)}%">${clock(hour)}</span>`).join("")}</div></div>
+    ${lane("Meetings", meetings)}
+    ${lane("Your activity", moments)}
+    ${lane("Suggested for you", mine)}
+    ${day.agentSessions.length ? lane("Agent running", agents) : ""}
+  </div></div>
+  <div class="legend">
+    <span><i class="swatch bar backed" style="position:relative;top:0"></i>Time with activity behind it</span>
+    <span><i class="swatch bar block" style="position:relative;top:0"></i>Time without activity</span>
+    <span><i class="swatch bar calendar" style="position:relative;top:0"></i>Meeting</span>
+    <span><i class="swatch bar ask" style="position:relative;top:0"></i>Question</span>
+    <span><i class="swatch bar logged" style="position:relative;top:0"></i>Logged</span>
+    <span><i class="swatch"><i class="dot github"></i></i>GitHub</span>
+    <span><i class="swatch"><i class="dot linear"></i></i>Linear</span>
+    <span><i class="swatch"><i class="dot agent"></i></i>Your prompt to an agent</span>
+    <span><i class="swatch bar agent-time" style="position:relative;top:0"></i>Agent</span>
+  </div>`;
+}
+
+function ruleLines(settings) {
+  const lead = settings.leadIn === 0 ? "at its first moment" : `${settings.leadIn} minutes before its first moment`;
+  const cover = {
+    activity: `A block starts ${lead} and ends at its last moment. Time without activity stays empty.`,
+    ask: `A block starts ${lead} and ends at its last moment. For every stretch of working time of 30 minutes or more with nothing in it, Huygen asks instead of guessing.`,
+    block: "A block grows until it touches a meeting, the next block or the edge of your working hours. Two blocks next to each other meet in the middle. Tempo fills a day this way when its Expand suggestions setting is on.",
+  };
+  const agent = {
+    separate: "Each prompt you send to an agent is a moment of your own activity. The time the agent runs is listed apart as agent time, and the project decides if it is billed.",
+    evidence: "Each prompt you send to an agent is a moment of your own activity. The time the agent runs is not recorded.",
+    mine: "An agent session counts as your hours from its start to its end, also when you were in a meeting or ran two sessions at once.",
+  };
+  return [
+    "Your free time is the day minus your meetings and minus the time you already logged. Activity during a meeting adds no time.",
+    `Moments on the same project that are at most ${length(settings.joinGap)} apart form one block. A switch of project starts a new block.`,
+    cover[settings.cover],
+    agent[settings.agent],
+    "Nothing is logged until you approve it.",
+  ];
+}
+
+function renderWalk() {
+  const scenario = scenarios[state.scenario];
+  document.getElementById("walk").innerHTML = `
+    <h2>Walk through a day</h2>
+    <div class="tabs" role="tablist">
+      ${scenarios.map((item, index) => `<button type="button" role="tab" class="btn tab" aria-selected="${index === state.scenario}" data-do="scenario" data-index="${index}" data-key="scenario-${index}">${text(item.tab)}</button>`).join("")}
+    </div>
+    <p class="scenario-text">${text(scenario.text)}</p>
+    <ol class="steps">
+      ${scenario.steps.map((step, index) => `<li><button type="button" class="btn step" ${index === state.step ? 'aria-current="step"' : ""} data-do="step" data-index="${index}" data-key="step-${index}">${text(step.label)}</button></li>`).join("")}
+    </ol>
+    ${state.say || state.changes.length ? `<div class="say" role="status">${state.say ? `<p>${text(state.say)}</p>` : ""}${state.changes.length ? `<ul>${state.changes.map((line) => `<li>${text(line)}</li>`).join("")}</ul>` : ""}</div>` : ""}`;
+}
+
+function renderPlay() {
+  document.getElementById("play").innerHTML = `
+    <h2>Change the rules yourself</h2>
+    ${controls.map((control) => `<div class="setting">
+      <span class="setting-name">${text(control.name)}</span>
+      <div class="options">
+        ${control.options.map(([value, label]) => `<button type="button" class="btn option" aria-pressed="${state.settings[control.key] === value}" data-do="set" data-setting="${control.key}" data-value="${value}" data-key="set-${control.key}-${value}">${text(label)}</button>`).join("")}
+      </div>
+    </div>`).join("")}
+    <div class="row-actions">${button("Undo my approvals and answers", "reset")}</div>`;
+}
+
+function renderDay() {
+  const day = scenarios[state.scenario].day;
+  const result = proposal();
+  const { totals } = result;
+  const agentNote = { separate: "kept apart from your hours", evidence: "running time is not recorded", mine: "counted as your hours" }[state.settings.agent];
+  const items = [
+    ...result.suggestions.map((suggestion) => ({ start: suggestion.start, html: suggestionRow(suggestion) })),
+    ...result.logged.map((entry) => ({ start: entry.start, html: loggedRow(entry) })),
+    ...result.questions.map((question) => ({ start: question.start, html: questionRow(question) })),
+  ].sort((a, b) => a.start - b.start);
+  const covered = result.moments.filter((moment) => moment.covered).length;
+  document.getElementById("day").innerHTML = `
+    <div class="day-head"><h2>Example day</h2><span>Working hours ${span(day.workingHours)}</span></div>
+    ${totals.doubled > 0 ? `<p class="alert" role="status">${length(totals.doubled)} is counted more than once, because suggestions overlap in time.</p>` : ""}
+    <div class="tiles">
+      <div class="tile"><span class="tile-name">Suggested for you</span><span class="tile-value">${length(totals.suggested)}</span><span class="tile-sub">${totals.logged > 0 ? `plus ${length(totals.logged)} logged` : "waiting for your approval"}</span></div>
+      <div class="tile ${totals.filled > 0 ? "warn" : ""}"><span class="tile-name">Without activity behind it</span><span class="tile-value">${length(totals.filled)}</span><span class="tile-sub">part of the suggested time</span></div>
+      <div class="tile agent"><span class="tile-name">Agent time</span><span class="tile-value">${length(totals.agent)}</span><span class="tile-sub">${day.agentSessions.length ? agentNote : "no agent sessions today"}</span></div>
+      <div class="tile"><span class="tile-name">Working hours with nothing</span><span class="tile-value">${length(totals.nothing)}</span><span class="tile-sub">of ${length(day.workingHours.end - day.workingHours.start)}</span></div>
+    </div>
+    ${timeline(day, result)}
+    ${items.length ? `<ul class="day-list">${items.map((item) => item.html).join("")}</ul>` : `<p class="day-list empty">Nothing left to decide for this day.</p>`}
+    ${covered > 0 ? `<p class="scenario-text">${covered} ${covered === 1 ? "moment falls" : "moments fall"} inside a meeting or logged time and add no time.</p>` : ""}
+    <section class="card rule"><h2>The rule in plain words</h2><ul>${ruleLines(state.settings).map((line) => `<li>${text(line)}</li>`).join("")}</ul></section>`;
+}
+
+function render(focusKey) {
+  renderWalk();
+  renderPlay();
+  renderDay();
+  if (focusKey) document.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus();
+}
+
+function takeStep(scenarioIndex, stepIndex, compare) {
+  const before = compare ? proposal().totals : null;
+  const step = scenarios[scenarioIndex].steps[stepIndex];
+  state = { scenario: scenarioIndex, step: stepIndex, settings: { ...defaults, ...step.settings }, decisions: Activity.noDecisions(), say: step.say, changes: [] };
+  if (before) state.changes = changesBetween(before, proposal().totals);
+}
+
+const actions = {
+  scenario: ({ index }) => takeStep(Number(index), 0, false),
+  step: ({ index }) => takeStep(state.scenario, Number(index), true),
+  set: ({ setting, value }) => change("", () => {
+    state.settings = { ...state.settings, [setting]: typeof defaults[setting] === "number" ? Number(value) : value };
+    state.step = -1;
+  }),
+  approve: ({ id }) => change("", () => {
+    state.decisions = Activity.decide(state.decisions, { type: "approve", suggestion: proposal().suggestions.find((item) => item.id === id) });
+  }),
+  ignore: ({ id }) => change("", () => {
+    state.decisions = Activity.decide(state.decisions, { type: "ignore", suggestion: proposal().suggestions.find((item) => item.id === id) });
+  }),
+  answer: ({ id, project }) => change("", () => {
+    state.decisions = Activity.decide(state.decisions, { type: "answer", question: proposal().questions.find((item) => item.id === id), project });
+  }),
+  dismiss: ({ id }) => change("", () => {
+    state.decisions = Activity.decide(state.decisions, { type: "dismiss", question: proposal().questions.find((item) => item.id === id) });
+  }),
+  reset: () => change("", () => {
+    state.decisions = Activity.noDecisions();
+  }),
+};
+
+document.addEventListener("click", (event) => {
+  const target = event.target.closest("[data-do]");
+  if (!target) return;
+  actions[target.dataset.do](target.dataset);
+  render(target.dataset.key);
+});
+
+function start(saved) {
+  if (saved && scenarios[saved.scenario]) state = { ...state, ...saved };
+  render();
+}
+
+window.claude?.hot?.snapshot?.(() => state);
+if (window.claude?.hot?.ready) window.claude.hot.ready(start);
+else start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
