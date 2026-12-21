@@ -54,6 +54,12 @@ describe("the texts around signing in with Google, Microsoft and GitHub", () => 
     );
   });
 
+  it("say that signing in did not work when GitHub could not give the account", () => {
+    expect(signInProviderTextsFor("en", { error: "unable_to_get_user_info", provider: "github" }).problem).toBe(
+      "Signing in with GitHub did not work. Try again.",
+    );
+  });
+
   it("tell someone whose GitHub account is linked to another Huygen account", () => {
     expect(signInProviderTextsFor("en", { error: "account_already_linked_to_different_user", provider: "github" }).problem).toBe(
       "This GitHub account is already linked to another Huygen account.",

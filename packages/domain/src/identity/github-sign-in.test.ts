@@ -103,6 +103,23 @@ describe("signing up with GitHub", () => {
     expect(await identity.authenticate(sessionHeaders(sessionCookies))).toMatchObject({ email: verified, role: "owner" });
   });
 
+  it.each([
+    ["GitHub cannot be reached", "https://api.github.com/user", "unreachable"],
+    ["GitHub fails to give the profile", "https://api.github.com/user", 503],
+    ["GitHub fails to give the email addresses", "https://api.github.com/user/emails", 503],
+    ["the GitHub App may not read the email addresses", "https://api.github.com/user/emails", 403],
+  ] as const)("comes back with a problem, and no account, when %s", async (_, url, failure) => {
+    const profile = { ...gitHubProfile(), publicEmail: true };
+    github.failUserApi(url, failure);
+
+    const { location, sessionCookies } = await approve(identity, await identity.startProviderSignUp("github", {}), profile);
+
+    expect(location.startsWith("/sign-up?")).toBe(true);
+    expect(new URL(location, appUrl).searchParams.get("provider")).toBe("github");
+    expect(problemIn(location)).toBe("unable_to_get_user_info");
+    expect(signedIn(sessionCookies)).toBe(false);
+  });
+
   it("is refused on the hosted version before leaving for GitHub without agreeing to the terms, and stores the agreement", async () => {
     await expect(hosted.startProviderSignUp("github", {})).rejects.toMatchObject({ fields: { agreedToTerms: signInProblems.terms_not_agreed } });
 

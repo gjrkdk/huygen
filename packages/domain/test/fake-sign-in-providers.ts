@@ -6,6 +6,7 @@ export interface ProviderProfile {
   name: string;
   emailVerified?: boolean;
   otherVerifiedEmails?: string[];
+  publicEmail?: boolean;
 }
 
 export interface ProviderRedirect {
@@ -92,7 +93,7 @@ const github: FakeProvider = {
       id: Number(profile.sub),
       login: gitHubLoginOf(profile),
       name: profile.name,
-      email: null,
+      email: profile.publicEmail ? profile.email : null,
       avatar_url: `https://avatars.githubusercontent.com/u/${profile.sub}?v=4`,
     }),
     "https://api.github.com/user/emails": (profile) => [
@@ -161,12 +162,16 @@ function fakeProvider(provider: FakeProvider) {
   let interactionRequired = false;
   let waiting: { count: number; release: () => void; held: Promise<void> } | undefined;
   const holders = new Map<string, ProviderProfile>();
+  const failingUserApi = new Map<string, "unreachable" | number>();
   const realFetch = globalThis.fetch;
 
   const fakeFetch: typeof fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
     const userApi = provider.userApi?.[url];
     if (userApi) {
+      const failure = failingUserApi.get(url);
+      if (failure === "unreachable") throw new TypeError("fetch failed");
+      if (failure) return Response.json({ message: "Server Error" }, { status: failure });
       const authorization = new Headers(input instanceof Request ? input.headers : init?.headers).get("authorization") ?? "";
       const holder = holders.get(authorization.replace(/^Bearer /i, ""));
       if (!holder) return Response.json({ message: "Bad credentials", status: "401" }, { status: 401 });
@@ -253,6 +258,9 @@ function fakeProvider(provider: FakeProvider) {
     },
     refuseRevocations() {
       revocationFailure = { status: 400, answer: { error: "invalid_request", error_description: "Bad Request" } };
+    },
+    failUserApi(url: string, failure: "unreachable" | number) {
+      failingUserApi.set(url, failure);
     },
     takeRefreshesDown() {
       refreshesDown = true;

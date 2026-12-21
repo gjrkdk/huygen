@@ -262,7 +262,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   const withBilling = <Acting extends Actor>(actor: Acting): Acting => (billing ? { ...actor, billing: true } : actor);
   const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing));
   const providers = providersOn(options);
-  const calendarProviders = calendarProvidersOn(options);
+  const calendarsOn = calendarProvidersOn(options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
       const membership = await currentWorkspace(database, userId, sessionToken);
@@ -455,7 +455,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     async calendarConnections(requestHeaders: Headers): Promise<CalendarConnection[]> {
       const { user } = await sessionOf(requestHeaders);
-      return Promise.all(calendarProviders.map(async (provider) => ({ provider, status: await calendarStatusOf(database, provider, user.id) })));
+      return Promise.all(calendarsOn.map(async (provider) => ({ provider, status: await calendarStatusOf(database, provider, user.id) })));
     },
 
     async disconnectCalendar(provider: CalendarProvider, requestHeaders: Headers) {
@@ -465,9 +465,9 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     calendars(readers: CalendarReaders) {
-      return calendarProviders.length === 0
+      return calendarsOn.length === 0
         ? null
-        : combinedCalendar(calendarProviders.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
+        : combinedCalendar(calendarsOn.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
     },
 
     async signInMethods(requestHeaders: Headers) {

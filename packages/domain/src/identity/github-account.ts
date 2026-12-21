@@ -12,11 +12,15 @@ const gitHubApi = "https://api.github.com";
 const noreplyAddress = /@users\.noreply\.github\.com$/i;
 
 async function fromGitHub<Answer>(path: string, accessToken: string): Promise<Answer | null> {
-  const response = await fetch(`${gitHubApi}${path}`, {
-    headers: { authorization: `Bearer ${accessToken}`, accept: "application/vnd.github+json", "user-agent": "Huygen" },
-    signal: AbortSignal.timeout(providerTimeoutMilliseconds),
-  });
-  return response.ok ? ((await response.json()) as Answer) : null;
+  try {
+    const response = await fetch(`${gitHubApi}${path}`, {
+      headers: { authorization: `Bearer ${accessToken}`, accept: "application/vnd.github+json", "user-agent": "Huygen" },
+      signal: AbortSignal.timeout(providerTimeoutMilliseconds),
+    });
+    return response.ok ? ((await response.json()) as Answer) : null;
+  } catch {
+    return null;
+  }
 }
 
 function verifiedAddressOf(emails: GitHubEmail[]) {
@@ -27,9 +31,9 @@ function verifiedAddressOf(emails: GitHubEmail[]) {
 export async function gitHubUserInfo({ accessToken }: { accessToken?: string | undefined }) {
   if (!accessToken) return null;
   const [user, emails] = await Promise.all([fromGitHub<GithubProfile>("/user", accessToken), fromGitHub<GitHubEmail[]>("/user/emails", accessToken)]);
-  if (!user) return null;
-  const verified = verifiedAddressOf(emails ?? []);
-  const unverified = emails?.find(({ primary }) => primary)?.email ?? user.email;
+  if (!user || !emails) return null;
+  const verified = verifiedAddressOf(emails);
+  const unverified = emails.find(({ primary }) => primary)?.email ?? user.email;
   return {
     user: { name: user.name || user.login, email: verified?.email ?? unverified, emailVerified: verified !== undefined },
     data: user,
