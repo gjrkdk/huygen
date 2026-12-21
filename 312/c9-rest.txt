@@ -1,0 +1,20 @@
+GET /v1/activity-suggestions?date=2026-12-21&timeZone=Europe/Amsterdam
+  -> 200 {"id":"c19d6653eeeca0c0b43c7fa6e4ca7e958637ab04e4226070ea6096160b3289b7","kind":"block","date":"2026-12-20","start":"13:05","end":"13:45","minutes":40,"startsAt":"2026-12-20T12:05:00.000Z","endsAt":"2026-12-20T12:45:00.000Z","note":"Login fails on Safari","moments":"[2 moments]"}
+
+POST /v1/activity-suggestions/{id}/approve
+  -> 201 {"id":"29f1881d-3005-4ccf-8cba-a6fc7d225052","date":"2026-12-20","durationMinutes":40,"minutesBeforeRun":0,"note":"Login fails on Safari","source":"activity","sourceApp":null,"startsAt":"2026-12-20T12:05:00.000Z","person
+
+POST same approve again
+  -> 404 {"error":"This is no longer a suggestion. Your activity, hours or calendar may have changed, or it was approved or ignored already."}
+
+POST /v1/activity-suggestions/{id}/ignore
+  -> 204 
+
+POST same ignore again
+  -> 404 {"error":"This is no longer a suggestion. Your activity, hours or calendar may have changed, or it was approved or ignored already."}
+
+GET with a bad date
+  -> 422 {"error":"Some fields are not filled in correctly.","fields":{"date":"Give a date such as 2026-12-18."}}
+
+GET without a session
+  -> 401 {"error":"Sign in to continue."}

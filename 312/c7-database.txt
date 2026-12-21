@@ -1,0 +1,20 @@
+handled_moments columns:
+user_id text
+moment_key text
+created_at timestamp with time zone
+
+sample rows:
+7IR6kfDI... ff370126a483489eb98ee4acc03d71ccc05082ae80167ccfb75e09dd01254993 2026-12-21 22:56:24.499615+00
+7IR6kfDI... bf4f4e343b953d351e594b35a750c0c3bf67fae060f09429cf8fcb979411a882 2026-12-21 22:56:24.499615+00
+7IR6kfDI... 1c15112ca8e3de60fac5ae5c6274c00979c7a94618d93cbbee18846502f815f2 2026-12-21 22:56:24.499615+00
+
+rows for the user before deleting the account: 6
+rows after deleting the account: 0
+
+occurrences in a data dump of the whole database (commit titles, links, repository):
+Keep the session on Safari: 0
+Test the session on Safari: 0
+Tidy the login page: 0
+Pushed during the weekly: 0
+example.com/activity: 0
+acme/portal: 0

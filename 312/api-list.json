@@ -1,0 +1,154 @@
+[
+  {
+    "id": "c19d6653eeeca0c0b43c7fa6e4ca7e958637ab04e4226070ea6096160b3289b7",
+    "kind": "block",
+    "date": "2026-12-20",
+    "start": "13:05",
+    "end": "13:45",
+    "minutes": 40,
+    "startsAt": "2026-12-20T12:05:00.000Z",
+    "endsAt": "2026-12-20T12:45:00.000Z",
+    "note": "Login fails on Safari",
+    "moments": [
+      {
+        "at": "2026-12-20T12:20:00.000Z",
+        "time": "13:20",
+        "kind": "issue_opened",
+        "source": "github",
+        "place": "acme/portal",
+        "title": "Login fails on Safari",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      },
+      {
+        "at": "2026-12-20T12:41:00.000Z",
+        "time": "13:41",
+        "kind": "comment",
+        "source": "github",
+        "place": "acme/portal",
+        "title": "Login fails on Safari",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      }
+    ]
+  },
+  {
+    "id": "e0af2943dab81569413bd62f361fcdb4acc551f9377ef47a4f03af500cf7e357",
+    "kind": "block",
+    "date": "2026-12-21",
+    "start": "09:15",
+    "end": "10:45",
+    "minutes": 90,
+    "startsAt": "2026-12-21T08:15:00.000Z",
+    "endsAt": "2026-12-21T09:45:00.000Z",
+    "note": "Repair the login on Safari, Rename the settings",
+    "moments": [
+      {
+        "at": "2026-12-21T08:32:00.000Z",
+        "time": "09:32",
+        "kind": "commit",
+        "source": "github",
+        "place": "acme/portal",
+        "title": "Keep the session on Safari",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      },
+      {
+        "at": "2026-12-21T08:58:00.000Z",
+        "time": "09:58",
+        "kind": "commit",
+        "source": "github",
+        "place": "acme/portal",
+        "title": "Test the session on Safari",
+        "url": "https://example.com/activity",
+        "madeWithAgent": true
+      },
+      {
+        "at": "2026-12-21T09:21:00.000Z",
+        "time": "10:21",
+        "kind": "pull_request_opened",
+        "source": "github",
+        "place": "acme/portal",
+        "title": "Repair the login on Safari",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      },
+      {
+        "at": "2026-12-21T09:44:00.000Z",
+        "time": "10:44",
+        "kind": "review",
+        "source": "github",
+        "place": "acme/portal",
+        "title": "Rename the settings",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      }
+    ]
+  },
+  {
+    "id": "88700dad7a68d1a633562d585cdb5be172485760b355d1758096f634dbee5f43",
+    "kind": "block",
+    "date": "2026-12-21",
+    "start": "12:05",
+    "end": "12:55",
+    "minutes": 50,
+    "startsAt": "2026-12-21T11:05:00.000Z",
+    "endsAt": "2026-12-21T11:55:00.000Z",
+    "note": "Discount codes",
+    "moments": [
+      {
+        "at": "2026-12-21T11:20:00.000Z",
+        "time": "12:20",
+        "kind": "status_change",
+        "source": "linear",
+        "place": "Northwind shop",
+        "title": "Discount codes",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      },
+      {
+        "at": "2026-12-21T11:55:00.000Z",
+        "time": "12:55",
+        "kind": "comment",
+        "source": "linear",
+        "place": "Northwind shop",
+        "title": "Discount codes",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      }
+    ]
+  },
+  {
+    "id": "4d5603b48fda68b69909bda58b1a0a61384607739b2223b11b4357234e2a2fa0",
+    "kind": "block",
+    "date": "2026-12-21",
+    "start": "15:50",
+    "end": "16:20",
+    "minutes": 30,
+    "startsAt": "2026-12-21T14:50:00.000Z",
+    "endsAt": "2026-12-21T15:20:00.000Z",
+    "note": "Repair the login on Safari",
+    "moments": [
+      {
+        "at": "2026-12-21T15:05:00.000Z",
+        "time": "16:05",
+        "kind": "commit",
+        "source": "github",
+        "place": "acme/portal",
+        "title": "Tidy the login page",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      },
+      {
+        "at": "2026-12-21T15:18:00.000Z",
+        "time": "16:18",
+        "kind": "pull_request_merged",
+        "source": "github",
+        "place": "acme/portal",
+        "title": "Repair the login on Safari",
+        "url": "https://example.com/activity",
+        "madeWithAgent": false
+      }
+    ]
+  }
+]

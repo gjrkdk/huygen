@@ -1,0 +1,337 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { expect, test, type Page } from "@playwright/test";
+import { emailsTo } from "../e2e/fake-email-outbox";
+import { agreeToTheTerms, joined, password, paysForThePlan, signUpWithProject } from "../e2e/steps";
+
+const S = "/home/worker/tmp/claude-1001/s/538994542698/scratchpad";
+const EV = `${S}/ev`;
+const tz = "Europe/Amsterdam";
+const today = new Intl.DateTimeFormat("sv-SE", { timeZone: tz }).format(new Date());
+const day = { date: today, timeZone: tz };
+const q = `date=${today}&timeZone=${tz}`;
+const sql = (statement: string) => execFileSync("psql", [readFileSync(`${S}/dburl`, "utf8").trim(), "-Atc", statement]).toString().trim();
+
+const blocks = (page: Page) => page.getByRole("listitem", { name: /^Suggested from your activity/ });
+const calendarItems = (page: Page) => page.getByRole("listitem", { name: /^Suggested from your calendar/ });
+const shot = (page: Page, name: string) => page.screenshot({ path: `${EV}/${name}.png`, fullPage: true });
+const pause = (page: Page) => page.waitForTimeout(1200);
+
+async function list(page: Page) {
+  const response = await page.request.get(`/v1/activity-suggestions?${q}`);
+  expect(response.status()).toBe(200);
+  return (await response.json()).suggestions as any[];
+}
+const spans = (suggestions: any[]) => suggestions.map((s) => `${s.date} ${s.start}-${s.end} (${s.moments.map((m: any) => m.time).join(",")})`);
+
+async function entries(page: Page) {
+  const body = await (await page.request.get("/v1/time-entries")).json();
+  return JSON.stringify(body);
+}
+
+async function fresh(page: Page) {
+  const email = `${randomUUID()}@example.com`;
+  await signUpWithProject(page, email);
+  await page.goto("/time");
+  await expect(blocks(page)).toHaveCount(4);
+  return email;
+}
+
+test("c1 c2: blocks on the time page between hours and calendar suggestions", async ({ page }) => {
+  await fresh(page);
+  const add = page.getByRole("form", { name: "Add a time entry" });
+  await add.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await add.getByLabel("Date").fill(today);
+  await add.getByLabel("Duration").fill("0:30");
+  await add.getByLabel("Note").fill("Planning");
+  await add.getByRole("button", { name: "Add entry" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Planning" })).toBeVisible();
+  await expect(blocks(page)).toHaveCount(4);
+  await expect(calendarItems(page).first()).toBeVisible();
+
+  const suggestions = await list(page);
+  writeFileSync(`${EV}/api-list.json`, JSON.stringify(suggestions, null, 2));
+  console.log("BLOCKS", spans(suggestions), suggestions.map((s) => s.minutes));
+
+  const order = await page.getByRole("listitem").evaluateAll((items) =>
+    items
+      .map((item) => {
+        const label = item.getAttribute("aria-label") ?? "";
+        if (label.startsWith("Suggested from your activity")) return "block " + /\d\d:\d\d to \d\d:\d\d/.exec(item.textContent!)?.[0];
+        if (label.startsWith("Suggested from your calendar")) return "calendar " + /\d\d:\d\d to \d\d:\d\d/.exec(item.textContent!)?.[0];
+        return item.textContent!.includes("Planning") ? "HOUR Planning" : "";
+      })
+      .filter(Boolean),
+  );
+  console.log("ORDER", order);
+  console.log("FIRST BLOCK TEXT", await blocks(page).first().innerText());
+  for (const [index, suggestion] of suggestions.entries()) {
+    expect(suggestion.moments.length).toBeGreaterThanOrEqual(2);
+    expect(suggestion.kind).toBe("block");
+    expect(index >= 0).toBe(true);
+  }
+  await pause(page);
+  await shot(page, "c1-time-page");
+  await blocks(page).filter({ hasText: "09:15 to 10:45" }).screenshot({ path: `${EV}/c1-block.png` });
+  await blocks(page).filter({ hasText: "12:05 to 12:55" }).screenshot({ path: `${EV}/c1-block-linear.png` });
+});
+
+test("c3: busy time from hours with times and suggested events", async ({ page }) => {
+  await fresh(page);
+  const morning = blocks(page).filter({ hasText: "10:45" });
+  await expect(morning).toContainText("09:15 to 10:45");
+  await expect(page.getByRole("list", { name: "What this rests on" }).getByText("Pushed during the weekly")).toHaveCount(0);
+  await shot(page, "c3a-before");
+
+  const standup = page.getByRole("listitem", { name: "Suggested from your calendar: Standup" });
+  await standup.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await standup.getByRole("button", { name: "Change" }).click();
+  await standup.getByLabel("End").fill("09:50");
+  await standup.getByRole("button", { name: "Approve" }).click();
+  await expect(standup).toHaveCount(0);
+  await expect(morning).toContainText("09:50 to 10:45");
+  console.log("AFTER HOUR 09:00-09:50", spans(await list(page)));
+  await pause(page);
+  await shot(page, "c3b-hour-clips-block");
+
+  await page.getByRole("listitem", { name: "Suggested from your calendar: Weekly" }).last().getByRole("button", { name: "Ignore" }).click();
+  await page.waitForTimeout(1500);
+  let after = spans(await list(page));
+  if (!after.some((s) => s.includes("11:20"))) {
+    await page.getByRole("listitem", { name: "Suggested from your calendar: Weekly" }).first().getByRole("button", { name: "Ignore" }).click();
+    await page.waitForTimeout(1500);
+    after = spans(await list(page));
+  }
+  console.log("AFTER IGNORING WEEKLY", after);
+  await expect(blocks(page).filter({ hasText: "09:50 to 11:20" })).toHaveCount(1);
+  await shot(page, "c3c-ignored-event-frees-time");
+
+  await page.reload();
+  await expect(blocks(page).first()).toBeVisible();
+  const add = page.getByRole("form", { name: "Add a time entry" });
+  await add.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await add.getByLabel("Date").fill(today);
+  await add.getByLabel("Duration").fill("15:50-16:20");
+  await add.getByLabel("Note").fill("Typed with times");
+  await add.getByRole("button", { name: "Add entry" }).click();
+  await page.waitForTimeout(1500);
+  const typed = await entries(page);
+  console.log("TYPED TIMES", /Typed with times/.test(typed), /"startsAt":[^,]*,"note":"Typed with times"/.exec(typed)?.[0], spans(await list(page)));
+});
+
+test("c5 c6: approve, change, ignore; handled in every workspace; invoice lock", async ({ page }) => {
+  await fresh(page);
+  await page.getByRole("banner").getByRole("link", { name: "New workspace" }).click();
+  await page.getByLabel("Company name").fill("Other Agency");
+  await page.getByRole("button", { name: "Create workspace" }).click();
+  await expect(page).toHaveURL("/settings");
+  await page.goto("/time");
+  await expect(blocks(page)).toHaveCount(4);
+  console.log("SECOND WORKSPACE BEFORE", spans(await list(page)));
+  const switcher = page.getByRole("banner").getByLabel("Workspace");
+  const names = await switcher.locator("option").allTextContents();
+  const first = names.find((n) => n !== "Other Agency")!;
+  await switcher.selectOption({ label: first });
+  await page.waitForTimeout(1500);
+  await page.goto("/time");
+  await expect(blocks(page)).toHaveCount(4);
+
+  const task = await (await page.request.post("/v1/tasks", { data: { name: "Development", billable: true } })).json();
+  const projects = await (await page.request.get("/v1/projects")).json();
+  const project = (projects.projects ?? projects)[0];
+  expect((await page.request.put(`/v1/projects/${project.id}/tasks`, { data: { taskIds: [task.id] } })).ok()).toBe(true);
+  await page.reload();
+  await expect(blocks(page)).toHaveCount(4);
+
+  const morning = blocks(page).filter({ hasText: "09:15 to 10:45" });
+  await morning.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await morning.scrollIntoViewIfNeeded();
+  await pause(page);
+  await shot(page, "c5a-before-approve");
+  await morning.getByRole("button", { name: "Approve" }).click();
+  await expect(morning).toHaveCount(0);
+  const hours = page.getByRole("listitem").filter({ hasText: "From activity" });
+  await expect(hours).toContainText("Repair the login on Safari, Rename the settings");
+  await pause(page);
+  await shot(page, "c5b-approved");
+
+  const noon = blocks(page).filter({ hasText: "12:05 to 12:55" });
+  await noon.getByRole("button", { name: "Change" }).click();
+  await noon.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await noon.getByLabel("Task").selectOption({ label: "Development" });
+  await noon.getByLabel("Start").fill("12:00");
+  await noon.getByLabel("End").fill("13:00");
+  await noon.getByLabel("Note").fill("Discounts for Acme");
+  await noon.scrollIntoViewIfNeeded();
+  await pause(page);
+  await noon.screenshot({ path: `${EV}/c5c-changing.png` });
+  await noon.getByRole("button", { name: "Approve" }).click();
+  await expect(noon).toHaveCount(0);
+  await expect(hours).toHaveCount(2);
+  await pause(page);
+  await shot(page, "c5d-changed-approved");
+
+  const afternoon = blocks(page).filter({ hasText: "15:50 to 16:20" });
+  await afternoon.scrollIntoViewIfNeeded();
+  await pause(page);
+  await afternoon.getByRole("button", { name: "Ignore" }).click();
+  await expect(afternoon).toHaveCount(0);
+  await page.reload();
+  await expect(blocks(page)).toHaveCount(1);
+  await expect(hours).toHaveCount(2);
+  await pause(page);
+  await shot(page, "c6a-after-ignore-reload");
+  const stored = await entries(page);
+  console.log("HOURS", stored);
+
+  await switcher.selectOption({ label: "Other Agency" });
+  await page.waitForTimeout(1500);
+  await page.goto("/time");
+  await expect(blocks(page)).toHaveCount(1);
+  console.log("SECOND WORKSPACE AFTER", spans(await list(page)));
+  await pause(page);
+  await shot(page, "c6b-other-workspace");
+
+  await switcher.selectOption({ label: first });
+  await page.waitForTimeout(1500);
+  const clients = await (await page.request.get("/v1/clients")).json();
+  const client = (clients.clients ?? clients)[0];
+  const invoice = await page.request.post("/v1/invoices", { data: { clientId: client.id, from: today.slice(0, 8) + "01", to: today.slice(0, 8) + "31" } });
+  console.log("INVOICE", invoice.status(), (await invoice.text()).slice(0, 200));
+  const locked = [...(await entries(page)).matchAll(/"id":"([0-9a-f-]{36})","date"/g)].map((m) => m[1]!);
+  const removal = await page.request.delete(`/v1/time-entries/${locked[0]}`);
+  console.log("DELETE INVOICED", removal.status(), await removal.text());
+  await page.goto("/time");
+  await expect(hours).toHaveCount(2);
+  await pause(page);
+  await shot(page, "c5e-invoiced-locked");
+});
+
+test("c8: another member never gets the user's blocks or decisions", async ({ page, browser }) => {
+  await fresh(page);
+  const member = await joined(page, browser, "Grace Hopper", "admin");
+  await member.goto("/time");
+  await expect(blocks(member)).toHaveCount(4);
+  await blocks(member).first().getByRole("button", { name: "Ignore" }).click();
+  await expect(blocks(member)).toHaveCount(3);
+  await page.goto("/time");
+  await expect(blocks(page)).toHaveCount(4);
+  const session = await (await member.request.get("/v1/session")).json();
+  const asOwner = await page.request.get(`/v1/activity-suggestions?${q}&personId=${session.user.id}&userId=${session.user.id}`);
+  const own = (await asOwner.json()).suggestions;
+  console.log("OWNER asking with member id", asOwner.status(), own.length, "member sees", (await list(member)).length);
+  await pause(page);
+  await shot(page, "c8-owner-unaffected");
+  await shot(member, "c8-member");
+});
+
+test("c9: REST list, approve and ignore", async ({ page, playwright }) => {
+  await fresh(page);
+  const log: string[] = [];
+  const call = async (label: string, response: Awaited<ReturnType<Page["request"]["get"]>>) => {
+    const body = await response.text();
+    log.push(`${label}\n  -> ${response.status()} ${body.slice(0, 220)}`);
+    return { status: response.status(), body };
+  };
+  const [a, b] = await list(page);
+  log.push(`GET /v1/activity-suggestions?${q}\n  -> 200 ${JSON.stringify({ ...a, moments: `[${a.moments.length} moments]` })}`);
+  const projects = await (await page.request.get("/v1/projects")).json();
+  const projectId = (projects.projects ?? projects)[0].id;
+  expect((await call(`POST /v1/activity-suggestions/{id}/approve`, await page.request.post(`/v1/activity-suggestions/${a.id}/approve`, { data: { ...day, projectId } }))).status).toBe(201);
+  expect((await call(`POST same approve again`, await page.request.post(`/v1/activity-suggestions/${a.id}/approve`, { data: { ...day, projectId } }))).status).toBe(404);
+  expect((await call(`POST /v1/activity-suggestions/{id}/ignore`, await page.request.post(`/v1/activity-suggestions/${b.id}/ignore`, { data: day }))).status).toBe(204);
+  expect((await call(`POST same ignore again`, await page.request.post(`/v1/activity-suggestions/${b.id}/ignore`, { data: day }))).status).toBe(404);
+  await call(`GET with a bad date`, await page.request.get(`/v1/activity-suggestions?date=nope&timeZone=${tz}`));
+  const anonymous = await playwright.request.newContext({ baseURL: "http://localhost:3430" });
+  await call(`GET without a session`, await anonymous.get(`/v1/activity-suggestions?${q}`));
+  expect((await list(page)).length).toBe(2);
+  writeFileSync(`${EV}/c9-rest.txt`, log.join("\n\n") + "\n");
+  console.log(log.join("\n"));
+  await page.setContent(`<pre style="font:14px monospace;white-space:pre-wrap">${log.join("\n\n").replace(/</g, "&lt;")}</pre>`);
+  await pause(page);
+  await shot(page, "c9-rest");
+});
+
+test("c10: without a source nothing is connected", async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: "http://localhost:3430" });
+  const page = await context.newPage();
+  const email = `${randomUUID()}@example.com`;
+  await signUpWithProject(page, email);
+  await context.close();
+  const other = await (await browser.newContext({ baseURL: "http://localhost:3432" })).newPage();
+  await other.goto("/sign-in");
+  await other.getByLabel("Email address").fill(email);
+  await other.getByLabel("Password").fill(password);
+  await other.getByRole("button", { name: "Sign in" }).click();
+  await expect(other).toHaveURL(/\/time$/);
+  await expect(calendarItems(other).first()).toBeVisible();
+  await other.waitForTimeout(2000);
+  await expect(blocks(other)).toHaveCount(0);
+  await expect(other.getByText("could not suggest hours from your activity")).toHaveCount(0);
+  for (const [method, path, data] of [["get", `/v1/activity-suggestions?${q}`, undefined], ["post", "/v1/activity-suggestions/abc/approve", { ...day, projectId: randomUUID() }], ["post", "/v1/activity-suggestions/abc/ignore", day]] as const) {
+    const response = await other.request[method](path, data ? { data } : {});
+    console.log("NO SOURCE", method, path, response.status(), await response.text());
+    expect(response.status()).toBe(409);
+  }
+  await shot(other, "c10-no-source");
+});
+
+test.describe("free plan server", () => {
+  test.use({ baseURL: "http://localhost:3433" });
+
+  test("c5: read only workspace refuses approving", async ({ page, browser }) => {
+    await signUpWithProject(page, `${randomUUID()}@example.com`);
+    await paysForThePlan(page, { status: "active" });
+    for (const name of ["Northwind", "Globex"]) {
+      const response = await page.request.post("/v1/clients", { data: { name, street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" } });
+      expect(response.status()).toBe(201);
+    }
+    await paysForThePlan(page, { status: "canceled" as "active" });
+    await page.goto("/time");
+    await expect(blocks(page)).toHaveCount(4);
+    const state = await (await page.request.get("/v1/workspace/read-only")).json();
+    console.log("READ ONLY STATE", JSON.stringify(state));
+    const morning = blocks(page).filter({ hasText: "09:15 to 10:45" });
+    await morning.getByLabel("Project").selectOption({ label: "Website · Acme" });
+    await morning.getByRole("button", { name: "Approve" }).click();
+    await expect(morning.getByRole("alert")).toContainText("read only");
+    console.log("READ ONLY ALERT", await morning.getByRole("alert").innerText());
+    await pause(page);
+    await shot(page, "c5f-read-only");
+    await page.reload();
+    await expect(blocks(page)).toHaveCount(4);
+  });
+});
+
+test("c7: only hashes are stored; deleting the account deletes them", async ({ page }) => {
+  const email = await fresh(page);
+  const userId = (await (await page.request.get("/v1/session")).json()).user.id as string;
+  const morning = blocks(page).filter({ hasText: "09:15 to 10:45" });
+  await morning.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await morning.getByRole("button", { name: "Approve" }).click();
+  await expect(morning).toHaveCount(0);
+  await blocks(page).filter({ hasText: "15:50 to 16:20" }).getByRole("button", { name: "Ignore" }).click();
+  await expect(blocks(page)).toHaveCount(2);
+  const columns = sql("select column_name||' '||data_type from information_schema.columns where table_name='handled_moments' order by ordinal_position");
+  const rows = sql(`select left(user_id,8)||'... '||moment_key||' '||created_at from handled_moments where user_id='${userId}' limit 3`);
+  const count = () => sql(`select count(*) from handled_moments where user_id='${userId}'`);
+  const before = count();
+  const dump = execFileSync("pg_dump", [readFileSync(`${S}/dburl`, "utf8").trim(), "--data-only"], { maxBuffer: 1e8 }).toString();
+  const found = ["Keep the session on Safari", "Test the session on Safari", "Tidy the login page", "Pushed during the weekly", "example.com/activity", "acme/portal"].map((t) => `${t}: ${dump.split(t).length - 1}`);
+  await page.goto("/profile");
+  const deletion = page.getByRole("region", { name: "Delete your account" });
+  await deletion.getByRole("button", { name: "Delete your account" }).click();
+  await deletion.getByLabel(`Type ${email} to confirm`).fill(email);
+  await pause(page);
+  await shot(page, "c7-delete-account");
+  await deletion.getByRole("button", { name: "Delete for good" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  const report = `handled_moments columns:\n${columns}\n\nsample rows:\n${rows}\n\nrows for the user before deleting the account: ${before}\nrows after deleting the account: ${count()}\n\noccurrences in a data dump of the whole database (commit titles, links, repository):\n${found.join("\n")}\n`;
+  writeFileSync(`${EV}/c7-database.txt`, report);
+  console.log(report);
+  expect(count()).toBe("0");
+  await page.setContent(`<pre style="font:14px monospace">${report}</pre>`);
+  await pause(page);
+  await shot(page, "c7-database");
+});

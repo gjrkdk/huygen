@@ -1,0 +1,41 @@
+Head commit 283afc59652b95d3ab5ce5c7ca5d708730d3b8b3
+
+Local, touched packages only:
+== @huygen/db: typecheck ok
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+== @huygen/domain: typecheck ok
+ Test Files  87 passed (87)
+      Tests  1534 passed (1534)
+== @huygen/api: typecheck ok
+ Test Files  76 passed | 1 skipped (77)
+      Tests  867 passed | 3 skipped (870)
+== @huygen/web: typecheck ok
+ Test Files  16 passed (16)
+      Tests  91 passed (91)
+
+eslint on changed files: ok
+
+Playwright, project calendar:
+  ✓  1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (14.0s)
+  ✓  2 [calendar] › e2e/activity-suggestions.calendar.spec.ts:63:1 › ignoring an event gives its time back to the activity in it (7.8s)
+  ✓  3 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (8.8s)
+  ✓  4 [calendar] › e2e/suggestions.calendar.spec.ts:35:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (7.6s)
+  ✓  5 [calendar] › e2e/suggestions.calendar.spec.ts:57:1 › a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project (9.2s)
+  5 passed (1.6m)
+
+Playwright, time entries, timer, week:
+  ✓  1 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (8.9s)
+  ✓  2 [chromium] › e2e/timer.spec.ts:11:1 › a user starts a timer, sees it run after a reload and in another session, and stops it (9.0s)
+  ✓  3 [chromium] › e2e/timer.spec.ts:52:1 › a user resumes an entry of today, changes its note while it runs, and its minutes add up (6.1s)
+  ✓  4 [chromium] › e2e/week.spec.ts:5:1 › a user fills a cell of the week view, changes it, and opens a day whose cell is read only (6.8s)
+  ✓  5 [chromium] › e2e/week.spec.ts:51:1 › a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept (5.6s)
+  ✓  6 [chromium] › e2e/week.spec.ts:82:3 › in the Netherlands › a user opens the week view of their local today, Monday, while it is still Sunday in UTC (3.7s)
+  6 passed (1.4m)
+
+
+gh pr checks 321:
+check	fail	7m0s
+docker	pass	1m14s
+e-invoices	pass	50s
+hosted	pass	1m3s
