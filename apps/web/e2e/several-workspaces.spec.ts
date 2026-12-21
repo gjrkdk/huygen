@@ -79,6 +79,7 @@ test("an invited person with an account signs in through the link and the worksp
 
   await page.goto(link);
   await page.getByRole("link", { name: "Sign in to join" }).click();
+  await expect(page.getByRole("button", { name: "Sign in and join" })).toBeVisible();
   await expect(page.getByLabel("Email address")).toHaveValue(userEmail);
   await page.getByLabel("Password").fill("a wrong password");
   await page.getByRole("button", { name: "Sign in and join" }).click();
