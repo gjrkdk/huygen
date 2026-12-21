@@ -15,7 +15,7 @@ import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type C
 import { ignoreCalendarSuggestion, listCalendarSuggestions } from "../tracking/calendar/calendar-suggestions";
 import { InvalidInput } from "../invalid-input";
 import { GrantNotRevoked } from "./grant-revocation";
-import { ProviderNotSetUp } from "./social-sign-in";
+import { OnlySignInMethod, ProviderNotSetUp } from "./social-sign-in";
 import { createIdentity, Unauthenticated } from "./identity";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -104,6 +104,38 @@ describe.each(providerCases)("connecting the $provider calendar", ({ provider, f
     expect(new URL(approval.location, appUrl).pathname).toBe("/profile");
     expect(statusesOf(await identity.calendarConnections(user.headers))[provider]).toBe("connected");
     expect(await identity.signInMethods(user.headers)).toEqual(["password"]);
+  });
+
+  it("refuses to unlink the only way to sign in while the calendar is connected", async () => {
+    const email = `${randomUUID()}@example.com`;
+    const signUp = await oauth.approve(identity.handleProviderCallback, await identity.startProviderSignUp(provider, {}), profile(email));
+    const sessionCookies = signUp.sessionCookies.filter((cookie) => cookie.includes("session_token"));
+    const user: User = { actor: undefined as never, sessionCookies, headers: sessionHeaders(sessionCookies) };
+    await connectCalendar(user, email);
+    expect(statusesOf(await identity.calendarConnections(user.headers))[provider]).toBe("connected");
+
+    await expect(identity.unlinkProvider(provider, user.headers)).rejects.toThrow(OnlySignInMethod);
+
+    expect(await identity.signInMethods(user.headers)).toEqual([provider]);
+    expect(statusesOf(await identity.calendarConnections(user.headers))[provider]).toBe("connected");
+  });
+
+  it("unlinks the provider while a password remains and keeps the calendar connected", async () => {
+    const user = await signedIn();
+    await connectCalendar(user);
+    const redirect = await identity.startLinkingProvider(provider, user.headers);
+    const linked = await oauth.approve(
+      identity.handleProviderCallback,
+      { ...redirect, sessionCookies: [...user.sessionCookies, ...redirect.sessionCookies] },
+      profile(user.actor.email),
+    );
+    expect(new URL(linked.location, appUrl).pathname).toBe("/profile");
+    expect(await identity.signInMethods(user.headers)).toEqual(["password", provider]);
+
+    await identity.unlinkProvider(provider, user.headers);
+
+    expect(await identity.signInMethods(user.headers)).toEqual(["password"]);
+    expect(statusesOf(await identity.calendarConnections(user.headers))[provider]).toBe("connected");
   });
 
   it("connects only the account of the user's own email address", async () => {
