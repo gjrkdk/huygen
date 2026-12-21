@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { joined, paysForThePlan, signUp } from "./steps";
 
-test("with billing, the owner sees the paid plan and 30 days of free access left under the settings", async ({ page }) => {
+test("with billing, the owner sees the paid plan and 29 days of free access left under the settings", async ({ page }) => {
   await signUp(page);
 
   await page.getByRole("link", { name: "Settings" }).click();
@@ -9,7 +9,7 @@ test("with billing, the owner sees the paid plan and 30 days of free access left
 
   await expect(page.getByRole("heading", { level: 1, name: "Plan" })).toBeVisible();
   await expect(page.getByText("Paid plan")).toBeVisible();
-  await expect(page.getByText(/^30 days of free access left, until \d{1,2} \w+ \d{4}\.$/)).toBeVisible();
+  await expect(page.getByText(/^29 days of free access left, until \d{1,2} \w+ \d{4}\.$/)).toBeVisible();
 });
 
 test("the plan shows in Dutch to a browser that prefers Dutch", async ({ browser }) => {

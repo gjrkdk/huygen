@@ -3768,8 +3768,8 @@
           },
           "daysOfFreeAccessLeft": {
             "type": "integer",
-            "description": "Whole days of free access left, a part of a day counting as one; 0 once it ended",
-            "example": 30
+            "description": "Whole days of free access left, counted down as Stripe Checkout does, and at least 1 while it lasts; 0 once it ended",
+            "example": 29
           },
           "subscription": {
             "$ref": "#/components/schemas/PlanSubscription"

@@ -60,7 +60,9 @@ export function planOf({ freeAccessUntil, subscriptionStatus }: PlanSituation, n
 }
 
 function daysLeftUntil(moment: Date, now: Date) {
-  return Math.max(0, Math.ceil((moment.getTime() - now.getTime()) / dayInMilliseconds));
+  const remaining = moment.getTime() - now.getTime();
+  if (remaining <= 0) return 0;
+  return Math.max(1, Math.floor(remaining / dayInMilliseconds));
 }
 
 export async function planIn(transaction: Transaction, workspaceId: string, now: Date): Promise<Plan> {

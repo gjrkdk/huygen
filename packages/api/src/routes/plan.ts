@@ -40,7 +40,7 @@ const WorkspacePlan = z
       description: "Until when the workspace has the paid plan without a subscription",
       example: "2027-01-18T14:30:00.000Z",
     }),
-    daysOfFreeAccessLeft: z.int().openapi({ description: "Whole days of free access left, a part of a day counting as one; 0 once it ended", example: 30 }),
+    daysOfFreeAccessLeft: z.int().openapi({ description: "Whole days of free access left, counted down as Stripe Checkout does, and at least 1 while it lasts; 0 once it ended", example: 29 }),
     subscription: PlanSubscription.nullable().openapi({
       description: "What the workspace pays, only for the owner and only while the subscription counts; null otherwise",
     }),
