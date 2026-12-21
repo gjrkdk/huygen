@@ -1,0 +1,40 @@
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > shows the calendar as connected, without making it a way to sign in 485ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > refuses to unlink the only way to sign in while the calendar is connected 161ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > unlinks the provider while a password remains and keeps the calendar connected 329ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > connects only the account of the user's own email address 219ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > reads the calendar with the access token, and refreshes it once it expired 235ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > keeps refreshing after many expiries 240ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > shows the calendar as disconnected once its token no longer refreshes, until it is connected again 251ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > stays connected when the provider cannot refresh the token for a moment 194ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > refreshes the token once when the provider refuses an access token that had not expired yet 220ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > shows the calendar as disconnected once the provider refuses its access token 221ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > forgets its access when the user disconnects it, and shows no suggestions afterwards 204ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > keeps the user's decisions when the calendar is disconnected and connected again 292ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > disconnects a calendar that already lost its access 209ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the google calendar > gives the events with the calendar they come from 173ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > shows the calendar as connected, without making it a way to sign in 224ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > refuses to unlink the only way to sign in while the calendar is connected 85ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > unlinks the provider while a password remains and keeps the calendar connected 221ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > connects only the account of the user's own email address 167ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > reads the calendar with the access token, and refreshes it once it expired 189ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > keeps refreshing after many expiries 197ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > shows the calendar as disconnected once its token no longer refreshes, until it is connected again 223ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > stays connected when the provider cannot refresh the token for a moment 173ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > refreshes the token once when the provider refuses an access token that had not expired yet 171ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > shows the calendar as disconnected once the provider refuses its access token 209ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > forgets its access when the user disconnects it, and shows no suggestions afterwards 184ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > keeps the user's decisions when the calendar is disconnected and connected again 251ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > disconnects a calendar that already lost its access 197ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the microsoft calendar > gives the events with the calendar they come from 184ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the Google calendar > asks Google for read access to the user's own events, offline, in a consent of its own 168ms
+ ✓ src/identity/calendar-connections.test.ts > disconnecting the Google calendar > revokes Huygen's access at Google 164ms
+ ✓ src/identity/calendar-connections.test.ts > disconnecting the Google calendar > keeps the calendar connected when Google cannot be reached to revoke the access, so the user can try again 183ms
+ ✓ src/identity/calendar-connections.test.ts > disconnecting the Google calendar > keeps the calendar connected when Google refuses the revocation for another reason than an unknown token 213ms
+ ✓ src/identity/calendar-connections.test.ts > disconnecting the Google calendar > disconnects when the user revoked the access at Google already 179ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the Microsoft calendar > asks Microsoft for Calendars.Read and offline_access, in a consent of its own for work and personal accounts 139ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the Microsoft calendar > shows the calendar as disconnected once Microsoft wants the user to sign in again 187ms
+ ✓ src/identity/calendar-connections.test.ts > connecting the Microsoft calendar > refreshes with the refresh token Microsoft gave last, for the calendar scopes 186ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > give the events of both Google and Microsoft when both are connected 214ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > give the events of the one connected while the other is not 184ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > are none for a user who did not connect one 143ms
+ ✓ src/identity/calendar-connections.test.ts > the calendars of a user > offer only the providers whose keys are set 154ms
