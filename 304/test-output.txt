@@ -1,9 +1,14 @@
-packages/domain: vitest run src/identity -> 28 files, 432 tests passed; tsc passed
-packages/api: vitest run test/plan.test.ts -> 1 file, 14 tests passed; tsc passed
-Playwright (local, headless Chromium, fresh workspace): "29 days of free access left, until 20 January 2027."
+Head-commit 91fc06d55cdb1499607d6bdc252bd08a781c4753
 
-CI head 7456801, run 50790438645:
-e-invoices pass, docker pass, hosted pass, check FAIL
-Failed: apps/web/e2e/plan.spec.ts:15 "the plan shows in Dutch to a browser that prefers Dutch"
-  Locator: getByText(/^Nog 30 dagen gratis toegang, tot \d{1,2} \w+ \d{4}\.$/)  Expected: visible, element(s) not found
-  plan.spec.ts:23 still expects 30 days; 109 passed, 1 failed
+packages/domain: vitest run src/identity -> Test Files 28 passed, Tests 432 passed; tsc: no errors
+packages/api: vitest run test/plan.test.ts -> Tests 14 passed; tsc: no errors
+
+gh pr checks 305:
+check	pass	9m26s
+docker	pass	1m14s
+e-invoices	pass	37s
+hosted	pass	1m47s
+
+Local app (hosted mode, temporary Postgres), new workspace, /settings/plan:
+en-US => 29 days of free access left, until 20 January 2027.
+nl-NL => Nog 29 dagen gratis toegang, tot 20 januari 2027.
