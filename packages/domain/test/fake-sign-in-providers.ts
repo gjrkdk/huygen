@@ -15,7 +15,8 @@ export interface ProviderRedirect {
 interface FakeProvider {
   tokenEndpoint: string;
   scope: string;
-  claims: (profile: ProviderProfile) => Record<string, unknown>;
+  claims?: (profile: ProviderProfile) => Record<string, unknown>;
+  userApi?: Record<string, (profile: ProviderProfile) => unknown>;
   calendarScopes: (asked: string[]) => string[];
   offline: (authorization: URL) => boolean;
   rotatesRefreshTokens: boolean;
@@ -26,6 +27,8 @@ interface FakeProvider {
 export const fakeGoogleKeys = { clientId: "fake-google-client-id.apps.googleusercontent.com", clientSecret: "fake-google-client-secret" };
 
 export const fakeMicrosoftKeys = { clientId: "00000000-0000-4000-8000-00000000f4ce", clientSecret: "fake-microsoft-client-secret" };
+
+export const fakeGitHubKeys = { clientId: "Iv23liFakeGitHubApp01", clientSecret: "fake-github-client-secret" };
 
 const personalAccountsTenant = "9188040d-6c67-4c5b-b112-36a304b66dad";
 
@@ -76,13 +79,35 @@ const microsoft: FakeProvider = {
   },
 };
 
+const github: FakeProvider = {
+  tokenEndpoint: "https://github.com/login/oauth/access_token",
+  scope: "",
+  userApi: {
+    "https://api.github.com/user": (profile) => ({
+      id: Number(profile.sub),
+      login: profile.name.toLowerCase().replaceAll(" ", "-"),
+      name: profile.name,
+      email: null,
+      avatar_url: `https://avatars.githubusercontent.com/u/${profile.sub}?v=4`,
+    }),
+    "https://api.github.com/user/emails": (profile) => [
+      { email: profile.email, primary: true, verified: profile.emailVerified ?? true, visibility: "private" },
+      { email: `${profile.sub}+${profile.name.toLowerCase().replaceAll(" ", "-")}@users.noreply.github.com`, primary: false, verified: true, visibility: null },
+    ],
+  },
+  calendarScopes: () => [],
+  offline: () => true,
+  rotatesRefreshTokens: true,
+  revokedGrant: { error: "bad_refresh_token", error_description: "The refresh token passed is incorrect or expired." },
+};
+
 function base64Url(value: object) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
 
-function unsignedIdToken(provider: FakeProvider, profile: ProviderProfile) {
+function unsignedIdToken(claims: NonNullable<FakeProvider["claims"]>, profile: ProviderProfile) {
   const now = Math.floor(Date.now() / 1000);
-  return `${base64Url({ alg: "RS256", kid: "fake", typ: "JWT" })}.${base64Url({ ...provider.claims(profile), iat: now, exp: now + 3600 })}.signature`;
+  return `${base64Url({ alg: "RS256", kid: "fake", typ: "JWT" })}.${base64Url({ ...claims(profile), iat: now, exp: now + 3600 })}.signature`;
 }
 
 function grantedScopeOf(provider: FakeProvider, authorization: URL) {
@@ -110,6 +135,10 @@ export function googleProfile(email = `${randomUUID()}@gmail.com`, name = "Ada L
   return { sub: randomUUID().replaceAll("-", ""), email, name };
 }
 
+export function gitHubProfile(email = `${randomUUID()}@example.dev`, name = "Ada Lovelace"): ProviderProfile {
+  return { sub: String(10_000_000 + Math.floor(Math.random() * 90_000_000)), email, name };
+}
+
 export function microsoftProfile(email = `${randomUUID()}@outlook.com`, name = "Ada Lovelace"): ProviderProfile {
   return { sub: randomUUID(), email, name };
 }
@@ -125,10 +154,18 @@ function fakeProvider(provider: FakeProvider) {
   let revocationFailure: { status: number; answer: object } | undefined;
   let interactionRequired = false;
   let waiting: { count: number; release: () => void; held: Promise<void> } | undefined;
+  const holders = new Map<string, ProviderProfile>();
   const realFetch = globalThis.fetch;
 
   const fakeFetch: typeof fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
+    const userApi = provider.userApi?.[url];
+    if (userApi) {
+      const authorization = new Headers(input instanceof Request ? input.headers : init?.headers).get("authorization") ?? "";
+      const holder = holders.get(authorization.replace(/^Bearer /i, ""));
+      if (!holder) return Response.json({ message: "Bad credentials", status: "401" }, { status: 401 });
+      return Response.json(userApi(holder));
+    }
     if (provider.revocationEndpoint && url === provider.revocationEndpoint) {
       const body = new URLSearchParams(String(init?.body));
       revocationRequests.push(body);
@@ -182,13 +219,14 @@ function fakeProvider(provider: FakeProvider) {
     const refreshToken = offline ? `refresh-${randomUUID()}` : undefined;
     if (refreshToken) refreshable.set(refreshToken, scope);
     const accessToken = `access-${randomUUID()}`;
+    holders.set(accessToken, profile);
     grants.push({ sub: profile.sub, tokens: new Set([accessToken, ...(refreshToken ? [refreshToken] : [])]), revoked: false });
     return Response.json({
       access_token: accessToken,
       expires_in: 3599,
       scope,
       token_type: "Bearer",
-      id_token: unsignedIdToken(provider, profile),
+      ...(provider.claims ? { id_token: unsignedIdToken(provider.claims, profile) } : {}),
       ...(refreshToken ? { refresh_token: refreshToken } : {}),
     });
   };
@@ -241,6 +279,10 @@ function fakeProvider(provider: FakeProvider) {
 
 export function fakeGoogle() {
   return fakeProvider(google);
+}
+
+export function fakeGitHub() {
+  return fakeProvider(github);
 }
 
 export function fakeMicrosoft() {

@@ -309,14 +309,17 @@ describe("the sign in methods of a profile", () => {
     expect(await identity.signInMethods(headers)).toEqual(["password"]);
   });
 
-  it("refuses to link a Google account of another address", async () => {
-    const { sessionCookies } = await accounts.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
+  it("links a Google account of another address, keeping the address of the account, and signs in with it", async () => {
+    const { actor, sessionCookies } = await accounts.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
     const headers = sessionHeaders(sessionCookies);
+    const profile = googleProfile();
 
-    const { location } = await approve(identity, await identity.startLinkingProvider("google", headers));
+    const linked = await approve(identity, await identity.startLinkingProvider("google", headers), profile);
 
-    expect(problemIn(location)).toBe("email_does_not_match");
-    expect(await identity.signInMethods(headers)).toEqual(["password"]);
+    expect(linked.location).toBe("/profile");
+    expect(await identity.signInMethods(headers)).toEqual(["password", "google"]);
+    const signIn = await approve(identity, await identity.startProviderSignIn("google", {}), profile);
+    expect(await identity.authenticate(sessionHeaders(signIn.sessionCookies))).toMatchObject({ userId: actor.userId, email: actor.email });
   });
 
   it("refuses to unlink Google when it is the only way to sign in", async () => {

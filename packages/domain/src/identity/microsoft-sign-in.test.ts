@@ -204,15 +204,17 @@ describe("Microsoft on the profile", () => {
     expect(await identity.signInMethods(headers)).toEqual(["password"]);
   });
 
-  it("refuses to link a Microsoft account of another address", async () => {
-    const { sessionCookies } = await accounts.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
+  it("links a Microsoft account of another address, keeping the address of the account, and signs in with it", async () => {
+    const { actor, sessionCookies } = await accounts.signUp({ name: "Ada Lovelace", email: uniqueEmail(), password });
     const headers = sessionHeaders(sessionCookies);
+    const profile = microsoftProfile();
 
-    const { location } = await approve(identity, await identity.startLinkingProvider("microsoft", headers));
+    const linked = await approve(identity, await identity.startLinkingProvider("microsoft", headers), profile);
 
-    expect(location.startsWith("/profile?")).toBe(true);
-    expect(problemIn(location)).toBe("email_does_not_match");
-    expect(await identity.signInMethods(headers)).toEqual(["password"]);
+    expect(linked.location).toBe("/profile");
+    expect(await identity.signInMethods(headers)).toEqual(["password", "microsoft"]);
+    const signIn = await approve(identity, await identity.startProviderSignIn("microsoft", {}), profile);
+    expect(await identity.authenticate(sessionHeaders(signIn.sessionCookies))).toMatchObject({ userId: actor.userId, email: actor.email });
   });
 
   it("refuses to unlink Microsoft when it is the only way to sign in", async () => {

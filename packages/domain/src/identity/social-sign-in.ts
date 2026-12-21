@@ -2,6 +2,7 @@ import { accounts, and, eq, lt, ne, or, users, type Database, type Transaction }
 import { APIError, type BetterAuthOptions } from "better-auth";
 import { getOAuthState } from "better-auth/api";
 import { InvalidInput } from "../invalid-input";
+import { calendarOfProviderId } from "./calendar-connections";
 import type { BillingPort } from "./billing-port";
 import { acceptInvitation, InvitationClosed, InvitationNotFound, openInvitation } from "./invitations";
 import { anAccountExists, oneFirstSignUpAtATime, type SignUpPolicy } from "./sign-up-policy";
@@ -12,7 +13,7 @@ export interface ProviderKeys {
   clientSecret: string;
 }
 
-export const signInProviders = ["google", "microsoft"] as const;
+export const signInProviders = ["google", "microsoft", "github"] as const;
 
 export type SignInProvider = (typeof signInProviders)[number];
 
@@ -20,11 +21,11 @@ export const signInMethods = ["password", ...signInProviders] as const;
 
 export type SignInMethod = (typeof signInMethods)[number];
 
-export const providerNames: Record<SignInProvider, string> = { google: "Google", microsoft: "Microsoft" };
+export const providerNames: Record<SignInProvider, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub" };
 
-export const linkedFromTheProfileOnly: readonly SignInProvider[] = ["microsoft"];
+export const linkedFromTheProfileOnly: readonly SignInProvider[] = ["microsoft", "github"];
 
-const providerIdOf: Record<SignInMethod, string> = { password: "credential", google: "google", microsoft: "microsoft" };
+const providerIdOf: Record<SignInMethod, string> = { password: "credential", google: "google", microsoft: "microsoft", github: "github" };
 
 export function signInProviderOfProviderId(providerId: string): SignInProvider | undefined {
   return signInProviders.find((provider) => providerIdOf[provider] === providerId);
@@ -51,6 +52,7 @@ export const signInProblems = {
   terms_not_agreed: "Agree to the terms and the privacy statement to sign up.",
   email_does_not_match: "This account has another email address than your Huygen account. Link an account of the same address.",
   account_already_linked_to_different_user: "This account is already linked to another Huygen account.",
+  email_not_verified: "Your GitHub account has no verified email address. Verify one at GitHub, then try again.",
 } as const;
 
 type SignInProblem = keyof typeof signInProblems;
@@ -66,6 +68,10 @@ export class OnlySignInMethod extends Error {
     const name = providerNames[provider];
     super(`${name} is the only way you sign in. Set a password through the password reset first, then unlink ${name}.`);
   }
+}
+
+function refusal(problem: SignInProblem) {
+  return { error: problem, errorDescription: signInProblems[problem] };
 }
 
 function refuse(problem: SignInProblem): never {
@@ -137,6 +143,25 @@ async function joinInvitedWorkspace(
     });
     await holdWorkspaceInSession(transaction, user.id, sessionToken, invitation.workspaceId);
   });
+}
+
+type ProviderUserInfoCheck = NonNullable<NonNullable<BetterAuthOptions["user"]>["validateUserInfo"]>;
+
+async function isOwnAddress(executor: Database | Transaction, user: { id?: string | undefined; email?: string | undefined }) {
+  if (!user.id || !user.email) return false;
+  const [own] = await executor.select({ email: users.email }).from(users).where(eq(users.id, user.id));
+  return own !== undefined && sameAddress(own.email, user.email);
+}
+
+export function providerUserInfoCheck(executor: Database | Transaction): ProviderUserInfoCheck {
+  return async ({ user, source }) => {
+    const providerId = source.oauth?.providerId;
+    if (!providerId) return;
+    if (source.action === "create-user" && providerId === providerIdOf.github && !user.emailVerified) return refusal("email_not_verified");
+    if (source.action === "link-account" && calendarOfProviderId(providerId) && !(await isOwnAddress(executor, user))) {
+      return refusal("email_does_not_match");
+    }
+  };
 }
 
 export function providerSignUpHooks(

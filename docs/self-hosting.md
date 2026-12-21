@@ -164,7 +164,7 @@ GOOGLE_CLIENT_SECRET=
 
 They are the keys of an OAuth client of the type "Web application" in a Google Cloud project of your own, with `https://huygen.example.com/api/auth/callback/google` as its authorised redirect URI. Signing in asks Google only for the profile and the email address. Without the keys no Google button shows; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing.
 
-Signing up with Google follows the same rules as [Who can sign up](#who-can-sign-up): the address counts as confirmed, the sign up limit applies, and under `first` only the first account or an invitation signs up this way. An invitation is accepted only with a Google account of the invited address. A Google sign in for the address of an existing, confirmed account links Google to that account. On the profile, people see how they sign in, link Google, and unlink it as long as a password remains; someone without a password sets one through the password reset.
+Signing up with Google follows the same rules as [Who can sign up](#who-can-sign-up): the address counts as confirmed, the sign up limit applies, and under `first` only the first account or an invitation signs up this way. An invitation is accepted only with a Google account of the invited address. A Google sign in for the address of an existing, confirmed account links Google to that account. On the profile, people see how they sign in, link Google, and unlink it as long as another way to sign in remains; someone without a password sets one through the password reset.
 
 ## Sign in with Microsoft
 
@@ -184,6 +184,33 @@ Register an app in Microsoft Entra ID (App registrations in the Azure portal) of
 Signing in asks Microsoft only for the profile and the email address. Without the keys no Microsoft button shows; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing.
 
 Signing up with Microsoft follows the same rules as signing up with Google. One thing differs: a Microsoft sign in never links to an existing account by its email address, because some Microsoft tenants let an admin give a user any address ("nOAuth"). Someone whose address already has an account is told to sign in to it first and link Microsoft from the profile; there they link and unlink Microsoft as long as another way to sign in remains.
+
+## Sign in with GitHub
+
+People can sign up and sign in with their GitHub account when both of these are set, with `BETTER_AUTH_URL` set to the public address of the server:
+
+```sh
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+```
+
+They are the keys of a GitHub App of your own. Register it under Settings, Developer settings, GitHub Apps, New GitHub App, on your personal account or on an organization:
+
+1. Fill in a name and the address of your server as the homepage URL.
+2. Under "Callback URL", enter `https://huygen.example.com/api/auth/callback/github`, with your own address. Leave "Request user authorization (OAuth) during installation" off.
+3. Keep "Expire user authorization tokens" selected, so the tokens GitHub gives for signing in expire and are refreshed.
+4. Under "Webhook", clear "Active": Huygen uses no webhook.
+5. Under "Permissions", Account permissions, set "Email addresses" to "Read-only". Signing in needs no other permission.
+6. Under "Where can this GitHub App be installed?", choose "Any account". People sign in by authorizing the app; they do not have to install it.
+7. Create the app. Its Client ID is `GITHUB_CLIENT_ID`. Under "Client secrets", generate a new client secret; its value is `GITHUB_CLIENT_SECRET`.
+
+Signing in reads only the profile and the email addresses of the GitHub account, never its repositories or activity. Without the keys no GitHub button shows on the sign in, sign up and profile pages; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing.
+
+Signing up with GitHub follows the same rules as signing up with Google, with the address GitHub reports as verified as the confirmed address. A GitHub account without a verified address cannot sign up; people verify one at GitHub first. An invitation is accepted only when that verified address is the invited address. Like Microsoft, a GitHub sign in never links to an existing account by its email address: someone whose address already has an account is told to sign in to it first and link GitHub from the profile. A GitHub account is linked to one Huygen account at a time, and GitHub is unlinked on the profile as long as another way to sign in remains.
+
+## Linking from the profile
+
+A signed in user links Google, Microsoft or GitHub from the profile, also when the provider's email address differs from the address of the Huygen account: being signed in to both proves the person controls both. The Huygen account keeps its own address. A calendar connects only for the account of the person's own address.
 
 ## Suggested hours from the Google calendar
 

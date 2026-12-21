@@ -40,6 +40,8 @@ const fakeProviderKeys = {
   GOOGLE_CLIENT_SECRET: "end-to-end-google-secret",
   MICROSOFT_CLIENT_ID: "00000000-0000-4000-8000-0000000e2e00",
   MICROSOFT_CLIENT_SECRET: "end-to-end-microsoft-secret",
+  GITHUB_CLIENT_ID: "Iv23liEndToEnd00000",
+  GITHUB_CLIENT_SECRET: "end-to-end-github-secret",
 };
 
 const providersLeftOut = {};
