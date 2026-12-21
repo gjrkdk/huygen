@@ -197,6 +197,10 @@ export function providerSignUpHooks(
 
 export async function signInMethodsOf(database: Database, userId: string): Promise<SignInMethod[]> {
   const linked = await database.select({ providerId: accounts.providerId }).from(accounts).where(eq(accounts.userId, userId));
+  return waysToSignInOf(linked);
+}
+
+function waysToSignInOf(linked: { providerId: string }[]) {
   return signInMethods.filter((method) => linked.some(({ providerId }) => providerId === providerIdOf[method]));
 }
 
@@ -208,7 +212,7 @@ export async function unlinkProvider(database: Database, userId: string, provide
       .where(eq(accounts.userId, userId))
       .for("update");
     if (!linked.some(({ providerId }) => providerId === providerIdOf[provider])) return;
-    if (linked.length === 1) throw new OnlySignInMethod(provider);
+    if (waysToSignInOf(linked).length === 1) throw new OnlySignInMethod(provider);
     await transaction.delete(accounts).where(and(eq(accounts.userId, userId), eq(accounts.providerId, providerIdOf[provider])));
   });
 }
