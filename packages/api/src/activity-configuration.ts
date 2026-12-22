@@ -60,6 +60,7 @@ export const fakeActivityConnections: ActivityConnection[] = [
     ],
     installUrl: "https://github.com/apps/huygen/installations/new",
   },
+  { provider: "linear", status: "connected" },
 ];
 
 export function activityConnectionsFrom(environment: Environment) {

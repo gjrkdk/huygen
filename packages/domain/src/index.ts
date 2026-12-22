@@ -115,6 +115,7 @@ export {
   providerNames,
   signInMethods,
   signInProviders,
+  type ConnectedProvider,
   type ProviderKeys,
   type SignInMethod,
   type SignInProvider,
@@ -347,7 +348,6 @@ export { calendarEvent, fakeCalendar, type FakeCalendar } from "./tracking/calen
 export { type CalendarConnection, type CalendarReaders } from "./identity/calendar-connections";
 export { connectionStatuses, type ConnectionStatus } from "./identity/provider-connection";
 export {
-  connectableActivityProviders,
   ConnectionNotSetUp,
   type ActivityConnection,
   type ActivityInstallation,

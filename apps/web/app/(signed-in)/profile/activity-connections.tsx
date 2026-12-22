@@ -10,7 +10,9 @@ import { useFormProblem } from "@/lib/form-problem";
 const buttonClass =
   "self-start rounded-md border border-stone-300 px-3 py-2 text-sm font-medium text-stone-900 hover:bg-stone-100 disabled:opacity-60";
 
-function Installations({ installations, texts }: { installations: ActivityConnection["installations"]; texts: ActivityConnectionTexts }) {
+type GitHubConnection = Extract<ActivityConnection, { provider: "github" }>;
+
+function Installations({ installations, texts }: { installations: GitHubConnection["installations"]; texts: ActivityConnectionTexts }) {
   if (installations === null) return <p className="text-sm text-stone-600">{texts.installationsUnavailable}</p>;
   if (installations.length === 0) return <p className="text-sm text-stone-600">{texts.installedNowhere}</p>;
   return (
@@ -27,8 +29,23 @@ function Installations({ installations, texts }: { installations: ActivityConnec
   );
 }
 
-function GitHubConnection({ connection, texts }: { connection: ActivityConnection; texts: ActivityConnectionTexts }) {
-  const { provider, status, installations, installUrl } = connection;
+function InstalledApp({ connection: { installations, installUrl }, texts }: { connection: GitHubConnection; texts: ActivityConnectionTexts }) {
+  return (
+    <>
+      <Installations installations={installations} texts={texts} />
+      <p className="text-sm text-stone-600">
+        <a href={installUrl} className="font-medium text-stone-900 underline">
+          {texts.install}
+        </a>
+        . {texts.ownerInstalls}
+      </p>
+    </>
+  );
+}
+
+function Connection({ connection, texts }: { connection: ActivityConnection; texts: ActivityConnectionTexts }) {
+  const { provider, status } = connection;
+  const ofProvider = texts.providers[provider];
   const problem = useFormProblem([]);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
@@ -42,9 +59,9 @@ function GitHubConnection({ connection, texts }: { connection: ActivityConnectio
         window.location.assign((await response.json()).redirectTo);
         return;
       }
-      await problem.report(response, texts.connectFailed);
+      await problem.report(response, ofProvider.connectFailed);
     } catch {
-      problem.fail(texts.connectFailed);
+      problem.fail(ofProvider.connectFailed);
     }
     setBusy(false);
   }
@@ -55,9 +72,9 @@ function GitHubConnection({ connection, texts }: { connection: ActivityConnectio
     try {
       const response = await browserClient().v1.profile["activity-connections"][":provider"].$delete({ param: { provider } });
       if (response.ok) router.refresh();
-      else await problem.report(response, texts.disconnectFailed);
+      else await problem.report(response, ofProvider.disconnectFailed);
     } catch {
-      problem.fail(texts.disconnectFailed);
+      problem.fail(ofProvider.disconnectFailed);
     }
     setBusy(false);
   }
@@ -66,30 +83,20 @@ function GitHubConnection({ connection, texts }: { connection: ActivityConnectio
     <div className="flex flex-col gap-3">
       {problem.formError}
       <p className="text-sm">
-        <span className="font-medium">GitHub:</span> {texts.statuses[status]}
+        <span className="font-medium">{ofProvider.name}:</span> {texts.statuses[status]}
       </p>
-      {status === "connected" && (
-        <>
-          <Installations installations={installations} texts={texts} />
-          <p className="text-sm text-stone-600">
-            <a href={installUrl} className="font-medium text-stone-900 underline">
-              {texts.install}
-            </a>
-            . {texts.ownerInstalls}
-          </p>
-        </>
-      )}
+      {provider === "github" && status === "connected" && <InstalledApp connection={connection} texts={texts} />}
       {status !== "connected" && (
         <button type="button" onClick={connect} disabled={busy} className={buttonClass}>
-          {status === "disconnected" ? texts.connectAgain : texts.connect}
+          {status === "disconnected" ? ofProvider.connectAgain : ofProvider.connect}
         </button>
       )}
       {status !== "not_connected" && (
         <>
           <button type="button" onClick={disconnect} disabled={busy} className={buttonClass}>
-            {texts.disconnect}
+            {ofProvider.disconnect}
           </button>
-          <p className="text-sm text-stone-600">{texts.whatDisconnectingDoes}</p>
+          <p className="text-sm text-stone-600">{ofProvider.whatDisconnectingDoes}</p>
         </>
       )}
     </div>
@@ -109,7 +116,7 @@ export function ActivityConnections({ connections, texts }: { connections: Activ
         </p>
       )}
       {connections.map((connection) => (
-        <GitHubConnection key={connection.provider} connection={connection} texts={texts} />
+        <Connection key={connection.provider} connection={connection} texts={texts} />
       ))}
     </section>
   );

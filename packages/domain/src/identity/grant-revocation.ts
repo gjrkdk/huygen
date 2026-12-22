@@ -1,21 +1,22 @@
 import { gitHubApi, gitHubTokenUrl } from "./github-account";
+import { linearRevocationUrl } from "./linear-account";
 import { freshAccessTokenOf, providerTimeoutMilliseconds, refreshTokens, type StoredTokens } from "./provider-tokens";
-import { providerNames, type ProviderKeys, type SignInProvider } from "./social-sign-in";
+import { providerNames, type ConnectedProvider, type ProviderKeys } from "./social-sign-in";
 
 export class GrantNotRevoked extends Error {
-  constructor(provider: SignInProvider) {
+  constructor(provider: ConnectedProvider) {
     super(`Huygen could not reach ${providerNames[provider]} to revoke its access. Try again in a moment.`);
   }
 }
 
 export interface Grant {
-  provider: SignInProvider;
+  provider: ConnectedProvider;
   tokens: StoredTokens;
 }
 
-export type KeysOfProviders = Partial<Record<SignInProvider, ProviderKeys | null | undefined>>;
+export type KeysOfProviders = Partial<Record<ConnectedProvider, ProviderKeys | null | undefined>>;
 
-async function answerTo(provider: SignInProvider, url: string, request: RequestInit) {
+async function answerTo(provider: ConnectedProvider, url: string, request: RequestInit) {
   return fetch(url, { ...request, signal: AbortSignal.timeout(providerTimeoutMilliseconds) }).catch(() => {
     throw new GrantNotRevoked(provider);
   });
@@ -63,9 +64,22 @@ async function revokeAtGitHub(tokens: StoredTokens, keys: ProviderKeys | null | 
   if (!response.ok && response.status !== 404) throw new GrantNotRevoked("github");
 }
 
+async function revokeAtLinear({ accessToken, refreshToken }: StoredTokens) {
+  const token = refreshToken ?? accessToken;
+  if (!token) return;
+  const response = await answerTo("linear", linearRevocationUrl, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ token, token_type_hint: refreshToken ? "refresh_token" : "access_token" }),
+  });
+  const wasRevokedAlready = response.status === 400 || response.status === 401;
+  if (!response.ok && !wasRevokedAlready) throw new GrantNotRevoked("linear");
+}
+
 export async function revokeGrant({ provider, tokens }: Grant, keys: KeysOfProviders = {}) {
   if (provider === "google") await revokeAtGoogle(tokens);
   if (provider === "github") await revokeAtGitHub(tokens, keys.github);
+  if (provider === "linear") await revokeAtLinear(tokens);
 }
 
 export async function revokeEveryGrant(grants: Grant[], keys: KeysOfProviders) {

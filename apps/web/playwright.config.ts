@@ -43,6 +43,8 @@ const fakeProviderKeys = {
   GITHUB_CLIENT_ID: "Iv23liEndToEnd00000",
   GITHUB_CLIENT_SECRET: "end-to-end-github-secret",
   GITHUB_APP_SLUG: "huygen-end-to-end",
+  LINEAR_CLIENT_ID: "end-to-end-linear-client",
+  LINEAR_CLIENT_SECRET: "end-to-end-linear-secret",
 };
 
 const providersLeftOut = {};

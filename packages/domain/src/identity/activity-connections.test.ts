@@ -216,7 +216,7 @@ describe("reading activity through the connection", () => {
   const moments = [activityMoment({ at: "2026-12-18T08:32:00Z" }), activityMoment({ at: "2026-12-18T08:58:00Z" })];
 
   function suggestionsOf(actor: Actor, read: ReadActivity) {
-    return listActivitySuggestions(database, actor, { activity: identity.activity({ github: read })!, calendar: null }, day);
+    return listActivitySuggestions(database, actor, { activity: identity.activity({ github: read, linear: async () => [] })!, calendar: null }, day);
   }
 
   it("uses the token of the connection, and not the one of signing in", async () => {
@@ -357,7 +357,7 @@ describe("a server that is not set up for the connection", () => {
     const { headers } = await signedUp();
 
     expect(await without.activityConnections(headers, { github: installedOnAcme })).toEqual([]);
-    expect(without.activity({ github: async () => [] })).toBeNull();
+    expect(without.activity({ github: async () => [], linear: async () => [] })).toBeNull();
     await expect(without.startConnectingActivity("github", headers)).rejects.toThrow(ConnectionNotSetUp);
     const callback = new Request(`${appUrl}/api/auth/callback/github-activity?code=code&state=state`);
     expect((await without.handleProviderCallback(callback)).status).toBe(404);

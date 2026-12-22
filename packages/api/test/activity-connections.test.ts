@@ -1,5 +1,5 @@
-import { activityMoment } from "@huygen/domain";
-import { fakeGitHub, fakeGitHubKeys, gitHubProfile } from "@huygen/domain/fake-sign-in-providers";
+import { activityMoment, ActivityUnavailable, type ActivityMoment } from "@huygen/domain";
+import { fakeGitHub, fakeGitHubKeys, fakeLinear, fakeLinearKeys, gitHubProfile, linearProfile } from "@huygen/domain/fake-sign-in-providers";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeActivityConnections } from "../src/activity-configuration";
 import { createApi } from "../src/index";
@@ -7,6 +7,7 @@ import { api, sharedDatabaseOptions, signUp } from "./api";
 
 const baseUrl = "http://localhost";
 const path = "/v1/profile/activity-connections";
+const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 const withGitHub = createApi({
   ...sharedDatabaseOptions,
   baseUrl,
@@ -15,6 +16,13 @@ const withGitHub = createApi({
   listGitHubInstallations: async () => [{ account: "acme", repositories: "selected" }],
 });
 const installUrl = "https://github.com/apps/huygen-example/installations/new";
+
+type Redirect = Parameters<ReturnType<typeof fakeGitHub>["approve"]>[1];
+
+interface Suggestions {
+  suggestions: { id: string; kind: string; date: string; moments: { source: string }[] }[];
+  unavailableSources: string[];
+}
 
 let github: ReturnType<typeof fakeGitHub>;
 beforeEach(() => {
@@ -75,6 +83,63 @@ describe(path, () => {
     const listed = await ask(reading, "GET", suggestions, cookie);
     expect(await listed.json()).toMatchObject({ suggestions: [{ kind: "block", start: "09:15", end: "10:00" }], unavailableSources: [] });
     expect(readRanges).toEqual([{ from: new Date("2026-12-10T17:00:00Z"), to: new Date("2026-12-19T05:00:00Z") }]);
+  });
+
+  it("connects Linear next to GitHub, joins the moments of both on one project and names Linear once it cannot be reached", async () => {
+    const { cookie } = await signUp();
+    const linear = fakeLinear();
+    try {
+      let linearIsDown = false;
+      const on = createApi({
+        ...sharedDatabaseOptions,
+        baseUrl,
+        github: fakeGitHubKeys,
+        gitHubAppSlug: "huygen-example",
+        linear: fakeLinearKeys,
+        listGitHubInstallations: async () => [],
+        readGitHubActivity: async () => [activityMoment({ at: "2026-12-17T08:32:00Z" }), activityMoment({ at: "2026-12-17T08:58:00Z" }), activityMoment({ at: "2026-12-18T08:32:00Z" })],
+        readLinearActivity: async () => {
+          if (linearIsDown) throw new ActivityUnavailable();
+          const places: ActivityMoment["places"] = [{ kind: "linear_team", id: "team-1", name: "Engineering" }];
+          return ["2026-12-16T08:32:00Z", "2026-12-16T08:58:00Z", "2026-12-18T08:58:00Z"].map((at) => activityMoment({ at, source: "linear", kind: "status_change", places }));
+        },
+      });
+      for (const [provider, approve] of [
+        ["github", (redirect: Redirect) => github.approve((request) => on.request(request), redirect, gitHubProfile())],
+        ["linear", (redirect: Redirect) => linear.approve((request) => on.request(request), redirect, linearProfile())],
+      ] as const) {
+        const started = await ask(on, "POST", `${path}/${provider}`, cookie);
+        const { redirectTo } = (await started.json()) as { redirectTo: string };
+        expect((await approve({ redirectTo, sessionCookies: [...cookie.split("; "), ...started.headers.getSetCookie()] })).location).toBe("/profile");
+      }
+      expect(await connectionsOf(cookie, on)).toMatchObject({ connections: [{ provider: "github", status: "connected" }, { provider: "linear", status: "connected" }] });
+
+      const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+      const send = (at: string, body: object) =>
+        on.request(at, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) });
+      const suggestions = async () => (await ask(on, "GET", `/v1/activity-suggestions?${new URLSearchParams(day)}`, cookie)).json() as Promise<Suggestions>;
+      const client = (await (await send("/v1/clients", acme)).json()) as { id: string };
+      const project = (await (await send("/v1/projects", { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" } })).json()) as { id: string };
+      const { suggestions: before } = await suggestions();
+      expect(before.map(({ kind, date }) => [kind, date])).toEqual([
+        ["block", "2026-12-16"],
+        ["block", "2026-12-17"],
+        ["moment_question", "2026-12-18"],
+        ["moment_question", "2026-12-18"],
+      ]);
+      for (const { id } of before.slice(0, 2)) {
+        expect(await (await send(`/v1/activity-suggestions/${id}/approve`, { ...day, projectId: project.id })).json()).toMatchObject({ source: "activity" });
+      }
+
+      const together = await suggestions();
+      expect(together).toMatchObject({ suggestions: [{ kind: "block", start: "09:15", end: "10:00", projectId: project.id }], unavailableSources: [] });
+      expect(together.suggestions[0]!.moments.map(({ source }) => source)).toEqual(["github", "linear"]);
+
+      linearIsDown = true;
+      expect(await suggestions()).toMatchObject({ suggestions: [{ kind: "moment_question", projectId: project.id }], unavailableSources: ["linear"] });
+    } finally {
+      linear.restore();
+    }
   });
 
   it("offers nothing without the GitHub keys, and refuses to connect or disconnect", async () => {

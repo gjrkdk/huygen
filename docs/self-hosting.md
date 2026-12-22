@@ -237,11 +237,36 @@ Huygen reads private repositories only where the app is installed and the person
 
 The GitHub account may have another email address than the Huygen account. A GitHub account is connected to one Huygen account at a time, and connecting another GitHub account replaces the one before. When GitHub no longer accepts the access, the profile shows GitHub as disconnected with a button to connect it again. Disconnecting revokes Huygen's token at GitHub and deletes it, and keeps what the person decided about suggestions. When GitHub cannot be reached at that moment, Huygen logs it and disconnects anyway. Deleting the account does the same with the tokens for signing in and for suggestions.
 
+## Connect Linear for suggested hours
+
+People connect Linear from their profile, so Huygen can suggest hours from what they did there themselves. It needs an OAuth application of your own in Linear, and both of these set, with `BETTER_AUTH_URL` set to the public address of the server:
+
+```sh
+LINEAR_CLIENT_ID=
+LINEAR_CLIENT_SECRET=
+```
+
+An admin of a Linear workspace registers the application at `https://linear.app/settings/api/applications/new`. Linear advises a workspace of its own for it, because every admin of that workspace can change the application:
+
+1. Give it a name and the address of your server; people see them when they allow Huygen.
+2. Under the callback URLs, enter `https://huygen.example.com/api/auth/callback/linear-activity`, with your own address.
+3. Make the application public when people from other Linear workspaces have to connect too; otherwise leave it private to your workspace.
+4. Leave client credentials tokens and webhooks off: Huygen uses neither.
+5. Create the application. Its client ID is `LINEAR_CLIENT_ID` and its client secret is `LINEAR_CLIENT_SECRET`.
+
+Without the keys no button to connect Linear shows; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing. Huygen asks for the scope `read` only, so it changes nothing in Linear. There is no sign in with Linear.
+
+The Linear account may have another email address than the Huygen account. A connection covers one Linear workspace: the one the person picks when allowing Huygen. A Linear account is connected to one Huygen account at a time, and connecting another account or workspace replaces the one before. In a workspace that approves third-party applications, an admin has to approve Huygen first. Linear's tokens last 24 hours and Huygen refreshes them when it uses them; someone who does not use Huygen for 30 days has to connect again. When Linear no longer accepts the access, the profile shows Linear as disconnected with a button to connect it again. Disconnecting revokes Huygen's access at Linear and deletes the tokens, and keeps what the person decided about suggestions. When Linear cannot be reached at that moment, Huygen logs it and disconnects anyway. Deleting the account does the same.
+
 ## Suggested hours from activity
 
-Huygen groups what people did themselves at GitHub into suggested hours on the time page: commits they wrote, pull requests they opened, merged or closed, reviews and comments they wrote, and issues they opened or closed. It asks GitHub for them when someone opens the time page or asks for suggestions, for that day and the 7 days before it, with the token of that person's own connection. That takes about four to eight requests, out of the limits GitHub gives each person. Commits on a branch without a pull request show only while their push is among the person's latest events at GitHub, which holds at most 300 events. For someone very busy, Huygen reads the most recently changed: at most 50 pull requests they opened, 50 they commented on, 50 they reviewed, 100 they were otherwise involved in, 100 issues, and 500 commits they wrote. From their events it looks up at most 50 pull requests and issues and 25 pushes that it did not find otherwise. When GitHub cannot be reached, the time page says so and still shows the hours and the calendar suggestions.
+Huygen groups what people did themselves at GitHub into suggested hours on the time page: commits they wrote, pull requests they opened, merged or closed, reviews and comments they wrote, and issues they opened or closed. It asks GitHub for them when someone opens the time page or asks for suggestions, for that day and the 7 days before it, with the token of that person's own connection. That takes about four to eight requests, out of the limits GitHub gives each person. Commits on a branch without a pull request show only while their push is among the person's latest events at GitHub, which holds at most 300 events. For someone very busy, Huygen reads the most recently changed: at most 50 pull requests they opened, 50 they commented on, 50 they reviewed, 100 they were otherwise involved in, 100 issues, and 500 commits they wrote. From their events it looks up at most 50 pull requests and issues and 25 pushes that it did not find otherwise.
 
-For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work and a single moment on the day asked, and one stretch the day before, and shows GitHub as connected on the profile. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
+From Linear it takes the issues they created, the comments they wrote on issues and the changes of status they made, at the time Linear recorded them. What an integration or someone else did is left out. An issue belongs to its Linear project when it has one, and then to its team. This takes two to five requests, for the same days and with the token of the person's own connection. Huygen reads at most 250 comments and 250 created issues, and the latest 50 changes of each of the 200 most recently changed issues that the person is assigned to, created, subscribed to or was active in. GitHub and Linear work that goes to the same project comes together in one suggestion.
+
+When GitHub or Linear cannot be reached, the time page says which one and still shows the hours, the calendar suggestions and those from the other.
+
+For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work and a single moment on the day asked, and one stretch the day before, and shows GitHub and Linear as connected on the profile. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
 
 ## Suggested hours from the Microsoft calendar
 

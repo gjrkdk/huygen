@@ -27,6 +27,14 @@ test("under SIGN_UP=first the first account signs up, after which sign up is clo
   await activity.getByRole("button", { name: "Connect GitHub" }).click();
   await expect(page.getByRole("heading", { name: "GitHub" })).toBeVisible();
   expect(new URL(new URL(page.url()).searchParams.get("redirect_uri")!).pathname).toBe("/api/auth/callback/github-activity");
+  await page.route("https://linear.app/**", (route) => route.fulfill({ contentType: "text/html", body: "<h1>Linear</h1>" }));
+  await page.goto("/profile?provider=linear-activity&error=access_denied");
+  await expect(activity).toContainText("Linear: Not connected");
+  await expect(activity.getByRole("alert")).toHaveText("Linear did not give Huygen access.");
+  await activity.getByRole("button", { name: "Connect Linear" }).click();
+  await expect(page.getByRole("heading", { name: "Linear" })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get("scope")).toBe("read");
+  expect(new URL(new URL(page.url()).searchParams.get("redirect_uri")!).pathname).toBe("/api/auth/callback/linear-activity");
   await page.context().clearCookies();
 
   await page.goto("/sign-up");
