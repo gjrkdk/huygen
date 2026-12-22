@@ -27,7 +27,7 @@ function Installations({ installations, texts }: { installations: ActivityConnec
   );
 }
 
-function ProviderConnection({ connection, texts }: { connection: ActivityConnection; texts: ActivityConnectionTexts }) {
+function GitHubConnection({ connection, texts }: { connection: ActivityConnection; texts: ActivityConnectionTexts }) {
   const { provider, status, installations, installUrl } = connection;
   const problem = useFormProblem([]);
   const [busy, setBusy] = useState(false);
@@ -110,7 +110,7 @@ export function ActivityConnections({ connections, texts }: { connections: Activ
         </p>
       )}
       {connections.map((connection) => (
-        <ProviderConnection key={connection.provider} connection={connection} texts={texts} />
+        <GitHubConnection key={connection.provider} connection={connection} texts={texts} />
       ))}
     </section>
   );
