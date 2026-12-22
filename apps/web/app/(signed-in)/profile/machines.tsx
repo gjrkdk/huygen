@@ -28,6 +28,7 @@ interface ShownToken {
 const fieldNames = ["name"] as const;
 
 const installCommand = "/plugin install huygen --marketplace gjrkdk/huygen";
+const shellCommands = ["claude plugin marketplace add gjrkdk/huygen", "claude plugin install huygen@huygen"];
 
 const buttonClass =
   "rounded-md border border-stone-300 px-3 py-2 text-sm font-medium text-stone-900 hover:bg-stone-100 disabled:opacity-60";
@@ -240,6 +241,18 @@ function InstallPlugin({ address, texts: { install, installSteps } }: { address:
         </li>
         <li>
           {installSteps.token}: {installSteps.tokenOfMachine}
+        </li>
+      </ul>
+      <p className="text-stone-600">{installSteps.restart}</p>
+      <p className="text-stone-600">{installSteps.server}</p>
+      <code className={`${codeClass} whitespace-pre`}>{shellCommands.join("\n")}</code>
+      <p className="text-stone-600">{installSteps.variables}</p>
+      <ul className="flex list-disc flex-col gap-1 pl-5 text-stone-900">
+        <li>
+          <code className="font-mono break-all">HUYGEN_ADDRESS={address}</code>
+        </li>
+        <li>
+          <code className="font-mono">HUYGEN_TOKEN</code>: {installSteps.tokenOfMachine}
         </li>
       </ul>
     </div>

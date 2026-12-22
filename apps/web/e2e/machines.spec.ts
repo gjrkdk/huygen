@@ -7,6 +7,8 @@ test("a user adds a machine, sees its token once, sees when it reported, renames
   const machines = page.getByRole("region", { name: "Machines" });
   await expect(machines).toContainText("/plugin install huygen --marketplace gjrkdk/huygen");
   await expect(machines).toContainText(`Address: ${baseURL}`);
+  await expect(machines).toContainText("claude plugin install huygen@huygen");
+  await expect(machines).toContainText(`HUYGEN_ADDRESS=${baseURL}`);
 
   await machines.getByRole("button", { name: "Add machine" }).click();
   await expect(machines.getByRole("alert")).toHaveText("Enter a name for the machine.");

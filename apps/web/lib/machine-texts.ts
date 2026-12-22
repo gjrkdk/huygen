@@ -32,6 +32,9 @@ const english = {
     address: "Address",
     token: "Token",
     tokenOfMachine: "the token Huygen showed when you added the machine",
+    restart: "Then start Claude Code again.",
+    server: "On a server without a person at the keyboard, install it from a shell:",
+    variables: "Then set these environment variables for the process that starts Claude Code:",
   },
   dateLocale: "en-GB",
 };
@@ -70,6 +73,9 @@ const dutch: MachineTexts = {
     address: "Adres",
     token: "Token",
     tokenOfMachine: "het token dat Huygen toonde toen je de machine toevoegde",
+    restart: "Start Claude Code daarna opnieuw.",
+    server: "Op een server zonder iemand achter het toetsenbord installeer je hem vanuit een shell:",
+    variables: "Stel daarna deze omgevingsvariabelen in voor het proces dat Claude Code start:",
   },
   dateLocale: "nl-NL",
 };

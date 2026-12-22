@@ -2,6 +2,8 @@
 
 Huygen serves an MCP server, so an agent such as Claude, Claude Code or Cursor can read your clients, projects, time and invoices, log time and prepare invoices for you. You give the agent one address; it signs in through Huygen, where you choose what it may do.
 
+Huygen can also show how long Claude Code worked for you and where. That needs a plugin on each machine and has nothing to do with the MCP server: see [Report agent sessions](#report-agent-sessions).
+
 ## The address
 
 The address is the one you open Huygen at, with `/mcp` after it:
@@ -136,3 +138,83 @@ Some things to try once Huygen is connected:
 - "Prepare the invoice for Acme for November, but do not send it yet."
 - "What did I do yesterday according to GitHub and Linear? Go through the suggestions with me and log the ones I approve."
 - "Which invoices are overdue?"
+
+## Report agent sessions
+
+The plugin for Claude Code tells Huygen when a session starts, when a prompt is sent, when the agent stops and when the session ends, and in which repository. It works in every project on the machine, also when Claude Code runs without a person at the keyboard. It runs on macOS and Linux and needs a shell, `curl` and `git`.
+
+First add the machine in Huygen: open your profile, and under **Machines** give it a name and say whether you type the prompts there yourself. Huygen shows its token once. Add each machine separately, so you can revoke one without the others.
+
+### On your computer
+
+In Claude Code, enter:
+
+```
+/plugin install huygen --marketplace gjrkdk/huygen
+```
+
+Claude Code asks for two options. If it does not, enter `/plugin configure huygen@huygen`.
+
+- **Address:** the address you open Huygen at, such as `https://huygen.example.com`, without `/mcp`.
+- **Token:** the token of this machine. Claude Code keeps it as a secret, apart from its settings.
+
+Start Claude Code again, or enter `/reload-plugins` in a session that is already open. After your next prompt your profile shows when the machine last reported.
+
+The command needs Claude Code 2.1.275 or later. On an older version, enter `/plugin marketplace add gjrkdk/huygen` and then `/plugin install huygen@huygen`.
+
+### On a server
+
+Install the plugin from a shell, as the user that runs Claude Code:
+
+```sh
+claude plugin marketplace add gjrkdk/huygen
+claude plugin install huygen@huygen
+```
+
+Then set two environment variables for the process that starts Claude Code, for example in the environment file of its service:
+
+```sh
+HUYGEN_ADDRESS=https://huygen.example.com
+HUYGEN_TOKEN=the-token-of-this-machine
+```
+
+When both are set they are used instead of the plugin's options, so you can ignore the message that the options are not set yet. To use the options instead, write them to a file that only you can read, as `{"address": "...", "token": "..."}`, pass it to `claude plugin configure huygen@huygen --values-stdin`, and delete the file.
+
+`claude -p` runs the plugin too, but not with `--bare`: that leaves out all hooks, and with them the reports.
+
+### What the plugin sends
+
+Each report has these fields and no others:
+
+- the name of the agent, `Claude Code`
+- the id Claude Code gave the session
+- what happened: the session started, a prompt was sent, the agent stopped, the agent is still at work, or the session ended
+- the time
+- the place: the repository at GitHub, such as `acme/portal`; for a repository elsewhere its host as well, such as `gitlab.com/acme/portal`; and in a folder without a remote only the name of the folder
+- the branch
+
+That the agent is still at work is reported at most once every 5 minutes per session, when it used a tool or a subagent stopped.
+
+The plugin never sends your prompts, the answers of the agent, code, the names of files, the commands it ran or the path of the folder. Claude Code gives some of these to every hook. The plugin's script takes only the session, the kind of event and the folder from it, on your machine; you can [read the script](../packages/claude-code-plugin/plugin/scripts/report-agent-event.sh).
+
+A report never stops your session: the plugin waits less than 2 seconds for Huygen and then gives up. A report that fails is lost and is not sent again later.
+
+### I type the prompts on this machine myself
+
+You make this choice for each machine, and can change it on your profile at any time. It then counts for everything the machine reported.
+
+- **On**, for the computer you work on: each prompt is a moment of your own work, so a stretch of working with the agent can become a suggested hour of yours.
+- **Off**, for a server or a script that starts agents on its own: its prompts are not your work and never lead to a suggestion.
+
+How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself.
+
+### Updating and stopping
+
+Update the plugin from a shell and start Claude Code again:
+
+```sh
+claude plugin marketplace update huygen
+claude plugin update huygen@huygen
+```
+
+To stop reporting, revoke the machine on your profile: its token stops working at once, and what it reported stays. `claude plugin uninstall huygen@huygen` removes the plugin with its options.

@@ -108,6 +108,15 @@ describe("the legal documents", () => {
     for (const mention of mentions) expect(privacy).toContain(mention);
   });
 
+  it.each([
+    ["en", ["the text of your prompts, the answers of the agent, code", "the name of the folder", "sessions are kept until you delete them or your account"]],
+    ["nl", ["de tekst van je prompts, de antwoorden van de agent, code", "de naam van de map", "sessies blijven bewaard totdat je ze of je account verwijdert"]],
+  ] as const)("in %s, the privacy statement says what the plugin for agent sessions sends, never sends and how long they are kept", async (language, mentions) => {
+    const privacy = JSON.stringify(await legalDocument(language, "privacy"));
+
+    for (const mention of mentions) expect(privacy).toContain(mention);
+  });
+
   it.each(legalDocuments)("let the Dutch text of %s prevail, in both languages", async (document) => {
     expect(JSON.stringify(await legalDocument("en", document))).toContain("the Dutch text prevails");
     expect(JSON.stringify(await legalDocument("nl", document))).toContain("de Nederlandse tekst voor");

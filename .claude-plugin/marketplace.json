@@ -1,0 +1,14 @@
+{
+  "name": "huygen",
+  "description": "Plugins that connect coding agents to Huygen",
+  "owner": {
+    "name": "Bold Innovations BV"
+  },
+  "plugins": [
+    {
+      "name": "huygen",
+      "source": "./packages/claude-code-plugin/plugin",
+      "description": "Reports to Huygen when your Claude Code sessions run and in which repository, never what is said in them"
+    }
+  ]
+}
