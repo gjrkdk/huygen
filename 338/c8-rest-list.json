@@ -1,0 +1,408 @@
+{
+  "days": [
+    {
+      "date": "2026-12-22",
+      "minutes": 20,
+      "sideBySide": false,
+      "sessions": [
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsInRvZGF5LWZvbGRlciJd",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "09:00",
+          "end": "09:20",
+          "minutes": 20,
+          "prompts": 1,
+          "endedWithoutStop": false,
+          "stretches": [
+            {
+              "place": {
+                "kind": "folder",
+                "id": "notes",
+                "name": "notes"
+              },
+              "branch": null,
+              "prompts": 1,
+              "endedWithoutStop": false,
+              "start": "09:00",
+              "end": "09:20",
+              "startsAt": "2026-12-22T08:00:00.000Z",
+              "endsAt": "2026-12-22T08:20:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-22T08:00:00.000Z",
+          "endsAt": "2026-12-22T08:20:00.000Z"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "minutes": 10,
+      "sideBySide": false,
+      "sessions": [
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsImMxIl0",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "09:00",
+          "end": "09:10",
+          "minutes": 10,
+          "prompts": 2,
+          "endedWithoutStop": false,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "c1",
+              "prompts": 2,
+              "endedWithoutStop": false,
+              "start": "09:00",
+              "end": "09:10",
+              "startsAt": "2026-12-21T08:00:00.000Z",
+              "endsAt": "2026-12-21T08:10:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-21T08:00:00.000Z",
+          "endsAt": "2026-12-21T08:10:00.000Z"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-20",
+      "minutes": 51,
+      "sideBySide": false,
+      "sessions": [
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsImMyLW5vc3RvcCJd",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "09:00",
+          "end": "09:12",
+          "minutes": 12,
+          "prompts": 1,
+          "endedWithoutStop": true,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "c2-nostop",
+              "prompts": 1,
+              "endedWithoutStop": true,
+              "start": "09:00",
+              "end": "09:12",
+              "startsAt": "2026-12-20T08:00:00.000Z",
+              "endsAt": "2026-12-20T08:12:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-20T08:00:00.000Z",
+          "endsAt": "2026-12-20T08:12:00.000Z"
+        },
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsImMyLWxhdGUiXQ",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "11:00",
+          "end": "11:40",
+          "minutes": 15,
+          "prompts": 2,
+          "endedWithoutStop": true,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "c2-late",
+              "prompts": 1,
+              "endedWithoutStop": true,
+              "start": "11:00",
+              "end": "11:05",
+              "startsAt": "2026-12-20T10:00:00.000Z",
+              "endsAt": "2026-12-20T10:05:00.000Z"
+            },
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "c2-late",
+              "prompts": 1,
+              "endedWithoutStop": false,
+              "start": "11:30",
+              "end": "11:40",
+              "startsAt": "2026-12-20T10:30:00.000Z",
+              "endsAt": "2026-12-20T10:40:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-20T10:00:00.000Z",
+          "endsAt": "2026-12-20T10:40:00.000Z"
+        },
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsImMyLWV4YWN0MTUiXQ",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "13:00",
+          "end": "13:20",
+          "minutes": 20,
+          "prompts": 2,
+          "endedWithoutStop": false,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "c2-exact15",
+              "prompts": 2,
+              "endedWithoutStop": false,
+              "start": "13:00",
+              "end": "13:20",
+              "startsAt": "2026-12-20T12:00:00.000Z",
+              "endsAt": "2026-12-20T12:20:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-20T12:00:00.000Z",
+          "endsAt": "2026-12-20T12:20:00.000Z"
+        },
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsImMyLWVuZC1sYXRlIl0",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "15:00",
+          "end": "15:04",
+          "minutes": 4,
+          "prompts": 1,
+          "endedWithoutStop": true,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "c2-end-late",
+              "prompts": 1,
+              "endedWithoutStop": true,
+              "start": "15:00",
+              "end": "15:04",
+              "startsAt": "2026-12-20T14:00:00.000Z",
+              "endsAt": "2026-12-20T14:04:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-20T14:00:00.000Z",
+          "endsAt": "2026-12-20T14:04:00.000Z"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-19",
+      "minutes": 5,
+      "sideBySide": false,
+      "sessions": [
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsImMzIl0",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "10:00",
+          "end": "10:05",
+          "minutes": 5,
+          "prompts": 1,
+          "endedWithoutStop": false,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/api",
+                "name": "acme/api"
+              },
+              "branch": "c3-second-day",
+              "prompts": 1,
+              "endedWithoutStop": false,
+              "start": "10:00",
+              "end": "10:05",
+              "startsAt": "2026-12-19T09:00:00.000Z",
+              "endsAt": "2026-12-19T09:05:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-19T09:00:00.000Z",
+          "endsAt": "2026-12-19T09:05:00.000Z"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-18",
+      "minutes": 22,
+      "sideBySide": false,
+      "sessions": [
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsImMzIl0",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "23:50",
+          "end": "00:12",
+          "minutes": 22,
+          "prompts": 1,
+          "endedWithoutStop": false,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "c3",
+              "prompts": 1,
+              "endedWithoutStop": false,
+              "start": "23:50",
+              "end": "00:12",
+              "startsAt": "2026-12-18T22:50:00.000Z",
+              "endsAt": "2026-12-18T23:12:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-18T22:50:00.000Z",
+          "endsAt": "2026-12-18T23:12:00.000Z"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-17",
+      "minutes": 60,
+      "sideBySide": true,
+      "sessions": [
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsInNpZGUtYSJd",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "10:00",
+          "end": "10:30",
+          "minutes": 30,
+          "prompts": 1,
+          "endedWithoutStop": false,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "side-a",
+              "prompts": 1,
+              "endedWithoutStop": false,
+              "start": "10:00",
+              "end": "10:30",
+              "startsAt": "2026-12-17T09:00:00.000Z",
+              "endsAt": "2026-12-17T09:30:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-17T09:00:00.000Z",
+          "endsAt": "2026-12-17T09:30:00.000Z"
+        },
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsInNpZGUtYiJd",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "10:15",
+          "end": "10:45",
+          "minutes": 30,
+          "prompts": 1,
+          "endedWithoutStop": false,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "side-b",
+              "prompts": 1,
+              "endedWithoutStop": false,
+              "start": "10:15",
+              "end": "10:45",
+              "startsAt": "2026-12-17T09:15:00.000Z",
+              "endsAt": "2026-12-17T09:45:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-17T09:15:00.000Z",
+          "endsAt": "2026-12-17T09:45:00.000Z"
+        }
+      ]
+    },
+    {
+      "date": "2026-12-15",
+      "minutes": 10,
+      "sideBySide": false,
+      "sessions": [
+        {
+          "id": "WyJkNmU0NDI5Ny1lNGI5LTRmNjMtYTA4Mi1lZTkyMTc4ZDQxZDUiLCJDbGF1ZGUgQ29kZSIsImRheS1taW51cy03Il0",
+          "agent": "Claude Code",
+          "machine": {
+            "id": "d6e44297-e4b9-4f63-a082-ee92178d41d5",
+            "name": "Laptop"
+          },
+          "start": "00:05",
+          "end": "00:15",
+          "minutes": 10,
+          "prompts": 1,
+          "endedWithoutStop": false,
+          "stretches": [
+            {
+              "place": {
+                "kind": "repository",
+                "id": "acme/portal",
+                "name": "acme/portal"
+              },
+              "branch": "day-minus-7",
+              "prompts": 1,
+              "endedWithoutStop": false,
+              "start": "00:05",
+              "end": "00:15",
+              "startsAt": "2026-12-14T23:05:00.000Z",
+              "endsAt": "2026-12-14T23:15:00.000Z"
+            }
+          ],
+          "startsAt": "2026-12-14T23:05:00.000Z",
+          "endsAt": "2026-12-14T23:15:00.000Z"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+client 201 {"id":"7adcd289-bfcc-4b51-91b3-9b08dfcbe76b","name":"Acme","street":"Teststraat 1","postalCode":"1000 AA","city":"Amsterdam","country":"NL","vatNumber":null,"paymentTermDays":null,"vatCheck":null,"fixedTaxTreatment":null,"suggestedTaxTreatment":{"kind":"standard"},"fixedPeppolIdentifier":null,"deriv
+project 201 {"id":"c60dd4d0-672a-40e0-915d-c07a40111dcd","name":"Website","client":{"id":"7adcd289-bfcc-4b51-91b3-9b08dfcbe76b","name":"Acme"},"billingMode":"project","hourlyRate":{"amount":10000,"currency":"EUR"},"rates":[{"hourlyRate":{"amount":10000,"currency":"EUR"},"startsOn":"2026-12-22"}],"taskRates":[],
+c1: PASS
+c2-late stretches: 11:00-11:05 stopless=true | 11:30-11:40 stopless=false
+c2: PASS
+Asia/Tokyo: 2026-12-22:17:00 | 2026-12-21:17:00 | 2026-12-20:17:00;19:00,19:30;21:00;23:00 | 2026-12-19:07:50,18:00 | 2026-12-17:18:00;18:15 | 2026-12-15:07:30;08:05
+c3: PASS
+c4: PASS
+c5: PASS
+REST asked 2026-12-21: 2026-12-21,2026-12-20,2026-12-19,2026-12-18,2026-12-17,2026-12-15,2026-12-14
+suggestion requests held open while agent time showed: 1
+c6: PASS
+REST: 200 with days newest first, bad zone 422, anonymous 401, machine token 401
+c8: PASS
+events of c3 in the database: before 5, after 0
+c7: PASS
+owner deletes member's session: 404 {"error":"You have no such agent session."}; member deletes owner's: 404
+outsider list: {"days":[]}
+c9: PASS

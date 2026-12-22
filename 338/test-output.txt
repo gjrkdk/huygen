@@ -1,0 +1,22 @@
+Head commit: 6b36e07baaab2d0716316586e99eea946fa40884
+
+Local runs, touched packages only (server with 2 cores, shared with other sessions)
+
+packages/domain, full package:  94 of 95 files passed, 1715 tests passed, 3 failed
+  The 3 failures were 5000 ms timeouts in src/tracking/member-rates.test.ts (not touched by this PR).
+  Rerun of member-rates and the agent tests:  4 files passed, 84 tests passed
+
+packages/api, full package:  84 files passed, 1 skipped, 1 failed; 990 tests passed, 15 skipped
+  The failing file, test/sign-up-policy.test.ts, could not start Postgres: "No space left on device"
+  on this server, partly caused by the verifier's own temporary checkout (removed after).
+  Rerun of that file:  12 tests passed
+
+apps/web unit tests:  19 files passed, 107 tests passed
+
+apps/web browser test e2e/agent-sessions.spec.ts (chromium):  1 passed
+
+GitHub checks on the head commit
+  check: pass (7m26s) https://github.com/gjrkdk/huygen/actions/runs/51133102621/job/157908763684
+  docker: pass (1m22s) https://github.com/gjrkdk/huygen/actions/runs/51133102621/job/157908763358
+  e-invoices: pass (46s) https://github.com/gjrkdk/huygen/actions/runs/51133102621/job/157908763333
+  hosted: pass (39s) https://github.com/gjrkdk/huygen/actions/runs/51133102621/job/157908762854
