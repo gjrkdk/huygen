@@ -1,4 +1,5 @@
-import { sharedDestinationOf, type Destination, type TimedHour, type TimeSpan } from "../suggestion";
+import { overlapsAny, sharedDestinationOf, type Destination, type TimedHour, type TimeSpan } from "../suggestion";
+import { leadIn } from "./activity-blocks";
 
 const minute = 60_000;
 const shortestGap = 30 * minute;
@@ -14,8 +15,12 @@ export interface Gap extends TimeSpan {
   destination: Destination;
 }
 
-function isAskedAbout({ startsAt, endsAt }: TimeSpan) {
-  const length = endsAt.getTime() - startsAt.getTime();
+function lengthOf({ startsAt, endsAt }: TimeSpan) {
+  return endsAt.getTime() - startsAt.getTime();
+}
+
+function isAskedAbout(gap: TimeSpan) {
+  const length = lengthOf(gap);
   return length >= shortestGap && length <= longestGap;
 }
 
@@ -31,12 +36,15 @@ function isSameMoment(one: Date, other: Date) {
   return one.getTime() === other.getTime();
 }
 
-function liesBetween(item: TimeSpan, hour: TimeSpan, moment: Date) {
-  return hour.startsAt < moment ? item.endsAt > hour.endsAt && item.startsAt < moment : item.startsAt < hour.startsAt && item.endsAt > moment;
+function stretchBetween(hour: TimeSpan, moment: Date): TimeSpan {
+  return hour.endsAt < moment ? { startsAt: hour.endsAt, endsAt: moment } : { startsAt: moment, endsAt: hour.startsAt };
 }
 
-export function isNextToHourOf(projectId: string | undefined, moment: Date, hours: TimedHour[], items: TimeSpan[]) {
-  return hours.some((hour) => hour.destination.projectId === projectId && !items.some((item) => liesBetween(item, hour, moment)));
+export function isPartOfHourOn(projectId: string | undefined, moment: Date, hours: TimedHour[], work: TimeSpan[]) {
+  return hours
+    .filter(({ destination }) => destination.projectId === projectId)
+    .map((hour) => stretchBetween(hour, moment))
+    .some((stretch) => lengthOf(stretch) <= leadIn && !overlapsAny(stretch, work));
 }
 
 function gapUntil(endsAt: Date, items: WorkItem[], dayOf: (moment: Date) => string): Gap[] {

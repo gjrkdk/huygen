@@ -28,7 +28,7 @@ import {
 } from "../suggestion";
 import type { TimeEntry } from "../time-entry";
 import { blocksAndQuestionsOf, type ActivityGroup } from "./activity-blocks";
-import { gapsBetween, isNextToHourOf, type Gap, type WorkItem } from "./activity-gaps";
+import { gapsBetween, isPartOfHourOn, type Gap, type WorkItem } from "./activity-gaps";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import { ActivityUnavailable, type ActivityMoment, type ActivityPlace, type ActivityProvider, type ActivitySource } from "./activity-source";
 import { gapKeyOf, ignoredGapsIn, rememberIgnoredGap } from "./ignored-gaps";
@@ -267,11 +267,12 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
     ...suggestedEvents.map(({ event, destination }) => itemOfSpan(event, destination)),
     ...groups.map((group) => itemOfGroup(group, choices)),
   ];
-  const handledApartFromHours = suggestible.filter(
-    (moment) => isHandled(moment) && !isCovered(moment, hours) && !isNextToHourOf(destinationFor(moment, choices)?.projectId, moment.at, hours, work),
+  const handledApartFromHours = moments.filter(
+    (moment) => isHandled(moment) && !isCovered(moment, hours) && !isPartOfHourOn(destinationFor(moment, choices)?.projectId, moment.at, hours, work),
   );
   const items = [...work, ...handledApartFromHours.map(({ at }) => itemOfSpan({ startsAt: at, endsAt: at }, null))];
-  const gaps = gapsBetween(items, (moment) => localDateOf(moment, day.timeZone)).filter((gap) => !ignored.has(gapKeyOf(gap)));
+  const allWorkIsKnown = unavailableSources.length === 0;
+  const gaps = allWorkIsKnown ? gapsBetween(items, (moment) => localDateOf(moment, day.timeZone)).filter((gap) => !ignored.has(gapKeyOf(gap))) : [];
   return {
     groups: groups
       .filter((group) => startsWithin(spanOf(group), asked))
@@ -293,10 +294,10 @@ export async function listActivitySuggestions(database: Database, actor: Actor, 
 }
 
 async function suggestedWithId(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay, id: string) {
-  const { suggested: all, unavailableSources } = await suggestedInOrder(database, actor, sources, day);
-  const suggested = all.find(({ suggestion }) => suggestion.id === id);
-  if (!suggested) throw unavailableSources.length > 0 ? new ActivityUnavailable() : new ActivitySuggestionNotFound();
-  return suggested;
+  const { suggested, unavailableSources } = await suggestedInOrder(database, actor, sources, day);
+  const withId = suggested.find(({ suggestion }) => suggestion.id === id);
+  if (!withId) throw unavailableSources.length > 0 ? new ActivityUnavailable() : new ActivitySuggestionNotFound();
+  return withId;
 }
 
 async function markHandled(transaction: Transaction, actor: Actor, moments: ActivityMoment[]) {

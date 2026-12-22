@@ -15,7 +15,7 @@ import { approveCalendarSuggestion } from "../calendar/calendar-suggestions";
 import { calendarEvent, fakeCalendar } from "../calendar/fake-calendar";
 import { changeProjectTasks } from "../change-project-tasks";
 import { listTimeEntries } from "../list-time-entries";
-import type { ActivityMoment } from "./activity-source";
+import { ActivityUnavailable, combinedActivity, type ActivityMoment, type ProviderActivity } from "./activity-source";
 import { ActivitySuggestionNotFound, approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "./activity-suggestions";
 import { activityMoment, fakeActivitySource, repository } from "./fake-activity-source";
 
@@ -35,8 +35,12 @@ function at(time: string, date = day.date) {
   return `${date}T${time}${time.length === 5 ? ":00" : ""}+01:00`;
 }
 
+function momentAt(place: string, time: string) {
+  return activityMoment({ places: [repository(place)], at: at(time) });
+}
+
 function momentsAt(place: string, ...times: string[]) {
-  return times.map((time) => activityMoment({ places: [repository(place)], at: at(time) }));
+  return times.map((time) => momentAt(place, time));
 }
 
 function meeting(title: string, start: string, end: string, date = day.date) {
@@ -103,6 +107,13 @@ async function shownTo(actor: Actor, names: Record<string, string>) {
 
 function hourBetween(actor: Actor, projectId: string, start: string, end: string, taskId?: string) {
   return hourWithTimes(database, actor, { projectId, ...(taskId ? { taskId } : {}), startsAt: at(start), endsAt: at(end) });
+}
+
+async function answerWithDuration(actor: Actor, moment: ActivityMoment, projectId: string, duration: string) {
+  activity.connect(actor.userId, [moment]);
+  const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
+  const question = suggestions.find(({ kind }) => kind === "moment_question")!;
+  await approveActivitySuggestion(database, actor, sources, { ...day, id: question.id, projectId, duration });
 }
 
 describe("the worked examples of the spec", () => {
@@ -231,6 +242,84 @@ describe("a gap question", () => {
     await approveActivitySuggestion(database, actor, sources, { ...day, id: block!.id, projectId: acme.id, start: "09:45", end: "10:40" });
 
     expect(await gapTimesOf(actor)).toEqual(["10:40 to 12:00"]);
+  });
+
+  it("is not asked over a moment in the middle that was answered with a duration", async () => {
+    const { actor, acme } = await withMoments();
+    await hourBetween(actor, acme.id, "10:00", "11:00");
+    await hourBetween(actor, acme.id, "14:00", "15:00");
+    await answerWithDuration(actor, momentAt(portal, "12:30"), acme.id, "1:30");
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("is not asked over an answered moment whose place is never suggested since", async () => {
+    const { actor, acme } = await withMoments();
+    await hourBetween(actor, acme.id, "10:00", "11:00");
+    await hourBetween(actor, acme.id, "14:00", "15:00");
+    const answered = momentAt(portal, "12:30");
+    await answerWithDuration(actor, answered, acme.id, "1:30");
+    const later = momentAt(portal, "20:00");
+    activity.connect(actor.userId, [answered, later]);
+    const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
+    const question = suggestions.find(({ kind }) => kind === "moment_question")!;
+
+    await neverSuggestActivityFrom(database, actor, sources, { ...day, id: question.id, place: repository(portal) });
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("is not asked while a source cannot be reached, because its moments may lie in the stretch", async () => {
+    const { actor, acme } = await withMoments();
+    await hourBetween(actor, acme.id, "10:00", "11:00");
+    await hourBetween(actor, acme.id, "14:00", "15:00");
+    const [gap] = await gapsOf(actor);
+    const unreachable: ProviderActivity = { provider: "github", momentsOf: () => Promise.reject(new ActivityUnavailable()) };
+    const failing = { activity: combinedActivity([unreachable]), calendar };
+
+    expect(await listActivitySuggestions(database, actor, failing, day)).toEqual({ suggestions: [], unavailableSources: ["github"] });
+    await expect(approveActivitySuggestion(database, actor, failing, { ...day, id: gap!.id, projectId: acme.id })).rejects.toThrow(ActivityUnavailable);
+  });
+
+  it("is asked over an answered moment at most 15 minutes from an hour on its project", async () => {
+    const { actor, acme } = await withMoments();
+    await hourBetween(actor, acme.id, "09:00", "10:00");
+    await hourBetween(actor, acme.id, "13:00", "14:00");
+
+    await answerWithDuration(actor, momentAt(portal, "10:15"), acme.id, "0:10");
+    expect(await gapTimesOf(actor)).toEqual(["10:00 to 13:00"]);
+
+    await answerWithDuration(actor, momentAt(portal, "10:16"), acme.id, "0:10");
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("is not asked over an answered moment of another project, however close to an hour", async () => {
+    const { actor, acme, northwind } = await withMoments();
+    await hourBetween(actor, acme.id, "09:00", "10:00");
+    await hourBetween(actor, acme.id, "13:00", "14:00");
+    await answerWithDuration(actor, momentAt(shop, "10:10"), northwind.id, "1:00");
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("is not asked over an answered moment with other work between it and the hour", async () => {
+    const { actor, acme } = await withMoments();
+    await hourBetween(actor, acme.id, "09:00", "10:00");
+    const answered = momentAt(portal, "10:12");
+    await answerWithDuration(actor, answered, acme.id, "1:00");
+    activity.connect(actor.userId, [answered, ...momentsAt(portal, "10:05", "13:00")]);
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("is still asked before the hour a block became, when it was approved with a later start", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "08:00", "10:00", "10:20", "10:41"));
+    const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
+    const block = suggestions.find(({ kind }) => kind === "block")!;
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: block.id, projectId: acme.id, start: "10:05", end: "10:45" });
+
+    expect(await gapTimesOf(actor)).toEqual(["08:00 to 10:05"]);
   });
 
   it("lies next to calendar suggestions that have a project and are not approved yet", async () => {
