@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, signInProviders, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type ListInstallations, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -8,7 +8,9 @@ import { connectedAppRoutes } from "./routes/connected-apps";
 import { accountRoutes } from "./routes/account";
 import { providerCallbackRoutes, signInProviderRoutes } from "./routes/sign-in-providers";
 import { activityRoutes } from "./routes/activity";
+import { activityConnectionRoutes } from "./routes/activity-connections";
 import { calendarRoutes } from "./routes/calendar";
+import { gitHubInstallations } from "./github-installations";
 import { googleCalendarReader } from "./google-calendar";
 import { microsoftCalendarReader } from "./microsoft-calendar";
 import { identityRoutes } from "./routes/identity";
@@ -60,10 +62,13 @@ export interface ApiOptions {
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
   github?: ProviderKeys | null | undefined;
+  gitHubAppSlug?: string | null | undefined;
+  listGitHubInstallations?: ListInstallations | undefined;
   readGoogleCalendar?: ReadCalendar | undefined;
   readMicrosoftCalendar?: ReadCalendar | undefined;
   calendar?: Calendar | null | undefined;
   activity?: ActivitySource | null | undefined;
+  activityConnections?: ActivityConnection[] | null | undefined;
 }
 
 export function createApi({
@@ -86,15 +91,18 @@ export function createApi({
   google = null,
   microsoft = null,
   github = null,
+  gitHubAppSlug = null,
+  listGitHubInstallations = gitHubInstallations(),
   readGoogleCalendar = googleCalendarReader(),
   readMicrosoftCalendar = microsoftCalendarReader(),
   calendar = null,
   activity = null,
+  activityConnections = null,
 }: ApiOptions) {
   const billing = stripe !== null;
   const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github, gitHubAppSlug });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -105,6 +113,7 @@ export function createApi({
         calendar: identity.calendars({ google: readGoogleCalendar, microsoft: readMicrosoftCalendar }),
         connections: (headers: Headers) => identity.calendarConnections(headers),
       };
+  const connectionsOfUser = async (headers: Headers) => activityConnections ?? identity.activityConnections(headers, { github: listGitHubInstallations });
   const limitSignUp = signUpLimit(signUpAttemptsPerHour);
   api.use("/v1/sign-up", limitSignUp);
   api.use("/v1/invitations/:token/sign-up", limitSignUp);
@@ -127,6 +136,7 @@ export function createApi({
     .route("/", timeEntryRoutes(database))
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
+    .route("/", activityConnectionRoutes(identity, connectionsOfUser))
     .route("/", activityRoutes(database, activity, calendarSetUp.calendar))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database, billingPort))
@@ -150,13 +160,13 @@ export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configurat
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
-export { gitHubSignInFrom, googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
+export { gitHubAppSlugFrom, gitHubSignInFrom, googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 export { stripeBillingFrom } from "./stripe";
 export { freeAccessDaysFrom } from "./free-access-configuration";
 export { browserLanguageOf } from "./browser-language";
-export { linkedFromTheProfileOnly, providerNames, signInProviders, type SignInProvider } from "@huygen/domain";
+export { linkedFromTheProfileOnly, providerNames, signInProviders, type ActivityConnection, type SignInProvider } from "@huygen/domain";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
 export { calendarFrom } from "./calendar-configuration";
-export { activityFrom } from "./activity-configuration";
+export { activityConnectionsFrom, activityFrom } from "./activity-configuration";

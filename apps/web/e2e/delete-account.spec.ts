@@ -25,6 +25,7 @@ test("a user deletes their account after typing their email address, once they o
     "You own Studio B.V., which has other members. Hand the ownership to an admin or delete that workspace first.",
   );
   await expect(accountDeletion(page).getByRole("button", { name: "Delete your account" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /GitHub/ })).toHaveCount(0);
 
   await admin.goto("/profile");
   const adminDeletion = accountDeletion(admin);

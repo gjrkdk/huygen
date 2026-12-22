@@ -42,6 +42,7 @@ const fakeProviderKeys = {
   MICROSOFT_CLIENT_SECRET: "end-to-end-microsoft-secret",
   GITHUB_CLIENT_ID: "Iv23liEndToEnd00000",
   GITHUB_CLIENT_SECRET: "end-to-end-github-secret",
+  GITHUB_APP_SLUG: "huygen-end-to-end",
 };
 
 const providersLeftOut = {};

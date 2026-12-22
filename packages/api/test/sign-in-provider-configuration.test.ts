@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gitHubSignInFrom, googleSignInFrom, microsoftSignInFrom } from "../src/sign-in-provider-configuration";
+import { gitHubAppSlugFrom, gitHubSignInFrom, googleSignInFrom, microsoftSignInFrom } from "../src/sign-in-provider-configuration";
 
 const address = { BETTER_AUTH_URL: "https://huygen.example" };
 
@@ -72,6 +72,27 @@ describe("gitHubSignInFrom", () => {
     );
     expect(() => gitHubSignInFrom({ GITHUB_CLIENT_ID: "Iv23liExample", GITHUB_CLIENT_SECRET: "secret" })).toThrow(
       "Signing in with GitHub needs BETTER_AUTH_URL, the address of this server, because GitHub sends people back to it.",
+    );
+  });
+});
+
+describe("gitHubAppSlugFrom", () => {
+  const keys = { ...address, GITHUB_CLIENT_ID: "Iv23liExample", GITHUB_CLIENT_SECRET: "secret" };
+
+  it("leaves the connection for suggestions off without GITHUB_APP_SLUG", () => {
+    expect(gitHubAppSlugFrom({ ...keys, GITHUB_APP_SLUG: " " })).toBeNull();
+  });
+
+  it("gives the slug of the GitHub App next to its keys", () => {
+    expect(gitHubAppSlugFrom({ ...keys, GITHUB_APP_SLUG: " huygen-example " })).toBe("huygen-example");
+  });
+
+  it("refuses an address instead of a slug, and a slug without the keys", () => {
+    expect(() => gitHubAppSlugFrom({ ...keys, GITHUB_APP_SLUG: "https://github.com/apps/huygen" })).toThrow(
+      "set it to the last part of the address of your GitHub App, https://github.com/apps/<slug>.",
+    );
+    expect(() => gitHubAppSlugFrom({ ...address, GITHUB_APP_SLUG: "huygen-example" })).toThrow(
+      "Connecting GitHub for suggestions needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET next to GITHUB_APP_SLUG",
     );
   });
 });

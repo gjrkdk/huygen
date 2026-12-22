@@ -1,4 +1,4 @@
-import { repository, type ActivityMoment, type ActivitySource } from "@huygen/domain";
+import { repository, type ActivityConnection, type ActivityMoment, type ActivitySource } from "@huygen/domain";
 import { lastMidnightOf } from "./fake-day";
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -48,6 +48,22 @@ const fakeActivity: ActivitySource = {
     });
   },
 };
+
+export const fakeActivityConnections: ActivityConnection[] = [
+  {
+    provider: "github",
+    status: "connected",
+    installations: [
+      { account: "ada-lovelace", repositories: "all" },
+      { account: "acme", repositories: "selected" },
+    ],
+    installUrl: "https://github.com/apps/huygen/installations/new",
+  },
+];
+
+export function activityConnectionsFrom(environment: Environment) {
+  return activityFrom(environment) && fakeActivityConnections;
+}
 
 export function activityFrom(environment: Environment): ActivitySource | null {
   const activity = environment.ACTIVITY_SOURCE?.trim();

@@ -1928,6 +1928,78 @@
           "timeZone"
         ]
       },
+      "ActivityConnections": {
+        "type": "object",
+        "properties": {
+          "connections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "github"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "not_connected",
+                    "connected",
+                    "disconnected"
+                  ],
+                  "description": "not_connected before the user connects it; connected while Huygen has access; disconnected when its access can no longer be refreshed, so it needs connecting again"
+                },
+                "installations": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "account": {
+                        "type": "string",
+                        "description": "The GitHub account or organization",
+                        "example": "acme"
+                      },
+                      "repositories": {
+                        "type": "string",
+                        "enum": [
+                          "all",
+                          "selected"
+                        ],
+                        "description": "Whether the app may read all its repositories or only selected ones"
+                      }
+                    },
+                    "required": [
+                      "account",
+                      "repositories"
+                    ]
+                  },
+                  "description": "Where the GitHub App of this server is installed and the user has access, without suspended installations; null when GitHub is not connected or could not be reached"
+                },
+                "installUrl": {
+                  "type": "string",
+                  "format": "uri",
+                  "description": "Where to install the GitHub App on another account or organization; in an organization the user does not own, an owner has to install it"
+                }
+              },
+              "required": [
+                "provider",
+                "status",
+                "installations",
+                "installUrl"
+              ]
+            },
+            "description": "What the user can connect on this server for activity suggestions: GitHub, only when its keys and GITHUB_APP_SLUG are set"
+          }
+        },
+        "required": [
+          "connections"
+        ]
+      },
       "ActivitySuggestion": {
         "oneOf": [
           {
@@ -8620,6 +8692,157 @@
         }
       }
     },
+    "/v1/profile/activity-connections": {
+      "get": {
+        "summary": "List what the signed in user can connect for activity suggestions, and whether it is connected",
+        "description": "Asks GitHub now where its app is installed for the user, and refreshes the tokens of the connection when needed.",
+        "responses": {
+          "200": {
+            "description": "The connections",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityConnections"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/activity-connections/{provider}": {
+      "post": {
+        "summary": "Start connecting GitHub for activity suggestions",
+        "description": "A link of its own, apart from signing in with GitHub: it does not make GitHub a way to sign in, and signing in does not connect it. The GitHub account may have another email address than the user. It replaces a GitHub account the user connected before. A GitHub account that is connected to another Huygen account comes back to /profile?provider=github-activity with the error account_already_linked_to_different_user.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "github"
+              ]
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Where to send the user: GitHub's own page to allow Huygen. GitHub sends the user back to /api/auth/callback/github-activity, which returns to /profile; the cookie that ties the answer to this request is set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderRedirect"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The connection is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Disconnect GitHub from activity suggestions",
+        "description": "Revokes the token of the connection at GitHub and deletes the stored tokens; a revocation that fails does not stop it. Keeps which moments the user approved or ignored and where activity goes, and leaves signing in with GitHub as it is.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "github"
+              ]
+            },
+            "required": true,
+            "name": "provider",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Disconnected"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The connection is not set up on this server",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/activity-suggestions": {
       "get": {
         "summary": "List the user's activity suggestions of a day and the 7 days before it",
@@ -13189,7 +13412,7 @@
     "/v1/account": {
       "delete": {
         "summary": "Delete the account of the signed in user and sign out",
-        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data and their subscriptions to the paid plan are cancelled, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and so are its approved and ignored calendar events; Huygen revokes its access at Google for signing in and for the calendar, and deletes its Microsoft tokens; and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
+        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data and their subscriptions to the paid plan are cancelled, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and so are its approved and ignored calendar events; Huygen revokes its access at Google for signing in and for the calendar, revokes its tokens at GitHub for signing in and for suggestions, and deletes its Microsoft tokens; and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
         "requestBody": {
           "required": true,
           "content": {

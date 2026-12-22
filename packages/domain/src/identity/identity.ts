@@ -1,7 +1,7 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asMemberUser, eq, isNull, members, sessions, users, type CalendarProvider, type Database, type Role, type Transaction } from "@huygen/db";
 import { createEmailVerificationToken } from "better-auth/api";
-import { calendarProvidersOn, createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
+import { calendarProvidersOn, createBetterAuth, createConnectableAuth, gitHubAppOf, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
 import {
   ProviderNotSetUp,
   providerSignUpHooks,
@@ -14,6 +14,16 @@ import {
 } from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { combinedCalendar } from "../tracking/calendar/calendar";
+import {
+  activityProviderIdOf,
+  activityProviderOfProviderId,
+  ConnectionNotSetUp,
+  disconnectGitHub,
+  gitHubConnectionOf,
+  type ActivityConnection,
+  type ConnectableActivityProvider,
+  type InstallationReaders,
+} from "./activity-connections";
 import { revokeEveryGrant } from "./grant-revocation";
 import { calendarOfProviderId, calendarProviderIdOf, calendarStatusOf, connectedCalendarOf, disconnectCalendar, type CalendarConnection, type CalendarReaders } from "./calendar-connections";
 import {
@@ -260,7 +270,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   const freeAccessDays = options.freeAccessDays ?? defaultFreeAccessDays;
   const billing = options.billing ?? null;
   const withBilling = <Acting extends Actor>(actor: Acting): Acting => (billing ? { ...actor, billing: true } : actor);
-  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing));
+  const gitHubApp = gitHubAppOf(options);
+  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing, gitHubApp));
   const providers = providersOn(options);
   const calendarProvidersInUse = calendarProvidersOn(options);
   const binding = {
@@ -357,6 +368,11 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
   function refuseUnlessOn(provider: SignInProvider) {
     if (!providers.includes(provider)) throw new ProviderNotSetUp(provider);
+  }
+
+  function requireGitHubApp(provider: ConnectableActivityProvider) {
+    if (!gitHubApp) throw new ConnectionNotSetUp(provider);
+    return gitHubApp;
   }
 
   function pageOf(path: string, provider: SignInProvider) {
@@ -470,6 +486,29 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         : combinedCalendar(calendarProvidersInUse.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
     },
 
+    async startConnectingActivity(provider: ConnectableActivityProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
+      requireGitHubApp(provider);
+      await sessionOf(requestHeaders);
+      const providerId = activityProviderIdOf(provider);
+      const { headers, response } = await auth.api.linkSocialAccount({
+        headers: requestHeaders,
+        body: { provider: providerId, callbackURL: "/profile", errorCallbackURL: `/profile?provider=${providerId}`, disableRedirect: true },
+        returnHeaders: true,
+      });
+      return providerRedirect(headers, response.url);
+    },
+
+    async activityConnections(requestHeaders: Headers, installations: InstallationReaders): Promise<ActivityConnection[]> {
+      const { user } = await sessionOf(requestHeaders);
+      return gitHubApp ? [await gitHubConnectionOf(database, gitHubApp, user.id, installations.github)] : [];
+    },
+
+    async disconnectActivity(provider: ConnectableActivityProvider, requestHeaders: Headers) {
+      const { keys } = requireGitHubApp(provider);
+      const { user } = await sessionOf(requestHeaders);
+      await disconnectGitHub(database, keys, user.id);
+    },
+
     async signInMethods(requestHeaders: Headers) {
       const { user } = await sessionOf(requestHeaders);
       return signInMethodsOf(database, user.id);
@@ -481,7 +520,9 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     handleProviderCallback(request: Request) {
-      const calendar = calendarOfProviderId(new URL(request.url).pathname.split("/").at(-1) ?? "");
+      const providerId = new URL(request.url).pathname.split("/").at(-1) ?? "";
+      if (activityProviderOfProviderId(providerId)) return gitHubApp ? auth.handler(request) : new Response(null, { status: 404 });
+      const calendar = calendarOfProviderId(providerId);
       if (calendar) {
         refuseUnlessOn(calendar);
         return auth.handler(request);
@@ -658,7 +699,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     async deleteAccount(requestHeaders: Headers, request: AccountDeletionRequest, channel?: Channel) {
       const { user } = await sessionOf(requestHeaders);
       const grants = await deleteAccount(database, { userId: user.id, email: user.email, channel }, request, { billing });
-      await revokeEveryGrant(grants);
+      await revokeEveryGrant(grants, options);
       const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
       return { sessionCookies: headers.getSetCookie() };
     },
