@@ -7,6 +7,10 @@ interface SuggestionDay {
   timeZone: string;
 }
 
+export function dayHere(): SuggestionDay {
+  return { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+}
+
 const quickAnswerMilliseconds = 300;
 
 type Problem = "notConnected" | "loadFailed";
@@ -48,7 +52,7 @@ export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloa
   useEffect(() => {
     if (!reads) return;
     const thisLoad = ++newestLoad.current;
-    const day = { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+    const day = dayHere();
     setAsked(day);
     const sayLoading = setTimeout(() => setLoading(thisLoad === newestLoad.current), quickAnswerMilliseconds);
     load(day)
