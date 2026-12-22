@@ -24,12 +24,11 @@ import {
   type Ready,
   type TimeRange,
   type SuggestionDay,
-  type TimedHour,
   type TimeSpan,
 } from "../suggestion";
 import type { TimeEntry } from "../time-entry";
 import { blocksAndQuestionsOf, inOrder, type ActivityGroup } from "./activity-blocks";
-import { gapsBetween, isPartOfHourOn, type Gap, type WorkItem } from "./activity-gaps";
+import { gapsBetween, isPartOfHourOn, isSameMoment, type Gap, type WorkItem } from "./activity-gaps";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import { ActivityUnavailable, type ActivityMoment, type ActivityPlace, type ActivityProvider, type ActivitySource } from "./activity-source";
 import { gapKeyOf, ignoredGapsIn, rememberIgnoredGap } from "./ignored-gaps";
@@ -125,11 +124,6 @@ function spanOf(group: ActivityGroup): TimeSpan {
   return group.kind === "block" ? group : { startsAt: group.moments[0]!.at, endsAt: group.moments.at(-1)!.at };
 }
 
-function edgesOf(group: ActivityGroup): TimeSpan {
-  const { startsAt, endsAt } = spanOf(group);
-  return { startsAt: wholeMinuteOf(startsAt), endsAt: wholeMinuteOf(endsAt) };
-}
-
 function noteOf(moments: ActivityMoment[]) {
   const titles = moments.filter(({ kind }) => kind !== "commit").map(({ title }) => title);
   return [...new Set(titles)].slice(0, titlesInNote).join(", ") || null;
@@ -147,6 +141,7 @@ interface SuggestedGroup {
 
 interface SuggestedGap {
   gap: Gap;
+  momentsAtEnd: ActivityMoment[];
   suggestion: GapQuestionSuggestion;
 }
 
@@ -241,24 +236,26 @@ function isCovered({ at }: ActivityMoment, hours: TimeSpan[]) {
   return hours.some(({ startsAt, endsAt }) => startsAt <= at && at <= endsAt);
 }
 
-function endsInMinuteOf({ at }: ActivityMoment, { endsAt }: TimeSpan) {
-  return wholeMinuteOf(endsAt).getTime() === wholeMinuteOf(at).getTime();
-}
-
-function isAnsweredByHours({ kind, moments }: ActivityGroup, hours: TimedHour[], choices: PlaceChoices) {
-  const isAnswered = (moment: ActivityMoment) => {
-    const projectId = destinationFor(moment, choices)?.projectId;
-    return isCovered(moment, hours) || hours.some((hour) => hour.destination.projectId === projectId && endsInMinuteOf(moment, hour));
-  };
-  return kind === "moment_question" && moments.every(isAnswered);
+function isAnsweredByHours({ kind, moments }: ActivityGroup, hours: TimeSpan[]) {
+  return kind === "moment_question" && moments.every((moment) => isCovered(moment, hours));
 }
 
 function itemOfSpan({ startsAt, endsAt }: TimeSpan, destination: Destination | null): WorkItem {
-  return { startsAt, endsAt, workedFrom: startsAt, workedUntil: endsAt, destination };
+  return { startsAt, endsAt, workedFrom: startsAt, workedUntil: endsAt, hasLength: true, destination };
 }
 
 function itemOfGroup(group: ActivityGroup, choices: PlaceChoices): WorkItem {
-  return { ...itemOfSpan(edgesOf(group), destinationOfGroup(group, choices)), workedFrom: group.moments[0]!.at, workedUntil: group.moments.at(-1)!.at };
+  return {
+    ...itemOfSpan(spanOf(group), destinationOfGroup(group, choices)),
+    workedFrom: group.moments[0]!.at,
+    workedUntil: group.moments.at(-1)!.at,
+    hasLength: group.kind === "block",
+  };
+}
+
+function momentsAtEndOf(gap: Gap, groups: ActivityGroup[], choices: PlaceChoices) {
+  const isAtEnd = (moment: ActivityMoment) => isSameMoment(wholeMinuteOf(moment.at), gap.endsAt) && destinationFor(moment, choices)?.projectId === gap.destination.projectId;
+  return groups.filter(({ kind, moments }) => kind === "moment_question" && moments.every(isAtEnd)).flatMap(({ moments }) => moments);
 }
 
 function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
@@ -287,7 +284,7 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
   const groups = blocksAndQuestionsOf(suggestible, busy, {
     isHandled,
     groupKeyOf: (moment) => groupingKeyOf(moment, choices),
-  }).filter((group) => !isAnsweredByHours(group, hours, choices));
+  }).filter((group) => !isAnsweredByHours(group, hours));
   const work = [
     ...hours.map((hour) => itemOfSpan(hour, hour.destination)),
     ...suggestedEvents.map(({ event, destination }) => itemOfSpan(event, destination)),
@@ -296,14 +293,14 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
   const handledApartFromHours = moments.filter(
     (moment) => isHandled(moment) && !isCovered(moment, hours) && !isPartOfHourOn(destinationFor(moment, choices)?.projectId, moment.at, hours, work),
   );
-  const items = [...work, ...handledApartFromHours.map(({ at }) => itemOfSpan({ startsAt: at, endsAt: at }, null))];
+  const items = [...work, ...handledApartFromHours.map(({ at }) => ({ ...itemOfSpan({ startsAt: at, endsAt: at }, null), hasLength: false }))];
   const allWorkIsKnown = unavailableSources.length === 0;
   const gaps = allWorkIsKnown ? gapsBetween(items, (moment) => localDateOf(moment, day.timeZone)).filter((gap) => !ignored.has(gapKeyOf(gap))) : [];
   return {
     groups: groups
       .filter((group) => startsWithin(spanOf(group), asked))
       .map((group): SuggestedGroup => ({ group, suggestion: suggestionOf(group, commitsWithAgent, choices, day.timeZone), choices })),
-    gaps: gaps.filter((gap) => startsWithin(gap, asked)).map((gap): SuggestedGap => ({ gap, suggestion: gapSuggestionOf(gap, day.timeZone) })),
+    gaps: gaps.filter((gap) => startsWithin(gap, asked)).map((gap): SuggestedGap => ({ gap, momentsAtEnd: momentsAtEndOf(gap, groups, choices), suggestion: gapSuggestionOf(gap, day.timeZone) })),
     unavailableSources,
   };
 }
@@ -342,7 +339,7 @@ function refuseDuration({ duration }: QuestionAnswer) {
   });
 }
 
-function withSecondsOfUnchangedTimes(answered: Pick<HourOfSuggestion["origin"], "startsAt" | "endsAt">, { start, end }: QuestionAnswer, { gap, suggestion }: SuggestedGap) {
+function withSecondsOfUnchangedTimes(answered: Pick<HourOfSuggestion["origin"], "startsAt" | "endsAt">, { start, end }: QuestionAnswer, { gap, suggestion }: Pick<SuggestedGap, "gap" | "suggestion">) {
   return {
     startsAt: start === suggestion.start ? gap.startsAt : answered.startsAt,
     endsAt: end === suggestion.end ? gap.endsAt : answered.endsAt,
@@ -374,10 +371,12 @@ async function approveIn(transaction: Transaction, actor: Actor, { group, sugges
   return entry;
 }
 
-async function approveGapIn(transaction: Transaction, actor: Actor, { gap }: SuggestedGap, { hour, origin }: HourOfSuggestion) {
+async function approveGapIn(transaction: Transaction, actor: Actor, { gap, momentsAtEnd }: SuggestedGap, { hour, origin }: HourOfSuggestion) {
   await transaction.execute(sql`select pg_advisory_xact_lock(hashtext(${`gap-questions:${actor.userId}`}))`);
   const hours = await timedHoursOf(transaction, actor, { from: gap.startsAt, to: gap.endsAt });
   if (overlapsAny(gap, hours)) throw new ActivitySuggestionNotFound();
+  const reachesTheEnd = origin.endsAt !== null && isSameMoment(origin.endsAt, gap.endsAt);
+  if (reachesTheEnd && momentsAtEnd.length > 0) await markHandled(transaction, actor, momentsAtEnd);
   return addTimeEntryIn(transaction, actor, hour, origin);
 }
 

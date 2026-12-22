@@ -435,6 +435,47 @@ describe("a gap question at single moments with seconds", () => {
     expect(await gapsOf(actor)).toEqual([afternoon]);
   });
 
+  it("is asked next to other work on another project within the minute of a moment", async () => {
+    const { actor, northwind } = await withMoments(...momentsAt(portal, "10:00:48", "12:00:20"), momentAt(shop, "12:00:50"));
+    await hourBetween(actor, northwind.id, "09:00", "10:00");
+
+    expect(await gapTimesOf(actor)).toEqual(["10:00 to 12:00"]);
+  });
+
+  it("ends the moment questions on both edges when it is approved on another project", async () => {
+    const { actor, northwind } = await withMoments(...momentsAt(portal, "15:43:48", "17:20:40"));
+    const [gap] = await gapsOf(actor);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: northwind.id });
+
+    expect((await listActivitySuggestions(database, actor, sources, day)).suggestions).toEqual([]);
+  });
+
+  it("leaves the question at its end when it is approved with an earlier end", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "15:43:48", "17:20:40"));
+    const [gap] = await gapsOf(actor);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: acme.id, start: "15:43", end: "17:00" });
+
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual(["how long at 17:20 (Acme)"]);
+  });
+
+  it("leaves the question about a commit in the minute an ordinary hour on its project ended", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "10:00:48"));
+    await hourBetween(actor, acme.id, "09:00", "10:00");
+
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual(["how long at 10:00 (Acme)"]);
+  });
+
+  it("does not come back when it was ignored while its edges still had seconds", async () => {
+    const { actor } = await withMoments(...momentsAt(portal, "15:43:48", "17:20:40"));
+    await asMemberUser(database, actor.userId, (transaction) =>
+      transaction.insert(ignoredGaps).values({ userId: actor.userId, startsAt: new Date(at("15:43:48")), endsAt: new Date(at("17:20:40")) }),
+    );
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
   it("starts at the end of an hour that ended within the same minute", async () => {
     const { actor, acme } = await withMoments(...momentsAt(portal, "10:00:48", "12:00"));
     await hourBetween(actor, acme.id, "09:00", "10:00:30");
