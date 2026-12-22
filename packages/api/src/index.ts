@@ -59,6 +59,7 @@ export interface ApiOptions {
   freeAccessDays?: number | undefined;
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
+  github?: ProviderKeys | null | undefined;
   readGoogleCalendar?: ReadCalendar | undefined;
   readMicrosoftCalendar?: ReadCalendar | undefined;
   calendar?: Calendar | null | undefined;
@@ -84,6 +85,7 @@ export function createApi({
   freeAccessDays,
   google = null,
   microsoft = null,
+  github = null,
   readGoogleCalendar = googleCalendarReader(),
   readMicrosoftCalendar = microsoftCalendarReader(),
   calendar = null,
@@ -92,7 +94,7 @@ export function createApi({
   const billing = stripe !== null;
   const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -148,7 +150,7 @@ export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configurat
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
-export { googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
+export { gitHubSignInFrom, googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 export { stripeBillingFrom } from "./stripe";

@@ -5651,7 +5651,8 @@
               "type": "string",
               "enum": [
                 "google",
-                "microsoft"
+                "microsoft",
+                "github"
               ]
             },
             "description": "The providers people can sign up and sign in with on this server; each only when its keys are set"
@@ -5704,7 +5705,8 @@
               "enum": [
                 "password",
                 "google",
-                "microsoft"
+                "microsoft",
+                "github"
               ]
             },
             "description": "The ways the signed in user can sign in"
@@ -5715,7 +5717,8 @@
               "type": "string",
               "enum": [
                 "google",
-                "microsoft"
+                "microsoft",
+                "github"
               ]
             },
             "description": "The providers people can sign up and sign in with on this server; each only when its keys are set"
@@ -12852,15 +12855,16 @@
     },
     "/v1/sign-up/{provider}": {
       "post": {
-        "summary": "Start signing up with Google or Microsoft",
-        "description": "Asks the provider only for the profile and the email address, which counts as confirmed. Follows the rules of signing up: under HOSTED=true the terms are agreed to first, the sign up limit applies, and under SIGN_UP=first only the first account signs up this way. A Google account whose address already has an account signs in to it instead. A Microsoft account is never linked to an existing account by its email address, because some Microsoft tenants let an admin set any address: the user comes back with the error account_not_linked and links Microsoft from the profile while signed in.",
+        "summary": "Start signing up with Google, Microsoft or GitHub",
+        "description": "Asks the provider only for the profile and the email address, which counts as confirmed. Follows the rules of signing up: under HOSTED=true the terms are agreed to first, the sign up limit applies, and under SIGN_UP=first only the first account signs up this way. A Google account whose address already has an account signs in to it instead. A Microsoft or GitHub account is never linked to an existing account by its email address, because neither proves that the person controls the existing account (some Microsoft tenants let an admin set any address): the user comes back with the error account_not_linked and links the provider from the profile while signed in. GitHub signs up only with the address GitHub reports as verified; without one the user comes back with the error email_not_verified.",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "enum": [
                 "google",
-                "microsoft"
+                "microsoft",
+                "github"
               ],
               "example": "google"
             },
@@ -12928,15 +12932,16 @@
     },
     "/v1/sign-in/{provider}": {
       "post": {
-        "summary": "Start signing in with Google or Microsoft",
-        "description": "Signs in the account the provider's account is linked to. A Google account is linked to the account with the same confirmed email address. A Microsoft account is never linked to an existing account by its email address, because some Microsoft tenants let an admin set any address: the user comes back with the error account_not_linked and links Microsoft from the profile while signed in. An address without an account is not signed up: the user comes back with the error signup_disabled.",
+        "summary": "Start signing in with Google, Microsoft or GitHub",
+        "description": "Signs in the account the provider's account is linked to. A Google account is linked to the account with the same confirmed email address. A Microsoft or GitHub account is never linked to an existing account by its email address, because neither proves that the person controls the existing account (some Microsoft tenants let an admin set any address): the user comes back with the error account_not_linked and links the provider from the profile while signed in. An address without an account is not signed up: the user comes back with the error signup_disabled.",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "enum": [
                 "google",
-                "microsoft"
+                "microsoft",
+                "github"
               ],
               "example": "google"
             },
@@ -12984,8 +12989,8 @@
     },
     "/v1/invitations/{token}/{provider}": {
       "post": {
-        "summary": "Start accepting an invitation with Google or Microsoft",
-        "description": "A new account joins the workspace when the provider's address is the invited address; otherwise it comes back with the error invitation_for_another_address. An existing account linked to the provider signs in and comes back to the invitation to accept it.",
+        "summary": "Start accepting an invitation with Google, Microsoft or GitHub",
+        "description": "A new account joins the workspace when the provider's address is the invited address; otherwise it comes back with the error invitation_for_another_address. An existing account linked to the provider signs in and comes back to the invitation to accept it. GitHub signs up only with the address GitHub reports as verified; without one the user comes back with the error email_not_verified.",
         "parameters": [
           {
             "schema": {
@@ -13000,7 +13005,8 @@
               "type": "string",
               "enum": [
                 "google",
-                "microsoft"
+                "microsoft",
+                "github"
               ],
               "example": "google"
             },
@@ -13105,15 +13111,16 @@
     },
     "/v1/profile/sign-in-methods/{provider}": {
       "post": {
-        "summary": "Start linking Google or Microsoft to the signed in user",
-        "description": "Only an account of the provider with the user's own email address links; another comes back to /profile with the error email_does_not_match.",
+        "summary": "Start linking Google, Microsoft or GitHub to the signed in user",
+        "description": "Links the account the user signs in to at the provider, also when its email address differs from the user's, because the signed in user proves control of both; the address of the Huygen account does not change. An account of the provider that is linked to another Huygen account comes back to /profile with the error account_already_linked_to_different_user.",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "enum": [
                 "google",
-                "microsoft"
+                "microsoft",
+                "github"
               ],
               "example": "google"
             },
@@ -13166,14 +13173,15 @@
         }
       },
       "delete": {
-        "summary": "Unlink Google or Microsoft from the signed in user",
+        "summary": "Unlink Google, Microsoft or GitHub from the signed in user",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "enum": [
                 "google",
-                "microsoft"
+                "microsoft",
+                "github"
               ],
               "example": "google"
             },

@@ -90,6 +90,15 @@ describe("the legal documents", () => {
     for (const mention of mentions) expect(privacy).toContain(mention);
   });
 
+  it.each([
+    ["en", ["Signing in with GitHub", "does not read your activity at GitHub"]],
+    ["nl", ["Inloggen met GitHub", "leest Huygen niets van wat je bij GitHub doet"]],
+  ] as const)("in %s, the privacy statement says what Huygen reads of a GitHub account you sign in with", async (language, mentions) => {
+    const privacy = JSON.stringify(await legalDocument(language, "privacy"));
+
+    for (const mention of mentions) expect(privacy).toContain(mention);
+  });
+
   it.each(legalDocuments)("let the Dutch text of %s prevail, in both languages", async (document) => {
     expect(JSON.stringify(await legalDocument("en", document))).toContain("the Dutch text prevails");
     expect(JSON.stringify(await legalDocument("nl", document))).toContain("de Nederlandse tekst voor");

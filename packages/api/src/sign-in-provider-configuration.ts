@@ -28,3 +28,7 @@ export function googleSignInFrom(environment: Environment) {
 export function microsoftSignInFrom(environment: Environment) {
   return signInFrom("microsoft", environment);
 }
+
+export function gitHubSignInFrom(environment: Environment) {
+  return signInFrom("github", environment);
+}

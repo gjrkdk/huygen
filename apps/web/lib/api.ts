@@ -5,6 +5,7 @@ import {
   createApi,
   emailTransportFrom,
   freeAccessDaysFrom,
+  gitHubSignInFrom,
   googleSignInFrom,
   microsoftSignInFrom,
   harvestAccountFrom,
@@ -50,6 +51,7 @@ export function getApi() {
     freeAccessDays: freeAccessDaysFrom(process.env),
     google: googleSignInFrom(process.env),
     microsoft: microsoftSignInFrom(process.env),
+    github: gitHubSignInFrom(process.env),
     calendar: calendarFrom(process.env),
     activity: activityFrom(process.env),
   });

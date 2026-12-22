@@ -1,7 +1,7 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asMemberUser, eq, isNull, members, sessions, users, type CalendarProvider, type Database, type Role, type Transaction } from "@huygen/db";
 import { createEmailVerificationToken } from "better-auth/api";
-import { createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
+import { calendarProvidersOn, createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
 import {
   ProviderNotSetUp,
   providerSignUpHooks,
@@ -262,6 +262,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   const withBilling = <Acting extends Actor>(actor: Acting): Acting => (billing ? { ...actor, billing: true } : actor);
   const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing));
   const providers = providersOn(options);
+  const calendarProvidersInUse = calendarProvidersOn(options);
   const binding = {
     async workspaceOf(userId: string, sessionToken: string) {
       const membership = await currentWorkspace(database, userId, sessionToken);
@@ -454,7 +455,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     async calendarConnections(requestHeaders: Headers): Promise<CalendarConnection[]> {
       const { user } = await sessionOf(requestHeaders);
-      return Promise.all(providers.map(async (provider) => ({ provider, status: await calendarStatusOf(database, provider, user.id) })));
+      return Promise.all(calendarProvidersInUse.map(async (provider) => ({ provider, status: await calendarStatusOf(database, provider, user.id) })));
     },
 
     async disconnectCalendar(provider: CalendarProvider, requestHeaders: Headers) {
@@ -464,7 +465,9 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     calendars(readers: CalendarReaders) {
-      return providers.length === 0 ? null : combinedCalendar(providers.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
+      return calendarProvidersInUse.length === 0
+        ? null
+        : combinedCalendar(calendarProvidersInUse.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
     },
 
     async signInMethods(requestHeaders: Headers) {

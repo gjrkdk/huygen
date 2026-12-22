@@ -1,5 +1,6 @@
 import {
   accounts,
+  calendarProviders,
   jwks,
   oauthAccessTokens,
   oauthClientAssertions,
@@ -11,6 +12,7 @@ import {
   sessions,
   users,
   verifications,
+  type CalendarProvider,
   type Database,
   type Transaction,
 } from "@huygen/db";
@@ -21,8 +23,9 @@ import { genericOAuth, jwt } from "better-auth/plugins";
 import type { EmailTransport } from "../billing/email-transport";
 import type { BillingPort } from "./billing-port";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
+import { gitHubUserInfo } from "./github-account";
 import { calendarOAuthProvider, calendarProviderIdOf } from "./calendar-connections";
-import { signInProviders, type ProviderKeys, type SignInProvider } from "./social-sign-in";
+import { providerUserInfoCheck, signInProviders, type ProviderKeys, type SignInProvider } from "./social-sign-in";
 import { passwordResetLinkValidSeconds } from "./password-reset";
 import type { SignUpPolicy } from "./sign-up-policy";
 
@@ -36,6 +39,7 @@ export interface IdentityOptions {
   billing?: BillingPort | null | undefined;
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
+  github?: ProviderKeys | null | undefined;
 }
 
 export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;
@@ -54,19 +58,27 @@ const identitySchema = { user: users, session: sessions, account: accounts, veri
 
 export const providerCallbackPath = "/api/auth/callback/:provider";
 
-export function providersOn({ baseUrl, google, microsoft }: IdentityOptions): SignInProvider[] {
+export function providersOn({ baseUrl, google, microsoft, github }: IdentityOptions): SignInProvider[] {
   if (!baseUrl) return [];
-  return signInProviders.filter((provider) => ({ google, microsoft })[provider]);
+  return signInProviders.filter((provider) => ({ google, microsoft, github })[provider]);
+}
+
+function isCalendarProvider(provider: SignInProvider): provider is CalendarProvider {
+  return calendarProviders.some((calendar) => calendar === provider);
+}
+
+export function calendarProvidersOn(options: IdentityOptions): CalendarProvider[] {
+  return providersOn(options).filter(isCalendarProvider);
 }
 
 const workAndPersonalAccounts = "common";
 
 const profileAndEmailAddress = ["openid", "profile", "email"];
 
-function signInWithProviders(options: IdentityOptions) {
+function signInWithProviders(executor: Database | Transaction, options: IdentityOptions) {
   const on = providersOn(options);
   if (on.length === 0) return {};
-  const { google, microsoft } = options;
+  const { google, microsoft, github } = options;
   return {
     socialProviders: {
       ...(google
@@ -85,21 +97,25 @@ function signInWithProviders(options: IdentityOptions) {
             },
           }
         : {}),
+      ...(github ? { github: { ...github, disableImplicitSignUp: true, getUserInfo: gitHubUserInfo } } : {}),
     },
-    account: { accountLinking: { enabled: true, trustedProviders: [...on, ...on.map(calendarProviderIdOf)] } },
+    account: {
+      accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [...on, ...calendarProvidersOn(options).map(calendarProviderIdOf)] },
+    },
+    user: { validateUserInfo: providerUserInfoCheck(executor) },
     onAPIError: { errorURL: "/sign-in" },
   };
 }
 
 function calendarPlugins(options: IdentityOptions) {
-  const on = providersOn(options);
+  const on = calendarProvidersOn(options);
   return on.length === 0 ? [] : [genericOAuth({ config: on.map((provider) => calendarOAuthProvider(provider, options[provider]!)) })];
 }
 
 function baseOptions(executor: Database | Transaction, options: IdentityOptions, sendResetPassword?: SendPasswordReset) {
   const { secret, baseUrl } = options;
   return {
-    ...signInWithProviders(options),
+    ...signInWithProviders(executor, options),
     ...(secret ? { secret } : {}),
     ...(baseUrl ? { baseURL: baseUrl } : {}),
     emailAndPassword: {

@@ -19,7 +19,7 @@ const english = {
     invitation_for_another_address: `This invitation is for another email address. Use the ${name} account of the address it was sent to.`,
     invitation_closed: "This invitation is no longer open. Ask for a new invitation.",
     terms_not_agreed: "Agree to the terms and the privacy statement to sign up.",
-    email_does_not_match: `This ${name} account has another email address than your Huygen account. Link the ${name} account of the same address.`,
+    email_not_verified: `Your ${name} account has no verified email address. Verify one at ${name}, then try again.`,
     account_already_linked_to_different_user: `This ${name} account is already linked to another Huygen account.`,
   }),
   linkFromTheProfile: (name: string) =>
@@ -45,7 +45,7 @@ const dutch: typeof english = {
     invitation_for_another_address: `Deze uitnodiging is voor een ander e-mailadres. Gebruik het ${name}-account van het adres waar hij naartoe is gestuurd.`,
     invitation_closed: "Deze uitnodiging is niet meer geldig. Vraag om een nieuwe uitnodiging.",
     terms_not_agreed: "Ga akkoord met de voorwaarden en de privacyverklaring om je aan te melden.",
-    email_does_not_match: `Dit ${name}-account heeft een ander e-mailadres dan je account bij Huygen. Koppel het ${name}-account van hetzelfde adres.`,
+    email_not_verified: `Je ${name}-account heeft geen geverifieerd e-mailadres. Verifieer er een bij ${name} en probeer het daarna opnieuw.`,
     account_already_linked_to_different_user: `Dit ${name}-account is al gekoppeld aan een ander account bij Huygen.`,
   }),
   linkFromTheProfile: (name) => `Er bestaat al een account met dit e-mailadres. Log daar eerst op in en koppel ${name} daarna vanuit je profiel.`,

@@ -1,4 +1,4 @@
-import { freeAccessDaysFrom, googleSignInFrom, hostedFrom, microsoftSignInFrom, signUpAttemptsFrom, signUpPolicyFrom, stripeConfigurationFrom } from "@huygen/api";
+import { freeAccessDaysFrom, gitHubSignInFrom, googleSignInFrom, hostedFrom, microsoftSignInFrom, signUpAttemptsFrom, signUpPolicyFrom, stripeConfigurationFrom } from "@huygen/api";
 
 try {
   signUpPolicyFrom(process.env);
@@ -8,6 +8,7 @@ try {
   freeAccessDaysFrom(process.env);
   googleSignInFrom(process.env);
   microsoftSignInFrom(process.env);
+  gitHubSignInFrom(process.env);
 } catch (error) {
   console.error((error as Error).message);
   process.exit(1);

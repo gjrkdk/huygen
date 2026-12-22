@@ -1,6 +1,6 @@
 # Privacyverklaring
 
-Versie van 19 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
+Versie van 21 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
 
 ## Wie wij zijn
 
@@ -21,7 +21,7 @@ Wij verkopen je gegevens niet, tonen geen advertenties en gebruiken geen trackin
 
 ## Grondslag
 
-Wij verwerken je account, sessies en workspacegegevens omdat dat nodig is om de dienst te leveren waarvoor je je aanmeldde (artikel 6, lid 1, onder b AVG). Wij verwerken het plan van een workspace omdat dat nodig is om het gekozen plan te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken de gegevens van een Google- of Microsoft-account waarmee je inlogt of waarvan je de agenda koppelt omdat je daarom vraagt, om dat deel van de dienst te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken IP-adressen en beveiligingslimieten omdat wij een gerechtvaardigd belang hebben bij een veilige dienst en een veilig account (artikel 6, lid 1, onder f AVG).
+Wij verwerken je account, sessies en workspacegegevens omdat dat nodig is om de dienst te leveren waarvoor je je aanmeldde (artikel 6, lid 1, onder b AVG). Wij verwerken het plan van een workspace omdat dat nodig is om het gekozen plan te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken de gegevens van een Google-, Microsoft- of GitHub-account waarmee je inlogt of waarvan je de agenda koppelt omdat je daarom vraagt, om dat deel van de dienst te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken IP-adressen en beveiligingslimieten omdat wij een gerechtvaardigd belang hebben bij een veilige dienst en een veilig account (artikel 6, lid 1, onder f AVG).
 
 ## Waar je gegevens staan
 
@@ -42,6 +42,10 @@ Je kunt je aanmelden en inloggen met een Google- of Microsoft-account, en je Goo
 - Wat er bewaard wordt: Huygen bewaart je afspraken, hun titels en hun deelnemers niet. Het bewaart de tokens waarmee het je agenda kan lezen, en de identificaties van de afspraken die je hebt goedgekeurd of genegeerd, zodat ze niet opnieuw worden voorgesteld. Een afspraak die je goedkeurt wordt een gewoon uur, met de titel van de afspraak als notitie en het begin en einde van de afspraak.
 - Gebruikersgegevens van Google: het gebruik door Huygen van informatie die het van Google-API's ontvangt, en de overdracht ervan aan een andere app, volgt de [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), inclusief de Limited Use-eisen. Wij gebruiken gebruikersgegevens van Google alleen om je te laten inloggen en om uren uit je agenda voor te stellen. Wij gebruiken ze niet voor advertenties, verkopen ze niet, gebruiken ze niet om AI-modellen te trainen en geven ze niet aan anderen, behalve als dat nodig is om deze functies te leveren, om de dienst veilig te houden of als de wet het vereist. Niemand bij Bold Innovations BV leest ze, tenzij je ons daarom vraagt voor ondersteuning, het nodig is voor de veiligheid of de wet het vereist.
 - Ontkoppelen: vanaf je profiel ontkoppel je je agenda wanneer je wilt. Huygen trekt dan zijn toegang bij Google in en verwijdert zijn tokens, en onthoudt welke afspraken je hebt goedgekeurd of genegeerd. Google beëindigt de toegang van Huygen in zijn geheel, dus een volgende keer inloggen met Google vraagt opnieuw om je toestemming. Microsoft laat apps je toestemming niet intrekken, dus Huygen verwijdert zijn tokens en jij verwijdert Huygen zelf uit je Microsoft-account, op account.live.com/consent/Manage voor een persoonlijk account of myapps.microsoft.com voor een werkaccount. Je kunt de toegang van Huygen bij Google ook zelf intrekken, op myaccount.google.com/permissions. Verwijder je je account, dan verwijdert Huygen al zijn tokens en de afspraken die je hebt goedgekeurd of genegeerd, en vraagt het Google zijn toegang in te trekken. Is Google op dat moment niet bereikbaar, dan eindigt de toegang toch omdat Huygen de tokens niet meer heeft, en kun je Huygen verwijderen op myaccount.google.com/permissions.
+
+## Inloggen met GitHub
+
+Je kunt je aanmelden en inloggen met een GitHub-account. Huygen vraagt GitHub alleen om je naam, de e-mailadressen van je account en of GitHub ze heeft geverifieerd, en de identificatie van je account. Het bewaart de identificatie en de tokens die GitHub geeft bij je account, om je te laten inloggen, en gebruikt het adres dat GitHub heeft geverifieerd als adres van een nieuw account bij Huygen. Bij inloggen met GitHub leest Huygen niets van wat je bij GitHub doet: je repository's, commits en issues blijven buiten bereik. GitHub ontkoppelen op je profiel verwijdert de identificatie en de tokens; Huygen verwijderen uit je GitHub-account doe je zelf, op github.com/settings/apps/authorizations.
 
 ## Hoe lang wij ze bewaren
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { googleSignInFrom, microsoftSignInFrom } from "../src/sign-in-provider-configuration";
+import { gitHubSignInFrom, googleSignInFrom, microsoftSignInFrom } from "../src/sign-in-provider-configuration";
 
 const address = { BETTER_AUTH_URL: "https://huygen.example" };
 
@@ -50,6 +50,28 @@ describe("microsoftSignInFrom", () => {
     );
     expect(() => microsoftSignInFrom({ MICROSOFT_CLIENT_ID: "client", MICROSOFT_CLIENT_SECRET: "secret" })).toThrow(
       "Signing in with Microsoft needs BETTER_AUTH_URL, the address of this server, because Microsoft sends people back to it.",
+    );
+  });
+});
+
+describe("gitHubSignInFrom", () => {
+  it("leaves GitHub off without its keys", () => {
+    expect(gitHubSignInFrom({ ...address, GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret" })).toBeNull();
+  });
+
+  it("turns GitHub on with the client id and secret of the GitHub App", () => {
+    expect(gitHubSignInFrom({ ...address, GITHUB_CLIENT_ID: " Iv23liExample ", GITHUB_CLIENT_SECRET: "secret" })).toEqual({
+      clientId: "Iv23liExample",
+      clientSecret: "secret",
+    });
+  });
+
+  it("refuses only one of the two keys, and the keys without the address of the server", () => {
+    expect(() => gitHubSignInFrom({ ...address, GITHUB_CLIENT_ID: "Iv23liExample" })).toThrow(
+      "Signing in with GitHub needs both GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET; set GITHUB_CLIENT_SECRET, or leave out GITHUB_CLIENT_ID to run without GitHub.",
+    );
+    expect(() => gitHubSignInFrom({ GITHUB_CLIENT_ID: "Iv23liExample", GITHUB_CLIENT_SECRET: "secret" })).toThrow(
+      "Signing in with GitHub needs BETTER_AUTH_URL, the address of this server, because GitHub sends people back to it.",
     );
   });
 });

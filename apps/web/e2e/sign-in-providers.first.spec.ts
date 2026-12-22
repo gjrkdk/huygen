@@ -39,3 +39,23 @@ test("coming back from Microsoft for an address that has an account says to sign
     page.getByRole("alert").filter({ hasText: "An account with this email address exists already. Sign in to it first, then link Microsoft from your profile." }),
   ).toBeVisible();
 });
+
+test("with GitHub keys the sign in page leaves for the GitHub App of this server", async ({ page }) => {
+  await page.route("https://github.com/**", (route) => route.fulfill({ contentType: "text/html", body: "<h1>GitHub</h1>" }));
+
+  await page.goto("/sign-in");
+  await page.getByRole("button", { name: "Continue with GitHub" }).click();
+
+  await expect(page.getByRole("heading", { name: "GitHub" })).toBeVisible();
+  const authorization = new URL(page.url());
+  expect(authorization.origin + authorization.pathname).toBe("https://github.com/login/oauth/authorize");
+  expect(authorization.searchParams.get("client_id")).toBe("Iv23liEndToEnd00000");
+});
+
+test("coming back from GitHub without a verified address says to verify one", async ({ page }) => {
+  await page.goto("/sign-up?provider=github&error=email_not_verified");
+
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Your GitHub account has no verified email address. Verify one at GitHub, then try again." }),
+  ).toBeVisible();
+});

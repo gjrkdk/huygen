@@ -40,7 +40,10 @@ const redirected = {
 };
 
 const notLinkedByAddress =
-  "A Microsoft account is never linked to an existing account by its email address, because some Microsoft tenants let an admin set any address: the user comes back with the error account_not_linked and links Microsoft from the profile while signed in.";
+  "A Microsoft or GitHub account is never linked to an existing account by its email address, because neither proves that the person controls the existing account (some Microsoft tenants let an admin set any address): the user comes back with the error account_not_linked and links the provider from the profile while signed in.";
+
+const verifiedAtGitHub =
+  "GitHub signs up only with the address GitHub reports as verified; without one the user comes back with the error email_not_verified.";
 
 const providers = createRoute({
   method: "get",
@@ -52,8 +55,8 @@ const providers = createRoute({
 const providerSignUp = createRoute({
   method: "post",
   path: "/v1/sign-up/{provider}",
-  summary: "Start signing up with Google or Microsoft",
-  description: `Asks the provider only for the profile and the email address, which counts as confirmed. Follows the rules of signing up: under HOSTED=true the terms are agreed to first, the sign up limit applies, and under SIGN_UP=first only the first account signs up this way. A Google account whose address already has an account signs in to it instead. ${notLinkedByAddress}`,
+  summary: "Start signing up with Google, Microsoft or GitHub",
+  description: `Asks the provider only for the profile and the email address, which counts as confirmed. Follows the rules of signing up: under HOSTED=true the terms are agreed to first, the sign up limit applies, and under SIGN_UP=first only the first account signs up this way. A Google account whose address already has an account signs in to it instead. ${notLinkedByAddress} ${verifiedAtGitHub}`,
   request: { params: z.object({ provider }), body: { content: json(ProviderSignUp), required: true } },
   responses: {
     ...redirected,
@@ -67,7 +70,7 @@ const providerSignUp = createRoute({
 const providerSignIn = createRoute({
   method: "post",
   path: "/v1/sign-in/{provider}",
-  summary: "Start signing in with Google or Microsoft",
+  summary: "Start signing in with Google, Microsoft or GitHub",
   description: `Signs in the account the provider's account is linked to. A Google account is linked to the account with the same confirmed email address. ${notLinkedByAddress} An address without an account is not signed up: the user comes back with the error signup_disabled.`,
   request: { params: z.object({ provider }), body: { content: json(ProviderSignIn), required: true } },
   responses: { ...redirected, ...invalidInput, ...notSetUp },
@@ -76,9 +79,9 @@ const providerSignIn = createRoute({
 const providerInvitedSignUp = createRoute({
   method: "post",
   path: "/v1/invitations/{token}/{provider}",
-  summary: "Start accepting an invitation with Google or Microsoft",
+  summary: "Start accepting an invitation with Google, Microsoft or GitHub",
   description:
-    "A new account joins the workspace when the provider's address is the invited address; otherwise it comes back with the error invitation_for_another_address. An existing account linked to the provider signs in and comes back to the invitation to accept it.",
+    `A new account joins the workspace when the provider's address is the invited address; otherwise it comes back with the error invitation_for_another_address. An existing account linked to the provider signs in and comes back to the invitation to accept it. ${verifiedAtGitHub}`,
   request: { params: z.object({ token: z.string(), provider }), body: { content: json(ProviderInvitedSignUp), required: true } },
   responses: {
     ...redirected,
@@ -106,9 +109,9 @@ const listMethods = createRoute({
 const linkProvider = createRoute({
   method: "post",
   path: "/v1/profile/sign-in-methods/{provider}",
-  summary: "Start linking Google or Microsoft to the signed in user",
+  summary: "Start linking Google, Microsoft or GitHub to the signed in user",
   description:
-    "Only an account of the provider with the user's own email address links; another comes back to /profile with the error email_does_not_match.",
+    "Links the account the user signs in to at the provider, also when its email address differs from the user's, because the signed in user proves control of both; the address of the Huygen account does not change. An account of the provider that is linked to another Huygen account comes back to /profile with the error account_already_linked_to_different_user.",
   request: { params: z.object({ provider }) },
   responses: { ...redirected, ...unauthenticated, ...notSetUp },
 });
@@ -116,7 +119,7 @@ const linkProvider = createRoute({
 const unlinkProvider = createRoute({
   method: "delete",
   path: "/v1/profile/sign-in-methods/{provider}",
-  summary: "Unlink Google or Microsoft from the signed in user",
+  summary: "Unlink Google, Microsoft or GitHub from the signed in user",
   request: { params: z.object({ provider }) },
   responses: {
     204: { description: "The provider is no longer a way to sign in" },
