@@ -168,6 +168,11 @@ export function TimeDays({
           {activityTexts.loadFailed}
         </p>
       )}
+      {fromActivity.unavailableSources.map((source) => (
+        <p key={source} role="status" className="text-sm text-stone-600">
+          {activityTexts.sourcesUnavailable[source]}
+        </p>
+      ))}
       {dates.length === 0 ? (
         <p className="text-sm text-stone-500">No time entries yet.</p>
       ) : (

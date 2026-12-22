@@ -238,7 +238,7 @@ describe("the choices of where activity goes", () => {
     const project = await addProject(database, member, { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
     activity.connect(member.userId, [activityMoment({ at: `2026-12-18T${time}:00Z` }), activityMoment({ at: `2026-12-18T${time}:30Z` })]);
     const sources = { activity, calendar: null };
-    const [block] = await listActivitySuggestions(database, member, sources, day);
+    const { suggestions: [block] } = await listActivitySuggestions(database, member, sources, day);
     await approveActivitySuggestion(database, member, sources, { ...day, id: block!.id, projectId: project.id });
   }
 

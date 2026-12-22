@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type ListInstallations, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadActivity, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type ListInstallations, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -10,6 +10,7 @@ import { providerCallbackRoutes, signInProviderRoutes } from "./routes/sign-in-p
 import { activityRoutes } from "./routes/activity";
 import { activityConnectionRoutes } from "./routes/activity-connections";
 import { calendarRoutes } from "./routes/calendar";
+import { gitHubActivityReader } from "./github-activity";
 import { gitHubInstallations } from "./github-installations";
 import { googleCalendarReader } from "./google-calendar";
 import { microsoftCalendarReader } from "./microsoft-calendar";
@@ -64,6 +65,7 @@ export interface ApiOptions {
   github?: ProviderKeys | null | undefined;
   gitHubAppSlug?: string | null | undefined;
   listGitHubInstallations?: ListInstallations | undefined;
+  readGitHubActivity?: ReadActivity | undefined;
   readGoogleCalendar?: ReadCalendar | undefined;
   readMicrosoftCalendar?: ReadCalendar | undefined;
   calendar?: Calendar | null | undefined;
@@ -93,6 +95,7 @@ export function createApi({
   github = null,
   gitHubAppSlug = null,
   listGitHubInstallations = gitHubInstallations(),
+  readGitHubActivity = gitHubActivityReader(),
   readGoogleCalendar = googleCalendarReader(),
   readMicrosoftCalendar = microsoftCalendarReader(),
   calendar = null,
@@ -137,7 +140,7 @@ export function createApi({
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
     .route("/", activityConnectionRoutes(identity, connectionsOfUser))
-    .route("/", activityRoutes(database, activity, calendarSetUp.calendar))
+    .route("/", activityRoutes(database, activity ?? identity.activity({ github: readGitHubActivity }), calendarSetUp.calendar))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database, billingPort))
     .route("/", planRoutes(database, identity, billingPort))

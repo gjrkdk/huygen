@@ -321,7 +321,9 @@ export {
   type ActivityPlace,
   type ActivityProvider,
   type ActivitySource,
+  combinedActivity,
   type MomentKind,
+  type ReadActivity,
 } from "./tracking/activity/activity-source";
 export {
   ActivitySuggestionNotFound,
@@ -349,6 +351,7 @@ export {
   ConnectionNotSetUp,
   type ActivityConnection,
   type ActivityInstallation,
+  type ActivityReaders,
   type InstallationReaders,
   type ListInstallations,
 } from "./identity/activity-connections";

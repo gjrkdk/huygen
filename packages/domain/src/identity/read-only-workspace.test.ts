@@ -250,13 +250,13 @@ describe("what else a read only workspace refuses and allows", () => {
     activity.connect(owner.userId, [activityMoment({ at: "2026-12-18T08:32:00Z" }), activityMoment({ at: "2026-12-18T08:58:00Z" })]);
     const sources = { activity, calendar: null };
     const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
-    const [block] = await listActivitySuggestions(database, owner, sources, day);
+    const { suggestions: [block] } = await listActivitySuggestions(database, owner, sources, day);
 
     await expect(approveActivitySuggestion(database, owner, sources, { ...day, id: block!.id, projectId: project.id })).rejects.toThrow(WorkspaceReadOnly);
     await expect(ignoreActivitySuggestion(database, owner, sources, { ...day, id: block!.id })).rejects.toThrow(WorkspaceReadOnly);
     await expect(neverSuggestActivityFrom(database, owner, sources, { ...day, id: block!.id, place: repository("acme/portal") })).rejects.toThrow(WorkspaceReadOnly);
     await expect(suggestPlaceAgain(database, owner, repository("acme/portal"))).rejects.toThrow(WorkspaceReadOnly);
-    expect(await listActivitySuggestions(database, owner, sources, day)).toEqual([block]);
+    expect((await listActivitySuggestions(database, owner, sources, day)).suggestions).toEqual([block]);
   });
 });
 

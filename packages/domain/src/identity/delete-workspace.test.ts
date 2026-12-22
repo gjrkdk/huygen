@@ -133,7 +133,7 @@ async function everythingIn(owner: Actor) {
   const activity = fakeActivitySource();
   activity.connect(member.userId, [activityMoment({ at: "2026-12-14T13:00:00Z" }), activityMoment({ at: "2026-12-14T13:20:00Z" })]);
   const activityDay = { date: "2026-12-14", timeZone: "Europe/Amsterdam" };
-  const [block] = await listActivitySuggestions(database, member, { activity, calendar }, activityDay);
+  const { suggestions: [block] } = await listActivitySuggestions(database, member, { activity, calendar }, activityDay);
   await approveActivitySuggestion(database, member, { activity, calendar }, { ...activityDay, id: block!.id, projectId: website.id });
 
   await startTimer(database, member, { projectId: website.id, date: "2026-12-16" });
