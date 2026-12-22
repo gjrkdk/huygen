@@ -1,0 +1,30 @@
+[
+  {
+    "kind": "block",
+    "date": "2026-12-21",
+    "start": "13:05",
+    "end": "13:45"
+  },
+  {
+    "kind": "block",
+    "date": "2026-12-22",
+    "start": "12:05",
+    "end": "12:55"
+  },
+  {
+    "id": "81d92638fe2526b47000483091c5b1f0633d1a263fe879d3f38d45b4c676040a",
+    "kind": "gap_question",
+    "date": "2026-12-22",
+    "start": "18:00",
+    "end": "21:40",
+    "minutes": 220,
+    "startsAt": "2026-12-22T17:00:00.000Z",
+    "endsAt": "2026-12-22T20:40:00.000Z",
+    "projectId": "d277fbb4-e240-4881-b400-3389c9260411",
+    "taskId": null
+  },
+  {
+    "kind": "moment_question",
+    "date": "2026-12-22"
+  }
+]

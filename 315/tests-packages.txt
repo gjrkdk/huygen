@@ -1,0 +1,54 @@
+=== domain
+$ vitest run
+
+ RUN  v5.1.2 packages/domain
+
+
+ Test Files  90 passed (90)
+      Tests  1594 passed (1594)
+   Start at  04:29:27
+   Duration  728.14s (tests 74%, import 25%)
+
+    Isolate  90 workers spawned · ~241ms startup each (spawn + environment, per file)
+             at least ~21.45s faster with isolate: false — reuses workers across files instead of one per file
+
+=== api
+$ vitest run
+
+ RUN  v5.1.2 packages/api
+
+
+ Test Files  77 passed | 1 skipped (78)
+      Tests  878 passed | 3 skipped (881)
+   Start at  04:41:36
+   Duration  649.41s (tests 60%, import 40%)
+
+     Import  356 modules were evaluated 597 times · 249.09s total, 40% of tracked time
+             ~100.55s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+=== db
+$ vitest run
+
+ RUN  v5.1.2 packages/db
+
+
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+   Start at  04:52:27
+   Duration  119.29s (tests 77%, import 23%)
+
+    Isolate  17 workers spawned · ~387ms startup each (spawn + environment, per file)
+             at least ~6.19s faster with isolate: false — reuses workers across files instead of one per file
+
+=== web
+$ vitest run
+
+ RUN  v5.1.2 apps/web
+
+
+ Test Files  16 passed (16)
+      Tests  98 passed (98)
+   Start at  04:54:27
+   Duration  71.72s (tests 81%, import 17%, transform 1%)
+

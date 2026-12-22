@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ✓  1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:127:1 › an empty stretch between work on one project is asked about, and one click makes it an hour (7.4s)
+
+  1 passed (1.7m)

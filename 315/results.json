@@ -1,0 +1,337 @@
+[
+  {
+    "criterion": "C1",
+    "what": "no gap question while items have no project",
+    "ok": true,
+    "actual": [],
+    "expected": []
+  },
+  {
+    "criterion": "C1",
+    "what": "gap between an hour with times and a single moment",
+    "ok": true,
+    "actual": [
+      "18:00 to 21:40"
+    ],
+    "expected": [
+      "18:00 to 21:40"
+    ]
+  },
+  {
+    "criterion": "C1",
+    "what": "moment question present",
+    "ok": true,
+    "actual": 1,
+    "expected": 1
+  },
+  {
+    "criterion": "C7",
+    "what": "REST list has the three kinds",
+    "ok": true,
+    "actual": [
+      "block",
+      "gap_question",
+      "moment_question"
+    ],
+    "expected": [
+      "block",
+      "gap_question",
+      "moment_question"
+    ]
+  },
+  {
+    "criterion": "C7",
+    "what": "gap_question fields",
+    "ok": true,
+    "actual": [
+      "date",
+      "end",
+      "endsAt",
+      "id",
+      "kind",
+      "minutes",
+      "projectId",
+      "start",
+      "startsAt",
+      "taskId"
+    ],
+    "expected": [
+      "date",
+      "end",
+      "endsAt",
+      "id",
+      "kind",
+      "minutes",
+      "projectId",
+      "start",
+      "startsAt",
+      "taskId"
+    ]
+  },
+  {
+    "criterion": "C4",
+    "what": "moment question gone after the gap hour covers the moment",
+    "ok": true,
+    "actual": 0,
+    "expected": 0
+  },
+  {
+    "criterion": "C4",
+    "what": "still gone after reload",
+    "ok": true,
+    "actual": [
+      0,
+      []
+    ],
+    "expected": [
+      0,
+      []
+    ]
+  },
+  {
+    "criterion": "C1",
+    "what": "gap between an hour and a calendar suggestion with a project",
+    "ok": true,
+    "actual": [
+      "09:15 to 11:00"
+    ],
+    "expected": [
+      "09:15 to 11:00"
+    ]
+  },
+  {
+    "criterion": "C6",
+    "what": "the calendar suggestion was approved",
+    "ok": true,
+    "actual": 0,
+    "expected": 0
+  },
+  {
+    "criterion": "C6",
+    "what": "gap question still there",
+    "ok": true,
+    "actual": [
+      "09:15 to 11:00"
+    ],
+    "expected": [
+      "09:15 to 11:00"
+    ]
+  },
+  {
+    "criterion": "C6",
+    "what": "no hour added for the stretch",
+    "ok": true,
+    "actual": false,
+    "expected": false
+  },
+  {
+    "criterion": "C2",
+    "what": "29 min none, 30 min asked",
+    "ok": true,
+    "actual": [
+      "10:00 to 10:30"
+    ],
+    "expected": [
+      "10:00 to 10:30"
+    ]
+  },
+  {
+    "criterion": "C2",
+    "what": "4h asked, 4h01 none",
+    "ok": true,
+    "actual": [
+      "09:00 to 13:00"
+    ],
+    "expected": [
+      "09:00 to 13:00"
+    ]
+  },
+  {
+    "criterion": "C2",
+    "what": "none between different projects",
+    "ok": true,
+    "actual": [],
+    "expected": []
+  },
+  {
+    "criterion": "C2",
+    "what": "none next to an item without project",
+    "ok": true,
+    "actual": [],
+    "expected": []
+  },
+  {
+    "criterion": "C2",
+    "what": "control: asked once the event without project is ignored",
+    "ok": true,
+    "actual": [
+      "09:00 to 12:00"
+    ],
+    "expected": [
+      "09:00 to 12:00"
+    ]
+  },
+  {
+    "criterion": "C5",
+    "what": "question gone",
+    "ok": true,
+    "actual": [],
+    "expected": []
+  },
+  {
+    "criterion": "C5",
+    "what": "not asked again after reload",
+    "ok": true,
+    "actual": [],
+    "expected": []
+  },
+  {
+    "criterion": "C5",
+    "what": "no hour added",
+    "ok": true,
+    "actual": true,
+    "expected": true
+  },
+  {
+    "criterion": "C5",
+    "what": "start and end stored",
+    "ok": true,
+    "actual": [
+      "09:00 to 12:00"
+    ],
+    "expected": [
+      "09:00 to 12:00"
+    ]
+  },
+  {
+    "criterion": "C5",
+    "what": "rows gone after deleting the account",
+    "ok": true,
+    "actual": 0,
+    "expected": 0
+  },
+  {
+    "criterion": "C2",
+    "what": "none across midnight (23:00 to 00:30)",
+    "ok": true,
+    "actual": [],
+    "expected": []
+  },
+  {
+    "criterion": "C2",
+    "what": "control: same day is asked",
+    "ok": true,
+    "actual": [
+      "01:00 to 02:00"
+    ],
+    "expected": [
+      "01:00 to 02:00"
+    ]
+  },
+  {
+    "criterion": "C3",
+    "what": "setup: tasks on project",
+    "ok": true,
+    "actual": 200,
+    "expected": 200
+  },
+  {
+    "criterion": "C3",
+    "what": "two gap questions",
+    "ok": true,
+    "actual": [
+      "09:00 to 10:00",
+      "11:00 to 12:00"
+    ],
+    "expected": [
+      "09:00 to 10:00",
+      "11:00 to 12:00"
+    ]
+  },
+  {
+    "criterion": "C3",
+    "what": "same task on both sides",
+    "ok": true,
+    "actual": [
+      "Website · Acme",
+      "Development"
+    ],
+    "expected": [
+      "Website · Acme",
+      "Development"
+    ]
+  },
+  {
+    "criterion": "C3",
+    "what": "different tasks",
+    "ok": true,
+    "actual": [
+      "Website · Acme",
+      "No task"
+    ],
+    "expected": [
+      "Website · Acme",
+      "No task"
+    ]
+  },
+  {
+    "criterion": "C3",
+    "what": "approved as suggested",
+    "ok": true,
+    "actual": [
+      {
+        "minutes": 60,
+        "project": "Website",
+        "task": "Development",
+        "note": null,
+        "source": "web"
+      }
+    ],
+    "expected": [
+      {
+        "minutes": 60,
+        "project": "Website",
+        "task": "Development",
+        "note": null,
+        "source": "web"
+      }
+    ]
+  },
+  {
+    "criterion": "C3",
+    "what": "approved after changes",
+    "ok": true,
+    "actual": [
+      {
+        "minutes": 30,
+        "project": "Shop",
+        "task": null,
+        "note": "A call with the client",
+        "source": "web"
+      }
+    ],
+    "expected": [
+      {
+        "minutes": 30,
+        "project": "Shop",
+        "task": null,
+        "note": "A call with the client",
+        "source": "web"
+      }
+    ]
+  },
+  {
+    "criterion": "C4",
+    "what": "moment question before",
+    "ok": true,
+    "actual": 1,
+    "expected": 1
+  },
+  {
+    "criterion": "C4",
+    "what": "gone once an ordinary hour covers it",
+    "ok": true,
+    "actual": 0,
+    "expected": 0
+  }
+]

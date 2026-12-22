@@ -1,0 +1,29 @@
+
+ RUN  v5.1.2 packages/domain
+
+ ✓ src/tracking/activity/gap-questions.test.ts > the worked examples of the spec > 1: blocks around meetings, a moment question for the evening and a gap question at the start of the afternoon 988ms
+ ✓ src/tracking/activity/gap-questions.test.ts > the worked examples of the spec > 2: a gap question from a single moment, whose moment question goes once the gap is approved 555ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > carries its times, project and task, and no moments 930ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > is asked from 30 minutes up to 4 hours 1217ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > is not asked between two projects, or next to work without a project 898ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > is not asked over work on another project that starts earlier and lasts longer 715ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > is not asked next to a moment of another project that falls within the rounding or lead-in of a block 896ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > is not asked over a moment the user already answered with a duration or ignored 879ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > leaves the question about a moment right after an hour that does not cover it 969ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > is not asked across two days in the user's time zone 872ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > lies next to hours with times too, and has the task only when both sides have it 939ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > belongs to the user: a colleague neither sees nor approves it 1002ms
+ ✓ src/tracking/activity/gap-questions.test.ts > a gap question > has no place that can be marked as never suggested 706ms
+ ✓ src/tracking/activity/gap-questions.test.ts > approving a gap question > adds an ordinary hour with the source of the channel that added it 630ms
+ ✓ src/tracking/activity/gap-questions.test.ts > approving a gap question > takes another project, task, times and note, and asks about what is left 855ms
+ ✓ src/tracking/activity/gap-questions.test.ts > approving a gap question > ends the moment questions on both of its edges, also when a moment falls within a minute 650ms
+ ✓ src/tracking/activity/gap-questions.test.ts > approving a gap question > happens once, even when asked twice at the same moment 664ms
+ ✓ src/tracking/activity/gap-questions.test.ts > approving a gap question > is never part of approving all 855ms
+ ✓ src/tracking/activity/gap-questions.test.ts > ignoring a gap question > remembers its start and end for the user in every workspace, adds no hour and leaves other stretches 1743ms
+ ✓ src/tracking/activity/gap-questions.test.ts > ignoring a gap question > is stored for the user alone, without anything of the project 868ms
+
+ Test Files  1 passed (1)
+      Tests  20 passed (20)
+   Start at  05:04:50
+   Duration  24.55s (tests 85%, import 12%, transform 2%)
+
