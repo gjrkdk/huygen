@@ -24,6 +24,7 @@ import type { EmailTransport } from "../billing/email-transport";
 import type { BillingPort } from "./billing-port";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
 import { gitHubUserInfo } from "./github-account";
+import { activityProviderIdOf, gitHubActivityOAuthProvider, type GitHubApp } from "./activity-connections";
 import { calendarOAuthProvider, calendarProviderIdOf } from "./calendar-connections";
 import { providerUserInfoCheck, signInProviders, type ProviderKeys, type SignInProvider } from "./social-sign-in";
 import { passwordResetLinkValidSeconds } from "./password-reset";
@@ -40,6 +41,7 @@ export interface IdentityOptions {
   google?: ProviderKeys | null | undefined;
   microsoft?: ProviderKeys | null | undefined;
   github?: ProviderKeys | null | undefined;
+  gitHubAppSlug?: string | null | undefined;
 }
 
 export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;
@@ -71,6 +73,11 @@ export function calendarProvidersOn(options: IdentityOptions): CalendarProvider[
   return providersOn(options).filter(isCalendarProvider);
 }
 
+export function gitHubAppOf(options: IdentityOptions): GitHubApp | null {
+  const { github, gitHubAppSlug } = options;
+  return github && gitHubAppSlug && providersOn(options).includes("github") ? { keys: github, slug: gitHubAppSlug } : null;
+}
+
 const workAndPersonalAccounts = "common";
 
 const profileAndEmailAddress = ["openid", "profile", "email"];
@@ -100,16 +107,24 @@ function signInWithProviders(executor: Database | Transaction, options: Identity
       ...(github ? { github: { ...github, disableImplicitSignUp: true, getUserInfo: gitHubUserInfo } } : {}),
     },
     account: {
-      accountLinking: { enabled: true, allowDifferentEmails: true, trustedProviders: [...on, ...calendarProvidersOn(options).map(calendarProviderIdOf)] },
+      accountLinking: {
+        enabled: true,
+        allowDifferentEmails: true,
+        trustedProviders: [...on, ...calendarProvidersOn(options).map(calendarProviderIdOf), activityProviderIdOf("github")],
+      },
     },
     user: { validateUserInfo: providerUserInfoCheck(executor) },
     onAPIError: { errorURL: "/sign-in" },
   };
 }
 
-function calendarPlugins(options: IdentityOptions) {
-  const on = calendarProvidersOn(options);
-  return on.length === 0 ? [] : [genericOAuth({ config: on.map((provider) => calendarOAuthProvider(provider, options[provider]!)) })];
+function connectionPlugins(options: IdentityOptions) {
+  const gitHubApp = gitHubAppOf(options);
+  const config = [
+    ...calendarProvidersOn(options).map((provider) => calendarOAuthProvider(provider, options[provider]!)),
+    ...(gitHubApp ? [gitHubActivityOAuthProvider(gitHubApp.keys)] : []),
+  ];
+  return config.length === 0 ? [] : [genericOAuth({ config })];
 }
 
 function baseOptions(executor: Database | Transaction, options: IdentityOptions, sendResetPassword?: SendPasswordReset) {
@@ -153,7 +168,7 @@ export function createBetterAuth(
 ) {
   return betterAuth({
     ...baseOptions(executor, options, sendResetPassword),
-    plugins: calendarPlugins(options),
+    plugins: connectionPlugins(options),
     ...(databaseHooks ? { databaseHooks } : {}),
   });
 }

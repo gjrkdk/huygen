@@ -92,6 +92,13 @@ describe("the start check", { timeout: 120_000 }, () => {
     expect(start("first", { ...address, GITHUB_CLIENT_ID: "Iv23liExample", GITHUB_CLIENT_SECRET: "secret" }).status).toBe(0);
   });
 
+  it("stops the app with GITHUB_APP_SLUG and no GitHub keys", () => {
+    const started = start("first", { ...noEmail, BETTER_AUTH_URL: "https://huygen.example", GITHUB_APP_SLUG: "huygen-example" });
+
+    expect(started.status).toBe(1);
+    expect(started.stderr).toContain("leave out GITHUB_APP_SLUG to run without the connection.");
+  });
+
   it("lets the app start with both Google keys", () => {
     const google = { BETTER_AUTH_URL: "https://huygen.example", GOOGLE_CLIENT_ID: "client", GOOGLE_CLIENT_SECRET: "secret" };
 

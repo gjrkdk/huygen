@@ -2,6 +2,7 @@ import { accounts, and, eq, lt, ne, or, users, type Database, type Transaction }
 import { APIError, type BetterAuthOptions } from "better-auth";
 import { getOAuthState } from "better-auth/api";
 import { InvalidInput } from "../invalid-input";
+import { activityProviderOfProviderId, replaceEarlierGitHubConnections, type GitHubApp } from "./activity-connections";
 import { calendarOfProviderId } from "./calendar-connections";
 import type { BillingPort } from "./billing-port";
 import { acceptInvitation, InvitationClosed, InvitationNotFound, openInvitation } from "./invitations";
@@ -170,6 +171,7 @@ export function providerSignUpHooks(
   hosted: boolean,
   freeAccessDays: number,
   billing: BillingPort | null,
+  gitHubApp: GitHubApp | null,
 ): BetterAuthOptions["databaseHooks"] {
   return {
     user: {
@@ -200,6 +202,9 @@ export function providerSignUpHooks(
       create: {
         async before(account, context) {
           if (context?.path === callbackPath) await refuseLinkingByAddress(database, account);
+        },
+        async after(account) {
+          if (gitHubApp && activityProviderOfProviderId(account.providerId)) await replaceEarlierGitHubConnections(database, gitHubApp.keys, account);
         },
       },
     },

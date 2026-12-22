@@ -1,12 +1,15 @@
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { signInProviderTexts } from "@/lib/sign-in-providers";
+import { activityConnectionTexts } from "@/lib/activity";
+import { cameBackFromActivityConnection } from "@/lib/activity-connection-texts";
 import { calendarTexts } from "@/lib/calendar";
 import { cameBackFromCalendar } from "@/lib/calendar-texts";
 import { isHosted } from "@/lib/hosted";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { LegalSection } from "@/lib/legal-links";
 import { ConnectedAppsPanel } from "../settings/connected-apps-panel";
+import { ActivityConnections } from "./activity-connections";
 import { DeleteAccount } from "./delete-account";
 import { LeaveWorkspace } from "./leave-workspace";
 import { CalendarConnections } from "./calendar-connection";
@@ -16,15 +19,18 @@ import { SignInMethods } from "./sign-in-methods";
 export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
   const { provider, error } = await searchParams;
   const client = await serverClient();
-  const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars] = await Promise.all([
+  const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars, activity] = await Promise.all([
     client.v1.profile.$get(),
     client.v1.session.$get(),
     client.v1["connected-apps"].$get(),
     client.v1.account.deletion.$get(),
     client.v1.profile["sign-in-methods"].$get(),
     client.v1.profile.calendars.$get(),
+    client.v1.profile["activity-connections"].$get(),
   ]);
-  if (!response.ok || !sessionResponse.ok || !connectedApps.ok || !deletion.ok || !signInMethods.ok || !calendars.ok) return redirectToSignIn();
+  if (!response.ok || !sessionResponse.ok || !connectedApps.ok || !deletion.ok || !signInMethods.ok || !calendars.ok || !activity.ok) return redirectToSignIn();
+  const { connections } = await activity.json();
+  const cameBackFromAConnection = cameBackFromCalendar(provider) || cameBackFromActivityConnection(provider);
   const calendarConnections = (await calendars.json()).calendars;
   const { methods, providers } = await signInMethods.json();
   const profile = await response.json();
@@ -40,10 +46,11 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       <SignInMethods
         methods={methods}
         providers={providers}
-        texts={await signInProviderTexts(cameBackFromCalendar(provider) ? {} : { provider, error })}
+        texts={await signInProviderTexts(cameBackFromAConnection ? {} : { provider, error })}
         passwordReset={await passwordResetIsAvailable()}
       />
       {calendarConnections.length > 0 && <CalendarConnections calendars={calendarConnections} texts={await calendarTexts({ provider, error })} />}
+      {connections.length > 0 && <ActivityConnections connections={connections} texts={await activityConnectionTexts({ provider, error })} />}
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
       {role !== "owner" && <LeaveWorkspace />}
       <DeleteAccount deletion={await deletion.json()} withInvoiceList />

@@ -63,3 +63,5 @@ A calendar belongs to a person, not to a workspace, and an event that a person a
 ## Amendment, 21 December 2026: handled moments of activity
 
 What someone does at a provider such as GitHub belongs to the person as well, so `handled_moments` follows `calendar_decisions`: no `workspace_id`, and one policy, `own_handled_moments`, with row-level security forced, on `huygen.user_id`. A row holds the user and a SHA-256 hash of the provider and the id of the moment, because that id can name a repository and a time. It does not say whether the moment was approved or ignored, since nothing asks. The hour an approval adds is written in the same transaction. Deleting the account deletes its rows.
+
+The tokens of a connection for suggestions are kept in `accounts` as well, under the provider `github-activity`, apart from `github`, the account a person signs in with. Only `github` counts as a way to sign in. Disconnecting deletes the row and leaves `handled_moments` alone.

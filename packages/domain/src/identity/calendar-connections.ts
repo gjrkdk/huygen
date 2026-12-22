@@ -1,23 +1,19 @@
-import { accounts, and, calendarProviders, desc, eq, type CalendarProvider, type Database } from "@huygen/db";
+import { accounts, calendarProviders, type CalendarProvider, type Database } from "@huygen/db";
 import type { GenericOAuthConfig } from "better-auth/plugins";
 import { CalendarAccessRefused, CalendarUnavailable, NoCalendarConnected, type Calendar, type ReadCalendar } from "../tracking/calendar/calendar";
-import { grantOf, providerTimeoutMilliseconds, revokeGrant } from "./grant-revocation";
+import { revokeGrant } from "./grant-revocation";
+import { connectionOfUser, connectionStatusOf, readThroughConnection, storedTokens, type ConnectionStatus } from "./provider-connection";
+import type { TokenEndpoint } from "./provider-tokens";
 import type { ProviderKeys } from "./social-sign-in";
-
-export const calendarConnectionStatuses = ["not_connected", "connected", "disconnected"] as const;
-
-export type CalendarConnectionStatus = (typeof calendarConnectionStatuses)[number];
 
 export interface CalendarConnection {
   provider: CalendarProvider;
-  status: CalendarConnectionStatus;
+  status: ConnectionStatus;
 }
 
 export type CalendarReaders = Record<CalendarProvider, ReadCalendar>;
 
-interface CalendarAccess {
-  tokenUrl: string;
-  refreshScope?: string;
+interface CalendarAccess extends TokenEndpoint {
   oauth: Omit<GenericOAuthConfig, "providerId" | "clientId" | "clientSecret" | "tokenUrl">;
 }
 
@@ -53,10 +49,6 @@ export function calendarOfProviderId(providerId: string): CalendarProvider | und
   return calendarProviders.find((provider) => calendarProviderIdOf(provider) === providerId);
 }
 
-const grantNoLongerWorks = ["invalid_grant", "interaction_required"];
-
-const refreshAheadMilliseconds = 60_000;
-
 export function calendarOAuthProvider(provider: CalendarProvider, keys: ProviderKeys): GenericOAuthConfig {
   const { tokenUrl, oauth } = calendarAccess[provider];
   return {
@@ -69,102 +61,30 @@ export function calendarOAuthProvider(provider: CalendarProvider, keys: Provider
   };
 }
 
-async function calendarAccountOf(database: Database, provider: CalendarProvider, userId: string) {
-  const [account] = await database
-    .select({ id: accounts.id, accessToken: accounts.accessToken, accessTokenExpiresAt: accounts.accessTokenExpiresAt, refreshToken: accounts.refreshToken })
-    .from(accounts)
-    .where(and(eq(accounts.userId, userId), eq(accounts.providerId, calendarProviderIdOf(provider))))
-    .orderBy(desc(accounts.updatedAt))
-    .limit(1);
-  return account;
-}
-
-export async function calendarStatusOf(database: Database, provider: CalendarProvider, userId: string): Promise<CalendarConnectionStatus> {
-  const account = await calendarAccountOf(database, provider, userId);
-  if (!account) return "not_connected";
-  return account.refreshToken ? "connected" : "disconnected";
+export function calendarStatusOf(database: Database, provider: CalendarProvider, userId: string) {
+  return connectionStatusOf(database, calendarProviderIdOf(provider), userId);
 }
 
 export async function disconnectCalendar(database: Database, provider: CalendarProvider, userId: string) {
-  const ofThisCalendar = and(eq(accounts.userId, userId), eq(accounts.providerId, calendarProviderIdOf(provider)));
-  const stored = await database.select({ accessToken: accounts.accessToken, refreshToken: accounts.refreshToken }).from(accounts).where(ofThisCalendar);
-  for (const tokens of stored) {
-    const grant = grantOf(provider, tokens);
-    if (grant) await revokeGrant(grant);
-  }
+  const ofThisCalendar = connectionOfUser(calendarProviderIdOf(provider), userId);
+  const stored = await database.select(storedTokens).from(accounts).where(ofThisCalendar);
+  for (const tokens of stored) await revokeGrant({ provider, tokens });
   await database.delete(accounts).where(ofThisCalendar);
 }
 
-async function forgetTokens(database: Database, accountId: string) {
-  await database
-    .update(accounts)
-    .set({ accessToken: null, refreshToken: null, accessTokenExpiresAt: null, refreshTokenExpiresAt: null })
-    .where(eq(accounts.id, accountId));
-}
-
-type CalendarAccount = NonNullable<Awaited<ReturnType<typeof calendarAccountOf>>> & { refreshToken: string };
-
-function freshAccessTokenOf({ accessToken, accessTokenExpiresAt }: CalendarAccount) {
-  const fresh = accessToken !== null && accessTokenExpiresAt !== null && accessTokenExpiresAt.getTime() - Date.now() > refreshAheadMilliseconds;
-  return fresh ? accessToken : null;
-}
-
-interface RefreshAnswer {
-  access_token?: string;
-  refresh_token?: string;
-  expires_in?: number;
-  error?: string;
-}
-
-async function refreshed(database: Database, provider: CalendarProvider, keys: ProviderKeys, account: CalendarAccount) {
-  const { tokenUrl, refreshScope } = calendarAccess[provider];
-  const response = await fetch(tokenUrl, {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
-    body: new URLSearchParams({
-      grant_type: "refresh_token",
-      refresh_token: account.refreshToken,
-      client_id: keys.clientId,
-      client_secret: keys.clientSecret,
-      ...(refreshScope ? { scope: refreshScope } : {}),
-    }),
-    signal: AbortSignal.timeout(providerTimeoutMilliseconds),
-  }).catch(() => {
-    throw new CalendarUnavailable();
-  });
-  const answer = (await response.json().catch(() => ({}))) as RefreshAnswer;
-  if (answer.error && grantNoLongerWorks.includes(answer.error)) {
-    await forgetTokens(database, account.id);
-    throw new NoCalendarConnected();
-  }
-  if (!response.ok || !answer.access_token) throw new CalendarUnavailable();
-  const accessTokenExpiresAt = new Date(Date.now() + (answer.expires_in ?? 3600) * 1000);
-  await database
-    .update(accounts)
-    .set({ accessToken: answer.access_token, accessTokenExpiresAt, ...(answer.refresh_token ? { refreshToken: answer.refresh_token } : {}) })
-    .where(eq(accounts.id, account.id));
-  return answer.access_token;
-}
-
 export function connectedCalendarOf(database: Database, provider: CalendarProvider, keys: ProviderKeys, read: ReadCalendar): Calendar {
+  const { tokenUrl, refreshScope } = calendarAccess[provider];
+  const connection = {
+    providerId: calendarProviderIdOf(provider),
+    tokenUrl,
+    ...(refreshScope ? { refreshScope } : {}),
+    keys,
+    problems: { notConnected: NoCalendarConnected, unavailable: CalendarUnavailable, accessRefused: CalendarAccessRefused },
+  };
   return {
     async eventsOf(userId, range) {
-      const account = await calendarAccountOf(database, provider, userId);
-      if (!account?.refreshToken) throw new NoCalendarConnected();
-      const connected = { ...account, refreshToken: account.refreshToken };
-      const stored = freshAccessTokenOf(connected);
-      const readWith = async (accessToken: string) => (await read(accessToken, range)).map((event) => ({ ...event, calendar: provider }));
-      const readAfterRefreshing = async () =>
-        readWith(await refreshed(database, provider, keys, connected)).catch(async (error: unknown) => {
-          if (!(error instanceof CalendarAccessRefused)) throw error;
-          await forgetTokens(database, account.id);
-          throw new NoCalendarConnected();
-        });
-      if (stored === null) return readAfterRefreshing();
-      return readWith(stored).catch((error: unknown) => {
-        if (!(error instanceof CalendarAccessRefused)) throw error;
-        return readAfterRefreshing();
-      });
+      const events = await readThroughConnection(database, connection, userId, (accessToken) => read(accessToken, range));
+      return events.map((event) => ({ ...event, calendar: provider }));
     },
   };
 }

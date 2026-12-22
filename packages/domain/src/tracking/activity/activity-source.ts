@@ -38,3 +38,15 @@ export class NoActivitySourceConnected extends Error {
     super("Nothing is connected that Huygen can suggest hours from your activity with.");
   }
 }
+
+export class ActivityAccessRefused extends Error {
+  constructor() {
+    super("The provider no longer accepts Huygen's access to your activity.");
+  }
+}
+
+export class ActivityUnavailable extends Error {
+  constructor() {
+    super("Your activity could not be reached. Try again in a moment.");
+  }
+}

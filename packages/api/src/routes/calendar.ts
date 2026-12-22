@@ -2,8 +2,8 @@ import { createRoute, z } from "@hono/zod-openapi";
 import {
   approveAllCalendarSuggestions,
   approveCalendarSuggestion,
-  calendarConnectionStatuses,
   calendarProviders,
+  connectionStatuses,
   ignoreCalendarSuggestion,
   listCalendarSuggestions,
   NoCalendarConnected,
@@ -27,7 +27,7 @@ const CalendarConnections = z
       .array(
         z.object({
           provider: z.enum(calendarProviders),
-          status: z.enum(calendarConnectionStatuses).openapi({
+          status: z.enum(connectionStatuses).openapi({
             description:
               "not_connected before the user connects it; connected while Huygen can read it; disconnected when its access can no longer be refreshed, so it needs connecting again",
           }),

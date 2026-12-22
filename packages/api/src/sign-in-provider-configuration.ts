@@ -32,3 +32,17 @@ export function microsoftSignInFrom(environment: Environment) {
 export function gitHubSignInFrom(environment: Environment) {
   return signInFrom("github", environment);
 }
+
+export function gitHubAppSlugFrom(environment: Environment) {
+  const slug = environment.GITHUB_APP_SLUG?.trim();
+  if (!slug) return null;
+  if (!/^[a-z0-9-]+$/i.test(slug)) {
+    throw new Error(`GITHUB_APP_SLUG is "${slug}"; set it to the last part of the address of your GitHub App, https://github.com/apps/<slug>.`);
+  }
+  if (!gitHubSignInFrom(environment)) {
+    throw new Error(
+      "Connecting GitHub for suggestions needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET next to GITHUB_APP_SLUG; set them, or leave out GITHUB_APP_SLUG to run without the connection.",
+    );
+  }
+  return slug;
+}

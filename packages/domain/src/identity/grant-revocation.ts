@@ -1,4 +1,6 @@
-import { providerNames, type SignInProvider } from "./social-sign-in";
+import { gitHubApi, gitHubTokenUrl } from "./github-account";
+import { freshAccessTokenOf, providerTimeoutMilliseconds, refreshTokens, type StoredTokens } from "./provider-tokens";
+import { providerNames, type ProviderKeys, type SignInProvider } from "./social-sign-in";
 
 export class GrantNotRevoked extends Error {
   constructor(provider: SignInProvider) {
@@ -8,40 +10,66 @@ export class GrantNotRevoked extends Error {
 
 export interface Grant {
   provider: SignInProvider;
-  token: string;
+  tokens: StoredTokens;
 }
 
-export function grantOf(provider: SignInProvider, { accessToken, refreshToken }: { accessToken: string | null; refreshToken: string | null }): Grant | null {
-  const token = refreshToken ?? accessToken;
-  return token ? { provider, token } : null;
+export type KeysOfProviders = Partial<Record<SignInProvider, ProviderKeys | null | undefined>>;
+
+async function answerTo(provider: SignInProvider, url: string, request: RequestInit) {
+  return fetch(url, { ...request, signal: AbortSignal.timeout(providerTimeoutMilliseconds) }).catch(() => {
+    throw new GrantNotRevoked(provider);
+  });
 }
 
-const revocationUrls: Partial<Record<SignInProvider, string>> = { google: "https://oauth2.googleapis.com/revoke" };
-
-export const providerTimeoutMilliseconds = 30_000;
-
-async function revokedAlready(response: Response) {
+async function revokedAlreadyAtGoogle(response: Response) {
   if (response.status !== 400) return false;
   const answer = (await response.json().catch(() => ({}))) as { error?: string };
   return answer.error === "invalid_token";
 }
 
-export async function revokeGrant({ provider, token }: Grant) {
-  const url = revocationUrls[provider];
-  if (!url) return;
-  const response = await fetch(url, {
+async function revokeAtGoogle({ accessToken, refreshToken }: StoredTokens) {
+  const token = refreshToken ?? accessToken;
+  if (!token) return;
+  const response = await answerTo("google", "https://oauth2.googleapis.com/revoke", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ token }),
-    signal: AbortSignal.timeout(providerTimeoutMilliseconds),
-  }).catch(() => {
-    throw new GrantNotRevoked(provider);
   });
-  if (!response.ok && !(await revokedAlready(response))) throw new GrantNotRevoked(provider);
+  if (!response.ok && !(await revokedAlreadyAtGoogle(response))) throw new GrantNotRevoked("google");
 }
 
-export async function revokeEveryGrant(grants: Grant[]) {
-  const revoked = await Promise.allSettled(grants.map(revokeGrant));
+async function accessTokenToRevokeAtGitHub(tokens: StoredTokens, keys: ProviderKeys) {
+  const fresh = freshAccessTokenOf(tokens);
+  if (fresh || !tokens.refreshToken) return fresh ?? tokens.accessToken;
+  const refresh = await refreshTokens({ tokenUrl: gitHubTokenUrl }, keys, tokens.refreshToken);
+  if (refresh.outcome === "unavailable") throw new GrantNotRevoked("github");
+  return refresh.outcome === "refreshed" ? refresh.tokens.accessToken : null;
+}
+
+async function revokeAtGitHub(tokens: StoredTokens, keys: ProviderKeys | null | undefined) {
+  if (!keys) throw new GrantNotRevoked("github");
+  const accessToken = await accessTokenToRevokeAtGitHub(tokens, keys);
+  if (!accessToken) return;
+  const response = await answerTo("github", `${gitHubApi}/applications/${encodeURIComponent(keys.clientId)}/token`, {
+    method: "DELETE",
+    headers: {
+      authorization: `Basic ${Buffer.from(`${keys.clientId}:${keys.clientSecret}`).toString("base64")}`,
+      accept: "application/vnd.github+json",
+      "content-type": "application/json",
+      "user-agent": "Huygen",
+    },
+    body: JSON.stringify({ access_token: accessToken }),
+  });
+  if (!response.ok && response.status !== 404) throw new GrantNotRevoked("github");
+}
+
+export async function revokeGrant({ provider, tokens }: Grant, keys: KeysOfProviders = {}) {
+  if (provider === "google") await revokeAtGoogle(tokens);
+  if (provider === "github") await revokeAtGitHub(tokens, keys.github);
+}
+
+export async function revokeEveryGrant(grants: Grant[], keys: KeysOfProviders) {
+  const revoked = await Promise.allSettled(grants.map((grant) => revokeGrant(grant, keys)));
   for (const result of revoked) {
     if (result.status === "rejected") console.error("A grant could not be revoked at its provider:", result.reason);
   }

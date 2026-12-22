@@ -47,6 +47,8 @@ Je kunt je aanmelden en inloggen met een Google- of Microsoft-account, en je Goo
 
 Je kunt je aanmelden en inloggen met een GitHub-account. Huygen vraagt GitHub alleen om je naam, de e-mailadressen van je account en of GitHub ze heeft geverifieerd, en de identificatie van je account. Het bewaart de identificatie en de tokens die GitHub geeft bij je account, om je te laten inloggen, en gebruikt het adres dat GitHub heeft geverifieerd als adres van een nieuw account bij Huygen. Bij inloggen met GitHub leest Huygen niets van wat je bij GitHub doet: je repository's, commits en issues blijven buiten bereik. GitHub ontkoppelen op je profiel verwijdert de identificatie en de tokens; Huygen verwijderen uit je GitHub-account doe je zelf, op github.com/settings/apps/authorizations.
 
+Vanaf je profiel kun je GitHub ook koppelen voor voorgestelde uren. Dat is een aparte stap met eigen tokens. Huygen bewaart dan de identificatie van het GitHub-account en die tokens, en vraagt GitHub op welke accounts en organisaties zijn app voor jou is geïnstalleerd, om je die lijst op je profiel te tonen. De lijst wordt niet bewaard. GitHub ontkoppelen verwijdert de identificatie en de tokens en vraagt GitHub ze in te trekken. Je account verwijderen doet hetzelfde, ook voor de tokens van het inloggen.
+
 ## Hoe lang wij ze bewaren
 
 Wij bewaren je gegevens zolang je een account of een workspace hebt. Elke nacht maken we een back-up van de database, en elke back-up bewaren we 30 dagen. Verwijder je een workspace of je account, dan gaan de gegevens direct uit de database en binnen 30 dagen uit de back-ups, als de laatste back-up waarin ze staan verloopt.

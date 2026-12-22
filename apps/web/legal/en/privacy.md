@@ -47,6 +47,8 @@ You can sign up and sign in with a Google or Microsoft account, and connect your
 
 You can sign up and sign in with a GitHub account. Huygen asks GitHub only for your name, the email addresses of your account and whether GitHub verified them, and the identifier of your account. It stores the identifier and the tokens GitHub gives with your account, to sign you in, and uses the address GitHub verified as the address of a new Huygen account. Signing in with GitHub does not read your activity at GitHub: your repositories, commits and issues stay out of reach. Unlinking GitHub on your profile deletes the identifier and the tokens; you remove Huygen from your GitHub account yourself, at github.com/settings/apps/authorizations.
 
+From your profile you can also connect GitHub for suggested hours. That is a separate step with tokens of its own. Huygen then stores the identifier of the GitHub account and those tokens, and asks GitHub on which accounts and organizations its app is installed for you, to show you that list on your profile. It does not store the list. Disconnecting GitHub deletes the identifier and the tokens and asks GitHub to revoke them. Deleting your account does the same, also for the tokens of signing in.
+
 ## How long we keep it
 
 We keep your data as long as you have an account or a workspace. Every night we make a backup of the database, and we keep each backup for 30 days. When you delete a workspace or your account, its data is removed from the database at once and leaves the backups within 30 days, when the last backup that contains it expires.
