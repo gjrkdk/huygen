@@ -1,0 +1,18 @@
+C1 control: the same times as own commits: 12-22 block 09:15-10:00 [09:32,09:40,09:58] | 12-22 moment_question [14:00]
+C1 only agent commits on the day: no suggestions
+C1 one agent commit alone: no suggestions
+C1 one own commit between two agent commits: 12-22 moment_question [09:40]
+C2 agent commit does not join: own 09:30 and 10:30, agent 10:00: 12-22 moment_question [09:30] | 12-22 moment_question [10:30]
+C2 control: the 10:00 commit is own, so it does join: 12-22 block 09:15-10:30 [09:30,10:00,10:30]
+C2 agent commits from another repository do not split: 12-22 block 09:15-10:00 [09:30,10:00]
+C3 block of own commits only: 12-22 block 09:15-10:00 [09:30,09:58]
+C3 agent commits around it: start and end stay 09:15-10:00 (also evidence for C4): 12-22 block 09:15-10:00 [09:15(agent),09:30,09:40(agent),09:58,10:00(agent)]
+C3 setup: yesterday's block, approved to remember the project: 12-21 block 08:45-09:30 [09:00,09:30]
+C3 setup: a single own moment at 10:00, answered with 10:00 to 11:00 to get a timed hour: 12-22 moment_question [10:00]
+C3 hour 10-11 and an agent commit at 14:00: agent commit is no edge of a gap: no suggestions
+C3 control: own commit at 14:00 does make an edge: 12-22 gap_question 11:00-14:00 [] | 12-22 moment_question [14:00]
+C3 setup: a single own moment at 14:00, answered with 14:00 to 15:00 to get a timed hour: 12-22 gap_question 11:00-14:00 [] | 12-22 moment_question [14:00]
+C3 hours 10-11 and 14-15, agent commit at 12:30: gap is still asked: 12-22 gap_question 11:00-14:00 []
+C3 control: own commit at 12:30 does stop the gap: 12-22 gap_question 11:00-12:30 [] | 12-22 moment_question [12:30] | 12-22 gap_question 12:30-14:00 []
+C3 back to the agent commit (from another repository): 12-22 gap_question 11:00-14:00 []
+C5 REST suggestions: 5; MCP structuredContent equal to REST: true; agent moments: 2026-12-22 09:15-10:45: 10:05 Cover the session with tests

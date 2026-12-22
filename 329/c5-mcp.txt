@@ -1,0 +1,18 @@
+5 activity suggestions from 15 Dec 2026 to 22 Dec 2026:
+21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828)
+- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari
+- 13:41, comment in acme/portal on GitHub: Login fails on Safari
+22 Dec 2026, 09:15 to 10:45 (suggestion afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2)
+- 09:32, commit in acme/portal on GitHub: Keep the session on Safari
+- 09:58, commit in acme/portal on GitHub: Test the session on Safari
+- 10:05, commit in acme/portal on GitHub: Cover the session with tests, made with an agent
+- 10:21, pull request opened in acme/portal on GitHub: Repair the login on Safari
+- 10:44, review in acme/portal on GitHub: Rename the settings
+22 Dec 2026, 12:05 to 12:55 (suggestion 16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7)
+- 12:20, status change in Northwind shop on Linear: Discount codes
+- 12:55, comment in Northwind shop on Linear: Discount codes
+22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7)
+- 16:05, commit in acme/portal on GitHub: Tidy the login page
+- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari
+22 Dec 2026, how long did this take? (suggestion 9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b)
+- 21:40, comment in acme/portal on GitHub: Login fails on Firefox

@@ -1,0 +1,12 @@
+Head commit: a6861b9911d1c628ade8c0f340ac6e79a0c294a0
+
+Local, only the touched packages
+packages/domain  vitest run src/tracking        Test Files 25 passed (25), Tests 668 passed (668)
+packages/api     vitest run activity openapi    Test Files  7 passed (7),  Tests  92 passed (92)
+apps/web         vitest run                     Test Files 17 passed (17), Tests 102 passed (102)
+
+CI (gh pr checks 332, run 51034185243)
+check        pass  8m10s
+docker       pass  1m18s
+e-invoices   pass  38s
+hosted       pass  1m3s
