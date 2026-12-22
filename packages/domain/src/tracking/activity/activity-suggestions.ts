@@ -289,10 +289,9 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
     ...suggestedEvents.map(({ event, destination }) => itemOfSpan(event, destination)),
     ...groups.map((group) => itemOfGroup(group, choices)),
   ];
-  const handledApartFromHours = moments.filter(
-    (moment) =>
-      isHandled(moment) && !hours.some((hour) => isWithin(moment, hour)) && !isPartOfHourOn(destinationFor(moment, choices)?.projectId, moment.at, hours, work),
-  );
+  const belongsToHour = (moment: ActivityMoment) =>
+    hours.some((hour) => isWithin(moment, hour)) || isPartOfHourOn(destinationFor(moment, choices)?.projectId, moment.at, hours, work);
+  const handledApartFromHours = moments.filter((moment) => isHandled(moment) && !belongsToHour(moment));
   const items = [...work, ...handledApartFromHours.map((moment) => itemOfMoments([moment], null))];
   const allWorkIsKnown = unavailableSources.length === 0;
   const gaps = allWorkIsKnown ? gapsBetween(items, (moment) => localDateOf(moment, day.timeZone)).filter((gap) => !ignored.has(gapKeyOf(gap))) : [];
