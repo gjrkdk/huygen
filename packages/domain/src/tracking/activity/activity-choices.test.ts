@@ -66,7 +66,11 @@ function suggestionsOf(actor: Actor) {
 }
 
 async function shownTo(actor: Actor) {
-  return (await suggestionsOf(actor)).map(({ start, end, places, projectId }) => [`${start} to ${end}`, places.map(({ name }) => name).join(", "), projectId]);
+  return (await suggestionsOf(actor)).map((suggestion) => [
+    suggestion.kind === "block" ? `${suggestion.start} to ${suggestion.end}` : "question",
+    suggestion.places.map(({ name }) => name).join(", "),
+    suggestion.projectId,
+  ]);
 }
 
 async function approveFirst(actor: Actor, projectId: string, taskId: string | null = null) {
@@ -208,6 +212,32 @@ describe("where a block goes", () => {
   });
 });
 
+describe("where a moment question goes", () => {
+  it("is the project and task chosen for its place, and the answer is remembered for the next one", async () => {
+    const { actor, acme, intranet } = await withProjects();
+    const development = await addTask(database, actor, { name: "Development", billable: true });
+    await changeProjectTasks(database, actor, acme.id, [development.id]);
+    activity.connect(actor.userId, [
+      ...momentsIn([portal], "2026-12-16", "10:00"),
+      ...momentsIn([portal], "2026-12-17", "10:00"),
+      ...momentsIn([portal], "2026-12-18", "10:00"),
+    ]);
+    const answerFirst = async (projectId: string, taskId: string | null) => {
+      const [first] = await suggestionsOf(actor);
+      return approveActivitySuggestion(database, actor, sources, { ...day, id: first!.id, projectId, taskId, duration: "0:30" });
+    };
+
+    await answerFirst(acme.id, development.id);
+    expect((await suggestionsOf(actor)).map(({ kind, projectId, taskId }) => [kind, projectId, taskId])).toEqual([
+      ["moment_question", acme.id, development.id],
+      ["moment_question", acme.id, development.id],
+    ]);
+
+    await answerFirst(intranet.id, null);
+    expect((await suggestionsOf(actor)).map(({ projectId, taskId }) => [projectId, taskId])).toEqual([[intranet.id, null]]);
+  });
+});
+
 describe("a place that is never suggested", () => {
   it("is dropped before grouping, listed by name and suggested again when the user undoes it", async () => {
     const { actor } = await signUp();
@@ -301,7 +331,7 @@ describe("a place that is never suggested", () => {
 });
 
 describe("approving all suggestions of a day", () => {
-  it("approves the calendar suggestions and the blocks of that day that have a project, and nothing else", async () => {
+  it("approves the calendar suggestions and the blocks of that day that have a project, and never a moment question", async () => {
     const { actor, acme, intranet } = await withProjects();
     const [standup, weekly, lunch] = [meeting("Standup", "09:00", "09:15"), meeting("Standup", "11:00", "11:30"), meeting("Lunch", "12:00", "13:00")];
     calendar.connect(actor.userId, [standup, weekly, lunch]);
@@ -321,9 +351,10 @@ describe("approving all suggestions of a day", () => {
       ["2026-12-18T10:00:00.000Z", "calendar", acme.id],
     ]);
     expect((await listCalendarSuggestions(database, actor, calendar, day)).map(({ title }) => title)).toEqual(["Lunch"]);
-    expect((await suggestionsOf(actor)).map(({ date, places }) => [date, places[0]!.name])).toEqual([
-      ["2026-12-17", "acme/portal"],
-      ["2026-12-18", "northwind/shop"],
+    expect((await suggestionsOf(actor)).map(({ kind, date, places, projectId }) => [kind, date, places[0]!.name, projectId])).toEqual([
+      ["block", "2026-12-17", "acme/portal", intranet.id],
+      ["block", "2026-12-18", "northwind/shop", null],
+      ["moment_question", "2026-12-18", "acme/portal", intranet.id],
     ]);
     expect(await approveAllSuggestions(database, actor, sources, day)).toEqual([]);
   });

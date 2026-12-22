@@ -4,6 +4,7 @@ const sources = { github: "GitHub", linear: "Linear" };
 
 const english = {
   suggested: "Suggested from your activity",
+  howLong: "How long did this take?",
   moments: "What this rests on",
   madeWithAgent: "made with an agent",
   loadFailed: "Huygen could not suggest hours from your activity. Try again later.",
@@ -32,6 +33,7 @@ export type ActivityTexts = typeof english;
 
 const dutch: ActivityTexts = {
   suggested: "Voorgesteld uit je activiteit",
+  howLong: "Hoe lang duurde dit?",
   moments: "Waar dit op rust",
   madeWithAgent: "met een agent gemaakt",
   loadFailed: "Huygen kon geen uren uit je activiteit voorstellen. Probeer het later opnieuw.",

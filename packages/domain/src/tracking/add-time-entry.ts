@@ -14,8 +14,8 @@ import {
 
 export interface SuggestionOrigin {
   source: "calendar" | "activity";
-  startsAt: Date;
-  endsAt: Date;
+  startsAt: Date | null;
+  endsAt: Date | null;
 }
 
 export async function addTimeEntryIn(transaction: Transaction, actor: Actor, input: NewTimeEntry, origin?: SuggestionOrigin) {

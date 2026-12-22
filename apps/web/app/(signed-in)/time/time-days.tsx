@@ -82,7 +82,7 @@ export function TimeDays({
       <SuggestionItem
         key={`suggestion-${suggestion.eventId}-${suggestion.projectId}-${suggestion.taskId}`}
         origin={texts.suggested}
-        suggestion={{ ...suggestion, title: suggestion.title || texts.noTitle, note: suggestion.title }}
+        suggestion={{ ...suggestion, title: suggestion.title || texts.noTitle, note: suggestion.title, times: suggestion }}
         projects={projects}
         texts={texts}
         onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(removed)}
@@ -96,11 +96,18 @@ export function TimeDays({
     const suggestionsApi = browserClient().v1["activity-suggestions"][":id"];
     const param = { id: suggestion.id };
     const removed = decided(() => fromActivity.forget(({ id }) => id === suggestion.id));
+    const isBlock = suggestion.kind === "block";
+    const firstMoment = suggestion.moments[0]!;
     return (
       <SuggestionItem
         key={`${suggestion.id}-${suggestion.projectId}-${suggestion.taskId}`}
-        origin={activityTexts.suggested}
-        suggestion={{ ...suggestion, title: suggestion.note ?? suggestion.moments[0]!.place, note: suggestion.note ?? "" }}
+        origin={isBlock ? activityTexts.suggested : activityTexts.howLong}
+        suggestion={{
+          ...suggestion,
+          title: suggestion.note ?? (isBlock ? firstMoment.place : firstMoment.title),
+          note: suggestion.note ?? "",
+          times: isBlock ? suggestion : null,
+        }}
         projects={projects}
         texts={texts}
         onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(removed)}
@@ -122,7 +129,10 @@ export function TimeDays({
   function suggestionsOn(date: string): Suggestion[] {
     return [
       ...on(date, fromCalendar.suggestions).map((suggestion) => ({ calendar: suggestion, startsAt: suggestion.startsAt })),
-      ...on(date, fromActivity.suggestions).map((suggestion) => ({ activity: suggestion, startsAt: suggestion.startsAt })),
+      ...on(date, fromActivity.suggestions).map((suggestion) => ({
+        activity: suggestion,
+        startsAt: suggestion.kind === "block" ? suggestion.startsAt : suggestion.moments[0]!.at,
+      })),
     ];
   }
 
@@ -171,7 +181,7 @@ export function TimeDays({
                 </h2>
                 {day && <span className="text-sm tabular-nums text-stone-600">Total {formatMinutes(day.totalMinutes)}</span>}
               </div>
-              {[...on(date, fromCalendar.suggestions), ...on(date, fromActivity.suggestions)].some(({ projectId }) => projectId !== null) && (
+              {[...on(date, fromCalendar.suggestions), ...on(date, fromActivity.suggestions).filter(({ kind }) => kind === "block")].some(({ projectId }) => projectId !== null) && (
                 <ApproveAllSuggestions texts={texts} onApproveAll={() => approveAllOn(date)} />
               )}
               <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">

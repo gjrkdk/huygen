@@ -12,9 +12,17 @@ export interface MomentRules {
   groupKeyOf: (moment: ActivityMoment) => string;
 }
 
-export interface ActivityBlock extends TimeSpan {
+interface ActivityBlock extends TimeSpan {
+  kind: "block";
   moments: ActivityMoment[];
 }
+
+interface MomentQuestion {
+  kind: "moment_question";
+  moments: ActivityMoment[];
+}
+
+export type ActivityGroup = ActivityBlock | MomentQuestion;
 
 interface Stretch {
   from: number;
@@ -54,19 +62,21 @@ function groupsOf(moments: ActivityMoment[], { isHandled, groupKeyOf }: MomentRu
   return groups;
 }
 
-export function blocksOf(moments: ActivityMoment[], busy: TimeSpan[], rules: MomentRules): ActivityBlock[] {
+export function blocksAndQuestionsOf(moments: ActivityMoment[], busy: TimeSpan[], rules: MomentRules): ActivityGroup[] {
   const ordered = [...moments].sort(inOrder);
   return freeStretches(busy).flatMap(({ from, to }) => {
-    const blocks: ActivityBlock[] = [];
+    const groups: ActivityGroup[] = [];
     let earliestStart = from;
     for (const group of groupsOf(ordered.filter(({ at }) => at.getTime() >= from && at.getTime() < to), rules)) {
-      if (group.length < 2) continue;
       const start = Math.max(Math.floor((group[0]!.at.getTime() - leadIn) / grid) * grid, earliestStart);
       const end = Math.min(Math.ceil(group.at(-1)!.at.getTime() / grid) * grid, to);
-      if (end - start < shortestBlock) continue;
-      blocks.push({ startsAt: new Date(start), endsAt: new Date(end), moments: group });
+      if (group.length < 2 || end - start < shortestBlock) {
+        groups.push({ kind: "moment_question", moments: group });
+        continue;
+      }
+      groups.push({ kind: "block", startsAt: new Date(start), endsAt: new Date(end), moments: group });
       earliestStart = end;
     }
-    return blocks;
+    return groups;
   });
 }
