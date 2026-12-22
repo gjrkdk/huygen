@@ -7,6 +7,8 @@ interface SuggestionDay {
   timeZone: string;
 }
 
+const quickAnswerMilliseconds = 300;
+
 type Problem = "notConnected" | "loadFailed";
 
 type Loaded<Suggestion, Source> = { suggestions: Suggestion[]; unavailableSources?: Source[] } | { problem: Problem };
@@ -40,6 +42,7 @@ export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloa
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [unavailableSources, setUnavailableSources] = useState<Source[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const [loading, setLoading] = useState(false);
   const newestLoad = useRef(0);
 
   useEffect(() => {
@@ -47,21 +50,26 @@ export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloa
     const thisLoad = ++newestLoad.current;
     const day = { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
     setAsked(day);
+    const sayLoading = setTimeout(() => setLoading(true), quickAnswerMilliseconds);
     load(day)
       .catch(() => ({ problem: "loadFailed" as const }))
       .then((loaded) => {
         if (thisLoad !== newestLoad.current) return;
+        clearTimeout(sayLoading);
+        setLoading(false);
         if ("suggestions" in loaded) setSuggestions(loaded.suggestions);
         setUnavailableSources("suggestions" in loaded ? (loaded.unavailableSources ?? []) : []);
         setProblem("problem" in loaded ? loaded.problem : null);
       });
     return () => {
+      clearTimeout(sayLoading);
       newestLoad.current += 1;
     };
   }, [reads, reloadOnChangeOf, load]);
 
   return {
     asked,
+    loading: reads && loading,
     suggestions: reads ? suggestions : [],
     unavailableSources: reads ? unavailableSources : [],
     problem: reads ? problem : null,

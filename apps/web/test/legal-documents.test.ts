@@ -99,6 +99,15 @@ describe("the legal documents", () => {
     for (const mention of mentions) expect(privacy).toContain(mention);
   });
 
+  it.each([
+    ["en", ["does not store your activity", "in the memory of our server for at most 5 minutes", "as soon as you disconnect GitHub", "as soon as you disconnect Linear"]],
+    ["nl", ["bewaart je activiteit niet", "hooguit 5 minuten in het geheugen van onze server", "zodra je GitHub ontkoppelt", "zodra je Linear ontkoppelt"]],
+  ] as const)("in %s, the privacy statement says how long Huygen keeps the activity it read in memory", async (language, mentions) => {
+    const privacy = JSON.stringify(await legalDocument(language, "privacy"));
+
+    for (const mention of mentions) expect(privacy).toContain(mention);
+  });
+
   it.each(legalDocuments)("let the Dutch text of %s prevail, in both languages", async (document) => {
     expect(JSON.stringify(await legalDocument("en", document))).toContain("the Dutch text prevails");
     expect(JSON.stringify(await legalDocument("nl", document))).toContain("de Nederlandse tekst voor");

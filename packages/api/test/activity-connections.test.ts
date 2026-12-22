@@ -94,8 +94,7 @@ describe(path, () => {
       activityMoment({ at, source: "linear", kind: "status_change", places }),
     );
     try {
-      let linearIsDown = false;
-      const on = createApi({
+      const options = {
         ...sharedDatabaseOptions,
         baseUrl,
         github: fakeGitHubKeys,
@@ -103,11 +102,10 @@ describe(path, () => {
         linear: fakeLinearKeys,
         listGitHubInstallations: async () => [],
         readGitHubActivity: async () => atGitHub,
-        readLinearActivity: async () => {
-          if (linearIsDown) throw new ActivityUnavailable();
-          return atLinear;
-        },
-      });
+        readLinearActivity: async () => atLinear,
+      };
+      const on = createApi(options);
+      const whileLinearIsDown = createApi({ ...options, readLinearActivity: () => Promise.reject(new ActivityUnavailable()) });
       for (const [provider, approve] of [
         ["github", (redirect: Redirect) => github.approve((request) => on.request(request), redirect, gitHubProfile())],
         ["linear", (redirect: Redirect) => linear.approve((request) => on.request(request), redirect, linearProfile())],
@@ -121,7 +119,7 @@ describe(path, () => {
       const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
       const send = (at: string, body: object) =>
         on.request(at, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) });
-      const suggestions = async () => (await ask(on, "GET", `/v1/activity-suggestions?${new URLSearchParams(day)}`, cookie)).json() as Promise<Suggestions>;
+      const suggestions = async (from = on) => (await ask(from, "GET", `/v1/activity-suggestions?${new URLSearchParams(day)}`, cookie)).json() as Promise<Suggestions>;
       const client = (await (await send("/v1/clients", acme)).json()) as { id: string };
       const project = (await (await send("/v1/projects", { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" } })).json()) as { id: string };
       const { suggestions: before } = await suggestions();
@@ -139,8 +137,7 @@ describe(path, () => {
       expect(together).toMatchObject({ suggestions: [{ kind: "block", start: "09:15", end: "10:00", projectId: project.id }], unavailableSources: [] });
       expect(together.suggestions[0]!.moments.map(({ source }) => source)).toEqual(["github", "linear"]);
 
-      linearIsDown = true;
-      expect(await suggestions()).toMatchObject({ suggestions: [{ kind: "moment_question", projectId: project.id }], unavailableSources: ["linear"] });
+      expect(await suggestions(whileLinearIsDown)).toMatchObject({ suggestions: [{ kind: "moment_question", projectId: project.id }], unavailableSources: ["linear"] });
     } finally {
       linear.restore();
     }

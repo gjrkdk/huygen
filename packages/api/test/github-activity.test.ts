@@ -47,7 +47,8 @@ function fromEvents(query: string, { foundByNumber = [], histories = {} }: Activ
 
 function gitHubWith(activity: Activity) {
   const asked: { name: string; url: URL; authorization: string | null; query: string; variables: Record<string, unknown> }[] = [];
-  const nodes = (numbered: Numbered[] = []) => ({ nodes: numbered });
+  const nodeIdOf = ({ repository, number }: Numbered) => `${repository.nameWithOwner}#${number}`;
+  const nodes = (numbered: Numbered[] = []) => ({ nodes: numbered.map((item) => item && { id: nodeIdOf(item) }) });
 
   function answer(name: string, query: string, variables: Record<string, unknown>) {
     if (name === "Member") return { data: { viewer: member } };
@@ -56,11 +57,15 @@ function gitHubWith(activity: Activity) {
       return { data: { authored: nodes(authored), commented: nodes(commented), reviewed: nodes(reviewed), involved: nodes(involved) } };
     }
     if (name === "Issues") return { data: { issues: nodes(activity.issues) } };
-    if (name === "FromEvents") return fromEvents(query, activity);
-    const batches = Object.values(variables) as string[][];
-    if (batches.some((ids) => ids.length > 100)) return { errors: [{ type: "ARGUMENT_LIMIT", message: "You may not provide more than 100 node ids" }] };
-    const known = new Map([...recorded.commitDetails, ...(activity.commits ?? [])].map((found) => [idOf(found.oid), found]));
-    return { data: Object.fromEntries(batches.map((ids, index) => [`batch${index}`, ids.map((id) => known.get(id) ?? null)])) };
+    if (name === "NumbersFromEvents" || name === "HeadsFromEvents") return fromEvents(query, activity);
+    const ids = variables.ids as string[];
+    if (ids.length > 100) return { errors: [{ type: "ARGUMENT_LIMIT", message: "You may not provide more than 100 node ids" }] };
+    const { authored = [], commented = [], reviewed = [], involved = [], issues = [] } = activity;
+    const numbered = { WholePullRequests: [...authored, ...commented, ...reviewed], InvolvedPullRequests: involved, WholeIssues: issues }[name];
+    const known = numbered
+      ? new Map(numbered.filter((item) => item !== null).map((item) => [nodeIdOf(item), item]))
+      : new Map([...recorded.commitDetails, ...(activity.commits ?? [])].map((found) => [idOf(found.oid), found]));
+    return { data: { nodes: ids.map((id) => known.get(id) ?? null) } };
   }
 
   const fetchImplementation = (async (input: string, init: RequestInit) => {
@@ -224,7 +229,7 @@ describe("the member's commits", () => {
     });
 
     expect(shown(await read())).toEqual(["2026-12-21T09:55:00Z commit", "2026-12-21T10:55:00Z commit"]);
-    expect(asked.find(({ name }) => name === "FromEvents")!.variables).toEqual({ member: member.id, since: range.from.toISOString() });
+    expect(asked.find(({ name }) => name === "HeadsFromEvents")!.variables).toEqual({ member: member.id, since: range.from.toISOString() });
   });
 
   it("are also read from a push that a later force push replaced", async () => {
@@ -319,9 +324,8 @@ describe("the requests to GitHub", () => {
     await read();
 
     const changed = "updated:>=2026-12-13T17:00:00Z sort:updated-desc";
-    expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events"]);
+    expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events", "Events", "Events"]);
     expect(asked[1]!.variables).toEqual({
-      login: "gjrkdk",
       authored: `is:pr author:gjrkdk ${changed}`,
       commented: `is:pr commenter:gjrkdk -author:gjrkdk ${changed}`,
       reviewed: `is:pr reviewed-by:gjrkdk -author:gjrkdk -commenter:gjrkdk ${changed}`,
@@ -332,13 +336,13 @@ describe("the requests to GitHub", () => {
     expect(new Set(asked.map(({ authorization }) => authorization))).toEqual(new Set(["Bearer ghu_token"]));
   });
 
-  it("stay within eight for a busy member, whose events fill three pages", async () => {
+  it("ask once per kind of work for a member whose events fill three pages", async () => {
     const events = Array.from({ length: 300 }, (_, index) => push(`a${index}`, { ref: `refs/heads/branch-${index}` }));
 
     const { read, asked } = gitHubWith({ authored: [authored310], events });
 
     await read();
-    expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events", "Events", "Events", "FromEvents", "CommitDetails"]);
+    expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events", "Events", "Events", "WholePullRequests", "HeadsFromEvents", "CommitDetails"]);
   });
 
   function manyCommits(count: number) {
@@ -348,20 +352,35 @@ describe("the requests to GitHub", () => {
     return { authored, commits: commits.map(({ oid }) => details(oid)) };
   }
 
-  it("ask for the details of more than 100 commits in one go", async () => {
+  it("do not wait for each other when they are independent", async () => {
+    const waiting: (() => void)[] = [];
+    const answeredTogether = (count: number, answer: object) => () =>
+      new Promise<Response>((resolve) => {
+        waiting.push(() => resolve(Response.json(answer)));
+        if (waiting.length === count) waiting.splice(0).forEach((release) => release());
+      });
+    const { read, asked } = gitHubWith({ ...manyCommits(60), events: answeredTogether(3, []), answers: { CommitDetails: answeredTogether(3, { data: { nodes: [] } }) } });
+
+    await read();
+
+    expect(asked.filter(({ name }) => name === "Events")).toHaveLength(3);
+    expect(asked.filter(({ name }) => name === "CommitDetails")).toHaveLength(3);
+  });
+
+  it("ask for the details of commits 25 at a time", async () => {
     const { read, asked } = gitHubWith(manyCommits(250));
 
     expect(commitsAmong(await read())).toHaveLength(250);
-    expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events", "CommitDetails"]);
+    expect(asked.filter(({ name }) => name === "CommitDetails").map(({ variables }) => (variables.ids as string[]).length)).toEqual(Array(10).fill(25));
   });
 
-  it("stay within eight for a member with 620 commits, of which the latest 500 count", async () => {
+  it("stay within 28 for a member with 620 commits, of which the latest 500 count", async () => {
     const events = Array.from({ length: 300 }, (_, index) => push(`a${index}`, { ref: `refs/heads/branch-${index}` }));
     const { read, asked } = gitHubWith({ ...manyCommits(620), events });
 
     const titles = commitsAmong(await read()).map(({ title }) => title);
 
-    expect(asked).toHaveLength(8);
+    expect(asked).toHaveLength(28);
     expect(new Set(titles)).toEqual(new Set(Array.from({ length: 500 }, (_, index) => `Commit many${index}`)));
   });
 
@@ -377,7 +396,7 @@ describe("the requests to GitHub", () => {
 
     await read();
 
-    const heads = lookedUp(asked.find(({ name }) => name === "FromEvents")!.query, /object\(oid: "(\w+)"\)/g);
+    const heads = lookedUp(asked.find(({ name }) => name === "HeadsFromEvents")!.query, /object\(oid: "(\w+)"\)/g);
     expect(heads).toEqual(["b0", ...quietBranches.map(({ payload }) => payload.head), ...busyBranch.slice(1, 15).map(({ payload }) => payload.head)]);
     expect(heads).toHaveLength(25);
   });
@@ -393,7 +412,8 @@ describe("the requests to GitHub", () => {
 
     await read();
 
-    const looked = lookedUp(asked.find(({ name }) => name === "FromEvents")!.query, /issueOrPullRequest\(number: (\d+)\)/g);
+    const lookups = asked.filter(({ name }) => name === "NumbersFromEvents");
+    const looked = lookups.flatMap(({ query }) => lookedUp(query, /issueOrPullRequest\(number: (\d+)\)/g));
     expect(looked).toEqual(Array.from({ length: 50 }, (_, index) => String(index + 1)));
   });
 
@@ -401,7 +421,7 @@ describe("the requests to GitHub", () => {
     const { read, asked } = gitHubWith({ events: [{ ...recorded.mergedEvent, payload: { action: "merged", pull_request: { number: 208 } } }], foundByNumber: [mergedForAnApp208] });
 
     expect(shown(await read())).toContain("2026-12-16T08:56:40Z pull_request_merged");
-    expect(asked.find(({ name }) => name === "FromEvents")!.variables).toEqual({ login: "gjrkdk" });
+    expect(asked.find(({ name }) => name === "NumbersFromEvents")!.variables).toEqual({ login: "gjrkdk" });
   });
 
   it("do not look up again what a search found", async () => {
@@ -409,7 +429,7 @@ describe("the requests to GitHub", () => {
 
     await read();
 
-    expect(asked.map(({ name }) => name)).not.toContain("FromEvents");
+    expect(asked.map(({ name }) => name)).not.toContain("NumbersFromEvents");
   });
 });
 

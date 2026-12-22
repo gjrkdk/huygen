@@ -14,6 +14,7 @@ import {
 } from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
 import { combinedActivity, type ActivityProvider } from "../tracking/activity/activity-source";
+import { keptActivity } from "../tracking/activity/kept-activity";
 import { combinedCalendar } from "../tracking/calendar/calendar";
 import {
   activityConnectionsOf,
@@ -274,7 +275,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   const billing = options.billing ?? null;
   const withBilling = <Acting extends Actor>(actor: Acting): Acting => (billing ? { ...actor, billing: true } : actor);
   const activitySetUp = activitySetUpOf(options);
-  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing, activitySetUp));
+  const kept = options.keptActivity ?? keptActivity();
+  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing, activitySetUp, kept));
   const providers = providersOn(options);
   const calendarProvidersInUse = calendarProvidersOn(options);
   const binding = {
@@ -509,13 +511,13 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     activity(readers: ActivityReaders) {
       const activities = connectedActivities(database, activitySetUp, readers);
-      return activities.length === 0 ? null : combinedActivity(activities);
+      return activities.length === 0 ? null : combinedActivity(activities.map(kept.keeping));
     },
 
     async disconnectActivity(provider: ActivityProvider, requestHeaders: Headers) {
       const keys = requireActivityKeys(provider);
       const { user } = await sessionOf(requestHeaders);
-      await disconnectActivity(database, provider, keys, user.id);
+      await disconnectActivity(database, kept, provider, keys, user.id);
     },
 
     async signInMethods(requestHeaders: Headers) {
@@ -709,6 +711,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     async deleteAccount(requestHeaders: Headers, request: AccountDeletionRequest, channel?: Channel) {
       const { user } = await sessionOf(requestHeaders);
       const grants = await deleteAccount(database, { userId: user.id, email: user.email, channel }, request, { billing });
+      kept.forget(user.id);
       await revokeEveryGrant(grants, options);
       const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
       return { sessionCookies: headers.getSetCookie() };

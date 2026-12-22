@@ -1,4 +1,4 @@
-interface Connection<Node> {
+export interface Connection<Node> {
   nodes: (Node | null)[] | null;
 }
 
@@ -115,27 +115,47 @@ export interface MemberAnswer {
   viewer: { login: string; id: string };
 }
 
+export interface Found {
+  id: string;
+}
+
 export const pullRequestsQuery = `
-query PullRequests($login: String!, $authored: String!, $commented: String!, $reviewed: String!, $involved: String!) {
-  authored: search(type: ISSUE, query: $authored, first: 50) { nodes { ...WholePullRequest } }
-  commented: search(type: ISSUE, query: $commented, first: 50) { nodes { ...WholePullRequest } }
-  reviewed: search(type: ISSUE, query: $reviewed, first: 50) { nodes { ...WholePullRequest } }
-  involved: search(type: ISSUE, query: $involved, first: 100) { nodes { ...InvolvedPullRequest } }
+query PullRequests($authored: String!, $commented: String!, $reviewed: String!, $involved: String!) {
+  authored: search(type: ISSUE, query: $authored, first: 50) { nodes { ... on PullRequest { id } } }
+  commented: search(type: ISSUE, query: $commented, first: 50) { nodes { ... on PullRequest { id } } }
+  reviewed: search(type: ISSUE, query: $reviewed, first: 50) { nodes { ... on PullRequest { id } } }
+  involved: search(type: ISSUE, query: $involved, first: 100) { nodes { ... on PullRequest { id } } }
+}`;
+
+export type PullRequestsAnswer = Record<"authored" | "commented" | "reviewed" | "involved", Nodes<Found>>;
+
+export const issuesQuery = `
+query Issues($issues: String!) {
+  issues: search(type: ISSUE, query: $issues, first: 100) { nodes { ... on Issue { id } } }
+}`;
+
+export interface IssuesAnswer {
+  issues: Nodes<Found>;
+}
+
+export const wholePullRequestsQuery = `
+query WholePullRequests($ids: [ID!]!, $login: String!) {
+  nodes(ids: $ids) { ...WholePullRequest }
 }
 ${involvedPullRequest}
 ${wholePullRequest}`;
 
-export type PullRequestsAnswer = Record<"authored" | "commented" | "reviewed" | "involved", Nodes<GitHubPullRequest>>;
+export const involvedPullRequestsQuery = `
+query InvolvedPullRequests($ids: [ID!]!) {
+  nodes(ids: $ids) { ...InvolvedPullRequest }
+}
+${involvedPullRequest}`;
 
-export const issuesQuery = `
-query Issues($issues: String!) {
-  issues: search(type: ISSUE, query: $issues, first: 100) { nodes { ...WholeIssue } }
+export const wholeIssuesQuery = `
+query WholeIssues($ids: [ID!]!) {
+  nodes(ids: $ids) { ...WholeIssue }
 }
 ${wholeIssue}`;
-
-export interface IssuesAnswer {
-  issues: Nodes<GitHubIssue>;
-}
 
 function changedSince(from: Date) {
   return `updated:>=${from.toISOString().slice(0, 19)}Z sort:updated-desc`;
@@ -144,7 +164,6 @@ function changedSince(from: Date) {
 export function pullRequestSearchesOf(login: string, from: Date) {
   const changed = changedSince(from);
   return {
-    login,
     authored: `is:pr author:${login} ${changed}`,
     commented: `is:pr commenter:${login} -author:${login} ${changed}`,
     reviewed: `is:pr reviewed-by:${login} -author:${login} -commenter:${login} ${changed}`,
@@ -171,20 +190,28 @@ function inRepository(fullName: string) {
   return `repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)})`;
 }
 
-export function fromEventsQuery(numbered: NumberReference[], heads: PushedHead[]) {
+export function numbersFromEventsQuery(references: NumberReference[]) {
   return `
-query FromEvents(${numbered.length > 0 ? "$login: String!, " : ""}${heads.length > 0 ? "$member: ID!, $since: GitTimestamp!" : ""}) {
-  ${numbered
+query NumbersFromEvents($login: String!) {
+  ${references
     .map(({ repository, number }, index) => `numbered${index}: ${inRepository(repository)} { issueOrPullRequest(number: ${number}) { ...WholePullRequest ...WholeIssue } }`)
     .join("\n  ")}
+}
+${involvedPullRequest}
+${wholePullRequest}
+${wholeIssue}`;
+}
+
+export function headsFromEventsQuery(heads: PushedHead[]) {
+  return `
+query HeadsFromEvents($member: ID!, $since: GitTimestamp!) {
   ${heads
     .map(
       ({ repository, head }, index) =>
         `head${index}: ${inRepository(repository)} { ${repositoryFields} object(oid: ${JSON.stringify(head)}) { ... on Commit { history(first: 100, since: $since, author: { id: $member }) { nodes { ${commitFields} } } } } }`,
     )
     .join("\n  ")}
-}
-${numbered.length > 0 ? [involvedPullRequest, wholePullRequest, wholeIssue].join("\n") : ""}`;
+}`;
 }
 
 interface FoundByNumber {
@@ -197,10 +224,9 @@ interface FoundByHead extends GitHubRepository {
 
 export type FromEventsAnswer = Record<string, FoundByNumber | FoundByHead | null>;
 
-export function commitDetailsQuery(batches: string[][]) {
-  return `
-query CommitDetails(${batches.map((_, index) => `$ids${index}: [ID!]!`).join(", ")}) {
-  ${batches.map((_, index) => `batch${index}: nodes(ids: $ids${index}) { ...CommitDetails }`).join("\n  ")}
+export const commitDetailsQuery = `
+query CommitDetails($ids: [ID!]!) {
+  nodes(ids: $ids) { ...CommitDetails }
 }
 fragment CommitDetails on Commit {
   oid
@@ -210,6 +236,3 @@ fragment CommitDetails on Commit {
   authors(first: 10) { nodes { user { login } } }
   associatedPullRequests(first: 5) { nodes { ${mergedAsFields} } }
 }`;
-}
-
-export type CommitDetailsAnswer = Record<string, (GitHubCommitDetails | null)[]>;

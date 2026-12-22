@@ -16,6 +16,7 @@ import {
   rangeOf,
   sharedDestinationOf,
   startsWithin,
+  suggestedDaysBefore,
   timedHoursOf,
   validatedDay,
   type Destination,
@@ -251,10 +252,10 @@ function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
   return (isGap(suggested) ? suggested.gap.startsAt : suggested.group.moments[0]!.at).getTime();
 }
 
-async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay) {
+async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay, daysOfMomentsBefore = suggestedDaysBefore) {
   const asked = rangeOf(day);
   const range = widened(asked);
-  const [{ moments: found, unavailableSources }, events] = await Promise.all([activity.momentsOf(actor.userId, range), eventsIn(calendar, actor, range)]);
+  const [{ moments: found, unavailableSources }, events] = await Promise.all([activity.momentsOf(actor.userId, widened(rangeOf(day, daysOfMomentsBefore))), eventsIn(calendar, actor, range)]);
   const moments = found.filter(({ madeWithAgent }) => !madeWithAgent);
   const commitsWithAgent = found.filter(({ madeWithAgent }) => madeWithAgent);
   const { hours, suggestedEvents, handled, ignored, choices } = await asUser(database, actor, async (transaction) => {
@@ -379,7 +380,7 @@ export async function approveActivitySuggestion(database: Database, actor: Actor
 }
 
 export async function readyActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay) {
-  const { groups } = await suggestedActivity(database, actor, sources, day);
+  const { groups } = await suggestedActivity(database, actor, sources, day, 0);
   const blocks = groups.filter(({ group }) => group.kind === "block");
   return blocks.flatMap((suggested) => readyOn(day, suggested));
 }

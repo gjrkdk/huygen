@@ -3,7 +3,8 @@ import { APIError, type BetterAuthOptions } from "better-auth";
 import { getOAuthState } from "better-auth/api";
 import { InvalidInput } from "../invalid-input";
 import type { ActivityProvider } from "../tracking/activity/activity-source";
-import { replaceEarlierConnections, type ActivitySetUp } from "./activity-connections";
+import type { KeptActivity } from "../tracking/activity/kept-activity";
+import { activityProviderOfProviderId, replaceEarlierConnections, type ActivitySetUp } from "./activity-connections";
 import { calendarOfProviderId } from "./calendar-connections";
 import type { BillingPort } from "./billing-port";
 import { acceptInvitation, InvitationClosed, InvitationNotFound, openInvitation } from "./invitations";
@@ -175,6 +176,7 @@ export function providerSignUpHooks(
   freeAccessDays: number,
   billing: BillingPort | null,
   activitySetUp: ActivitySetUp,
+  keptActivity: KeptActivity,
 ): BetterAuthOptions["databaseHooks"] {
   return {
     user: {
@@ -207,7 +209,12 @@ export function providerSignUpHooks(
           if (context?.path === callbackPath) await refuseLinkingByAddress(database, account);
         },
         async after(account) {
-          await replaceEarlierConnections(database, activitySetUp, account);
+          await replaceEarlierConnections(database, keptActivity, activitySetUp, account);
+        },
+      },
+      update: {
+        async after(account) {
+          if (activityProviderOfProviderId(account.providerId)) keptActivity.forget(account.userId);
         },
       },
     },

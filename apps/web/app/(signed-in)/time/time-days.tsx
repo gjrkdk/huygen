@@ -187,6 +187,11 @@ export function TimeDays({
           {texts.loadFailed}
         </p>
       )}
+      {fromActivity.loading && (
+        <p role="status" className="text-sm text-stone-600">
+          {activityTexts.loading}
+        </p>
+      )}
       {fromActivity.problem === "loadFailed" && (
         <p role="status" className="text-sm text-stone-600">
           {activityTexts.loadFailed}

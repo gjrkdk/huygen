@@ -60,6 +60,27 @@ test("the time page shows blocks of activity between hours and calendar suggesti
   await expect(hours).toHaveCount(2);
 });
 
+test("the time page says that activity suggestions are loading, while the hours and the calendar suggestions are there already", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  let answer = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/v1/activity-suggestions?*", async (route) => {
+    await answered;
+    await route.continue();
+  });
+
+  await page.goto("/time");
+  const loading = page.getByRole("status").filter({ hasText: "Looking for hours to suggest from your activity" });
+  await expect(loading).toBeVisible();
+  await expect(page.getByRole("listitem", { name: /^Suggested from your calendar/ })).toHaveCount(4);
+  await expect(page.getByRole("listitem", { name: /^Suggested from your activity/ })).toHaveCount(0);
+
+  answer();
+
+  await expect(page.getByRole("listitem", { name: /^Suggested from your activity/ })).toHaveCount(4);
+  await expect(loading).toHaveCount(0);
+});
+
 test("ignoring an event gives its time back to the activity in it", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
 

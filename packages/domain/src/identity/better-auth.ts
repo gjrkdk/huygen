@@ -21,6 +21,7 @@ import { APIError, betterAuth, type BetterAuthOptions } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { genericOAuth, jwt } from "better-auth/plugins";
 import { activityProviders } from "../tracking/activity/activity-source";
+import type { KeptActivity } from "../tracking/activity/kept-activity";
 import type { EmailTransport } from "../billing/email-transport";
 import type { BillingPort } from "./billing-port";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
@@ -44,6 +45,7 @@ export interface IdentityOptions {
   github?: ProviderKeys | null | undefined;
   gitHubAppSlug?: string | null | undefined;
   linear?: ProviderKeys | null | undefined;
+  keptActivity?: KeptActivity | undefined;
 }
 
 export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;

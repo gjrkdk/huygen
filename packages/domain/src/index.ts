@@ -340,6 +340,7 @@ export {
   type NeverSuggesting,
   type SuggestedMoment,
 } from "./tracking/activity/activity-suggestions";
+export { keptActivity, type KeptActivity } from "./tracking/activity/kept-activity";
 export { listNeverSuggestedPlaces, suggestPlaceAgain, type PlaceKey } from "./tracking/activity/activity-choices";
 export { approveAllSuggestions, type SuggestionSources } from "./tracking/approve-all-suggestions";
 export { activityMoment, fakeActivitySource, repository, type FakeActivitySource } from "./tracking/activity/fake-activity-source";

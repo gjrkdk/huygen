@@ -9,6 +9,7 @@ import {
   type ProviderActivity,
   type ReadActivity,
 } from "../tracking/activity/activity-source";
+import type { KeptActivity } from "../tracking/activity/kept-activity";
 import { gitHubAccountWithoutAddress, gitHubTokenUrl } from "./github-account";
 import { revokeEveryGrant } from "./grant-revocation";
 import { linearAccountWithoutAddress, linearTokenUrl } from "./linear-account";
@@ -150,23 +151,24 @@ export function connectedActivities(database: Database, setUp: ActivitySetUp, re
   });
 }
 
-async function removeConnections(database: Database, provider: ActivityProvider, keys: ProviderKeys, userId: string, ...narrowedTo: SQL[]) {
+async function removeConnections(database: Database, kept: KeptActivity, provider: ActivityProvider, keys: ProviderKeys, userId: string, ...narrowedTo: SQL[]) {
   const removed = await database
     .delete(accounts)
     .where(and(connectionOfUser(activityProviderIdOf(provider), userId), ...narrowedTo))
     .returning(storedTokens);
+  kept.forget(userId);
   await revokeEveryGrant(
     removed.map((tokens) => ({ provider, tokens })),
     { [provider]: keys },
   );
 }
 
-export function disconnectActivity(database: Database, provider: ActivityProvider, keys: ProviderKeys, userId: string) {
-  return removeConnections(database, provider, keys, userId);
+export function disconnectActivity(database: Database, kept: KeptActivity, provider: ActivityProvider, keys: ProviderKeys, userId: string) {
+  return removeConnections(database, kept, provider, keys, userId);
 }
 
-export async function replaceEarlierConnections(database: Database, setUp: ActivitySetUp, connected: { id: string; userId: string; providerId: string }) {
+export async function replaceEarlierConnections(database: Database, kept: KeptActivity, setUp: ActivitySetUp, connected: { id: string; userId: string; providerId: string }) {
   const provider = activityProviderOfProviderId(connected.providerId);
   const keys = provider && activityKeysOf(setUp, provider);
-  if (keys) await removeConnections(database, provider, keys, connected.userId, ne(accounts.id, connected.id));
+  if (keys) await removeConnections(database, kept, provider, keys, connected.userId, ne(accounts.id, connected.id));
 }
