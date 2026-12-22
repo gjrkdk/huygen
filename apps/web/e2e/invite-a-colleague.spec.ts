@@ -9,7 +9,7 @@ test("the owner invites a colleague, who signs up through the emailed link and j
   await signUp(page, ownerEmail);
 
   await page.getByRole("link", { name: `Signed in as ${ownerEmail}` }).click();
-  await page.getByLabel("Name").fill("Ada Lovelace");
+  await page.getByLabel("Name", { exact: true }).fill("Ada Lovelace");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved.");
 
