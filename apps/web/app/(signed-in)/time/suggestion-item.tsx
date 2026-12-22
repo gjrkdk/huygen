@@ -10,9 +10,7 @@ import { TaskSelect } from "./task-select";
 export interface SuggestedHour {
   title: string;
   note: string;
-  start: string;
-  end: string;
-  minutes: number;
+  times: { start: string; end: string; minutes: number } | null;
   projectId: string | null;
   taskId: string | null;
 }
@@ -22,10 +20,11 @@ export interface SuggestionChoice {
   taskId: string | null;
   start?: string;
   end?: string;
+  duration?: string;
   note?: string;
 }
 
-const fieldNames = ["projectId", "taskId", "start", "end", "note"] as const;
+const fieldNames = ["projectId", "taskId", "start", "end", "duration", "note"] as const;
 
 const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 text-stone-900 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 bg-white px-2 py-1 font-medium text-stone-900 hover:bg-stone-100 disabled:opacity-60";
@@ -37,8 +36,9 @@ function knownProject(projects: ProjectOption[], projectId: string | null) {
 function changesOf(data: FormData, suggestion: SuggestedHour, changing: boolean) {
   if (!changing) return {};
   const [start, end, note] = [data.get("start"), data.get("end"), data.get("note")].map(String) as [string, string, string];
-  const times = start !== suggestion.start || end !== suggestion.end ? { start, end } : {};
-  return { ...times, ...(note !== suggestion.note ? { note } : {}) };
+  const times = start !== (suggestion.times?.start ?? "") || end !== (suggestion.times?.end ?? "") ? { start, end } : {};
+  const duration = String(data.get("duration") ?? "").trim();
+  return { ...times, ...(duration ? { duration } : {}), ...(note !== suggestion.note ? { note } : {}) };
 }
 
 export function SuggestionItem({
@@ -60,7 +60,8 @@ export function SuggestionItem({
 }) {
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
-  const [changing, setChanging] = useState(false);
+  const { times } = suggestion;
+  const [changing, setChanging] = useState(times === null);
   const [projectId, setProjectId] = useState(knownProject(projects, suggestion.projectId));
   const tasks = projects.find((project) => project.id === projectId)?.tasks ?? [];
   const suggestedTask = projectId === suggestion.projectId && tasks.some((task) => task.id === suggestion.taskId) ? suggestion.taskId! : "";
@@ -90,11 +91,13 @@ export function SuggestionItem({
         <span>
           <span className="block text-xs uppercase tracking-wide">{origin}</span>
           <span className="font-medium text-stone-600">{suggestion.title}</span>
-          <span className="block">
-            {suggestion.start} {texts.to} {suggestion.end}
-          </span>
+          {times && (
+            <span className="block">
+              {times.start} {texts.to} {times.end}
+            </span>
+          )}
         </span>
-        <span className="font-medium tabular-nums">{formatMinutes(suggestion.minutes)}</span>
+        {times && <span className="font-medium tabular-nums">{formatMinutes(times.minutes)}</span>}
       </div>
       {children}
       {problem.formError}
@@ -133,17 +136,29 @@ export function SuggestionItem({
         )}
         {changing && (
           <>
+            {!times && (
+              <>
+                <div className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1">
+                    {texts.duration}
+                    <input name="duration" placeholder={texts.durationExample} {...problem.describedBy("duration")} className={inputClass} />
+                  </label>
+                  {problem.fieldError("duration")}
+                </div>
+                <span className="py-1">{texts.orTimes}</span>
+              </>
+            )}
             <div className="flex flex-col gap-1">
               <label className="flex flex-col gap-1">
                 {texts.start}
-                <input name="start" type="time" required defaultValue={suggestion.start} {...problem.describedBy("start")} className={inputClass} />
+                <input name="start" type="time" required={times !== null} defaultValue={times?.start} {...problem.describedBy("start")} className={inputClass} />
               </label>
               {problem.fieldError("start")}
             </div>
             <div className="flex flex-col gap-1">
               <label className="flex flex-col gap-1">
                 {texts.end}
-                <input name="end" type="time" required defaultValue={suggestion.end} {...problem.describedBy("end")} className={inputClass} />
+                <input name="end" type="time" required={times !== null} defaultValue={times?.end} {...problem.describedBy("end")} className={inputClass} />
               </label>
               {problem.fieldError("end")}
             </div>

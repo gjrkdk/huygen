@@ -17,7 +17,11 @@ function send(path: string, body: unknown, cookie: string, on = withActivity) {
 async function listed(cookie: string) {
   const response = await withActivity.request(suggestionsOfTheDay, { headers: { cookie } });
   expect(response.status).toBe(200);
-  return ((await response.json()) as { suggestions: { id: string; date: string; start: string; end: string; projectId: string | null }[] }).suggestions;
+  return ((await response.json()) as { suggestions: { id: string; kind: string; date: string; start?: string; end?: string; projectId: string | null }[] }).suggestions;
+}
+
+function timesOf({ kind, start, end }: { kind: string; start?: string; end?: string }) {
+  return kind === "block" ? `${start} to ${end}` : kind;
 }
 
 async function projectFor(cookie: string) {
@@ -34,11 +38,12 @@ describe("/v1/activity-suggestions", () => {
 
     const suggestions = await listed(cookie);
 
-    expect(suggestions.map(({ date, start, end }) => `${date} ${start} to ${end}`)).toEqual([
+    expect(suggestions.map((suggestion) => `${suggestion.date} ${timesOf(suggestion)}`)).toEqual([
       "2026-12-17 13:05 to 13:45",
       "2026-12-18 09:15 to 10:45",
       "2026-12-18 12:05 to 12:55",
       "2026-12-18 15:50 to 16:20",
+      "2026-12-18 moment_question",
     ]);
     expect(suggestions[2]).toEqual({
       id: expect.any(String),
@@ -67,7 +72,7 @@ describe("/v1/activity-suggestions", () => {
         expect.objectContaining({ time: "12:55", kind: "comment" }),
       ],
     });
-    const [yesterday, morning, noon, afternoon] = suggestions.map(({ id }) => `/v1/activity-suggestions/${id}`);
+    const [yesterday, morning, noon, afternoon, evening] = suggestions.map(({ id }) => `/v1/activity-suggestions/${id}`);
 
     const approved = await send(`${morning}/approve`, { ...day, projectId: project.id }, cookie);
     expect(approved.status).toBe(201);
@@ -78,7 +83,35 @@ describe("/v1/activity-suggestions", () => {
 
     expect((await send(`${yesterday}/ignore`, day, cookie)).status).toBe(204);
     expect((await send(`${yesterday}/ignore`, day, cookie)).status).toBe(404);
-    expect((await listed(cookie)).map(({ id }) => `/v1/activity-suggestions/${id}`)).toEqual([afternoon]);
+    expect((await listed(cookie)).map(({ id }) => `/v1/activity-suggestions/${id}`)).toEqual([afternoon, evening]);
+  });
+
+  it("lists a single moment as a question without times, which takes a duration or a start and an end as its answer", async () => {
+    const { cookie, session } = await signUp();
+    const project = await projectFor(cookie);
+    calendar.connect(session.user.id, []);
+    const question = (await listed(cookie)).find(({ kind }) => kind === "moment_question")!;
+    const path = `/v1/activity-suggestions/${question.id}/approve`;
+
+    expect(question).toEqual({
+      id: expect.any(String),
+      kind: "moment_question",
+      date: "2026-12-18",
+      note: "Login fails on Firefox",
+      projectId: null,
+      taskId: null,
+      places: [{ kind: "repository", id: "acme/portal", name: "acme/portal" }],
+      moments: [expect.objectContaining({ time: "21:40", kind: "comment", title: "Login fails on Firefox" })],
+    });
+
+    const unanswered = await send(path, { ...day, projectId: project.id }, cookie);
+    expect(unanswered.status).toBe(422);
+    expect(await unanswered.json()).toMatchObject({ fields: { duration: expect.any(String) } });
+
+    const answered = await send(path, { ...day, projectId: project.id, duration: "0:40" }, cookie);
+    expect(answered.status).toBe(201);
+    expect(await answered.json()).toMatchObject({ note: "Login fails on Firefox", durationMinutes: 40, startsAt: null, source: "activity" });
+    expect((await listed(cookie)).map(({ kind }) => kind)).not.toContain("moment_question");
   });
 
   it("suggests the project chosen for a repository again, and approves all of the day that have a project", async () => {
@@ -92,12 +125,13 @@ describe("/v1/activity-suggestions", () => {
       ["09:15", project.id],
       ["12:05", null],
       ["15:50", project.id],
+      [undefined, project.id],
     ]);
     const all = await send("/v1/suggestions/approve-all", day, cookie);
 
     expect(all.status).toBe(201);
     expect(((await all.json()) as { timeEntries: { source: string }[] }).timeEntries.map(({ source }) => source)).toEqual(["activity", "activity"]);
-    expect((await listed(cookie)).map(({ start }) => start)).toEqual(["12:05"]);
+    expect((await listed(cookie)).map(({ kind, start }) => [kind, start])).toEqual([["block", "12:05"], ["moment_question", undefined]]);
   });
 
   it("marks a repository as never suggested, lists it and suggests it again", async () => {
@@ -119,7 +153,7 @@ describe("/v1/activity-suggestions", () => {
     const undone = await withActivity.request(`/v1/profile/never-suggested-places/repository/${encodeURIComponent(portal.id)}`, { method: "DELETE", headers: { cookie } });
     expect(undone.status).toBe(204);
     expect(await neverSuggested()).toEqual({ places: [] });
-    expect(await listed(cookie)).toHaveLength(4);
+    expect(await listed(cookie)).toHaveLength(5);
   });
 
   it("finds the fake calendar's events on the same day as its own moments", async () => {
@@ -128,8 +162,8 @@ describe("/v1/activity-suggestions", () => {
 
     const response = await bothFake.request(suggestionsOfTheDay, { headers: { cookie } });
 
-    const { suggestions } = (await response.json()) as { suggestions: { start: string; end: string }[] };
-    expect(suggestions.map(({ start, end }) => `${start} to ${end}`)).toEqual(["13:05 to 13:45", "09:15 to 10:45", "12:05 to 12:55", "15:50 to 16:20"]);
+    const { suggestions } = (await response.json()) as { suggestions: { kind: string; start?: string; end?: string }[] };
+    expect(suggestions.map(timesOf)).toEqual(["13:05 to 13:45", "09:15 to 10:45", "12:05 to 12:55", "15:50 to 16:20", "moment_question"]);
   });
 
   it("says which fields are invalid", async () => {

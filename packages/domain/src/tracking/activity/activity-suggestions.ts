@@ -18,13 +18,14 @@ import {
   validatedDay,
   type Destination,
   type HourOfSuggestion,
+  type QuestionAnswer,
   type Ready,
   type TimeRange,
-  type SuggestionChange,
   type SuggestionDay,
+  type TimeSpan,
 } from "../suggestion";
 import type { TimeEntry } from "../time-entry";
-import { blocksOf, type ActivityBlock } from "./activity-blocks";
+import { blocksAndQuestionsOf, type ActivityGroup } from "./activity-blocks";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import type { ActivityMoment, ActivityPlace, ActivitySource } from "./activity-source";
 
@@ -33,31 +34,36 @@ export interface ActivitySources {
   calendar: Calendar | null;
 }
 
-export const activitySuggestionKinds = ["block"] as const;
-
-export type ActivitySuggestionKind = (typeof activitySuggestionKinds)[number];
-
 export interface SuggestedMoment extends Omit<ActivityMoment, "id" | "at" | "places"> {
   place: string;
   at: string;
   time: string;
 }
 
-export interface ActivitySuggestion {
+interface SuggestedFromMoments {
   id: string;
-  kind: ActivitySuggestionKind;
   date: string;
-  start: string;
-  end: string;
-  minutes: number;
-  startsAt: string;
-  endsAt: string;
   note: string | null;
   projectId: string | null;
   taskId: string | null;
   places: ActivityPlace[];
   moments: SuggestedMoment[];
 }
+
+export interface BlockSuggestion extends SuggestedFromMoments {
+  kind: "block";
+  start: string;
+  end: string;
+  minutes: number;
+  startsAt: string;
+  endsAt: string;
+}
+
+export interface MomentQuestionSuggestion extends SuggestedFromMoments {
+  kind: "moment_question";
+}
+
+export type ActivitySuggestion = BlockSuggestion | MomentQuestionSuggestion;
 
 export interface ActivitySuggestionIgnoring extends SuggestionDay {
   id: string;
@@ -67,7 +73,7 @@ export interface NeverSuggesting extends ActivitySuggestionIgnoring {
   place: PlaceKey;
 }
 
-export interface ActivitySuggestionApproval extends ActivitySuggestionIgnoring, SuggestionChange {}
+export interface ActivitySuggestionApproval extends ActivitySuggestionIgnoring, QuestionAnswer {}
 
 export class ActivitySuggestionNotFound extends Error {
   constructor() {
@@ -87,10 +93,15 @@ function momentKeyOf({ source, id }: ActivityMoment) {
   return createHash("sha256").update(`${source} ${id}`).digest("hex");
 }
 
-function idOf(kind: ActivitySuggestionKind, { startsAt, endsAt, moments }: ActivityBlock) {
+function idOf(group: ActivityGroup) {
+  const times = group.kind === "block" ? [group.startsAt.toISOString(), group.endsAt.toISOString()] : [];
   return createHash("sha256")
-    .update([kind, startsAt.toISOString(), endsAt.toISOString(), ...moments.map(momentKeyOf)].join(" "))
+    .update([group.kind, ...times, ...group.moments.map(momentKeyOf)].join(" "))
     .digest("hex");
+}
+
+function spanOf(group: ActivityGroup): TimeSpan {
+  return group.kind === "block" ? group : { startsAt: group.moments[0]!.at, endsAt: group.moments.at(-1)!.at };
 }
 
 function noteOf(moments: ActivityMoment[]) {
@@ -102,8 +113,8 @@ function suggestedMomentOf({ source, kind, at, places, title, url, madeWithAgent
   return { at: at.toISOString(), time: localTimeOf(at, timeZone), kind, source, place: places[0].name, title, url, madeWithAgent };
 }
 
-interface SuggestedBlock {
-  block: ActivityBlock;
+interface SuggestedGroup {
+  group: ActivityGroup;
   suggestion: ActivitySuggestion;
   choices: PlaceChoices;
 }
@@ -131,23 +142,28 @@ function sharedDestinationOf(moments: ActivityMoment[], choices: PlaceChoices): 
   return { projectId: first.projectId, taskId: others.every((other) => other?.taskId === first.taskId) ? first.taskId : null };
 }
 
-function suggestionOf(block: ActivityBlock, choices: PlaceChoices, timeZone: string): ActivitySuggestion {
-  const { startsAt, endsAt, moments } = block;
+function suggestionOf(group: ActivityGroup, choices: PlaceChoices, timeZone: string): ActivitySuggestion {
+  const { moments } = group;
+  const { startsAt, endsAt } = spanOf(group);
   const destination = sharedDestinationOf(moments, choices);
-  return {
-    id: idOf("block", block),
-    kind: "block",
+  const suggestion = {
+    id: idOf(group),
     date: localDateOf(startsAt, timeZone),
-    start: localTimeOf(startsAt, timeZone),
-    end: localTimeOf(endsAt, timeZone),
-    minutes: elapsedMinutes(startsAt, endsAt),
-    startsAt: startsAt.toISOString(),
-    endsAt: endsAt.toISOString(),
     note: noteOf(moments),
     projectId: destination?.projectId ?? null,
     taskId: destination?.taskId ?? null,
     places: distinctPlaces(moments.flatMap((moment) => decidingPlacesOf(moment, choices))),
     moments: moments.map((moment) => suggestedMomentOf(moment, timeZone)),
+  };
+  if (group.kind === "moment_question") return { ...suggestion, kind: group.kind };
+  return {
+    ...suggestion,
+    kind: group.kind,
+    start: localTimeOf(startsAt, timeZone),
+    end: localTimeOf(endsAt, timeZone),
+    minutes: elapsedMinutes(startsAt, endsAt),
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
   };
 }
 
@@ -168,7 +184,7 @@ async function handledAmong(transaction: Transaction, actor: Actor, moments: Act
   return new Set(handled.map(({ momentKey }) => momentKey));
 }
 
-async function suggestedBlocks(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay): Promise<SuggestedBlock[]> {
+async function suggestedGroups(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay): Promise<SuggestedGroup[]> {
   const asked = rangeOf(day);
   const range = widened(asked);
   const [moments, events] = await Promise.all([activity.momentsOf(actor.userId, range), eventsIn(calendar, actor, range)]);
@@ -181,18 +197,18 @@ async function suggestedBlocks(database: Database, actor: Actor, { activity, cal
     };
   });
   const suggestible = moments.filter((moment) => choiceFor(moment, choices) !== "never suggested");
-  return blocksOf(suggestible, busy, { isHandled: (moment) => handled.has(momentKeyOf(moment)), groupKeyOf: (moment) => groupingKeyOf(moment, choices) })
-    .filter((block) => startsWithin(block, asked))
-    .map((block) => ({ block, suggestion: suggestionOf(block, choices, day.timeZone), choices }));
+  return blocksAndQuestionsOf(suggestible, busy, { isHandled: (moment) => handled.has(momentKeyOf(moment)), groupKeyOf: (moment) => groupingKeyOf(moment, choices) })
+    .filter((group) => startsWithin(spanOf(group), asked))
+    .map((group) => ({ group, suggestion: suggestionOf(group, choices, day.timeZone), choices }));
 }
 
 export async function listActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, input: SuggestionDay) {
   const day = validatedDay(input);
-  return (await suggestedBlocks(database, actor, sources, day)).map(({ suggestion }) => suggestion);
+  return (await suggestedGroups(database, actor, sources, day)).map(({ suggestion }) => suggestion);
 }
 
-async function suggestedBlock(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay, id: string) {
-  const suggested = (await suggestedBlocks(database, actor, sources, day)).find(({ suggestion }) => suggestion.id === id);
+async function suggestedGroup(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay, id: string) {
+  const suggested = (await suggestedGroups(database, actor, sources, day)).find(({ suggestion }) => suggestion.id === id);
   if (!suggested) throw new ActivitySuggestionNotFound();
   return suggested;
 }
@@ -207,17 +223,21 @@ async function markHandled(transaction: Transaction, actor: Actor, moments: Acti
   if (marked.length < moments.length) throw new ActivitySuggestionNotFound();
 }
 
-function hourOfBlock({ block, suggestion }: SuggestedBlock, change: SuggestionChange, timeZone: string) {
-  const { startsAt, endsAt } = block;
-  return hourOf({ source: "activity", date: suggestion.date, note: suggestion.note, startsAt, endsAt }, change, timeZone);
+function hourOfGroup({ group, suggestion: { date, note } }: SuggestedGroup, answer: QuestionAnswer, timeZone: string) {
+  const isBlock = group.kind === "block";
+  rejectInvalid<keyof QuestionAnswer>({
+    duration: isBlock && answer.duration !== undefined ? "This suggestion has times. Give a start and an end to change them." : undefined,
+  });
+  const { startsAt, endsAt } = isBlock ? group : { startsAt: null, endsAt: null };
+  return hourOf({ source: "activity", date, note, startsAt, endsAt }, answer, timeZone);
 }
 
-async function approveIn(transaction: Transaction, actor: Actor, { block, suggestion, choices }: SuggestedBlock, { hour, origin }: HourOfSuggestion) {
-  await markHandled(transaction, actor, block.moments);
+async function approveIn(transaction: Transaction, actor: Actor, { group, suggestion, choices }: SuggestedGroup, { hour, origin }: HourOfSuggestion) {
+  await markHandled(transaction, actor, group.moments);
   const entry = await addTimeEntryIn(transaction, actor, hour, origin);
   const approved = { projectId: entry.project.id, taskId: entry.task?.id ?? null };
   const asSuggested = approved.projectId === suggestion.projectId && approved.taskId === suggestion.taskId;
-  for (const moment of firstMomentPerPlace(block.moments)) {
+  for (const moment of firstMomentPerPlace(group.moments)) {
     const ownDestination = asSuggested ? destinationFor(moment, choices) : null;
     await rememberPlace(transaction, actor, moment.places[0], ownDestination ?? approved);
   }
@@ -226,26 +246,27 @@ async function approveIn(transaction: Transaction, actor: Actor, { block, sugges
 
 export async function approveActivitySuggestion(database: Database, actor: Actor, sources: ActivitySources, input: ActivitySuggestionApproval) {
   const day = validatedDay(input);
-  const suggested = await suggestedBlock(database, actor, sources, day, input.id);
-  const hour = hourOfBlock(suggested, input, day.timeZone);
+  const suggested = await suggestedGroup(database, actor, sources, day, input.id);
+  const hour = hourOfGroup(suggested, input, day.timeZone);
   return asUser(database, actor, (transaction) => approveIn(transaction, actor, suggested, hour));
 }
 
 export async function readyActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay) {
-  return (await suggestedBlocks(database, actor, sources, day)).flatMap((suggested) => readyOn(day, suggested));
+  const blocks = (await suggestedGroups(database, actor, sources, day)).filter(({ group }) => group.kind === "block");
+  return blocks.flatMap((suggested) => readyOn(day, suggested));
 }
 
-export async function approveReadyActivitySuggestions(transaction: Transaction, actor: Actor, ready: Ready<SuggestedBlock>[], timeZone: string) {
+export async function approveReadyActivitySuggestions(transaction: Transaction, actor: Actor, ready: Ready<SuggestedGroup>[], timeZone: string) {
   const entries: TimeEntry[] = [];
   for (const { destination, ...suggested } of ready) {
-    entries.push(await approveIn(transaction, actor, suggested, hourOfBlock(suggested, destination, timeZone)));
+    entries.push(await approveIn(transaction, actor, suggested, hourOfGroup(suggested, destination, timeZone)));
   }
   return entries;
 }
 
 export async function neverSuggestActivityFrom(database: Database, actor: Actor, sources: ActivitySources, input: NeverSuggesting) {
   const day = validatedDay(input);
-  const { suggestion } = await suggestedBlock(database, actor, sources, day, input.id);
+  const { suggestion } = await suggestedGroup(database, actor, sources, day, input.id);
   const place = suggestion.places.find((candidate) => isSamePlace(candidate, input.place));
   rejectInvalid<keyof NeverSuggesting>({ place: place ? undefined : "Choose a place of this suggestion." });
   await asUser(database, actor, async (transaction) => {
@@ -256,8 +277,8 @@ export async function neverSuggestActivityFrom(database: Database, actor: Actor,
 
 export async function ignoreActivitySuggestion(database: Database, actor: Actor, sources: ActivitySources, input: ActivitySuggestionIgnoring) {
   const day = validatedDay(input);
-  const { block } = await suggestedBlock(database, actor, sources, day, input.id);
-  await asUser(database, actor, (transaction) => markHandled(transaction, actor, block.moments));
+  const { group } = await suggestedGroup(database, actor, sources, day, input.id);
+  await asUser(database, actor, (transaction) => markHandled(transaction, actor, group.moments));
 }
 
 export async function forgetHandledMomentsOf(transaction: Transaction, userId: string) {

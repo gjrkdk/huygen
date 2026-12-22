@@ -2,7 +2,6 @@ import { createRoute, z } from "@hono/zod-openapi";
 import {
   activityPlaceKinds,
   activityProviders,
-  activitySuggestionKinds,
   approveActivitySuggestion,
   approveAllSuggestions,
   ignoreActivitySuggestion,
@@ -42,36 +41,52 @@ const ActivityMoment = z
   })
   .openapi("ActivityMoment");
 
-const ActivitySuggestion = z
+const suggestedFromMoments = {
+  id: z.string().openapi({ description: "The id that approve and ignore take; it changes when the suggestion does" }),
+  date: date.openapi({ description: "The day the suggestion starts, or the day of the first moment of a question, in the user's time zone" }),
+  note: z.string().nullable().openapi({
+    description: "The titles of the first two issues or pull requests among the moments, which become the note of the hour; null without any",
+    example: "Fix the login",
+  }),
+  projectId: z.string().nullable().openapi({
+    format: "uuid",
+    description:
+      "The project last chosen in this workspace for the repository or Linear project, else for the Linear team, else null",
+  }),
+  taskId: z.string().nullable().openapi({ format: "uuid", description: "The task chosen with that project, when it is still available on it and the same for every place of the suggestion" }),
+  places: z.array(ActivityPlace).openapi({ description: "The places that decide where the suggestion goes, each of which can be marked as never suggested: the repositories and Linear projects, and the Linear team when the project has no choice of its own" }),
+  moments: z.array(ActivityMoment).openapi({ description: "What the suggestion rests on, earliest first" }),
+};
+
+const ActivityBlock = z
   .object({
-    id: z.string().openapi({ description: "The id that approve and ignore take; it changes when the suggestion does" }),
-    kind: z.enum(activitySuggestionKinds).openapi({ description: "block for a suggested entry with a start and an end, built from two or more moments" }),
-    date: date.openapi({ description: "The day the suggestion starts in the user's time zone" }),
+    ...suggestedFromMoments,
+    kind: z.literal("block").openapi({ description: "A suggested entry with a start and an end, built from two or more moments" }),
     start: z.string().openapi({ description: "The start in the user's time zone", example: "09:15" }),
     end: z.string().openapi({ description: "The end in the user's time zone", example: "10:45" }),
     minutes: z.number().int(),
     startsAt: z.string().openapi({ format: "date-time" }),
     endsAt: z.string().openapi({ format: "date-time" }),
-    note: z.string().nullable().openapi({
-      description: "The titles of the first two issues or pull requests among the moments, which become the note of the hour; null without any",
-      example: "Fix the login",
-    }),
-    projectId: z.string().nullable().openapi({
-      format: "uuid",
-      description:
-        "The project last chosen in this workspace for the repository or Linear project, else for the Linear team, else null",
-    }),
-    taskId: z.string().nullable().openapi({ format: "uuid", description: "The task chosen with that project, when it is still available on it and the same for every place of the suggestion" }),
-    places: z.array(ActivityPlace).openapi({ description: "The places that decide where the suggestion goes, each of which can be marked as never suggested: the repositories and Linear projects, and the Linear team when the project has no choice of its own" }),
-    moments: z.array(ActivityMoment).openapi({ description: "What the suggestion rests on, earliest first" }),
   })
-  .openapi("ActivitySuggestion");
+  .openapi("ActivityBlock");
+
+const MomentQuestion = z
+  .object({
+    ...suggestedFromMoments,
+    kind: z.literal("moment_question").openapi({
+      description: "The question how long the work took: a single moment, or moments with less than 5 minutes left for a block. It has no times; approve takes the answer",
+    }),
+  })
+  .openapi("MomentQuestion");
+
+const ActivitySuggestion = z.discriminatedUnion("kind", [ActivityBlock, MomentQuestion]).openapi("ActivitySuggestion");
 
 const ActivitySuggestionApproval = SuggestionDay.extend({
   projectId: z.string().openapi({ format: "uuid" }),
   taskId: z.string().nullish().openapi({ format: "uuid", description: "A task available on the project; leave it out or null for no task" }),
-  start: z.string().optional().openapi({ description: "Another start on the suggestion's day in the user's time zone, together with an end", example: "09:15" }),
-  end: z.string().optional().openapi({ description: "Another end on the suggestion's day in the user's time zone, later than start", example: "10:45" }),
+  start: z.string().optional().openapi({ description: "A start on the suggestion's day in the user's time zone, together with an end: other times for a block, or the answer to a moment question", example: "09:15" }),
+  end: z.string().optional().openapi({ description: "An end on the suggestion's day in the user's time zone, later than start", example: "10:45" }),
+  duration: z.string().optional().openapi({ description: "How long the work took, as the answer to a moment question instead of a start and an end; a block does not take it", example: "0:45" }),
   note: z.string().nullish().openapi({ description: "Another note, or null for none; leave it out for the suggested note" }),
 }).openapi("ActivitySuggestionApproval");
 
@@ -96,7 +111,7 @@ const list = createRoute({
   path: "/v1/activity-suggestions",
   summary: "List the user's activity suggestions of a day and the 7 days before it",
   description:
-    "Fetches now what the user did themselves and groups it into blocks: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, Linear project or Linear team. A block starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. Left out: moments inside those, single moments, moments in a place that is never suggested in this workspace, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+    "Fetches now what the user did themselves and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
   request: { query: SuggestionDay },
   responses: {
     200: { description: "The suggestions, earliest first", content: json(z.object({ suggestions: z.array(ActivitySuggestion) })) },
@@ -112,7 +127,7 @@ const approve = createRoute({
   path: "/v1/activity-suggestions/{id}/approve",
   summary: "Approve an activity suggestion: it becomes an hour with source activity on the project chosen",
   description:
-    "The hour gets the suggestion's times and note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. Its moments are not suggested again in any workspace, and the project and task chosen are suggested for its places in this workspace from then on.",
+    "The hour of a block gets its times, unless other times are given. A moment question needs either a start and an end or a duration, which gives an hour without a start and an end. The hour gets the suggested note, unless another is given, and is added as any hour is, with the project's rate of that date. Its moments are not suggested again in any workspace, and the project and task chosen are suggested for its places in this workspace from then on.",
   request: { params: suggestionId, body: { content: json(ActivitySuggestionApproval), required: true } },
   responses: {
     201: { description: "The hour", content: json(TimeEntry) },
@@ -178,7 +193,7 @@ const approveAll = createRoute({
   path: "/v1/suggestions/approve-all",
   summary: "Approve every calendar and activity suggestion of the day asked that has a project",
   description:
-    "Approves, as they are suggested, the calendar suggestions and the blocks of activity that start on the day asked and have a project; those without a project and those of the 7 days before stay. Either all of them become hours or none does. Works with only a calendar or only activity connected.",
+    "Approves, as they are suggested, the calendar suggestions and the blocks of activity that start on the day asked and have a project; moment questions, those without a project and those of the 7 days before stay. Either all of them become hours or none does. Works with only a calendar or only activity connected.",
   request: { body: { content: json(SuggestionDay), required: true } },
   responses: {
     201: { description: "The hours, earliest first", content: json(z.object({ timeEntries: z.array(TimeEntry) })) },
