@@ -122,14 +122,13 @@ export function TimeDays({
   function activityItem(suggestion: SuggestionFromMoments): ReactNode {
     const { onApprove, onIgnore, onNeverSuggest } = activityRequests(suggestion);
     const isBlock = suggestion.kind === "block";
-    const firstMoment = suggestion.moments[0]!;
     return (
       <SuggestionItem
         key={`${suggestion.id}-${suggestion.projectId}-${suggestion.taskId}`}
         origin={isBlock ? activityTexts.suggested : activityTexts.howLong}
         suggestion={{
           ...suggestion,
-          title: suggestion.note ?? (isBlock ? firstMoment.place : firstMoment.title),
+          title: suggestion.note ?? (isBlock ? suggestion.places[0]!.name : suggestion.moments[0]!.title),
           note: suggestion.note ?? "",
           times: isBlock ? suggestion : null,
         }}

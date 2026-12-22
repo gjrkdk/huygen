@@ -23,12 +23,12 @@ test("the time page shows blocks of activity between hours and calendar suggesti
 
   const morning = blocks.filter({ hasText: "09:15 to 10:45" });
   const moments = morning.getByRole("list", { name: "What this rests on" }).getByRole("listitem");
-  await expect(moments).toHaveCount(4);
-  await expect(moments.nth(1)).toContainText("09:58");
-  await expect(moments.nth(1)).toContainText("Commit: Test the session on Safari");
-  await expect(moments.nth(1)).toContainText("GitHub, acme/portal, made with an agent");
+  await expect(moments).toHaveCount(5);
+  await expect(moments.nth(2)).toContainText("10:05");
+  await expect(moments.nth(2)).toContainText("Commit: Cover the session with tests");
+  await expect(moments.nth(2)).toContainText("GitHub, acme/portal, made with an agent");
   await expect(moments.nth(0)).not.toContainText("made with an agent");
-  await expect(moments.nth(2).getByRole("link", { name: "Repair the login on Safari" })).toHaveAttribute("href", "https://example.com/activity");
+  await expect(moments.nth(3).getByRole("link", { name: "Repair the login on Safari" })).toHaveAttribute("href", "https://example.com/activity");
 
   await morning.getByLabel("Project").selectOption({ label: "Website · Acme" });
   await morning.getByRole("button", { name: "Approve" }).click();

@@ -216,6 +216,28 @@ describe("a gap question", () => {
     expect(await gapTimesOf(actor)).toEqual([]);
   });
 
+  it("does not start or end at a commit made with an agent, and is still asked over one from any place", async () => {
+    const { actor } = await withMoments(...momentsAt(portal, "09:00", "12:00"));
+    const withAgent = (place: string, time: string) => ({ ...momentAt(place, time), madeWithAgent: true });
+    expect(await gapTimesOf(actor)).toEqual(["09:00 to 12:00"]);
+
+    activity.connect(actor.userId, [...momentsAt(portal, "09:00", "12:00"), withAgent(portal, "10:00"), withAgent(shop, "10:30"), withAgent("acme/unknown", "11:00"), withAgent(portal, "14:00")]);
+
+    expect(await gapTimesOf(actor)).toEqual(["09:00 to 12:00"]);
+  });
+
+  it("is still asked over a commit made with an agent that was answered when such commits still counted", async () => {
+    const { actor, acme } = await withMoments();
+    await hourBetween(actor, acme.id, "10:00", "11:00");
+    await hourBetween(actor, acme.id, "14:00", "15:00");
+    const answered = momentAt(portal, "12:30");
+    await answerWithDuration(actor, answered, acme.id, "1:30");
+
+    activity.connect(actor.userId, [{ ...answered, madeWithAgent: true }]);
+
+    expect(await gapTimesOf(actor)).toEqual(["11:00 to 14:00"]);
+  });
+
   it("is not asked over a moment the user already answered with a duration or ignored", async () => {
     const { actor, northwind } = await withMoments(...momentsAt(portal, "09:00", "11:00", "13:00"), ...momentsAt(shop, "10:00", "12:00"));
     const questionAt = async (time: string) => (await listActivitySuggestions(database, actor, sources, day)).suggestions.find((suggestion) => suggestion.kind === "moment_question" && suggestion.moments[0]!.time === time)!.id;

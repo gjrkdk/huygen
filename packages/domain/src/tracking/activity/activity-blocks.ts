@@ -39,7 +39,7 @@ function freeStretches(busy: TimeSpan[]): Stretch[] {
   return [...stretches, { from, to: Infinity }];
 }
 
-function inOrder(a: ActivityMoment, b: ActivityMoment) {
+export function inOrder(a: ActivityMoment, b: ActivityMoment) {
   return a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id);
 }
 
