@@ -5,6 +5,8 @@ const shortestGap = 30 * minute;
 const longestGap = 4 * 60 * minute;
 
 export interface WorkItem extends TimeSpan {
+  workedFrom: Date;
+  workedUntil: Date;
   destination: Destination | null;
 }
 
@@ -17,22 +19,36 @@ function isAskedAbout({ startsAt, endsAt }: TimeSpan) {
   return length >= shortestGap && length <= longestGap;
 }
 
-function gapBefore(next: WorkItem, items: WorkItem[], dayOf: (moment: Date) => string): Gap[] {
-  const earlier = items.filter(({ startsAt }) => startsAt < next.startsAt);
-  const lastEnd = Math.max(...earlier.map(({ endsAt }) => endsAt.getTime()));
-  const gap = { startsAt: new Date(lastEnd), endsAt: next.startsAt };
+function latest(moments: Date[]) {
+  return new Date(Math.max(...moments.map((moment) => moment.getTime())));
+}
+
+function earliest(moments: Date[]) {
+  return new Date(Math.min(...moments.map((moment) => moment.getTime())));
+}
+
+function isSameMoment(one: Date, other: Date) {
+  return one.getTime() === other.getTime();
+}
+
+function gapUntil(endsAt: Date, items: WorkItem[], dayOf: (moment: Date) => string): Gap[] {
+  const earlier = items.filter((item) => item.startsAt < endsAt);
+  const later = items.filter((item) => item.startsAt >= endsAt);
+  if (earlier.length === 0) return [];
+  const gap = { startsAt: latest(earlier.map((item) => item.endsAt)), endsAt };
   if (!isAskedAbout(gap)) return [];
-  const before = earlier.filter(({ endsAt }) => endsAt.getTime() === lastEnd);
-  const after = items.filter(({ startsAt }) => startsAt.getTime() === next.startsAt.getTime());
-  const destination = sharedDestinationOf([...before, ...after].map((item) => item.destination));
-  const onOneDay = before.every(({ startsAt }) => dayOf(startsAt) === dayOf(next.startsAt));
+  const lastWork = latest(earlier.map(({ workedUntil }) => workedUntil));
+  const nextWork = earliest(later.map(({ workedFrom }) => workedFrom));
+  const edges = [
+    ...earlier.filter((item) => isSameMoment(item.endsAt, gap.startsAt) || isSameMoment(item.workedUntil, lastWork)),
+    ...later.filter((item) => isSameMoment(item.startsAt, gap.endsAt) || isSameMoment(item.workedFrom, nextWork)),
+  ];
+  const destination = sharedDestinationOf(edges.map((item) => item.destination));
+  const onOneDay = edges.every(({ startsAt }) => dayOf(startsAt) === dayOf(endsAt));
   return destination && onOneDay ? [{ ...gap, destination }] : [];
 }
 
-function firstPerStart(items: WorkItem[]) {
-  return [...new Map(items.map((item) => [item.startsAt.getTime(), item])).values()];
-}
-
 export function gapsBetween(items: WorkItem[], dayOf: (moment: Date) => string): Gap[] {
-  return firstPerStart(items).flatMap((next) => gapBefore(next, items, dayOf));
+  const starts = new Set(items.map(({ startsAt }) => startsAt.getTime()));
+  return [...starts].flatMap((start) => gapUntil(new Date(start), items, dayOf));
 }

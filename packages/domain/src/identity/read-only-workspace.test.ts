@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase, eq, inWorkspace, oauthClients, workspaces } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { hourWithTimes } from "../../test/hours";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { emailInvoice } from "../billing/email-invoice";
@@ -16,8 +17,6 @@ import { calendarEvent, fakeCalendar } from "../tracking/calendar/fake-calendar"
 import { previewTimeEntryDeletion } from "../tracking/delete-time-entry";
 import { confirmImport } from "../tracking/import/confirm-import";
 import { stageCsvImport, type CsvMapping } from "../tracking/import/csv/stage-csv-import";
-import { startTimer } from "../tracking/start-timer";
-import { stopTimer } from "../tracking/stop-timer";
 import { undoImport } from "../tracking/import/undo-import";
 import { updateWorkspaceSettings } from "./workspace-settings";
 import { colleagueOf } from "../../test/members";
@@ -264,10 +263,8 @@ describe("what else a read only workspace refuses and allows", () => {
   it("refuses approving and ignoring a gap question", async () => {
     const { owner, clientId } = await freeWorkspace();
     const project = await addProject(database, owner, { clientId, name: "Portal", hourlyRate });
-    for (const hour of ["08", "11"]) {
-      await startTimer(database, owner, { projectId: project.id, date: "2026-12-18" }, new Date(`2026-12-18T${hour}:00:00Z`));
-      await stopTimer(database, owner, new Date(`2026-12-18T${hour}:30:00Z`));
-    }
+    await hourWithTimes(database, owner, { projectId: project.id, startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:30:00Z" });
+    await hourWithTimes(database, owner, { projectId: project.id, startsAt: "2026-12-18T11:00:00Z", endsAt: "2026-12-18T11:30:00Z" });
     await withColleague(owner);
     const activity = fakeActivitySource();
     activity.connect(owner.userId, []);

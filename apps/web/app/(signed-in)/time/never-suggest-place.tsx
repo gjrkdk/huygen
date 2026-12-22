@@ -3,9 +3,9 @@
 import { useState } from "react";
 import type { ActivityTexts } from "@/lib/activity-texts";
 import { useFormProblem } from "@/lib/form-problem";
-import type { ActivitySuggestion } from "@/lib/suggestions";
+import type { SuggestionFromMoments } from "@/lib/suggestions";
 
-type Place = ActivitySuggestion["places"][number];
+type Place = SuggestionFromMoments["places"][number];
 
 const noFields: readonly never[] = [];
 

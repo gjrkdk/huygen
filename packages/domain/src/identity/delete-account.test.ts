@@ -20,6 +20,7 @@ import {
   workspaces,
 } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { hourWithTimes } from "../../test/hours";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { invalidFieldsOf } from "../../test/invalid-input";
 import { issueConfirmation } from "../confirmation/confirmation";
@@ -28,8 +29,6 @@ import { addProject } from "../tracking/add-project";
 import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
 import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
 import { addTimeEntry } from "../tracking/add-time-entry";
-import { startTimer } from "../tracking/start-timer";
-import { stopTimer } from "../tracking/stop-timer";
 import { listUnbilledTime } from "../tracking/time-overview";
 import { connectApp } from "./connected-apps";
 import { createIdentity, Forbidden, InvalidCredentials, Unauthenticated, type Actor } from "./identity";
@@ -278,10 +277,8 @@ describe("the gap questions a person ignored", () => {
     const client = await addClient(database, member, globex);
     const project = await addProject(database, member, { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
     activity.connect(member.userId, []);
-    for (const hour of ["08", "11"]) {
-      await startTimer(database, member, { projectId: project.id, date: day.date }, new Date(`2026-12-18T${hour}:00:00Z`));
-      await stopTimer(database, member, new Date(`2026-12-18T${hour}:30:00Z`));
-    }
+    await hourWithTimes(database, member, { projectId: project.id, startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:30:00Z" });
+    await hourWithTimes(database, member, { projectId: project.id, startsAt: "2026-12-18T11:00:00Z", endsAt: "2026-12-18T11:30:00Z" });
     const [gap] = await listActivitySuggestions(database, member, sources, day);
     await ignoreActivitySuggestion(database, member, sources, { ...day, id: gap!.id });
   }

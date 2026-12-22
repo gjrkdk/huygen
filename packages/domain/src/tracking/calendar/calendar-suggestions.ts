@@ -193,7 +193,7 @@ async function eventsStillSuggested(transaction: Transaction, actor: Actor, even
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 }
 
-export async function eventsWithDestinations(transaction: Transaction, actor: Actor, events: SourcedCalendarEvent[], range: TimeRange, hours: TimeSpan[]) {
+export async function suggestedEventsWithDestinations(transaction: Transaction, actor: Actor, events: SourcedCalendarEvent[], range: TimeRange, hours: TimeSpan[]) {
   const suggested = await eventsStillSuggested(transaction, actor, events, range, hours);
   const choices = await choicesAmong(transaction, actor, suggested);
   return suggested.map((event) => ({ event, destination: destinationOf(event, choices) }));
@@ -203,7 +203,7 @@ async function suggestedEvents(database: Database, actor: Actor, source: Calenda
   const range = rangeOf(day);
   const events = await source.eventsOf(actor.userId, range);
   return asUser(database, actor, async (transaction) => {
-    const suggested = await eventsWithDestinations(transaction, actor, events, range, await timedHoursOf(transaction, actor, range));
+    const suggested = await suggestedEventsWithDestinations(transaction, actor, events, range, await timedHoursOf(transaction, actor, range));
     return suggested.map(({ event, destination }) => ({ event, suggestion: suggestionOf(event, day.timeZone, destination) }));
   });
 }

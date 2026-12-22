@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { asMemberUser, closeDatabase, createDatabase, ignoredGaps, inWorkspace, members } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { hourWithTimes } from "../../../test/hours";
 import { testIdentityOptions } from "../../../test/identity";
 import { invalidFieldsOf } from "../../../test/invalid-input";
 import { colleagueOf } from "../../../test/members";
@@ -14,8 +15,6 @@ import { approveCalendarSuggestion } from "../calendar/calendar-suggestions";
 import { calendarEvent, fakeCalendar } from "../calendar/fake-calendar";
 import { changeProjectTasks } from "../change-project-tasks";
 import { listTimeEntries } from "../list-time-entries";
-import { startTimer } from "../start-timer";
-import { stopTimer } from "../stop-timer";
 import type { ActivityMoment } from "./activity-source";
 import { ActivitySuggestionNotFound, approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "./activity-suggestions";
 import { activityMoment, fakeActivitySource, repository } from "./fake-activity-source";
@@ -102,9 +101,8 @@ async function shownTo(actor: Actor, names: Record<string, string>) {
   });
 }
 
-async function hourBetween(actor: Actor, projectId: string, start: string, end: string, taskId: string | null = null) {
-  await startTimer(database, actor, { projectId, taskId, date: day.date }, new Date(at(start)));
-  await stopTimer(database, actor, new Date(at(end)));
+function hourBetween(actor: Actor, projectId: string, start: string, end: string, taskId?: string) {
+  return hourWithTimes(database, actor, { projectId, ...(taskId ? { taskId } : {}), startsAt: at(start), endsAt: at(end) });
 }
 
 describe("the worked examples of the spec", () => {
@@ -197,6 +195,31 @@ describe("a gap question", () => {
     const { actor } = await withMoments(...momentsAt(portal, "10:05", "11:30"), ...momentsAt(shop, "10:10", "10:20"));
 
     expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("is not asked next to a moment of another project that falls within the rounding or lead-in of a block", async () => {
+    const { actor } = await withMoments(...momentsAt(portal, "10:20", "10:41", "12:00"), ...momentsAt(shop, "10:42"));
+    expect(await gapTimesOf(actor)).toEqual([]);
+
+    activity.connect(actor.userId, [...momentsAt(portal, "10:00", "12:00", "12:20"), ...momentsAt(shop, "11:50")]);
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("is not asked over a moment the user already answered with a duration or ignored", async () => {
+    const { actor, northwind } = await withMoments(...momentsAt(portal, "09:00", "11:00", "13:00"), ...momentsAt(shop, "10:00", "12:00"));
+    const questionAt = async (time: string) => (await listActivitySuggestions(database, actor, sources, day)).find((suggestion) => suggestion.kind === "moment_question" && suggestion.moments[0]!.time === time)!.id;
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: await questionAt("10:00"), projectId: northwind.id, duration: "1:00" });
+    await ignoreActivitySuggestion(database, actor, sources, { ...day, id: await questionAt("12:00") });
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("leaves the question about a moment right after an hour that does not cover it", async () => {
+    const { actor, northwind } = await withMoments(...momentsAt(portal, "11:00:40"));
+    await hourBetween(actor, northwind.id, "10:00", "11:00");
+
+    expect((await listActivitySuggestions(database, actor, sources, day)).map(({ kind }) => kind)).toEqual(["moment_question"]);
   });
 
   it("is not asked across two days in the user's time zone", async () => {

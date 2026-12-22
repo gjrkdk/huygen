@@ -1,11 +1,11 @@
 import { createHash } from "node:crypto";
-import { and, eq, gt, handledMoments, ignoredGaps, inArray, lt, sql, type Database, type Transaction } from "@huygen/db";
+import { and, eq, handledMoments, inArray, sql, type Database, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { rejectInvalid } from "../../invalid-input";
 import { addTimeEntryIn } from "../add-time-entry";
 import { NoCalendarConnected, type Calendar, type SourcedCalendarEvent } from "../calendar/calendar";
-import { eventsWithDestinations } from "../calendar/calendar-suggestions";
+import { suggestedEventsWithDestinations } from "../calendar/calendar-suggestions";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
 import { elapsedMinutes } from "../duration";
 import {
@@ -18,6 +18,7 @@ import {
   startsWithin,
   timedHoursOf,
   validatedDay,
+  type Destination,
   type HourOfSuggestion,
   type QuestionAnswer,
   type Ready,
@@ -30,6 +31,7 @@ import { blocksAndQuestionsOf, type ActivityGroup } from "./activity-blocks";
 import { gapsBetween, type Gap, type WorkItem } from "./activity-gaps";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import type { ActivityMoment, ActivityPlace, ActivitySource } from "./activity-source";
+import { gapKeyOf, ignoredGapsIn, rememberIgnoredGap } from "./ignored-gaps";
 
 export interface ActivitySources {
   activity: ActivitySource;
@@ -209,23 +211,20 @@ async function handledAmong(transaction: Transaction, actor: Actor, moments: Act
   return new Set(handled.map(({ momentKey }) => momentKey));
 }
 
-function gapKeyOf({ startsAt, endsAt }: TimeSpan) {
-  return `${startsAt.toISOString()} ${endsAt.toISOString()}`;
+function isCovered({ at }: ActivityMoment, hours: TimeSpan[]) {
+  return hours.some(({ startsAt, endsAt }) => startsAt <= at && at <= endsAt);
 }
 
-async function ignoredGapsIn(transaction: Transaction, actor: Actor, { from, to }: TimeRange) {
-  const ignored = await transaction
-    .select({ startsAt: ignoredGaps.startsAt, endsAt: ignoredGaps.endsAt })
-    .from(ignoredGaps)
-    .where(and(eq(ignoredGaps.userId, actor.userId), lt(ignoredGaps.startsAt, to), gt(ignoredGaps.endsAt, from)));
-  return new Set(ignored.map(gapKeyOf));
+function isAnsweredByHours({ kind, moments }: ActivityGroup, hours: TimeSpan[]) {
+  return kind === "moment_question" && moments.every((moment) => isCovered(moment, hours));
 }
 
-function isCoveredMoment(group: ActivityGroup, hours: TimeSpan[]) {
-  if (group.kind === "block" || group.moments.length > 1) return false;
-  const at = group.moments[0]!.at.getTime();
-  const wholeMinute = Math.floor(at / 60_000) * 60_000;
-  return hours.some(({ startsAt, endsAt }) => startsAt.getTime() <= at && wholeMinute <= endsAt.getTime());
+function itemOfSpan({ startsAt, endsAt }: TimeSpan, destination: Destination | null): WorkItem {
+  return { startsAt, endsAt, workedFrom: startsAt, workedUntil: endsAt, destination };
+}
+
+function itemOfGroup(group: ActivityGroup, choices: PlaceChoices): WorkItem {
+  return { ...itemOfSpan(spanOf(group), destinationOfGroup(group, choices)), workedFrom: group.moments[0]!.at, workedUntil: group.moments.at(-1)!.at };
 }
 
 function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
@@ -240,7 +239,7 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
     const hours = await timedHoursOf(transaction, actor, range);
     return {
       hours,
-      suggestedEvents: await eventsWithDestinations(transaction, actor, events, range, hours),
+      suggestedEvents: await suggestedEventsWithDestinations(transaction, actor, events, range, hours),
       handled: await handledAmong(transaction, actor, moments),
       ignored: await ignoredGapsIn(transaction, actor, range),
       choices: await placeChoicesOf(transaction, actor),
@@ -248,14 +247,17 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
   });
   const suggestible = moments.filter((moment) => choiceFor(moment, choices) !== "never suggested");
   const busy = [...hours, ...suggestedEvents.map(({ event }) => event)];
+  const isHandled = (moment: ActivityMoment) => handled.has(momentKeyOf(moment));
   const groups = blocksAndQuestionsOf(suggestible, busy, {
-    isHandled: (moment) => handled.has(momentKeyOf(moment)),
+    isHandled,
     groupKeyOf: (moment) => groupingKeyOf(moment, choices),
-  }).filter((group) => !isCoveredMoment(group, hours));
-  const items: WorkItem[] = [
-    ...hours,
-    ...suggestedEvents.map(({ event: { startsAt, endsAt }, destination }) => ({ startsAt, endsAt, destination })),
-    ...groups.map((group) => ({ ...spanOf(group), destination: destinationOfGroup(group, choices) })),
+  }).filter((group) => !isAnsweredByHours(group, hours));
+  const handledOutsideHours = suggestible.filter((moment) => isHandled(moment) && !isCovered(moment, hours));
+  const items = [
+    ...hours.map((hour) => itemOfSpan(hour, hour.destination)),
+    ...suggestedEvents.map(({ event, destination }) => itemOfSpan(event, destination)),
+    ...groups.map((group) => itemOfGroup(group, choices)),
+    ...handledOutsideHours.map(({ at }) => itemOfSpan({ startsAt: at, endsAt: at }, null)),
   ];
   const gaps = gapsBetween(items, (moment) => localDateOf(moment, day.timeZone)).filter((gap) => !ignored.has(gapKeyOf(gap)));
   return {
@@ -292,25 +294,18 @@ async function markHandled(transaction: Transaction, actor: Actor, moments: Acti
   if (marked.length < moments.length) throw new ActivitySuggestionNotFound();
 }
 
-async function markIgnored(transaction: Transaction, actor: Actor, { startsAt, endsAt }: Gap) {
-  await refuseWhileReadOnly(transaction, actor);
-  const [ignored] = await transaction
-    .insert(ignoredGaps)
-    .values({ userId: actor.userId, startsAt, endsAt })
-    .onConflictDoNothing()
-    .returning({ startsAt: ignoredGaps.startsAt });
-  if (!ignored) throw new ActivitySuggestionNotFound();
-}
-
 function refuseDuration({ duration }: QuestionAnswer) {
   rejectInvalid<keyof QuestionAnswer>({
     duration: duration === undefined ? undefined : "This suggestion has times. Give a start and an end to change them.",
   });
 }
 
-function hourOfGap({ gap, suggestion: { date } }: SuggestedGap, answer: QuestionAnswer, timeZone: string) {
+function hourOfGap({ gap, suggestion }: SuggestedGap, answer: QuestionAnswer, timeZone: string): HourOfSuggestion {
   refuseDuration(answer);
-  return hourOf({ source: "channel", date, note: null, startsAt: gap.startsAt, endsAt: gap.endsAt }, answer, timeZone);
+  const { hour, origin } = hourOf({ source: "channel", date: suggestion.date, note: null, startsAt: gap.startsAt, endsAt: gap.endsAt }, answer, timeZone);
+  const startsAt = answer.start === suggestion.start ? gap.startsAt : origin.startsAt;
+  const endsAt = answer.end === suggestion.end ? gap.endsAt : origin.endsAt;
+  return { hour, origin: { ...origin, startsAt, endsAt } };
 }
 
 function hourOfGroup({ group, suggestion: { date, note } }: SuggestedGroup, answer: QuestionAnswer, timeZone: string) {
@@ -379,13 +374,12 @@ export async function neverSuggestActivityFrom(database: Database, actor: Actor,
 export async function ignoreActivitySuggestion(database: Database, actor: Actor, sources: ActivitySources, input: ActivitySuggestionIgnoring) {
   const day = validatedDay(input);
   const suggested = await suggestedWithId(database, actor, sources, day, input.id);
-  await asUser(database, actor, (transaction) => (isGap(suggested) ? markIgnored(transaction, actor, suggested.gap) : markHandled(transaction, actor, suggested.group.moments)));
+  await asUser(database, actor, async (transaction) => {
+    if (!isGap(suggested)) return markHandled(transaction, actor, suggested.group.moments);
+    if (!(await rememberIgnoredGap(transaction, actor, suggested.gap))) throw new ActivitySuggestionNotFound();
+  });
 }
 
 export async function forgetHandledMomentsOf(transaction: Transaction, userId: string) {
   await transaction.delete(handledMoments).where(eq(handledMoments.userId, userId));
-}
-
-export async function forgetIgnoredGapsOf(transaction: Transaction, userId: string) {
-  await transaction.delete(ignoredGaps).where(eq(ignoredGaps.userId, userId));
 }
