@@ -18,18 +18,18 @@ export interface WorkStretch extends TimeSpan {
 
 const longestSilenceMilliseconds = 15 * 60 * 1000;
 
-const stopsBeforeOthers = ({ kind }: SessionEvent) => (kind === "stop" ? 0 : 1);
+const rankAtSameTime = ({ kind }: SessionEvent) => (kind === "stop" ? 0 : 1);
 
 function inOrder(events: SessionEvent[]) {
-  return [...events].sort((one, other) => one.at.getTime() - other.at.getTime() || stopsBeforeOthers(one) - stopsBeforeOthers(other));
+  return [...events].sort((one, other) => one.at.getTime() - other.at.getTime() || rankAtSameTime(one) - rankAtSameTime(other));
 }
 
 function isSilentTooLong({ endsAt }: WorkStretch, { at }: SessionEvent) {
   return at.getTime() - endsAt.getTime() > longestSilenceMilliseconds;
 }
 
-function startsAgain({ kind }: SessionEvent) {
-  return kind === "prompt" || kind === "session_start";
+function startsOrEndsSession({ kind }: SessionEvent) {
+  return kind === "session_start" || kind === "session_end";
 }
 
 export function workStretchesOf(events: SessionEvent[]): WorkStretch[] {
@@ -37,7 +37,10 @@ export function workStretchesOf(events: SessionEvent[]): WorkStretch[] {
   let open: WorkStretch | null = null;
   for (const event of inOrder(events)) {
     const { kind, at, place, branch } = event;
-    if (open && startsAgain(event) && isSilentTooLong(open, event)) open = null;
+    if (open && isSilentTooLong(open, event)) {
+      if (startsOrEndsSession(event)) continue;
+      if (kind === "prompt") open = null;
+    }
     if (!open && kind === "prompt") {
       open = { startsAt: at, endsAt: at, place, branch, prompts: 0, endedWithoutStop: true };
       stretches.push(open);

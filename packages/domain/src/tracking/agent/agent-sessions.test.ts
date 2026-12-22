@@ -115,6 +115,24 @@ describe("a work stretch", () => {
     ]);
   });
 
+  it("of an interrupted session does not run on until its terminal is closed the next day", async () => {
+    const { ada, report } = await userWithMachine();
+    await report("prompt", "2026-12-21T16:00:00");
+    await report("sign_of_life", "2026-12-21T16:05:00");
+    await report("session_end", "09:00:00");
+
+    expect(await stretchesOf(ada)).toEqual([{ start: "16:00", end: "16:05", prompts: 1, endedWithoutStop: true }]);
+  });
+
+  it("goes on to its stop when the session starts again halfway a long silence", async () => {
+    const { ada, report } = await userWithMachine();
+    await report("prompt", "09:00:00");
+    await report("session_start", "09:20:00");
+    await report("stop", "09:30:00");
+
+    expect(await stretchesOf(ada)).toEqual([{ start: "09:00", end: "09:30", prompts: 1, endedWithoutStop: false }]);
+  });
+
   it("starts anew for a prompt in the same second as the stop before it", async () => {
     const { ada, report } = await userWithMachine();
     await report("prompt", "09:00:00");

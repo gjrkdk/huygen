@@ -64,7 +64,7 @@ function parsedJson(text: string): unknown {
   }
 }
 
-function keyOf(id: string): SessionKey {
+function sessionKeyOf(id: string): SessionKey {
   const parts = parsedJson(Buffer.from(id, "base64url").toString());
   if (!Array.isArray(parts) || parts.length !== 3 || !parts.every((part) => typeof part === "string" && !part.includes("\0"))) throw new AgentSessionNotFound();
   const [machineId, agent, sessionId] = parts as [string, string, string];
@@ -158,7 +158,7 @@ export async function listAgentSessions(database: Database, owner: SessionOwner,
 }
 
 export async function deleteAgentSession(database: Database, owner: SessionOwner, id: string): Promise<void> {
-  const { machineId, agent, sessionId } = keyOf(id);
+  const { machineId, agent, sessionId } = sessionKeyOf(id);
   const deleted = await asMemberUser(database, owner.userId, (transaction) =>
     transaction
       .delete(agentEvents)
