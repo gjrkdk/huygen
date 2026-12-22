@@ -121,6 +121,10 @@ export function createApi({
         calendar: identity.calendars({ google: readGoogleCalendar, microsoft: readMicrosoftCalendar }),
         connections: (headers: Headers) => identity.calendarConnections(headers),
       };
+  const suggestionSources = {
+    activity: activity ?? identity.activity({ github: readGitHubActivity, linear: readLinearActivity }),
+    calendar: calendarSetUp.calendar,
+  };
   const connectionsOfUser = async (headers: Headers) => activityConnections ?? identity.activityConnections(headers, { github: listGitHubInstallations });
   const limitSignUp = signUpLimit(signUpAttemptsPerHour);
   api.use("/v1/sign-up", limitSignUp);
@@ -133,7 +137,7 @@ export function createApi({
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
   api.route("/", providerCallbackRoutes(identity));
-  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }, billing, calendarSetUp.calendar));
+  api.route("/", mcpRoutes(database, identity, fetchReferenceRates, checkVat, { email: emailTransport, peppol: peppolTransport }, billing, suggestionSources));
   return api
     .route("/", identityRoutes(identity))
     .route("/", passwordResetRoutes(identity))
@@ -145,7 +149,7 @@ export function createApi({
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
     .route("/", activityConnectionRoutes(identity, connectionsOfUser))
-    .route("/", activityRoutes(database, activity ?? identity.activity({ github: readGitHubActivity, linear: readLinearActivity }), calendarSetUp.calendar))
+    .route("/", activityRoutes(database, suggestionSources))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database, billingPort))
     .route("/", planRoutes(database, identity, billingPort))

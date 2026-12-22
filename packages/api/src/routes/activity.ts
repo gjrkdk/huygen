@@ -11,9 +11,8 @@ import {
   neverSuggestActivityFrom,
   NoActivitySourceConnected,
   suggestPlaceAgain,
-  type ActivitySource,
-  type Calendar,
   type Database,
+  type SuggestionSources,
 } from "@huygen/domain";
 import { createRouter } from "../router";
 import { date, invalidInput, json, Problem, TimeEntry, unauthenticated } from "../schemas";
@@ -99,7 +98,7 @@ const GapQuestion = z
 
 const ActivitySuggestion = z.discriminatedUnion("kind", [ActivityBlock, MomentQuestion, GapQuestion]).openapi("ActivitySuggestion");
 
-const ActivitySuggestions = z
+export const ActivitySuggestions = z
   .object({
     suggestions: z.array(ActivitySuggestion),
     unavailableSources: z.array(z.enum(activityProviders)).openapi({
@@ -239,7 +238,7 @@ const approveAll = createRoute({
   },
 });
 
-export function activityRoutes(database: Database, activity: ActivitySource | null, calendar: Calendar | null) {
+export function activityRoutes(database: Database, { activity, calendar }: SuggestionSources) {
   function connected() {
     if (!activity) throw new NoActivitySourceConnected();
     return { activity, calendar };
