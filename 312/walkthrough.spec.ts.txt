@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { emailsTo } from "../e2e/fake-email-outbox";
 import { agreeToTheTerms, joined, password, paysForThePlan, signUpWithProject } from "../e2e/steps";
 
-const S = "/home/worker/tmp/claude-1001/s/538994542698/scratchpad";
+const S = "/home/worker/tmp/claude-1001/s/603618500915/scratchpad";
 const EV = `${S}/ev`;
 const tz = "Europe/Amsterdam";
 const today = new Intl.DateTimeFormat("sv-SE", { timeZone: tz }).format(new Date());
@@ -210,6 +210,8 @@ test("c5 c6: approve, change, ignore; handled in every workspace; invoice lock",
 
 test("c8: another member never gets the user's blocks or decisions", async ({ page, browser }) => {
   await fresh(page);
+  const original = browser.newContext.bind(browser);
+  browser.newContext = (options) => original({ ...options, recordVideo: { dir: `${S}/video-extra/c8` } });
   const member = await joined(page, browser, "Grace Hopper", "admin");
   await member.goto("/time");
   await expect(blocks(member)).toHaveCount(4);
@@ -224,6 +226,8 @@ test("c8: another member never gets the user's blocks or decisions", async ({ pa
   await pause(page);
   await shot(page, "c8-owner-unaffected");
   await shot(member, "c8-member");
+  await member.context().close();
+  browser.newContext = original;
 });
 
 test("c9: REST list, approve and ignore", async ({ page, playwright }) => {
@@ -259,7 +263,7 @@ test("c10: without a source nothing is connected", async ({ browser }) => {
   const email = `${randomUUID()}@example.com`;
   await signUpWithProject(page, email);
   await context.close();
-  const other = await (await browser.newContext({ baseURL: "http://localhost:3432" })).newPage();
+  const other = await (await browser.newContext({ baseURL: "http://localhost:3432", recordVideo: { dir: `${S}/video-extra/c10` } })).newPage();
   await other.goto("/sign-in");
   await other.getByLabel("Email address").fill(email);
   await other.getByLabel("Password").fill(password);
@@ -274,7 +278,9 @@ test("c10: without a source nothing is connected", async ({ browser }) => {
     console.log("NO SOURCE", method, path, response.status(), await response.text());
     expect(response.status()).toBe(409);
   }
+  await other.waitForTimeout(1500);
   await shot(other, "c10-no-source");
+  await other.context().close();
 });
 
 test.describe("free plan server", () => {

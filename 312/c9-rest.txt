@@ -1,8 +1,8 @@
-GET /v1/activity-suggestions?date=2026-12-21&timeZone=Europe/Amsterdam
-  -> 200 {"id":"c19d6653eeeca0c0b43c7fa6e4ca7e958637ab04e4226070ea6096160b3289b7","kind":"block","date":"2026-12-20","start":"13:05","end":"13:45","minutes":40,"startsAt":"2026-12-20T12:05:00.000Z","endsAt":"2026-12-20T12:45:00.000Z","note":"Login fails on Safari","moments":"[2 moments]"}
+GET /v1/activity-suggestions?date=2026-12-22&timeZone=Europe/Amsterdam
+  -> 200 {"id":"8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828","kind":"block","date":"2026-12-21","start":"13:05","end":"13:45","minutes":40,"startsAt":"2026-12-21T12:05:00.000Z","endsAt":"2026-12-21T12:45:00.000Z","note":"Login fails on Safari","moments":"[2 moments]"}
 
 POST /v1/activity-suggestions/{id}/approve
-  -> 201 {"id":"29f1881d-3005-4ccf-8cba-a6fc7d225052","date":"2026-12-20","durationMinutes":40,"minutesBeforeRun":0,"note":"Login fails on Safari","source":"activity","sourceApp":null,"startsAt":"2026-12-20T12:05:00.000Z","person
+  -> 201 {"id":"abae4b9d-41a9-4b82-9947-093eb019d617","date":"2026-12-21","durationMinutes":40,"minutesBeforeRun":0,"note":"Login fails on Safari","source":"activity","sourceApp":null,"startsAt":"2026-12-21T12:05:00.000Z","person
 
 POST same approve again
   -> 404 {"error":"This is no longer a suggestion. Your activity, hours or calendar may have changed, or it was approved or ignored already."}

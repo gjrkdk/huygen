@@ -1,4 +1,4 @@
-Head commit 283afc59652b95d3ab5ce5c7ca5d708730d3b8b3
+Head commit d66d3330f272e7d3cd11be1bd485613d1f2501af
 
 Local, touched packages only:
 == @huygen/db: typecheck ok
@@ -17,25 +17,24 @@ Local, touched packages only:
 eslint on changed files: ok
 
 Playwright, project calendar:
-  ✓  1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (14.0s)
-  ✓  2 [calendar] › e2e/activity-suggestions.calendar.spec.ts:63:1 › ignoring an event gives its time back to the activity in it (7.8s)
-  ✓  3 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (8.8s)
-  ✓  4 [calendar] › e2e/suggestions.calendar.spec.ts:35:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (7.6s)
-  ✓  5 [calendar] › e2e/suggestions.calendar.spec.ts:57:1 › a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project (9.2s)
-  5 passed (1.6m)
+  ✓  1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (13.9s)
+  ✓  2 [calendar] › e2e/activity-suggestions.calendar.spec.ts:63:1 › ignoring an event gives its time back to the activity in it (8.0s)
+  ✓  3 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (13.8s)
+  ✓  4 [calendar] › e2e/suggestions.calendar.spec.ts:35:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (9.6s)
+  ✓  5 [calendar] › e2e/suggestions.calendar.spec.ts:57:1 › a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project (12.5s)
+  5 passed (1.7m)
 
 Playwright, time entries, timer, week:
-  ✓  1 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (8.9s)
-  ✓  2 [chromium] › e2e/timer.spec.ts:11:1 › a user starts a timer, sees it run after a reload and in another session, and stops it (9.0s)
-  ✓  3 [chromium] › e2e/timer.spec.ts:52:1 › a user resumes an entry of today, changes its note while it runs, and its minutes add up (6.1s)
-  ✓  4 [chromium] › e2e/week.spec.ts:5:1 › a user fills a cell of the week view, changes it, and opens a day whose cell is read only (6.8s)
-  ✓  5 [chromium] › e2e/week.spec.ts:51:1 › a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept (5.6s)
-  ✓  6 [chromium] › e2e/week.spec.ts:82:3 › in the Netherlands › a user opens the week view of their local today, Monday, while it is still Sunday in UTC (3.7s)
-  6 passed (1.4m)
+  ✓  1 [chromium] › e2e/time-entries.spec.ts:4:1 › a user adds time entries, sees them per day, edits one, moves one and deletes one (22.0s)
+  ✓  2 [chromium] › e2e/timer.spec.ts:11:1 › a user starts a timer, sees it run after a reload and in another session, and stops it (17.3s)
+  ✓  3 [chromium] › e2e/timer.spec.ts:52:1 › a user resumes an entry of today, changes its note while it runs, and its minutes add up (13.3s)
+  ✓  4 [chromium] › e2e/week.spec.ts:5:1 › a user fills a cell of the week view, changes it, and opens a day whose cell is read only (14.1s)
+  ✓  5 [chromium] › e2e/week.spec.ts:51:1 › a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept (10.9s)
+  ✓  6 [chromium] › e2e/week.spec.ts:82:3 › in the Netherlands › a user opens the week view of their local today, Monday, while it is still Sunday in UTC (8.8s)
+  6 passed (2.6m)
 
-
-gh pr checks 321:
-check	fail	7m0s
-docker	pass	1m14s
-e-invoices	pass	50s
-hosted	pass	1m3s
+gh pr checks 321 (head d66d333):
+check	pass	6m58s	https://github.com/gjrkdk/huygen/actions/runs/50928067116/job/157213138615
+docker	pass	1m13s	https://github.com/gjrkdk/huygen/actions/runs/50928067116/job/157213139113
+e-invoices	pass	49s	https://github.com/gjrkdk/huygen/actions/runs/50928067116/job/157213139398
+hosted	pass	1m45s	https://github.com/gjrkdk/huygen/actions/runs/50928067116/job/157213139484

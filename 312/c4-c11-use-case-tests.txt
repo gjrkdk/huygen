@@ -1,25 +1,23 @@
-Use case tests (packages/domain, activity suggestions):
- ✓ activity-suggestions.test.ts > activity suggestions > are the blocks of worked example 1 of the spec
- ✓ activity-suggestions.test.ts > activity suggestions > are the blocks of worked example 2 of the spec
- ✓ activity-suggestions.test.ts > activity suggestions > carry their times, note and moments, each with its time, kind, source, place, title, link and agent mark
- ✓ activity-suggestions.test.ts > activity suggestions > join moments of the same place up to 45 minutes apart, and start 15 minutes before the first on a grid of 5 minutes
- ✓ activity-suggestions.test.ts > activity suggestions > start a new block at a change of place, never before the end of the block before it, and leave out one with less than 5 minutes
- ✓ activity-suggestions.test.ts > activity suggestions > leave out moments inside hours with times and suggested events, and stay clear of both
- ✓ activity-suggestions.test.ts > activity suggestions > use the time of an event again once it is ignored, and only then
- ✓ activity-suggestions.test.ts > activity suggestions > cover the day asked and the 7 days before it, and belong to the day they start on in the user's time zone
- ✓ activity-suggestions.test.ts > activity suggestions > need no calendar
- ✓ activity-suggestions.test.ts > activity suggestions > are refused while the calendar cannot be read, because they could overlap a meeting
- ✓ activity-suggestions.test.ts > activity suggestions > are refused without a connected source, and need a calendar date and a time zone
- ✓ activity-suggestions.test.ts > activity suggestions > are the user's own: an owner gets nothing of a colleague, and cannot approve or ignore it
- ✓ activity-suggestions.test.ts > approving a block > adds an hour with source activity, the block's times and the titles of the first two issues or pull requests as note
- ✓ activity-suggestions.test.ts > approving a block > takes another task, times and note
- ✓ activity-suggestions.test.ts > approving a block > follows the rules of adding an hour, and keeps the suggestion when it is refused
- ✓ activity-suggestions.test.ts > approving a block > gives an hour that locks once it is invoiced
- ✓ activity-suggestions.test.ts > approving a block > happens once, even when asked twice at the same moment
- ✓ activity-suggestions.test.ts > approving a block > is refused once the block changed since it was listed
- ✓ activity-suggestions.test.ts > handled moments > are not suggested again in another workspace of the user
- ✓ activity-suggestions.test.ts > handled moments > come from ignoring too, which adds no hour and leaves the other blocks as they were
- ✓ activity-suggestions.test.ts > handled moments > are stored without anything readable of the activity, and are visible to the user alone
- ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > refuses approving and ignoring an activity suggestion
- Test Files  2 passed (2)
-      Tests  41 passed (41)
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > are the blocks of worked example 1 of the spec 626ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > are the blocks of worked example 2 of the spec 355ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > carry their times, note and moments, each with its time, kind, source, place, title, link and agent mark 382ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > join moments of the same place up to 45 minutes apart, and start 15 minutes before the first on a grid of 5 minutes 310ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > start a new block at a change of place, never before the end of the block before it, and leave out one with less than 5 minutes 425ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > leave out moments inside hours with times and suggested events, and stay clear of both 581ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > use the time of an event again once it is ignored, and only then 397ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > cover the day asked and the 7 days before it, and belong to the day they start on in the user's time zone 283ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > need no calendar 314ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > are refused while the calendar cannot be read, because they could overlap a meeting 424ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > are refused without a connected source, and need a calendar date and a time zone 246ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > activity suggestions > are the user's own: an owner gets nothing of a colleague, and cannot approve or ignore it 1035ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > approving a block > adds an hour with source activity, the block's times and the titles of the first two issues or pull requests as note 618ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > approving a block > takes another task, times and note 543ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > approving a block > follows the rules of adding an hour, and keeps the suggestion when it is refused 632ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > approving a block > gives an hour that locks once it is invoiced 671ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > approving a block > happens once, even when asked twice at the same moment 635ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > approving a block > is refused once the block changed since it was listed 447ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > handled moments > are not suggested again in another workspace of the user 911ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > handled moments > come from ignoring too, which adds no hour and leaves the other blocks as they were 492ms
+ ✓ src/tracking/activity/activity-suggestions.test.ts > handled moments > are stored without anything readable of the activity, and are visible to the user alone 980ms
+ Test Files  1 passed (1)
+      Tests  21 passed (21)
