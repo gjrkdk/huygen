@@ -28,7 +28,7 @@ export function NeverSuggestPlace({ place, texts, onNeverSuggest }: { place: Pla
   return (
     <div className="flex flex-col items-start gap-1">
       <button type="button" disabled={submitting} onClick={neverSuggest} className="text-xs font-medium text-stone-600 underline hover:text-stone-900 disabled:opacity-60">
-        {texts.neverSuggestFrom} {place.name}
+        {texts.neverSuggestFrom} {place.name} ({texts.placeKinds[place.kind]})
       </button>
       {problem.formError}
     </div>

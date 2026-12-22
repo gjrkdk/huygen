@@ -9,7 +9,7 @@ const shortestBlock = 5 * minute;
 
 export interface MomentRules {
   isHandled: (moment: ActivityMoment) => boolean;
-  goesTo: (moment: ActivityMoment) => string;
+  groupKeyOf: (moment: ActivityMoment) => string;
 }
 
 export interface ActivityBlock extends TimeSpan {
@@ -35,11 +35,11 @@ function inOrder(a: ActivityMoment, b: ActivityMoment) {
   return a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id);
 }
 
-function belongTogether(one: ActivityMoment, next: ActivityMoment, goesTo: MomentRules["goesTo"]) {
-  return goesTo(one) === goesTo(next) && next.at.getTime() - one.at.getTime() <= longestPause;
+function belongTogether(one: ActivityMoment, next: ActivityMoment, groupKeyOf: MomentRules["groupKeyOf"]) {
+  return groupKeyOf(one) === groupKeyOf(next) && next.at.getTime() - one.at.getTime() <= longestPause;
 }
 
-function groupsOf(moments: ActivityMoment[], { isHandled, goesTo }: MomentRules) {
+function groupsOf(moments: ActivityMoment[], { isHandled, groupKeyOf }: MomentRules) {
   const groups: ActivityMoment[][] = [];
   let previous: ActivityMoment | null = null;
   for (const moment of moments) {
@@ -47,7 +47,7 @@ function groupsOf(moments: ActivityMoment[], { isHandled, goesTo }: MomentRules)
       previous = null;
       continue;
     }
-    if (previous && belongTogether(previous, moment, goesTo)) groups.at(-1)!.push(moment);
+    if (previous && belongTogether(previous, moment, groupKeyOf)) groups.at(-1)!.push(moment);
     else groups.push([moment]);
     previous = moment;
   }

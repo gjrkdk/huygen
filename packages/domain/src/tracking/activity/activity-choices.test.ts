@@ -246,6 +246,23 @@ describe("a place that is never suggested", () => {
     expect(await shownTo(actor)).toEqual([["09:45 to 10:20", "Roadmap", acme.id]]);
   });
 
+  it("can be the Linear team of a block whose issues are all in a project without a choice", async () => {
+    const { actor, acme } = await withProjects();
+    const support: ActivityPlace = { kind: "linear_project", id: "project-2", name: "Support" };
+    activity.connect(actor.userId, [
+      ...momentsIn([roadmap, engineering], "2026-12-15", "10:00", "10:20"),
+      ...momentsIn([support, engineering], "2026-12-16", "10:00", "10:20"),
+      ...momentsIn([roadmap, engineering], "2026-12-17", "10:00", "10:20"),
+    ]);
+    await approveFirst(actor, acme.id);
+    expect((await suggestionsOf(actor)).map(({ places }) => places)).toEqual([[support, engineering], [roadmap]]);
+
+    await neverSuggestFirst(actor, engineering);
+
+    expect(await shownTo(actor)).toEqual([["09:45 to 10:20", "Roadmap", acme.id]]);
+    expect(await listNeverSuggestedPlaces(database, actor)).toEqual([engineering]);
+  });
+
   it("replaces the project chosen before, and undoing it leaves another place's choice alone", async () => {
     const { actor, acme } = await withProjects();
     activity.connect(actor.userId, [

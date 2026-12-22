@@ -25,12 +25,14 @@ import {
   hourOf,
   longestSuggestion,
   overlapsAny,
+  readyOn,
   rangeOf,
   startsWithin,
   timedHoursOf,
   validatedDay,
   type Destination,
   type HourOfSuggestion,
+  type Ready,
   type TimeRange,
   type SuggestedHour,
   type SuggestionChange,
@@ -241,15 +243,14 @@ export async function approveCalendarSuggestion(database: Database, actor: Actor
 }
 
 export async function readyCalendarSuggestions(database: Database, actor: Actor, source: Calendar, day: SuggestionDay) {
-  return (await suggestedEvents(database, actor, source, day)).filter(({ suggestion }) => suggestion.date === day.date && suggestion.projectId);
+  return (await suggestedEvents(database, actor, source, day)).flatMap((suggested) => readyOn(day, suggested));
 }
 
-export async function approveReadyCalendarSuggestions(transaction: Transaction, actor: Actor, ready: SuggestedEvent[], timeZone: string) {
+export async function approveReadyCalendarSuggestions(transaction: Transaction, actor: Actor, ready: Ready<SuggestedEvent>[], timeZone: string) {
   const entries: TimeEntry[] = [];
   const approved: TimeSpan[] = [];
-  for (const suggested of ready) {
+  for (const { destination, ...suggested } of ready) {
     if (overlapsAny(suggested.event, approved)) continue;
-    const destination = { projectId: suggested.suggestion.projectId!, taskId: suggested.suggestion.taskId };
     entries.push(await approveIn(transaction, actor, suggested.event, hourOf(suggestedHourOf(suggested), destination, timeZone)));
     approved.push(suggested.event);
   }

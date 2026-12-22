@@ -52,7 +52,7 @@ describe("/v1/activity-suggestions", () => {
       note: "Discount codes",
       projectId: null,
       taskId: null,
-      places: [{ kind: "linear_project", id: "northwind-shop", name: "Northwind shop" }],
+      places: [{ kind: "linear_project", id: "northwind-shop", name: "Northwind shop" }, { kind: "linear_team", id: "northwind", name: "Northwind" }],
       moments: [
         {
           at: "2026-12-18T11:20:00.000Z",

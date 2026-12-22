@@ -62,7 +62,7 @@ const ActivitySuggestion = z
         "The project last chosen in this workspace for the repository or Linear project, else for the Linear team, else null",
     }),
     taskId: z.string().nullable().openapi({ format: "uuid", description: "The task chosen with that project, when it is still available on it and the same for every place of the suggestion" }),
-    places: z.array(ActivityPlace).openapi({ description: "Where the user did it: more than one place when they go to the same project" }),
+    places: z.array(ActivityPlace).openapi({ description: "The places that decide where the suggestion goes, each of which can be marked as never suggested: the repositories and Linear projects, and the Linear team when the project has no choice of its own" }),
     moments: z.array(ActivityMoment).openapi({ description: "What the suggestion rests on, earliest first" }),
   })
   .openapi("ActivitySuggestion");

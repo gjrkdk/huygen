@@ -11,19 +11,21 @@ import { elapsedMinutes } from "../duration";
 import {
   asUser,
   hourOf,
+  readyOn,
   rangeOf,
   startsWithin,
   timedHoursOf,
   validatedDay,
   type Destination,
   type HourOfSuggestion,
+  type Ready,
   type TimeRange,
   type SuggestionChange,
   type SuggestionDay,
 } from "../suggestion";
 import type { TimeEntry } from "../time-entry";
 import { blocksOf, type ActivityBlock } from "./activity-blocks";
-import { choiceFor, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
+import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import type { ActivityMoment, ActivityPlace, ActivitySource } from "./activity-source";
 
 export interface ActivitySources {
@@ -115,6 +117,10 @@ function firstMomentPerPlace(moments: ActivityMoment[]) {
   return [...first.values()];
 }
 
+function distinctPlaces(places: ActivityPlace[]) {
+  return [...new Map(places.map((place) => [placeKeyOf(place), place])).values()];
+}
+
 function groupingKeyOf(moment: ActivityMoment, choices: PlaceChoices) {
   return destinationFor(moment, choices)?.projectId ?? placeKeyOf(moment.places[0]);
 }
@@ -140,7 +146,7 @@ function suggestionOf(block: ActivityBlock, choices: PlaceChoices, timeZone: str
     note: noteOf(moments),
     projectId: destination?.projectId ?? null,
     taskId: destination?.taskId ?? null,
-    places: firstMomentPerPlace(moments).map(({ places }) => places[0]),
+    places: distinctPlaces(moments.flatMap((moment) => decidingPlacesOf(moment, choices))),
     moments: moments.map((moment) => suggestedMomentOf(moment, timeZone)),
   };
 }
@@ -175,7 +181,7 @@ async function suggestedBlocks(database: Database, actor: Actor, { activity, cal
     };
   });
   const suggestible = moments.filter((moment) => choiceFor(moment, choices) !== "never suggested");
-  return blocksOf(suggestible, busy, { isHandled: (moment) => handled.has(momentKeyOf(moment)), goesTo: (moment) => groupingKeyOf(moment, choices) })
+  return blocksOf(suggestible, busy, { isHandled: (moment) => handled.has(momentKeyOf(moment)), groupKeyOf: (moment) => groupingKeyOf(moment, choices) })
     .filter((block) => startsWithin(block, asked))
     .map((block) => ({ block, suggestion: suggestionOf(block, choices, day.timeZone), choices }));
 }
@@ -212,7 +218,8 @@ async function approveIn(transaction: Transaction, actor: Actor, { block, sugges
   const approved = { projectId: entry.project.id, taskId: entry.task?.id ?? null };
   const asSuggested = approved.projectId === suggestion.projectId && approved.taskId === suggestion.taskId;
   for (const moment of firstMomentPerPlace(block.moments)) {
-    await rememberPlace(transaction, actor, moment.places[0], (asSuggested && destinationFor(moment, choices)) || approved);
+    const ownDestination = asSuggested ? destinationFor(moment, choices) : null;
+    await rememberPlace(transaction, actor, moment.places[0], ownDestination ?? approved);
   }
   return entry;
 }
@@ -225,13 +232,12 @@ export async function approveActivitySuggestion(database: Database, actor: Actor
 }
 
 export async function readyActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay) {
-  return (await suggestedBlocks(database, actor, sources, day)).filter(({ suggestion }) => suggestion.date === day.date && suggestion.projectId);
+  return (await suggestedBlocks(database, actor, sources, day)).flatMap((suggested) => readyOn(day, suggested));
 }
 
-export async function approveReadyActivitySuggestions(transaction: Transaction, actor: Actor, ready: SuggestedBlock[], timeZone: string) {
+export async function approveReadyActivitySuggestions(transaction: Transaction, actor: Actor, ready: Ready<SuggestedBlock>[], timeZone: string) {
   const entries: TimeEntry[] = [];
-  for (const suggested of ready) {
-    const destination = { projectId: suggested.suggestion.projectId!, taskId: suggested.suggestion.taskId };
+  for (const { destination, ...suggested } of ready) {
     entries.push(await approveIn(transaction, actor, suggested, hourOfBlock(suggested, destination, timeZone)));
   }
   return entries;

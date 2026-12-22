@@ -37,6 +37,11 @@ export function choiceFor({ places }: ActivityMoment, choices: PlaceChoices): Pl
   return chosen ? choices.get(placeKeyOf(chosen))! : null;
 }
 
+export function decidingPlacesOf({ places }: ActivityMoment, choices: PlaceChoices): ActivityPlace[] {
+  const chosen = places.findIndex((place) => choices.has(placeKeyOf(place)));
+  return chosen === -1 ? places : places.slice(0, chosen + 1);
+}
+
 export function destinationFor(moment: ActivityMoment, choices: PlaceChoices): Destination | null {
   const choice = choiceFor(moment, choices);
   return choice === "never suggested" ? null : choice;
