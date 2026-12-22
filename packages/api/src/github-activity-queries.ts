@@ -187,25 +187,29 @@ query FromEvents(${numbered.length > 0 ? "$login: String!, " : ""}${heads.length
 ${numbered.length > 0 ? [involvedPullRequest, wholePullRequest, wholeIssue].join("\n") : ""}`;
 }
 
-interface FromEvents extends Partial<GitHubRepository> {
-  issueOrPullRequest?: GitHubIssueOrPullRequest | null;
-  object?: { history?: Nodes<GitHubCommit> } | null;
+interface FoundByNumber {
+  issueOrPullRequest: GitHubIssueOrPullRequest | null;
 }
 
-export type FromEventsAnswer = Record<string, FromEvents | null>;
+interface FoundByHead extends GitHubRepository {
+  object: { history?: Nodes<GitHubCommit> } | null;
+}
 
-export const commitDetailsQuery = `
-query CommitDetails($ids: [ID!]!) {
-  nodes(ids: $ids) {
-    ... on Commit {
-      oid
-      messageHeadline
-      message
-      url
-      authors(first: 10) { nodes { user { login } } }
-      associatedPullRequests(first: 5) { nodes { ${mergedAsFields} } }
-    }
-  }
+export type FromEventsAnswer = Record<string, FoundByNumber | FoundByHead | null>;
+
+export function commitDetailsQuery(batches: string[][]) {
+  return `
+query CommitDetails(${batches.map((_, index) => `$ids${index}: [ID!]!`).join(", ")}) {
+  ${batches.map((_, index) => `batch${index}: nodes(ids: $ids${index}) { ...CommitDetails }`).join("\n  ")}
+}
+fragment CommitDetails on Commit {
+  oid
+  messageHeadline
+  message
+  url
+  authors(first: 10) { nodes { user { login } } }
+  associatedPullRequests(first: 5) { nodes { ${mergedAsFields} } }
 }`;
+}
 
-export type CommitDetailsAnswer = Connection<GitHubCommitDetails>;
+export type CommitDetailsAnswer = Record<string, (GitHubCommitDetails | null)[]>;

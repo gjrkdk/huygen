@@ -46,7 +46,7 @@ function fromEvents(query: string, { foundByNumber = [], histories = {} }: Activ
 }
 
 function gitHubWith(activity: Activity) {
-  const asked: { name: string; url: URL; authorization: string | null; variables: Record<string, unknown> }[] = [];
+  const asked: { name: string; url: URL; authorization: string | null; query: string; variables: Record<string, unknown> }[] = [];
   const nodes = (numbered: Numbered[] = []) => ({ nodes: numbered });
 
   function answer(name: string, query: string, variables: Record<string, unknown>) {
@@ -57,16 +57,17 @@ function gitHubWith(activity: Activity) {
     }
     if (name === "Issues") return { data: { issues: nodes(activity.issues) } };
     if (name === "FromEvents") return fromEvents(query, activity);
-    const ids = variables.ids as string[];
-    const known = [...recorded.commitDetails, ...(activity.commits ?? [])];
-    return { data: { nodes: ids.map((id) => known.find(({ oid }) => idOf(oid) === id) ?? null) } };
+    const batches = Object.values(variables) as string[][];
+    if (batches.some((ids) => ids.length > 100)) return { errors: [{ type: "ARGUMENT_LIMIT", message: "You may not provide more than 100 node ids" }] };
+    const known = new Map([...recorded.commitDetails, ...(activity.commits ?? [])].map((found) => [idOf(found.oid), found]));
+    return { data: Object.fromEntries(batches.map((ids, index) => [`batch${index}`, ids.map((id) => known.get(id) ?? null)])) };
   }
 
   const fetchImplementation = (async (input: string, init: RequestInit) => {
     const url = new URL(input);
     const { query = "", variables = {} } = init.body ? (JSON.parse(String(init.body)) as { query: string; variables: Record<string, unknown> }) : {};
     const name = /^\s*query (\w+)/.exec(query)?.[1] ?? "Events";
-    asked.push({ name, url, authorization: new Headers(init.headers).get("authorization"), variables });
+    asked.push({ name, url, authorization: new Headers(init.headers).get("authorization"), query, variables });
     const instead = activity.answers?.[name];
     if (instead) return instead();
     if (name !== "Events") return Response.json(answer(name, query, variables));
@@ -268,7 +269,20 @@ describe("the member's commits", () => {
       commits: [details("d1"), details("d2")],
     });
 
-    expect(commitsAmong(await read()).map(({ places }) => places[0].name)).toEqual(["acme/portal", "gjrkdk/portal"]);
+    expect(commitsAmong(await read()).map(({ places }) => places[0].name)).toEqual(["gjrkdk/portal", "acme/portal"]);
+  });
+
+  it("count once when a pull request was merged by rebasing it, also in the history of main", async () => {
+    const [first, last] = [commit("r1", "2026-12-21T10:00:00Z"), commit("r2", "2026-12-21T10:30:00Z")];
+    const merged = { headRefOid: "r2", mergeCommit: { oid: "s2" } };
+    const { read } = gitHubWith({
+      authored: [pullRequestWith([first, last], merged)],
+      events: [push("s2", { ref: "refs/heads/main" })],
+      histories: { s2: { repository: "gjrkdk/huygen", commits: [commit("s2", "2026-12-21T10:30:00Z"), commit("s1", "2026-12-21T10:00:00Z")] } },
+      commits: ["r1", "r2", "s1", "s2"].map((oid) => details(oid)),
+    });
+
+    expect(commitsAmong(await read()).map(({ title }) => title)).toEqual(["Commit r2", "Commit r1"]);
   });
 
   it("are not the squash commit of a pull request that no search found", async () => {
@@ -325,6 +339,62 @@ describe("the requests to GitHub", () => {
 
     await read();
     expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events", "Events", "Events", "FromEvents", "CommitDetails"]);
+  });
+
+  function manyCommits(count: number) {
+    const latest = new Date("2026-12-21T12:00:00Z").getTime();
+    const commits = Array.from({ length: count }, (_, index) => commit(`many${index}`, new Date(latest - index * 60_000).toISOString()));
+    const authored = Array.from({ length: Math.ceil(count / 100) }, (_, index) => pullRequestWith(commits.slice(index * 100, (index + 1) * 100), { number: 1000 + index })).reverse();
+    return { authored, commits: commits.map(({ oid }) => details(oid)) };
+  }
+
+  it("ask for the details of more than 100 commits in one go", async () => {
+    const { read, asked } = gitHubWith(manyCommits(250));
+
+    expect(commitsAmong(await read())).toHaveLength(250);
+    expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events", "CommitDetails"]);
+  });
+
+  it("stay within eight for a member with 620 commits, of which the latest 500 count", async () => {
+    const events = Array.from({ length: 300 }, (_, index) => push(`a${index}`, { ref: `refs/heads/branch-${index}` }));
+    const { read, asked } = gitHubWith({ ...manyCommits(620), events });
+
+    const titles = commitsAmong(await read()).map(({ title }) => title);
+
+    expect(asked).toHaveLength(8);
+    expect(new Set(titles)).toEqual(new Set(Array.from({ length: 500 }, (_, index) => `Commit many${index}`)));
+  });
+
+  function lookedUp(query: string, field: RegExp) {
+    return [...query.matchAll(field)].map(([, value]) => value);
+  }
+
+  it("look up at most 25 pushes, the last of each branch before older ones", async () => {
+    const minutesAgo = (minutes: number) => new Date(new Date("2026-12-21T12:00:00Z").getTime() - minutes * 60_000).toISOString();
+    const busyBranch = Array.from({ length: 30 }, (_, index) => push(`b${index}`, { ref: "refs/heads/busy", created_at: minutesAgo(index) }));
+    const quietBranches = Array.from({ length: 10 }, (_, index) => push(`c${index}`, { ref: `refs/heads/quiet-${index}`, created_at: minutesAgo(100 + index) }));
+    const { read, asked } = gitHubWith({ events: [...quietBranches, ...busyBranch].reverse() });
+
+    await read();
+
+    const heads = lookedUp(asked.find(({ name }) => name === "FromEvents")!.query, /object\(oid: "(\w+)"\)/g);
+    expect(heads).toEqual(["b0", ...quietBranches.map(({ payload }) => payload.head), ...busyBranch.slice(1, 15).map(({ payload }) => payload.head)]);
+    expect(heads).toHaveLength(25);
+  });
+
+  it("look up at most 50 pull requests and issues that only the events know, the latest first", async () => {
+    const latest = new Date("2026-12-21T12:00:00Z").getTime();
+    const events = Array.from({ length: 60 }, (_, index) => ({
+      ...recorded.mergedEvent,
+      created_at: new Date(latest - index * 60_000).toISOString(),
+      payload: { action: "closed", ...(index % 2 === 0 ? { issue: { number: index + 1 } } : { pull_request: { number: index + 1 } }) },
+    })).reverse();
+    const { read, asked } = gitHubWith({ events });
+
+    await read();
+
+    const looked = lookedUp(asked.find(({ name }) => name === "FromEvents")!.query, /issueOrPullRequest\(number: (\d+)\)/g);
+    expect(looked).toEqual(Array.from({ length: 50 }, (_, index) => String(index + 1)));
   });
 
   it("look up a pull request that only the events know, such as one merged for someone else", async () => {

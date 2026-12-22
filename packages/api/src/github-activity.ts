@@ -28,7 +28,8 @@ const eventsPerPage = 100;
 const mostEventPages = 3;
 const mostNumbersFromEvents = 50;
 const mostHeadsFromEvents = 25;
-const mostCommitDetails = 100;
+const mostCommits = 500;
+const mostIdsPerBatch = 100;
 const actionsOfMoments = ["opened", "closed", "merged", "created", "submitted"];
 
 type Member = MemberAnswer["viewer"];
@@ -98,18 +99,20 @@ function headsIn(events: GitHubEvent[], found: CommitInRepository[]): PushedHead
     .slice(0, mostHeadsFromEvents);
 }
 
-async function readFromEvents(gitHub: GitHubApi, { login, id }: Member, since: Date, numbered: NumberReference[], heads: PushedHead[]) {
-  if (numbered.length === 0 && heads.length === 0) return { numbered: [], pushed: [] };
-  const answer = await gitHub.query<FromEventsAnswer>(fromEventsQuery(numbered, heads), {
-    ...(numbered.length > 0 ? { login } : {}),
+async function readFromEvents(gitHub: GitHubApi, { login, id }: Member, since: Date, references: NumberReference[], heads: PushedHead[]) {
+  if (references.length === 0 && heads.length === 0) return { numbered: [], pushed: [] };
+  const answer = await gitHub.query<FromEventsAnswer>(fromEventsQuery(references, heads), {
+    ...(references.length > 0 ? { login } : {}),
     ...(heads.length > 0 ? { member: id, since: since.toISOString() } : {}),
   });
   const repositories = Object.values(answer).filter((repository) => repository !== null);
   return {
-    numbered: repositories.flatMap(({ issueOrPullRequest }) => issueOrPullRequest ?? []),
-    pushed: repositories.flatMap(({ nameWithOwner, parent, object }) =>
-      nodesOf(object?.history).map((commit) => ({ ...commit, repository: { nameWithOwner: nameWithOwner!, parent: parent ?? null } })),
-    ),
+    numbered: repositories.flatMap((found) => ("issueOrPullRequest" in found ? (found.issueOrPullRequest ?? []) : [])),
+    pushed: repositories.flatMap((found) => {
+      if (!("object" in found)) return [];
+      const { object, ...repository } = found;
+      return nodesOf(object?.history).map((commit) => ({ ...commit, repository }));
+    }),
   };
 }
 
@@ -131,7 +134,8 @@ function commitIdOf({ repository, authoredDate }: CommitInRepository) {
 }
 
 function commitOfMerge({ mergeCommit, headRefOid }: MergedAs) {
-  return mergeCommit && mergeCommit.oid !== headRefOid ? [mergeCommit.oid] : [];
+  const wasMergedByPushingItsHead = mergeCommit?.oid === headRefOid;
+  return mergeCommit && !wasMergedByPushingItsHead ? [mergeCommit.oid] : [];
 }
 
 function momentsOfNumbered(item: GitHubIssueOrPullRequest, login: string): ActivityMoment[] {
@@ -165,20 +169,27 @@ function momentsOfNumbered(item: GitHubIssueOrPullRequest, login: string): Activ
 }
 
 async function detailsOf(gitHub: GitHubApi, commits: CommitInRepository[]) {
-  const batches = Array.from({ length: Math.ceil(commits.length / mostCommitDetails) }, (_, index) =>
-    commits.slice(index * mostCommitDetails, (index + 1) * mostCommitDetails).map(({ id }) => id),
+  if (commits.length === 0) return [];
+  const batches = Array.from({ length: Math.ceil(commits.length / mostIdsPerBatch) }, (_, index) =>
+    commits.slice(index * mostIdsPerBatch, (index + 1) * mostIdsPerBatch).map(({ id }) => id),
   );
-  const answers = await Promise.all(batches.map((ids) => gitHub.query<CommitDetailsAnswer>(commitDetailsQuery, { ids })));
-  return new Map(answers.flatMap(nodesOf).map((details) => [details.oid, details]));
+  const answer = await gitHub.query<CommitDetailsAnswer>(commitDetailsQuery(batches), Object.fromEntries(batches.map((ids, index) => [`ids${index}`, ids])));
+  return Object.values(answer)
+    .flat()
+    .filter((details) => details !== null);
+}
+
+function latestOf(commits: CommitInRepository[]) {
+  return [...commits].sort((a, b) => new Date(b.authoredDate).getTime() - new Date(a.authoredDate).getTime()).slice(0, mostCommits);
 }
 
 async function momentsOfCommits(gitHub: GitHubApi, commits: CommitInRepository[], numbered: GitHubIssueOrPullRequest[]): Promise<ActivityMoment[]> {
   const details = await detailsOf(gitHub, commits);
-  const mergeCommits = new Set(
-    [...numbered.filter(isPullRequest), ...[...details.values()].flatMap(({ associatedPullRequests }) => nodesOf(associatedPullRequests))].flatMap(commitOfMerge),
-  );
+  const detailsByOid = new Map(details.map((found) => [found.oid, found]));
+  const pullRequestsOfCommits = details.flatMap(({ associatedPullRequests }) => nodesOf(associatedPullRequests));
+  const mergeCommits = new Set([...numbered.filter(isPullRequest), ...pullRequestsOfCommits].flatMap(commitOfMerge));
   return commits.flatMap((commit) => {
-    const found = details.get(commit.oid);
+    const found = detailsByOid.get(commit.oid);
     if (!found || mergeCommits.has(commit.oid)) return [];
     const logins = nodesOf(found.authors).flatMap(({ user }) => user?.login ?? []);
     return momentIn(commit.repository, {
@@ -208,7 +219,7 @@ export function gitHubActivityReader(server = gitHubServer): ReadActivity {
     const ownCommits = firstPer([...commitsOf(numbered), ...fromEvents.pushed], ({ oid }) => oid).filter(
       ({ author, authoredDate }) => author?.user?.login === member.login && isInRange(new Date(authoredDate)),
     );
-    const moments = [...numbered.flatMap((item) => momentsOfNumbered(item, member.login)), ...(await momentsOfCommits(gitHub, ownCommits, numbered))];
+    const moments = [...numbered.flatMap((item) => momentsOfNumbered(item, member.login)), ...(await momentsOfCommits(gitHub, latestOf(ownCommits), numbered))];
     return firstPer(moments, ({ id }) => id).filter(({ at }) => isInRange(at));
   };
 }
