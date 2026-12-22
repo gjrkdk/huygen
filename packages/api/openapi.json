@@ -1390,9 +1390,10 @@
               "api",
               "mcp",
               "import",
-              "calendar"
+              "calendar",
+              "activity"
             ],
-            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since, calendar for an approved calendar suggestion nobody changed since. It never appears on an invoice",
+            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since, calendar for an approved calendar suggestion nobody changed since, activity for an approved activity suggestion nobody changed since. It never appears on an invoice",
             "example": "web"
           },
           "sourceApp": {
@@ -1925,6 +1926,184 @@
         "required": [
           "date",
           "timeZone"
+        ]
+      },
+      "ActivitySuggestion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id that approve and ignore take; it changes when the suggestion does"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "block"
+            ],
+            "description": "block for a suggested entry with a start and an end, built from two or more moments"
+          },
+          "date": {
+            "type": "string",
+            "description": "The day the suggestion starts in the user's time zone",
+            "example": "2026-12-04"
+          },
+          "start": {
+            "type": "string",
+            "description": "The start in the user's time zone",
+            "example": "09:15"
+          },
+          "end": {
+            "type": "string",
+            "description": "The end in the user's time zone",
+            "example": "10:45"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The titles of the first two issues or pull requests among the moments, which become the note of the hour; null without any",
+            "example": "Fix the login"
+          },
+          "moments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityMoment"
+            },
+            "description": "What the suggestion rests on, earliest first"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "date",
+          "start",
+          "end",
+          "minutes",
+          "startsAt",
+          "endsAt",
+          "note",
+          "moments"
+        ]
+      },
+      "ActivityMoment": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "time": {
+            "type": "string",
+            "description": "The time in the user's time zone",
+            "example": "09:32"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "commit",
+              "pull_request_opened",
+              "pull_request_merged",
+              "pull_request_closed",
+              "review",
+              "comment",
+              "issue_opened",
+              "issue_closed",
+              "status_change"
+            ],
+            "description": "What the user did"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "github",
+              "linear"
+            ],
+            "description": "Where the user did it"
+          },
+          "place": {
+            "type": "string",
+            "description": "The repository, or the Linear team",
+            "example": "acme/portal"
+          },
+          "title": {
+            "type": "string",
+            "description": "The title of the issue or pull request, or the first line of the commit message",
+            "example": "Fix the login"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "madeWithAgent": {
+            "type": "boolean",
+            "description": "Whether the commit names a coding agent as co-author"
+          }
+        },
+        "required": [
+          "at",
+          "time",
+          "kind",
+          "source",
+          "place",
+          "title",
+          "url",
+          "madeWithAgent"
+        ]
+      },
+      "ActivitySuggestionApproval": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SuggestionDay"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "taskId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "A task available on the project; leave it out or null for no task"
+              },
+              "start": {
+                "type": "string",
+                "description": "Another start on the suggestion's day in the user's time zone, together with an end",
+                "example": "09:15"
+              },
+              "end": {
+                "type": "string",
+                "description": "Another end on the suggestion's day in the user's time zone, later than start",
+                "example": "10:45"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Another note, or null for none; leave it out for the suggested note"
+              }
+            },
+            "required": [
+              "projectId"
+            ]
+          }
         ]
       },
       "InvoiceSummary": {
@@ -8175,6 +8354,280 @@
           },
           "503": {
             "description": "The calendar could not be reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/activity-suggestions": {
+      "get": {
+        "summary": "List the user's activity suggestions of a day and the 7 days before it",
+        "description": "Fetches now what the user did themselves and groups it into blocks: moments in the same repository or Linear team at most 45 minutes apart. A block starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. Left out: moments inside those, single moments, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The day asked; the suggestions cover it and the 7 days before it",
+              "example": "2026-12-04"
+            },
+            "required": true,
+            "description": "The day asked; the suggestions cover it and the 7 days before it",
+            "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's time zone, an IANA name",
+              "example": "Europe/Amsterdam"
+            },
+            "required": true,
+            "description": "The user's time zone, an IANA name",
+            "name": "timeZone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The suggestions, earliest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "suggestions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ActivitySuggestion"
+                      }
+                    }
+                  },
+                  "required": [
+                    "suggestions"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing is connected to suggest hours from",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The user's calendar could not be reached, so a suggestion could overlap a meeting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/activity-suggestions/{id}/approve": {
+      "post": {
+        "summary": "Approve an activity suggestion: it becomes an hour with source activity on the project chosen",
+        "description": "The hour gets the suggestion's times and note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. Its moments are not suggested again in any workspace.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the suggestion as listed for the same day"
+            },
+            "required": true,
+            "description": "The id of the suggestion as listed for the same day",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivitySuggestionApproval"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a suggestion of that day for the user, or it changed, or it was approved or ignored already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing is connected to suggest hours from",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The user's calendar could not be reached, so a suggestion could overlap a meeting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/activity-suggestions/{id}/ignore": {
+      "post": {
+        "summary": "Ignore an activity suggestion; its moments are not suggested again in any workspace",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the suggestion as listed for the same day"
+            },
+            "required": true,
+            "description": "The id of the suggestion as listed for the same day",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionDay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Ignored"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a suggestion of that day for the user, or it changed, or it was approved or ignored already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing is connected to suggest hours from",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The user's calendar could not be reached, so a suggestion could overlap a meeting",
             "content": {
               "application/json": {
                 "schema": {

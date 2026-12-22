@@ -1,20 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { formatMinutes } from "@huygen/api/format";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { useFormProblem } from "@/lib/form-problem";
 import type { ProjectOption } from "./project-option";
 import { TaskSelect } from "./task-select";
 
-export interface Suggestion {
-  eventId: string;
+export interface SuggestedHour {
   title: string;
-  date: string;
+  note: string;
   start: string;
   end: string;
   minutes: number;
-  startsAt: string;
   projectId: string | null;
   taskId: string | null;
 }
@@ -36,25 +34,29 @@ function knownProject(projects: ProjectOption[], projectId: string | null) {
   return projects.some((project) => project.id === projectId) ? projectId! : "";
 }
 
-function changesOf(data: FormData, suggestion: Suggestion, changing: boolean) {
+function changesOf(data: FormData, suggestion: SuggestedHour, changing: boolean) {
   if (!changing) return {};
   const [start, end, note] = [data.get("start"), data.get("end"), data.get("note")].map(String) as [string, string, string];
   const times = start !== suggestion.start || end !== suggestion.end ? { start, end } : {};
-  return { ...times, ...(note !== suggestion.title ? { note } : {}) };
+  return { ...times, ...(note !== suggestion.note ? { note } : {}) };
 }
 
-export function CalendarSuggestionItem({
+export function SuggestionItem({
+  origin,
   suggestion,
   projects,
   texts,
   onApprove,
   onIgnore,
+  children,
 }: {
-  suggestion: Suggestion;
+  origin: string;
+  suggestion: SuggestedHour;
   projects: ProjectOption[];
   texts: CalendarTexts;
   onApprove: (choice: SuggestionChoice) => Promise<Response>;
   onIgnore: () => Promise<Response>;
+  children?: ReactNode;
 }) {
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
@@ -82,20 +84,19 @@ export function CalendarSuggestionItem({
     return send(() => onApprove(choice), texts.approveFailed);
   }
 
-  const title = suggestion.title || texts.noTitle;
-
   return (
-    <li aria-label={`${texts.suggested}: ${title}`} className="flex flex-col gap-2 bg-stone-50 px-4 py-3 text-sm text-stone-500">
+    <li aria-label={`${origin}: ${suggestion.title}`} className="flex flex-col gap-2 bg-stone-50 px-4 py-3 text-sm text-stone-500">
       <div className="flex items-baseline justify-between gap-4">
         <span>
-          <span className="block text-xs uppercase tracking-wide">{texts.suggested}</span>
-          <span className="font-medium text-stone-600">{title}</span>
+          <span className="block text-xs uppercase tracking-wide">{origin}</span>
+          <span className="font-medium text-stone-600">{suggestion.title}</span>
           <span className="block">
             {suggestion.start} {texts.to} {suggestion.end}
           </span>
         </span>
         <span className="font-medium tabular-nums">{formatMinutes(suggestion.minutes)}</span>
       </div>
+      {children}
       {problem.formError}
       <form onSubmit={approve} className="flex flex-wrap items-end gap-2">
         <div className="flex flex-1 flex-col gap-1">
@@ -149,7 +150,7 @@ export function CalendarSuggestionItem({
             <div className="flex basis-full flex-col gap-1">
               <label className="flex flex-col gap-1">
                 {texts.note}
-                <input name="note" defaultValue={suggestion.title} {...problem.describedBy("note")} className={inputClass} />
+                <input name="note" defaultValue={suggestion.note} {...problem.describedBy("note")} className={inputClass} />
               </label>
               {problem.fieldError("note")}
             </div>

@@ -1,4 +1,5 @@
 import type { CalendarProvider } from "@huygen/db";
+import type { TimeRange } from "../suggestion";
 
 export interface CalendarEvent {
   id: string;
@@ -11,10 +12,7 @@ export interface CalendarEvent {
   free: boolean;
 }
 
-export interface CalendarRange {
-  from: Date;
-  to: Date;
-}
+export type CalendarRange = TimeRange;
 
 export interface SourcedCalendarEvent extends CalendarEvent {
   calendar: CalendarProvider;

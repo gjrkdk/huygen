@@ -1,0 +1,73 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { signUpWithProject } from "./steps";
+
+test("the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  await page.goto("/time");
+  const blocks = page.getByRole("listitem", { name: /^Suggested from your activity/ });
+  const suggestions = page.getByRole("listitem", { name: /^Suggested from your/ });
+  await expect(blocks).toHaveCount(4);
+  await expect(suggestions).toHaveCount(8);
+  await expect(suggestions.filter({ hasText: /\d\d:\d\d to \d\d:\d\d/ })).toContainText([
+    "09:00 to 09:15",
+    "09:15 to 10:45",
+    "11:00 to 12:00",
+    "12:05 to 12:55",
+    "14:00 to 15:30",
+    "15:50 to 16:20",
+    "11:00 to 12:00",
+    "13:05 to 13:45",
+  ]);
+
+  const morning = blocks.filter({ hasText: "09:15 to 10:45" });
+  const moments = morning.getByRole("list", { name: "What this rests on" }).getByRole("listitem");
+  await expect(moments).toHaveCount(4);
+  await expect(moments.nth(1)).toContainText("09:58");
+  await expect(moments.nth(1)).toContainText("Commit: Test the session on Safari");
+  await expect(moments.nth(1)).toContainText("GitHub, acme/portal, made with an agent");
+  await expect(moments.nth(0)).not.toContainText("made with an agent");
+  await expect(moments.nth(2).getByRole("link", { name: "Repair the login on Safari" })).toHaveAttribute("href", "https://example.com/activity");
+
+  await morning.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await morning.getByRole("button", { name: "Approve" }).click();
+
+  await expect(morning).toHaveCount(0);
+  const hours = page.getByRole("listitem").filter({ hasText: "From activity" });
+  await expect(hours).toHaveCount(1);
+  await expect(hours).toContainText("Repair the login on Safari, Rename the settings");
+  await expect(hours).toContainText("1:30");
+
+  const noon = blocks.filter({ hasText: "12:05 to 12:55" });
+  await noon.getByRole("button", { name: "Change" }).click();
+  await noon.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await noon.getByLabel("Start").fill("12:00");
+  await noon.getByLabel("End").fill("13:00");
+  await noon.getByLabel("Note").fill("Discounts for Acme");
+  await noon.getByRole("button", { name: "Approve" }).click();
+
+  await expect(noon).toHaveCount(0);
+  await expect(hours.filter({ hasText: "Discounts for Acme" })).toContainText("1:00");
+
+  const afternoon = blocks.filter({ hasText: "15:50 to 16:20" });
+  await afternoon.getByRole("button", { name: "Ignore" }).click();
+
+  await expect(afternoon).toHaveCount(0);
+  await page.reload();
+  await expect(blocks).toHaveCount(1);
+  await expect(blocks).toContainText("13:05 to 13:45");
+  await expect(hours).toHaveCount(2);
+});
+
+test("ignoring an event gives its time back to the activity in it", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  await page.goto("/time");
+  const morning = page.getByRole("listitem", { name: /^Suggested from your activity/ }).filter({ hasText: "09:15 to" });
+  await expect(morning).toContainText("09:15 to 10:45");
+
+  await page.getByRole("listitem", { name: "Suggested from your calendar: Weekly" }).first().getByRole("button", { name: "Ignore" }).click();
+
+  await expect(morning).toContainText("09:15 to 11:20");
+});

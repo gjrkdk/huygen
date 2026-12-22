@@ -12,17 +12,18 @@ import {
   type NewTimeEntry,
 } from "./time-entry";
 
-export interface CalendarOrigin {
+export interface SuggestionOrigin {
+  source: "calendar" | "activity";
   startsAt: Date;
   endsAt: Date;
 }
 
-export async function addTimeEntryIn(transaction: Transaction, actor: Actor, input: NewTimeEntry, origin?: CalendarOrigin) {
+export async function addTimeEntryIn(transaction: Transaction, actor: Actor, input: NewTimeEntry, origin?: SuggestionOrigin) {
   const details = validatedDetails(input);
   const userId = await personToLogFor(transaction, actor, input);
   const projectWithRate = await projectAndRate(transaction, actor.workspaceId, { ...details, userId });
   await rejectUnavailableTask(transaction, actor.workspaceId, details);
-  const source = origin ? { source: "calendar" as const, sourceApp: null, ...origin } : sourceColumnsOf(actor);
+  const source = origin ? { sourceApp: null, ...origin } : sourceColumnsOf(actor);
   const [added] = await transaction
     .insert(timeEntries)
     .values({ workspaceId: actor.workspaceId, userId, ...details, ...projectWithRate, ...source })

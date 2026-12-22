@@ -307,13 +307,34 @@ export {
   CalendarSuggestionNotFound,
   ignoreCalendarSuggestion,
   listCalendarSuggestions,
-  suggestedDaysBefore,
   type CalendarSuggestion,
   type SuggestionApproval,
-  type SuggestionChange,
-  type SuggestionDay,
   type SuggestionIgnoring,
 } from "./tracking/calendar/calendar-suggestions";
+export {
+  activityProviders,
+  momentKinds,
+  NoActivitySourceConnected,
+  type ActivityMoment,
+  type ActivityProvider,
+  type ActivitySource,
+  type MomentKind,
+} from "./tracking/activity/activity-source";
+export {
+  activitySuggestionKinds,
+  ActivitySuggestionNotFound,
+  approveActivitySuggestion,
+  ignoreActivitySuggestion,
+  listActivitySuggestions,
+  readAroundTheDays,
+  type ActivitySources,
+  type ActivitySuggestion,
+  type ActivitySuggestionApproval,
+  type ActivitySuggestionIgnoring,
+  type SuggestedMoment,
+} from "./tracking/activity/activity-suggestions";
+export { activityMoment, fakeActivitySource, type FakeActivitySource } from "./tracking/activity/fake-activity-source";
+export { suggestedDaysBefore, type SuggestionChange, type SuggestionDay } from "./tracking/suggestion";
 export { calendarEvent, fakeCalendar, type FakeCalendar } from "./tracking/calendar/fake-calendar";
 export {
   calendarConnectionStatuses,

@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, signInProviders, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -7,6 +7,7 @@ import { clientRoutes } from "./routes/clients";
 import { connectedAppRoutes } from "./routes/connected-apps";
 import { accountRoutes } from "./routes/account";
 import { providerCallbackRoutes, signInProviderRoutes } from "./routes/sign-in-providers";
+import { activityRoutes } from "./routes/activity";
 import { calendarRoutes } from "./routes/calendar";
 import { googleCalendarReader } from "./google-calendar";
 import { microsoftCalendarReader } from "./microsoft-calendar";
@@ -62,6 +63,7 @@ export interface ApiOptions {
   readGoogleCalendar?: ReadCalendar | undefined;
   readMicrosoftCalendar?: ReadCalendar | undefined;
   calendar?: Calendar | null | undefined;
+  activity?: ActivitySource | null | undefined;
 }
 
 export function createApi({
@@ -87,6 +89,7 @@ export function createApi({
   readGoogleCalendar = googleCalendarReader(),
   readMicrosoftCalendar = microsoftCalendarReader(),
   calendar = null,
+  activity = null,
 }: ApiOptions) {
   const billing = stripe !== null;
   const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
@@ -124,6 +127,7 @@ export function createApi({
     .route("/", timeEntryRoutes(database))
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
+    .route("/", activityRoutes(database, activity, calendarSetUp.calendar))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database, billingPort))
     .route("/", planRoutes(database, identity, billingPort))
@@ -155,3 +159,4 @@ export { browserLanguageOf } from "./browser-language";
 export { linkedFromTheProfileOnly, providerNames, signInProviders, type SignInProvider } from "@huygen/domain";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
 export { calendarFrom } from "./calendar-configuration";
+export { activityFrom } from "./activity-configuration";

@@ -498,6 +498,13 @@
       "when": 1797772890945,
       "tag": "0070_subscription_cancel_at",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1797890337985,
+      "tag": "0071_activity_suggestions",
+      "breakpoints": true
     }
   ]
 }

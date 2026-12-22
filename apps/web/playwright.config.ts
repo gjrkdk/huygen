@@ -46,9 +46,9 @@ const fakeProviderKeys = {
 
 const providersLeftOut = {};
 
-const fakeCalendar = { GOOGLE_CALENDAR: "fake" };
+const fakeSuggestions = { GOOGLE_CALENDAR: "fake", ACTIVITY_SOURCE: "fake" };
 
-const calendarLeftOut = {};
+const suggestionsLeftOut = {};
 
 function appServer(
   appPort: number,
@@ -57,7 +57,7 @@ function appServer(
   hosting: typeof hosted | typeof hostedOnTheFreePlan | typeof hostedLeftOut,
   attemptsPerHour = "100000",
   providers: typeof fakeProviderKeys | typeof providersLeftOut = providersLeftOut,
-  calendar: typeof fakeCalendar | typeof calendarLeftOut = calendarLeftOut,
+  suggestions: typeof fakeSuggestions | typeof suggestionsLeftOut = suggestionsLeftOut,
 ) {
   return {
     command: `pnpm --filter @huygen/db with-database --temporary -- pnpm --filter @huygen/web start --port ${appPort}`,
@@ -78,7 +78,7 @@ function appServer(
       ...signUp,
       ...hosting,
       ...providers,
-      ...calendar,
+      ...suggestions,
     },
     reuseExistingServer: false,
     gracefulShutdown: { signal: "SIGTERM" as const, timeout: 10_000 },
@@ -122,7 +122,7 @@ export default defineConfig({
     appServer(port, { SIGN_UP: "open" }, fakeEmail, hosted),
     appServer(firstAccountPort, signUpLeftOut, emailLeftOut, hostedLeftOut, undefined, fakeProviderKeys),
     appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, hostedLeftOut, "5"),
-    appServer(calendarPort, { SIGN_UP: "open" }, fakeEmail, hosted, undefined, providersLeftOut, fakeCalendar),
+    appServer(calendarPort, { SIGN_UP: "open" }, fakeEmail, hosted, undefined, providersLeftOut, fakeSuggestions),
     appServer(freePlanPort, { SIGN_UP: "open" }, fakeEmail, hostedOnTheFreePlan),
   ],
 });

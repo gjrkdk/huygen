@@ -23,6 +23,7 @@ import {
 import type { BillingPort } from "./billing-port";
 import { calendarOfProviderId } from "./calendar-connections";
 import { grantOf, type Grant } from "./grant-revocation";
+import { forgetHandledMomentsOf } from "../tracking/activity/activity-suggestions";
 import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
 import { signInProviderOfProviderId } from "./social-sign-in";
 import { dropConfirmationsOf } from "../confirmation/confirmation";
@@ -160,6 +161,7 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
   await transaction.delete(sessions).where(eq(sessions.userId, userId));
   await transaction.delete(accounts).where(eq(accounts.userId, userId));
   await forgetCalendarDecisionsOf(transaction, userId);
+  await forgetHandledMomentsOf(transaction, userId);
   await transaction.delete(verifications).where(eq(verifications.value, userId));
   await transaction
     .update(users)
