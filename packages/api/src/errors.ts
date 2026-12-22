@@ -73,6 +73,7 @@ import {
   ActivityUnavailable,
   CalendarUnavailable,
   GrantNotRevoked,
+  AgentSessionNotFound,
   MachineNotFound,
   UnknownMachineToken,
 } from "@huygen/domain";
@@ -106,6 +107,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [ActivityUnavailable, 503],
   [CalendarUnavailable, 503],
   [GrantNotRevoked, 503],
+  [AgentSessionNotFound, 404],
   [MachineNotFound, 404],
   [UnknownMachineToken, 401],
   [SignUpClosed, 403],

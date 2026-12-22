@@ -3,7 +3,7 @@ import { agentEventKinds, agentPlaceKinds, reportAgentEvent, type Database } fro
 import { createRouter } from "../router";
 import { invalidInput, json, Problem, withMachineToken } from "../schemas";
 
-const AgentPlace = z
+export const AgentPlace = z
   .object(
     {
       kind: z.enum(agentPlaceKinds).openapi({ description: "repository inside a git repository with a remote, folder otherwise" }),

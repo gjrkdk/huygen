@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { activityTexts } from "@/lib/activity";
 import { calendarTexts } from "@/lib/calendar";
+import { agentSessionTexts } from "@/lib/agent-sessions";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { chosenPerson, timeViewer } from "@/lib/time-viewer";
@@ -55,9 +56,10 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
         projects={projectOptions}
         viewer={{ userId: viewer.userId, seesPeople: viewer.people !== null }}
         calendar={calendar}
-        readsActivity={ownView}
+        ownView={ownView}
         texts={await calendarTexts()}
         activityTexts={await activityTexts()}
+        agentTexts={await agentSessionTexts()}
       />
     </main>
   );
