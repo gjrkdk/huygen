@@ -7,7 +7,7 @@ import { addTimeEntryIn } from "../add-time-entry";
 import { NoCalendarConnected, type Calendar, type SourcedCalendarEvent } from "../calendar/calendar";
 import { suggestedEventsWithDestinations } from "../calendar/calendar-suggestions";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
-import { elapsedMinutes } from "../duration";
+import { elapsedMinutes, wholeMinuteOf } from "../duration";
 import {
   asUser,
   hourOf,
@@ -24,6 +24,7 @@ import {
   type Ready,
   type TimeRange,
   type SuggestionDay,
+  type TimedHour,
   type TimeSpan,
 } from "../suggestion";
 import type { TimeEntry } from "../time-entry";
@@ -122,6 +123,11 @@ function idOf(kind: ActivitySuggestion["kind"], times: TimeSpan | null, moments:
 
 function spanOf(group: ActivityGroup): TimeSpan {
   return group.kind === "block" ? group : { startsAt: group.moments[0]!.at, endsAt: group.moments.at(-1)!.at };
+}
+
+function edgesOf(group: ActivityGroup): TimeSpan {
+  const { startsAt, endsAt } = spanOf(group);
+  return { startsAt: wholeMinuteOf(startsAt), endsAt: wholeMinuteOf(endsAt) };
 }
 
 function noteOf(moments: ActivityMoment[]) {
@@ -235,8 +241,16 @@ function isCovered({ at }: ActivityMoment, hours: TimeSpan[]) {
   return hours.some(({ startsAt, endsAt }) => startsAt <= at && at <= endsAt);
 }
 
-function isAnsweredByHours({ kind, moments }: ActivityGroup, hours: TimeSpan[]) {
-  return kind === "moment_question" && moments.every((moment) => isCovered(moment, hours));
+function endsInMinuteOf({ at }: ActivityMoment, { endsAt }: TimeSpan) {
+  return wholeMinuteOf(endsAt).getTime() === wholeMinuteOf(at).getTime();
+}
+
+function isAnsweredByHours({ kind, moments }: ActivityGroup, hours: TimedHour[], choices: PlaceChoices) {
+  const isAnswered = (moment: ActivityMoment) => {
+    const projectId = destinationFor(moment, choices)?.projectId;
+    return isCovered(moment, hours) || hours.some((hour) => hour.destination.projectId === projectId && endsInMinuteOf(moment, hour));
+  };
+  return kind === "moment_question" && moments.every(isAnswered);
 }
 
 function itemOfSpan({ startsAt, endsAt }: TimeSpan, destination: Destination | null): WorkItem {
@@ -244,11 +258,11 @@ function itemOfSpan({ startsAt, endsAt }: TimeSpan, destination: Destination | n
 }
 
 function itemOfGroup(group: ActivityGroup, choices: PlaceChoices): WorkItem {
-  return { ...itemOfSpan(spanOf(group), destinationOfGroup(group, choices)), workedFrom: group.moments[0]!.at, workedUntil: group.moments.at(-1)!.at };
+  return { ...itemOfSpan(edgesOf(group), destinationOfGroup(group, choices)), workedFrom: group.moments[0]!.at, workedUntil: group.moments.at(-1)!.at };
 }
 
 function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
-  return (isGap(suggested) ? suggested.gap.startsAt : suggested.group.moments[0]!.at).getTime();
+  return wholeMinuteOf(isGap(suggested) ? suggested.gap.startsAt : suggested.group.moments[0]!.at).getTime();
 }
 
 async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay, daysOfMoments = rangeOf(day)) {
@@ -273,7 +287,7 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
   const groups = blocksAndQuestionsOf(suggestible, busy, {
     isHandled,
     groupKeyOf: (moment) => groupingKeyOf(moment, choices),
-  }).filter((group) => !isAnsweredByHours(group, hours));
+  }).filter((group) => !isAnsweredByHours(group, hours, choices));
   const work = [
     ...hours.map((hour) => itemOfSpan(hour, hour.destination)),
     ...suggestedEvents.map(({ event, destination }) => itemOfSpan(event, destination)),

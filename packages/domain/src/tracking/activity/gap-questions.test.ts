@@ -412,6 +412,37 @@ describe("a gap question", () => {
   });
 });
 
+describe("a gap question at single moments with seconds", () => {
+  it("has its edges on their whole minutes, and the hour it adds has no seconds", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "15:43:48", "17:20:40"));
+
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual(["how long at 15:43 (Acme)", "gap 15:43 to 17:20 (Acme)", "how long at 17:20 (Acme)"]);
+    const [gap] = await gapsOf(actor);
+    expect(gap).toMatchObject({ startsAt: "2026-12-18T14:43:00.000Z", endsAt: "2026-12-18T16:20:00.000Z", minutes: 97 });
+
+    const entry = await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: acme.id });
+
+    expect(entry).toMatchObject({ startsAt: "2026-12-18T14:43:00.000Z", durationMinutes: 97 });
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual([]);
+  });
+
+  it("keeps the question after it when the one before it is approved", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "09:00:10", "11:00:40", "13:00:20"));
+    const [morning, afternoon] = await gapsOf(actor);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: morning!.id, projectId: acme.id });
+
+    expect(await gapsOf(actor)).toEqual([afternoon]);
+  });
+
+  it("starts at the end of an hour that ended within the same minute", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "10:00:48", "12:00"));
+    await hourBetween(actor, acme.id, "09:00", "10:00:30");
+
+    expect(await gapsOf(actor)).toEqual([expect.objectContaining({ startsAt: "2026-12-18T09:00:30.000Z", endsAt: "2026-12-18T11:00:00.000Z" })]);
+  });
+});
+
 describe("approving a gap question", () => {
   it("adds an ordinary hour with the source of the channel that added it", async () => {
     const { actor, acme } = await withMoments(...momentsAt(portal, "09:00", "11:00", "13:00"));
