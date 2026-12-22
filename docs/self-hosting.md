@@ -249,7 +249,7 @@ LINEAR_CLIENT_SECRET=
 An admin of a Linear workspace registers the application at `https://linear.app/settings/api/applications/new`. Linear advises a workspace of its own for it, because every admin of that workspace can change the application:
 
 1. Fill in "Application name", such as Huygen, and your own name or company under "Developer name". Under "Developer URL", enter the address of your server. Linear refuses `http://localhost:3000` there with "Must be a valid URL"; for a local setup any public address works, such as that of the repository, `https://github.com/gjrkdk/huygen`.
-2. Under "Callback URLs", enter `https://huygen.example.com/api/auth/callback/linear-activity`, with your own address.
+2. Under "Redirect URIs", enter `https://huygen.example.com/api/auth/callback/linear-activity`, with your own address.
 3. Turn "Public" on when people from other Linear workspaces have to connect too; otherwise leave it off.
 4. Leave "Client credentials" and "Webhooks" off: Huygen uses neither.
 5. Select "Create". The "Client ID" is `LINEAR_CLIENT_ID` and the "Client Secret" is `LINEAR_CLIENT_SECRET`.
