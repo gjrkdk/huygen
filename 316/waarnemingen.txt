@@ -1,6 +1,8 @@
+Head: c16a4c6e21865ffe5b1e6b2345aa3f99d6cd3476
+
 DB after sign up with GitHub: [{"provider_id":"github","account_id":"2002","has_access":true,"has_refresh":true}]
 
-DB ada (Huygen ada@example.test, GitHub ada-work@work.example.org): [{"provider_id":"credential","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"1001","has_access":true,"has_refresh":true}]
+DB ada (Huygen ada@example.test, GitHub ada-work@work.example.org): [{"provider_id":"credential","account_id":"<user id>","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"1001","has_access":true,"has_refresh":true}]
 
 DB rows for GitHub account 1001 after the second attempt: 1
 
@@ -10,17 +12,27 @@ GET /user/installations user=ada-work -> 200
 POST token refresh_token user=ada-work -> refreshed, refresh token rotated
 GET /user/installations user=ada-work -> 200
 
-DB while disconnected: [{"provider_id":"credential","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"1001","has_access":false,"has_refresh":false}]
+DB while disconnected: [{"provider_id":"credential","account_id":"<user id>","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"1001","has_access":false,"has_refresh":false}]
 
 Disconnect:
 DELETE /applications/{client}/token user=ada-work grant=activity basicAuth=true -> 204
-DB ada afterwards: [{"provider_id":"credential","has_access":false,"has_refresh":false}]
+DB ada afterwards: [{"provider_id":"credential","account_id":"<user id>","has_access":false,"has_refresh":false}]
 
 Ignored block stays ignored after disconnect (4 blocks before ignoring, 3 after ignoring and after disconnecting)
 
 Disconnect with GitHub revocation down:
 DELETE /applications/{client}/token user=ada-work basicAuth=true -> 503
 server log: A grant could not be revoked at its provider: j$ [Error]: Huygen could not reach GitHub to revoke its access. Try again in a moment.
+
+Ada connects another GitHub account from a second, stale tab:
+POST token authorization_code user=ada-signin -> issued
+GET /user user=ada-signin -> 200
+DELETE /applications/{client}/token user=ada-work grant=activity basicAuth=true -> 204
+GET /user/installations user=ada-signin -> 200
+DB ada: [{"provider_id":"credential","account_id":"<user id>","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"2002","has_access":true,"has_refresh":true}]
+DB grace: [{"provider_id":"credential","account_id":"<user id>","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"3003","has_access":true,"has_refresh":true}]
+
+After Ada disconnects, DB grace: [{"provider_id":"credential","account_id":"<user id>","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"3003","has_access":true,"has_refresh":true}]
 
 Unlink refused: GitHub is the only way you sign in. Set a password through the password reset first, then unlink GitHub.
 
