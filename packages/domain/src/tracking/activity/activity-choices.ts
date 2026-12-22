@@ -4,6 +4,7 @@ import {
   asc,
   eq,
   isNull,
+  ne,
   projectTasks,
   sql,
   tasks,
@@ -25,7 +26,7 @@ export type PlaceChoices = Map<string, PlaceChoice>;
 type PersonInWorkspace = Pick<Actor, "workspaceId" | "userId">;
 
 export function placeKeyOf({ kind, id }: PlaceKey) {
-  return `${kind} ${id}`;
+  return `${kind} ${kind === "repository" ? id.toLowerCase() : id}`;
 }
 
 export function isSamePlace(one: PlaceKey, other: PlaceKey) {
@@ -51,6 +52,11 @@ function choicesOf({ workspaceId, userId }: PersonInWorkspace) {
   return and(eq(activityChoices.workspaceId, workspaceId), eq(activityChoices.userId, userId));
 }
 
+function choiceOfPlace(person: PersonInWorkspace, { kind, id }: PlaceKey) {
+  const { placeKind, placeId } = activityChoices;
+  return and(choicesOf(person), eq(placeKind, kind), kind === "repository" ? sql`lower(${placeId}) = lower(${id})` : eq(placeId, id));
+}
+
 export async function placeChoicesOf(transaction: Transaction, actor: Actor): Promise<PlaceChoices> {
   const rows = await transaction
     .select({ kind: activityChoices.placeKind, id: activityChoices.placeId, projectId: activityChoices.projectId, availableTaskId: tasks.id })
@@ -64,6 +70,7 @@ export async function placeChoicesOf(transaction: Transaction, actor: Actor): Pr
 }
 
 export async function rememberPlace(transaction: Transaction, actor: Actor, { kind, id, name }: ActivityPlace, choice: PlaceChoice) {
+  await transaction.delete(activityChoices).where(and(choiceOfPlace(actor, { kind, id }), ne(activityChoices.placeId, id)));
   const chosen = { placeName: name, ...(choice === "never suggested" ? { projectId: null, taskId: null } : choice) };
   await transaction
     .insert(activityChoices)
@@ -84,12 +91,12 @@ export function listNeverSuggestedPlaces(database: Database, actor: Actor): Prom
   );
 }
 
-export async function suggestPlaceAgain(database: Database, actor: Actor, { kind, id }: PlaceKey) {
+export async function suggestPlaceAgain(database: Database, actor: Actor, place: PlaceKey) {
   await asUser(database, actor, async (transaction) => {
     await refuseWhileReadOnly(transaction, actor);
     await transaction
       .delete(activityChoices)
-      .where(and(choicesOf(actor), eq(activityChoices.placeKind, kind), eq(activityChoices.placeId, id), isNull(activityChoices.projectId)));
+      .where(and(choiceOfPlace(actor, place), isNull(activityChoices.projectId)));
   });
 }
 

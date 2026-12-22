@@ -9,10 +9,10 @@ import { machineOfToken, reportAgentEvent, type AgentEvent, type AgentPlace } fr
 import { addMachine, changeMachine, revokeMachine } from "../agent/machines";
 import { approveAllSuggestions } from "../approve-all-suggestions";
 import { calendarEvent, fakeCalendar } from "../calendar/fake-calendar";
-import { listNeverSuggestedPlaces } from "./activity-choices";
+import { listNeverSuggestedPlaces, suggestPlaceAgain } from "./activity-choices";
 import { ActivityUnavailable, combinedActivity, NoActivitySourceConnected } from "./activity-source";
 import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom, type ActivitySources } from "./activity-suggestions";
-import { activityMoment, fakeActivitySource } from "./fake-activity-source";
+import { activityMoment, fakeActivitySource, repository } from "./fake-activity-source";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -129,6 +129,33 @@ describe("prompts on a machine where the user types them", () => {
       "12:45 to 13:20: 13:00 prompt, 13:20 commit",
     ]);
     expect((await suggestedTo(actor)).map((suggestion) => suggestion.kind === "block" && suggestion.note)).toEqual(["Repair the login", "main", null]);
+  });
+
+  it("are at the same repository as moments at GitHub when the remote spells it with other capitals, also for what was chosen", async () => {
+    const { actor, token } = await withMachine();
+    const project = await projectOf(actor);
+    const asGitHubSpellsIt = repository("Acme/Portal");
+    activity.connect(actor.userId, [
+      activityMoment({ at: inAmsterdam("09:50"), places: [asGitHubSpellsIt] }),
+      activityMoment({ at: inAmsterdam("14:00"), places: [asGitHubSpellsIt] }),
+    ]);
+    await prompts(token, ["09:32", "16:00"]);
+    expect(await shownTo(actor)).toEqual(["09:15 to 09:50: 09:32 prompt, 09:50 commit", "how long: 14:00 commit", "how long: 16:00 prompt"]);
+    const [morning] = await suggestedTo(actor);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: morning!.id, projectId: project.id });
+
+    const [, atGitHub] = (await suggestedTo(actor)).filter(({ kind }) => kind === "moment_question").reverse();
+    expect(atGitHub).toMatchObject({ projectId: project.id, places: [asGitHubSpellsIt] });
+
+    await neverSuggestActivityFrom(database, actor, sources, { ...day, id: atGitHub!.id, place: asGitHubSpellsIt });
+
+    expect(await shownTo(actor)).toEqual([]);
+    expect(await listNeverSuggestedPlaces(database, actor)).toEqual([asGitHubSpellsIt]);
+
+    await suggestPlaceAgain(database, actor, portal);
+
+    expect(await shownTo(actor)).toEqual(["how long: 14:00 commit", "how long: 16:00 prompt"]);
   });
 
   it("name at most two branches in the note", async () => {

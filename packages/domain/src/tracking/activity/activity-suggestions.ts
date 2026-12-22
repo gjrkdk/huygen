@@ -230,15 +230,15 @@ async function eventsIn(calendar: Calendar | null, actor: Actor, range: TimeRang
   });
 }
 
-function nullWhenNotConnected(error: unknown) {
+function nullWithoutActivitySource(error: unknown) {
   if (error instanceof NoActivitySourceConnected) return null;
   throw error;
 }
 
-async function momentsOf(database: Database, { userId }: Actor, activity: ActivitySource | null, range: TimeRange, rangeToKeep: TimeRange): Promise<FoundActivity> {
+async function promptsAndMomentsOf(database: Database, { userId }: Actor, activity: ActivitySource | null, range: TimeRange, rangeToKeep: TimeRange): Promise<FoundActivity> {
   const [prompts, found] = await Promise.all([
     typedPromptsOf(database, userId, range),
-    activity && activity.momentsOf(userId, range, rangeToKeep).catch(nullWhenNotConnected),
+    activity && activity.momentsOf(userId, range, rangeToKeep).catch(nullWithoutActivitySource),
   ]);
   if (!prompts && !found) throw new NoActivitySourceConnected();
   return { moments: [...(prompts ?? []), ...(found?.moments ?? [])], unavailableSources: found?.unavailableSources ?? [] };
@@ -282,7 +282,7 @@ function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
 async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay, daysOfMoments = rangeOf(day)) {
   const asked = rangeOf(day);
   const range = widened(asked);
-  const [{ moments: found, unavailableSources }, events] = await Promise.all([momentsOf(database, actor, activity, widened(daysOfMoments), range), eventsIn(calendar, actor, range)]);
+  const [{ moments: found, unavailableSources }, events] = await Promise.all([promptsAndMomentsOf(database, actor, activity, widened(daysOfMoments), range), eventsIn(calendar, actor, range)]);
   const moments = found.filter(({ madeWithAgent }) => !madeWithAgent);
   const commitsWithAgent = found.filter(({ madeWithAgent }) => madeWithAgent);
   const { hours, suggestedEvents, handled, ignored, choices } = await asUser(database, actor, async (transaction) => {
