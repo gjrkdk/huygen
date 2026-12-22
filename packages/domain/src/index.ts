@@ -1,4 +1,4 @@
-export { accessLevels, billingIntervals, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, activityPlaceKinds, billingIntervals, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -318,6 +318,7 @@ export {
   momentKinds,
   NoActivitySourceConnected,
   type ActivityMoment,
+  type ActivityPlace,
   type ActivityProvider,
   type ActivitySource,
   type MomentKind,
@@ -328,14 +329,18 @@ export {
   approveActivitySuggestion,
   ignoreActivitySuggestion,
   listActivitySuggestions,
+  neverSuggestActivityFrom,
   readAroundTheDays,
   type ActivitySources,
   type ActivitySuggestion,
   type ActivitySuggestionApproval,
   type ActivitySuggestionIgnoring,
+  type NeverSuggesting,
   type SuggestedMoment,
 } from "./tracking/activity/activity-suggestions";
-export { activityMoment, fakeActivitySource, type FakeActivitySource } from "./tracking/activity/fake-activity-source";
+export { listNeverSuggestedPlaces, suggestPlaceAgain, type PlaceKey } from "./tracking/activity/activity-choices";
+export { approveAllSuggestions, type SuggestionSources } from "./tracking/approve-all-suggestions";
+export { activityMoment, fakeActivitySource, repository, type FakeActivitySource } from "./tracking/activity/fake-activity-source";
 export { suggestedDaysBefore, type SuggestionChange, type SuggestionDay } from "./tracking/suggestion";
 export { calendarEvent, fakeCalendar, type FakeCalendar } from "./tracking/calendar/fake-calendar";
 export { type CalendarConnection, type CalendarReaders } from "./identity/calendar-connections";

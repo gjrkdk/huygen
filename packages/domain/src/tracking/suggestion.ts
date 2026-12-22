@@ -20,6 +20,17 @@ export interface SuggestionChange {
   note?: string | null | undefined;
 }
 
+export interface Destination {
+  projectId: string;
+  taskId: string | null;
+}
+
+interface Suggested {
+  suggestion: { date: string; projectId: string | null; taskId: string | null };
+}
+
+export type Ready<Suggestion extends Suggested> = Suggestion & { destination: Destination };
+
 export interface TimeRange {
   from: Date;
   to: Date;
@@ -40,6 +51,11 @@ export function validatedDay({ date, timeZone }: SuggestionDay) {
     timeZone: isTimeZone(timeZone) ? undefined : "Give a time zone such as Europe/Amsterdam.",
   });
   return { date, timeZone };
+}
+
+export function readyOn<Suggestion extends Suggested>({ date }: SuggestionDay, suggested: Suggestion): Ready<Suggestion>[] {
+  const { projectId, taskId, date: startsOn } = suggested.suggestion;
+  return projectId !== null && startsOn === date ? [{ ...suggested, destination: { projectId, taskId } }] : [];
 }
 
 export function rangeOf({ date, timeZone }: SuggestionDay): TimeRange {

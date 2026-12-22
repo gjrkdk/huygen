@@ -25,6 +25,7 @@ import { activityProviderOfProviderId } from "./activity-connections";
 import { calendarOfProviderId } from "./calendar-connections";
 import type { Grant } from "./grant-revocation";
 import { storedTokens } from "./provider-connection";
+import { forgetActivityChoicesOf } from "../tracking/activity/activity-choices";
 import { forgetHandledMomentsOf } from "../tracking/activity/activity-suggestions";
 import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
 import { signInProviderOfProviderId } from "./social-sign-in";
@@ -155,6 +156,14 @@ async function grantsOf(transaction: Transaction, userId: string): Promise<Grant
   });
 }
 
+async function forgetActivityChoicesEverywhere(transaction: Transaction, userId: string) {
+  const everJoined = await transaction.select({ workspaceId: members.workspaceId }).from(members).where(eq(members.userId, userId));
+  for (const { workspaceId } of everJoined) {
+    await enterWorkspace(transaction, workspaceId);
+    await forgetActivityChoicesOf(transaction, { workspaceId, userId });
+  }
+}
+
 async function anonymise(transaction: Transaction, userId: string, placeholder: string, now: Date) {
   await transaction.delete(oauthConsents).where(eq(oauthConsents.userId, userId));
   await transaction.delete(oauthAccessTokens).where(eq(oauthAccessTokens.userId, userId));
@@ -164,6 +173,7 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
   await transaction.delete(accounts).where(eq(accounts.userId, userId));
   await forgetCalendarDecisionsOf(transaction, userId);
   await forgetHandledMomentsOf(transaction, userId);
+  await forgetActivityChoicesEverywhere(transaction, userId);
   await transaction.delete(verifications).where(eq(verifications.value, userId));
   await transaction
     .update(users)

@@ -12,6 +12,7 @@ import { dayName } from "@/lib/day-name";
 import { loadActivitySuggestions, loadCalendarSuggestions, useSuggestions, type ActivitySuggestion, type CalendarSuggestion } from "@/lib/suggestions";
 import { ActivityMoments } from "./activity-moments";
 import { ApproveAllSuggestions } from "./approve-all-suggestions";
+import { NeverSuggestPlace } from "./never-suggest-place";
 import type { ProjectOption } from "./project-option";
 import { SuggestionItem } from "./suggestion-item";
 import { TimeEntryItem } from "./time-entry-item";
@@ -97,15 +98,23 @@ export function TimeDays({
     const removed = decided(() => fromActivity.forget(({ id }) => id === suggestion.id));
     return (
       <SuggestionItem
-        key={suggestion.id}
+        key={`${suggestion.id}-${suggestion.projectId}-${suggestion.taskId}`}
         origin={activityTexts.suggested}
-        suggestion={{ ...suggestion, title: suggestion.note ?? suggestion.moments[0]!.place, note: suggestion.note ?? "", projectId: null, taskId: null }}
+        suggestion={{ ...suggestion, title: suggestion.note ?? suggestion.moments[0]!.place, note: suggestion.note ?? "" }}
         projects={projects}
         texts={texts}
         onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(removed)}
         onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(removed)}
       >
         <ActivityMoments moments={suggestion.moments} texts={activityTexts} />
+        {suggestion.places.map((place) => (
+          <NeverSuggestPlace
+            key={`${place.kind}-${place.id}`}
+            place={place}
+            texts={activityTexts}
+            onNeverSuggest={() => suggestionsApi["never-suggest"].$post({ param, json: { ...day, place: { kind: place.kind, id: place.id } } }).then(removed)}
+          />
+        ))}
       </SuggestionItem>
     );
   }
@@ -119,7 +128,7 @@ export function TimeDays({
 
   function approveAllOn(date: string) {
     return browserClient()
-      .v1["calendar-suggestions"]["approve-all"].$post({ json: { date, timeZone: fromCalendar.asked!.timeZone } })
+      .v1.suggestions["approve-all"].$post({ json: { date, timeZone: (fromCalendar.asked ?? fromActivity.asked)!.timeZone } })
       .then(refreshed);
   }
 
@@ -162,7 +171,7 @@ export function TimeDays({
                 </h2>
                 {day && <span className="text-sm tabular-nums text-stone-600">Total {formatMinutes(day.totalMinutes)}</span>}
               </div>
-              {on(date, fromCalendar.suggestions).some(({ projectId }) => projectId !== null) && (
+              {[...on(date, fromCalendar.suggestions), ...on(date, fromActivity.suggestions)].some(({ projectId }) => projectId !== null) && (
                 <ApproveAllSuggestions texts={texts} onApproveAll={() => approveAllOn(date)} />
               )}
               <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">

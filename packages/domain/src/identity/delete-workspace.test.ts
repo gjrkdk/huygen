@@ -21,6 +21,8 @@ import { addProjectMemberRate } from "../tracking/add-project-member-rate";
 import { addTask } from "../tracking/add-task";
 import { addTaskRate } from "../tracking/add-task-rate";
 import { addTimeEntry } from "../tracking/add-time-entry";
+import { approveActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
+import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
 import { approveCalendarSuggestion } from "../tracking/calendar/calendar-suggestions";
 import { calendarEvent, fakeCalendar } from "../tracking/calendar/fake-calendar";
 import { changeProjectBillingMode } from "../tracking/change-project-billing-mode";
@@ -127,6 +129,12 @@ async function everythingIn(owner: Actor) {
   const weekly = calendarEvent({ seriesId: "weekly", title: "Weekly", startsAt: "2026-12-14T09:00:00Z", endsAt: "2026-12-14T10:00:00Z" });
   calendar.connect(member.userId, [weekly]);
   await approveCalendarSuggestion(database, member, calendar, { date: "2026-12-14", timeZone: "Europe/Amsterdam", eventId: weekly.id, projectId: website.id, taskId });
+
+  const activity = fakeActivitySource();
+  activity.connect(member.userId, [activityMoment({ at: "2026-12-14T13:00:00Z" }), activityMoment({ at: "2026-12-14T13:20:00Z" })]);
+  const activityDay = { date: "2026-12-14", timeZone: "Europe/Amsterdam" };
+  const [block] = await listActivitySuggestions(database, member, { activity, calendar }, activityDay);
+  await approveActivitySuggestion(database, member, { activity, calendar }, { ...activityDay, id: block!.id, projectId: website.id });
 
   await startTimer(database, member, { projectId: website.id, date: "2026-12-16" });
   await inviteColleague(database, owner, { email: `${randomUUID()}@example.com`, role: "member" }, { transport: fakeEmailTransport(), appUrl: "https://huygen.example" });

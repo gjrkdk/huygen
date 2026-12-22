@@ -2048,6 +2048,29 @@
             "description": "The titles of the first two issues or pull requests among the moments, which become the note of the hour; null without any",
             "example": "Fix the login"
           },
+          "projectId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The project last chosen in this workspace for the repository or Linear project, else for the Linear team, else null"
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The task chosen with that project, when it is still available on it and the same for every place of the suggestion"
+          },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityPlace"
+            },
+            "description": "The places that decide where the suggestion goes, each of which can be marked as never suggested: the repositories and Linear projects, and the Linear team when the project has no choice of its own"
+          },
           "moments": {
             "type": "array",
             "items": {
@@ -2066,7 +2089,38 @@
           "startsAt",
           "endsAt",
           "note",
+          "projectId",
+          "taskId",
+          "places",
           "moments"
+        ]
+      },
+      "ActivityPlace": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "repository",
+              "linear_project",
+              "linear_team"
+            ],
+            "description": "What the place is"
+          },
+          "id": {
+            "type": "string",
+            "description": "The id of the place at its provider",
+            "example": "acme/portal"
+          },
+          "name": {
+            "type": "string",
+            "example": "acme/portal"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name"
         ]
       },
       "ActivityMoment": {
@@ -2106,7 +2160,7 @@
           },
           "place": {
             "type": "string",
-            "description": "The repository, or the Linear team",
+            "description": "The name of the repository, the Linear project, or the Linear team of an issue without a project",
             "example": "acme/portal"
           },
           "title": {
@@ -2174,6 +2228,45 @@
             },
             "required": [
               "projectId"
+            ]
+          }
+        ]
+      },
+      "NeverSuggesting": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SuggestionDay"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "place": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "repository",
+                      "linear_project",
+                      "linear_team"
+                    ],
+                    "description": "What the place is"
+                  },
+                  "id": {
+                    "type": "string",
+                    "description": "The id of the place at its provider",
+                    "example": "acme/portal"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "description": "One of the places of the suggestion"
+              }
+            },
+            "required": [
+              "place"
             ]
           }
         ]
@@ -8537,7 +8630,7 @@
       },
       "delete": {
         "summary": "Disconnect GitHub from activity suggestions",
-        "description": "Revokes the token of the connection at GitHub and deletes the stored tokens; a revocation that fails does not stop it. Keeps which moments the user approved or ignored, and leaves signing in with GitHub as it is.",
+        "description": "Revokes the token of the connection at GitHub and deletes the stored tokens; a revocation that fails does not stop it. Keeps which moments the user approved or ignored and where activity goes, and leaves signing in with GitHub as it is.",
         "parameters": [
           {
             "schema": {
@@ -8591,7 +8684,7 @@
     "/v1/activity-suggestions": {
       "get": {
         "summary": "List the user's activity suggestions of a day and the 7 days before it",
-        "description": "Fetches now what the user did themselves and groups it into blocks: moments in the same repository or Linear team at most 45 minutes apart. A block starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. Left out: moments inside those, single moments, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+        "description": "Fetches now what the user did themselves and groups it into blocks: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, Linear project or Linear team. A block starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. Left out: moments inside those, single moments, moments in a place that is never suggested in this workspace, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
         "parameters": [
           {
             "schema": {
@@ -8687,7 +8780,7 @@
     "/v1/activity-suggestions/{id}/approve": {
       "post": {
         "summary": "Approve an activity suggestion: it becomes an hour with source activity on the project chosen",
-        "description": "The hour gets the suggestion's times and note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. Its moments are not suggested again in any workspace.",
+        "description": "The hour gets the suggestion's times and note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. Its moments are not suggested again in any workspace, and the project and task chosen are suggested for its places in this workspace from then on.",
         "parameters": [
           {
             "schema": {
@@ -8805,6 +8898,293 @@
         "responses": {
           "204": {
             "description": "Ignored"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a suggestion of that day for the user, or it changed, or it was approved or ignored already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing is connected to suggest hours from",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The user's calendar could not be reached, so a suggestion could overlap a meeting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/activity-suggestions/{id}/never-suggest": {
+      "post": {
+        "summary": "Never suggest activity from a place of this suggestion again in this workspace",
+        "description": "Replaces the project remembered for the place. DELETE /v1/profile/never-suggested-places/{kind}/{id} undoes it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the suggestion as listed for the same day"
+            },
+            "required": true,
+            "description": "The id of the suggestion as listed for the same day",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NeverSuggesting"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Never suggested from now on"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a suggestion of that day for the user, or it changed, or it was approved or ignored already",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Nothing is connected to suggest hours from",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "503": {
+            "description": "The user's calendar could not be reached, so a suggestion could overlap a meeting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/never-suggested-places": {
+      "get": {
+        "summary": "List the places the user's activity is never suggested from in this workspace",
+        "responses": {
+          "200": {
+            "description": "The places, by name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "places": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ActivityPlace"
+                      }
+                    }
+                  },
+                  "required": [
+                    "places"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/never-suggested-places/{kind}/{id}": {
+      "delete": {
+        "summary": "Suggest activity from a place again; it starts without a project",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "repository",
+                "linear_project",
+                "linear_team"
+              ],
+              "description": "What the place is"
+            },
+            "required": true,
+            "description": "What the place is",
+            "name": "kind",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the place at its provider",
+              "example": "acme/portal"
+            },
+            "required": true,
+            "description": "The id of the place at its provider",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The place is suggested again"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/suggestions/approve-all": {
+      "post": {
+        "summary": "Approve every calendar and activity suggestion of the day asked that has a project",
+        "description": "Approves, as they are suggested, the calendar suggestions and the blocks of activity that start on the day asked and have a project; those without a project and those of the 7 days before stay. Either all of them become hours or none does. Works with only a calendar or only activity connected.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionDay"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The hours, earliest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "timeEntries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TimeEntry"
+                      }
+                    }
+                  },
+                  "required": [
+                    "timeEntries"
+                  ]
+                }
+              }
+            }
           },
           "401": {
             "description": "There is no valid session",

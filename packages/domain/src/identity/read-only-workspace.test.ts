@@ -8,8 +8,9 @@ import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { finaliseInvoice } from "../billing/finalise-invoice";
 import { getInvoicePdf } from "../billing/get-invoice-pdf";
 import { addTimeEntry } from "../tracking/add-time-entry";
-import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
-import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
+import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "../tracking/activity/activity-suggestions";
+import { suggestPlaceAgain } from "../tracking/activity/activity-choices";
+import { activityMoment, fakeActivitySource, repository } from "../tracking/activity/fake-activity-source";
 import { ignoreCalendarSuggestion } from "../tracking/calendar/calendar-suggestions";
 import { calendarEvent, fakeCalendar } from "../tracking/calendar/fake-calendar";
 import { previewTimeEntryDeletion } from "../tracking/delete-time-entry";
@@ -241,7 +242,7 @@ describe("what else a read only workspace refuses and allows", () => {
     ).rejects.toThrow(WorkspaceReadOnly);
   });
 
-  it("refuses approving and ignoring an activity suggestion", async () => {
+  it("refuses approving and ignoring an activity suggestion, and changing which places are suggested", async () => {
     const { owner, clientId } = await freeWorkspace();
     const project = await addProject(database, owner, { clientId, name: "Portal", hourlyRate });
     await withColleague(owner);
@@ -253,6 +254,8 @@ describe("what else a read only workspace refuses and allows", () => {
 
     await expect(approveActivitySuggestion(database, owner, sources, { ...day, id: block!.id, projectId: project.id })).rejects.toThrow(WorkspaceReadOnly);
     await expect(ignoreActivitySuggestion(database, owner, sources, { ...day, id: block!.id })).rejects.toThrow(WorkspaceReadOnly);
+    await expect(neverSuggestActivityFrom(database, owner, sources, { ...day, id: block!.id, place: repository("acme/portal") })).rejects.toThrow(WorkspaceReadOnly);
+    await expect(suggestPlaceAgain(database, owner, repository("acme/portal"))).rejects.toThrow(WorkspaceReadOnly);
     expect(await listActivitySuggestions(database, owner, sources, day)).toEqual([block]);
   });
 });

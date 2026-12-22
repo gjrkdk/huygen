@@ -73,7 +73,7 @@ const disconnect = createRoute({
   path: "/v1/profile/activity-connections/{provider}",
   summary: "Disconnect GitHub from activity suggestions",
   description:
-    "Revokes the token of the connection at GitHub and deletes the stored tokens; a revocation that fails does not stop it. Keeps which moments the user approved or ignored, and leaves signing in with GitHub as it is.",
+    "Revokes the token of the connection at GitHub and deletes the stored tokens; a revocation that fails does not stop it. Keeps which moments the user approved or ignored and where activity goes, and leaves signing in with GitHub as it is.",
   request: { params: path },
   responses: { 204: { description: "Disconnected" }, ...notSetUp, ...unauthenticated },
 });
