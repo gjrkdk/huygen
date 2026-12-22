@@ -1,43 +1,11 @@
-Verification of issue #334, head ba50b3e3d6657864687d3834787631fd856358e2
+Head f9baec27a2cfd452fbab0011ec520cbfbb6dcd27
 
-== Local tests of the touched packages
--- @huygen/domain
- Test Files  93 passed (93)
-      Tests  1675 passed (1675)
-exit 0
--- @huygen/api
- Test Files  83 passed | 1 skipped (84)
-      Tests  983 passed | 3 skipped (986)
-exit 0
--- @huygen/web
- Test Files  17 passed (17)
-      Tests  105 passed (105)
-exit 0
+== Local (touched packages, vitest --testTimeout=30000)
+@huygen/domain  93 files passed, 1675 tests passed
+@huygen/api     83 files passed, 1 skipped; 983 tests passed, 3 skipped
+@huygen/web     17 files passed, 105 tests passed
 
-== Local: the end to end test that failed in CI, repeated 10 times
-playwright test e2e/invoices.spec.ts -g "deletes a draft invoice" --project=chromium --repeat-each=10
-  10 passed (2.5m)
-
-== CI on the head commit (run 51108791365)
-check FAIL 17m38s, docker pass, e-invoices pass, hosted pass
-unit tests in that job: domain 1675 passed; api 983 passed, 3 skipped; web 105 passed
-end to end: 120 passed, 1 failed
-
-##[error]  1) [chromium] › e2e/invoices.spec.ts:87:1 › a user deletes a draft invoice after confirming, and its time entries are free again 
-eURL(expected) failed
-
-    Error: expect(page).toHaveURL(expected) failed
-
-    Expected pattern: /\/invoices$/
-    Received string:  "http://localhost:3197/invoices?today=2026-12-22"
-    Timeout: 5000ms
-
-    Call log:
-      - Expect "toHaveURL" with timeout 5000ms
-        3 × locator resolved to <html lang="en">…</html>
-          - unexpected value "http://localhost:3197/invoices/0e467c8c-f487-4cec-9e89-ca5f69e8ad11?today=2026-12-22"
-        11 × locator resolved to <html lang="en">…</html>
-           - unexpected value "http://localhost:3197/invoices?today=2026-12-22"
-
-
-      106 |   await page.getByRole("button", { name: "Yes, delete draft" }).click();
+== CI run 51118110236
+check pass, docker pass, e-invoices pass, hosted pass
+unit: domain 1675, api 983 (3 skipped), web 105 passed
+end to end: 121 passed
