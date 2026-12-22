@@ -119,8 +119,8 @@ export function hourOf(
 ): HourOfSuggestion {
   const details = { projectId, taskId: taskId || null, date, note };
   if (start === undefined && end === undefined) {
-    const suggestedDuration = startsAt && endsAt ? durationOf(elapsedMinutes(startsAt, endsAt)) : duration;
-    return { hour: { ...details, duration: suggestedDuration }, origin: { source, startsAt, endsAt } };
+    const hourDuration = startsAt && endsAt ? durationOf(elapsedMinutes(startsAt, endsAt)) : duration;
+    return { hour: { ...details, duration: hourDuration }, origin: { source, startsAt, endsAt } };
   }
   const times = readStartAndEnd(start, end);
   rejectInvalid<keyof SuggestionChange>(times.problems ?? {});

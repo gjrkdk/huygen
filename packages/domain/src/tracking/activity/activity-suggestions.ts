@@ -50,7 +50,7 @@ interface SuggestedFromMoments {
   moments: SuggestedMoment[];
 }
 
-export interface BlockSuggestion extends SuggestedFromMoments {
+interface BlockSuggestion extends SuggestedFromMoments {
   kind: "block";
   start: string;
   end: string;
@@ -59,7 +59,7 @@ export interface BlockSuggestion extends SuggestedFromMoments {
   endsAt: string;
 }
 
-export interface MomentQuestionSuggestion extends SuggestedFromMoments {
+interface MomentQuestionSuggestion extends SuggestedFromMoments {
   kind: "moment_question";
 }
 

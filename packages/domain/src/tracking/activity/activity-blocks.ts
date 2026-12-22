@@ -65,13 +65,18 @@ function groupsOf(moments: ActivityMoment[], { isHandled, groupKeyOf }: MomentRu
 export function blocksAndQuestionsOf(moments: ActivityMoment[], busy: TimeSpan[], rules: MomentRules): ActivityGroup[] {
   const ordered = [...moments].sort(inOrder);
   return freeStretches(busy).flatMap(({ from, to }) => {
+    const groups: ActivityGroup[] = [];
     let earliestStart = from;
-    return groupsOf(ordered.filter(({ at }) => at.getTime() >= from && at.getTime() < to), rules).map((group) => {
+    for (const group of groupsOf(ordered.filter(({ at }) => at.getTime() >= from && at.getTime() < to), rules)) {
       const start = Math.max(Math.floor((group[0]!.at.getTime() - leadIn) / grid) * grid, earliestStart);
       const end = Math.min(Math.ceil(group.at(-1)!.at.getTime() / grid) * grid, to);
-      if (group.length < 2 || end - start < shortestBlock) return { kind: "moment_question", moments: group };
+      if (group.length < 2 || end - start < shortestBlock) {
+        groups.push({ kind: "moment_question", moments: group });
+        continue;
+      }
+      groups.push({ kind: "block", startsAt: new Date(start), endsAt: new Date(end), moments: group });
       earliestStart = end;
-      return { kind: "block", startsAt: new Date(start), endsAt: new Date(end), moments: group };
-    });
+    }
+    return groups;
   });
 }
