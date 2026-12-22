@@ -236,11 +236,12 @@ export async function rejectUnavailableTask(
 }
 
 export async function lockProjectAgainstRateChanges(transaction: Transaction, workspaceId: string, projectId: string) {
-  await transaction
+  const [locked] = await transaction
     .select({ id: projects.id })
     .from(projects)
     .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
     .for("key share");
+  return locked;
 }
 
 export async function projectAndRate(

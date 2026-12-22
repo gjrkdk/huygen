@@ -315,6 +315,23 @@ describe("a place that is never suggested", () => {
     expect(await storedChoices(actor)).toEqual([{ place_name: "acme/website", project_id: acme.id, task_id: null }]);
   });
 
+  it("is the same repository whatever the case it is written in", async () => {
+    const { actor, acme } = await withProjects();
+    activity.connect(actor.userId, [
+      ...momentsIn([portal], "2026-12-17", "10:00", "10:20"),
+      ...momentsIn([repository("Acme/Portal")], "2026-12-18", "10:00", "10:20"),
+    ]);
+    await approveFirst(actor, acme.id);
+    expect((await suggestionsOf(actor)).map(({ projectId }) => projectId)).toEqual([acme.id]);
+
+    await neverSuggestFirst(actor, portal);
+    expect(await suggestionsOf(actor)).toEqual([]);
+
+    await suggestPlaceAgain(database, actor, portal);
+    expect(await listNeverSuggestedPlaces(database, actor)).toEqual([]);
+    expect(await suggestionsOf(actor)).toHaveLength(1);
+  });
+
   it("belongs to one workspace and one user, and is a place of a block that is still suggested", async () => {
     const { actor, headers } = await signUp();
     const elsewhere = await identity.createWorkspace(headers, { name: "Side business" });

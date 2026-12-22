@@ -41,6 +41,11 @@ export function AgentSessionPlace({ sessionId, place, projects, texts }: { sessi
   const placeKey = { kind: place.kind, id: place.id };
   const action = chosen ? texts.agent.changeProject : texts.agent.chooseProject;
 
+  function cancel() {
+    problem.clear();
+    setChoosing(false);
+  }
+
   async function choose(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const destination = destinationIn(new FormData(event.currentTarget));
@@ -75,7 +80,7 @@ export function AgentSessionPlace({ sessionId, place, projects, texts }: { sessi
           <button type="submit" disabled={submitting} className={buttonClass}>
             {texts.agent.saveProject}
           </button>
-          <button type="button" disabled={submitting} onClick={() => setChoosing(false)} className={buttonClass}>
+          <button type="button" disabled={submitting} onClick={cancel} className={buttonClass}>
             {texts.agent.cancel}
           </button>
           {problem.formError}

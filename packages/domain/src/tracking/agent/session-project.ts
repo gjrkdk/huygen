@@ -1,11 +1,11 @@
-import { agentEvents, and, eq, projects, type Database, type Transaction } from "@huygen/db";
+import { agentEvents, type Database, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { rejectInvalid } from "../../invalid-input";
 import { isSamePlace, rememberPlace, type PlaceChoice, type PlaceKey } from "../activity/activity-choices";
 import { isUuid } from "../project";
 import { asUser, type Destination } from "../suggestion";
-import { rejectUnavailableTask, unavailableTask } from "../time-entry";
+import { lockProjectAgainstRateChanges, rejectUnavailableTask, unavailableTask } from "../time-entry";
 import type { AgentPlace } from "./agent-events";
 import { AgentSessionNotFound, eventsOfSession } from "./agent-sessions";
 
@@ -30,20 +30,11 @@ async function placeOfSession(transaction: Transaction, actor: Actor, { id, plac
   return ofSession!;
 }
 
-async function isProjectOf(transaction: Transaction, workspaceId: string, projectId: string) {
-  if (!isUuid(projectId)) return false;
-  const [project] = await transaction
-    .select({ id: projects.id })
-    .from(projects)
-    .where(and(eq(projects.workspaceId, workspaceId), eq(projects.id, projectId)))
-    .for("key share");
-  return project !== undefined;
-}
-
 async function availableDestination(transaction: Transaction, { workspaceId }: Actor, { projectId, taskId }: ProjectOfAgentSession): Promise<Destination> {
   const destination = { projectId, taskId: taskId || null };
+  const project = isUuid(projectId) ? await lockProjectAgainstRateChanges(transaction, workspaceId, projectId) : undefined;
   rejectInvalid<keyof ProjectOfAgentSession>({
-    projectId: (await isProjectOf(transaction, workspaceId, projectId)) ? undefined : "Choose a project.",
+    projectId: project ? undefined : "Choose a project.",
     taskId: destination.taskId === null || isUuid(destination.taskId) ? undefined : unavailableTask,
   });
   await rejectUnavailableTask(transaction, workspaceId, destination);

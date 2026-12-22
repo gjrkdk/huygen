@@ -427,6 +427,16 @@ describe("the project of a session", () => {
     expect(await placesShownTo(ada)).toEqual([{ ...portal, ...chosen }, { ...portal, ...chosen }]);
   });
 
+  it("is the one of its repository when the clone writes the name in another case than GitHub", async () => {
+    const { ada, report, chosen } = await userWithSessionAt({ kind: "repository", id: "Acme/Portal", name: "Acme/Portal" });
+    await report("prompt", "09:20:00");
+    commitsInPortal(ada.userId, "2026-12-22T14:00", "2026-12-22T14:20");
+
+    await approveActivitySuggestion(database, ada, sources, { ...day, id: (await firstSuggestionOf(ada)).id, ...chosen });
+
+    expect(await placesShownTo(ada)).toEqual([{ kind: "repository", id: "Acme/Portal", name: "Acme/Portal", ...chosen }]);
+  });
+
   it("can be chosen for a folder, changed and kept without its task once that is archived", async () => {
     const { ada, chosen } = await userWithSessionAt(notes);
     const { id } = await firstSessionOf(ada);

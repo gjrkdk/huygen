@@ -24,8 +24,12 @@ export type PlaceChoices = Map<string, PlaceChoice>;
 
 type PersonInWorkspace = Pick<Actor, "workspaceId" | "userId">;
 
-export function placeKeyOf({ kind, id }: PlaceKey) {
-  return `${kind} ${id}`;
+function idWithoutCase({ kind, id }: PlaceKey) {
+  return kind === "repository" ? id.toLowerCase() : id;
+}
+
+export function placeKeyOf(place: PlaceKey) {
+  return `${place.kind} ${idWithoutCase(place)}`;
 }
 
 export function isSamePlace(one: PlaceKey, other: PlaceKey) {
@@ -42,9 +46,16 @@ export function decidingPlacesOf({ places }: ActivityMoment, choices: PlaceChoic
   return chosen === -1 ? places : places.slice(0, chosen + 1);
 }
 
-export function destinationFor(moment: ActivityMoment, choices: PlaceChoices): Destination | null {
-  const choice = choiceFor(moment, choices);
+function destinationOf(choice: PlaceChoice | null) {
   return choice === "never suggested" ? null : choice;
+}
+
+export function destinationFor(moment: ActivityMoment, choices: PlaceChoices): Destination | null {
+  return destinationOf(choiceFor(moment, choices));
+}
+
+export function destinationOfPlace(place: PlaceKey, choices: PlaceChoices): Destination | null {
+  return destinationOf(choices.get(placeKeyOf(place)) ?? null);
 }
 
 function choicesOf({ workspaceId, userId }: PersonInWorkspace) {
@@ -63,11 +74,11 @@ export async function placeChoicesOf(transaction: Transaction, actor: Actor): Pr
   );
 }
 
-export async function rememberPlace(transaction: Transaction, actor: Actor, { kind, id, name }: ActivityPlace, choice: PlaceChoice) {
-  const chosen = { placeName: name, ...(choice === "never suggested" ? { projectId: null, taskId: null } : choice) };
+export async function rememberPlace(transaction: Transaction, actor: Actor, place: ActivityPlace, choice: PlaceChoice) {
+  const chosen = { placeName: place.name, ...(choice === "never suggested" ? { projectId: null, taskId: null } : choice) };
   await transaction
     .insert(activityChoices)
-    .values({ workspaceId: actor.workspaceId, userId: actor.userId, placeKind: kind, placeId: id, ...chosen })
+    .values({ workspaceId: actor.workspaceId, userId: actor.userId, placeKind: place.kind, placeId: idWithoutCase(place), ...chosen })
     .onConflictDoUpdate({
       target: [activityChoices.workspaceId, activityChoices.userId, activityChoices.placeKind, activityChoices.placeId],
       set: { ...chosen, chosenAt: sql`now()` },
@@ -84,12 +95,12 @@ export function listNeverSuggestedPlaces(database: Database, actor: Actor): Prom
   );
 }
 
-export async function suggestPlaceAgain(database: Database, actor: Actor, { kind, id }: PlaceKey) {
+export async function suggestPlaceAgain(database: Database, actor: Actor, place: PlaceKey) {
   await asUser(database, actor, async (transaction) => {
     await refuseWhileReadOnly(transaction, actor);
     await transaction
       .delete(activityChoices)
-      .where(and(choicesOf(actor), eq(activityChoices.placeKind, kind), eq(activityChoices.placeId, id), isNull(activityChoices.projectId)));
+      .where(and(choicesOf(actor), eq(activityChoices.placeKind, place.kind), eq(activityChoices.placeId, idWithoutCase(place)), isNull(activityChoices.projectId)));
   });
 }
 

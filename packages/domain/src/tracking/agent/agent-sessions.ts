@@ -1,9 +1,9 @@
 import { agentEvents, and, asMemberUser, eq, gte, lt, machines, type Database, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
-import { placeChoicesOf, placeKeyOf, type PlaceChoices } from "../activity/activity-choices";
+import { destinationOfPlace, placeChoicesOf, placeKeyOf, type PlaceChoices } from "../activity/activity-choices";
 import { isUuid } from "../project";
-import { asUser, overlapsAny, rangeOf, startsWithin, validatedDay, type Destination, type SuggestionDay, type TimeRange } from "../suggestion";
+import { asUser, overlapsAny, rangeOf, startsWithin, validatedDay, type SuggestionDay, type TimeRange } from "../suggestion";
 import type { AgentPlace } from "./agent-events";
 import { groupedBy } from "./grouped-by";
 import { workStretchesOf, type SessionEvent, type WorkStretch } from "./work-stretches";
@@ -123,15 +123,10 @@ function agentMinutesOf(stretches: WorkStretch[]) {
   return Math.round(milliseconds / 60_000);
 }
 
-function destinationOf(place: AgentPlace, choices: PlaceChoices): Destination | null {
-  const choice = choices.get(placeKeyOf(place));
-  return choice === undefined || choice === "never suggested" ? null : choice;
-}
-
 function placesOf(stretches: WorkStretch[], choices: PlaceChoices): PlaceOfSession[] {
   return [...groupedBy(stretches, ({ place }) => placeKeyOf(place)).values()].map(([{ place }]) => ({
     ...place,
-    ...(destinationOf(place, choices) ?? { projectId: null, taskId: null }),
+    ...(destinationOfPlace(place, choices) ?? { projectId: null, taskId: null }),
   }));
 }
 
