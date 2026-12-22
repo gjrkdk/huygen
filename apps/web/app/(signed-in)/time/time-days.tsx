@@ -6,11 +6,14 @@ import type { ReactNode } from "react";
 import { formatMinutes } from "@huygen/api/format";
 import { browserClient } from "@/lib/browser-api";
 import type { ActivityTexts } from "@/lib/activity-texts";
+import { useAgentDays } from "@/lib/agent-days";
+import type { AgentSessionTexts } from "@/lib/agent-session-texts";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { dayItems } from "@/lib/day-items";
 import { dayName } from "@/lib/day-name";
 import { loadActivitySuggestions, loadCalendarSuggestions, useSuggestions, type ActivitySuggestion, type CalendarSuggestion, type GapQuestion, type SuggestionFromMoments } from "@/lib/suggestions";
 import { ActivityMoments } from "./activity-moments";
+import { AgentSessions } from "./agent-sessions";
 import { ApproveAllSuggestions } from "./approve-all-suggestions";
 import { NeverSuggestPlace } from "./never-suggest-place";
 import type { ProjectOption } from "./project-option";
@@ -45,21 +48,24 @@ export function TimeDays({
   projects,
   viewer,
   calendar,
-  readsActivity,
+  ownView,
   texts,
   activityTexts,
+  agentTexts,
 }: {
   days: Day[];
   projects: ProjectOption[];
   viewer: { userId: string; seesPeople: boolean };
   calendar: CalendarState;
-  readsActivity: boolean;
+  ownView: boolean;
   texts: CalendarTexts;
   activityTexts: ActivityTexts;
+  agentTexts: AgentSessionTexts;
 }) {
   const router = useRouter();
   const fromCalendar = useSuggestions(calendar.reads, days, loadCalendarSuggestions);
-  const fromActivity = useSuggestions(readsActivity, days, loadActivitySuggestions);
+  const fromActivity = useSuggestions(ownView, days, loadActivitySuggestions);
+  const fromAgents = useAgentDays(ownView, days);
 
   function refreshed(response: Response) {
     if (response.ok) router.refresh();
@@ -166,7 +172,7 @@ export function TimeDays({
       .then(refreshed);
   }
 
-  const dates = datesOf(days, fromCalendar.suggestions, fromActivity.suggestions);
+  const dates = datesOf(days, fromCalendar.suggestions, fromActivity.suggestions, fromAgents.days);
   const disconnectedNotices = calendar.disconnected.map((provider) => texts.providers[provider].disconnected);
   const reconnectNotices = disconnectedNotices.length === 0 && fromCalendar.problem === "notConnected" ? [texts.disconnected] : disconnectedNotices;
   const reconnectLink = (
@@ -202,11 +208,17 @@ export function TimeDays({
           {activityTexts.sourcesUnavailable[source]}
         </p>
       ))}
+      {fromAgents.loadFailed && (
+        <p role="status" className="text-sm text-stone-600">
+          {agentTexts.loadFailed}
+        </p>
+      )}
       {dates.length === 0 ? (
         <p className="text-sm text-stone-500">No time entries yet.</p>
       ) : (
         dates.map((date) => {
           const day = days.find((candidate) => candidate.date === date);
+          const items = dayItems(day?.entries ?? [], suggestionsOn(date));
           return (
             <section key={date} aria-labelledby={`day-${date}`} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-4">
@@ -218,25 +230,30 @@ export function TimeDays({
               {[...on(date, fromCalendar.suggestions), ...on(date, fromActivity.suggestions).filter(({ kind }) => kind === "block")].some(({ projectId }) => projectId !== null) && (
                 <ApproveAllSuggestions texts={texts} onApproveAll={() => approveAllOn(date)} />
               )}
-              <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
-                {dayItems(day?.entries ?? [], suggestionsOn(date)).map((item) =>
-                  "entry" in item ? (
-                    <TimeEntryItem
-                      key={item.entry.id}
-                      entry={item.entry}
-                      projects={projects}
-                      showsPerson={viewer.seesPeople || item.entry.person.id !== viewer.userId}
-                      ownEntry={item.entry.person.id === viewer.userId}
-                    />
-                  ) : "calendar" in item.suggestion ? (
-                    calendarItem(item.suggestion.calendar)
-                  ) : item.suggestion.activity.kind === "gap_question" ? (
-                    gapItem(item.suggestion.activity)
-                  ) : (
-                    activityItem(item.suggestion.activity)
-                  ),
-                )}
-              </ul>
+              {items.length > 0 && (
+                <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
+                  {items.map((item) =>
+                    "entry" in item ? (
+                      <TimeEntryItem
+                        key={item.entry.id}
+                        entry={item.entry}
+                        projects={projects}
+                        showsPerson={viewer.seesPeople || item.entry.person.id !== viewer.userId}
+                        ownEntry={item.entry.person.id === viewer.userId}
+                      />
+                    ) : "calendar" in item.suggestion ? (
+                      calendarItem(item.suggestion.calendar)
+                    ) : item.suggestion.activity.kind === "gap_question" ? (
+                      gapItem(item.suggestion.activity)
+                    ) : (
+                      activityItem(item.suggestion.activity)
+                    ),
+                  )}
+                </ul>
+              )}
+              {on(date, fromAgents.days).map((agentDay) => (
+                <AgentSessions key={date} day={agentDay} texts={agentTexts} />
+              ))}
             </section>
           );
         })

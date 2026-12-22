@@ -6122,6 +6122,177 @@
           "name"
         ]
       },
+      "AgentDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "The day the work stretches start in the user's time zone",
+            "example": "2026-12-04"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "The agent time of the day: every session in full, so it can be more than the clock when sessions ran side by side"
+          },
+          "sideBySide": {
+            "type": "boolean",
+            "description": "Whether sessions ran at the same time on this day"
+          },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSession"
+            },
+            "description": "The sessions with a work stretch on this day, earliest first"
+          }
+        },
+        "required": [
+          "date",
+          "minutes",
+          "sideBySide",
+          "sessions"
+        ]
+      },
+      "AgentSession": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The id that delete takes; a session with work on two days has the same id on both"
+          },
+          "agent": {
+            "type": "string",
+            "description": "The name of the coding agent",
+            "example": "Claude Code"
+          },
+          "machine": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Laptop"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "description": "The start in the user's time zone",
+            "example": "09:05"
+          },
+          "end": {
+            "type": "string",
+            "description": "The end in the user's time zone, which can be past midnight",
+            "example": "09:20"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "The agent time of the session on this day: its work stretches together, in whole minutes"
+          },
+          "prompts": {
+            "type": "integer",
+            "description": "How many prompts were sent in the session on this day"
+          },
+          "endedWithoutStop": {
+            "type": "boolean",
+            "description": "Whether one of the stretches ended without a stop"
+          },
+          "stretches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkStretch"
+            },
+            "description": "The work stretches that start on this day, earliest first; each runs from a prompt until the agent stops"
+          }
+        },
+        "required": [
+          "id",
+          "agent",
+          "machine",
+          "start",
+          "end",
+          "startsAt",
+          "endsAt",
+          "minutes",
+          "prompts",
+          "endedWithoutStop",
+          "stretches"
+        ]
+      },
+      "WorkStretch": {
+        "type": "object",
+        "properties": {
+          "start": {
+            "type": "string",
+            "description": "The start in the user's time zone",
+            "example": "09:05"
+          },
+          "end": {
+            "type": "string",
+            "description": "The end in the user's time zone, which can be past midnight",
+            "example": "09:20"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "place": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AgentPlace"
+              },
+              {
+                "description": "Where the prompt that opened the stretch was sent"
+              }
+            ]
+          },
+          "branch": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The git branch at that prompt; null without one",
+            "example": "main"
+          },
+          "prompts": {
+            "type": "integer",
+            "description": "How many prompts were sent in the stretch"
+          },
+          "endedWithoutStop": {
+            "type": "boolean",
+            "description": "Whether no stop was reported: the agent crashed, was killed or is still at work. The stretch then ends at the last sign of life"
+          }
+        },
+        "required": [
+          "start",
+          "end",
+          "startsAt",
+          "endsAt",
+          "place",
+          "branch",
+          "prompts",
+          "endedWithoutStop"
+        ]
+      },
       "AccountDeletion": {
         "type": "object",
         "properties": {
@@ -13893,6 +14064,135 @@
           },
           "429": {
             "description": "The machine reported more events within a minute than Huygen takes; Retry-After says in how many seconds to try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/agent-sessions": {
+      "get": {
+        "summary": "List the user's agent sessions of a day and the 7 days before it",
+        "description": "What the user's machines reported, as work stretches and agent time per day. It is read from what Huygen stored and asks no other service. Sessions belong to the user: nobody else sees them, the owner and admins included. Agent time is insight and never an hour by itself.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The day asked; the sessions cover it and the 7 days before it",
+              "example": "2026-12-04"
+            },
+            "required": true,
+            "description": "The day asked; the sessions cover it and the 7 days before it",
+            "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's time zone, an IANA name",
+              "example": "Europe/Amsterdam"
+            },
+            "required": true,
+            "description": "The user's time zone, an IANA name",
+            "name": "timeZone",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The days with agent sessions, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "days": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentDay"
+                      }
+                    }
+                  },
+                  "required": [
+                    "days"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/agent-sessions/{id}": {
+      "delete": {
+        "summary": "Delete an agent session",
+        "description": "Deletes everything reported of the session, on every day.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the session as listed"
+            },
+            "required": true,
+            "description": "The id of the session as listed",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The session and its events are deleted"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such agent session",
             "content": {
               "application/json": {
                 "schema": {
