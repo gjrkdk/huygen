@@ -128,7 +128,7 @@ export function TimeDays({
         origin={isBlock ? activityTexts.suggested : activityTexts.howLong}
         suggestion={{
           ...suggestion,
-          title: suggestion.note ?? (isBlock ? suggestion.places[0]!.name : suggestion.moments[0]!.title),
+          title: suggestion.note ?? ((!isBlock && suggestion.moments[0]!.title) || suggestion.places[0]!.name),
           note: suggestion.note ?? "",
           times: isBlock ? suggestion : null,
         }}

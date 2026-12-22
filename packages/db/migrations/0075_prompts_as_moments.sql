@@ -1,0 +1,3 @@
+ALTER TABLE "activity_choices" DROP CONSTRAINT "activity_choices_place_kind_check";--> statement-breakpoint
+CREATE INDEX "agent_events_user_id_occurred_at_index" ON "agent_events" USING btree ("user_id","occurred_at");--> statement-breakpoint
+ALTER TABLE "activity_choices" ADD CONSTRAINT "activity_choices_place_kind_check" CHECK ("activity_choices"."place_kind" in ('repository', 'linear_project', 'linear_team', 'folder'));

@@ -119,6 +119,7 @@ describe("activity suggestions", () => {
             time: "09:32",
             kind: "commit",
             source: "github",
+            agent: null,
             place: "acme/portal",
             title: "Fix the login",
             url: "https://github.com/acme/portal/commit/1",

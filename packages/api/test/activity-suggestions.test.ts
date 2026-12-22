@@ -64,6 +64,7 @@ describe("/v1/activity-suggestions", () => {
           time: "12:20",
           kind: "status_change",
           source: "linear",
+          agent: null,
           place: "Northwind shop",
           title: "Discount codes",
           url: "https://example.com/activity",

@@ -3,6 +3,7 @@ import { and, eq, handledMoments, inArray, sql, type Database, type Transaction 
 import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { rejectInvalid } from "../../invalid-input";
+import { typedPromptsOf } from "../agent/prompts";
 import { addTimeEntryIn } from "../add-time-entry";
 import { NoCalendarConnected, type Calendar, type SourcedCalendarEvent } from "../calendar/calendar";
 import { suggestedEventsWithDestinations } from "../calendar/calendar-suggestions";
@@ -30,15 +31,16 @@ import type { TimeEntry } from "../time-entry";
 import { blocksAndQuestionsOf, inOrder, type ActivityGroup } from "./activity-blocks";
 import { gapsBetween, isPartOfHourOn, type Gap, type WorkItem } from "./activity-gaps";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
-import { ActivityUnavailable, type ActivityMoment, type ActivityPlace, type ActivityProvider, type ActivitySource } from "./activity-source";
+import { ActivityUnavailable, NoActivitySourceConnected, type ActivityMoment, type ActivityPlace, type ActivityProvider, type ActivitySource, type FoundActivity } from "./activity-source";
 import { gapKeyOf, ignoredGapsIn, rememberIgnoredGap } from "./ignored-gaps";
 
 export interface ActivitySources {
-  activity: ActivitySource;
+  activity: ActivitySource | null;
   calendar: Calendar | null;
 }
 
-export interface SuggestedMoment extends Omit<ActivityMoment, "id" | "at" | "places"> {
+export interface SuggestedMoment extends Omit<ActivityMoment, "id" | "at" | "places" | "agent"> {
+  agent: string | null;
   place: string;
   at: string;
   time: string;
@@ -125,12 +127,14 @@ function spanOf(group: ActivityGroup): TimeSpan {
 }
 
 function noteOf(moments: ActivityMoment[]) {
-  const titles = moments.filter(({ kind }) => kind !== "commit").map(({ title }) => title);
+  const onIssuesAndPullRequests = moments.filter(({ kind }) => kind !== "commit" && kind !== "prompt");
+  const promptsOnly = moments.every(({ kind }) => kind === "prompt");
+  const titles = (promptsOnly ? moments : onIssuesAndPullRequests).flatMap(({ title }) => title ?? []);
   return [...new Set(titles)].slice(0, titlesInNote).join(", ") || null;
 }
 
-function suggestedMomentOf({ source, kind, at, places, title, url, madeWithAgent }: ActivityMoment, timeZone: string): SuggestedMoment {
-  return { at: at.toISOString(), time: localTimeOf(at, timeZone), kind, source, place: places[0].name, title, url, madeWithAgent };
+function suggestedMomentOf({ source, agent, kind, at, places, title, url, madeWithAgent }: ActivityMoment, timeZone: string): SuggestedMoment {
+  return { at: at.toISOString(), time: localTimeOf(at, timeZone), kind, source, agent: agent ?? null, place: places[0].name, title, url, madeWithAgent };
 }
 
 interface SuggestedGroup {
@@ -226,6 +230,20 @@ async function eventsIn(calendar: Calendar | null, actor: Actor, range: TimeRang
   });
 }
 
+function nullWhenNotConnected(error: unknown) {
+  if (error instanceof NoActivitySourceConnected) return null;
+  throw error;
+}
+
+async function momentsOf(database: Database, { userId }: Actor, activity: ActivitySource | null, range: TimeRange, rangeToKeep: TimeRange): Promise<FoundActivity> {
+  const [prompts, found] = await Promise.all([
+    typedPromptsOf(database, userId, range),
+    activity && activity.momentsOf(userId, range, rangeToKeep).catch(nullWhenNotConnected),
+  ]);
+  if (!prompts && !found) throw new NoActivitySourceConnected();
+  return { moments: [...(prompts ?? []), ...(found?.moments ?? [])], unavailableSources: found?.unavailableSources ?? [] };
+}
+
 async function handledAmong(transaction: Transaction, actor: Actor, moments: ActivityMoment[]) {
   if (moments.length === 0) return new Set<string>();
   const handled = await transaction
@@ -264,7 +282,7 @@ function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
 async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay, daysOfMoments = rangeOf(day)) {
   const asked = rangeOf(day);
   const range = widened(asked);
-  const [{ moments: found, unavailableSources }, events] = await Promise.all([activity.momentsOf(actor.userId, widened(daysOfMoments), range), eventsIn(calendar, actor, range)]);
+  const [{ moments: found, unavailableSources }, events] = await Promise.all([momentsOf(database, actor, activity, widened(daysOfMoments), range), eventsIn(calendar, actor, range)]);
   const moments = found.filter(({ madeWithAgent }) => !madeWithAgent);
   const commitsWithAgent = found.filter(({ madeWithAgent }) => madeWithAgent);
   const { hours, suggestedEvents, handled, ignored, choices } = await asUser(database, actor, async (transaction) => {
