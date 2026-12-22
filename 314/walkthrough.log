@@ -1,0 +1,25 @@
+C1 UI: "HOW LONG DID THIS TAKE?\nLogin fails on Firefox\n21:40\nComment: Login fails on Firefox\nGitHub, acme/portal\nNever suggest from acme/portal (Repository)\nProject\nChoose a project\nWebsite · Acme\nDuration\nor\nStart\nEnd\nNote\nApprove\nIgnore"
+C2 duration hour: {"id":"400520b7-e26e-4845-aef2-95dcdd897257","date":"2026-12-22","durationMinutes":40,"minutesBeforeRun":0,"note":"Login fails on Firefox","source":"activity","sourceApp":null,"startsAt":null,"person":{"id":"3h1Qnw2hVKzlvn6vzMtZOsnR9zbrgDxO","name":"Test Verifier"},"project":{"id":"e50a3f46-1a41-469e-b597-e329f3d45c52","name":"Website","client":{"id":"bb2208fa-0355-43bc-a525-f4877d6979ab","name":"Acme"}},"hourlyRate":{"amount":9550,"currency":"EUR"},"task":{"id":"99ec723c-13b3-4a8d-b0af-ced1199783e0","name":"Support","billable":true,"archived":false},"onInvoice":false,"invoicedElsewhere":null}
+PASS question
+C2 start/end hour: {"id":"94d0539f-c5cd-4edf-a672-12a5b7165202","date":"2026-12-22","durationMinutes":45,"minutesBeforeRun":0,"note":"Login fails on Firefox","source":"activity","sourceApp":null,"startsAt":"2026-12-22T20:00:00.000Z","person":{"id":"67Flwnh8zHajNSJRj9FWcnJsPeTYkhwg","name":"Test Verifier"},"project":{"id":"4bb417b6-abbe-4da6-b719-ca1f13e8596e","name":"Website","client":{"id":"45d4878d-f961-4708-b484-08bf957ca04b","name":"Acme"}},"hourlyRate":{"amount":9550,"currency":"EUR"},"task":null,"onInvoice":false,"invoicedElsewhere":null}
+PASS times
+C3 REST kinds after ignore: block, block, block, block; hours: 0
+PASS ignore
+Call log:
+[2m  - waiting for getByRole('listitem').filter({ hasText: 'From calendar' }).first()[22m
+
+C5 activity hours 1 -> 3; questions left 1; approve all buttons 0
+C5 REST after: block:none, moment_question:project
+PASS approveAllOnlyQuestion
+C6 list kinds: block, block, block, block, moment_question
+C6 question: {"id":"9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b","date":"2026-12-22","note":"Login fails on Firefox","projectId":null,"taskId":null,"places":[{"kind":"repository","id":"acme/portal","name":"acme/portal"}],"moments":[{"at":"2026-12-22T20:40:00.000Z","time":"21:40","kind":"comment","source":"github","place":"acme/portal","title":"Login fails on Firefox","url":"https://example.com/activity","madeWithAgent":false}],"kind":"moment_question"}
+C6 approve moment_question {} -> 422 {"error":"Some fields are not filled in correctly.","fields":{"duration":"Give a duration, or a start and an end such as 09:00 and 10:30."}}
+C6 approve block {"duration":"0:30"} -> 422 {"error":"Some fields are not filled in correctly.","fields":{"duration":"This suggestion has times. Give a start and an end to change them."}}
+C6 approve moment_question {"duration":"0:45"} -> 201 {"id":"6ec5a3c8-e6c8-45aa-8e04-b17d2318e006","date":"2026-12-22","durationMinutes":45,"minutesBeforeRun":0,"note":"Login fails on Firefox","source":"activity","sourceApp":null,"startsAt":null,"person":{"id":"CfXSVMQ6C8Qab0IZMV7vBl5B0USDeN16","name":"Test Verifier"},"project":{"id":"65b140ba-584b-453b-8d4b-48095594b653","name":"Website","client":{"id":"b05e82e8-5739-4755-b4b1-cb1bbbd392dc","name":"Acme"}},"hourlyRate":{"amount":9550,"currency":"EUR"},"task":null,"onInvoice":false,"invoicedElsewhere":null}
+C6 approve moment_question {start 21:00, end 22:15} -> 201 {"id":"d993e58a-1dda-4e70-add6-5b51915f1d24","date":"2026-12-22","durationMinutes":75,"minutesBeforeRun":0,"note":"Login fails on Firefox","source":"activity","sourceApp":null,"startsAt":"2026-12-22T20:00:00.000Z","person":{"id":"f8hLaUocCNJ4lmb64IBX43AYo0UP52J3","name":"Test Verifier"},"project":{"id":"958a4e70-6060-45f4-86b2-fb68cd378d31","name":"Website","client":{"id":"26dae637-70b2-4581-b972-2225720d210c","name":"Acme"}},"hourlyRate":{"amount":9550,"currency":"EUR"},"task":null,"onInvoice":false,"invoicedElsewhere":null}
+C6 approve same question again -> 404 {"error":"This is no longer a suggestion. Your activity, hours or calendar may have changed, or it was approved or ignored already."}
+PASS rest
+C4 REST after hour 21:00-22:00: block, block, block, block; 21:40 present: false
+PASS covered
+C1 limit: "HOW LONG DID THIS TAKE?\nFix the footer\n19:01\nCommit: Fix the footer\nGitHub, acme/portal\n19:02\nCommit: Fix the footer link\nGitHub, acme/portal\nNever suggest from acme/portal (Repository)\nProject\nChoose a project\nWebsite · Acme\nDuration\nor\nStart\nEnd\nNote\nApprove\nIgnore"
+PASS limits
