@@ -114,6 +114,32 @@ test("a repository goes to the project picked for its first block, and approve a
   await expect(blocks).toHaveCount(1);
   await expect(blocks).toContainText("Northwind shop");
   await expect(approveAll).toHaveCount(0);
+  await expect(page.getByRole("listitem", { name: /^How long did this take/ })).toHaveCount(1);
+});
+
+test("a single moment is asked about without times, and an answer makes it an hour", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  await page.goto("/time");
+  const question = page.getByRole("listitem", { name: "How long did this take?: Login fails on Firefox" });
+  await expect(question).toHaveCount(1);
+  await expect(question.getByRole("list", { name: "What this rests on" }).getByRole("listitem")).toContainText(["21:40"]);
+  await expect(question).not.toContainText(/\d\d:\d\d to \d\d:\d\d/);
+
+  await question.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await question.getByRole("button", { name: "Approve" }).click();
+  await expect(question).toContainText("Give a duration, or a start and an end such as 09:00 and 10:30.");
+
+  await question.getByLabel("Duration").fill("0:40");
+  await question.getByRole("button", { name: "Approve" }).click();
+
+  await expect(question).toHaveCount(0);
+  const hour = page.getByRole("listitem").filter({ hasText: "From activity" });
+  await expect(hour).toContainText("Login fails on Firefox");
+  await expect(hour).toContainText("0:40");
+  await page.reload();
+  await expect(hour).toHaveCount(1);
+  await expect(question).toHaveCount(0);
 });
 
 test("a repository is never suggested again until the profile undoes it", async ({ page }) => {

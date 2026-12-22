@@ -31,6 +31,7 @@ const fakeMoments: FakeMoment[] = [
   { ...shop, daysBefore: 0, time: "12:55", kind: "comment", title: "Discount codes" },
   { ...portal, daysBefore: 0, time: "16:05", kind: "commit", title: "Tidy the login page" },
   { ...portal, daysBefore: 0, time: "16:18", kind: "pull_request_merged", title: "Repair the login on Safari" },
+  { ...portal, daysBefore: 0, time: "21:40", kind: "comment", title: "Login fails on Firefox" },
 ];
 
 function minutesAfterMidnight(time: string) {

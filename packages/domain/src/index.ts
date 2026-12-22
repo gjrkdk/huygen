@@ -324,7 +324,6 @@ export {
   type MomentKind,
 } from "./tracking/activity/activity-source";
 export {
-  activitySuggestionKinds,
   ActivitySuggestionNotFound,
   approveActivitySuggestion,
   ignoreActivitySuggestion,

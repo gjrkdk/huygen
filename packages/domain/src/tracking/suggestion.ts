@@ -20,6 +20,10 @@ export interface SuggestionChange {
   note?: string | null | undefined;
 }
 
+export interface QuestionAnswer extends SuggestionChange {
+  duration?: string | undefined;
+}
+
 export interface Destination {
   projectId: string;
   taskId: string | null;
@@ -98,8 +102,7 @@ function durationOf(minutes: number) {
   return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-export interface SuggestedHour extends TimeSpan {
-  source: SuggestionOrigin["source"];
+export interface SuggestedHour extends SuggestionOrigin {
   date: string;
   note: string | null;
 }
@@ -111,17 +114,18 @@ export interface HourOfSuggestion {
 
 export function hourOf(
   { source, date, note: suggestedNote, startsAt, endsAt }: SuggestedHour,
-  { projectId, taskId, start, end, note = suggestedNote }: SuggestionChange,
+  { projectId, taskId, start, end, duration, note = suggestedNote }: QuestionAnswer,
   timeZone: string,
 ): HourOfSuggestion {
   const details = { projectId, taskId: taskId || null, date, note };
   if (start === undefined && end === undefined) {
-    return { hour: { ...details, duration: durationOf(elapsedMinutes(startsAt, endsAt)) }, origin: { source, startsAt, endsAt } };
+    const hourDuration = startsAt && endsAt ? durationOf(elapsedMinutes(startsAt, endsAt)) : duration;
+    return { hour: { ...details, duration: hourDuration }, origin: { source, startsAt, endsAt } };
   }
   const times = readStartAndEnd(start, end);
   rejectInvalid<keyof SuggestionChange>(times.problems ?? {});
   return {
-    hour: { ...details, start, end },
+    hour: { ...details, duration, start, end },
     origin: { source, startsAt: momentAt(date, times.from!, timeZone), endsAt: momentAt(date, times.to!, timeZone) },
   };
 }
