@@ -1,4 +1,4 @@
-import { sharedDestinationOf, type Destination, type TimeSpan } from "../suggestion";
+import { sharedDestinationOf, type Destination, type TimedHour, type TimeSpan } from "../suggestion";
 
 const minute = 60_000;
 const shortestGap = 30 * minute;
@@ -29,6 +29,14 @@ function earliest(moments: Date[]) {
 
 function isSameMoment(one: Date, other: Date) {
   return one.getTime() === other.getTime();
+}
+
+function liesBetween(item: TimeSpan, hour: TimeSpan, moment: Date) {
+  return hour.startsAt < moment ? item.endsAt > hour.endsAt && item.startsAt < moment : item.startsAt < hour.startsAt && item.endsAt > moment;
+}
+
+export function isNextToHourOf(projectId: string | undefined, moment: Date, hours: TimedHour[], items: TimeSpan[]) {
+  return hours.some((hour) => hour.destination.projectId === projectId && !items.some((item) => liesBetween(item, hour, moment)));
 }
 
 function gapUntil(endsAt: Date, items: WorkItem[], dayOf: (moment: Date) => string): Gap[] {

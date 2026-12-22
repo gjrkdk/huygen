@@ -28,7 +28,7 @@ import {
 } from "../suggestion";
 import type { TimeEntry } from "../time-entry";
 import { blocksAndQuestionsOf, type ActivityGroup } from "./activity-blocks";
-import { gapsBetween, type Gap, type WorkItem } from "./activity-gaps";
+import { gapsBetween, isNextToHourOf, type Gap, type WorkItem } from "./activity-gaps";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import type { ActivityMoment, ActivityPlace, ActivitySource } from "./activity-source";
 import { gapKeyOf, ignoredGapsIn, rememberIgnoredGap } from "./ignored-gaps";
@@ -252,13 +252,15 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
     isHandled,
     groupKeyOf: (moment) => groupingKeyOf(moment, choices),
   }).filter((group) => !isAnsweredByHours(group, hours));
-  const handledOutsideHours = suggestible.filter((moment) => isHandled(moment) && !isCovered(moment, hours));
-  const items = [
+  const work = [
     ...hours.map((hour) => itemOfSpan(hour, hour.destination)),
     ...suggestedEvents.map(({ event, destination }) => itemOfSpan(event, destination)),
     ...groups.map((group) => itemOfGroup(group, choices)),
-    ...handledOutsideHours.map(({ at }) => itemOfSpan({ startsAt: at, endsAt: at }, null)),
   ];
+  const handledApartFromHours = suggestible.filter(
+    (moment) => isHandled(moment) && !isCovered(moment, hours) && !isNextToHourOf(destinationFor(moment, choices)?.projectId, moment.at, hours, work),
+  );
+  const items = [...work, ...handledApartFromHours.map(({ at }) => itemOfSpan({ startsAt: at, endsAt: at }, null))];
   const gaps = gapsBetween(items, (moment) => localDateOf(moment, day.timeZone)).filter((gap) => !ignored.has(gapKeyOf(gap)));
   return {
     groups: groups
@@ -300,12 +302,17 @@ function refuseDuration({ duration }: QuestionAnswer) {
   });
 }
 
+function withSecondsOfUnchangedTimes(answered: Pick<HourOfSuggestion["origin"], "startsAt" | "endsAt">, { start, end }: QuestionAnswer, { gap, suggestion }: SuggestedGap) {
+  return {
+    startsAt: start === suggestion.start ? gap.startsAt : answered.startsAt,
+    endsAt: end === suggestion.end ? gap.endsAt : answered.endsAt,
+  };
+}
+
 function hourOfGap({ gap, suggestion }: SuggestedGap, answer: QuestionAnswer, timeZone: string): HourOfSuggestion {
   refuseDuration(answer);
   const { hour, origin } = hourOf({ source: "channel", date: suggestion.date, note: null, startsAt: gap.startsAt, endsAt: gap.endsAt }, answer, timeZone);
-  const startsAt = answer.start === suggestion.start ? gap.startsAt : origin.startsAt;
-  const endsAt = answer.end === suggestion.end ? gap.endsAt : origin.endsAt;
-  return { hour, origin: { ...origin, startsAt, endsAt } };
+  return { hour, origin: { ...origin, ...withSecondsOfUnchangedTimes(origin, answer, { gap, suggestion }) } };
 }
 
 function hourOfGroup({ group, suggestion: { date, note } }: SuggestedGroup, answer: QuestionAnswer, timeZone: string) {

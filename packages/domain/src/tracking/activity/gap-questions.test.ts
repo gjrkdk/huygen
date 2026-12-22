@@ -215,6 +215,35 @@ describe("a gap question", () => {
     expect(await gapTimesOf(actor)).toEqual([]);
   });
 
+  it("is still asked next to the hour a moment question became, when the moment falls some seconds after its end", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "13:05:40", "16:48", "16:55"));
+    const [question] = await listActivitySuggestions(database, actor, sources, day);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: question!.id, projectId: acme.id, start: "12:35", end: "13:05" });
+
+    expect(await gapTimesOf(actor)).toEqual(["13:05 to 16:30"]);
+  });
+
+  it("is still asked next to the hour a block became, when it was approved with an earlier end", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "10:00", "10:20", "10:41", "12:00"));
+    const [block] = await listActivitySuggestions(database, actor, sources, day);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: block!.id, projectId: acme.id, start: "09:45", end: "10:40" });
+
+    expect(await gapTimesOf(actor)).toEqual(["10:40 to 12:00"]);
+  });
+
+  it("lies next to calendar suggestions that have a project and are not approved yet", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "12:00"));
+    await chooseTitle(actor, "Standup", "2026-12-03", { projectId: acme.id });
+    calendar.connect(actor.userId, [meeting("Standup", "09:00", "10:00"), meeting("Standup", "14:00", "15:00")]);
+
+    expect((await gapsOf(actor)).map(({ start, end, projectId }) => [start, end, projectId])).toEqual([
+      ["10:00", "12:00", acme.id],
+      ["12:00", "14:00", acme.id],
+    ]);
+  });
+
   it("leaves the question about a moment right after an hour that does not cover it", async () => {
     const { actor, northwind } = await withMoments(...momentsAt(portal, "11:00:40"));
     await hourBetween(actor, northwind.id, "10:00", "11:00");
