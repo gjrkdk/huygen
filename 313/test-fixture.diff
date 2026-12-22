@@ -1,0 +1,37 @@
+diff --git a/packages/api/src/activity-configuration.ts b/packages/api/src/activity-configuration.ts
+index ccd290b..c591009 100644
+--- a/packages/api/src/activity-configuration.ts
++++ b/packages/api/src/activity-configuration.ts
+@@ -33,6 +33,23 @@ const fakeMoments: FakeMoment[] = [
+   { ...portal, daysBefore: 0, time: "16:18", kind: "pull_request_merged", title: "Repair the login on Safari" },
+ ];
+ 
++const only = (name: string): Pick<ActivityMoment, "source" | "places"> => ({ source: "github", places: [repository(name)] });
++
++const team: Pick<ActivityMoment, "source" | "places"> = { source: "linear", places: [{ kind: "linear_team", id: "northwind", name: "Northwind" }] };
++
++const other: Pick<ActivityMoment, "source" | "places"> = {
++  source: "linear",
++  places: [{ kind: "linear_project", id: "northwind-app", name: "Northwind app" }, { kind: "linear_team", id: "northwind", name: "Northwind" }],
++};
++
++const extraMoments: FakeMoment[] = (
++  [
++    [portal, 2, "09:00"], [portal, 2, "09:10"], [shop, 2, "09:30"], [shop, 2, "09:40"], [only("acme/docs"), 2, "09:50"], [only("acme/docs"), 2, "10:00"],
++    [team, 3, "10:00"], [team, 3, "10:20"], [other, 3, "15:00"], [other, 3, "15:20"],
++    [portal, 4, "10:00"], [only("acme/noise"), 4, "10:15"], [portal, 4, "10:30"], [only("acme/noise"), 4, "15:00"], [only("acme/noise"), 4, "15:20"],
++  ] as const
++).map(([place, daysBefore, time]) => ({ ...place, daysBefore, time, kind: "commit", title: `Verifier moment ${time}` }));
++
+ function minutesAfterMidnight(time: string) {
+   const [hours, minutes] = time.split(":").map(Number) as [number, number];
+   return hours * 60 + minutes;
+@@ -41,7 +58,7 @@ function minutesAfterMidnight(time: string) {
+ const fakeActivity: ActivitySource = {
+   async momentsOf(_userId, range) {
+     const lastMidnight = lastMidnightOf(range);
+-    return fakeMoments.map(({ daysBefore, time, madeWithAgent = false, ...moment }) => {
++    return [...fakeMoments, ...extraMoments].map(({ daysBefore, time, madeWithAgent = false, ...moment }) => {
+       const at = new Date(lastMidnight - daysBefore * day + minutesAfterMidnight(time) * minute);
+       return { ...moment, id: `${moment.kind} ${at.toISOString()}`, at, url: "https://example.com/activity", madeWithAgent };
+     });

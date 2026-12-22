@@ -1,0 +1,67 @@
+  today 09:15 before any choice: "Choose a project / -"
+  today 09:15 after approving yesterday on Website/Design: "Website · Acme / Design"
+  today 15:50 after the same: "Website · Acme / Design"
+  today 09:15 after approving 15:50 on App: "App · Acme / -"
+  two days ago portal block after choosing Website again: "Website · Acme / Design"
+CRITERION 1: PASS
+  two days ago, Northwind shop without a choice: ["08:45 to 09:10","09:15 to 09:40","09:40 to 10:00"]
+  two days ago, after Northwind shop goes to Website: ["08:45 to 09:40","09:40 to 10:00"]
+  moments in the merged block: 4
+  merged block destination: "Website · Acme / No task"
+  acme/docs, no choice, stays its own block: "Choose a project / -"
+CRITERION 2: PASS
+  issue without project (team only), no choice: "Choose a project / -"
+  Northwind app (project, then team), no choice: "Choose a project / -"
+  Northwind app after choosing App for the team: "App · Acme / -"
+  Northwind shop keeps its own project choice over the team: "Website · Acme / No task"
+  place buttons on Northwind app block: ["Never suggest from Northwind app (Linear project)","Never suggest from Northwind (Linear team)"]
+CRITERION 3: PASS
+  four days ago before (portal moments are split by acme/noise): ["14:45 to 15:20"]
+  four days ago after: noise dropped before grouping, so portal groups: ["09:45 to 10:30"]
+  profile list: ["acme/docs","acme/noise"]
+  acme/docs suggested again, without a project: "Choose a project / -"
+CRITERION 4: PASS
+  POST never-suggest, place not in the suggestion: 422 {"error":"Some fields are not filled in correctly.","fields":{"place":"Choose a place of this suggestion."}}
+  POST never-suggest status: 204
+  GET places: ["acme/docs","acme/noise"]
+  DELETE status: 204
+  GET places after: ["acme/noise"]
+  acme/docs listed again: true
+CRITERION 7: PASS
+  before:
+    {"kind":"calendar","date":"2026-12-22","start":"09:00","project":false,"what":"Standup"}
+    {"kind":"calendar","date":"2026-12-22","start":"11:00","project":true,"what":"Weekly"}
+    {"kind":"calendar","date":"2026-12-22","start":"14:00","project":false,"what":"Acme workshop"}
+    {"kind":"block","date":"2026-12-18","start":"14:45","project":false,"what":"acme/noise"}
+    {"kind":"block","date":"2026-12-19","start":"09:45","project":false,"what":"Northwind"}
+    {"kind":"block","date":"2026-12-19","start":"14:45","project":false,"what":"Northwind app+Northwind"}
+    {"kind":"block","date":"2026-12-20","start":"08:45","project":true,"what":"acme/portal"}
+    {"kind":"block","date":"2026-12-20","start":"09:15","project":false,"what":"Northwind shop+Northwind"}
+    {"kind":"block","date":"2026-12-20","start":"09:40","project":false,"what":"acme/docs"}
+    {"kind":"block","date":"2026-12-22","start":"09:15","project":true,"what":"acme/portal"}
+    {"kind":"block","date":"2026-12-22","start":"12:05","project":false,"what":"Northwind shop+Northwind"}
+    {"kind":"block","date":"2026-12-22","start":"15:50","project":true,"what":"acme/portal"}
+  after:
+    {"kind":"calendar","date":"2026-12-22","start":"09:00","project":false,"what":"Standup"}
+    {"kind":"calendar","date":"2026-12-22","start":"14:00","project":false,"what":"Acme workshop"}
+    {"kind":"block","date":"2026-12-18","start":"14:45","project":false,"what":"acme/noise"}
+    {"kind":"block","date":"2026-12-19","start":"09:45","project":false,"what":"Northwind"}
+    {"kind":"block","date":"2026-12-19","start":"14:45","project":false,"what":"Northwind app+Northwind"}
+    {"kind":"block","date":"2026-12-20","start":"08:45","project":true,"what":"acme/portal"}
+    {"kind":"block","date":"2026-12-20","start":"09:15","project":false,"what":"Northwind shop+Northwind"}
+    {"kind":"block","date":"2026-12-20","start":"09:40","project":false,"what":"acme/docs"}
+    {"kind":"block","date":"2026-12-22","start":"12:05","project":false,"what":"Northwind shop+Northwind"}
+  approved (gone from the list): ["block 2026-12-22 09:15 acme/portal","block 2026-12-22 15:50 acme/portal","calendar 2026-12-22 11:00 Weekly"]
+  had a calendar suggestion with a project today: true; a block with a project: true
+CRITERION 6: PASS
+  Other Agency: acme/portal four days ago is not grouped across acme/noise: ["14:45 to 15:20"]
+  Other Agency: acme/noise block (never suggested in own workspace): "Choose a project / -"
+  Other Agency: chosen projects on all blocks: ["Choose a project"]
+  Other Agency never-suggested list: []
+  activity_choices of alice before deleting the account:
+    Other Agency | 1
+    own workspace | 4
+  alice rows after: 0
+  rows of other users unchanged: "8"
+  Other Agency still exists: "3"
+CRITERION 5: PASS

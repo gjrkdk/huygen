@@ -1,0 +1,40 @@
+Head commit: d54cfc68f83da343b73807b8ec5e9b2a97c7e8ba
+
+## gh pr checks 323
+check	pass	7m29s	https://github.com/gjrkdk/huygen/actions/runs/50944646662/job/157268996195	
+docker	pass	1m3s	https://github.com/gjrkdk/huygen/actions/runs/50944646662/job/157268996093	
+e-invoices	pass	36s	https://github.com/gjrkdk/huygen/actions/runs/50944646662/job/157268996397	
+hosted	pass	1m1s	https://github.com/gjrkdk/huygen/actions/runs/50944646662/job/157268995546	
+
+## pnpm --filter @huygen/db test
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+
+## pnpm --filter @huygen/domain test
+ Test Files  48 failed | 40 passed (88)
+      Tests  351 failed | 1021 passed | 176 skipped (1548)
+
+## pnpm --filter @huygen/api test
+ Test Files  76 passed | 1 skipped (77)
+      Tests  869 passed | 3 skipped (872)
+
+## pnpm --filter @huygen/web test
+ Test Files  16 passed (16)
+      Tests  91 passed (91)
+
+## domain: the files that failed above, plus src/tracking/activity, rerun with --maxWorkers=1 --testTimeout=30000
+ Test Files  50 passed (50)
+      Tests  581 passed (581)
+
+## playwright test --project calendar
+Running 7 tests using 1 worker
+
+  ✓  1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (10.6s)
+  ✓  2 [calendar] › e2e/activity-suggestions.calendar.spec.ts:63:1 › ignoring an event gives its time back to the activity in it (4.9s)
+  ✓  3 [calendar] › e2e/activity-suggestions.calendar.spec.ts:75:1 › a repository goes to the project picked for its first block, and approve all takes the blocks that have a project (5.2s)
+  ✓  4 [calendar] › e2e/activity-suggestions.calendar.spec.ts:101:1 › a repository is never suggested again until the profile undoes it (6.0s)
+  ✓  5 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (5.3s)
+  ✓  6 [calendar] › e2e/suggestions.calendar.spec.ts:35:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (5.9s)
+  ✓  7 [calendar] › e2e/suggestions.calendar.spec.ts:57:1 › a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project (5.4s)
+
+  7 passed (1.3m)
