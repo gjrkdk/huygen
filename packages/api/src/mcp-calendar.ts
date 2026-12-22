@@ -11,8 +11,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { formatDate } from "./format";
 import { toolResult } from "./mcp-result";
-import { listedDay, suggestionDay } from "./mcp-schemas";
-import { suggestedPeriod } from "./mcp-texts";
+import { listedDay, projectId, suggestionDay, taskId } from "./mcp-schemas";
+import { counted, suggestedPeriod } from "./mcp-texts";
 import { approvedText, ignoredText } from "./mcp-writing";
 import { CalendarSuggestion } from "./routes/calendar";
 import { TimeEntry } from "./schemas";
@@ -31,8 +31,7 @@ function suggestionListText(date: string) {
   return ({ suggestions }: { suggestions: ListedSuggestion[] }) => {
     const period = suggestedPeriod(date);
     if (suggestions.length === 0) return `There are no calendar suggestions ${period}.`;
-    const counted = suggestions.length === 1 ? "1 calendar suggestion" : `${suggestions.length} calendar suggestions`;
-    return [`${counted} ${period}:`, ...suggestions.map(suggestionLine)].join("\n");
+    return [`${counted(suggestions.length, "calendar suggestion")} ${period}:`, ...suggestions.map(suggestionLine)].join("\n");
   };
 }
 
@@ -64,8 +63,8 @@ export function registerCalendarTools(server: McpServer, database: Database, act
       inputSchema: z.object({
         eventId,
         ...listedDay,
-        projectId: z.string().describe("The project, as list_projects gives it"),
-        taskId: z.string().optional().describe("A task available on the project, as list_projects gives it; leave it out for no task"),
+        projectId,
+        taskId,
         start: z.string().optional().describe("Another start on the event's day, as HH:MM in 24 hours in the user's time zone; give it with an end, or leave both out for the event's times"),
         end: z.string().optional().describe("Another end on the event's day, as HH:MM in 24 hours, later than the start"),
         note: z.string().nullable().optional().describe("Another note, or null for none; leave it out for the event's title"),

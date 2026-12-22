@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { formatDate, formatMinutes, formatMoney } from "./format";
 import { toolResult } from "./mcp-result";
+import { projectId, taskId } from "./mcp-schemas";
 import { addedClient, NewClient, SavedClient } from "./routes/clients";
 import { NewProject, Project } from "./routes/projects";
 import { TimeEntry } from "./schemas";
@@ -47,8 +48,8 @@ function changedText(entry: LoggedEntry) {
 }
 
 const timeEntryFields = {
-  projectId: z.string().describe("The project, as list_projects gives it"),
-  taskId: z.string().optional().describe("A task available on the project, as list_projects gives it; leave it out for no task"),
+  projectId,
+  taskId,
   date: z.string().describe("The day the time was worked, as YYYY-MM-DD"),
   duration: z
     .string()

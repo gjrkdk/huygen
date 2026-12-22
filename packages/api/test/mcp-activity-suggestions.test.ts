@@ -2,7 +2,7 @@ import { ActivityUnavailable, calendarEvent, combinedActivity, fakeCalendar } fr
 import { describe, expect, it } from "vitest";
 import { activityFrom, createApi } from "../src/index";
 import { readOnlyRefusal } from "../src/mcp";
-import { post, sharedDatabaseOptions, signUp } from "./api";
+import { post, send, sharedDatabaseOptions, signUp } from "./api";
 import { connect, type Access } from "./mcp-client";
 
 const calendar = fakeCalendar();
@@ -32,7 +32,7 @@ async function connectedWithActivity(access: Access = "full") {
   const project = await projectFor(cookie);
   calendar.connect(session.user.id, [calendarEvent({ title: "Weekly", startsAt: "2026-12-18T10:00:00Z", endsAt: "2026-12-18T11:00:00Z" })]);
   const { client } = await connect(cookie, access, withActivity);
-  return { client, project };
+  return { client, project, cookie };
 }
 
 async function listed(client: McpClient) {
@@ -104,10 +104,10 @@ describe("list_activity_suggestions", () => {
   });
 });
 
-async function withGapQuestions(client: McpClient, projectId: string) {
+async function withGapQuestions(client: McpClient, projectId: string, taskId?: string) {
   for (const start of ["12:05", "15:50"]) {
     const block = (await listed(client)).find((suggestion) => suggestion.start === start)!;
-    const approved = await client.callTool({ name: "approve_activity_suggestion", arguments: { ...day, suggestionId: block.id, projectId } });
+    const approved = await client.callTool({ name: "approve_activity_suggestion", arguments: { ...day, suggestionId: block.id, projectId, taskId } });
     expect(approved.isError).toBeFalsy();
   }
   return (await listed(client)).filter(({ kind }) => kind === "gap_question");
@@ -166,11 +166,38 @@ describe("approve_activity_suggestion", () => {
     const [gap] = await withGapQuestions(client, project.id);
     expect(gap).toMatchObject({ start: "12:55", end: "15:50", projectId: project.id });
     const listing = await client.callTool({ name: "list_activity_suggestions", arguments: day });
-    expect(textOf(listing)).toContain(`\n18 Dec 2026, 12:55 to 15:50, did you work on project ${project.id} in between? (suggestion ${gap!.id})`);
+    expect(textOf(listing)).toContain(`\n18 Dec 2026, 12:55 to 15:50, did you work on this in between? (suggestion ${gap!.id}, project ${project.id})`);
 
     const result = await client.callTool({ name: "approve_activity_suggestion", arguments: { ...day, suggestionId: gap!.id, projectId: project.id } });
 
     expect(result.structuredContent).toMatchObject({ note: null, durationMinutes: 175, startsAt: "2026-12-18T11:55:00.000Z", source: "mcp", sourceApp: "Test Agent" });
+    await client.close();
+  });
+
+  it("takes a task, and shows the task of a gap question to pass on", async () => {
+    const { client, project, cookie } = await connectedWithActivity();
+    const task = (await (await post("/v1/tasks", { name: "Development", billable: true }, cookie)).json()) as { id: string };
+    await send("PUT", `/v1/projects/${project.id}/tasks`, { taskIds: [task.id] }, cookie);
+    const [gap] = await withGapQuestions(client, project.id, task.id);
+    const listing = await client.callTool({ name: "list_activity_suggestions", arguments: day });
+    expect(textOf(listing)).toContain(`in between? (suggestion ${gap!.id}, project ${project.id}, task ${task.id})`);
+
+    const result = await client.callTool({ name: "approve_activity_suggestion", arguments: { ...day, suggestionId: gap!.id, projectId: project.id, taskId: task.id } });
+
+    expect(result.structuredContent).toMatchObject({ project: { id: project.id }, task: { id: task.id, name: "Development" } });
+    await client.close();
+  });
+
+  it("answers a moment question with a start and an end", async () => {
+    const { client, project } = await connectedWithActivity();
+    const question = (await listed(client)).find(({ kind }) => kind === "moment_question")!;
+
+    const result = await client.callTool({
+      name: "approve_activity_suggestion",
+      arguments: { ...day, suggestionId: question.id, projectId: project.id, start: "21:00", end: "21:45" },
+    });
+
+    expect(result.structuredContent).toMatchObject({ durationMinutes: 45, startsAt: "2026-12-18T20:00:00.000Z", source: "activity" });
     await client.close();
   });
 

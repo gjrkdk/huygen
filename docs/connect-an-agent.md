@@ -92,7 +92,7 @@ Free to use, also with read only access.
 | `list_invoices` | Lists invoices and credit notes with their number, client, period, total and status, optionally only the open or the overdue ones. |
 | `get_invoice` | Shows one invoice or credit note with its lines, the time on them, its totals, its status, its payment date and every send. |
 | `list_calendar_suggestions` | Lists your calendar suggestions of a day and the 7 days before it, as the time page shows them. Answers that no calendar is connected until you connect one from your profile. |
-| `list_activity_suggestions` | Lists what your activity at GitHub and Linear suggests for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long a single moment took, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Names a source that could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile. |
+| `list_activity_suggestions` | Lists what your activity at GitHub and Linear suggests for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long the work took when there is too little activity for a block, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Names GitHub or Linear when one could not be reached, fails when your calendar could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile. |
 
 ### Writing tools
 
@@ -104,7 +104,7 @@ Need full access. They prepare and record work, and touch neither money nor clie
 | `update_time_entry` | Changes one of your time entries, as long as it is not on an invoice. The owner and admins can change anyone's. |
 | `approve_calendar_suggestion` | Turns one of your calendar suggestions into an hour on a project, optionally with a task, other times or another note, as the time page does. |
 | `ignore_calendar_suggestion` | Ignores one of your calendar suggestions, so it is not suggested again. |
-| `approve_activity_suggestion` | Turns one of your activity suggestions into an hour on a project, optionally with a task, other times or another note, as the time page does. A question how long a moment took needs a duration, or a start and an end; for an empty stretch, approving means yes. |
+| `approve_activity_suggestion` | Turns one of your activity suggestions into an hour on a project, optionally with a task, other times or another note, as the time page does. A question how long the work took needs a duration, or a start and an end; for an empty stretch, approving means yes. |
 | `ignore_activity_suggestion` | Ignores one of your activity suggestions or questions, so it does not come back. |
 | `create_client` | Adds a client, with the same details and checks as the app. |
 | `create_project` | Adds a project for a client with an hourly rate. |
