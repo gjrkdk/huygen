@@ -67,6 +67,8 @@ import {
   OnlySignInMethod,
   NoCalendarConnected,
   CalendarSuggestionNotFound,
+  NoActivitySourceConnected,
+  ActivitySuggestionNotFound,
   CalendarUnavailable,
   GrantNotRevoked,
 } from "@huygen/domain";
@@ -94,6 +96,8 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [OnlySignInMethod, 409],
   [NoCalendarConnected, 409],
   [CalendarSuggestionNotFound, 404],
+  [NoActivitySourceConnected, 409],
+  [ActivitySuggestionNotFound, 404],
   [CalendarUnavailable, 503],
   [GrantNotRevoked, 503],
   [SignUpClosed, 403],

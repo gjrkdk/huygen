@@ -1,0 +1,67 @@
+import type { TimeSpan } from "../suggestion";
+import type { ActivityMoment } from "./activity-source";
+
+const minute = 60_000;
+const grid = 5 * minute;
+const leadIn = 15 * minute;
+const longestPause = 45 * minute;
+const shortestBlock = 5 * minute;
+
+export interface ActivityBlock extends TimeSpan {
+  moments: ActivityMoment[];
+}
+
+interface Stretch {
+  from: number;
+  to: number;
+}
+
+function freeStretches(busy: TimeSpan[]): Stretch[] {
+  const stretches: Stretch[] = [];
+  let from = -Infinity;
+  for (const { startsAt, endsAt } of [...busy].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())) {
+    if (startsAt.getTime() > from) stretches.push({ from, to: startsAt.getTime() });
+    from = Math.max(from, endsAt.getTime());
+  }
+  return [...stretches, { from, to: Infinity }];
+}
+
+function inOrder(a: ActivityMoment, b: ActivityMoment) {
+  return a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id);
+}
+
+function belongTogether(one: ActivityMoment, next: ActivityMoment) {
+  return one.source === next.source && one.place === next.place && next.at.getTime() - one.at.getTime() <= longestPause;
+}
+
+function groupsOf(moments: ActivityMoment[], isHandled: (moment: ActivityMoment) => boolean) {
+  const groups: ActivityMoment[][] = [];
+  let previous: ActivityMoment | null = null;
+  for (const moment of moments) {
+    if (isHandled(moment)) {
+      previous = null;
+      continue;
+    }
+    if (previous && belongTogether(previous, moment)) groups.at(-1)!.push(moment);
+    else groups.push([moment]);
+    previous = moment;
+  }
+  return groups;
+}
+
+export function blocksOf(moments: ActivityMoment[], busy: TimeSpan[], isHandled: (moment: ActivityMoment) => boolean): ActivityBlock[] {
+  const ordered = [...moments].sort(inOrder);
+  return freeStretches(busy).flatMap(({ from, to }) => {
+    const blocks: ActivityBlock[] = [];
+    let earliestStart = from;
+    for (const group of groupsOf(ordered.filter(({ at }) => at.getTime() >= from && at.getTime() < to), isHandled)) {
+      if (group.length < 2) continue;
+      const start = Math.max(Math.floor((group[0]!.at.getTime() - leadIn) / grid) * grid, earliestStart);
+      const end = Math.min(Math.ceil(group.at(-1)!.at.getTime() / grid) * grid, to);
+      if (end - start < shortestBlock) continue;
+      blocks.push({ startsAt: new Date(start), endsAt: new Date(end), moments: group });
+      earliestStart = end;
+    }
+    return blocks;
+  });
+}

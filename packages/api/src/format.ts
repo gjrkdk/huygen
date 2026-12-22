@@ -108,5 +108,6 @@ export function formatTimeEntrySource({ source, sourceApp }: { source: TimeEntry
   if (source === "api") return "via API";
   if (source === "import") return `Imported from ${sourceApp}`;
   if (source === "calendar") return "From the calendar";
+  if (source === "activity") return "From activity";
   return null;
 }

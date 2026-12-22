@@ -1,0 +1,371 @@
+import { randomUUID } from "node:crypto";
+import { asMemberUser, closeDatabase, createDatabase, eq, handledMoments, inWorkspace, members } from "@huygen/db";
+import { afterAll, describe, expect, inject, it } from "vitest";
+import { testIdentityOptions } from "../../../test/identity";
+import { invalidFieldsOf } from "../../../test/invalid-input";
+import { colleagueOf } from "../../../test/members";
+import { createDraftInvoice } from "../../billing/create-draft-invoice";
+import { createIdentity, type Actor } from "../../identity/identity";
+import { addClient } from "../add-client";
+import { addProject } from "../add-project";
+import { addTask } from "../add-task";
+import { CalendarUnavailable } from "../calendar/calendar";
+import { ignoreCalendarSuggestion } from "../calendar/calendar-suggestions";
+import { calendarEvent, fakeCalendar } from "../calendar/fake-calendar";
+import { changeProjectTasks } from "../change-project-tasks";
+import { deleteTimeEntry } from "../delete-time-entry";
+import { listTimeEntries } from "../list-time-entries";
+import { startTimer } from "../start-timer";
+import { stopTimer } from "../stop-timer";
+import { TimeEntryOnInvoice } from "../time-entry-on-invoice";
+import { NoActivitySourceConnected } from "./activity-source";
+import { ActivitySuggestionNotFound, approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "./activity-suggestions";
+import { activityMoment, fakeActivitySource } from "./fake-activity-source";
+
+const database = createDatabase(inject("databaseUrl"));
+const identity = createIdentity(database, testIdentityOptions);
+afterAll(() => closeDatabase(database));
+
+const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+const calendar = fakeCalendar();
+const activity = fakeActivitySource();
+const sources = { activity, calendar };
+
+async function signUp() {
+  const { actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+  return actor;
+}
+
+async function projectOf(actor: Actor) {
+  const client = await addClient(database, actor, { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" });
+  return addProject(database, actor, { clientId: client.id, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
+}
+
+async function inAnotherWorkspace({ userId, ...actor }: Actor): Promise<Actor> {
+  const { workspaceId } = await signUp();
+  await inWorkspace(database, workspaceId, (transaction) => transaction.insert(members).values({ workspaceId, userId, role: "member" }));
+  return { ...actor, userId, workspaceId, role: "member" };
+}
+
+function handledBy(userId: string) {
+  return asMemberUser(database, userId, (transaction) => transaction.select().from(handledMoments).where(eq(handledMoments.userId, userId)));
+}
+
+function inAmsterdam(time: string, date = day.date) {
+  return `${date}T${time}:00+01:00`;
+}
+
+function momentsAt(place: string, ...times: string[]) {
+  return times.map((time) => activityMoment({ place, at: inAmsterdam(time) }));
+}
+
+function meeting(title: string, start: string, end: string) {
+  return calendarEvent({ title, startsAt: inAmsterdam(start), endsAt: inAmsterdam(end) });
+}
+
+async function blocksOf(actor: Actor, asked = day) {
+  const suggestions = await listActivitySuggestions(database, actor, sources, asked);
+  return suggestions.map(({ start, end, moments }) => `${start} to ${end} ${moments[0]!.place}`);
+}
+
+describe("activity suggestions", () => {
+  it("are the blocks of worked example 1 of the spec", async () => {
+    const actor = await signUp();
+    calendar.connect(actor.userId, [meeting("Standup", "09:00", "09:15"), meeting("Sprint review", "11:00", "12:00")]);
+    activity.connect(actor.userId, [
+      ...momentsAt("acme/portal", "09:32", "09:58", "10:21", "10:44", "16:05", "16:18", "21:40"),
+      ...momentsAt("northwind/shop", "13:20", "13:41", "14:30", "15:12", "15:40"),
+    ]);
+
+    expect(await blocksOf(actor)).toEqual([
+      "09:15 to 10:45 acme/portal",
+      "13:05 to 13:45 northwind/shop",
+      "14:15 to 15:40 northwind/shop",
+      "15:50 to 16:20 acme/portal",
+    ]);
+  });
+
+  it("are the blocks of worked example 2 of the spec", async () => {
+    const actor = await signUp();
+    calendar.connect(actor.userId, [meeting("Standup", "09:00", "09:30")]);
+    activity.connect(actor.userId, [
+      ...momentsAt("northwind/shop", "09:48", "10:20", "10:55", "11:25"),
+      ...momentsAt("acme/portal", "13:05", "16:48", "16:55"),
+    ]);
+
+    expect(await blocksOf(actor)).toEqual(["09:30 to 11:25 northwind/shop", "16:30 to 16:55 acme/portal"]);
+  });
+
+  it("carry their times, note and moments, each with its time, kind, source, place, title, link and agent mark", async () => {
+    const actor = await signUp();
+    const commit = activityMoment({ at: inAmsterdam("09:32"), title: "Fix the login", url: "https://github.com/acme/portal/commit/1", madeWithAgent: true });
+    const status = activityMoment({
+      at: inAmsterdam("10:21"),
+      source: "linear",
+      kind: "status_change",
+      place: "Portal",
+      title: "Login fails",
+      url: "https://linear.app/acme/issue/POR-1",
+    });
+    const comment = activityMoment({ ...status, id: "comment", kind: "comment", at: inAmsterdam("10:44") });
+    const pullRequest = activityMoment({ at: inAmsterdam("09:50"), kind: "pull_request_opened", title: "Repair the login", url: "https://github.com/acme/portal/pull/2" });
+    activity.connect(actor.userId, [comment, pullRequest, status, commit]);
+
+    const suggestions = await listActivitySuggestions(database, actor, sources, day);
+
+    expect(suggestions).toEqual([
+      {
+        id: expect.stringMatching(/^[0-9a-f]{64}$/),
+        kind: "block",
+        date: "2026-12-18",
+        start: "09:15",
+        end: "09:50",
+        minutes: 35,
+        startsAt: "2026-12-18T08:15:00.000Z",
+        endsAt: "2026-12-18T08:50:00.000Z",
+        note: "Repair the login",
+        moments: [
+          {
+            at: "2026-12-18T08:32:00.000Z",
+            time: "09:32",
+            kind: "commit",
+            source: "github",
+            place: "acme/portal",
+            title: "Fix the login",
+            url: "https://github.com/acme/portal/commit/1",
+            madeWithAgent: true,
+          },
+          expect.objectContaining({ time: "09:50", kind: "pull_request_opened", madeWithAgent: false }),
+        ],
+      },
+      expect.objectContaining({ start: "10:05", end: "10:45", note: "Login fails", moments: [expect.objectContaining({ source: "linear", place: "Portal" }), expect.anything()] }),
+    ]);
+  });
+
+  it("join moments of the same place up to 45 minutes apart, and start 15 minutes before the first on a grid of 5 minutes", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, [...momentsAt("acme/portal", "09:01", "09:46", "10:32", "10:33"), ...momentsAt("acme/shop", "13:00", "13:45")]);
+
+    expect(await blocksOf(actor)).toEqual(["08:45 to 09:50 acme/portal", "10:15 to 10:35 acme/portal", "12:45 to 13:45 acme/shop"]);
+  });
+
+  it("start a new block at a change of place, never before the end of the block before it, and leave out one with less than 5 minutes", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, [
+      ...momentsAt("acme/portal", "09:30", "10:01"),
+      ...momentsAt("northwind/shop", "10:03", "10:04"),
+      ...momentsAt("acme/portal", "10:06", "10:20"),
+      ...momentsAt("northwind/shop", "10:21"),
+      ...momentsAt("acme/portal", "10:22", "10:40"),
+    ]);
+
+    expect(await blocksOf(actor)).toEqual(["09:15 to 10:05 acme/portal", "10:05 to 10:20 acme/portal", "10:20 to 10:40 acme/portal"]);
+  });
+
+  it("leave out moments inside hours with times and suggested events, and stay clear of both", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    await startTimer(database, actor, { projectId: project.id, date: day.date }, new Date(inAmsterdam("10:07")));
+    await stopTimer(database, actor, new Date(inAmsterdam("11:00")));
+    calendar.connect(actor.userId, [
+      meeting("Weekly", "13:00", "14:00"),
+      { ...meeting("Declined", "15:00", "16:00"), declined: true },
+      { ...meeting("Focus", "15:00", "16:00"), free: true },
+      { ...meeting("Holiday", "00:00", "23:00"), allDay: true },
+    ]);
+    activity.connect(actor.userId, momentsAt("acme/portal", "09:50", "10:06", "10:20", "10:40", "11:04", "11:30", "12:40", "12:58", "13:10", "13:30", "14:10", "14:20", "15:02", "15:20"));
+
+    expect(await blocksOf(actor)).toEqual([
+      "09:35 to 10:07 acme/portal",
+      "11:00 to 11:30 acme/portal",
+      "12:25 to 13:00 acme/portal",
+      "14:00 to 15:20 acme/portal",
+    ]);
+  });
+
+  it("use the time of an event again once it is ignored, and only then", async () => {
+    const actor = await signUp();
+    const weekly = meeting("Weekly", "13:00", "14:00");
+    calendar.connect(actor.userId, [weekly]);
+    activity.connect(actor.userId, momentsAt("acme/portal", "13:20", "13:40"));
+
+    expect(await blocksOf(actor)).toEqual([]);
+    await ignoreCalendarSuggestion(database, actor, calendar, { ...day, eventId: weekly.id });
+
+    expect(await blocksOf(actor)).toEqual(["13:05 to 13:40 acme/portal"]);
+  });
+
+  it("cover the day asked and the 7 days before it, and belong to the day they start on in the user's time zone", async () => {
+    const actor = await signUp();
+    const moments = [
+      ["2026-12-10", "23:50"],
+      ["2026-12-11", "00:10"],
+      ["2026-12-11", "00:30"],
+      ["2026-12-11", "12:00"],
+      ["2026-12-11", "12:10"],
+      ["2026-12-18", "23:40"],
+      ["2026-12-19", "00:10"],
+      ["2026-12-19", "12:00"],
+      ["2026-12-19", "12:10"],
+    ].map(([date, time]) => activityMoment({ at: inAmsterdam(time!, date) }));
+    activity.connect(actor.userId, moments);
+
+    const suggestions = await listActivitySuggestions(database, actor, sources, day);
+
+    expect(suggestions.map(({ date, start, end }) => `${date} ${start} to ${end}`)).toEqual(["2026-12-11 11:45 to 12:10", "2026-12-18 23:25 to 00:10"]);
+  });
+
+  it("need no calendar", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, momentsAt("acme/portal", "09:32", "09:58"));
+
+    expect(await listActivitySuggestions(database, actor, { activity, calendar: null }, day)).toHaveLength(1);
+    expect(await blocksOf(actor)).toHaveLength(1);
+  });
+
+  it("are refused while the calendar cannot be read, because they could overlap a meeting", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, momentsAt("acme/portal", "09:32", "09:58"));
+    const unreachable = { eventsOf: () => Promise.reject(new CalendarUnavailable()) };
+
+    await expect(listActivitySuggestions(database, actor, { activity, calendar: unreachable }, day)).rejects.toThrow(CalendarUnavailable);
+  });
+
+  it("are refused without a connected source, and need a calendar date and a time zone", async () => {
+    const actor = await signUp();
+
+    await expect(listActivitySuggestions(database, actor, sources, day)).rejects.toThrow(NoActivitySourceConnected);
+    expect(await invalidFieldsOf(listActivitySuggestions(database, actor, sources, { date: "18-12-2026", timeZone: "Mars/Olympus" }))).toEqual({
+      date: "Give a date such as 2026-12-18.",
+      timeZone: "Give a time zone such as Europe/Amsterdam.",
+    });
+  });
+
+  it("are the user's own: an owner gets nothing of a colleague, and cannot approve or ignore it", async () => {
+    const owner = await signUp();
+    const project = await projectOf(owner);
+    const colleague = await colleagueOf(database, identity, owner);
+    activity.connect(owner.userId, []);
+    activity.connect(colleague.userId, momentsAt("acme/portal", "09:32", "09:58"));
+    const [block] = await listActivitySuggestions(database, colleague, sources, day);
+
+    expect(await listActivitySuggestions(database, owner, sources, day)).toEqual([]);
+    await expect(approveActivitySuggestion(database, owner, sources, { ...day, id: block!.id, projectId: project.id })).rejects.toThrow(ActivitySuggestionNotFound);
+    await expect(ignoreActivitySuggestion(database, owner, sources, { ...day, id: block!.id })).rejects.toThrow(ActivitySuggestionNotFound);
+  });
+});
+
+async function withOneBlock() {
+  const actor = await signUp();
+  const project = await projectOf(actor);
+  activity.connect(actor.userId, [
+    activityMoment({ at: inAmsterdam("09:32"), title: "Only a commit" }),
+    activityMoment({ at: inAmsterdam("09:40"), kind: "issue_opened", title: "Login fails" }),
+    activityMoment({ at: inAmsterdam("09:45"), kind: "comment", title: "Login fails" }),
+    activityMoment({ at: inAmsterdam("09:50"), kind: "review", title: "Repair the login" }),
+    activityMoment({ at: inAmsterdam("09:58"), kind: "pull_request_merged", title: "Third title" }),
+  ]);
+  const [block] = await listActivitySuggestions(database, actor, sources, day);
+  return { actor, project, approval: { ...day, id: block!.id, projectId: project.id } };
+}
+
+describe("approving a block", () => {
+  it("adds an hour with source activity, the block's times and the titles of the first two issues or pull requests as note", async () => {
+    const { actor, project, approval } = await withOneBlock();
+
+    const entry = await approveActivitySuggestion(database, actor, sources, approval);
+
+    expect(entry).toMatchObject({
+      date: "2026-12-18",
+      durationMinutes: 45,
+      startsAt: "2026-12-18T08:15:00.000Z",
+      note: "Login fails, Repair the login",
+      source: "activity",
+      sourceApp: null,
+      project: { id: project.id },
+      hourlyRate: { amount: 9550, currency: "EUR" },
+    });
+    expect((await listTimeEntries(database, actor))[0]!.entries).toEqual([entry]);
+    expect(await listActivitySuggestions(database, actor, sources, day)).toEqual([]);
+  });
+
+  it("takes another task, times and note", async () => {
+    const { actor, project, approval } = await withOneBlock();
+    const development = await addTask(database, actor, { name: "Development", billable: true });
+    await changeProjectTasks(database, actor, project.id, [development.id]);
+
+    const entry = await approveActivitySuggestion(database, actor, sources, { ...approval, taskId: development.id, start: "09:00", end: "10:30", note: "The login" });
+
+    expect(entry).toMatchObject({ durationMinutes: 90, startsAt: "2026-12-18T08:00:00.000Z", note: "The login", task: { id: development.id } });
+  });
+
+  it("follows the rules of adding an hour, and keeps the suggestion when it is refused", async () => {
+    const { actor, approval } = await withOneBlock();
+
+    expect(await invalidFieldsOf(approveActivitySuggestion(database, actor, sources, { ...approval, projectId: "" }))).toEqual({ projectId: "A time entry needs a project." });
+    expect(await invalidFieldsOf(approveActivitySuggestion(database, actor, sources, { ...approval, start: "15:00", end: "14:00" }))).toEqual({
+      end: "The end must be later than the start.",
+    });
+    expect(await listActivitySuggestions(database, actor, sources, day)).toHaveLength(1);
+  });
+
+  it("gives an hour that locks once it is invoiced", async () => {
+    const { actor, project, approval } = await withOneBlock();
+    const entry = await approveActivitySuggestion(database, actor, sources, approval);
+    await createDraftInvoice(database, actor, { clientId: project.client.id, from: "2026-12-01", to: "2026-12-31" });
+
+    await expect(deleteTimeEntry(database, actor, entry.id)).rejects.toThrow(TimeEntryOnInvoice);
+  });
+
+  it("happens once, even when asked twice at the same moment", async () => {
+    const { actor, approval } = await withOneBlock();
+
+    const outcomes = await Promise.allSettled([approveActivitySuggestion(database, actor, sources, approval), approveActivitySuggestion(database, actor, sources, approval)]);
+
+    expect(outcomes.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+    expect((await listTimeEntries(database, actor))[0]!.entries).toHaveLength(1);
+  });
+
+  it("is refused once the block changed since it was listed", async () => {
+    const { actor, approval } = await withOneBlock();
+    calendar.connect(actor.userId, [meeting("Standup", "09:00", "09:30")]);
+
+    await expect(approveActivitySuggestion(database, actor, sources, approval)).rejects.toThrow(ActivitySuggestionNotFound);
+  });
+});
+
+describe("handled moments", () => {
+  it("are not suggested again in another workspace of the user", async () => {
+    const { actor, approval } = await withOneBlock();
+    const elsewhere = await inAnotherWorkspace(actor);
+    expect(await listActivitySuggestions(database, elsewhere, sources, day)).toHaveLength(1);
+
+    await approveActivitySuggestion(database, actor, sources, approval);
+
+    expect(await listActivitySuggestions(database, elsewhere, sources, day)).toEqual([]);
+  });
+
+  it("come from ignoring too, which adds no hour and leaves the other blocks as they were", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, [...momentsAt("acme/portal", "10:00", "10:10", "10:40", "10:50"), ...momentsAt("northwind/shop", "10:20", "10:22")]);
+    const [, middle] = await listActivitySuggestions(database, actor, sources, day);
+
+    await ignoreActivitySuggestion(database, actor, sources, { ...day, id: middle!.id });
+
+    expect(await blocksOf(actor)).toEqual(["09:45 to 10:10 acme/portal", "10:25 to 10:50 acme/portal"]);
+    expect(await listTimeEntries(database, actor)).toEqual([]);
+    await expect(ignoreActivitySuggestion(database, actor, sources, { ...day, id: middle!.id })).rejects.toThrow(ActivitySuggestionNotFound);
+  });
+
+  it("are stored without anything readable of the activity, and are visible to the user alone", async () => {
+    const { actor, approval } = await withOneBlock();
+    const colleague = await colleagueOf(database, identity, actor);
+    await ignoreActivitySuggestion(database, actor, sources, approval);
+
+    const stored = await handledBy(actor.userId);
+
+    expect(stored).toHaveLength(5);
+    for (const row of stored) expect(row).toEqual({ userId: actor.userId, momentKey: expect.stringMatching(/^[0-9a-f]{64}$/), createdAt: expect.any(Date) });
+    expect(await asMemberUser(database, colleague.userId, (transaction) => transaction.select().from(handledMoments))).toEqual([]);
+  });
+});

@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { formatMinutes } from "@huygen/api/format";
 import { browserClient } from "@/lib/browser-api";
+import type { ActivityTexts } from "@/lib/activity-texts";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { dayItems } from "@/lib/day-items";
 import { dayName } from "@/lib/day-name";
-import { localDateOf } from "@/lib/local-date";
+import { loadActivitySuggestions, loadCalendarSuggestions, useSuggestions, type ActivitySuggestion, type CalendarSuggestion } from "@/lib/suggestions";
+import { ActivityMoments } from "./activity-moments";
 import { ApproveAllSuggestions } from "./approve-all-suggestions";
-import { CalendarSuggestionItem, type Suggestion } from "./calendar-suggestion-item";
 import type { ProjectOption } from "./project-option";
+import { SuggestionItem } from "./suggestion-item";
 import { TimeEntryItem } from "./time-entry-item";
 
 type Entry = Parameters<typeof TimeEntryItem>[0]["entry"] & { startsAt: string | null };
@@ -27,54 +29,14 @@ export interface CalendarState {
   disconnected: (keyof CalendarTexts["providers"])[];
 }
 
-function suggestionsOn(suggestions: Suggestion[], date: string) {
-  return suggestions.filter((suggestion) => suggestion.date === date);
+type Suggestion = { calendar: CalendarSuggestion; startsAt: string } | { activity: ActivitySuggestion; startsAt: string };
+
+function on<Dated extends { date: string }>(date: string, dated: Dated[]) {
+  return dated.filter((item) => item.date === date);
 }
 
-function datesOf(days: Day[], suggestions: Suggestion[]) {
-  return [...new Set([...days.map(({ date }) => date), ...suggestions.map(({ date }) => date)])].sort().reverse();
-}
-
-type Problem = "disconnected" | "loadFailed";
-
-function useSuggestions(reads: boolean) {
-  const [asked, setAsked] = useState<{ date: string; timeZone: string } | null>(null);
-  const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const [reloads, setReloads] = useState(0);
-
-  useEffect(() => {
-    if (!reads) return;
-    let latest = true;
-    const day = { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
-    setAsked(day);
-    browserClient()
-      .v1["calendar-suggestions"].$get({ query: day })
-      .then(async (response) => {
-        if (!response.ok) {
-          if (latest) setProblem(response.status === 409 ? "disconnected" : "loadFailed");
-          return;
-        }
-        const { suggestions: fetched } = await response.json();
-        if (!latest) return;
-        setSuggestions(fetched);
-        setProblem(null);
-      })
-      .catch(() => {
-        if (latest) setProblem("loadFailed");
-      });
-    return () => {
-      latest = false;
-    };
-  }, [reads, reloads]);
-
-  return {
-    asked,
-    suggestions,
-    problem,
-    forget: (eventId: string) => setSuggestions((shown) => shown.filter((item) => item.eventId !== eventId)),
-    reload: () => setReloads((count) => count + 1),
-  };
+function datesOf(...dated: { date: string }[][]) {
+  return [...new Set(dated.flat().map(({ date }) => date))].sort().reverse();
 }
 
 export function TimeDays({
@@ -82,57 +44,88 @@ export function TimeDays({
   projects,
   viewer,
   calendar,
+  readsActivity,
   texts,
+  activityTexts,
 }: {
   days: Day[];
   projects: ProjectOption[];
   viewer: { userId: string; seesPeople: boolean };
   calendar: CalendarState;
+  readsActivity: boolean;
   texts: CalendarTexts;
+  activityTexts: ActivityTexts;
 }) {
   const router = useRouter();
-  const { asked, suggestions, problem, forget, reload } = useSuggestions(calendar.reads);
+  const fromCalendar = useSuggestions(calendar.reads, days, loadCalendarSuggestions);
+  const fromActivity = useSuggestions(readsActivity, days, loadActivitySuggestions);
 
   function refreshed(response: Response) {
-    if (response.ok) {
-      reload();
-      router.refresh();
-    }
+    if (response.ok) router.refresh();
     return response;
   }
 
-  function decided(eventId: string) {
+  function decided(forget: () => void) {
     return (response: Response) => {
-      if (response.ok) forget(eventId);
+      if (response.ok) forget();
       return refreshed(response);
     };
   }
 
-  function suggestionItem(suggestion: Suggestion): ReactNode {
-    const day = asked!;
+  function calendarItem(suggestion: CalendarSuggestion): ReactNode {
+    const day = fromCalendar.asked!;
     const suggestionsApi = browserClient().v1["calendar-suggestions"][":eventId"];
     const param = { eventId: encodeURIComponent(suggestion.eventId) };
+    const removed = decided(() => fromCalendar.forget(({ eventId }) => eventId === suggestion.eventId));
     return (
-      <CalendarSuggestionItem
+      <SuggestionItem
         key={`suggestion-${suggestion.eventId}-${suggestion.projectId}-${suggestion.taskId}`}
-        suggestion={suggestion}
+        origin={texts.suggested}
+        suggestion={{ ...suggestion, title: suggestion.title || texts.noTitle, note: suggestion.title }}
         projects={projects}
         texts={texts}
-        onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(decided(suggestion.eventId))}
-        onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(decided(suggestion.eventId))}
+        onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(removed)}
+        onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(removed)}
       />
     );
   }
 
+  function activityItem(suggestion: ActivitySuggestion): ReactNode {
+    const day = fromActivity.asked!;
+    const suggestionsApi = browserClient().v1["activity-suggestions"][":id"];
+    const param = { id: suggestion.id };
+    const removed = decided(() => fromActivity.forget(({ id }) => id === suggestion.id));
+    return (
+      <SuggestionItem
+        key={suggestion.id}
+        origin={activityTexts.suggested}
+        suggestion={{ ...suggestion, title: suggestion.note ?? suggestion.moments[0]!.place, note: suggestion.note ?? "", projectId: null, taskId: null }}
+        projects={projects}
+        texts={texts}
+        onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(removed)}
+        onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(removed)}
+      >
+        <ActivityMoments moments={suggestion.moments} texts={activityTexts} />
+      </SuggestionItem>
+    );
+  }
+
+  function suggestionsOn(date: string): Suggestion[] {
+    return [
+      ...on(date, fromCalendar.suggestions).map((suggestion) => ({ calendar: suggestion, startsAt: suggestion.startsAt })),
+      ...on(date, fromActivity.suggestions).map((suggestion) => ({ activity: suggestion, startsAt: suggestion.startsAt })),
+    ];
+  }
+
   function approveAllOn(date: string) {
     return browserClient()
-      .v1["calendar-suggestions"]["approve-all"].$post({ json: { date, timeZone: asked!.timeZone } })
+      .v1["calendar-suggestions"]["approve-all"].$post({ json: { date, timeZone: fromCalendar.asked!.timeZone } })
       .then(refreshed);
   }
 
-  const dates = datesOf(days, suggestions);
+  const dates = datesOf(days, fromCalendar.suggestions, fromActivity.suggestions);
   const disconnectedNotices = calendar.disconnected.map((provider) => texts.providers[provider].disconnected);
-  const reconnectNotices = disconnectedNotices.length === 0 && problem === "disconnected" ? [texts.disconnected] : disconnectedNotices;
+  const reconnectNotices = disconnectedNotices.length === 0 && fromCalendar.problem === "notConnected" ? [texts.disconnected] : disconnectedNotices;
   const reconnectLink = (
     <Link href="/profile" className="font-medium text-stone-900 underline">
       {texts.reconnectOnProfile}
@@ -146,9 +139,14 @@ export function TimeDays({
           {notice} {reconnectLink}
         </p>
       ))}
-      {problem === "loadFailed" && (
+      {fromCalendar.problem === "loadFailed" && (
         <p role="status" className="text-sm text-stone-600">
           {texts.loadFailed}
+        </p>
+      )}
+      {fromActivity.problem === "loadFailed" && (
+        <p role="status" className="text-sm text-stone-600">
+          {activityTexts.loadFailed}
         </p>
       )}
       {dates.length === 0 ? (
@@ -164,11 +162,11 @@ export function TimeDays({
                 </h2>
                 {day && <span className="text-sm tabular-nums text-stone-600">Total {formatMinutes(day.totalMinutes)}</span>}
               </div>
-              {suggestionsOn(suggestions, date).some(({ projectId }) => projectId !== null) && (
+              {on(date, fromCalendar.suggestions).some(({ projectId }) => projectId !== null) && (
                 <ApproveAllSuggestions texts={texts} onApproveAll={() => approveAllOn(date)} />
               )}
               <ul className="divide-y divide-stone-200 rounded-md border border-stone-200 bg-white">
-                {dayItems(day?.entries ?? [], suggestionsOn(suggestions, date)).map((item) =>
+                {dayItems(day?.entries ?? [], suggestionsOn(date)).map((item) =>
                   "entry" in item ? (
                     <TimeEntryItem
                       key={item.entry.id}
@@ -177,8 +175,10 @@ export function TimeDays({
                       showsPerson={viewer.seesPeople || item.entry.person.id !== viewer.userId}
                       ownEntry={item.entry.person.id === viewer.userId}
                     />
+                  ) : "calendar" in item.suggestion ? (
+                    calendarItem(item.suggestion.calendar)
                   ) : (
-                    suggestionItem(item.suggestion)
+                    activityItem(item.suggestion.activity)
                   ),
                 )}
               </ul>

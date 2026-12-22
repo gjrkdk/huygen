@@ -1,5 +1,6 @@
 import "server-only";
 import {
+  activityFrom,
   calendarFrom,
   createApi,
   emailTransportFrom,
@@ -50,6 +51,7 @@ export function getApi() {
     google: googleSignInFrom(process.env),
     microsoft: microsoftSignInFrom(process.env),
     calendar: calendarFrom(process.env),
+    activity: activityFrom(process.env),
   });
   return api;
 }
