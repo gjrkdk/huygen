@@ -32,6 +32,12 @@ export function whatAndWhen(entry: LoggedEntry) {
   return `${time} on ${entry.project.name} (${entry.project.client.name}) on ${formatDate(entry.date)}`;
 }
 
+export function approvedText(entry: LoggedEntry) {
+  return `Approved the suggestion: logged ${whatAndWhen(entry)}.`;
+}
+
+export const ignoredText = "Ignored the suggestion; it is not suggested again.";
+
 function loggedTextFor(actor: Actor) {
   return (entry: LoggedEntry) => `Logged ${whatAndWhen(entry)}${entry.person.id === actor.userId ? "" : ` for ${entry.person.name}`}.`;
 }

@@ -12,6 +12,16 @@ export function userToday(what: string) {
 
 export const overdueToday = userToday("on which an invoice is overdue from the day after its due date");
 
+export const suggestionDay = {
+  date: z.string().describe("The day asked as YYYY-MM-DD; the suggestions cover it and the 7 days before it"),
+  timeZone: z.string().describe("The user's time zone, an IANA name such as Europe/Amsterdam"),
+};
+
+export const listedDay = {
+  date: suggestionDay.date.describe("The date the suggestion was listed with, as YYYY-MM-DD"),
+  timeZone: suggestionDay.timeZone,
+};
+
 const Named = z.object({ id: z.uuid(), name: z.string() });
 
 const totals = {

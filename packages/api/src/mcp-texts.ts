@@ -1,4 +1,4 @@
-import type { TimeSummary, UnbilledTime } from "@huygen/domain";
+import { addDays, suggestedDaysBefore, type TimeSummary, type UnbilledTime } from "@huygen/domain";
 import type { z } from "zod";
 import { formatDate, formatHours, formatMoney, formatPeriod, formatTimeInUtc } from "./format";
 import type { ClientList } from "./routes/clients";
@@ -9,7 +9,11 @@ import type { Money } from "./schemas";
 
 type Amount = z.infer<typeof Money>;
 
-function counted(count: number, noun: string, plural = `${noun}s`) {
+export function suggestedPeriod(date: string) {
+  return `from ${formatDate(addDays(date, -suggestedDaysBefore))} to ${formatDate(date)}`;
+}
+
+export function counted(count: number, noun: string, plural = `${noun}s`) {
   return count === 1 ? `1 ${noun}` : `${count} ${plural}`;
 }
 

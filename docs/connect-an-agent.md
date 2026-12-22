@@ -64,7 +64,7 @@ An app has the role of the person who connected it: the owner, an admin or a mem
 
 - **It reads clients, projects and tasks by name only.** `list_clients` gives the names, without address, VAT number, tax treatment, language, currency or email addresses. `list_projects` gives the projects with their client and tasks, without rates.
 - **It works with the member's own time only.** With full access it logs time with `log_time`, and changes and deletes the member's own entries with `update_time_entry` and `delete_time_entry`. Time of someone else cannot be read, changed or deleted, and `log_time` refuses a `personId` of someone else. `get_time_summary` sums only the member's own time, in hours, without amounts.
-- **It works with the member's own calendar suggestions only.** Suggestions belong to the person who connected their calendar; nobody else in the workspace sees them, the owner and admins included.
+- **It works with the member's own calendar and activity suggestions only.** Suggestions belong to the person who connected their calendar, GitHub or Linear; nobody else in the workspace sees them, the owner and admins included.
 - **It sees no rates and no amounts.** What it reads leaves out hourly rates and amounts.
 - **It is refused on invoices, clients, projects, tasks, rates and the team.** `list_unbilled_time`, `list_invoices`, `get_invoice`, `create_invoice_draft`, `mark_invoice_paid`, `finalise_invoice`, `send_invoice`, `credit_invoice`, `create_client`, `create_project` and `list_team` answer with an error that gives the reason, such as "Only the owner and admins work with invoices." or "Only the owner and admins add or change clients."
 
@@ -92,6 +92,7 @@ Free to use, also with read only access.
 | `list_invoices` | Lists invoices and credit notes with their number, client, period, total and status, optionally only the open or the overdue ones. |
 | `get_invoice` | Shows one invoice or credit note with its lines, the time on them, its totals, its status, its payment date and every send. |
 | `list_calendar_suggestions` | Lists your calendar suggestions of a day and the 7 days before it, as the time page shows them. Answers that no calendar is connected until you connect one from your profile. |
+| `list_activity_suggestions` | Lists what your activity at GitHub and Linear suggests for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long a single moment took, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Names a source that could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile. |
 
 ### Writing tools
 
@@ -103,6 +104,8 @@ Need full access. They prepare and record work, and touch neither money nor clie
 | `update_time_entry` | Changes one of your time entries, as long as it is not on an invoice. The owner and admins can change anyone's. |
 | `approve_calendar_suggestion` | Turns one of your calendar suggestions into an hour on a project, optionally with a task, other times or another note, as the time page does. |
 | `ignore_calendar_suggestion` | Ignores one of your calendar suggestions, so it is not suggested again. |
+| `approve_activity_suggestion` | Turns one of your activity suggestions into an hour on a project, optionally with a task, other times or another note, as the time page does. A question how long a moment took needs a duration, or a start and an end; for an empty stretch, approving means yes. |
+| `ignore_activity_suggestion` | Ignores one of your activity suggestions or questions, so it does not come back. |
 | `create_client` | Adds a client, with the same details and checks as the app. |
 | `create_project` | Adds a project for a client with an hourly rate. |
 | `create_invoice_draft` | Makes a draft invoice for a client and a period, as the app does. It never finalises or sends it. |
@@ -131,4 +134,5 @@ Some things to try once Huygen is connected:
 - "How many hours are on Acme this month?"
 - "Log 1.5 hours on the Website project for today: review of the new design."
 - "Prepare the invoice for Acme for November, but do not send it yet."
+- "What did I do yesterday according to GitHub and Linear? Go through the suggestions with me and log the ones I approve."
 - "Which invoices are overdue?"
