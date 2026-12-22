@@ -63,8 +63,13 @@ export function createMachine(address: string) {
   const home = mkdtempSync(join(tmpdir(), "huygen-plugin-"));
   const programs = join(home, "programs");
   mkdirSync(programs);
-  writeFileSync(join(programs, "date"), clock);
-  chmodSync(join(programs, "date"), 0o755);
+
+  function program(name: string, source: string) {
+    writeFileSync(join(programs, name), source);
+    chmodSync(join(programs, name), 0o755);
+  }
+
+  program("date", clock);
 
   function git(directory: string, ...args: string[]) {
     execFileSync("git", ["-C", directory, ...args], { env: { PATH: process.env.PATH, HOME: home, GIT_CONFIG_NOSYSTEM: "1" }, stdio: "ignore" });
@@ -107,5 +112,5 @@ export function createMachine(address: string) {
     return { status, printed, milliseconds: performance.now() - startedAt };
   }
 
-  return { home, git, folder, repository, runHook, remove: () => rmSync(home, { recursive: true, force: true }) };
+  return { home, program, git, folder, repository, runHook, remove: () => rmSync(home, { recursive: true, force: true }) };
 }

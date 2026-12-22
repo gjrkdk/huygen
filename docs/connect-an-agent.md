@@ -180,7 +180,7 @@ HUYGEN_TOKEN=the-token-of-this-machine
 
 When both are set they are used instead of the plugin's options, so you can ignore the message that the options are not set yet. To use the options instead, write them to a file that only you can read, as `{"address": "...", "token": "..."}`, pass it to `claude plugin configure huygen@huygen --values-stdin`, and delete the file.
 
-`claude -p` runs the plugin too, but not with `--bare`: that leaves out all hooks, and with them the reports.
+`claude -p` runs the plugin too, but not with `--bare`: that leaves out all hooks, and with them the reports. The documentation of Claude Code says `--bare` will become the default of `claude -p` in a later version, so check on your profile that the server still reports after an update.
 
 ### What the plugin sends
 
@@ -192,6 +192,8 @@ Each report has these fields and no others:
 - the time
 - the place: the repository at GitHub, such as `acme/portal`; for a repository elsewhere its host as well, such as `gitlab.com/acme/portal`; and in a folder without a remote only the name of the folder
 - the branch
+
+The plugin reads the host from the address of the remote. When you use an alias of your own from the configuration of SSH, such as `git@github-work:acme/portal.git`, it reports the repository under that alias and not as one at GitHub.
 
 That the agent is still at work is reported at most once every 5 minutes per session, when it used a tool or a subagent stopped.
 

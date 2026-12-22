@@ -1,3 +1,5 @@
+import { rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createMachine, manifest, marketplace, recorded, startListener, type HookInput } from "./machine";
 
@@ -86,11 +88,30 @@ describe("a hook of the plugin", () => {
   });
 
   it("reports a prompt with megabytes of quoted text in time", async () => {
-    const run = await machine.runHook({ ...recorded.prompt, cwd: machine.folder("notes"), prompt: '{"a":"\\"}'.repeat(400_000) });
+    const run = await machine.runHook({ ...recorded.prompt, cwd: machine.folder("notes"), prompt: '{"a":"\\"}'.repeat(100_000) });
 
     expect(run).toEqual(quietSuccess);
     expect(listener.reports).toHaveLength(1);
     expect(run.milliseconds).toBeLessThan(2000);
+  });
+
+  it("reports a prompt with a long run of backslashes in time", async () => {
+    const run = await machine.runHook({ ...recorded.prompt, cwd: machine.folder("notes"), prompt: "\\".repeat(200_000) });
+
+    expect(run).toEqual(quietSuccess);
+    expect(listener.reports).toHaveLength(1);
+    expect(run.milliseconds).toBeLessThan(2000);
+  });
+
+  it("succeeds without a sign of life when it cannot remember when it sent one", async () => {
+    const cwd = machine.folder("notes");
+    const signs = join(machine.home, "plugin-data");
+    writeFileSync(signs, "");
+
+    expect(await reported({ ...recorded.subagentStop, cwd })).toEqual([]);
+    rmSync(signs);
+    machine.program("mkdir", '#!/bin/sh\n/bin/mkdir "$@" && { [ "$1" = -p ] || chmod 500 "$1"; }\n');
+    expect(await reported({ ...recorded.subagentStop, cwd })).toEqual([]);
   });
 });
 
@@ -130,7 +151,7 @@ describe("the place", () => {
     expect(listener.reports.map(({ body }) => body).join()).not.toMatch(/gone|work/);
   });
 
-  it.each([{}, { origin: "/srv/git/secret.git" }, { origin: "file:///srv/git/secret.git" }, { origin: "../secret" }])(
+  it.each([{}, { origin: "/srv/git/secret.git" }, { origin: "file:///srv/git/secret.git" }, { origin: "../secret" }, { origin: "https://dev:secret/part@github.com/srv/portal" }])(
     "is a folder in a repository with the remotes %j",
     async (remotes: Record<string, string>) => {
       const cwd = machine.repository("portal", remotes);

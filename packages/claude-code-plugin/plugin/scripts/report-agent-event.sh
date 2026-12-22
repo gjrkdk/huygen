@@ -4,25 +4,23 @@ exec >/dev/null 2>&1
 
 seconds_between_signs_of_life=300
 
+without_escaped_quotes() {
+  LC_ALL=C sed 's/\\\\/\\u005c/g; s/\\"/\\u0022/g'
+}
+
 fields_of_hook_input() {
-  LC_ALL=C awk '
+  without_escaped_quotes | LC_ALL=C awk '
     BEGIN { RS = "\"" }
     inside {
-      escaped = match($0, /\\+$/) && RLENGTH % 2 == 1
-      if (wanted) text = text $0 (escaped ? "\"" : "")
-      if (escaped) next
+      if (is_key) key = $0
+      else if (is_field) value[key] = $0
       inside = 0
-      if (is_key) key = text
-      else if (wanted) value[key] = text
       next
     }
     {
-      opened = gsub(/[[{]/, "&")
-      closed = gsub(/[]}]/, "&")
-      depth += opened - closed
+      depth += gsub(/[[{]/, "&") - gsub(/[]}]/, "&")
       is_key = depth == 1 && /[{,][ \t\r\n]*$/
-      wanted = is_key || (depth == 1 && (key == "session_id" || key == "hook_event_name" || key == "cwd"))
-      text = ""
+      is_field = depth == 1 && (key == "session_id" || key == "hook_event_name" || key == "cwd")
       inside = 1
     }
     END {
@@ -34,7 +32,7 @@ fields_of_hook_input() {
 }
 
 from_json() {
-  printf '%s\n' "$1" | sed 's/\\\(["\\/]\)/\1/g'
+  printf '%s\n' "$1" | sed 's/\\u0022/"/g; s/\\u005c/\\/g'
 }
 
 to_json() {
@@ -42,23 +40,23 @@ to_json() {
 }
 
 claim_sign_of_life() {
-  signs=$CLAUDE_PLUGIN_DATA/signs-of-life/$session
+  last_sign_folder=$CLAUDE_PLUGIN_DATA/signs-of-life/$session
   mkdir -p "$CLAUDE_PLUGIN_DATA/signs-of-life"
-  if mkdir "$signs"; then
-    : >"$signs/$seconds"
+  if mkdir "$last_sign_folder"; then
+    : >"$last_sign_folder/$seconds"
     return
   fi
-  for last in "$signs"/*; do :; done
+  for last in "$last_sign_folder"/*; do :; done
   last=${last##*/}
   case $last in '' | *[!0-9]*) return 1 ;; esac
-  [ $((seconds - last)) -ge "$seconds_between_signs_of_life" ] && mv "$signs/$last" "$signs/$seconds"
+  [ $((seconds - last)) -ge "$seconds_between_signs_of_life" ] && mv "$last_sign_folder/$last" "$last_sign_folder/$seconds"
 }
 
 forget_old_signs_of_life() {
   find "$CLAUDE_PLUGIN_DATA/signs-of-life"/* -prune -type d -mtime +0 -exec rm -rf {} +
 }
 
-read_remote() {
+split_remote_into_host_and_path() {
   case $1 in
     *::* | file://*) return 1 ;;
     *://*)
@@ -80,13 +78,14 @@ read_remote() {
   while [ "$path" != "${path#/}" ]; do path=${path#/}; done
   while [ "$path" != "${path%/}" ]; do path=${path%/}; done
   path=${path%.git}
+  case $path in *@*) return 1 ;; esac
   [ -n "$host" ] && [ -n "$path" ]
 }
 
 repository_in() {
   elsewhere=
   for remote in origin $(git -C "$1" remote); do
-    read_remote "$(git -C "$1" remote get-url "$remote")" || continue
+    split_remote_into_host_and_path "$(git -C "$1" remote get-url "$remote")" || continue
     if [ "$host" = github.com ]; then
       printf '%s' "$path"
       return
@@ -158,5 +157,5 @@ EOF
       --url "${address%/}/v1/agent-events"
 }
 
-report
+(report)
 exit 0
