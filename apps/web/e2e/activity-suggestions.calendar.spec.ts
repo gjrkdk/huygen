@@ -75,6 +75,8 @@ test("ignoring an event gives its time back to the activity in it", async ({ pag
 test("the profile shows GitHub as connected, where its app is installed and how to install it on another organization", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
 
+  const pageErrors: Error[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error));
   await page.goto("/profile");
 
   const activity = page.getByRole("region", { name: "Activity" });
@@ -85,6 +87,7 @@ test("the profile shows GitHub as connected, where its app is installed and how 
     "https://github.com/apps/huygen/installations/new",
   );
   await expect(activity).toContainText("In an organization you do not own, an owner has to install the app.");
+  expect(pageErrors).toEqual([]);
 });
 
 test("a repository goes to the project picked for its first block, and approve all takes the blocks that have a project", async ({ page }) => {

@@ -32,13 +32,12 @@ function GitHubConnection({ connection, texts }: { connection: ActivityConnectio
   const problem = useFormProblem([]);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
-  const connectionPath = browserClient().v1.profile["activity-connections"][":provider"];
 
   async function connect() {
     setBusy(true);
     problem.clear();
     try {
-      const response = await connectionPath.$post({ param: { provider } });
+      const response = await browserClient().v1.profile["activity-connections"][":provider"].$post({ param: { provider } });
       if (response.ok) {
         window.location.assign((await response.json()).redirectTo);
         return;
@@ -54,7 +53,7 @@ function GitHubConnection({ connection, texts }: { connection: ActivityConnectio
     setBusy(true);
     problem.clear();
     try {
-      const response = await connectionPath.$delete({ param: { provider } });
+      const response = await browserClient().v1.profile["activity-connections"][":provider"].$delete({ param: { provider } });
       if (response.ok) router.refresh();
       else await problem.report(response, texts.disconnectFailed);
     } catch {
