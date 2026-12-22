@@ -1,0 +1,5 @@
+packages/db:     17 files, 30 tests passed (local)
+packages/domain: 94 files, 1683 tests passed (local)
+apps/web unit:   18 files, 105 tests passed (local)
+packages/api:    machines.test.ts 15 tests passed (local). The full local api run hit the verifier's 15 minute limit; in CI: 84 files, 997 tests passed, 1 file and 3 tests skipped
+CI job check (736e05b): FAILED, e2e 120 passed, 2 failed (see ci-check-failure.txt); docker, e-invoices, hosted: pass

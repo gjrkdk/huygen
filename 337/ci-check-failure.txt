@@ -1,0 +1,60 @@
+##[error]  1) [chromium] › e2e/invite-a-colleague.spec.ts:6:1 › the owner invites a colleague, who signs up through the emailed link and joins the workspace only 
+   Error: locator.fill: Error: strict mode violation: getByLabel('Name') resolved to 2 elements:
+       1) <input id="name" name="name" maxlength="100" autocomplete="name" value="Ada Lovelace" class="rounded-md border border-stone-300 bg-white px-3 py-2 aria-invalid:border-red-700"/> aka getByRole('textbox', { name: 'Name', exact: true })
+       2) <input name="name" id="_r_2_-name" autocomplete="off" class="rounded-md border border-stone-300 px-3 py-2 text-sm"/> aka getByRole('textbox', { name: 'Name of the machine' })
+check	Run pnpm check	
+   Call log:
+     - waiting for getByLabel('Name')
+check	Run pnpm check	
+check	Run pnpm check	
+     10 |
+     11 |   await page.getByRole("link", { name: `Signed in as ${ownerEmail}` }).click();
+   > 12 |   await page.getByLabel("Name").fill("Ada Lovelace");
+        |                                 ^
+     13 |   await page.getByRole("button", { name: "Save" }).click();
+     14 |   await expect(page.getByRole("status")).toHaveText("Saved.");
+     15 |
+       at /home/runner/work/huygen/huygen/apps/web/e2e/invite-a-colleague.spec.ts:12:33
+···············[mcp-sdk] OAuth "invalid_grant" — invalidating the stored tokens and retrying authorization. Cause: "invalid refresh token"
+········································[mcp-sdk] OAuth "invalid_grant" — invalidating the stored tokens and retrying authorization. Cause: "invalid refresh token"
+·
+·F
+##[error]  2) [chromium] › e2e/spec-7-route.spec.ts:5:1 › the owner invites a member, who logs time on a project billing by person without seeing rates, and after removing them their time stays on the draft 
+   Error: locator.fill: Error: strict mode violation: getByLabel('Name') resolved to 2 elements:
+       1) <input id="name" name="name" maxlength="100" autocomplete="name" value="Ada Lovelace" class="rounded-md border border-stone-300 bg-white px-3 py-2 aria-invalid:border-red-700"/> aka getByRole('textbox', { name: 'Name', exact: true })
+       2) <input name="name" id="_r_7_-name" autocomplete="off" class="rounded-md border border-stone-300 px-3 py-2 text-sm"/> aka getByRole('textbox', { name: 'Name of the machine' })
+check	Run pnpm check	
+   Call log:
+     - waiting for getByLabel('Name')
+check	Run pnpm check	
+check	Run pnpm check	
+      8 |   await page.getByRole("link", { name: `Signed in as ${ownerEmail}` }).click();
+      9 |   await expect(page).toHaveURL("/profile");
+   > 10 |   await page.getByLabel("Name").fill("Ada Lovelace");
+        |                                 ^
+     11 |   await page.getByRole("button", { name: "Save" }).click();
+     12 |   await expect(page.getByRole("status")).toHaveText("Saved.");
+     13 |
+       at /home/runner/work/huygen/huygen/apps/web/e2e/spec-7-route.spec.ts:10:33
+········································
+  1) [chromium] › e2e/invite-a-colleague.spec.ts:6:1 › the owner invites a colleague, who signs up through the emailed link and joins the workspace only 
+    Error: locator.fill: Error: strict mode violation: getByLabel('Name') resolved to 2 elements:
+        1) <input id="name" name="name" maxlength="100" autocomplete="name" value="Ada Lovelace" class="rounded-md border border-stone-300 bg-white px-3 py-2 aria-invalid:border-red-700"/> aka getByRole('textbox', { name: 'Name', exact: true })
+##[error]command (/home/runner/work/huygen/huygen/apps/web) /home/runner/setup-pnpm/node_modules/.bin/pnpm run e2e exited (1)
+@huygen/web#e2e:  ERROR  command (/home/runner/work/huygen/huygen/apps/web) /home/runner/setup-pnpm/node_modules/.bin/pnpm run e2e exited (1)
+ ERROR  run failed: command  exited (1)
+        2) <input name="name" id="_r_2_-name" autocomplete="off" class="rounded-md border border-stone-300 px-3 py-2 text-sm"/> aka getByRole('textbox', { name: 'Name of the machine' })
+    Call log:
+      - waiting for getByLabel('Name')
+      10 |
+      11 |   await page.getByRole("link", { name: `Signed in as ${ownerEmail}` }).click();
+    > 12 |   await page.getByLabel("Name").fill("Ada Lovelace");
+         |                                 ^
+      13 |   await page.getByRole("button", { name: "Save" }).click();
+      14 |   await expect(page.getByRole("status")).toHaveText("Saved.");
+      15 |
+        at /home/runner/work/huygen/huygen/apps/web/e2e/invite-a-colleague.spec.ts:12:33
+    Error Context: test-results/invite-a-colleague-the-own-91297-nd-joins-the-workspace-only-chromium/error-context.md
+    attachment #2: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/invite-a-colleague-the-own-91297-nd-joins-the-workspace-only-chromium/trace.zip
+    Usage:
