@@ -78,7 +78,8 @@ describe("list_activity_suggestions", () => {
     expect(text).toMatch(/^5 activity suggestions from 11 Dec 2026 to 18 Dec 2026:\n/);
     expect(text).toContain(`\n18 Dec 2026, 12:05 to 12:55 (suggestion ${suggestions[2]!.id})\n- 12:20, status change in Northwind shop on Linear: Discount codes\n- 12:55, comment in `);
     expect(text).toContain(`\n18 Dec 2026, how long did this take? (suggestion ${suggestions[4]!.id})\n- 21:40, comment in acme/portal on GitHub: Login fails on Firefox`);
-    expect(text).toContain("- 09:58, commit in acme/portal on GitHub: Test the session on Safari, made with an agent\n");
+    expect(text).toContain("- 10:05, commit in acme/portal on GitHub: Cover the session with tests, made with an agent\n");
+    expect(text).not.toContain("Update the packages");
     await client.close();
   });
 
