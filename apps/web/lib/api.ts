@@ -13,6 +13,7 @@ import {
   microsoftSignInFrom,
   harvestAccountFrom,
   hostedFrom,
+  keptActivity,
   peppolTransportFrom,
   referenceRatesFrom,
   signUpAttemptsFrom,
@@ -20,6 +21,7 @@ import {
   stripeBillingFrom,
   stripeConfigurationFrom,
   type Api,
+  type KeptActivity,
 } from "@huygen/api";
 import { clientHeader, createClient } from "@huygen/api/client";
 import { headers } from "next/headers";
@@ -29,6 +31,7 @@ const inProcessBaseUrl = "http://in-process";
 const processWide = globalThis as {
   huygenPeppolTransport?: ReturnType<typeof peppolTransportFrom>;
   huygenEmailTransport?: ReturnType<typeof emailTransportFrom>;
+  huygenKeptActivity?: KeptActivity;
 };
 
 let api: Api | undefined;
@@ -36,6 +39,7 @@ let api: Api | undefined;
 export function getApi() {
   processWide.huygenPeppolTransport ??= peppolTransportFrom(process.env);
   processWide.huygenEmailTransport ??= emailTransportFrom(process.env);
+  processWide.huygenKeptActivity ??= keptActivity();
   api ??= createApi({
     databaseUrl: requiredDatabaseUrl(),
     authSecret: process.env.BETTER_AUTH_SECRET,
@@ -60,6 +64,7 @@ export function getApi() {
     calendar: calendarFrom(process.env),
     activity: activityFrom(process.env),
     activityConnections: activityConnectionsFrom(process.env),
+    keptActivity: processWide.huygenKeptActivity,
   });
   return api;
 }

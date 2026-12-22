@@ -73,8 +73,8 @@ export function readyOn<Suggestion extends Suggested>({ date }: SuggestionDay, s
   return projectId !== null && startsOn === date ? [{ ...suggested, destination: { projectId, taskId } }] : [];
 }
 
-export function rangeOf({ date, timeZone }: SuggestionDay): TimeRange {
-  return { from: startOfDayIn(addDays(date, -suggestedDaysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
+export function rangeOf({ date, timeZone }: SuggestionDay, daysBefore = suggestedDaysBefore): TimeRange {
+  return { from: startOfDayIn(addDays(date, -daysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
 }
 
 export function startsWithin({ startsAt }: TimeSpan, { from, to }: TimeRange) {

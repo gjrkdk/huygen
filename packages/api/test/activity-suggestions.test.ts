@@ -1,4 +1,4 @@
-import { ActivityUnavailable, calendarEvent, combinedActivity, fakeCalendar } from "@huygen/domain";
+import { activityMoment, ActivityUnavailable, calendarEvent, combinedActivity, fakeCalendar } from "@huygen/domain";
 import { describe, expect, it } from "vitest";
 import { activityFrom, calendarFrom, createApi } from "../src/index";
 import { api, sharedDatabaseOptions, signUp } from "./api";
@@ -180,6 +180,21 @@ describe("/v1/activity-suggestions", () => {
     expect(all.status).toBe(201);
     expect(((await all.json()) as { timeEntries: { source: string }[] }).timeEntries.map(({ source }) => source)).toEqual(["activity", "activity"]);
     expect((await listed(cookie)).map(({ kind, start }) => [kind, start])).toEqual([["block", "12:05"], ["moment_question", undefined]]);
+  });
+
+  it("approves nothing over an event that started long before the day", async () => {
+    const { cookie, session } = await signUp();
+    const project = await projectFor(cookie);
+    const moments = ["2026-12-17T08:32:00Z", "2026-12-17T08:58:00Z", "2026-12-18T08:32:00Z", "2026-12-18T08:58:00Z", "2026-12-18T12:00:00Z", "2026-12-18T12:30:00Z"].map((at) => activityMoment({ at }));
+    const on = createApi({ ...sharedDatabaseOptions, calendar, activity: { momentsOf: async () => ({ moments, unavailableSources: [] }) } });
+    calendar.connect(session.user.id, []);
+    const { suggestions } = (await (await on.request(suggestionsOfTheDay, { headers: { cookie } })).json()) as { suggestions: { id: string }[] };
+    await send(`/v1/activity-suggestions/${suggestions[0]!.id}/approve`, { ...day, projectId: project.id }, cookie, on);
+    calendar.connect(session.user.id, [calendarEvent({ title: "Migration", startsAt: "2026-12-17T16:00:00Z", endsAt: "2026-12-18T11:00:00Z" })]);
+
+    const { timeEntries } = (await (await send("/v1/suggestions/approve-all", day, cookie, on)).json()) as { timeEntries: { startsAt: string }[] };
+
+    expect(timeEntries.map(({ startsAt }) => startsAt)).toEqual(["2026-12-18T11:45:00.000Z"]);
   });
 
   it("marks a repository as never suggested, lists it and suggests it again", async () => {

@@ -6,6 +6,7 @@ import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { ActivityAccessRefused, ActivityUnavailable, NoActivitySourceConnected, type ReadActivity } from "../tracking/activity/activity-source";
 import { ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
 import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
+import { keptActivity } from "../tracking/activity/kept-activity";
 import { ConnectionNotSetUp } from "./activity-connections";
 import { createIdentity, type Actor } from "./identity";
 
@@ -13,7 +14,8 @@ const database = createDatabase(inject("databaseUrl"));
 afterAll(() => closeDatabase(database));
 
 const appUrl = "https://huygen.example";
-const identity = createIdentity(database, { ...testIdentityOptions, baseUrl: appUrl, linear: fakeLinearKeys });
+const kept = keptActivity();
+const identity = createIdentity(database, { ...testIdentityOptions, baseUrl: appUrl, linear: fakeLinearKeys, keptActivity: kept });
 const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
 const moments = [
   activityMoment({ source: "linear", at: "2026-12-18T08:32:00Z" }),
@@ -135,6 +137,7 @@ describe("the tokens of the Linear connection", () => {
 
     for (let use = 0; use < 3; use += 1) {
       await expireAccessTokenOf(actor.userId);
+      kept.forget(actor.userId);
       expect((await suggestionsOf(actor, async (accessToken) => (tokens.push(accessToken), moments))).suggestions).toHaveLength(1);
     }
 

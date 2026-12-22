@@ -38,7 +38,7 @@ export interface ActivityMoment {
 
 export interface ProviderActivity {
   provider: ActivityProvider;
-  momentsOf(userId: string, range: TimeRange): Promise<ActivityMoment[]>;
+  momentsOf(userId: string, range: TimeRange, rangeToKeep?: TimeRange): Promise<ActivityMoment[]>;
 }
 
 export interface FoundActivity {
@@ -47,7 +47,7 @@ export interface FoundActivity {
 }
 
 export interface ActivitySource {
-  momentsOf(userId: string, range: TimeRange): Promise<FoundActivity>;
+  momentsOf(userId: string, range: TimeRange, rangeToKeep?: TimeRange): Promise<FoundActivity>;
 }
 
 export type ReadActivity = (accessToken: string, range: TimeRange) => Promise<ActivityMoment[]>;
@@ -72,11 +72,11 @@ export class ActivityUnavailable extends Error {
 
 export function combinedActivity(providers: ProviderActivity[]): ActivitySource {
   return {
-    async momentsOf(userId, range) {
+    async momentsOf(userId, range, rangeToKeep) {
       const answers = await Promise.all(
         providers.map(async ({ provider, momentsOf }): Promise<FoundActivity | null> => {
           try {
-            return { moments: await momentsOf(userId, range), unavailableSources: [] };
+            return { moments: await momentsOf(userId, range, rangeToKeep), unavailableSources: [] };
           } catch (error) {
             if (error instanceof NoActivitySourceConnected) return null;
             if (error instanceof ActivityUnavailable) return { moments: [], unavailableSources: [provider] };

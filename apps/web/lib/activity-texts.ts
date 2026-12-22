@@ -8,6 +8,7 @@ const english = {
   inBetween: "Did you work on this in between?",
   moments: "What this rests on",
   madeWithAgent: "made with an agent",
+  loading: "Looking for hours to suggest from your activity. This can take a few seconds.",
   loadFailed: "Huygen could not suggest hours from your activity. Try again later.",
   sourcesUnavailable: {
     github: `Huygen could not read your activity at ${sources.github}, so it suggests no hours from there now. Try again later.`,
@@ -42,6 +43,7 @@ const dutch: ActivityTexts = {
   inBetween: "Heb je hier tussendoor aan gewerkt?",
   moments: "Waar dit op rust",
   madeWithAgent: "met een agent gemaakt",
+  loading: "Huygen zoekt in je activiteit naar uren om voor te stellen. Dat kan een paar seconden duren.",
   loadFailed: "Huygen kon geen uren uit je activiteit voorstellen. Probeer het later opnieuw.",
   sourcesUnavailable: {
     github: `Huygen kon je activiteit bij ${sources.github} niet lezen en stelt daar nu geen uren uit voor. Probeer het later opnieuw.`,

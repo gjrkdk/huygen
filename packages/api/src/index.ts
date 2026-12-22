@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadActivity, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type ListInstallations, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadActivity, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type KeptActivity, type ListInstallations, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -74,6 +74,7 @@ export interface ApiOptions {
   calendar?: Calendar | null | undefined;
   activity?: ActivitySource | null | undefined;
   activityConnections?: ActivityConnection[] | null | undefined;
+  keptActivity?: KeptActivity | undefined;
 }
 
 export function createApi({
@@ -106,11 +107,12 @@ export function createApi({
   calendar = null,
   activity = null,
   activityConnections = null,
+  keptActivity,
 }: ApiOptions) {
   const billing = stripe !== null;
   const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github, gitHubAppSlug, linear });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github, gitHubAppSlug, linear, keptActivity });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -179,6 +181,7 @@ export { stripeBillingFrom } from "./stripe";
 export { freeAccessDaysFrom } from "./free-access-configuration";
 export { browserLanguageOf } from "./browser-language";
 export { linkedFromTheProfileOnly, providerNames, signInProviders, type ActivityConnection, type SignInProvider } from "@huygen/domain";
+export { keptActivity, type KeptActivity } from "@huygen/domain";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
 export { calendarFrom } from "./calendar-configuration";
 export { activityConnectionsFrom, activityFrom } from "./activity-configuration";
