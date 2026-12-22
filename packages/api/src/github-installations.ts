@@ -1,7 +1,6 @@
-import { ActivityAccessRefused, ActivityUnavailable, type ActivityInstallation, type ListInstallations } from "@huygen/domain";
+import type { ActivityInstallation, ListInstallations } from "@huygen/domain";
+import { gitHubApi, gitHubServer } from "./github-api";
 
-const officialApi = "https://api.github.com";
-const timeoutMilliseconds = 10_000;
 const mostPerPage = 100;
 
 interface GitHubInstallation {
@@ -10,29 +9,15 @@ interface GitHubInstallation {
   suspended_at: string | null;
 }
 
-export function gitHubInstallations(fetchImplementation: typeof fetch = fetch, baseUrl = officialApi): ListInstallations {
-  async function page(accessToken: string, number: number) {
-    const response = await fetchImplementation(`${baseUrl}/user/installations?per_page=${mostPerPage}&page=${number}`, {
-      headers: { authorization: `Bearer ${accessToken}`, accept: "application/vnd.github+json", "user-agent": "Huygen" },
-      signal: AbortSignal.timeout(timeoutMilliseconds),
-    }).catch(() => {
-      throw new ActivityUnavailable();
-    });
-    if (response.status === 401) throw new ActivityAccessRefused();
-    if (!response.ok) throw new ActivityUnavailable();
-    const answer = (await response.json().catch(() => {
-      throw new ActivityUnavailable();
-    })) as { installations: GitHubInstallation[] };
-    return answer.installations;
-  }
-
+export function gitHubInstallations(server = gitHubServer): ListInstallations {
   return async (accessToken) => {
+    const gitHub = gitHubApi(server, accessToken);
     const found: GitHubInstallation[] = [];
     let latest: GitHubInstallation[];
     let number = 0;
     do {
       number += 1;
-      latest = await page(accessToken, number);
+      latest = (await gitHub.get<{ installations: GitHubInstallation[] }>(`/user/installations?per_page=${mostPerPage}&page=${number}`)).installations;
       found.push(...latest);
     } while (latest.length === mostPerPage);
     return found

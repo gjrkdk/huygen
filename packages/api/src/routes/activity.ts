@@ -81,6 +81,15 @@ const MomentQuestion = z
 
 const ActivitySuggestion = z.discriminatedUnion("kind", [ActivityBlock, MomentQuestion]).openapi("ActivitySuggestion");
 
+const ActivitySuggestions = z
+  .object({
+    suggestions: z.array(ActivitySuggestion),
+    unavailableSources: z.array(z.enum(activityProviders)).openapi({
+      description: "The connected sources that could not be reached or refused to answer now; the suggestions rest on the other sources only",
+    }),
+  })
+  .openapi("ActivitySuggestions");
+
 const ActivitySuggestionApproval = SuggestionDay.extend({
   projectId: z.string().openapi({ format: "uuid" }),
   taskId: z.string().nullish().openapi({ format: "uuid", description: "A task available on the project; leave it out or null for no task" }),
@@ -102,6 +111,13 @@ const calendarUnavailable = {
   503: { description: "The user's calendar could not be reached, so a suggestion could overlap a meeting", content: json(Problem) },
 };
 
+const suggestionUnavailable = {
+  503: {
+    description: "The user's calendar could not be reached, so a suggestion could overlap a meeting; or a source of activity could not be reached and the suggestion is not among those of the other sources",
+    content: json(Problem),
+  },
+};
+
 const notASuggestion = {
   404: { description: "Not a suggestion of that day for the user, or it changed, or it was approved or ignored already", content: json(Problem) },
 };
@@ -111,10 +127,10 @@ const list = createRoute({
   path: "/v1/activity-suggestions",
   summary: "List the user's activity suggestions of a day and the 7 days before it",
   description:
-    "Fetches now what the user did themselves and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+    "Fetches now what the user did themselves and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them. A source that cannot be reached is named in unavailableSources and does not keep the others from answering.",
   request: { query: SuggestionDay },
   responses: {
-    200: { description: "The suggestions, earliest first", content: json(z.object({ suggestions: z.array(ActivitySuggestion) })) },
+    200: { description: "The suggestions, earliest first", content: json(ActivitySuggestions) },
     ...invalidInput,
     ...notConnected,
     ...calendarUnavailable,
@@ -134,7 +150,7 @@ const approve = createRoute({
     ...notASuggestion,
     ...invalidInput,
     ...notConnected,
-    ...calendarUnavailable,
+    ...suggestionUnavailable,
     ...unauthenticated,
   },
 });
@@ -149,7 +165,7 @@ const ignore = createRoute({
     ...notASuggestion,
     ...invalidInput,
     ...notConnected,
-    ...calendarUnavailable,
+    ...suggestionUnavailable,
     ...unauthenticated,
   },
 });
@@ -165,7 +181,7 @@ const neverSuggest = createRoute({
     ...notASuggestion,
     ...invalidInput,
     ...notConnected,
-    ...calendarUnavailable,
+    ...suggestionUnavailable,
     ...unauthenticated,
   },
 });
@@ -193,7 +209,7 @@ const approveAll = createRoute({
   path: "/v1/suggestions/approve-all",
   summary: "Approve every calendar and activity suggestion of the day asked that has a project",
   description:
-    "Approves, as they are suggested, the calendar suggestions and the blocks of activity that start on the day asked and have a project; moment questions, those without a project and those of the 7 days before stay. Either all of them become hours or none does. Works with only a calendar or only activity connected.",
+    "Approves, as they are suggested, the calendar suggestions and the blocks of activity that start on the day asked and have a project; moment questions, those without a project and those of the 7 days before stay. Either all of them become hours or none does. Works with only a calendar or only activity connected. While a source of activity cannot be reached, its suggestions stay.",
   request: { body: { content: json(SuggestionDay), required: true } },
   responses: {
     201: { description: "The hours, earliest first", content: json(z.object({ timeEntries: z.array(TimeEntry) })) },
@@ -212,7 +228,7 @@ export function activityRoutes(database: Database, activity: ActivitySource | nu
   }
 
   return createRouter()
-    .openapi(list, async (c) => c.json({ suggestions: await listActivitySuggestions(database, c.get("actor"), connected(), c.req.valid("query")) }, 200))
+    .openapi(list, async (c) => c.json(await listActivitySuggestions(database, c.get("actor"), connected(), c.req.valid("query")), 200))
     .openapi(approve, async (c) =>
       c.json(await approveActivitySuggestion(database, c.get("actor"), connected(), { ...c.req.valid("json"), ...c.req.valid("param") }), 201),
     )

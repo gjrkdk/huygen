@@ -1,6 +1,6 @@
 # Privacyverklaring
 
-Versie van 21 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
+Versie van 22 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
 
 ## Wie wij zijn
 
@@ -47,7 +47,13 @@ Je kunt je aanmelden en inloggen met een Google- of Microsoft-account, en je Goo
 
 Je kunt je aanmelden en inloggen met een GitHub-account. Huygen vraagt GitHub alleen om je naam, de e-mailadressen van je account en of GitHub ze heeft geverifieerd, en de identificatie van je account. Het bewaart de identificatie en de tokens die GitHub geeft bij je account, om je te laten inloggen, en gebruikt het adres dat GitHub heeft geverifieerd als adres van een nieuw account bij Huygen. Bij inloggen met GitHub leest Huygen niets van wat je bij GitHub doet: ook je repository's, commits en issues niet. GitHub ontkoppelen op je profiel verwijdert de identificatie en de tokens; Huygen verwijderen uit je GitHub-account doe je zelf, op github.com/settings/apps/authorizations.
 
-Vanaf je profiel kun je GitHub ook koppelen voor voorgestelde uren. Dat is een aparte stap met eigen tokens. Huygen bewaart dan de identificatie van het GitHub-account en die tokens, en vraagt GitHub op welke accounts en organisaties zijn app voor jou is geïnstalleerd, om je die lijst op je profiel te tonen. De lijst wordt niet bewaard. GitHub ontkoppelen verwijdert de identificatie en de tokens en vraagt GitHub ze in te trekken. Je account verwijderen doet hetzelfde, ook voor de tokens van het inloggen.
+Vanaf je profiel kun je GitHub ook koppelen voor voorgestelde uren. Dat is een aparte stap met eigen tokens. Huygen bewaart dan de identificatie van het GitHub-account en die tokens, en vraagt GitHub op welke accounts en organisaties zijn app voor jou is geïnstalleerd, om je die lijst op je profiel te tonen. De lijst wordt niet bewaard.
+
+- Wat er gelezen wordt: als je de urenpagina opent, of via de API om voorstellen vraagt, leest Huygen met die tokens wat je zelf bij GitHub deed op die dag en de 7 dagen ervoor: commits die je schreef, pull requests die je opende, mergede of sloot, reviews en reacties die je schreef, en issues die je opende of sloot. Van elk gebruikt het de tijd, de repository, de titel van de pull request of het issue of het bericht van de commit, de link, en of een coding agent als medeauteur is genoemd. Om die te vinden doorzoekt Huygen je recente gebeurtenissen en de pull requests en issues waar je bij betrokken was; wat anderen daar deden komt langs en wordt weggelaten. De tekst van reacties en reviews en de inhoud van bestanden leest het niet. Huygen gebruikt dit alleen om je voorgestelde uren te tonen. Niemand anders in je workspace ziet het, ook de eigenaren en beheerders niet.
+- Wat er niet bewaard wordt: Huygen bewaart je activiteit niet, dus geen commits, titels, berichten of links.
+- Wat er wel bewaard wordt: welke momenten je hebt goedgekeurd of genegeerd, alleen als hash, zodat ze niet opnieuw worden voorgesteld, en per workspace naar welk project een repository gaat, of dat die nooit wordt voorgesteld, met de naam van de repository. Een voorstel dat je goedkeurt wordt een gewoon uur, met de titels van de eerste twee pull requests of issues als notitie, tenzij je die verandert.
+
+GitHub ontkoppelen verwijdert de identificatie en de tokens en vraagt GitHub ze in te trekken, en Huygen onthoudt wat je over voorstellen hebt beslist. Je account verwijderen doet hetzelfde, ook voor de tokens van het inloggen, en verwijdert ook wat je hebt beslist.
 
 ## Hoe lang wij ze bewaren
 

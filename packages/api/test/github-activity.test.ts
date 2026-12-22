@@ -1,0 +1,350 @@
+import { ActivityAccessRefused, ActivityUnavailable, type ActivityMoment } from "@huygen/domain";
+import { describe, expect, it } from "vitest";
+import { gitHubActivityReader } from "../src/github-activity";
+import recorded from "./recorded-github-activity.json";
+
+const baseUrl = "https://github.example";
+const range = { from: new Date("2026-12-13T17:00:00Z"), to: new Date("2026-12-22T05:00:00Z") };
+const member = { login: "gjrkdk", id: "U_member" };
+const { authored310, mergedForAnApp208, closedUnmerged197 } = recorded.pullRequests;
+const { closedByHand284, closedByPullRequest243 } = recorded.issues;
+
+type Topic = object & { number: number; repository: { nameWithOwner: string } };
+type Commit = (typeof recorded.historyOfMain)[number];
+type Details = (typeof recorded.commitDetails)[number];
+
+interface Activity {
+  authored?: Topic[];
+  commented?: Topic[];
+  reviewed?: Topic[];
+  involved?: Topic[];
+  issues?: Topic[];
+  events?: object[] | (() => Response | Promise<Response>);
+  topicsByReference?: Topic[];
+  histories?: Record<string, { repository: string; commits: Commit[] }>;
+  commits?: Details[];
+  answers?: Record<string, () => Response | Promise<Response>>;
+}
+
+function notFound(alias: string) {
+  return { type: "NOT_FOUND", path: [alias], locations: [{ line: 3, column: 2 }], message: "Could not resolve to a Repository" };
+}
+
+function fromEvents(query: string, { topicsByReference = [], histories = {} }: Activity) {
+  const aliases = [...query.matchAll(/(\w+): repository\(owner: "([^"]+)", name: "([^"]+)"\) \{ .*?(?:issueOrPullRequest\(number: (\d+)\)|object\(oid: "(\w+)"\))/g)];
+  const data: Record<string, unknown> = {};
+  const errors: object[] = [];
+  for (const [, alias, owner, name, number, head] of aliases) {
+    const topic = topicsByReference.find(({ repository, number: known }) => repository.nameWithOwner === `${owner}/${name}` && known === Number(number));
+    const history = head && histories[head];
+    data[alias!] = null;
+    if (topic) data[alias!] = { issueOrPullRequest: topic };
+    else if (history) data[alias!] = { nameWithOwner: history.repository, object: { history: { nodes: history.commits } } };
+    else errors.push(notFound(alias!));
+  }
+  return { data, ...(errors.length > 0 ? { errors } : {}) };
+}
+
+function gitHubWith(activity: Activity) {
+  const asked: { name: string; url: URL; authorization: string | null; variables: Record<string, unknown> }[] = [];
+  const nodes = (topics: Topic[] = []) => ({ nodes: topics });
+
+  function answer(name: string, query: string, variables: Record<string, unknown>) {
+    if (name === "Member") return { data: { viewer: member } };
+    if (name === "PullRequests") {
+      const { authored, commented, reviewed, involved } = activity;
+      return { data: { authored: nodes(authored), commented: nodes(commented), reviewed: nodes(reviewed), involved: nodes(involved) } };
+    }
+    if (name === "Issues") return { data: { issues: nodes(activity.issues) } };
+    if (name === "FromEvents") return fromEvents(query, activity);
+    const ids = variables.ids as string[];
+    const known = [...recorded.commitDetails, ...(activity.commits ?? [])];
+    return { data: { nodes: ids.map((id) => known.find(({ oid }) => idOf(oid) === id) ?? null) } };
+  }
+
+  const fetchImplementation = (async (input: string, init: RequestInit) => {
+    const url = new URL(input);
+    const { query = "", variables = {} } = init.body ? (JSON.parse(String(init.body)) as { query: string; variables: Record<string, unknown> }) : {};
+    const name = /^\s*query (\w+)/.exec(query)?.[1] ?? "Events";
+    asked.push({ name, url, authorization: new Headers(init.headers).get("authorization"), variables });
+    const instead = activity.answers?.[name];
+    if (instead) return instead();
+    if (name !== "Events") return Response.json(answer(name, query, variables));
+    if (typeof activity.events === "function") return activity.events();
+    const page = Number(url.searchParams.get("page"));
+    return Response.json((activity.events ?? []).slice((page - 1) * 100, page * 100));
+  }) as typeof fetch;
+
+  return { read: () => gitHubActivityReader({ fetch: fetchImplementation, baseUrl })("ghu_token", range), asked };
+}
+
+function idOf(oid: string) {
+  const everyCommit = [...authored310.commits.nodes, ...mergedForAnApp208.commits.nodes].map(({ commit }) => commit);
+  return [...everyCommit, ...recorded.historyOfMain].find((commit) => commit.oid === oid)?.id ?? `id-${oid}`;
+}
+
+function commit(oid: string, authoredDate: string, login: string | null = member.login): Commit {
+  return { id: `id-${oid}`, oid, authoredDate, author: { user: login ? { login } : null } } as Commit;
+}
+
+function details(oid: string, changes: Partial<Details> = {}): Details {
+  return {
+    oid,
+    messageHeadline: `Commit ${oid}`,
+    message: `Commit ${oid}`,
+    url: `https://github.com/gjrkdk/huygen/commit/${oid}`,
+    authors: { nodes: [{ user: { login: member.login } }] },
+    associatedPullRequests: { nodes: [] },
+    ...changes,
+  };
+}
+
+function push(head: string, changes: { ref?: string; repository?: string; created_at?: string } = {}) {
+  const { ref = "refs/heads/feature", repository = "gjrkdk/huygen", created_at = "2026-12-21T12:00:00Z" } = changes;
+  return { type: "PushEvent", created_at, repo: { id: 1, name: repository }, payload: { repository_id: 1, push_id: 1, ref, head, before: "0".repeat(40) } };
+}
+
+function pullRequestWith(commits: Commit[], changes: object = {}) {
+  return { ...authored310, commits: { nodes: commits.map((nodes) => ({ commit: nodes })) }, ...changes };
+}
+
+function shown(moments: ActivityMoment[]) {
+  return moments.map(({ kind, at }) => `${at.toISOString().slice(0, 19)}Z ${kind}`).sort();
+}
+
+function commitsAmong(moments: ActivityMoment[]) {
+  return moments.filter(({ kind }) => kind === "commit");
+}
+
+describe("the member's moments at GitHub", () => {
+  it("are the commits, the opening and the merge of a recorded pull request, without its squash commit or the close after the merge", async () => {
+    const { read } = gitHubWith({ authored: [authored310], events: [push("15051fe55bd29200ef7fed3bc249ffd373850a85", { ref: "refs/heads/main" })], histories: { "15051fe55bd29200ef7fed3bc249ffd373850a85": { repository: "gjrkdk/huygen", commits: recorded.historyOfMain } } });
+
+    const moments = await read();
+
+    expect(shown(moments)).toEqual([
+      "2026-12-21T20:58:25Z commit",
+      "2026-12-21T20:58:29Z pull_request_opened",
+      "2026-12-21T21:06:28Z commit",
+      "2026-12-21T21:47:00Z commit",
+      "2026-12-21T21:55:01Z pull_request_merged",
+    ]);
+    expect(moments.find(({ at }) => at.toISOString() === "2026-12-21T20:58:25.000Z")).toEqual({
+      id: "commit gjrkdk/huygen 2026-12-21T20:58:25.000Z",
+      source: "github",
+      kind: "commit",
+      at: new Date("2026-12-21T20:58:25Z"),
+      places: [{ kind: "repository", id: "gjrkdk/huygen", name: "gjrkdk/huygen" }],
+      title: "Add research on turning developer activity into time suggestions",
+      url: "https://github.com/gjrkdk/huygen/commit/2fcee8b2ebc457626a50c024ef436361b131c044",
+      madeWithAgent: true,
+    });
+  });
+
+  it("leave out the commits and comments of the app that opened a recorded pull request", async () => {
+    expect(shown(await gitHubWith({ commented: [mergedForAnApp208] }).read())).toEqual([
+      "2026-12-16T08:45:34Z commit",
+      "2026-12-16T08:45:42Z comment",
+      "2026-12-16T08:56:40Z pull_request_merged",
+    ]);
+  });
+
+  it("have the close of a pull request that was not merged", async () => {
+    expect(shown(await gitHubWith({ involved: [closedUnmerged197] }).read())).toContain("2026-12-15T19:01:46Z pull_request_closed");
+  });
+
+  it("have an earlier close of a pull request that was merged after all", async () => {
+    const closing = (__typename: string, createdAt: string) => ({ __typename, actor: { login: member.login }, createdAt });
+    const reopened = {
+      ...authored310,
+      timelineItems: { nodes: [closing("ClosedEvent", "2026-12-21T21:10:00Z"), closing("MergedEvent", "2026-12-21T21:55:01Z"), closing("ClosedEvent", "2026-12-21T21:55:02Z")] },
+    };
+
+    const closings = (await gitHubWith({ involved: [{ ...reopened, commits: undefined } as Topic] }).read()).filter(({ kind }) => /merged|closed/.test(kind));
+
+    expect(shown(closings)).toEqual(["2026-12-21T21:10:00Z pull_request_closed", "2026-12-21T21:55:01Z pull_request_merged"]);
+  });
+
+  it("have the issues the member opened, commented on and closed, and not a close that came with a merge", async () => {
+    expect(shown(await gitHubWith({ issues: [closedByHand284, closedByPullRequest243] }).read())).toEqual([
+      "2026-12-17T10:17:06Z issue_opened",
+      "2026-12-19T15:57:50Z issue_opened",
+      "2026-12-21T13:24:05Z comment",
+      "2026-12-21T13:24:06Z issue_closed",
+    ]);
+  });
+
+  it("have the reviews the member submitted, without those of others or not submitted yet", async () => {
+    const review = (login: string, submittedAt: string | null, id: number) => ({ author: { login }, submittedAt, url: `${mergedForAnApp208.url}#pullrequestreview-${id}` });
+    const reviewed = { ...mergedForAnApp208, reviews: { nodes: [review(member.login, "2026-12-16T08:30:00Z", 1), review("ada", "2026-12-16T08:31:00Z", 2), review(member.login, null, 3)] } };
+
+    const reviews = (await gitHubWith({ reviewed: [reviewed] }).read()).filter(({ kind }) => kind === "review");
+
+    expect(reviews).toEqual([expect.objectContaining({ at: new Date("2026-12-16T08:30:00Z"), title: "Import a CSV with a column mapping", url: `${mergedForAnApp208.url}#pullrequestreview-1` })]);
+  });
+
+  it("are only those in the range asked", async () => {
+    const outside = pullRequestWith([commit("a1", "2026-12-13T16:59:59Z"), commit("a2", "2026-12-13T17:00:00Z"), commit("a3", "2026-12-22T05:00:00Z")]);
+
+    expect(shown(commitsAmong(await gitHubWith({ authored: [outside], commits: ["a1", "a2", "a3"].map((oid) => details(oid)) }).read()))).toEqual(["2026-12-13T17:00:00Z commit"]);
+  });
+});
+
+describe("the member's commits", () => {
+  it("count once when rebased, and keep their id", async () => {
+    const pushed = (head: string) =>
+      gitHubWith({ events: [push(head)], histories: { [head]: { repository: "gjrkdk/huygen", commits: [commit(head, "2026-12-21T10:00:00Z")] } }, commits: [details("b1"), details("b2")] });
+    const both = gitHubWith({
+      authored: [pullRequestWith([commit("b1", "2026-12-21T10:00:00Z")])],
+      events: [push("b2")],
+      histories: { b2: { repository: "gjrkdk/huygen", commits: [commit("b2", "2026-12-21T10:00:00Z")] } },
+      commits: [details("b1"), details("b2")],
+    });
+
+    const [before] = commitsAmong(await pushed("b1").read());
+    const [after] = commitsAmong(await pushed("b2").read());
+
+    expect(after!.id).toBe(before!.id);
+    expect(commitsAmong(await both.read()).map(({ id }) => id)).toEqual([before!.id]);
+  });
+
+  it("are read once from the last push to a branch without a pull request", async () => {
+    const { read, asked } = gitHubWith({
+      events: [push("c1", { created_at: "2026-12-21T10:00:00Z" }), push("c2", { created_at: "2026-12-21T11:00:00Z" })],
+      histories: { c2: { repository: "gjrkdk/huygen", commits: [commit("c2", "2026-12-21T10:55:00Z"), commit("c1", "2026-12-21T09:55:00Z")] } },
+      commits: [details("c1"), details("c2")],
+    });
+
+    expect(shown(await read())).toEqual(["2026-12-21T09:55:00Z commit", "2026-12-21T10:55:00Z commit"]);
+    expect(asked.find(({ name }) => name === "FromEvents")!.variables).toEqual({ member: member.id, since: range.from.toISOString() });
+  });
+
+  it("belong to the repository of the pull request when they were pushed to a fork", async () => {
+    const shared = commit("d1", "2026-12-21T10:00:00Z");
+    const { read } = gitHubWith({
+      authored: [pullRequestWith([shared], { repository: { nameWithOwner: "acme/portal" } })],
+      events: [push("d2", { repository: "gjrkdk/portal" })],
+      histories: { d2: { repository: "gjrkdk/portal", commits: [commit("d2", "2026-12-21T11:00:00Z"), shared] } },
+      commits: [details("d1"), details("d2")],
+    });
+
+    expect(commitsAmong(await read()).map(({ places }) => places[0].name)).toEqual(["acme/portal", "gjrkdk/portal"]);
+  });
+
+  it("are not the squash commit of a pull request that no search found", async () => {
+    const head = recorded.historyOfMain[0]!;
+    const { read } = gitHubWith({ events: [push(head.oid)], histories: { [head.oid]: { repository: "gjrkdk/huygen", commits: [head] } } });
+
+    expect(await read()).toEqual([]);
+  });
+
+  it("are not those of others, a bot or an unknown author", async () => {
+    const others = pullRequestWith([commit("e1", "2026-12-21T10:00:00Z", "ada"), commit("e2", "2026-12-21T10:01:00Z", "gjrkdk-factory[bot]"), commit("e3", "2026-12-21T10:02:00Z", null)]);
+
+    expect(commitsAmong(await gitHubWith({ authored: [others] }).read())).toEqual([]);
+  });
+
+  it.each([
+    ["a trailer of Claude Code", { message: "Fix\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>" }, true],
+    ["a trailer of Codex", { message: "Fix\n\nCo-authored-by: Codex <noreply@openai.com>" }, true],
+    ["a trailer of Cursor", { message: "Fix\n\nMade with Cursor" }, true],
+    ["the account of an agent among the authors", { authors: { nodes: [{ user: { login: member.login } }, { user: { login: "Copilot" } }] } }, true],
+    ["a colleague as co-author", { message: "Fix\n\nCo-authored-by: Claude Monet <claude@example.com>", authors: { nodes: [{ user: { login: member.login } }, { user: { login: "monet" } }] } }, false],
+    ["an agent in its text only", { message: "Explain Claude and Codex in the docs" }, false],
+  ])("with %s are marked as made with an agent, or not", async (_, changes, madeWithAgent) => {
+    const { read } = gitHubWith({ authored: [pullRequestWith([commit("f1", "2026-12-21T10:00:00Z")])], commits: [details("f1", changes)] });
+
+    expect(commitsAmong(await read())).toEqual([expect.objectContaining({ madeWithAgent })]);
+  });
+});
+
+describe("the requests to GitHub", () => {
+  it("narrow every search to the member and to what changed, and name what they look for", async () => {
+    const { read, asked } = gitHubWith({});
+
+    await read();
+
+    const changed = "updated:>=2026-12-13T17:00:00Z sort:updated-desc";
+    expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events"]);
+    expect(asked[1]!.variables).toEqual({
+      login: "gjrkdk",
+      authored: `is:pr author:gjrkdk ${changed}`,
+      commented: `is:pr commenter:gjrkdk -author:gjrkdk ${changed}`,
+      reviewed: `is:pr reviewed-by:gjrkdk -author:gjrkdk -commenter:gjrkdk ${changed}`,
+      involved: `is:pr involves:gjrkdk -author:gjrkdk -commenter:gjrkdk ${changed}`,
+    });
+    expect(asked[2]!.variables).toEqual({ issues: `is:issue involves:gjrkdk ${changed}` });
+    expect(asked[3]!.url.pathname).toBe("/users/gjrkdk/events");
+    expect(new Set(asked.map(({ authorization }) => authorization))).toEqual(new Set(["Bearer ghu_token"]));
+  });
+
+  it("stay within eight for a busy member, whose events fill three pages", async () => {
+    const events = Array.from({ length: 300 }, (_, index) => push(`a${index}`, { ref: `refs/heads/branch-${index}` }));
+
+    const { read, asked } = gitHubWith({ authored: [authored310], events });
+
+    await read();
+    expect(asked.map(({ name }) => name)).toEqual(["Member", "PullRequests", "Issues", "Events", "Events", "Events", "FromEvents", "CommitDetails"]);
+  });
+
+  it("look up a pull request that only the events know, such as one merged for someone else", async () => {
+    const { read, asked } = gitHubWith({ events: [{ ...recorded.mergedEvent, payload: { action: "merged", pull_request: { number: 208 } } }], topicsByReference: [mergedForAnApp208] });
+
+    expect(shown(await read())).toContain("2026-12-16T08:56:40Z pull_request_merged");
+    expect(asked.find(({ name }) => name === "FromEvents")!.variables).toEqual({ login: "gjrkdk" });
+  });
+
+  it("do not look up again what a search found", async () => {
+    const { read, asked } = gitHubWith({ authored: [authored310], events: [recorded.mergedEvent] });
+
+    await read();
+
+    expect(asked.map(({ name }) => name)).not.toContain("FromEvents");
+  });
+});
+
+describe("GitHub answering in part", () => {
+  it("leaves out a repository the token cannot read, and keeps the rest", async () => {
+    const { read } = gitHubWith({
+      events: [push("aa", { repository: "gjrkdk/gone" }), push("bb")],
+      histories: { bb: { repository: "gjrkdk/huygen", commits: [commit("bb", "2026-12-21T10:00:00Z")] } },
+      commits: [details("bb")],
+    });
+
+    expect(shown(await read())).toEqual(["2026-12-21T10:00:00Z commit"]);
+  });
+
+  it.each([403, 404, 422])("goes on without the events feed when that is refused with %s", async (status) => {
+    const { read } = gitHubWith({ authored: [authored310], events: () => Response.json({ message: "Resource not accessible by integration" }, { status }) });
+
+    expect(await read()).toHaveLength(5);
+  });
+
+  it("skips a node GitHub leaves empty", async () => {
+    const { read } = gitHubWith({ authored: [null as unknown as Topic, authored310] });
+
+    expect(await read()).toHaveLength(5);
+  });
+});
+
+describe("GitHub failing", () => {
+  const rateLimited = { "x-ratelimit-remaining": "0" };
+
+  it.each<[string, Activity]>([
+    ["cannot be reached", { answers: { Member: () => Promise.reject(new TypeError("fetch failed")) } }],
+    ["times out on a search", { answers: { PullRequests: () => Response.json({ message: "We couldn't respond to your request in time" }, { status: 502 }) } }],
+    ["answers something else than JSON", { answers: { Issues: () => new Response("<html>") } }],
+    ["has no points left", { answers: { PullRequests: () => Response.json({ errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded" }] }, { headers: rateLimited }) } }],
+    ["answers in part because of its own failure", { answers: { Issues: () => Response.json({ data: { issues: { nodes: [] } }, errors: [{ message: "Something went wrong while executing your query." }] }) } }],
+    ["refuses the events feed for asking too much", { events: () => Response.json({ message: "API rate limit exceeded" }, { status: 403, headers: rateLimited }) }],
+    ["fails on the events feed", { events: () => Response.json({ message: "Server Error" }, { status: 500 }) }],
+  ])("is unavailable when it %s", async (_, activity) => {
+    await expect(gitHubWith(activity).read()).rejects.toThrow(ActivityUnavailable);
+  });
+
+  it("refuses access with a token it no longer accepts", async () => {
+    const { read } = gitHubWith({ answers: { Member: () => Response.json({ message: "Bad credentials", status: "401" }, { status: 401 }) } });
+
+    await expect(read()).rejects.toThrow(ActivityAccessRefused);
+  });
+});

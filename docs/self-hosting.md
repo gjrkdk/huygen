@@ -220,7 +220,7 @@ For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected c
 
 ## Connect GitHub for suggested hours
 
-People connect GitHub from their profile, so Huygen can suggest hours from what they did there themselves. This version makes and keeps the connection; the suggestions from it follow in a later version. It goes through the same GitHub App as signing in, as a separate step with tokens of its own: signing in with GitHub connects nothing, and connecting does not make GitHub a way to sign in. Add this to the app from [Sign in with GitHub](#sign-in-with-github):
+People connect GitHub from their profile, so Huygen can suggest hours from what they did there themselves. It goes through the same GitHub App as signing in, as a separate step with tokens of its own: signing in with GitHub connects nothing, and connecting does not make GitHub a way to sign in. Add this to the app from [Sign in with GitHub](#sign-in-with-github):
 
 1. Under "Callback URL", add `https://huygen.example.com/api/auth/callback/github-activity` as a second address, with your own address, and keep the first.
 2. Under "Permissions", Repository permissions, set "Contents", "Pull requests" and "Issues" to "Read-only". "Metadata" is then on "Read-only" as well. Leave everything else on "No access".
@@ -239,7 +239,9 @@ The GitHub account may have another email address than the Huygen account. A Git
 
 ## Suggested hours from activity
 
-Huygen can group what people did themselves, such as commits, reviews and issues, into suggested hours on the time page. For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work and a single moment on the day asked, and one stretch the day before, and shows GitHub as connected on the profile. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
+Huygen groups what people did themselves at GitHub into suggested hours on the time page: commits they wrote, pull requests they opened, merged or closed, reviews and comments they wrote, and issues they opened or closed. It asks GitHub for them when someone opens the time page or asks for suggestions, for that day and the 7 days before it, with the token of that person's own connection. That takes about four to eight requests, out of the limits GitHub gives each person. Commits on a branch without a pull request show only while their push is among the person's latest events at GitHub, which holds at most 300 events. When GitHub cannot be reached, the time page says so and still shows the hours and the calendar suggestions.
+
+ For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work and a single moment on the day asked, and one stretch the day before, and shows GitHub as connected on the profile. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
 
 ## Suggested hours from the Microsoft calendar
 

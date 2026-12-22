@@ -42,10 +42,11 @@ function minutesAfterMidnight(time: string) {
 const fakeActivity: ActivitySource = {
   async momentsOf(_userId, range) {
     const lastMidnight = lastMidnightOf(range);
-    return fakeMoments.map(({ daysBefore, time, madeWithAgent = false, ...moment }) => {
+    const moments = fakeMoments.map(({ daysBefore, time, madeWithAgent = false, ...moment }) => {
       const at = new Date(lastMidnight - daysBefore * day + minutesAfterMidnight(time) * minute);
       return { ...moment, id: `${moment.kind} ${at.toISOString()}`, at, url: "https://example.com/activity", madeWithAgent };
     });
+    return { moments, unavailableSources: [] };
   },
 };
 

@@ -17,7 +17,7 @@ import { deleteTask } from "../delete-task";
 import { deleteTimeEntry } from "../delete-time-entry";
 import { listTimeEntries } from "../list-time-entries";
 import { listNeverSuggestedPlaces, suggestPlaceAgain } from "./activity-choices";
-import { NoActivitySourceConnected, type ActivityPlace } from "./activity-source";
+import { ActivityUnavailable, combinedActivity, NoActivitySourceConnected, type ActivityPlace } from "./activity-source";
 import { ActivitySuggestionNotFound, approveActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "./activity-suggestions";
 import { activityMoment, fakeActivitySource, repository } from "./fake-activity-source";
 
@@ -61,8 +61,8 @@ function meeting(title: string, start: string, end: string) {
   return calendarEvent({ title, startsAt: `${day.date}T${start}:00+01:00`, endsAt: `${day.date}T${end}:00+01:00` });
 }
 
-function suggestionsOf(actor: Actor) {
-  return listActivitySuggestions(database, actor, sources, day);
+async function suggestionsOf(actor: Actor) {
+  return (await listActivitySuggestions(database, actor, sources, day)).suggestions;
 }
 
 async function shownTo(actor: Actor) {
@@ -373,5 +373,15 @@ describe("approving all suggestions of a day", () => {
 
     const { actor: unconnected } = await signUp();
     await expect(approveAllSuggestions(database, unconnected, sources, day)).rejects.toThrow(NoActivitySourceConnected);
+  });
+
+  it("approves the calendar suggestions while activity cannot be reached", async () => {
+    const { actor, acme } = await withProjects();
+    const [first, second] = [meeting("Weekly", "09:00", "10:00"), meeting("Weekly", "11:00", "12:00")];
+    calendar.connect(actor.userId, [first, second]);
+    await approveCalendarSuggestion(database, actor, calendar, { ...day, eventId: first.id, projectId: acme.id });
+    const unreachable = combinedActivity([{ provider: "github", momentsOf: () => Promise.reject(new ActivityUnavailable()) }]);
+
+    expect(await approveAllSuggestions(database, actor, { activity: unreachable, calendar }, day)).toHaveLength(1);
   });
 });

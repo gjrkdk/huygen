@@ -3,11 +3,11 @@ import { accounts, and, closeDatabase, createDatabase, eq } from "@huygen/db";
 import { afterAll, afterEach, beforeEach, describe, expect, inject, it, vi } from "vitest";
 import { fakeGitHub, fakeGitHubKeys, gitHubProfile, type ProviderProfile } from "../../test/fake-sign-in-providers";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
-import { ActivityAccessRefused, ActivityUnavailable } from "../tracking/activity/activity-source";
+import { ActivityAccessRefused, ActivityUnavailable, NoActivitySourceConnected, type ReadActivity } from "../tracking/activity/activity-source";
 import { ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
 import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
 import { ConnectionNotSetUp, type ActivityInstallation } from "./activity-connections";
-import { createIdentity, Unauthenticated } from "./identity";
+import { createIdentity, Unauthenticated, type Actor } from "./identity";
 import { OnlySignInMethod } from "./social-sign-in";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -211,6 +211,53 @@ describe("the tokens of the connection", () => {
   });
 });
 
+describe("reading activity through the connection", () => {
+  const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+  const moments = [activityMoment({ at: "2026-12-18T08:32:00Z" }), activityMoment({ at: "2026-12-18T08:58:00Z" })];
+
+  function suggestionsOf(actor: Actor, read: ReadActivity) {
+    return listActivitySuggestions(database, actor, { activity: identity.activity({ github: read })!, calendar: null }, day);
+  }
+
+  it("uses the token of the connection, and not the one of signing in", async () => {
+    const user = await signedUp();
+    await expect(suggestionsOf(user.actor, async () => moments)).rejects.toThrow(NoActivitySourceConnected);
+    const profile = gitHubProfile();
+    await connect(user, profile);
+    const tokens: string[] = [];
+
+    const { suggestions, unavailableSources } = await suggestionsOf(user.actor, async (accessToken) => {
+      tokens.push(accessToken);
+      return moments;
+    });
+
+    expect(suggestions).toHaveLength(1);
+    expect(unavailableSources).toEqual([]);
+    const [connection] = await database.select().from(accounts).where(and(eq(accounts.userId, user.actor.userId), eq(accounts.providerId, "github-activity")));
+    expect(tokens).toEqual([connection!.accessToken]);
+  });
+
+  it("shows GitHub as disconnected once it refuses a refreshed token too", async () => {
+    const user = await signedUp();
+    await connect(user);
+    const refused = () => Promise.reject(new ActivityAccessRefused());
+
+    await expect(suggestionsOf(user.actor, refused)).rejects.toThrow(NoActivitySourceConnected);
+
+    expect(await connectionOf(user)).toEqual(disconnected);
+  });
+
+  it("names GitHub when it cannot be reached, and keeps the connection", async () => {
+    const user = await signedUp();
+    await connect(user);
+    const unreachable = () => Promise.reject(new ActivityUnavailable());
+
+    expect(await suggestionsOf(user.actor, unreachable)).toEqual({ suggestions: [], unavailableSources: ["github"] });
+
+    expect(await connectionOf(user)).toEqual(connected);
+  });
+});
+
 describe("disconnecting GitHub", () => {
   it("revokes the token of the connection at GitHub, deletes it and leaves signing in alone", async () => {
     const profile = gitHubProfile();
@@ -267,12 +314,12 @@ describe("disconnecting GitHub", () => {
     const activity = fakeActivitySource();
     activity.connect(user.actor.userId, [activityMoment({ at: "2026-12-18T08:32:00Z" }), activityMoment({ at: "2026-12-18T08:58:00Z" })]);
     const sources = { activity, calendar: null };
-    const [block] = await listActivitySuggestions(database, user.actor, sources, day);
+    const { suggestions: [block] } = await listActivitySuggestions(database, user.actor, sources, day);
     await ignoreActivitySuggestion(database, user.actor, sources, { ...day, id: block!.id });
 
     await identity.disconnectActivity("github", user.headers);
 
-    expect(await listActivitySuggestions(database, user.actor, sources, day)).toEqual([]);
+    expect((await listActivitySuggestions(database, user.actor, sources, day)).suggestions).toEqual([]);
   });
 });
 
@@ -310,6 +357,7 @@ describe("a server that is not set up for the connection", () => {
     const { headers } = await signedUp();
 
     expect(await without.activityConnections(headers, { github: installedOnAcme })).toEqual([]);
+    expect(without.activity({ github: async () => [] })).toBeNull();
     await expect(without.startConnectingActivity("github", headers)).rejects.toThrow(ConnectionNotSetUp);
     const callback = new Request(`${appUrl}/api/auth/callback/github-activity?code=code&state=state`);
     expect((await without.handleProviderCallback(callback)).status).toBe(404);

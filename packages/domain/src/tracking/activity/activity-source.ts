@@ -36,9 +36,21 @@ export interface ActivityMoment {
   madeWithAgent: boolean;
 }
 
-export interface ActivitySource {
+export interface ProviderActivity {
+  provider: ActivityProvider;
   momentsOf(userId: string, range: TimeRange): Promise<ActivityMoment[]>;
 }
+
+export interface FoundActivity {
+  moments: ActivityMoment[];
+  unavailableSources: ActivityProvider[];
+}
+
+export interface ActivitySource {
+  momentsOf(userId: string, range: TimeRange): Promise<FoundActivity>;
+}
+
+export type ReadActivity = (accessToken: string, range: TimeRange) => Promise<ActivityMoment[]>;
 
 export class NoActivitySourceConnected extends Error {
   constructor() {
@@ -56,4 +68,28 @@ export class ActivityUnavailable extends Error {
   constructor() {
     super("Your activity could not be reached. Try again in a moment.");
   }
+}
+
+export function combinedActivity(providers: ProviderActivity[]): ActivitySource {
+  return {
+    async momentsOf(userId, range) {
+      const answers = await Promise.all(
+        providers.map(async ({ provider, momentsOf }): Promise<FoundActivity | null> => {
+          try {
+            return { moments: await momentsOf(userId, range), unavailableSources: [] };
+          } catch (error) {
+            if (error instanceof NoActivitySourceConnected) return null;
+            if (error instanceof ActivityUnavailable) return { moments: [], unavailableSources: [provider] };
+            throw error;
+          }
+        }),
+      );
+      const connected = answers.filter((answer) => answer !== null);
+      if (connected.length === 0) throw new NoActivitySourceConnected();
+      return {
+        moments: connected.flatMap(({ moments }) => moments),
+        unavailableSources: connected.flatMap(({ unavailableSources }) => unavailableSources),
+      };
+    },
+  };
 }

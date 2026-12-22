@@ -11,7 +11,7 @@ function gitHubAnswering(answer: (page: number) => Response | Promise<Response>)
     asked.push({ url, authorization: new Headers(init.headers).get("authorization") });
     return answer(Number(url.searchParams.get("page")));
   }) as typeof fetch;
-  return { list: gitHubInstallations(fetchImplementation, base), asked };
+  return { list: gitHubInstallations({ fetch: fetchImplementation, baseUrl: base }), asked };
 }
 
 function publishedInstallation(id: number, login: string, type: "User" | "Organization", changes: object = {}) {

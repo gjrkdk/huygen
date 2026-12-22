@@ -9,7 +9,7 @@ interface SuggestionDay {
 
 type Problem = "notConnected" | "loadFailed";
 
-type Loaded<Suggestion> = { suggestions: Suggestion[] } | { problem: Problem };
+type Loaded<Suggestion, Source> = { suggestions: Suggestion[]; unavailableSources?: Source[] } | { problem: Problem };
 
 function problemOf({ status }: { status: number }): { problem: Problem } {
   return { problem: status === 409 ? "notConnected" : "loadFailed" };
@@ -31,9 +31,10 @@ export type CalendarSuggestion = SuggestionOf<typeof loadCalendarSuggestions>;
 
 export type ActivitySuggestion = SuggestionOf<typeof loadActivitySuggestions>;
 
-export function useSuggestions<Suggestion>(reads: boolean, reloadOnChangeOf: unknown, load: (day: SuggestionDay) => Promise<Loaded<Suggestion>>) {
+export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloadOnChangeOf: unknown, load: (day: SuggestionDay) => Promise<Loaded<Suggestion, Source>>) {
   const [asked, setAsked] = useState<SuggestionDay | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [unavailableSources, setUnavailableSources] = useState<Source[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
   const newestLoad = useRef(0);
 
@@ -47,6 +48,7 @@ export function useSuggestions<Suggestion>(reads: boolean, reloadOnChangeOf: unk
       .then((loaded) => {
         if (thisLoad !== newestLoad.current) return;
         if ("suggestions" in loaded) setSuggestions(loaded.suggestions);
+        setUnavailableSources("suggestions" in loaded ? (loaded.unavailableSources ?? []) : []);
         setProblem("problem" in loaded ? loaded.problem : null);
       });
     return () => {
@@ -57,6 +59,7 @@ export function useSuggestions<Suggestion>(reads: boolean, reloadOnChangeOf: unk
   return {
     asked,
     suggestions: reads ? suggestions : [],
+    unavailableSources: reads ? unavailableSources : [],
     problem: reads ? problem : null,
     forget: (isDecided: (suggestion: Suggestion) => boolean) => {
       newestLoad.current += 1;
