@@ -27,7 +27,7 @@ import {
   type TimeSpan,
 } from "../suggestion";
 import type { TimeEntry } from "../time-entry";
-import { blocksAndQuestionsOf, type ActivityGroup } from "./activity-blocks";
+import { blocksAndQuestionsOf, inOrder, type ActivityGroup } from "./activity-blocks";
 import { gapsBetween, isPartOfHourOn, type Gap, type WorkItem } from "./activity-gaps";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import { ActivityUnavailable, type ActivityMoment, type ActivityPlace, type ActivityProvider, type ActivitySource } from "./activity-source";
@@ -188,7 +188,17 @@ function gapSuggestionOf(gap: Gap, timeZone: string): GapQuestionSuggestion {
   return { id: idOf("gap_question", gap, []), kind: "gap_question", date: localDateOf(gap.startsAt, timeZone), ...timesOf(gap, timeZone), ...gap.destination };
 }
 
-function suggestionOf(group: ActivityGroup, choices: PlaceChoices, timeZone: string): SuggestedGroup["suggestion"] {
+function isAtPlaceOf(one: ActivityMoment, moments: ActivityMoment[]) {
+  return moments.some((moment) => isSamePlace(moment.places[0], one.places[0]));
+}
+
+function evidenceOf(group: ActivityGroup, commitsWithAgent: ActivityMoment[]) {
+  if (group.kind === "moment_question") return group.moments;
+  const alongside = commitsWithAgent.filter((moment) => isCovered(moment, [group]) && isAtPlaceOf(moment, group.moments));
+  return [...group.moments, ...alongside].sort(inOrder);
+}
+
+function suggestionOf(group: ActivityGroup, commitsWithAgent: ActivityMoment[], choices: PlaceChoices, timeZone: string): SuggestedGroup["suggestion"] {
   const { moments } = group;
   const destination = destinationOfGroup(group, choices);
   const suggestion = {
@@ -198,7 +208,7 @@ function suggestionOf(group: ActivityGroup, choices: PlaceChoices, timeZone: str
     projectId: destination?.projectId ?? null,
     taskId: destination?.taskId ?? null,
     places: distinctPlaces(moments.flatMap((moment) => decidingPlacesOf(moment, choices))),
-    moments: moments.map((moment) => suggestedMomentOf(moment, timeZone)),
+    moments: evidenceOf(group, commitsWithAgent).map((moment) => suggestedMomentOf(moment, timeZone)),
   };
   if (group.kind === "moment_question") return { ...suggestion, kind: group.kind };
   return { ...suggestion, kind: group.kind, ...timesOf(group, timeZone) };
@@ -244,7 +254,9 @@ function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
 async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay) {
   const asked = rangeOf(day);
   const range = widened(asked);
-  const [{ moments, unavailableSources }, events] = await Promise.all([activity.momentsOf(actor.userId, range), eventsIn(calendar, actor, range)]);
+  const [{ moments: found, unavailableSources }, events] = await Promise.all([activity.momentsOf(actor.userId, range), eventsIn(calendar, actor, range)]);
+  const moments = found.filter(({ madeWithAgent }) => !madeWithAgent);
+  const commitsWithAgent = found.filter(({ madeWithAgent }) => madeWithAgent);
   const { hours, suggestedEvents, handled, ignored, choices } = await asUser(database, actor, async (transaction) => {
     const hours = await timedHoursOf(transaction, actor, range);
     return {
@@ -276,7 +288,7 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
   return {
     groups: groups
       .filter((group) => startsWithin(spanOf(group), asked))
-      .map((group): SuggestedGroup => ({ group, suggestion: suggestionOf(group, choices, day.timeZone), choices })),
+      .map((group): SuggestedGroup => ({ group, suggestion: suggestionOf(group, commitsWithAgent, choices, day.timeZone), choices })),
     gaps: gaps.filter((gap) => startsWithin(gap, asked)).map((gap): SuggestedGap => ({ gap, suggestion: gapSuggestionOf(gap, day.timeZone) })),
     unavailableSources,
   };

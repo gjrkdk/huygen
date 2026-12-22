@@ -88,6 +88,16 @@ describe("/v1/activity-suggestions", () => {
     expect(left.slice(1).map(({ id }) => `/v1/activity-suggestions/${id}`)).toEqual([afternoon, evening]);
   });
 
+  it("lists a commit made with a coding agent under the block around it, marked, and nowhere else", async () => {
+    const { cookie, session } = await signUp();
+    calendar.connect(session.user.id, []);
+
+    const response = await withActivity.request(suggestionsOfTheDay, { headers: { cookie } });
+    const { suggestions } = (await response.json()) as { suggestions: { start?: string; moments: { time: string; madeWithAgent: boolean }[] }[] };
+
+    expect(suggestions.flatMap(({ start, moments }) => moments.filter(({ madeWithAgent }) => madeWithAgent).map(({ time }) => `${time} in ${start}`))).toEqual(["10:05 in 09:15"]);
+  });
+
   it("lists a single moment as a question without times, which takes a duration or a start and an end as its answer", async () => {
     const { cookie, session } = await signUp();
     const project = await projectFor(cookie);

@@ -23,7 +23,8 @@ const fakeMoments: FakeMoment[] = [
   { ...portal, daysBefore: 1, time: "13:20", kind: "issue_opened", title: "Login fails on Safari" },
   { ...portal, daysBefore: 1, time: "13:41", kind: "comment", title: "Login fails on Safari" },
   { ...portal, daysBefore: 0, time: "09:32", kind: "commit", title: "Keep the session on Safari" },
-  { ...portal, daysBefore: 0, time: "09:58", kind: "commit", title: "Test the session on Safari", madeWithAgent: true },
+  { ...portal, daysBefore: 0, time: "09:58", kind: "commit", title: "Test the session on Safari" },
+  { ...portal, daysBefore: 0, time: "10:05", kind: "commit", title: "Cover the session with tests", madeWithAgent: true },
   { ...portal, daysBefore: 0, time: "10:21", kind: "pull_request_opened", title: "Repair the login on Safari" },
   { ...portal, daysBefore: 0, time: "10:44", kind: "review", title: "Rename the settings" },
   { ...portal, daysBefore: 0, time: "11:20", kind: "commit", title: "Pushed during the weekly" },
@@ -31,6 +32,7 @@ const fakeMoments: FakeMoment[] = [
   { ...shop, daysBefore: 0, time: "12:55", kind: "comment", title: "Discount codes" },
   { ...portal, daysBefore: 0, time: "16:05", kind: "commit", title: "Tidy the login page" },
   { ...portal, daysBefore: 0, time: "16:18", kind: "pull_request_merged", title: "Repair the login on Safari" },
+  { ...portal, daysBefore: 0, time: "19:30", kind: "commit", title: "Update the packages", madeWithAgent: true },
   { ...portal, daysBefore: 0, time: "21:40", kind: "comment", title: "Login fails on Firefox" },
 ];
 

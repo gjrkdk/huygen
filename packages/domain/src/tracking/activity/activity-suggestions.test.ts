@@ -59,6 +59,10 @@ function momentsAt(place: string, ...times: string[]) {
   return times.map((time) => activityMoment({ places: [repository(place)], at: inAmsterdam(time) }));
 }
 
+function commitsWithAgentAt(place: string, ...times: string[]) {
+  return momentsAt(place, ...times).map((moment) => ({ ...moment, madeWithAgent: true }));
+}
+
 function meeting(title: string, start: string, end: string) {
   return calendarEvent({ title, startsAt: inAmsterdam(start), endsAt: inAmsterdam(end) });
 }
@@ -76,7 +80,8 @@ async function shownTo(actor: Actor) {
 describe("activity suggestions", () => {
   it("carry their times, note and moments, each with its time, kind, source, place, title, link and agent mark", async () => {
     const actor = await signUp();
-    const commit = activityMoment({ at: inAmsterdam("09:32"), title: "Fix the login", url: "https://github.com/acme/portal/commit/1", madeWithAgent: true });
+    const commit = activityMoment({ at: inAmsterdam("09:32"), title: "Fix the login", url: "https://github.com/acme/portal/commit/1" });
+    const withAgent = activityMoment({ at: inAmsterdam("09:40"), title: "Test the login", madeWithAgent: true });
     const status = activityMoment({
       at: inAmsterdam("10:21"),
       source: "linear",
@@ -90,7 +95,7 @@ describe("activity suggestions", () => {
     });
     const comment = activityMoment({ ...status, id: "comment", kind: "comment", at: inAmsterdam("10:44") });
     const pullRequest = activityMoment({ at: inAmsterdam("09:50"), kind: "pull_request_opened", title: "Repair the login", url: "https://github.com/acme/portal/pull/2" });
-    activity.connect(actor.userId, [comment, pullRequest, status, commit]);
+    activity.connect(actor.userId, [comment, withAgent, pullRequest, status, commit]);
 
     const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
 
@@ -117,8 +122,9 @@ describe("activity suggestions", () => {
             place: "acme/portal",
             title: "Fix the login",
             url: "https://github.com/acme/portal/commit/1",
-            madeWithAgent: true,
+            madeWithAgent: false,
           },
+          expect.objectContaining({ time: "09:40", kind: "commit", title: "Test the login", madeWithAgent: true }),
           expect.objectContaining({ time: "09:50", kind: "pull_request_opened", madeWithAgent: false }),
         ],
       },
@@ -416,6 +422,70 @@ describe("handled moments", () => {
     expect(stored).toHaveLength(5);
     for (const row of stored) expect(row).toEqual({ userId: actor.userId, momentKey: expect.stringMatching(/^[0-9a-f]{64}$/), createdAt: expect.any(Date) });
     expect(await asMemberUser(database, colleague.userId, (transaction) => transaction.select().from(handledMoments))).toEqual([]);
+  });
+});
+
+async function listedMoments(actor: Actor) {
+  const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
+  return suggestions.map((suggestion) => (suggestion.kind === "gap_question" ? [] : suggestion.moments.map(({ time, madeWithAgent }) => (madeWithAgent ? `${time} with an agent` : time))));
+}
+
+describe("a commit made with a coding agent", () => {
+  it("makes no block and no moment question, alone or together with others", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, commitsWithAgentAt("acme/portal", "09:32"));
+    expect(await shownTo(actor)).toEqual([]);
+
+    activity.connect(actor.userId, commitsWithAgentAt("acme/portal", "09:32", "09:40", "09:58", "14:00"));
+    expect(await shownTo(actor)).toEqual([]);
+  });
+
+  it("does not make a block of a single moment of the user's own", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, [...momentsAt("acme/portal", "09:40"), ...commitsWithAgentAt("acme/portal", "09:32", "09:50")]);
+
+    expect(await shownTo(actor)).toEqual(["how long at 09:40 acme/portal"]);
+    expect(await listedMoments(actor)).toEqual([["09:40"]]);
+  });
+
+  it("does not join two moments of the user's own that are more than 45 minutes apart", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, [...momentsAt("acme/portal", "09:30", "10:30"), ...commitsWithAgentAt("acme/portal", "10:00")]);
+
+    expect(await shownTo(actor)).toEqual(["how long at 09:30 acme/portal", "how long at 10:30 acme/portal"]);
+  });
+
+  it("does not split two moments of the user's own when it is from another place, and is not shown there", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, [...momentsAt("acme/portal", "09:30", "10:00"), ...commitsWithAgentAt("northwind/shop", "09:40", "09:45")]);
+
+    expect(await shownTo(actor)).toEqual(["09:15 to 10:00 acme/portal"]);
+    expect(await listedMoments(actor)).toEqual([["09:30", "10:00"]]);
+  });
+
+  it("is listed under a block from the same place when it falls inside its time, and does not move its start or end", async () => {
+    const actor = await signUp();
+    activity.connect(actor.userId, [
+      ...momentsAt("acme/portal", "09:30", "09:58"),
+      ...commitsWithAgentAt("acme/portal", "09:10", "09:15", "09:40", "10:00", "10:01"),
+    ]);
+
+    expect(await shownTo(actor)).toEqual(["09:15 to 10:00 acme/portal"]);
+    expect(await listedMoments(actor)).toEqual([["09:15 with an agent", "09:30", "09:40 with an agent", "09:58", "10:00 with an agent"]]);
+  });
+
+  it("leaves the suggestion the same to approve when it arrives after the suggestion was listed", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    const own = momentsAt("acme/portal", "09:30", "10:00");
+    activity.connect(actor.userId, own);
+    const { suggestions: [block] } = await listActivitySuggestions(database, actor, sources, day);
+    activity.connect(actor.userId, [...own, ...commitsWithAgentAt("acme/portal", "09:40")]);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: block!.id, projectId: project.id });
+
+    expect(await shownTo(actor)).toEqual([]);
+    expect(await handledBy(actor.userId)).toHaveLength(2);
   });
 });
 
