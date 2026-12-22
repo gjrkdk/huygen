@@ -2,7 +2,8 @@ import { accounts, and, eq, lt, ne, or, users, type Database, type Transaction }
 import { APIError, type BetterAuthOptions } from "better-auth";
 import { getOAuthState } from "better-auth/api";
 import { InvalidInput } from "../invalid-input";
-import { activityProviderOfProviderId, replaceEarlierGitHubConnections, type GitHubApp } from "./activity-connections";
+import type { ActivityProvider } from "../tracking/activity/activity-source";
+import { replaceEarlierConnections, type ActivitySetUp } from "./activity-connections";
 import { calendarOfProviderId } from "./calendar-connections";
 import type { BillingPort } from "./billing-port";
 import { acceptInvitation, InvitationClosed, InvitationNotFound, openInvitation } from "./invitations";
@@ -22,7 +23,9 @@ export const signInMethods = ["password", ...signInProviders] as const;
 
 export type SignInMethod = (typeof signInMethods)[number];
 
-export const providerNames: Record<SignInProvider, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub" };
+export type ConnectedProvider = SignInProvider | ActivityProvider;
+
+export const providerNames: Record<ConnectedProvider, string> = { google: "Google", microsoft: "Microsoft", github: "GitHub", linear: "Linear" };
 
 export const linkedFromTheProfileOnly: readonly SignInProvider[] = ["microsoft", "github"];
 
@@ -171,7 +174,7 @@ export function providerSignUpHooks(
   hosted: boolean,
   freeAccessDays: number,
   billing: BillingPort | null,
-  gitHubApp: GitHubApp | null,
+  activitySetUp: ActivitySetUp,
 ): BetterAuthOptions["databaseHooks"] {
   return {
     user: {
@@ -204,7 +207,7 @@ export function providerSignUpHooks(
           if (context?.path === callbackPath) await refuseLinkingByAddress(database, account);
         },
         async after(account) {
-          if (gitHubApp && activityProviderOfProviderId(account.providerId)) await replaceEarlierGitHubConnections(database, gitHubApp.keys, account);
+          await replaceEarlierConnections(database, activitySetUp, account);
         },
       },
     },

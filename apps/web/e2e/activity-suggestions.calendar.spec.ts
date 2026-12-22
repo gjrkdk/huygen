@@ -72,7 +72,7 @@ test("ignoring an event gives its time back to the activity in it", async ({ pag
   await expect(morning).toContainText("09:15 to 11:20");
 });
 
-test("the profile shows GitHub as connected, where its app is installed and how to install it on another organization", async ({ page }) => {
+test("the profile shows GitHub and Linear as connected, where its app is installed and how to install it on another organization", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
 
   const pageErrors: Error[] = [];
@@ -81,6 +81,8 @@ test("the profile shows GitHub as connected, where its app is installed and how 
 
   const activity = page.getByRole("region", { name: "Activity" });
   await expect(activity).toContainText("GitHub: Connected");
+  await expect(activity).toContainText("Linear: Connected");
+  await expect(activity.getByRole("button", { name: "Disconnect Linear" })).toBeVisible();
   await expect(activity.getByRole("listitem")).toHaveText(["ada-lovelace (all repositories)", "acme (selected repositories)"]);
   await expect(activity.getByRole("link", { name: "Add another account or organization" })).toHaveAttribute(
     "href",
@@ -164,10 +166,11 @@ test("a repository is never suggested again until the profile undoes it", async 
 
 test("the time page names a source that cannot be reached, and still shows the calendar suggestions", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
-  await page.route("**/v1/activity-suggestions?*", (route) => route.fulfill({ json: { suggestions: [], unavailableSources: ["github"] } }));
+  await page.route("**/v1/activity-suggestions?*", (route) => route.fulfill({ json: { suggestions: [], unavailableSources: ["github", "linear"] } }));
 
   await page.goto("/time");
 
   await expect(page.getByRole("status").filter({ hasText: "Huygen could not read your activity at GitHub" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Huygen could not read your activity at Linear" })).toBeVisible();
   await expect(page.getByRole("listitem", { name: /^Suggested from your calendar/ })).toHaveCount(4);
 });

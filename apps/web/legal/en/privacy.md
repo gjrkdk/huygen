@@ -21,7 +21,7 @@ We do not sell your data, we do not show advertising and we do not use tracking 
 
 ## Legal basis
 
-We process your account, sessions and workspace data because it is needed to provide the service you signed up for (article 6(1)(b) GDPR). We process the plan of a workspace because it is needed to provide the plan you chose (article 6(1)(b) GDPR). We process the data of a Google, Microsoft or GitHub account you sign in with or whose calendar you connect because you ask us to, to provide that part of the service (article 6(1)(b) GDPR). We process IP addresses and security limits because we have a legitimate interest in keeping the service and your account safe (article 6(1)(f) GDPR).
+We process your account, sessions and workspace data because it is needed to provide the service you signed up for (article 6(1)(b) GDPR). We process the plan of a workspace because it is needed to provide the plan you chose (article 6(1)(b) GDPR). We process the data of a Google, Microsoft, GitHub or Linear account you sign in with or connect because you ask us to, to provide that part of the service (article 6(1)(b) GDPR). We process IP addresses and security limits because we have a legitimate interest in keeping the service and your account safe (article 6(1)(f) GDPR).
 
 ## Where your data is
 
@@ -54,6 +54,16 @@ From your profile you can also connect GitHub for suggested hours. That is a sep
 - What is kept: which moments you approved or ignored, only as a hash, so that they are not suggested again, and per workspace which project a repository goes to, or that it is never suggested, with the name of the repository. A suggestion you approve becomes an ordinary hour, with the titles of the first two pull requests or issues as its note, unless you change it.
 
 Disconnecting GitHub deletes the identifier and the tokens and asks GitHub to revoke them, and keeps what you decided about suggestions. Deleting your account does the same, also for the tokens of signing in, and deletes what you decided.
+
+## Connecting Linear
+
+From your profile you can connect Linear for suggested hours. Linear asks you to allow Huygen read access, for one Linear workspace. Huygen then asks Linear for the identifier and name of your account there, and stores the identifier and the tokens Linear gives. You cannot sign in with Linear, and Huygen changes nothing in Linear.
+
+- What is read: when you open the time page, or ask for suggestions through the API, Huygen reads with those tokens what you did yourself at Linear on that day and the 7 days before it: issues you created, comments you wrote and changes of status you made. For each it uses the time, the title and link of the issue, and the names of its project and team. To find these, Huygen looks through the history of issues you were involved in; what others did there passes through and is left out. It does not read the text of comments or the description of issues. It uses this only to show you suggested hours. Nobody else in your workspace sees it, not even its owners and admins.
+- What is not stored: Huygen does not store your activity, so no issues, titles, comments or links.
+- What is kept: which moments you approved or ignored, only as a hash, so that they are not suggested again, and per workspace which project a Linear project or team goes to, or that it is never suggested, with its name. A suggestion you approve becomes an ordinary hour, with the titles of the first two issues as its note, unless you change it.
+
+Disconnecting Linear deletes the identifier and the tokens and asks Linear to revoke them, and keeps what you decided about suggestions. Deleting your account does the same, and deletes what you decided. If Linear cannot be reached at that moment, the access ends anyway because Huygen no longer has the tokens, and you can remove Huygen yourself in your Linear settings.
 
 ## How long we keep it
 

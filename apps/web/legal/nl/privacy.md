@@ -21,7 +21,7 @@ Wij verkopen je gegevens niet, tonen geen advertenties en gebruiken geen trackin
 
 ## Grondslag
 
-Wij verwerken je account, sessies en workspacegegevens omdat dat nodig is om de dienst te leveren waarvoor je je aanmeldde (artikel 6, lid 1, onder b AVG). Wij verwerken het plan van een workspace omdat dat nodig is om het gekozen plan te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken de gegevens van een Google-, Microsoft- of GitHub-account waarmee je inlogt of waarvan je de agenda koppelt omdat je daarom vraagt, om dat deel van de dienst te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken IP-adressen en beveiligingslimieten omdat wij een gerechtvaardigd belang hebben bij een veilige dienst en een veilig account (artikel 6, lid 1, onder f AVG).
+Wij verwerken je account, sessies en workspacegegevens omdat dat nodig is om de dienst te leveren waarvoor je je aanmeldde (artikel 6, lid 1, onder b AVG). Wij verwerken het plan van een workspace omdat dat nodig is om het gekozen plan te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken de gegevens van een Google-, Microsoft-, GitHub- of Linear-account waarmee je inlogt of dat je koppelt omdat je daarom vraagt, om dat deel van de dienst te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken IP-adressen en beveiligingslimieten omdat wij een gerechtvaardigd belang hebben bij een veilige dienst en een veilig account (artikel 6, lid 1, onder f AVG).
 
 ## Waar je gegevens staan
 
@@ -54,6 +54,16 @@ Vanaf je profiel kun je GitHub ook koppelen voor voorgestelde uren. Dat is een a
 - Wat er wel bewaard wordt: welke momenten je hebt goedgekeurd of genegeerd, alleen als hash, zodat ze niet opnieuw worden voorgesteld, en per workspace naar welk project een repository gaat, of dat die nooit wordt voorgesteld, met de naam van de repository. Een voorstel dat je goedkeurt wordt een gewoon uur, met de titels van de eerste twee pull requests of issues als notitie, tenzij je die verandert.
 
 GitHub ontkoppelen verwijdert de identificatie en de tokens en vraagt GitHub ze in te trekken, en Huygen onthoudt wat je over voorstellen hebt beslist. Je account verwijderen doet hetzelfde, ook voor de tokens van het inloggen, en verwijdert ook wat je hebt beslist.
+
+## Linear koppelen
+
+Vanaf je profiel kun je Linear koppelen voor voorgestelde uren. Linear vraagt je Huygen leestoegang te geven, voor één workspace bij Linear. Huygen vraagt Linear dan om de identificatie en de naam van je account daar, en bewaart de identificatie en de tokens die Linear geeft. Je kunt niet inloggen met Linear, en Huygen verandert niets in Linear.
+
+- Wat er gelezen wordt: als je de urenpagina opent, of via de API om voorstellen vraagt, leest Huygen met die tokens wat je zelf bij Linear deed op die dag en de 7 dagen ervoor: issues die je aanmaakte, reacties die je schreef en statuswijzigingen die je deed. Van elk gebruikt het de tijd, de titel en de link van het issue, en de namen van het project en het team ervan. Om die te vinden doorzoekt Huygen de geschiedenis van issues waar je bij betrokken was; wat anderen daar deden komt langs en wordt weggelaten. De tekst van reacties en de beschrijving van issues leest het niet. Huygen gebruikt dit alleen om je voorgestelde uren te tonen. Niemand anders in je workspace ziet het, ook de eigenaren en beheerders niet.
+- Wat er niet bewaard wordt: Huygen bewaart je activiteit niet, dus geen issues, titels, reacties of links.
+- Wat er wel bewaard wordt: welke momenten je hebt goedgekeurd of genegeerd, alleen als hash, zodat ze niet opnieuw worden voorgesteld, en per workspace naar welk project een project of team bij Linear gaat, of dat het nooit wordt voorgesteld, met de naam ervan. Een voorstel dat je goedkeurt wordt een gewoon uur, met de titels van de eerste twee issues als notitie, tenzij je die verandert.
+
+Linear ontkoppelen verwijdert de identificatie en de tokens en vraagt Linear ze in te trekken, en Huygen onthoudt wat je over voorstellen hebt beslist. Je account verwijderen doet hetzelfde, en verwijdert ook wat je hebt beslist. Is Linear op dat moment niet bereikbaar, dan eindigt de toegang toch, omdat Huygen de tokens niet meer heeft, en kun je Huygen zelf verwijderen in je instellingen bij Linear.
 
 ## Hoe lang wij ze bewaren
 

@@ -17,6 +17,8 @@ const withoutProviders = {
   MICROSOFT_CLIENT_SECRET: "",
   GITHUB_CLIENT_ID: "",
   GITHUB_CLIENT_SECRET: "",
+  LINEAR_CLIENT_ID: "",
+  LINEAR_CLIENT_SECRET: "",
 };
 
 const noEmail = { EMAIL_TRANSPORT: "", BETTER_AUTH_URL: "" };
@@ -97,6 +99,15 @@ describe("the start check", { timeout: 120_000 }, () => {
 
     expect(started.status).toBe(1);
     expect(started.stderr).toContain("leave out GITHUB_APP_SLUG to run without the connection.");
+  });
+
+  it("stops the app with only one of the two Linear keys, and starts it with both", () => {
+    const address = { ...noEmail, BETTER_AUTH_URL: "https://huygen.example" };
+    const started = start("first", { ...address, LINEAR_CLIENT_ID: "client" });
+
+    expect(started.status).toBe(1);
+    expect(started.stderr).toContain("set LINEAR_CLIENT_SECRET, or leave out LINEAR_CLIENT_ID to run without Linear.");
+    expect(start("first", { ...address, LINEAR_CLIENT_ID: "client", LINEAR_CLIENT_SECRET: "secret" }).status).toBe(0);
   });
 
   it("lets the app start with both Google keys", () => {
