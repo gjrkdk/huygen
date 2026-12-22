@@ -1,0 +1,47 @@
+13:00:51 --- C1 loading line, source latency 2500 ms per request
+13:00:52 [C1] PASS loading line visible with hours and calendar suggestions, no activity suggestions yet
+13:01:03 [C1] PASS loading line gone once the list is there, after 10777 ms
+13:01:03 first fetch: 13 requests, 10016 ms wall clock, 32531 ms if one after another
+13:01:03 [C6] PASS independent requests to the sources overlap in time
+13:01:03 --- C5 what is stored after the list was fetched
+13:01:04 [C5] PASS database: 0 rows with a fetched title, out of 88 rows in 48 tables
+13:01:04 [C5] PASS disk: no file in .next or the mail folder holds a fetched title 
+13:01:11 [C5] PASS control: heap snapshot holds 9 strings with ada's titles while kept
+13:01:11 --- C2 and C3 actions within 5 minutes, source latency stays 2500 ms
+13:01:12 [C2] PASS approve: 0 requests to a source
+13:01:12 [C3] PASS approve: new list shown after 323 ms (one source request takes 2500 ms)
+13:01:13 gap questions shown: 1
+13:01:14 [C2] PASS ignore: 0 requests to a source
+13:01:14 [C3] PASS ignore: new list shown after 349 ms (one source request takes 2500 ms)
+13:01:15 [C2] PASS answer a moment question: 0 requests to a source
+13:01:15 [C3] PASS answer a moment question: new list shown after 370 ms (one source request takes 2500 ms)
+13:01:16 [C2] PASS never suggest: 0 requests to a source
+13:01:16 [C3] PASS never suggest: new list shown after 161 ms (one source request takes 2500 ms)
+13:01:16 approve all buttons: 2
+13:01:17 [C2] PASS approve all: 0 requests to a source
+13:01:17 [C3] PASS approve all: new list shown after 444 ms (one source request takes 2500 ms)
+13:01:19 [C2] PASS load the list again: 0 requests to a source
+13:01:19 [C2] PASS all actions and the reload together: 0 requests
+13:01:19 --- C5 a second user
+13:01:29 [C5] PASS second user gets an own fetch: 11 requests with the own token
+13:01:29 [C5] PASS second user sees own titles only, none of the first user's
+13:01:30 --- C4 new activity appears at the source
+13:01:32 [C4] PASS 27 s after the fetch: answered from memory, new activity not shown yet
+13:01:33 waiting 278 s for the 5 minutes to pass
+13:06:20 [C5] FAIL more than 5 minutes after the fetch, without any request: heap snapshot holds 3 strings with ada's titles
+13:06:23 [C4] PASS after 5 minutes: 13 requests to the sources
+13:06:23 [C4] PASS after 5 minutes the new activity shows
+13:06:24 --- C4 and C5 disconnect and connect
+13:06:41 [C5] PASS control: titles kept again after the fresh fetch
+13:06:52 [C5] PASS disconnect Linear: heap snapshot holds 0 strings with ada's titles
+13:06:56 [C4] PASS after disconnecting Linear: fresh fetch of 11 requests, no Linear activity
+13:07:01 [C4] PASS after connecting Linear: fresh fetch of 13 requests
+13:07:23 [C5] PASS disconnect both: heap snapshot holds 0 strings with ada's titles
+13:07:23 --- C5 delete account
+13:07:39 [C5] PASS control: heap snapshot holds 9 strings with bea's titles before deleting
+13:07:55 [C5] PASS delete account: heap snapshot holds 0 strings with bea's titles
+13:07:55 --- C7 privacy statement
+13:07:56 [C7] PASS privacy statement (en) mentions the 5 minutes, 2 times
+13:07:57 [C7] PASS privacy statement (nl) mentions the 5 minutes, 2 times
+13:07:57 unknown source calls: 0
+13:08:44 failures: C5 more than 5 minutes after the fetch, without any request: heap snapshot holds 3 strings with ada's titles
