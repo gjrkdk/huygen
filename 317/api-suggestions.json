@@ -1,0 +1,435 @@
+{
+ "suggestions": [
+  {
+   "id": "2eb5bbb94c25687980b41420810f3a3ec7e382a678bb2f0680a9032b8a8d9945",
+   "date": "2026-12-15",
+   "note": null,
+   "projectId": null,
+   "taskId": null,
+   "places": [
+    {
+     "kind": "repository",
+     "id": "acme/rebase",
+     "name": "acme/rebase"
+    }
+   ],
+   "moments": [
+    {
+     "at": "2026-12-15T09:00:00.000Z",
+     "time": "10:00",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/rebase",
+     "title": "Split the parser",
+     "url": "https://github.example/commit/r1",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-15T09:25:00.000Z",
+     "time": "10:25",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/rebase",
+     "title": "Test the parser",
+     "url": "https://github.example/commit/r2",
+     "madeWithAgent": false
+    }
+   ],
+   "kind": "block",
+   "start": "09:45",
+   "end": "10:25",
+   "minutes": 40,
+   "startsAt": "2026-12-15T08:45:00.000Z",
+   "endsAt": "2026-12-15T09:25:00.000Z"
+  },
+  {
+   "id": "cb79ab7934430d015b4729af00dc42a4e78ce959900455efac8e14e8e2634652",
+   "date": "2026-12-16",
+   "note": "Import the rates, Merged by Grace",
+   "projectId": null,
+   "taskId": null,
+   "places": [
+    {
+     "kind": "repository",
+     "id": "acme/squashed",
+     "name": "acme/squashed"
+    }
+   ],
+   "moments": [
+    {
+     "at": "2026-12-16T09:00:00.000Z",
+     "time": "10:00",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/squashed",
+     "title": "Read the rates file",
+     "url": "https://github.example/commit/s1",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-16T09:20:00.000Z",
+     "time": "10:20",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/squashed",
+     "title": "Store the rates",
+     "url": "https://github.example/commit/s2",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-16T09:30:00.000Z",
+     "time": "10:30",
+     "kind": "pull_request_opened",
+     "source": "github",
+     "place": "acme/squashed",
+     "title": "Import the rates",
+     "url": "https://github.example/acme/squashed/pull/7",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-16T09:50:00.000Z",
+     "time": "10:50",
+     "kind": "pull_request_merged",
+     "source": "github",
+     "place": "acme/squashed",
+     "title": "Import the rates",
+     "url": "https://github.example/acme/squashed/pull/7",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-16T09:55:00.000Z",
+     "time": "10:55",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/squashed",
+     "title": "Round the rates",
+     "url": "https://github.example/commit/s3",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-16T10:00:00.000Z",
+     "time": "11:00",
+     "kind": "pull_request_opened",
+     "source": "github",
+     "place": "acme/squashed",
+     "title": "Merged by Grace",
+     "url": "https://github.example/acme/squashed/pull/8",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-16T10:20:00.000Z",
+     "time": "11:20",
+     "kind": "pull_request_merged",
+     "source": "github",
+     "place": "acme/squashed",
+     "title": "Grace's feature, merged by Ada",
+     "url": "https://github.example/acme/squashed/pull/9",
+     "madeWithAgent": false
+    }
+   ],
+   "kind": "block",
+   "start": "09:45",
+   "end": "11:20",
+   "minutes": 95,
+   "startsAt": "2026-12-16T08:45:00.000Z",
+   "endsAt": "2026-12-16T10:20:00.000Z"
+  },
+  {
+   "id": "20e5bceb2f03d22401b01c657488102832c67a3279abd3f431acd524ecba7b52",
+   "date": "2026-12-16",
+   "note": null,
+   "projectId": null,
+   "taskId": null,
+   "places": [
+    {
+     "kind": "repository",
+     "id": "acme/spike",
+     "name": "acme/spike"
+    }
+   ],
+   "moments": [
+    {
+     "at": "2026-12-16T14:00:00.000Z",
+     "time": "15:00",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/spike",
+     "title": "Spike: cache the rates",
+     "url": "https://github.example/commit/k1",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-16T14:20:00.000Z",
+     "time": "15:20",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/spike",
+     "title": "Spike: drop the cache",
+     "url": "https://github.example/commit/k2",
+     "madeWithAgent": false
+    }
+   ],
+   "kind": "block",
+   "start": "14:45",
+   "end": "15:20",
+   "minutes": 35,
+   "startsAt": "2026-12-16T13:45:00.000Z",
+   "endsAt": "2026-12-16T14:20:00.000Z"
+  },
+  {
+   "id": "4bda626f87c52cbaa4d9d5b848e9b2ffd7b376a6aeb3ca72d0d8e8f5063b1087",
+   "date": "2026-12-17",
+   "note": null,
+   "projectId": null,
+   "taskId": null,
+   "places": [
+    {
+     "kind": "repository",
+     "id": "acme/agents",
+     "name": "acme/agents"
+    }
+   ],
+   "moments": [
+    {
+     "at": "2026-12-17T09:00:00.000Z",
+     "time": "10:00",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Trailer Claude",
+     "url": "https://github.example/commit/a1",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-17T09:05:00.000Z",
+     "time": "10:05",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Trailer Codex",
+     "url": "https://github.example/commit/a2",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-17T09:10:00.000Z",
+     "time": "10:10",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Trailer Cursor",
+     "url": "https://github.example/commit/a3",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-17T09:15:00.000Z",
+     "time": "10:15",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Trailer Copilot",
+     "url": "https://github.example/commit/a4",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-17T09:20:00.000Z",
+     "time": "10:20",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Trailer Made with Cursor",
+     "url": "https://github.example/commit/a5",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-17T09:25:00.000Z",
+     "time": "10:25",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Account claude",
+     "url": "https://github.example/commit/a6",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-17T09:30:00.000Z",
+     "time": "10:30",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Account Copilot",
+     "url": "https://github.example/commit/a7",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-17T09:35:00.000Z",
+     "time": "10:35",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Account cursoragent",
+     "url": "https://github.example/commit/a8",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-17T09:40:00.000Z",
+     "time": "10:40",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "No agent",
+     "url": "https://github.example/commit/a9",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-17T09:45:00.000Z",
+     "time": "10:45",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/agents",
+     "title": "Human co-author",
+     "url": "https://github.example/commit/a10",
+     "madeWithAgent": false
+    }
+   ],
+   "kind": "block",
+   "start": "09:45",
+   "end": "10:45",
+   "minutes": 60,
+   "startsAt": "2026-12-17T08:45:00.000Z",
+   "endsAt": "2026-12-17T09:45:00.000Z"
+  },
+  {
+   "id": "1bb304176e2d46184f35e52b45b4adcda2def91e9c7b48d9e607cbe235fbae53",
+   "date": "2026-12-18",
+   "note": "Login fails on Safari, Repair the login on Safari",
+   "projectId": null,
+   "taskId": null,
+   "places": [
+    {
+     "kind": "repository",
+     "id": "acme/portal",
+     "name": "acme/portal"
+    }
+   ],
+   "moments": [
+    {
+     "at": "2026-12-18T09:00:00.000Z",
+     "time": "10:00",
+     "kind": "issue_opened",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Login fails on Safari",
+     "url": "https://github.example/acme/portal/issues/1",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T09:10:00.000Z",
+     "time": "10:10",
+     "kind": "comment",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Login fails on Safari",
+     "url": "https://github.example/said/i1-mine",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T09:25:00.000Z",
+     "time": "10:25",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Keep the session on Safari",
+     "url": "https://github.example/commit/c1",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T09:35:00.000Z",
+     "time": "10:35",
+     "kind": "commit",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Test the session on Safari",
+     "url": "https://github.example/commit/c2",
+     "madeWithAgent": true
+    },
+    {
+     "at": "2026-12-18T09:40:00.000Z",
+     "time": "10:40",
+     "kind": "pull_request_opened",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Repair the login on Safari",
+     "url": "https://github.example/acme/portal/pull/2",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T09:45:00.000Z",
+     "time": "10:45",
+     "kind": "pull_request_opened",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Try a different cookie",
+     "url": "https://github.example/acme/portal/pull/4",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T09:50:00.000Z",
+     "time": "10:50",
+     "kind": "comment",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Repair the login on Safari",
+     "url": "https://github.example/said/p2-mine",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T10:05:00.000Z",
+     "time": "11:05",
+     "kind": "review",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Rename the settings",
+     "url": "https://github.example/review/p3-mine",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T10:20:00.000Z",
+     "time": "11:20",
+     "kind": "pull_request_merged",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Repair the login on Safari",
+     "url": "https://github.example/acme/portal/pull/2",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T10:30:00.000Z",
+     "time": "11:30",
+     "kind": "pull_request_closed",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Try a different cookie",
+     "url": "https://github.example/acme/portal/pull/4",
+     "madeWithAgent": false
+    },
+    {
+     "at": "2026-12-18T10:40:00.000Z",
+     "time": "11:40",
+     "kind": "issue_closed",
+     "source": "github",
+     "place": "acme/portal",
+     "title": "Old session warning",
+     "url": "https://github.example/acme/portal/issues/5",
+     "madeWithAgent": false
+    }
+   ],
+   "kind": "block",
+   "start": "09:45",
+   "end": "11:40",
+   "minutes": 115,
+   "startsAt": "2026-12-18T08:45:00.000Z",
+   "endsAt": "2026-12-18T10:40:00.000Z"
+  }
+ ],
+ "unavailableSources": []
+}

@@ -1,0 +1,148 @@
+{
+ "results": {
+  "c1": {
+   "ok": true,
+   "detail": [
+    "10:00 issue_opened Login fails on Safari",
+    "10:10 comment Login fails on Safari",
+    "10:25 commit Keep the session on Safari",
+    "10:35 commit Test the session on Safari [agent]",
+    "10:40 pull_request_opened Repair the login on Safari",
+    "10:45 pull_request_opened Try a different cookie",
+    "10:50 comment Repair the login on Safari",
+    "11:05 review Rename the settings",
+    "11:20 pull_request_merged Repair the login on Safari",
+    "11:30 pull_request_closed Try a different cookie",
+    "11:40 issue_closed Old session warning"
+   ]
+  },
+  "c2": {
+   "ok": true,
+   "detail": "Grace's commits, review and comments and the dependabot[bot] and ada[bot] commits are absent"
+  },
+  "c4": {
+   "ok": true,
+   "detail": [
+    "10:00 commit Read the rates file",
+    "10:20 commit Store the rates",
+    "10:30 pull_request_opened Import the rates",
+    "10:50 pull_request_merged Import the rates",
+    "10:55 commit Round the rates",
+    "11:00 pull_request_opened Merged by Grace",
+    "11:20 pull_request_merged Grace's feature, merged by Ada"
+   ]
+  },
+  "c5": {
+   "ok": true,
+   "detail": {
+    "Trailer Claude": true,
+    "Trailer Codex": true,
+    "Trailer Cursor": true,
+    "Trailer Copilot": true,
+    "Trailer Made with Cursor": true,
+    "Account claude": true,
+    "Account Copilot": true,
+    "Account cursoragent": true,
+    "No agent": false,
+    "Human co-author": false
+   }
+  },
+  "c6": {
+   "ok": true,
+   "detail": {
+    "squashed": [
+     "10:00 commit Read the rates file",
+     "10:20 commit Store the rates",
+     "10:55 commit Round the rates"
+    ],
+    "spike": [
+     "15:00 commit Spike: cache the rates",
+     "15:20 commit Spike: drop the cache"
+    ]
+   }
+  },
+  "c8": {
+   "ok": true,
+   "detail": {
+    "count": 6,
+    "requests": [
+     "POST /graphql Member",
+     "GET /users/ada/events?per_page=100&page=1",
+     "POST /graphql PullRequests",
+     "POST /graphql Issues",
+     "POST /graphql FromEvents",
+     "POST /graphql CommitDetails"
+    ],
+    "searches": {
+     "login": "ada",
+     "authored": "is:pr author:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc",
+     "commented": "is:pr commenter:ada -author:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc",
+     "reviewed": "is:pr reviewed-by:ada -author:ada -commenter:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc",
+     "involved": "is:pr involves:ada -author:ada -commenter:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc"
+    }
+   }
+  },
+  "c7": {
+   "ok": true,
+   "detail": {
+    "down": {
+     "unavailableSources": [
+      "github"
+     ],
+     "calendarSuggestions": 4,
+     "activityBlocks": 0
+    },
+    "refused": {
+     "unavailableSources": [
+      "github"
+     ],
+     "calendarSuggestions": 4,
+     "activityBlocks": 0
+    },
+    "ratelimited": {
+     "unavailableSources": [
+      "github"
+     ],
+     "calendarSuggestions": 4,
+     "activityBlocks": 0
+    },
+    "graphql-error": {
+     "unavailableSources": [
+      "github"
+     ],
+     "calendarSuggestions": 4,
+     "activityBlocks": 0
+    },
+    "partial": {
+     "unavailableSources": [],
+     "suggestions": 4
+    }
+   }
+  },
+  "c3": {
+   "ok": true,
+   "detail": {
+    "before": [
+     "10:00 commit Split the parser",
+     "10:25 commit Test the parser"
+    ],
+    "afterRebase": 0
+   }
+  },
+  "c9": {
+   "ok": true,
+   "detail": "GitHub part with read, not stored, kept in en and nl"
+  }
+ },
+ "marks": {
+  "connect": 10.935,
+  "c1": 14.727,
+  "c8": 20.92,
+  "c7": 20.934,
+  "c3": 35.096,
+  "c3-approve": 38.047,
+  "c3-approved": 40.651,
+  "c9": 43.002,
+  "end": 47.103
+ }
+}
