@@ -325,6 +325,15 @@ describe("a gap question", () => {
     expect(await gapTimesOf(actor)).toEqual([]);
   });
 
+  it("is not asked over an answered moment of another project in the minute an hour ended", async () => {
+    const { actor, acme, northwind } = await withMoments();
+    await answerWithDuration(actor, momentAt(shop, "10:00:48"), northwind.id, "1:00");
+    await hourBetween(actor, acme.id, "09:00", "10:00");
+    await hourBetween(actor, acme.id, "13:00", "14:00");
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
   it("is not asked over an answered moment with other work between it and the hour", async () => {
     const { actor, acme } = await withMoments();
     await hourBetween(actor, acme.id, "09:00", "10:00");
@@ -425,6 +434,20 @@ describe("a gap question at single moments with seconds", () => {
 
     expect(entry).toMatchObject({ startsAt: "2026-12-18T14:43:00.000Z", durationMinutes: 97 });
     expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual([]);
+  });
+
+  it("is asked from 30 minutes up to 4 hours between those whole minutes", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "10:00:50", "15:00:40", "19:01:10"));
+    await hourBetween(actor, acme.id, "10:30", "11:00");
+
+    expect(await gapTimesOf(actor)).toEqual(["10:00 to 10:30", "11:00 to 15:00"]);
+  });
+
+  it("is not asked from a moment in the minute an hour on another project ended, and neither is the moment question", async () => {
+    const { actor, acme, northwind } = await withMoments(...momentsAt(portal, "10:00:48", "12:00"));
+    await hourBetween(actor, northwind.id, "09:00", "10:00");
+
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual(["how long at 12:00 (Acme)"]);
   });
 
   it("keeps the question after it when the one before it is approved", async () => {

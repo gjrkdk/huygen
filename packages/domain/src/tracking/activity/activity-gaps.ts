@@ -52,10 +52,10 @@ export function isPartOfHourOn(projectId: string | undefined, moment: Date, hour
 function inWholeMinutesAtMoments({ startsAt, endsAt }: TimeSpan, earlier: WorkItem[], later: WorkItem[]): TimeSpan {
   const endsOfBlocksAndHours = earlier.filter(({ hasLength }) => hasLength).map((item) => item.endsAt);
   const startsOfBlocksAndHours = later.filter(({ hasLength }) => hasLength).map((item) => item.startsAt);
-  const endsAtMoment = !startsOfBlocksAndHours.some((start) => isSameMoment(start, endsAt));
+  const isEndAtMoment = !startsOfBlocksAndHours.some((start) => isSameMoment(start, endsAt));
   return {
     startsAt: latest([wholeMinuteOf(startsAt), ...endsOfBlocksAndHours]),
-    endsAt: endsAtMoment ? wholeMinuteOf(endsAt) : endsAt,
+    endsAt: isEndAtMoment ? wholeMinuteOf(endsAt) : endsAt,
   };
 }
 

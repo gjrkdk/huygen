@@ -235,12 +235,12 @@ async function handledAmong(transaction: Transaction, actor: Actor, moments: Act
   return new Set(handled.map(({ momentKey }) => momentKey));
 }
 
-function isCovered({ at }: ActivityMoment, hours: TimeSpan[]) {
+function isCoveredToTheMinute({ at }: ActivityMoment, hours: TimeSpan[]) {
   return hours.some(({ startsAt, endsAt }) => startsAt <= at && wholeMinuteOf(at) <= endsAt);
 }
 
 function isAnsweredByHours({ kind, moments }: ActivityGroup, hours: TimeSpan[]) {
-  return kind === "moment_question" && moments.every((moment) => isCovered(moment, hours));
+  return kind === "moment_question" && moments.every((moment) => isCoveredToTheMinute(moment, hours));
 }
 
 function itemOfSpan({ startsAt, endsAt }: TimeSpan, destination: Destination | null): WorkItem {
@@ -253,8 +253,8 @@ function itemOfMoments(moments: ActivityMoment[], destination: Destination | nul
 }
 
 function itemOfGroup(group: ActivityGroup, choices: PlaceChoices): WorkItem {
-  const moments = itemOfMoments(group.moments, destinationOfGroup(group, choices));
-  return group.kind === "block" ? { ...moments, startsAt: group.startsAt, endsAt: group.endsAt, hasLength: true } : moments;
+  const item = itemOfMoments(group.moments, destinationOfGroup(group, choices));
+  return group.kind === "block" ? { ...item, startsAt: group.startsAt, endsAt: group.endsAt, hasLength: true } : item;
 }
 
 function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
@@ -290,7 +290,8 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
     ...groups.map((group) => itemOfGroup(group, choices)),
   ];
   const handledApartFromHours = moments.filter(
-    (moment) => isHandled(moment) && !isCovered(moment, hours) && !isPartOfHourOn(destinationFor(moment, choices)?.projectId, moment.at, hours, work),
+    (moment) =>
+      isHandled(moment) && !hours.some((hour) => isWithin(moment, hour)) && !isPartOfHourOn(destinationFor(moment, choices)?.projectId, moment.at, hours, work),
   );
   const items = [...work, ...handledApartFromHours.map((moment) => itemOfMoments([moment], null))];
   const allWorkIsKnown = unavailableSources.length === 0;
