@@ -1,6 +1,16 @@
+E2E_PORT=3751 pnpm --filter @huygen/web e2e activity-suggestions --project=calendar
+$ playwright test activity-suggestions --project=calendar
 
-Running 1 test using 1 worker
+Running 7 tests using 1 worker
 
-  ✓  1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:127:1 › an empty stretch between work on one project is asked about, and one click makes it an hour (7.4s)
+(node:3715179) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (10.6s)
+  ✓  2 [calendar] › e2e/activity-suggestions.calendar.spec.ts:63:1 › ignoring an event gives its time back to the activity in it (5.8s)
+  ✓  3 [calendar] › e2e/activity-suggestions.calendar.spec.ts:75:1 › the profile shows GitHub as connected, where its app is installed and how to install it on another organization (6.0s)
+  ✓  4 [calendar] › e2e/activity-suggestions.calendar.spec.ts:93:1 › a repository goes to the project picked for its first block, and approve all takes the blocks that have a project (7.8s)
+  ✓  5 [calendar] › e2e/activity-suggestions.calendar.spec.ts:120:1 › a single moment is asked about without times, and an answer makes it an hour (7.6s)
+  ✓  6 [calendar] › e2e/activity-suggestions.calendar.spec.ts:145:1 › an empty stretch between work on one project is asked about, and one click makes it an hour (8.1s)
+  ✓  7 [calendar] › e2e/activity-suggestions.calendar.spec.ts:173:1 › a repository is never suggested again until the profile undoes it (7.6s)
 
-  1 passed (1.7m)
+  7 passed (1.7m)
