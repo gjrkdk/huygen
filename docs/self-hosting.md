@@ -220,7 +220,7 @@ For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected c
 
 ## Suggested hours from activity
 
-Huygen can group what people did themselves, such as commits, reviews and issues, into suggested hours on the time page. No provider can be connected yet. For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work on the day asked and one the day before. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself.
+Huygen can group what people did themselves, such as commits, reviews and issues, into suggested hours on the time page. No provider can be connected yet. For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work on the day asked and one the day before. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
 
 ## Suggested hours from the Microsoft calendar
 

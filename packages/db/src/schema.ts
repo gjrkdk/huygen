@@ -1346,6 +1346,43 @@ export const handledMoments = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.momentKey] })],
 );
 
+export const activityPlaceKinds = ["repository", "linear_project", "linear_team"] as const;
+
+export type ActivityPlaceKind = (typeof activityPlaceKinds)[number];
+
+export const activityChoices = pgTable(
+  "activity_choices",
+  {
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    placeKind: text("place_kind", { enum: activityPlaceKinds }).notNull(),
+    placeId: text("place_id").notNull(),
+    placeName: text("place_name").notNull(),
+    projectId: uuid("project_id"),
+    taskId: uuid("task_id"),
+    chosenAt: timestamp("chosen_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.workspaceId, table.userId, table.placeKind, table.placeId] }),
+    foreignKey({
+      name: "activity_choices_project_fk",
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [projects.workspaceId, projects.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "activity_choices_task_fk",
+      columns: [table.workspaceId, table.taskId],
+      foreignColumns: [tasks.workspaceId, tasks.id],
+    }),
+    check("activity_choices_place_kind_check", sql`${table.placeKind} in ('repository', 'linear_project', 'linear_team')`),
+    check("activity_choices_task_needs_project_check", sql`${table.taskId} is null or ${table.projectId} is not null`),
+  ],
+);
+
 export const referenceRates = pgTable(
   "reference_rates",
   {

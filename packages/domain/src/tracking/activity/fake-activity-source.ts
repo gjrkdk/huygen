@@ -1,8 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { NoActivitySourceConnected, type ActivityMoment, type ActivitySource } from "./activity-source";
+import { NoActivitySourceConnected, type ActivityMoment, type ActivityPlace, type ActivitySource } from "./activity-source";
 
 export interface FakeActivitySource extends ActivitySource {
   connect(userId: string, moments: ActivityMoment[]): void;
+}
+
+export function repository(name: string): ActivityPlace {
+  return { kind: "repository", id: name, name };
 }
 
 export function activityMoment(moment: Partial<Omit<ActivityMoment, "at">> & { at: string }): ActivityMoment {
@@ -10,7 +14,7 @@ export function activityMoment(moment: Partial<Omit<ActivityMoment, "at">> & { a
     id: randomUUID(),
     source: "github",
     kind: "commit",
-    place: "acme/portal",
+    places: [repository("acme/portal")],
     title: "Fix the login",
     url: "https://github.com/acme/portal/commit/1f0c2d4",
     madeWithAgent: false,

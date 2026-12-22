@@ -1,3 +1,4 @@
+import type { ActivityPlaceKind } from "@huygen/db";
 import type { TimeRange } from "../suggestion";
 
 export const activityProviders = ["github", "linear"] as const;
@@ -18,12 +19,18 @@ export const momentKinds = [
 
 export type MomentKind = (typeof momentKinds)[number];
 
+export interface ActivityPlace {
+  kind: ActivityPlaceKind;
+  id: string;
+  name: string;
+}
+
 export interface ActivityMoment {
   id: string;
   source: ActivityProvider;
   kind: MomentKind;
   at: Date;
-  place: string;
+  places: [ActivityPlace, ...ActivityPlace[]];
   title: string;
   url: string;
   madeWithAgent: boolean;

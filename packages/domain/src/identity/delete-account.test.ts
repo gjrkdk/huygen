@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
 import {
   accounts,
+  activityChoices,
   closeDatabase,
   confirmations,
   createDatabase,
+  enterMemberUser,
   eq,
   invitations,
   inWorkspace,
@@ -21,13 +23,15 @@ import { invalidFieldsOf } from "../../test/invalid-input";
 import { issueConfirmation } from "../confirmation/confirmation";
 import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
+import { approveActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
+import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { listUnbilledTime } from "../tracking/time-overview";
 import { connectApp } from "./connected-apps";
 import { createIdentity, Forbidden, InvalidCredentials, Unauthenticated, type Actor } from "./identity";
 import { fakeEmailTransport } from "../billing/fake-email-transport";
 import { inviteColleague, listTeam } from "./invitations";
-import { transferOwnership } from "./team-changes";
+import { leaveWorkspace, transferOwnership } from "./team-changes";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -222,5 +226,41 @@ describe("deleteAccount of an owner with a team", () => {
     expect(await workspaceExists(owner.actor.workspaceId)).toBe(true);
     expect(await workspaceExists(member.actor.workspaceId)).toBe(true);
     expect((await listTeam(database, { ...asAdmin, role: "owner" })).members.map(({ userId }) => userId)).toEqual([asAdmin.userId]);
+  });
+});
+
+describe("the choices of where activity goes", () => {
+  const activity = fakeActivitySource();
+  const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+
+  async function approveABlock(member: Actor, time: string) {
+    const client = await addClient(database, member, globex);
+    const project = await addProject(database, member, { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
+    activity.connect(member.userId, [activityMoment({ at: `2026-12-18T${time}:00Z` }), activityMoment({ at: `2026-12-18T${time}:30Z` })]);
+    const sources = { activity, calendar: null };
+    const [block] = await listActivitySuggestions(database, member, sources, day);
+    await approveActivitySuggestion(database, member, sources, { ...day, id: block!.id, projectId: project.id });
+  }
+
+  function choicesOf(member: Actor) {
+    return inWorkspace(database, member.workspaceId, async (transaction) => {
+      await enterMemberUser(transaction, member.userId);
+      return transaction.select().from(activityChoices);
+    });
+  }
+
+  it("go with the account, also in a workspace the person left before, and stay for the others", async () => {
+    const [ada, grace, alan] = [await signedUp("Ada"), await signedUp("Grace"), await signedUp("Alan")];
+    const [atGrace, atAlan] = [await joined(ada, grace.actor), await joined(ada, alan.actor)];
+    await approveABlock(atGrace, "08:00");
+    await approveABlock(atAlan, "10:00");
+    await approveABlock(grace.actor, "08:00");
+    await leaveWorkspace(database, atAlan);
+    expect([await choicesOf(atGrace), await choicesOf(atAlan)].map(({ length }) => length)).toEqual([1, 1]);
+
+    await identity.deleteAccount(ada.headers, { email: ada.email });
+
+    expect([await choicesOf(atGrace), await choicesOf(atAlan)]).toEqual([[], []]);
+    expect(await choicesOf(grace.actor)).toHaveLength(1);
   });
 });

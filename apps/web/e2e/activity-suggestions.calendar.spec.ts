@@ -71,3 +71,49 @@ test("ignoring an event gives its time back to the activity in it", async ({ pag
 
   await expect(morning).toContainText("09:15 to 11:20");
 });
+
+test("a repository goes to the project picked for its first block, and approve all takes the blocks that have a project", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  await page.goto("/time");
+  const blocks = page.getByRole("listitem", { name: /^Suggested from your activity/ });
+  const approveAll = page.getByRole("button", { name: "Approve all with a project" });
+  const first = blocks.filter({ hasText: "13:05 to 13:45" });
+  const next = blocks.filter({ hasText: "09:15 to 10:45" });
+  await expect(next.getByLabel("Project").locator("option:checked")).toHaveText("Choose a project");
+  await expect(approveAll).toHaveCount(0);
+
+  await first.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await first.getByRole("button", { name: "Approve" }).click();
+
+  await expect(first).toHaveCount(0);
+  await expect(next.getByLabel("Project").locator("option:checked")).toHaveText("Website · Acme");
+  await expect(approveAll).toHaveCount(1);
+
+  await approveAll.click();
+
+  await expect(page.getByRole("listitem").filter({ hasText: "From activity" })).toHaveCount(3);
+  await expect(blocks).toHaveCount(1);
+  await expect(blocks).toContainText("Northwind shop");
+  await expect(approveAll).toHaveCount(0);
+});
+
+test("a repository is never suggested again until the profile undoes it", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  await page.goto("/time");
+  const blocks = page.getByRole("listitem", { name: /^Suggested from your activity/ });
+  await expect(blocks).toHaveCount(4);
+
+  await blocks.first().getByRole("button", { name: "Never suggest from acme/portal" }).click();
+
+  await expect(blocks).toHaveCount(1);
+  await page.goto("/profile");
+  const places = page.getByRole("region", { name: "Never suggested" });
+  await expect(places).toContainText("acme/portal");
+  await places.getByRole("button", { name: "Suggest again: acme/portal" }).click();
+
+  await expect(places).toHaveCount(0);
+  await page.goto("/time");
+  await expect(blocks).toHaveCount(4);
+});
