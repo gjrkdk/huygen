@@ -1,0 +1,66 @@
+[
+ {
+  "mode": "busy",
+  "method": "POST",
+  "path": "/graphql",
+  "operation": "Member",
+  "variables": {}
+ },
+ {
+  "mode": "busy",
+  "method": "GET",
+  "path": "/users/ada/events?per_page=100&page=1"
+ },
+ {
+  "mode": "busy",
+  "method": "POST",
+  "path": "/graphql",
+  "operation": "PullRequests",
+  "variables": {
+   "login": "ada",
+   "authored": "is:pr author:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc",
+   "commented": "is:pr commenter:ada -author:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc",
+   "reviewed": "is:pr reviewed-by:ada -author:ada -commenter:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc",
+   "involved": "is:pr involves:ada -author:ada -commenter:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc"
+  }
+ },
+ {
+  "mode": "busy",
+  "method": "POST",
+  "path": "/graphql",
+  "operation": "Issues",
+  "variables": {
+   "issues": "is:issue involves:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc"
+  }
+ },
+ {
+  "mode": "busy",
+  "method": "GET",
+  "path": "/users/ada/events?per_page=100&page=2"
+ },
+ {
+  "mode": "busy",
+  "method": "GET",
+  "path": "/users/ada/events?per_page=100&page=3"
+ },
+ {
+  "mode": "busy",
+  "method": "POST",
+  "path": "/graphql",
+  "operation": "FromEvents",
+  "heads": 25
+ },
+ {
+  "mode": "busy",
+  "method": "POST",
+  "path": "/graphql",
+  "operation": "CommitDetails",
+  "batches": [
+   100,
+   100,
+   100,
+   100,
+   100
+  ]
+ }
+]

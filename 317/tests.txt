@@ -1,30 +1,33 @@
-Commit 59237ab, local runs
+Commit da0b715, local runs
 
-@huygen/domain: first run 1599 passed, 4 failed (all 'Test timed out in 5000ms', src/tracking/member-rates.test.ts, not touched by this PR)
-@huygen/domain: rerun of that file: 24 passed
- Test Files  1 failed | 89 passed (90)
-      Tests  4 failed | 1599 passed (1603)
+@huygen/domain
+ Test Files  90 passed (90)
+      Tests  1603 passed (1603)
 
 @huygen/api
  Test Files  80 passed | 1 skipped (81)
-      Tests  930 passed | 3 skipped (933)
+      Tests  935 passed | 3 skipped (938)
 
 @huygen/web
  Test Files  17 passed (17)
       Tests  101 passed (101)
 
-Browser tests activity-suggestions (calendar project)
-  ✓  1 activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (11.9s)
-  ✓  2 activity-suggestions.calendar.spec.ts:63:1 › ignoring an event gives its time back to the activity in it (6.5s)
-  ✓  3 activity-suggestions.calendar.spec.ts:75:1 › the profile shows GitHub as connected, where its app is installed and how to install it on another organization (5.9s)
-  ✓  4 activity-suggestions.calendar.spec.ts:93:1 › a repository goes to the project picked for its first block, and approve all takes the blocks that have a project (7.2s)
-  ✓  5 activity-suggestions.calendar.spec.ts:120:1 › a single moment is asked about without times, and an answer makes it an hour (6.9s)
-  ✓  6 activity-suggestions.calendar.spec.ts:145:1 › a repository is never suggested again until the profile undoes it (6.8s)
-  ✓  7 activity-suggestions.calendar.spec.ts:165:1 › the time page names a source that cannot be reached, and still shows the calendar suggestions (5.4s)
-  7 passed (1.5m)
+Adapter tests (packages/api/test/github-activity.test.ts)
+ Test Files  1 passed (1)
+      Tests  44 passed (44)
 
-GitHub checks on 59237ab
-check pass 8m23s
-docker pass 1m19s
-e-invoices pass 45s
-hosted pass 55s
+Browser tests activity-suggestions (calendar project)
+  ✓  1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (7.2s)
+  ✓  2 [calendar] › e2e/activity-suggestions.calendar.spec.ts:63:1 › ignoring an event gives its time back to the activity in it (4.2s)
+  ✓  3 [calendar] › e2e/activity-suggestions.calendar.spec.ts:75:1 › the profile shows GitHub as connected, where its app is installed and how to install it on another organization (3.8s)
+  ✓  4 [calendar] › e2e/activity-suggestions.calendar.spec.ts:93:1 › a repository goes to the project picked for its first block, and approve all takes the blocks that have a project (4.8s)
+  ✓  5 [calendar] › e2e/activity-suggestions.calendar.spec.ts:120:1 › a single moment is asked about without times, and an answer makes it an hour (4.7s)
+  ✓  6 [calendar] › e2e/activity-suggestions.calendar.spec.ts:145:1 › a repository is never suggested again until the profile undoes it (5.5s)
+  ✓  7 [calendar] › e2e/activity-suggestions.calendar.spec.ts:165:1 › the time page names a source that cannot be reached, and still shows the calendar suggestions (3.6s)
+  7 passed (1.0m)
+
+GitHub checks on da0b715
+check pass 8m3s
+docker pass 1m15s
+e-invoices pass 33s
+hosted pass 1m11s

@@ -8,11 +8,6 @@
  },
  {
   "mode": "ok",
-  "method": "GET",
-  "path": "/users/ada/events?per_page=100&page=1"
- },
- {
-  "mode": "ok",
   "method": "POST",
   "path": "/graphql",
   "operation": "PullRequests",
@@ -23,6 +18,11 @@
    "reviewed": "is:pr reviewed-by:ada -author:ada -commenter:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc",
    "involved": "is:pr involves:ada -author:ada -commenter:ada updated:>=2026-12-14T17:00:00Z sort:updated-desc"
   }
+ },
+ {
+  "mode": "ok",
+  "method": "GET",
+  "path": "/users/ada/events?per_page=100&page=1"
  },
  {
   "mode": "ok",
@@ -37,12 +37,16 @@
   "mode": "ok",
   "method": "POST",
   "path": "/graphql",
-  "operation": "FromEvents"
+  "operation": "FromEvents",
+  "heads": 7
  },
  {
   "mode": "ok",
   "method": "POST",
   "path": "/graphql",
-  "operation": "CommitDetails"
+  "operation": "CommitDetails",
+  "batches": [
+   25
+  ]
  }
 ]
