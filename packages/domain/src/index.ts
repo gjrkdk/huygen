@@ -312,7 +312,9 @@ export {
   type SuggestionIgnoring,
 } from "./tracking/calendar/calendar-suggestions";
 export {
+  ActivityAccessRefused,
   activityProviders,
+  ActivityUnavailable,
   momentKinds,
   NoActivitySourceConnected,
   type ActivityMoment,
@@ -340,10 +342,14 @@ export { approveAllSuggestions, type SuggestionSources } from "./tracking/approv
 export { activityMoment, fakeActivitySource, repository, type FakeActivitySource } from "./tracking/activity/fake-activity-source";
 export { suggestedDaysBefore, type SuggestionChange, type SuggestionDay } from "./tracking/suggestion";
 export { calendarEvent, fakeCalendar, type FakeCalendar } from "./tracking/calendar/fake-calendar";
+export { type CalendarConnection, type CalendarReaders } from "./identity/calendar-connections";
+export { connectionStatuses, type ConnectionStatus } from "./identity/provider-connection";
 export {
-  calendarConnectionStatuses,
-  type CalendarConnection,
-  type CalendarConnectionStatus,
-  type CalendarReaders,
-} from "./identity/calendar-connections";
+  connectableActivityProviders,
+  ConnectionNotSetUp,
+  type ActivityConnection,
+  type ActivityInstallation,
+  type InstallationReaders,
+  type ListInstallations,
+} from "./identity/activity-connections";
 export { GrantNotRevoked } from "./identity/grant-revocation";

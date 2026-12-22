@@ -127,3 +127,9 @@
 - Symptom: while building #311, turning on `accountLinking.allowDifferentEmails` so people can link Google, Microsoft or GitHub of another address from the profile would also have let a calendar connect for an account of another address, which spec 11 forbids.
 - Cause: Better Auth's account linking options are global. They apply to the social providers and to the calendar providers of the generic OAuth plugin alike; there is no per provider switch.
 - Fix: the same-address rule for calendars moved into `user.validateUserInfo` (`providerUserInfoCheck` in `packages/domain/src/identity/social-sign-in.ts`), which refuses a `link-account` of a calendar provider whose address is not the user's own. `calendar-connections.test.ts` still expects `email_does_not_match`. Before changing an `accountLinking` option, check what it does to the calendar providers too.
+
+## Two requests at once would have disconnected GitHub
+
+- Symptom: found while building #316, before it could happen. Two requests of one user that both found an expired GitHub token, such as two open tabs, would have shown the connection as disconnected, although nothing was wrong with it.
+- Cause: GitHub ends a refresh token the moment it is used and gives a new one. The calendar code refreshed without a lock, so the second request would have sent the refresh token the first had just used, got `bad_refresh_token` and deleted the tokens the first had just stored. GitHub also answers a refused refresh with status 200 and an `error` in the body, so the status alone says nothing.
+- Fix: `readThroughConnection` in `packages/domain/src/identity/provider-connection.ts` refreshes under a lock on the account row and first looks whether another request refreshed meanwhile. The calendars go through it too. A new provider connection uses it instead of a refresh of its own.

@@ -23,7 +23,9 @@ interface FakeProvider {
   offline: (authorization: URL) => boolean;
   rotatesRefreshTokens: boolean;
   revokedGrant: Record<string, string>;
+  tokenErrorStatus?: number;
   revocationEndpoint?: string;
+  tokenDeletion?: { endpoint: string; authorization: string };
 }
 
 export const fakeGoogleKeys = { clientId: "fake-google-client-id.apps.googleusercontent.com", clientSecret: "fake-google-client-secret" };
@@ -106,6 +108,11 @@ const github: FakeProvider = {
   offline: () => true,
   rotatesRefreshTokens: true,
   revokedGrant: { error: "bad_refresh_token", error_description: "The refresh token passed is incorrect or expired." },
+  tokenErrorStatus: 200,
+  tokenDeletion: {
+    endpoint: `https://api.github.com/applications/${fakeGitHubKeys.clientId}/token`,
+    authorization: `Basic ${Buffer.from(`${fakeGitHubKeys.clientId}:${fakeGitHubKeys.clientSecret}`).toString("base64")}`,
+  },
 };
 
 function base64Url(value: object) {
@@ -129,7 +136,7 @@ interface Approval {
 }
 
 interface Grant {
-  sub: string;
+  profile: ProviderProfile;
   tokens: Set<string>;
   revoked: boolean;
 }
@@ -183,11 +190,25 @@ function fakeProvider(provider: FakeProvider) {
       if (revocationFailure) return Response.json(revocationFailure.answer, { status: revocationFailure.status });
       const grant = grants.find(({ tokens, revoked }) => !revoked && tokens.has(body.get("token") ?? ""));
       if (!grant) return Response.json({ error: "invalid_token", error_description: "Token expired or revoked" }, { status: 400 });
-      for (const ofTheUser of grants.filter(({ sub }) => sub === grant.sub)) {
+      for (const ofTheUser of grants.filter(({ profile }) => profile.sub === grant.profile.sub)) {
         ofTheUser.revoked = true;
         for (const token of ofTheUser.tokens) refreshable.delete(token);
       }
       return new Response(null, { status: 200 });
+    }
+    if (provider.tokenDeletion && url === provider.tokenDeletion.endpoint && init?.method === "DELETE") {
+      if (new Headers(init.headers).get("authorization") !== provider.tokenDeletion.authorization) {
+        return Response.json({ message: "Bad credentials", status: "401" }, { status: 401 });
+      }
+      const body = new URLSearchParams(JSON.parse(String(init.body)) as Record<string, string>);
+      revocationRequests.push(body);
+      if (revocationFailure) return Response.json(revocationFailure.answer, { status: revocationFailure.status });
+      const accessToken = body.get("access_token") ?? "";
+      const grant = grants.find(({ tokens, revoked }) => !revoked && tokens.has(accessToken));
+      if (!grant || !holders.delete(accessToken)) return Response.json({ message: "Not Found", status: "404" }, { status: 404 });
+      grant.revoked = true;
+      for (const token of grant.tokens) refreshable.delete(token);
+      return new Response(null, { status: 204 });
     }
     if (url !== provider.tokenEndpoint) return realFetch(input, init);
     const body = new URLSearchParams(String(init?.body));
@@ -206,14 +227,18 @@ function fakeProvider(provider: FakeProvider) {
           { status: 400 },
         );
       }
-      if (scope === undefined) return Response.json(provider.revokedGrant, { status: 400 });
+      if (scope === undefined) return Response.json(provider.revokedGrant, { status: provider.tokenErrorStatus ?? 400 });
       const accessToken = `access-${randomUUID()}`;
       refreshed.push(accessToken);
       const grant = grants.find(({ tokens }) => tokens.has(used));
       grant?.tokens.add(accessToken);
       if (!provider.rotatesRefreshTokens) return Response.json({ access_token: accessToken, expires_in: 3599, scope, token_type: "Bearer" });
       const refreshToken = `refresh-${randomUUID()}`;
-      grant?.tokens.add(refreshToken);
+      if (grant) {
+        for (const token of grant.tokens) holders.delete(token);
+        grant.tokens.add(refreshToken);
+        holders.set(accessToken, grant.profile);
+      }
       refreshable.delete(used);
       refreshable.set(refreshToken, scope);
       return Response.json({ access_token: accessToken, refresh_token: refreshToken, expires_in: 3599, scope, token_type: "Bearer" });
@@ -231,7 +256,7 @@ function fakeProvider(provider: FakeProvider) {
     if (refreshToken) refreshable.set(refreshToken, scope);
     const accessToken = `access-${randomUUID()}`;
     holders.set(accessToken, profile);
-    grants.push({ sub: profile.sub, tokens: new Set([accessToken, ...(refreshToken ? [refreshToken] : [])]), revoked: false });
+    grants.push({ profile, tokens: new Set([accessToken, ...(refreshToken ? [refreshToken] : [])]), revoked: false });
     return Response.json({
       access_token: accessToken,
       expires_in: 3599,
@@ -250,8 +275,8 @@ function fakeProvider(provider: FakeProvider) {
     refreshed,
     refreshRequests,
     revocationRequests,
-    grantsOf(profile: ProviderProfile) {
-      return grants.filter(({ sub }) => sub === profile.sub).map(({ revoked }) => ({ revoked }));
+    grantsOf({ sub }: ProviderProfile) {
+      return grants.filter(({ profile }) => profile.sub === sub).map(({ revoked }) => ({ revoked }));
     },
     takeRevocationsDown() {
       revocationFailure = { status: 503, answer: { error: "internal_failure" } };

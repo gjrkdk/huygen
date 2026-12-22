@@ -200,7 +200,7 @@ They are the keys of a GitHub App of your own. Register it under Settings, Devel
 2. Under "Callback URL", enter `https://huygen.example.com/api/auth/callback/github`, with your own address. Leave "Request user authorization (OAuth) during installation" off.
 3. Keep "Expire user authorization tokens" selected, so the tokens GitHub gives for signing in expire and are refreshed.
 4. Under "Webhook", clear "Active": Huygen uses no webhook.
-5. Under "Permissions", Account permissions, set "Email addresses" to "Read-only". Signing in needs no other permission.
+5. Under "Permissions", Account permissions, set "Email addresses" to "Read-only". Signing in needs no other permission; suggested hours do, see [Connect GitHub for suggested hours](#connect-github-for-suggested-hours).
 6. Under "Where can this GitHub App be installed?", choose "Any account". People sign in by authorizing the app; they do not have to install it.
 7. Create the app. Its Client ID is `GITHUB_CLIENT_ID`. Under "Client secrets", generate a new client secret; its value is `GITHUB_CLIENT_SECRET`.
 
@@ -218,9 +218,28 @@ The same keys let people connect their Google calendar from their profile. Add `
 
 For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected calendar with a standup at 09:00, a weekly meeting at 11:00 and a workshop at 14:00 on the day asked, and the same weekly meeting the day before, without Google.
 
+## Connect GitHub for suggested hours
+
+People connect GitHub from their profile, so Huygen can suggest hours from what they did there themselves. This version makes and keeps the connection; the suggestions from it follow in a later version. It goes through the same GitHub App as signing in, as a separate step with tokens of its own: signing in with GitHub connects nothing, and connecting does not make GitHub a way to sign in. Add this to the app from [Sign in with GitHub](#sign-in-with-github):
+
+1. Under "Callback URL", add `https://huygen.example.com/api/auth/callback/github-activity` as a second address, with your own address, and keep the first.
+2. Under "Permissions", Repository permissions, set "Contents", "Pull requests" and "Issues" to "Read-only". "Metadata" is then on "Read-only" as well. Leave everything else on "No access".
+3. Keep "Expire user authorization tokens" selected, and "Active" under "Webhook" cleared: Huygen refreshes the tokens when it uses them and uses no webhook.
+4. Set `GITHUB_APP_SLUG` in `.env` to the last part of the app's address, `https://github.com/apps/<slug>`:
+
+```sh
+GITHUB_APP_SLUG=
+```
+
+Without `GITHUB_APP_SLUG`, or without the two GitHub keys, no button to connect GitHub shows. The slug without the keys stops Huygen at start with a message that says what is missing.
+
+Huygen reads private repositories only where the app is installed and the person has access themselves. The profile lists the accounts and organizations where it is installed for them, and links to installing it on another one. In an organization the person does not own, an owner has to install it. When you add permissions to an app that is installed already, GitHub asks the owner of each installation to accept them.
+
+The GitHub account may have another email address than the Huygen account. A GitHub account is connected to one Huygen account at a time, and connecting another GitHub account replaces the one before. When GitHub no longer accepts the access, the profile shows GitHub as disconnected with a button to connect it again. Disconnecting revokes Huygen's token at GitHub and deletes it, and keeps what the person decided about suggestions. When GitHub cannot be reached at that moment, Huygen logs it and disconnects anyway. Deleting the account does the same with the tokens for signing in and for suggestions.
+
 ## Suggested hours from activity
 
-Huygen can group what people did themselves, such as commits, reviews and issues, into suggested hours on the time page. No provider can be connected yet. For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work and a single moment on the day asked, and one stretch the day before. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
+Huygen can group what people did themselves, such as commits, reviews and issues, into suggested hours on the time page. For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work and a single moment on the day asked, and one stretch the day before, and shows GitHub as connected on the profile. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
 
 ## Suggested hours from the Microsoft calendar
 

@@ -1,10 +1,12 @@
 import "server-only";
 import {
+  activityConnectionsFrom,
   activityFrom,
   calendarFrom,
   createApi,
   emailTransportFrom,
   freeAccessDaysFrom,
+  gitHubAppSlugFrom,
   gitHubSignInFrom,
   googleSignInFrom,
   microsoftSignInFrom,
@@ -52,8 +54,10 @@ export function getApi() {
     google: googleSignInFrom(process.env),
     microsoft: microsoftSignInFrom(process.env),
     github: gitHubSignInFrom(process.env),
+    gitHubAppSlug: gitHubAppSlugFrom(process.env),
     calendar: calendarFrom(process.env),
     activity: activityFrom(process.env),
+    activityConnections: activityConnectionsFrom(process.env),
   });
   return api;
 }

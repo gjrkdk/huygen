@@ -18,6 +18,15 @@ test("under SIGN_UP=first the first account signs up, after which sign up is clo
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Plan" })).toHaveCount(0);
   expect((await page.goto("/settings/plan"))?.status()).toBe(404);
+
+  await page.route("https://github.com/**", (route) => route.fulfill({ contentType: "text/html", body: "<h1>GitHub</h1>" }));
+  await page.goto("/profile?provider=github-activity&error=access_denied");
+  const activity = page.getByRole("region", { name: "Activity" });
+  await expect(activity).toContainText("GitHub: Not connected");
+  await expect(activity.getByRole("alert")).toHaveText("GitHub did not give Huygen access.");
+  await activity.getByRole("button", { name: "Connect GitHub" }).click();
+  await expect(page.getByRole("heading", { name: "GitHub" })).toBeVisible();
+  expect(new URL(new URL(page.url()).searchParams.get("redirect_uri")!).pathname).toBe("/api/auth/callback/github-activity");
   await page.context().clearCookies();
 
   await page.goto("/sign-up");

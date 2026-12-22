@@ -21,8 +21,10 @@ import {
   type Transaction,
 } from "@huygen/db";
 import type { BillingPort } from "./billing-port";
+import { activityProviderOfProviderId } from "./activity-connections";
 import { calendarOfProviderId } from "./calendar-connections";
-import { grantOf, type Grant } from "./grant-revocation";
+import type { Grant } from "./grant-revocation";
+import { storedTokens } from "./provider-connection";
 import { forgetActivityChoicesOf } from "../tracking/activity/activity-choices";
 import { forgetHandledMomentsOf } from "../tracking/activity/activity-suggestions";
 import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
@@ -139,18 +141,18 @@ async function leaveForGood(transaction: Transaction, holder: AccountHolder, mem
 }
 
 function providerOf(providerId: string) {
-  return signInProviderOfProviderId(providerId) ?? calendarOfProviderId(providerId);
+  return signInProviderOfProviderId(providerId) ?? calendarOfProviderId(providerId) ?? activityProviderOfProviderId(providerId);
 }
 
 async function grantsOf(transaction: Transaction, userId: string): Promise<Grant[]> {
   const stored = await transaction
-    .select({ providerId: accounts.providerId, accessToken: accounts.accessToken, refreshToken: accounts.refreshToken })
+    .select({ providerId: accounts.providerId, ...storedTokens })
     .from(accounts)
-    .where(eq(accounts.userId, userId));
+    .where(eq(accounts.userId, userId))
+    .for("update");
   return stored.flatMap(({ providerId, ...tokens }) => {
     const provider = providerOf(providerId);
-    const grant = provider && grantOf(provider, tokens);
-    return grant ? [grant] : [];
+    return provider ? [{ provider, tokens }] : [];
   });
 }
 

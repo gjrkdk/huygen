@@ -23,7 +23,7 @@ Both scripts that can fail on their own, the backup and the update, send a messa
 - A Telegram bot and chat, from [Telegram](#telegram).
 - A live Stripe account for Bold Innovations BV with Managed Payments, from [Billing through Stripe](#billing-through-stripe). The server runs without it, and then has no plans.
 - The Google Cloud project and the Microsoft Entra app from [Google and Microsoft](#google-and-microsoft), for signing in with them and the suggested hours from their calendars. The server runs without them, and then shows no Google or Microsoft buttons.
-- The GitHub App from [GitHub](#github), for signing in with GitHub. The server runs without it, and then shows no GitHub buttons.
+- The GitHub App from [GitHub](#github), for signing in with GitHub and connecting it for suggested hours. The server runs without it, and then shows no GitHub buttons.
 - A domain name for the server. The hosted version runs on `huygen.boldinnovations.io`, an A record in the `boldinnovations.io` zone that points at the IPv4 address of the server. Use a real name rather than a wildcard DNS service such as `<ip>.sslip.io`: KPN Veilig Browsen and other network and mail filters block sslip.io, so people on those networks could not open Huygen or the links in its emails.
 - The image on GHCR set to public (GitHub, the package `huygen`, Package settings, Change visibility), so the server pulls it without a token.
 - A deploy key pair for the deploy workflow:
@@ -81,7 +81,7 @@ Docker updates its packages only when you run `apt upgrade`; unattended upgrades
 | `STRIPE_PRICE_MONTHLY`, `STRIPE_PRICE_YEARLY` | The ids of the monthly and yearly prices, from the same section                  |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The OAuth client of the Google Cloud project from [Google and Microsoft](#google-and-microsoft) |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | The Entra app and its client secret, from the same section                   |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The GitHub App and its client secret, from [GitHub](#github) |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_APP_SLUG` | The GitHub App, its client secret and the last part of its address, from [GitHub](#github) |
 
 `BETTER_AUTH_URL` is `https://` followed by `HUYGEN_DOMAIN`; `deploy/hosted/compose.yaml` sets it, with `SIGN_UP`, `HOSTED` and `EMAIL_DAILY_LIMIT`, and those win over `.env`. Any other variable of [`.env.example`](../../.env.example) in the repository root, such as Peppol, can be added. Apply a change with `docker compose up -d` in `/opt/huygen`.
 
@@ -240,10 +240,11 @@ The hosted version signs people in with Google and Microsoft and reads their cal
 
 ## GitHub
 
-The hosted version signs people in with GitHub through a GitHub App of Bold Innovations BV. Only the maintainer can register it, once:
+The hosted version signs people in with GitHub, and connects it for suggested hours, through a GitHub App of Bold Innovations BV. Only the maintainer can register it, once:
 
 1. On the GitHub organization of Bold Innovations BV, register the app as in [Sign in with GitHub](../../docs/self-hosting.md#sign-in-with-github) in the self hosting guide, with `https://huygen.boldinnovations.io/api/auth/callback/github` as the callback URL, the homepage `https://huygen.boldinnovations.io`, and "Any account" as where it can be installed.
 2. Put its Client ID and the value of a client secret in `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`, apply them and check signing up, signing in and linking GitHub from the profile with a real account.
+3. For suggested hours, follow [Connect GitHub for suggested hours](../../docs/self-hosting.md#connect-github-for-suggested-hours): add `https://huygen.boldinnovations.io/api/auth/callback/github-activity` as a second callback URL, set the repository permissions, and put the app's slug in `GITHUB_APP_SLUG`. Apply it, and check with a real account that the profile connects GitHub, lists where the app is installed, and disconnects, after which GitHub no longer accepts the token.
 
 ## Telegram
 
