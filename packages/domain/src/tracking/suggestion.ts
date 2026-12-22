@@ -20,6 +20,11 @@ export interface SuggestionChange {
   note?: string | null | undefined;
 }
 
+export interface Destination {
+  projectId: string;
+  taskId: string | null;
+}
+
 export interface TimeRange {
   from: Date;
   to: Date;

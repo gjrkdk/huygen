@@ -17,7 +17,7 @@ function send(path: string, body: unknown, cookie: string, on = withActivity) {
 async function listed(cookie: string) {
   const response = await withActivity.request(suggestionsOfTheDay, { headers: { cookie } });
   expect(response.status).toBe(200);
-  return ((await response.json()) as { suggestions: { id: string; date: string; start: string; end: string }[] }).suggestions;
+  return ((await response.json()) as { suggestions: { id: string; date: string; start: string; end: string; projectId: string | null }[] }).suggestions;
 }
 
 async function projectFor(cookie: string) {
@@ -50,6 +50,9 @@ describe("/v1/activity-suggestions", () => {
       startsAt: "2026-12-18T11:05:00.000Z",
       endsAt: "2026-12-18T11:55:00.000Z",
       note: "Discount codes",
+      projectId: null,
+      taskId: null,
+      places: [{ kind: "linear_project", id: "northwind-shop", name: "Northwind shop" }],
       moments: [
         {
           at: "2026-12-18T11:20:00.000Z",
@@ -76,6 +79,47 @@ describe("/v1/activity-suggestions", () => {
     expect((await send(`${yesterday}/ignore`, day, cookie)).status).toBe(204);
     expect((await send(`${yesterday}/ignore`, day, cookie)).status).toBe(404);
     expect((await listed(cookie)).map(({ id }) => `/v1/activity-suggestions/${id}`)).toEqual([afternoon]);
+  });
+
+  it("suggests the project chosen for a repository again, and approves all of the day that have a project", async () => {
+    const { cookie, session } = await signUp();
+    const project = await projectFor(cookie);
+    calendar.connect(session.user.id, []);
+    const [yesterday] = await listed(cookie);
+    await send(`/v1/activity-suggestions/${yesterday!.id}/approve`, { ...day, projectId: project.id }, cookie);
+
+    expect((await listed(cookie)).map(({ start, projectId }) => [start, projectId])).toEqual([
+      ["09:15", project.id],
+      ["12:05", null],
+      ["15:50", project.id],
+    ]);
+    const all = await send("/v1/suggestions/approve-all", day, cookie);
+
+    expect(all.status).toBe(201);
+    expect(((await all.json()) as { timeEntries: { source: string }[] }).timeEntries.map(({ source }) => source)).toEqual(["activity", "activity"]);
+    expect((await listed(cookie)).map(({ start }) => start)).toEqual(["12:05"]);
+  });
+
+  it("marks a repository as never suggested, lists it and suggests it again", async () => {
+    const { cookie, session } = await signUp();
+    calendar.connect(session.user.id, []);
+    const portal = { kind: "repository", id: "acme/portal", name: "acme/portal" };
+    const neverSuggested = async () => (await withActivity.request("/v1/profile/never-suggested-places", { headers: { cookie } })).json();
+    const [yesterday] = await listed(cookie);
+    const path = `/v1/activity-suggestions/${yesterday!.id}/never-suggest`;
+
+    const elsewhere = await send(path, { ...day, place: { kind: "repository", id: "acme/other" } }, cookie);
+    expect(elsewhere.status).toBe(422);
+    expect(await elsewhere.json()).toMatchObject({ fields: { place: expect.any(String) } });
+
+    expect((await send(path, { ...day, place: { kind: portal.kind, id: portal.id } }, cookie)).status).toBe(204);
+    expect((await listed(cookie)).map(({ start }) => start)).toEqual(["12:05"]);
+    expect(await neverSuggested()).toEqual({ places: [portal] });
+
+    const undone = await withActivity.request(`/v1/profile/never-suggested-places/repository/${encodeURIComponent(portal.id)}`, { method: "DELETE", headers: { cookie } });
+    expect(undone.status).toBe(204);
+    expect(await neverSuggested()).toEqual({ places: [] });
+    expect(await listed(cookie)).toHaveLength(4);
   });
 
   it("finds the fake calendar's events on the same day as its own moments", async () => {
@@ -105,6 +149,8 @@ describe("/v1/activity-suggestions", () => {
       await api.request(suggestionsOfTheDay, { headers: { cookie } }),
       await send("/v1/activity-suggestions/any/approve", { ...day, projectId: "any" }, cookie, api),
       await send("/v1/activity-suggestions/any/ignore", day, cookie, api),
+      await send("/v1/activity-suggestions/any/never-suggest", { ...day, place: { kind: "repository", id: "any" } }, cookie, api),
+      await send("/v1/suggestions/approve-all", day, cookie, api),
     ];
 
     for (const response of responses) {

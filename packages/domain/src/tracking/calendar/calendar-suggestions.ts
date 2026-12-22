@@ -17,6 +17,7 @@ import {
 } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
+import { isTaskOnProject, isUnarchivedTask } from "../available-task";
 import { addTimeEntryIn } from "../add-time-entry";
 import { elapsedMinutes } from "../duration";
 import {
@@ -28,6 +29,7 @@ import {
   startsWithin,
   timedHoursOf,
   validatedDay,
+  type Destination,
   type HourOfSuggestion,
   type TimeRange,
   type SuggestedHour,
@@ -83,11 +85,6 @@ function isSuggestible(event: CalendarEvent, range: TimeRange, hours: TimeSpan[]
   );
 }
 
-interface Destination {
-  projectId: string;
-  taskId: string | null;
-}
-
 interface ChoiceKey {
   kind: CalendarChoiceKind;
   key: string;
@@ -116,15 +113,8 @@ async function choicesAmong(transaction: Transaction, actor: Actor, events: Sour
   const rows = await transaction
     .select({ kind: calendarChoices.kind, key: calendarChoices.key, projectId: calendarChoices.projectId, availableTaskId: tasks.id })
     .from(calendarChoices)
-    .leftJoin(
-      projectTasks,
-      and(
-        eq(projectTasks.workspaceId, calendarChoices.workspaceId),
-        eq(projectTasks.projectId, calendarChoices.projectId),
-        eq(projectTasks.taskId, calendarChoices.taskId),
-      ),
-    )
-    .leftJoin(tasks, and(eq(tasks.workspaceId, projectTasks.workspaceId), eq(tasks.id, projectTasks.taskId), eq(tasks.archived, false)))
+    .leftJoin(projectTasks, isTaskOnProject(calendarChoices))
+    .leftJoin(tasks, isUnarchivedTask)
     .where(
       and(
         eq(calendarChoices.workspaceId, actor.workspaceId),
@@ -250,20 +240,26 @@ export async function approveCalendarSuggestion(database: Database, actor: Actor
   return asUser(database, actor, (transaction) => approveIn(transaction, actor, suggested.event, hour));
 }
 
+export async function readyCalendarSuggestions(database: Database, actor: Actor, source: Calendar, day: SuggestionDay) {
+  return (await suggestedEvents(database, actor, source, day)).filter(({ suggestion }) => suggestion.date === day.date && suggestion.projectId);
+}
+
+export async function approveReadyCalendarSuggestions(transaction: Transaction, actor: Actor, ready: SuggestedEvent[], timeZone: string) {
+  const entries: TimeEntry[] = [];
+  const approved: TimeSpan[] = [];
+  for (const suggested of ready) {
+    if (overlapsAny(suggested.event, approved)) continue;
+    const destination = { projectId: suggested.suggestion.projectId!, taskId: suggested.suggestion.taskId };
+    entries.push(await approveIn(transaction, actor, suggested.event, hourOf(suggestedHourOf(suggested), destination, timeZone)));
+    approved.push(suggested.event);
+  }
+  return entries;
+}
+
 export async function approveAllCalendarSuggestions(database: Database, actor: Actor, source: Calendar, input: SuggestionDay) {
   const day = validatedDay(input);
-  const ready = (await suggestedEvents(database, actor, source, day)).filter(({ suggestion }) => suggestion.date === day.date && suggestion.projectId);
-  return asUser(database, actor, async (transaction) => {
-    const entries: TimeEntry[] = [];
-    const approved: TimeSpan[] = [];
-    for (const suggested of ready) {
-      if (overlapsAny(suggested.event, approved)) continue;
-      const destination = { projectId: suggested.suggestion.projectId!, taskId: suggested.suggestion.taskId };
-      entries.push(await approveIn(transaction, actor, suggested.event, hourOf(suggestedHourOf(suggested), destination, day.timeZone)));
-      approved.push(suggested.event);
-    }
-    return entries;
-  });
+  const ready = await readyCalendarSuggestions(database, actor, source, day);
+  return asUser(database, actor, (transaction) => approveReadyCalendarSuggestions(transaction, actor, ready, day.timeZone));
 }
 
 export async function ignoreCalendarSuggestion(database: Database, actor: Actor, source: Calendar, input: SuggestionIgnoring) {

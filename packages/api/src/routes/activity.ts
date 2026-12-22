@@ -1,12 +1,17 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  activityPlaceKinds,
   activityProviders,
   activitySuggestionKinds,
   approveActivitySuggestion,
+  approveAllSuggestions,
   ignoreActivitySuggestion,
   listActivitySuggestions,
+  listNeverSuggestedPlaces,
   momentKinds,
+  neverSuggestActivityFrom,
   NoActivitySourceConnected,
+  suggestPlaceAgain,
   type ActivitySource,
   type Calendar,
   type Database,
@@ -15,13 +20,22 @@ import { createRouter } from "../router";
 import { date, invalidInput, json, Problem, TimeEntry, unauthenticated } from "../schemas";
 import { SuggestionDay } from "./calendar";
 
+const placeKey = {
+  kind: z.enum(activityPlaceKinds).openapi({ description: "What the place is" }),
+  id: z.string().openapi({ description: "The id of the place at its provider", example: "acme/portal" }),
+};
+
+const ActivityPlace = z
+  .object({ ...placeKey, name: z.string().openapi({ example: "acme/portal" }) })
+  .openapi("ActivityPlace");
+
 const ActivityMoment = z
   .object({
     at: z.string().openapi({ format: "date-time" }),
     time: z.string().openapi({ description: "The time in the user's time zone", example: "09:32" }),
     kind: z.enum(momentKinds).openapi({ description: "What the user did" }),
     source: z.enum(activityProviders).openapi({ description: "Where the user did it" }),
-    place: z.string().openapi({ description: "The repository, or the Linear team", example: "acme/portal" }),
+    place: z.string().openapi({ description: "The name of the repository, the Linear project, or the Linear team of an issue without a project", example: "acme/portal" }),
     title: z.string().openapi({ description: "The title of the issue or pull request, or the first line of the commit message", example: "Fix the login" }),
     url: z.string().openapi({ format: "uri" }),
     madeWithAgent: z.boolean().openapi({ description: "Whether the commit names a coding agent as co-author" }),
@@ -42,6 +56,13 @@ const ActivitySuggestion = z
       description: "The titles of the first two issues or pull requests among the moments, which become the note of the hour; null without any",
       example: "Fix the login",
     }),
+    projectId: z.string().nullable().openapi({
+      format: "uuid",
+      description:
+        "The project last chosen in this workspace for the repository or Linear project, else for the Linear team, else null",
+    }),
+    taskId: z.string().nullable().openapi({ format: "uuid", description: "The task chosen with that project, when it is still available on it and the same for every place of the suggestion" }),
+    places: z.array(ActivityPlace).openapi({ description: "Where the user did it: more than one place when they go to the same project" }),
     moments: z.array(ActivityMoment).openapi({ description: "What the suggestion rests on, earliest first" }),
   })
   .openapi("ActivitySuggestion");
@@ -53,6 +74,10 @@ const ActivitySuggestionApproval = SuggestionDay.extend({
   end: z.string().optional().openapi({ description: "Another end on the suggestion's day in the user's time zone, later than start", example: "10:45" }),
   note: z.string().nullish().openapi({ description: "Another note, or null for none; leave it out for the suggested note" }),
 }).openapi("ActivitySuggestionApproval");
+
+const NeverSuggesting = SuggestionDay.extend({
+  place: z.object(placeKey).openapi({ description: "One of the places of the suggestion" }),
+}).openapi("NeverSuggesting");
 
 const suggestionId = z.object({ id: z.string().openapi({ description: "The id of the suggestion as listed for the same day" }) });
 
@@ -71,7 +96,7 @@ const list = createRoute({
   path: "/v1/activity-suggestions",
   summary: "List the user's activity suggestions of a day and the 7 days before it",
   description:
-    "Fetches now what the user did themselves and groups it into blocks: moments in the same repository or Linear team at most 45 minutes apart. A block starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. Left out: moments inside those, single moments, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+    "Fetches now what the user did themselves and groups it into blocks: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, Linear project or Linear team. A block starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. Left out: moments inside those, single moments, moments in a place that is never suggested in this workspace, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
   request: { query: SuggestionDay },
   responses: {
     200: { description: "The suggestions, earliest first", content: json(z.object({ suggestions: z.array(ActivitySuggestion) })) },
@@ -87,7 +112,7 @@ const approve = createRoute({
   path: "/v1/activity-suggestions/{id}/approve",
   summary: "Approve an activity suggestion: it becomes an hour with source activity on the project chosen",
   description:
-    "The hour gets the suggestion's times and note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. Its moments are not suggested again in any workspace.",
+    "The hour gets the suggestion's times and note, unless other times or another note are given, and is added as any hour is, with the project's rate of that date. Its moments are not suggested again in any workspace, and the project and task chosen are suggested for its places in this workspace from then on.",
   request: { params: suggestionId, body: { content: json(ActivitySuggestionApproval), required: true } },
   responses: {
     201: { description: "The hour", content: json(TimeEntry) },
@@ -114,6 +139,57 @@ const ignore = createRoute({
   },
 });
 
+const neverSuggest = createRoute({
+  method: "post",
+  path: "/v1/activity-suggestions/{id}/never-suggest",
+  summary: "Never suggest activity from a place of this suggestion again in this workspace",
+  description: "Replaces the project remembered for the place. DELETE /v1/profile/never-suggested-places/{kind}/{id} undoes it.",
+  request: { params: suggestionId, body: { content: json(NeverSuggesting), required: true } },
+  responses: {
+    204: { description: "Never suggested from now on" },
+    ...notASuggestion,
+    ...invalidInput,
+    ...notConnected,
+    ...calendarUnavailable,
+    ...unauthenticated,
+  },
+});
+
+const neverSuggested = createRoute({
+  method: "get",
+  path: "/v1/profile/never-suggested-places",
+  summary: "List the places the user's activity is never suggested from in this workspace",
+  responses: {
+    200: { description: "The places, by name", content: json(z.object({ places: z.array(ActivityPlace) })) },
+    ...unauthenticated,
+  },
+});
+
+const suggestAgain = createRoute({
+  method: "delete",
+  path: "/v1/profile/never-suggested-places/{kind}/{id}",
+  summary: "Suggest activity from a place again; it starts without a project",
+  request: { params: z.object(placeKey) },
+  responses: { 204: { description: "The place is suggested again" }, ...invalidInput, ...unauthenticated },
+});
+
+const approveAll = createRoute({
+  method: "post",
+  path: "/v1/suggestions/approve-all",
+  summary: "Approve every calendar and activity suggestion of the day asked that has a project",
+  description:
+    "Approves, as they are suggested, the calendar suggestions and the blocks of activity that start on the day asked and have a project; those without a project and those of the 7 days before stay. Either all of them become hours or none does. Works with only a calendar or only activity connected.",
+  request: { body: { content: json(SuggestionDay), required: true } },
+  responses: {
+    201: { description: "The hours, earliest first", content: json(z.object({ timeEntries: z.array(TimeEntry) })) },
+    ...notASuggestion,
+    ...invalidInput,
+    ...notConnected,
+    ...calendarUnavailable,
+    ...unauthenticated,
+  },
+});
+
 export function activityRoutes(database: Database, activity: ActivitySource | null, calendar: Calendar | null) {
   function connected() {
     if (!activity) throw new NoActivitySourceConnected();
@@ -128,5 +204,17 @@ export function activityRoutes(database: Database, activity: ActivitySource | nu
     .openapi(ignore, async (c) => {
       await ignoreActivitySuggestion(database, c.get("actor"), connected(), { ...c.req.valid("json"), ...c.req.valid("param") });
       return c.body(null, 204);
-    });
+    })
+    .openapi(neverSuggest, async (c) => {
+      await neverSuggestActivityFrom(database, c.get("actor"), connected(), { ...c.req.valid("json"), ...c.req.valid("param") });
+      return c.body(null, 204);
+    })
+    .openapi(neverSuggested, async (c) => c.json({ places: await listNeverSuggestedPlaces(database, c.get("actor")) }, 200))
+    .openapi(suggestAgain, async (c) => {
+      await suggestPlaceAgain(database, c.get("actor"), c.req.valid("param"));
+      return c.body(null, 204);
+    })
+    .openapi(approveAll, async (c) =>
+      c.json({ timeEntries: await approveAllSuggestions(database, c.get("actor"), { activity, calendar }, c.req.valid("json")) }, 201),
+    );
 }

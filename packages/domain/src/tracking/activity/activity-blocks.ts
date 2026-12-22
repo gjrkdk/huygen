@@ -7,6 +7,11 @@ const leadIn = 15 * minute;
 const longestPause = 45 * minute;
 const shortestBlock = 5 * minute;
 
+export interface MomentRules {
+  isHandled: (moment: ActivityMoment) => boolean;
+  goesTo: (moment: ActivityMoment) => string;
+}
+
 export interface ActivityBlock extends TimeSpan {
   moments: ActivityMoment[];
 }
@@ -30,11 +35,11 @@ function inOrder(a: ActivityMoment, b: ActivityMoment) {
   return a.at.getTime() - b.at.getTime() || a.id.localeCompare(b.id);
 }
 
-function belongTogether(one: ActivityMoment, next: ActivityMoment) {
-  return one.source === next.source && one.place === next.place && next.at.getTime() - one.at.getTime() <= longestPause;
+function belongTogether(one: ActivityMoment, next: ActivityMoment, goesTo: MomentRules["goesTo"]) {
+  return goesTo(one) === goesTo(next) && next.at.getTime() - one.at.getTime() <= longestPause;
 }
 
-function groupsOf(moments: ActivityMoment[], isHandled: (moment: ActivityMoment) => boolean) {
+function groupsOf(moments: ActivityMoment[], { isHandled, goesTo }: MomentRules) {
   const groups: ActivityMoment[][] = [];
   let previous: ActivityMoment | null = null;
   for (const moment of moments) {
@@ -42,19 +47,19 @@ function groupsOf(moments: ActivityMoment[], isHandled: (moment: ActivityMoment)
       previous = null;
       continue;
     }
-    if (previous && belongTogether(previous, moment)) groups.at(-1)!.push(moment);
+    if (previous && belongTogether(previous, moment, goesTo)) groups.at(-1)!.push(moment);
     else groups.push([moment]);
     previous = moment;
   }
   return groups;
 }
 
-export function blocksOf(moments: ActivityMoment[], busy: TimeSpan[], isHandled: (moment: ActivityMoment) => boolean): ActivityBlock[] {
+export function blocksOf(moments: ActivityMoment[], busy: TimeSpan[], rules: MomentRules): ActivityBlock[] {
   const ordered = [...moments].sort(inOrder);
   return freeStretches(busy).flatMap(({ from, to }) => {
     const blocks: ActivityBlock[] = [];
     let earliestStart = from;
-    for (const group of groupsOf(ordered.filter(({ at }) => at.getTime() >= from && at.getTime() < to), isHandled)) {
+    for (const group of groupsOf(ordered.filter(({ at }) => at.getTime() >= from && at.getTime() < to), rules)) {
       if (group.length < 2) continue;
       const start = Math.max(Math.floor((group[0]!.at.getTime() - leadIn) / grid) * grid, earliestStart);
       const end = Math.min(Math.ceil(group.at(-1)!.at.getTime() / grid) * grid, to);

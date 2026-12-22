@@ -1,4 +1,4 @@
-import type { ActivityMoment, ActivitySource } from "@huygen/domain";
+import { repository, type ActivityMoment, type ActivitySource } from "@huygen/domain";
 import { lastMidnightOf } from "./fake-day";
 
 type Environment = Readonly<Record<string, string | undefined>>;
@@ -7,11 +7,17 @@ const minute = 60 * 1000;
 
 const day = 24 * 60 * minute;
 
-const portal = { source: "github", place: "acme/portal" } as const;
+const portal: Pick<ActivityMoment, "source" | "places"> = { source: "github", places: [repository("acme/portal")] };
 
-const shop = { source: "linear", place: "Northwind shop" } as const;
+const shop: Pick<ActivityMoment, "source" | "places"> = {
+  source: "linear",
+  places: [
+    { kind: "linear_project", id: "northwind-shop", name: "Northwind shop" },
+    { kind: "linear_team", id: "northwind", name: "Northwind" },
+  ],
+};
 
-type FakeMoment = Pick<ActivityMoment, "source" | "place" | "kind" | "title"> & { daysBefore: number; time: string; madeWithAgent?: boolean };
+type FakeMoment = Pick<ActivityMoment, "source" | "places" | "kind" | "title"> & { daysBefore: number; time: string; madeWithAgent?: boolean };
 
 const fakeMoments: FakeMoment[] = [
   { ...portal, daysBefore: 1, time: "13:20", kind: "issue_opened", title: "Login fails on Safari" },

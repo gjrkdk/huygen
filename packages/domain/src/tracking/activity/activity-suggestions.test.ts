@@ -20,7 +20,7 @@ import { stopTimer } from "../stop-timer";
 import { TimeEntryOnInvoice } from "../time-entry-on-invoice";
 import { NoActivitySourceConnected } from "./activity-source";
 import { ActivitySuggestionNotFound, approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "./activity-suggestions";
-import { activityMoment, fakeActivitySource } from "./fake-activity-source";
+import { activityMoment, fakeActivitySource, repository } from "./fake-activity-source";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -56,7 +56,7 @@ function inAmsterdam(time: string, date = day.date) {
 }
 
 function momentsAt(place: string, ...times: string[]) {
-  return times.map((time) => activityMoment({ place, at: inAmsterdam(time) }));
+  return times.map((time) => activityMoment({ places: [repository(place)], at: inAmsterdam(time) }));
 }
 
 function meeting(title: string, start: string, end: string) {
@@ -103,7 +103,10 @@ describe("activity suggestions", () => {
       at: inAmsterdam("10:21"),
       source: "linear",
       kind: "status_change",
-      place: "Portal",
+      places: [
+        { kind: "linear_project", id: "project-1", name: "Portal" },
+        { kind: "linear_team", id: "team-1", name: "Engineering" },
+      ],
       title: "Login fails",
       url: "https://linear.app/acme/issue/POR-1",
     });
@@ -124,6 +127,9 @@ describe("activity suggestions", () => {
         startsAt: "2026-12-18T08:15:00.000Z",
         endsAt: "2026-12-18T08:50:00.000Z",
         note: "Repair the login",
+        projectId: null,
+        taskId: null,
+        places: [{ kind: "repository", id: "acme/portal", name: "acme/portal" }],
         moments: [
           {
             at: "2026-12-18T08:32:00.000Z",
