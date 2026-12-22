@@ -17,8 +17,11 @@ async function fromGitHub<Answer>(path: string, accessToken: string): Promise<An
       headers: { authorization: `Bearer ${accessToken}`, accept: "application/vnd.github+json", "user-agent": "Huygen" },
       signal: AbortSignal.timeout(providerTimeoutMilliseconds),
     });
-    return response.ok ? ((await response.json()) as Answer) : null;
-  } catch {
+    if (response.ok) return (await response.json()) as Answer;
+    console.error(`GitHub answered ${response.status} to ${path} while signing in; a 403 on /user/emails means the GitHub App lacks the account permission Email addresses.`);
+    return null;
+  } catch (error) {
+    console.error(`GitHub could not be read for ${path} while signing in:`, error);
     return null;
   }
 }
