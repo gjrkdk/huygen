@@ -2,11 +2,13 @@ import { randomUUID } from "node:crypto";
 import {
   accounts,
   activityChoices,
+  asMemberUser,
   closeDatabase,
   confirmations,
   createDatabase,
   enterMemberUser,
   eq,
+  ignoredGaps,
   invitations,
   inWorkspace,
   oauthClients,
@@ -18,12 +20,13 @@ import {
   workspaces,
 } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { hourWithTimes } from "../../test/hours";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { invalidFieldsOf } from "../../test/invalid-input";
 import { issueConfirmation } from "../confirmation/confirmation";
 import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
-import { approveActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
+import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
 import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { listUnbilledTime } from "../tracking/time-overview";
@@ -262,5 +265,37 @@ describe("the choices of where activity goes", () => {
 
     expect([await choicesOf(atGrace), await choicesOf(atAlan)]).toEqual([[], []]);
     expect(await choicesOf(grace.actor)).toHaveLength(1);
+  });
+});
+
+describe("the gap questions a person ignored", () => {
+  const activity = fakeActivitySource();
+  const sources = { activity, calendar: null };
+  const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+
+  async function ignoreAGap(member: Actor) {
+    const client = await addClient(database, member, globex);
+    const project = await addProject(database, member, { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
+    activity.connect(member.userId, []);
+    await hourWithTimes(database, member, { projectId: project.id, startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:30:00Z" });
+    await hourWithTimes(database, member, { projectId: project.id, startsAt: "2026-12-18T11:00:00Z", endsAt: "2026-12-18T11:30:00Z" });
+    const { suggestions: [gap] } = await listActivitySuggestions(database, member, sources, day);
+    await ignoreActivitySuggestion(database, member, sources, { ...day, id: gap!.id });
+  }
+
+  function ignoredBy({ userId }: Actor) {
+    return asMemberUser(database, userId, (transaction) => transaction.select().from(ignoredGaps));
+  }
+
+  it("go with the account, and stay for the others", async () => {
+    const [ada, grace] = [await signedUp("Ada"), await signedUp("Grace")];
+    await ignoreAGap(ada.actor);
+    await ignoreAGap(grace.actor);
+    expect(await ignoredBy(ada.actor)).toHaveLength(1);
+
+    await identity.deleteAccount(ada.headers, { email: ada.email });
+
+    expect(await ignoredBy(ada.actor)).toEqual([]);
+    expect(await ignoredBy(grace.actor)).toHaveLength(1);
   });
 });

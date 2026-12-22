@@ -1346,6 +1346,19 @@ export const handledMoments = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.momentKey] })],
 );
 
+export const ignoredGaps = pgTable(
+  "ignored_gaps",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.startsAt, table.endsAt] })],
+);
+
 export const activityPlaceKinds = ["repository", "linear_project", "linear_team"] as const;
 
 export type ActivityPlaceKind = (typeof activityPlaceKinds)[number];

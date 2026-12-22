@@ -9,12 +9,12 @@ import type { ActivityTexts } from "@/lib/activity-texts";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { dayItems } from "@/lib/day-items";
 import { dayName } from "@/lib/day-name";
-import { loadActivitySuggestions, loadCalendarSuggestions, useSuggestions, type ActivitySuggestion, type CalendarSuggestion } from "@/lib/suggestions";
+import { loadActivitySuggestions, loadCalendarSuggestions, useSuggestions, type ActivitySuggestion, type CalendarSuggestion, type GapQuestion, type SuggestionFromMoments } from "@/lib/suggestions";
 import { ActivityMoments } from "./activity-moments";
 import { ApproveAllSuggestions } from "./approve-all-suggestions";
 import { NeverSuggestPlace } from "./never-suggest-place";
 import type { ProjectOption } from "./project-option";
-import { SuggestionItem } from "./suggestion-item";
+import { SuggestionItem, type SuggestionChoice } from "./suggestion-item";
 import { TimeEntryItem } from "./time-entry-item";
 
 type Entry = Parameters<typeof TimeEntryItem>[0]["entry"] & { startsAt: string | null };
@@ -91,11 +91,36 @@ export function TimeDays({
     );
   }
 
-  function activityItem(suggestion: ActivitySuggestion): ReactNode {
+  function activityRequests({ id }: ActivitySuggestion) {
     const day = fromActivity.asked!;
     const suggestionsApi = browserClient().v1["activity-suggestions"][":id"];
-    const param = { id: suggestion.id };
-    const removed = decided(() => fromActivity.forget(({ id }) => id === suggestion.id));
+    const param = { id };
+    const removed = decided(() => fromActivity.forget((suggestion) => suggestion.id === id));
+    return {
+      onApprove: (choice: SuggestionChoice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(removed),
+      onIgnore: () => suggestionsApi.ignore.$post({ param, json: day }).then(removed),
+      onNeverSuggest: ({ kind, id: placeId }: SuggestionFromMoments["places"][number]) =>
+        suggestionsApi["never-suggest"].$post({ param, json: { ...day, place: { kind, id: placeId } } }).then(removed),
+    };
+  }
+
+  function gapItem(gap: GapQuestion): ReactNode {
+    const { onApprove, onIgnore } = activityRequests(gap);
+    return (
+      <SuggestionItem
+        key={`${gap.id}-${gap.projectId}-${gap.taskId}`}
+        origin={activityTexts.inBetween}
+        suggestion={{ ...gap, title: projects.find(({ id }) => id === gap.projectId)?.label ?? texts.noTitle, note: "", times: gap }}
+        projects={projects}
+        texts={texts}
+        onApprove={onApprove}
+        onIgnore={onIgnore}
+      />
+    );
+  }
+
+  function activityItem(suggestion: SuggestionFromMoments): ReactNode {
+    const { onApprove, onIgnore, onNeverSuggest } = activityRequests(suggestion);
     const isBlock = suggestion.kind === "block";
     const firstMoment = suggestion.moments[0]!;
     return (
@@ -110,8 +135,8 @@ export function TimeDays({
         }}
         projects={projects}
         texts={texts}
-        onApprove={(choice) => suggestionsApi.approve.$post({ param, json: { ...day, ...choice } }).then(removed)}
-        onIgnore={() => suggestionsApi.ignore.$post({ param, json: day }).then(removed)}
+        onApprove={onApprove}
+        onIgnore={onIgnore}
       >
         <ActivityMoments moments={suggestion.moments} texts={activityTexts} />
         {suggestion.places.map((place) => (
@@ -119,7 +144,7 @@ export function TimeDays({
             key={`${place.kind}-${place.id}`}
             place={place}
             texts={activityTexts}
-            onNeverSuggest={() => suggestionsApi["never-suggest"].$post({ param, json: { ...day, place: { kind: place.kind, id: place.id } } }).then(removed)}
+            onNeverSuggest={() => onNeverSuggest(place)}
           />
         ))}
       </SuggestionItem>
@@ -131,7 +156,7 @@ export function TimeDays({
       ...on(date, fromCalendar.suggestions).map((suggestion) => ({ calendar: suggestion, startsAt: suggestion.startsAt })),
       ...on(date, fromActivity.suggestions).map((suggestion) => ({
         activity: suggestion,
-        startsAt: suggestion.kind === "block" ? suggestion.startsAt : suggestion.moments[0]!.at,
+        startsAt: suggestion.kind === "moment_question" ? suggestion.moments[0]!.at : suggestion.startsAt,
       })),
     ];
   }
@@ -201,6 +226,8 @@ export function TimeDays({
                     />
                   ) : "calendar" in item.suggestion ? (
                     calendarItem(item.suggestion.calendar)
+                  ) : item.suggestion.activity.kind === "gap_question" ? (
+                    gapItem(item.suggestion.activity)
                   ) : (
                     activityItem(item.suggestion.activity)
                   ),

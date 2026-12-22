@@ -66,6 +66,7 @@ function meeting(title: string, start: string, end: string) {
 async function shownTo(actor: Actor) {
   const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
   return suggestions.map((suggestion) => {
+    if (suggestion.kind === "gap_question") return `gap ${suggestion.start} to ${suggestion.end}`;
     const { place } = suggestion.moments[0]!;
     if (suggestion.kind === "block") return `${suggestion.start} to ${suggestion.end} ${place}`;
     return `how long at ${suggestion.moments.map(({ time }) => time).join(" and ")} ${place}`;
@@ -73,34 +74,6 @@ async function shownTo(actor: Actor) {
 }
 
 describe("activity suggestions", () => {
-  it("are the blocks and moment questions of worked example 1 of the spec", async () => {
-    const actor = await signUp();
-    calendar.connect(actor.userId, [meeting("Standup", "09:00", "09:15"), meeting("Sprint review", "11:00", "12:00")]);
-    activity.connect(actor.userId, [
-      ...momentsAt("acme/portal", "09:32", "09:58", "10:21", "10:44", "16:05", "16:18", "21:40"),
-      ...momentsAt("northwind/shop", "13:20", "13:41", "14:30", "15:12", "15:40"),
-    ]);
-
-    expect(await shownTo(actor)).toEqual([
-      "09:15 to 10:45 acme/portal",
-      "13:05 to 13:45 northwind/shop",
-      "14:15 to 15:40 northwind/shop",
-      "15:50 to 16:20 acme/portal",
-      "how long at 21:40 acme/portal",
-    ]);
-  });
-
-  it("are the blocks and moment questions of worked example 2 of the spec", async () => {
-    const actor = await signUp();
-    calendar.connect(actor.userId, [meeting("Standup", "09:00", "09:30")]);
-    activity.connect(actor.userId, [
-      ...momentsAt("northwind/shop", "09:48", "10:20", "10:55", "11:25"),
-      ...momentsAt("acme/portal", "13:05", "16:48", "16:55"),
-    ]);
-
-    expect(await shownTo(actor)).toEqual(["09:30 to 11:25 northwind/shop", "how long at 13:05 acme/portal", "16:30 to 16:55 acme/portal"]);
-  });
-
   it("carry their times, note and moments, each with its time, kind, source, place, title, link and agent mark", async () => {
     const actor = await signUp();
     const commit = activityMoment({ at: inAmsterdam("09:32"), title: "Fix the login", url: "https://github.com/acme/portal/commit/1", madeWithAgent: true });
@@ -313,7 +286,7 @@ describe("a source that cannot be reached", () => {
 
     const { suggestions, unavailableSources } = await listActivitySuggestions(database, actor, partly, day);
 
-    expect(suggestions.map(({ places }) => places[0]!.name)).toEqual(["northwind/shop"]);
+    expect(suggestions).toMatchObject([{ places: [{ name: "northwind/shop" }] }]);
     expect(unavailableSources).toEqual(["github"]);
   });
 

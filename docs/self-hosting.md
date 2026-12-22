@@ -264,9 +264,9 @@ Huygen groups what people did themselves at GitHub into suggested hours on the t
 
 From Linear it takes the issues they created, the comments they wrote on issues and the changes of status they made, at the time Linear recorded them. What an integration or someone else did is left out. An issue belongs to its Linear project when it has one, and then to its team. This takes two to five requests, for the same days and with the token of the person's own connection. Huygen reads at most 250 comments and 250 created issues, and the latest 50 changes of each of the 200 most recently changed issues that the person is assigned to, created, subscribed to or was active in. GitHub and Linear work that goes to the same project comes together in one suggestion.
 
-When GitHub or Linear cannot be reached, the time page says which one and still shows the hours, the calendar suggestions and those from the other.
+When GitHub or Linear cannot be reached, the time page says which one and still shows the hours, the calendar suggestions and those from the other. Until then Huygen does not ask about empty stretches between work.
 
-For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work and a single moment on the day asked, and one stretch the day before, and shows GitHub and Linear as connected on the profile. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
+For development and tests, `ACTIVITY_SOURCE=fake` gives every user three stretches of work and a single moment on the day asked, and one stretch the day before, and shows GitHub and Linear as connected on the profile. Leave it out on a real server. Huygen stores which moments a person approved or ignored, only as a hash, and the start and end of each empty stretch they ignored, never the activity itself. Per workspace it also stores which project a repository, Linear project or Linear team goes to, or that it is never suggested, with its name.
 
 ## Suggested hours from the Microsoft calendar
 

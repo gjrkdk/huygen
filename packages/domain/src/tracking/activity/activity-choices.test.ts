@@ -18,7 +18,7 @@ import { deleteTimeEntry } from "../delete-time-entry";
 import { listTimeEntries } from "../list-time-entries";
 import { listNeverSuggestedPlaces, suggestPlaceAgain } from "./activity-choices";
 import { ActivityUnavailable, combinedActivity, NoActivitySourceConnected, type ActivityPlace } from "./activity-source";
-import { ActivitySuggestionNotFound, approveActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "./activity-suggestions";
+import { ActivitySuggestionNotFound, approveActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom, type ActivitySuggestion } from "./activity-suggestions";
 import { activityMoment, fakeActivitySource, repository } from "./fake-activity-source";
 
 const database = createDatabase(inject("databaseUrl"));
@@ -65,10 +65,14 @@ async function suggestionsOf(actor: Actor) {
   return (await listActivitySuggestions(database, actor, sources, day)).suggestions;
 }
 
+function placesOf(suggestion: ActivitySuggestion) {
+  return suggestion.kind === "gap_question" ? [] : suggestion.places;
+}
+
 async function shownTo(actor: Actor) {
   return (await suggestionsOf(actor)).map((suggestion) => [
     suggestion.kind === "block" ? `${suggestion.start} to ${suggestion.end}` : "question",
-    suggestion.places.map(({ name }) => name).join(", "),
+    placesOf(suggestion).map(({ name }) => name).join(", "),
     suggestion.projectId,
   ]);
 }
@@ -285,7 +289,7 @@ describe("a place that is never suggested", () => {
       ...momentsIn([roadmap, engineering], "2026-12-17", "10:00", "10:20"),
     ]);
     await approveFirst(actor, acme.id);
-    expect((await suggestionsOf(actor)).map(({ places }) => places)).toEqual([[support, engineering], [roadmap]]);
+    expect((await suggestionsOf(actor)).map(placesOf)).toEqual([[support, engineering], [roadmap]]);
 
     await neverSuggestFirst(actor, engineering);
 
@@ -351,7 +355,7 @@ describe("approving all suggestions of a day", () => {
       ["2026-12-18T10:00:00.000Z", "calendar", acme.id],
     ]);
     expect((await listCalendarSuggestions(database, actor, calendar, day)).map(({ title }) => title)).toEqual(["Lunch"]);
-    expect((await suggestionsOf(actor)).map(({ kind, date, places, projectId }) => [kind, date, places[0]!.name, projectId])).toEqual([
+    expect((await suggestionsOf(actor)).map((suggestion) => [suggestion.kind, suggestion.date, placesOf(suggestion)[0]!.name, suggestion.projectId])).toEqual([
       ["block", "2026-12-17", "acme/portal", intranet.id],
       ["block", "2026-12-18", "northwind/shop", null],
       ["moment_question", "2026-12-18", "acme/portal", intranet.id],

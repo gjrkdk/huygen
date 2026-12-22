@@ -1,7 +1,7 @@
 import type { ActivityTexts } from "@/lib/activity-texts";
-import type { ActivitySuggestion } from "@/lib/suggestions";
+import type { SuggestionFromMoments } from "@/lib/suggestions";
 
-export function ActivityMoments({ moments, texts }: { moments: ActivitySuggestion["moments"]; texts: ActivityTexts }) {
+export function ActivityMoments({ moments, texts }: { moments: SuggestionFromMoments["moments"]; texts: ActivityTexts }) {
   return (
     <ul aria-label={texts.moments} className="flex flex-col gap-1">
       {moments.map((moment) => (

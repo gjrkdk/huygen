@@ -58,15 +58,19 @@ const suggestedFromMoments = {
   moments: z.array(ActivityMoment).openapi({ description: "What the suggestion rests on, earliest first" }),
 };
 
+const suggestedTimes = {
+  start: z.string().openapi({ description: "The start in the user's time zone", example: "09:15" }),
+  end: z.string().openapi({ description: "The end in the user's time zone", example: "10:45" }),
+  minutes: z.number().int(),
+  startsAt: z.string().openapi({ format: "date-time" }),
+  endsAt: z.string().openapi({ format: "date-time" }),
+};
+
 const ActivityBlock = z
   .object({
     ...suggestedFromMoments,
     kind: z.literal("block").openapi({ description: "A suggested entry with a start and an end, built from two or more moments" }),
-    start: z.string().openapi({ description: "The start in the user's time zone", example: "09:15" }),
-    end: z.string().openapi({ description: "The end in the user's time zone", example: "10:45" }),
-    minutes: z.number().int(),
-    startsAt: z.string().openapi({ format: "date-time" }),
-    endsAt: z.string().openapi({ format: "date-time" }),
+    ...suggestedTimes,
   })
   .openapi("ActivityBlock");
 
@@ -79,7 +83,21 @@ const MomentQuestion = z
   })
   .openapi("MomentQuestion");
 
-const ActivitySuggestion = z.discriminatedUnion("kind", [ActivityBlock, MomentQuestion]).openapi("ActivitySuggestion");
+const GapQuestion = z
+  .object({
+    id: suggestedFromMoments.id,
+    kind: z.literal("gap_question").openapi({
+      description:
+        "The question whether the user worked on the project in an empty stretch between two pieces of work on it, which rests on no moments; approve is the answer yes, ignore the answer no",
+    }),
+    date: date.openapi({ description: "The day of the stretch in the user's time zone" }),
+    ...suggestedTimes,
+    projectId: z.string().openapi({ format: "uuid", description: "The project of the work on both sides of the stretch" }),
+    taskId: z.string().nullable().openapi({ format: "uuid", description: "The task of the work on both sides, when it is the same and still available on the project" }),
+  })
+  .openapi("GapQuestion");
+
+const ActivitySuggestion = z.discriminatedUnion("kind", [ActivityBlock, MomentQuestion, GapQuestion]).openapi("ActivitySuggestion");
 
 const ActivitySuggestions = z
   .object({
@@ -93,9 +111,9 @@ const ActivitySuggestions = z
 const ActivitySuggestionApproval = SuggestionDay.extend({
   projectId: z.string().openapi({ format: "uuid" }),
   taskId: z.string().nullish().openapi({ format: "uuid", description: "A task available on the project; leave it out or null for no task" }),
-  start: z.string().optional().openapi({ description: "A start on the suggestion's day in the user's time zone, together with an end: other times for a block, or the answer to a moment question", example: "09:15" }),
+  start: z.string().optional().openapi({ description: "A start on the suggestion's day in the user's time zone, together with an end: other times for a block or a gap question, or the answer to a moment question", example: "09:15" }),
   end: z.string().optional().openapi({ description: "An end on the suggestion's day in the user's time zone, later than start", example: "10:45" }),
-  duration: z.string().optional().openapi({ description: "How long the work took, as the answer to a moment question instead of a start and an end; a block does not take it", example: "0:45" }),
+  duration: z.string().optional().openapi({ description: "How long the work took, as the answer to a moment question instead of a start and an end; a block and a gap question do not take it", example: "0:45" }),
   note: z.string().nullish().openapi({ description: "Another note, or null for none; leave it out for the suggested note" }),
 }).openapi("ActivitySuggestionApproval");
 
@@ -127,7 +145,7 @@ const list = createRoute({
   path: "/v1/activity-suggestions",
   summary: "List the user's activity suggestions of a day and the 7 days before it",
   description:
-    "Fetches now what the user did themselves and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, and moments of a suggestion the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them. A source that cannot be reached is named in unavailableSources and does not keep the others from answering.",
+    "Fetches now what the user did themselves and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. An empty stretch of 30 minutes up to 4 hours is a gap question when the work right before and right after it goes to the same project and starts on the same day: a block, an hour with a start and an end, a calendar suggestion or a single moment. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, moments of a suggestion the user approved or ignored in any workspace, stretches the user ignored, and stretches next to a moment that was approved or ignored, unless an hour covers it or an hour on its project ends or starts at most 15 minutes from it with no other work in between. Suggestions belong to the user: nobody else in the workspace sees them. A source that cannot be reached is named in unavailableSources and does not keep the others from answering, but there are no gap questions until it can be reached again.",
   request: { query: SuggestionDay },
   responses: {
     200: { description: "The suggestions, earliest first", content: json(ActivitySuggestions) },
@@ -141,9 +159,9 @@ const list = createRoute({
 const approve = createRoute({
   method: "post",
   path: "/v1/activity-suggestions/{id}/approve",
-  summary: "Approve an activity suggestion: it becomes an hour with source activity on the project chosen",
+  summary: "Approve an activity suggestion: it becomes an hour on the project chosen",
   description:
-    "The hour of a block gets its times, unless other times are given. A moment question needs either a start and an end or a duration, which gives an hour without a start and an end. The hour gets the suggested note, unless another is given, and is added as any hour is, with the project's rate of that date. Its moments are not suggested again in any workspace, and the project and task chosen are suggested for its places in this workspace from then on.",
+    "The hour of a block or a gap question gets its times, unless other times are given. A moment question needs either a start and an end or a duration, which gives an hour without a start and an end. The hour gets the suggested note, which a gap question does not have, unless another is given, and is added as any hour is, with the project's rate of that date. Its source is activity, but the hour of a gap question has the source of the way it was approved, such as api. The moments of a block or moment question are not suggested again in any workspace, and the project and task chosen are suggested for its places in this workspace from then on.",
   request: { params: suggestionId, body: { content: json(ActivitySuggestionApproval), required: true } },
   responses: {
     201: { description: "The hour", content: json(TimeEntry) },
@@ -158,7 +176,7 @@ const approve = createRoute({
 const ignore = createRoute({
   method: "post",
   path: "/v1/activity-suggestions/{id}/ignore",
-  summary: "Ignore an activity suggestion; its moments are not suggested again in any workspace",
+  summary: "Ignore an activity suggestion; its moments, or the stretch of a gap question, are not suggested again in any workspace",
   request: { params: suggestionId, body: { content: json(SuggestionDay), required: true } },
   responses: {
     204: { description: "Ignored" },
@@ -209,7 +227,7 @@ const approveAll = createRoute({
   path: "/v1/suggestions/approve-all",
   summary: "Approve every calendar and activity suggestion of the day asked that has a project",
   description:
-    "Approves, as they are suggested, the calendar suggestions and the blocks of activity that start on the day asked and have a project; moment questions, those without a project and those of the 7 days before stay. Either all of them become hours or none does. Works with only a calendar or only activity connected. While a source of activity cannot be reached, its suggestions stay.",
+    "Approves, as they are suggested, the calendar suggestions and the blocks of activity that start on the day asked and have a project; moment questions, gap questions, those without a project and those of the 7 days before stay. Either all of them become hours or none does. Works with only a calendar or only activity connected. While a source of activity cannot be reached, its suggestions stay.",
   request: { body: { content: json(SuggestionDay), required: true } },
   responses: {
     201: { description: "The hours, earliest first", content: json(z.object({ timeEntries: z.array(TimeEntry) })) },

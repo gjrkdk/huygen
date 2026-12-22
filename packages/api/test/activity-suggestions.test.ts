@@ -83,7 +83,9 @@ describe("/v1/activity-suggestions", () => {
 
     expect((await send(`${yesterday}/ignore`, day, cookie)).status).toBe(204);
     expect((await send(`${yesterday}/ignore`, day, cookie)).status).toBe(404);
-    expect((await listed(cookie)).map(({ id }) => `/v1/activity-suggestions/${id}`)).toEqual([afternoon, evening]);
+    const left = await listed(cookie);
+    expect(left.map(timesOf)).toEqual(["gap_question", "15:50 to 16:20", "moment_question"]);
+    expect(left.slice(1).map(({ id }) => `/v1/activity-suggestions/${id}`)).toEqual([afternoon, evening]);
   });
 
   it("lists a single moment as a question without times, which takes a duration or a start and an end as its answer", async () => {
@@ -112,6 +114,42 @@ describe("/v1/activity-suggestions", () => {
     expect(answered.status).toBe(201);
     expect(await answered.json()).toMatchObject({ note: "Login fails on Firefox", durationMinutes: 40, startsAt: null, source: "activity" });
     expect((await listed(cookie)).map(({ kind }) => kind)).not.toContain("moment_question");
+  });
+
+  it("lists an empty stretch between work on one project as a gap question, which becomes an ordinary hour or is ignored", async () => {
+    const { cookie, session } = await signUp();
+    const project = await projectFor(cookie);
+    calendar.connect(session.user.id, [calendarEvent({ title: "Workshop", startsAt: "2026-12-18T13:00:00Z", endsAt: "2026-12-18T14:30:00Z" })]);
+    const { suggestions: events } = (await (await withActivity.request(suggestionsOfTheDay.replace("activity", "calendar"), { headers: { cookie } })).json()) as { suggestions: { eventId: string }[] };
+    await send(`/v1/calendar-suggestions/${encodeURIComponent(events[0]!.eventId)}/approve`, { ...day, projectId: project.id }, cookie);
+    const blockAt = async (start: string) => (await listed(cookie)).find((suggestion) => suggestion.start === start)!;
+    await send(`/v1/activity-suggestions/${(await blockAt("09:15")).id}/approve`, { ...day, projectId: project.id }, cookie);
+    await send(`/v1/activity-suggestions/${(await blockAt("12:05")).id}/approve`, { ...day, projectId: project.id }, cookie);
+
+    const gaps = (await listed(cookie)).filter(({ kind }) => kind === "gap_question");
+
+    expect(gaps).toEqual([
+      expect.objectContaining({ start: "11:20", end: "12:05" }),
+      {
+        id: expect.any(String),
+        kind: "gap_question",
+        date: "2026-12-18",
+        start: "12:55",
+        end: "14:00",
+        minutes: 65,
+        startsAt: "2026-12-18T11:55:00.000Z",
+        endsAt: "2026-12-18T13:00:00.000Z",
+        projectId: project.id,
+        taskId: null,
+      },
+    ]);
+    const [morning, afternoon] = gaps.map(({ id }) => `/v1/activity-suggestions/${id}`);
+
+    const approved = await send(`${afternoon}/approve`, { ...day, projectId: project.id }, cookie);
+    expect(approved.status).toBe(201);
+    expect(await approved.json()).toMatchObject({ durationMinutes: 65, startsAt: "2026-12-18T11:55:00.000Z", note: null, source: "api" });
+    expect((await send(`${morning}/ignore`, day, cookie)).status).toBe(204);
+    expect((await listed(cookie)).map(({ kind }) => kind)).not.toContain("gap_question");
   });
 
   it("suggests the project chosen for a repository again, and approves all of the day that have a project", async () => {

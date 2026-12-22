@@ -144,6 +144,34 @@ test("a single moment is asked about without times, and an answer makes it an ho
   await expect(question).toHaveCount(0);
 });
 
+test("an empty stretch between work on one project is asked about, and one click makes it an hour", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+
+  await page.goto("/time");
+  const question = page.getByRole("listitem", { name: "Did you work on this in between?: Website · Acme" });
+  const noon = page.getByRole("listitem", { name: /^Suggested from your activity/ }).filter({ hasText: "12:05 to 12:55" });
+  await noon.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await noon.getByRole("button", { name: "Approve" }).click();
+  await expect(noon).toHaveCount(0);
+  await expect(question).toHaveCount(0);
+  const workshop = page.getByRole("listitem", { name: "Suggested from your calendar: Acme workshop" });
+  await workshop.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await workshop.getByRole("button", { name: "Approve" }).click();
+
+  await expect(question).toHaveCount(1);
+  await expect(question).toContainText("12:55 to 14:00");
+  await expect(question.getByLabel("Project").locator("option:checked")).toHaveText("Website · Acme");
+  await expect(question.getByRole("list", { name: "What this rests on" })).toHaveCount(0);
+
+  await question.getByRole("button", { name: "Approve" }).click();
+
+  await expect(question).toHaveCount(0);
+  await expect(page.getByRole("listitem").filter({ hasText: "1:05" })).toHaveCount(1);
+  await page.reload();
+  await expect(page.getByRole("listitem").filter({ hasText: "1:05" })).toHaveCount(1);
+  await expect(question).toHaveCount(0);
+});
+
 test("a repository is never suggested again until the profile undoes it", async ({ page }) => {
   await signUpWithProject(page, `${randomUUID()}@example.com`);
 

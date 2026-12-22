@@ -27,6 +27,7 @@ import type { Grant } from "./grant-revocation";
 import { storedTokens } from "./provider-connection";
 import { forgetActivityChoicesOf } from "../tracking/activity/activity-choices";
 import { forgetHandledMomentsOf } from "../tracking/activity/activity-suggestions";
+import { forgetIgnoredGapsOf } from "../tracking/activity/ignored-gaps";
 import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
 import { signInProviderOfProviderId } from "./social-sign-in";
 import { dropConfirmationsOf } from "../confirmation/confirmation";
@@ -173,6 +174,7 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
   await transaction.delete(accounts).where(eq(accounts.userId, userId));
   await forgetCalendarDecisionsOf(transaction, userId);
   await forgetHandledMomentsOf(transaction, userId);
+  await forgetIgnoredGapsOf(transaction, userId);
   await forgetActivityChoicesEverywhere(transaction, userId);
   await transaction.delete(verifications).where(eq(verifications.value, userId));
   await transaction

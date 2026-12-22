@@ -186,20 +186,25 @@ async function decidedAmong(transaction: Transaction, actor: Actor, events: Sour
   return new Set(decided.map(({ calendar, eventId }) => decisionKeyOf(calendar, eventId)));
 }
 
-export async function eventsStillSuggested(transaction: Transaction, actor: Actor, events: SourcedCalendarEvent[], range: TimeRange, hours: TimeSpan[]) {
+async function eventsStillSuggested(transaction: Transaction, actor: Actor, events: SourcedCalendarEvent[], range: TimeRange, hours: TimeSpan[]) {
   const decided = await decidedAmong(transaction, actor, events);
   return events
     .filter((event) => isSuggestible(event, range, hours) && !decided.has(decisionKeyOf(event.calendar, event.id)))
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 }
 
+export async function suggestedEventsWithDestinations(transaction: Transaction, actor: Actor, events: SourcedCalendarEvent[], range: TimeRange, hours: TimeSpan[]) {
+  const suggested = await eventsStillSuggested(transaction, actor, events, range, hours);
+  const choices = await choicesAmong(transaction, actor, suggested);
+  return suggested.map((event) => ({ event, destination: destinationOf(event, choices) }));
+}
+
 async function suggestedEvents(database: Database, actor: Actor, source: Calendar, day: SuggestionDay): Promise<SuggestedEvent[]> {
   const range = rangeOf(day);
   const events = await source.eventsOf(actor.userId, range);
   return asUser(database, actor, async (transaction) => {
-    const suggested = await eventsStillSuggested(transaction, actor, events, range, await timedHoursOf(transaction, actor, range));
-    const choices = await choicesAmong(transaction, actor, suggested);
-    return suggested.map((event) => ({ event, suggestion: suggestionOf(event, day.timeZone, destinationOf(event, choices)) }));
+    const suggested = await suggestedEventsWithDestinations(transaction, actor, events, range, await timedHoursOf(transaction, actor, range));
+    return suggested.map(({ event, destination }) => ({ event, suggestion: suggestionOf(event, day.timeZone, destination) }));
   });
 }
 

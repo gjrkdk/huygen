@@ -13,9 +13,15 @@ import {
 } from "./time-entry";
 
 export interface SuggestionOrigin {
-  source: "calendar" | "activity";
+  source: "calendar" | "activity" | "channel";
   startsAt: Date | null;
   endsAt: Date | null;
+}
+
+function originColumnsOf(actor: Actor, origin: SuggestionOrigin | undefined) {
+  if (!origin) return sourceColumnsOf(actor);
+  const { source, ...times } = origin;
+  return { ...times, ...(source === "channel" ? sourceColumnsOf(actor) : { source, sourceApp: null }) };
 }
 
 export async function addTimeEntryIn(transaction: Transaction, actor: Actor, input: NewTimeEntry, origin?: SuggestionOrigin) {
@@ -23,10 +29,9 @@ export async function addTimeEntryIn(transaction: Transaction, actor: Actor, inp
   const userId = await personToLogFor(transaction, actor, input);
   const projectWithRate = await projectAndRate(transaction, actor.workspaceId, { ...details, userId });
   await rejectUnavailableTask(transaction, actor.workspaceId, details);
-  const source = origin ? { sourceApp: null, ...origin } : sourceColumnsOf(actor);
   const [added] = await transaction
     .insert(timeEntries)
-    .values({ workspaceId: actor.workspaceId, userId, ...details, ...projectWithRate, ...source })
+    .values({ workspaceId: actor.workspaceId, userId, ...details, ...projectWithRate, ...originColumnsOf(actor, origin) })
     .returning();
   await recordAudit(transaction, actor, {
     action: "time_entry.added",

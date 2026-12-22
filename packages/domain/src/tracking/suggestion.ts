@@ -1,8 +1,9 @@
-import { and, enterMemberUser, eq, gt, inWorkspace, isNotNull, lt, timeEntries, type Database, type Transaction } from "@huygen/db";
+import { and, enterMemberUser, eq, gt, inWorkspace, isNotNull, lt, projectTasks, tasks, timeEntries, type Database, type Transaction } from "@huygen/db";
 import { addDays, isCalendarDate } from "../calendar-date";
 import type { Actor } from "../identity/identity";
 import { rejectInvalid } from "../invalid-input";
 import type { SuggestionOrigin } from "./add-time-entry";
+import { isTaskOnProject, isUnarchivedTask } from "./available-task";
 import { isTimeZone, momentAt, startOfDayIn } from "./calendar/local-time";
 import { elapsedMinutes, readStartAndEnd } from "./duration";
 import type { NewTimeEntry } from "./time-entry";
@@ -29,6 +30,12 @@ export interface Destination {
   taskId: string | null;
 }
 
+export function sharedDestinationOf(destinations: (Destination | null)[]): Destination | null {
+  const [first, ...others] = destinations;
+  if (!first || others.some((other) => other?.projectId !== first.projectId)) return null;
+  return { projectId: first.projectId, taskId: others.every((other) => other?.taskId === first.taskId) ? first.taskId : null };
+}
+
 interface Suggested {
   suggestion: { date: string; projectId: string | null; taskId: string | null };
 }
@@ -43,6 +50,10 @@ export interface TimeRange {
 export interface TimeSpan {
   startsAt: Date;
   endsAt: Date;
+}
+
+export interface TimedHour extends TimeSpan {
+  destination: Destination;
 }
 
 export const suggestedDaysBefore = 7;
@@ -74,10 +85,12 @@ export function overlapsAny(span: TimeSpan, others: TimeSpan[]) {
   return others.some((other) => span.startsAt < other.endsAt && other.startsAt < span.endsAt);
 }
 
-export async function timedHoursOf(transaction: Transaction, actor: Actor, { from, to }: TimeRange): Promise<TimeSpan[]> {
+export async function timedHoursOf(transaction: Transaction, actor: Actor, { from, to }: TimeRange): Promise<TimedHour[]> {
   const rows = await transaction
-    .select({ startsAt: timeEntries.startsAt, endsAt: timeEntries.endsAt })
+    .select({ startsAt: timeEntries.startsAt, endsAt: timeEntries.endsAt, projectId: timeEntries.projectId, availableTaskId: tasks.id })
     .from(timeEntries)
+    .leftJoin(projectTasks, isTaskOnProject(timeEntries))
+    .leftJoin(tasks, isUnarchivedTask)
     .where(
       and(
         eq(timeEntries.workspaceId, actor.workspaceId),
@@ -88,7 +101,11 @@ export async function timedHoursOf(transaction: Transaction, actor: Actor, { fro
         gt(timeEntries.endsAt, from),
       ),
     );
-  return rows.map(({ startsAt, endsAt }) => ({ startsAt: startsAt!, endsAt: endsAt! }));
+  return rows.map(({ startsAt, endsAt, projectId, availableTaskId }) => ({
+    startsAt: startsAt!,
+    endsAt: endsAt!,
+    destination: { projectId, taskId: availableTaskId },
+  }));
 }
 
 export function asUser<T>(database: Database, actor: Actor, work: (transaction: Transaction) => Promise<T>) {

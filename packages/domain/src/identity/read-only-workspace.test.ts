@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase, eq, inWorkspace, oauthClients, workspaces } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { hourWithTimes } from "../../test/hours";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { createDraftInvoice } from "../billing/create-draft-invoice";
 import { emailInvoice } from "../billing/email-invoice";
@@ -257,6 +258,23 @@ describe("what else a read only workspace refuses and allows", () => {
     await expect(neverSuggestActivityFrom(database, owner, sources, { ...day, id: block!.id, place: repository("acme/portal") })).rejects.toThrow(WorkspaceReadOnly);
     await expect(suggestPlaceAgain(database, owner, repository("acme/portal"))).rejects.toThrow(WorkspaceReadOnly);
     expect((await listActivitySuggestions(database, owner, sources, day)).suggestions).toEqual([block]);
+  });
+
+  it("refuses approving and ignoring a gap question", async () => {
+    const { owner, clientId } = await freeWorkspace();
+    const project = await addProject(database, owner, { clientId, name: "Portal", hourlyRate });
+    await hourWithTimes(database, owner, { projectId: project.id, startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:30:00Z" });
+    await hourWithTimes(database, owner, { projectId: project.id, startsAt: "2026-12-18T11:00:00Z", endsAt: "2026-12-18T11:30:00Z" });
+    await withColleague(owner);
+    const activity = fakeActivitySource();
+    activity.connect(owner.userId, []);
+    const sources = { activity, calendar: null };
+    const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+    const { suggestions: [gap] } = await listActivitySuggestions(database, owner, sources, day);
+
+    await expect(approveActivitySuggestion(database, owner, sources, { ...day, id: gap!.id, projectId: project.id })).rejects.toThrow(WorkspaceReadOnly);
+    await expect(ignoreActivitySuggestion(database, owner, sources, { ...day, id: gap!.id })).rejects.toThrow(WorkspaceReadOnly);
+    expect((await listActivitySuggestions(database, owner, sources, day)).suggestions).toEqual([gap]);
   });
 });
 
