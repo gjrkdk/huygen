@@ -105,7 +105,7 @@ test("a user deletes a draft invoice after confirming, and its time entries are 
   await expect(page.getByText("Delete this draft? Its time entries are no longer on an invoice")).toBeVisible();
   await page.getByRole("button", { name: "Yes, delete draft" }).click();
 
-  await expect(page).toHaveURL(/\/invoices$/);
+  await expect(page).toHaveURL(/\/invoices\?today=\d{4}-\d{2}-\d{2}$/);
   await expect(page.getByText("No invoices yet.")).toBeVisible();
   await page.getByRole("link", { name: "Time", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Time", exact: true })).toBeVisible();

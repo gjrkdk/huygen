@@ -7,7 +7,7 @@ import { addTimeEntryIn } from "../add-time-entry";
 import { NoCalendarConnected, type Calendar, type SourcedCalendarEvent } from "../calendar/calendar";
 import { suggestedEventsWithDestinations } from "../calendar/calendar-suggestions";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
-import { elapsedMinutes } from "../duration";
+import { elapsedMinutes, wholeMinuteOf } from "../duration";
 import {
   asUser,
   hourOf,
@@ -192,9 +192,13 @@ function isAtPlaceOf(one: ActivityMoment, moments: ActivityMoment[]) {
   return moments.some((moment) => isSamePlace(moment.places[0], one.places[0]));
 }
 
+function isWithin({ at }: ActivityMoment, { startsAt, endsAt }: TimeSpan) {
+  return startsAt <= at && at <= endsAt;
+}
+
 function evidenceOf(group: ActivityGroup, commitsWithAgent: ActivityMoment[]) {
   if (group.kind === "moment_question") return group.moments;
-  const alongside = commitsWithAgent.filter((moment) => isCovered(moment, [group]) && isAtPlaceOf(moment, group.moments));
+  const alongside = commitsWithAgent.filter((moment) => isWithin(moment, group) && isAtPlaceOf(moment, group.moments));
   return [...group.moments, ...alongside].sort(inOrder);
 }
 
@@ -231,24 +235,30 @@ async function handledAmong(transaction: Transaction, actor: Actor, moments: Act
   return new Set(handled.map(({ momentKey }) => momentKey));
 }
 
-function isCovered({ at }: ActivityMoment, hours: TimeSpan[]) {
-  return hours.some(({ startsAt, endsAt }) => startsAt <= at && at <= endsAt);
+function isCoveredToTheMinute({ at }: ActivityMoment, hours: TimeSpan[]) {
+  return hours.some(({ startsAt, endsAt }) => startsAt <= at && wholeMinuteOf(at) <= endsAt);
 }
 
 function isAnsweredByHours({ kind, moments }: ActivityGroup, hours: TimeSpan[]) {
-  return kind === "moment_question" && moments.every((moment) => isCovered(moment, hours));
+  return kind === "moment_question" && moments.every((moment) => isCoveredToTheMinute(moment, hours));
 }
 
 function itemOfSpan({ startsAt, endsAt }: TimeSpan, destination: Destination | null): WorkItem {
-  return { startsAt, endsAt, workedFrom: startsAt, workedUntil: endsAt, destination };
+  return { startsAt, endsAt, workedFrom: startsAt, workedUntil: endsAt, hasLength: true, destination };
+}
+
+function itemOfMoments(moments: ActivityMoment[], destination: Destination | null): WorkItem {
+  const [startsAt, endsAt] = [moments[0]!.at, moments.at(-1)!.at];
+  return { startsAt, endsAt, workedFrom: startsAt, workedUntil: endsAt, hasLength: false, destination };
 }
 
 function itemOfGroup(group: ActivityGroup, choices: PlaceChoices): WorkItem {
-  return { ...itemOfSpan(spanOf(group), destinationOfGroup(group, choices)), workedFrom: group.moments[0]!.at, workedUntil: group.moments.at(-1)!.at };
+  const item = itemOfMoments(group.moments, destinationOfGroup(group, choices));
+  return group.kind === "block" ? { ...item, startsAt: group.startsAt, endsAt: group.endsAt, hasLength: true } : item;
 }
 
 function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
-  return (isGap(suggested) ? suggested.gap.startsAt : suggested.group.moments[0]!.at).getTime();
+  return wholeMinuteOf(isGap(suggested) ? suggested.gap.startsAt : suggested.group.moments[0]!.at).getTime();
 }
 
 async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay, daysOfMoments = rangeOf(day)) {
@@ -279,10 +289,10 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
     ...suggestedEvents.map(({ event, destination }) => itemOfSpan(event, destination)),
     ...groups.map((group) => itemOfGroup(group, choices)),
   ];
-  const handledApartFromHours = moments.filter(
-    (moment) => isHandled(moment) && !isCovered(moment, hours) && !isPartOfHourOn(destinationFor(moment, choices)?.projectId, moment.at, hours, work),
-  );
-  const items = [...work, ...handledApartFromHours.map(({ at }) => itemOfSpan({ startsAt: at, endsAt: at }, null))];
+  const belongsToHour = (moment: ActivityMoment) =>
+    hours.some((hour) => isWithin(moment, hour)) || isPartOfHourOn(destinationFor(moment, choices)?.projectId, moment.at, hours, work);
+  const handledApartFromHours = moments.filter((moment) => isHandled(moment) && !belongsToHour(moment));
+  const items = [...work, ...handledApartFromHours.map((moment) => itemOfMoments([moment], null))];
   const allWorkIsKnown = unavailableSources.length === 0;
   const gaps = allWorkIsKnown ? gapsBetween(items, (moment) => localDateOf(moment, day.timeZone)).filter((gap) => !ignored.has(gapKeyOf(gap))) : [];
   return {

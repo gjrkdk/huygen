@@ -196,13 +196,13 @@ GITHUB_CLIENT_SECRET=
 
 They are the keys of a GitHub App of your own. Register it under Settings, Developer settings, GitHub Apps, New GitHub App, on your personal account or on an organization:
 
-1. Fill in a name and the address of your server as the homepage URL.
+1. Fill in "GitHub App name", and the address of your server under "Homepage URL".
 2. Under "Callback URL", enter `https://huygen.example.com/api/auth/callback/github`, with your own address. Leave "Request user authorization (OAuth) during installation" off.
 3. Keep "Expire user authorization tokens" selected, so the tokens GitHub gives for signing in expire and are refreshed.
 4. Under "Webhook", clear "Active": Huygen uses no webhook.
 5. Under "Permissions", Account permissions, set "Email addresses" to "Read-only". Signing in needs no other permission; suggested hours do, see [Connect GitHub for suggested hours](#connect-github-for-suggested-hours).
 6. Under "Where can this GitHub App be installed?", choose "Any account". People sign in by authorizing the app; they do not have to install it.
-7. Create the app. Its Client ID is `GITHUB_CLIENT_ID`. Under "Client secrets", generate a new client secret; its value is `GITHUB_CLIENT_SECRET`.
+7. Select "Create GitHub App". Its "Client ID" is `GITHUB_CLIENT_ID`. Under "Client secrets", generate a new client secret; its value is `GITHUB_CLIENT_SECRET`.
 
 Signing in reads only the profile and the email addresses of the GitHub account, never its repositories or activity. Without the keys no GitHub button shows on the sign in, sign up and profile pages; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing.
 
@@ -222,8 +222,8 @@ For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected c
 
 People connect GitHub from their profile, so Huygen can suggest hours from what they did there themselves. It goes through the same GitHub App as signing in, as a separate step with tokens of its own: signing in with GitHub connects nothing, and connecting does not make GitHub a way to sign in. Add this to the app from [Sign in with GitHub](#sign-in-with-github):
 
-1. Under "Callback URL", add `https://huygen.example.com/api/auth/callback/github-activity` as a second address, with your own address, and keep the first.
-2. Under "Permissions", Repository permissions, set "Contents", "Pull requests" and "Issues" to "Read-only". "Metadata" is then on "Read-only" as well. Leave everything else on "No access".
+1. Select "Add callback URL" and enter `https://huygen.example.com/api/auth/callback/github-activity` as a second "Callback URL", with your own address, and keep the first.
+2. Under "Permissions", Repository permissions, set "Contents", "Pull requests" and "Issues" to "Read-only". "Metadata" is then on "Read-only" as well. Leave everything else on "No access", also "Events" under Organization permissions: see [Suggested hours from activity](#suggested-hours-from-activity).
 3. Keep "Expire user authorization tokens" selected, and "Active" under "Webhook" cleared: Huygen refreshes the tokens when it uses them and uses no webhook.
 4. Set `GITHUB_APP_SLUG` in `.env` to the last part of the app's address, `https://github.com/apps/<slug>`:
 
@@ -248,19 +248,23 @@ LINEAR_CLIENT_SECRET=
 
 An admin of a Linear workspace registers the application at `https://linear.app/settings/api/applications/new`. Linear advises a workspace of its own for it, because every admin of that workspace can change the application:
 
-1. Give it a name and the address of your server; people see them when they allow Huygen.
-2. Under the callback URLs, enter `https://huygen.example.com/api/auth/callback/linear-activity`, with your own address.
-3. Make the application public when people from other Linear workspaces have to connect too; otherwise leave it private to your workspace.
-4. Leave client credentials tokens and webhooks off: Huygen uses neither.
-5. Create the application. Its client ID is `LINEAR_CLIENT_ID` and its client secret is `LINEAR_CLIENT_SECRET`.
+1. Fill in "Application name", such as Huygen, and your own name or company under "Developer name". Under "Developer URL", enter the address of your server. Linear refuses `http://localhost:3000` there with "Must be a valid URL"; for a local setup any public address works, such as that of the repository, `https://github.com/gjrkdk/huygen`.
+2. Under "Callback URLs", enter `https://huygen.example.com/api/auth/callback/linear-activity`, with your own address.
+3. Turn "Public" on when people from other Linear workspaces have to connect too; otherwise leave it off.
+4. Leave "Client credentials" and "Webhooks" off: Huygen uses neither.
+5. Select "Create". The "Client ID" is `LINEAR_CLIENT_ID` and the "Client Secret" is `LINEAR_CLIENT_SECRET`.
 
-Without the keys no button to connect Linear shows; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing. Huygen asks for the scope `read` only, so it changes nothing in Linear. There is no sign in with Linear.
+Without the keys no button to connect Linear shows; setting one of the two, or both without `BETTER_AUTH_URL`, stops Huygen at start with a message that says what is missing. Huygen asks for the scope `read` only, so it changes nothing in Linear. There is no sign in with Linear. Linear records no change of status when the status is set within moments of creating the issue, so then only the creation shows.
 
 The Linear account may have another email address than the Huygen account. A connection covers one Linear workspace: the one the person picks when allowing Huygen. A Linear account is connected to one Huygen account at a time, where Linear counts the same person in two workspaces as two accounts, and connecting another account or workspace replaces the one before. In a workspace that approves third-party applications, an admin has to approve Huygen first. Linear's tokens last 24 hours and Huygen refreshes them when it uses them; someone who does not use Huygen for 30 days has to connect again. When Linear no longer accepts the access, the profile shows Linear as disconnected with a button to connect it again. Disconnecting revokes Huygen's access at Linear and deletes the tokens, and keeps what the person decided about suggestions. When Linear cannot be reached at that moment, Huygen logs it and disconnects anyway. Deleting the account does the same.
 
 ## Suggested hours from activity
 
-Huygen groups what people did themselves at GitHub into suggested hours on the time page: commits they wrote, pull requests they opened, merged or closed, reviews and comments they wrote, and issues they opened or closed. It asks GitHub for them when someone opens the time page or asks for suggestions, for that day and the 7 days before it, with the token of that person's own connection. That takes about seven to ten requests, and up to about forty for someone very busy, many of them at the same time, out of the limits GitHub gives each person. Commits on a branch without a pull request show only while their push is among the person's latest events at GitHub, which holds at most 300 events. For someone very busy, Huygen reads the most recently changed: at most 50 pull requests they opened, 50 they commented on, 50 they reviewed, 100 they were otherwise involved in, 100 issues, and 500 commits they wrote. From their events it looks up at most 50 pull requests and issues and 25 pushes that it did not find otherwise.
+Huygen groups what people did themselves at GitHub into suggested hours on the time page: commits they wrote, pull requests they opened, merged or closed, reviews and comments they wrote, and issues they opened or closed. It asks GitHub for them when someone opens the time page or asks for suggestions, for that day and the 7 days before it, with the token of that person's own connection. That takes about seven to ten requests, and up to about forty for someone very busy, many of them at the same time, out of the limits GitHub gives each person. A commit that merges another branch, with more than one parent, is left out. For someone very busy, Huygen reads the most recently changed: at most 50 pull requests they opened, 50 they commented on, 50 they reviewed, 100 they were otherwise involved in, 100 issues, and 500 commits they wrote. From their events it looks up at most 50 pull requests and issues and 25 pushes that it did not find otherwise.
+
+Commits outside a pull request can be missing. Huygen finds them only through the person's events at GitHub, which [hold at most 300 events of the last 30 days and can lag from 30 seconds to 6 hours](https://docs.github.com/en/rest/activity/events). For someone very busy 300 events can be less than the 8 days Huygen reads: for one account with coding agents they covered two and a half days. The first push of a new branch can be missing from them altogether. A commit shows after all once its branch has a pull request.
+
+As far as GitHub documents, no permission of the GitHub App changes that. GitHub's page about [events](https://docs.github.com/en/rest/activity/events) names an "Events" user permission for seeing private events, but the [permissions a GitHub App can have](https://docs.github.com/en/rest/authentication/permissions-required-for-github-apps) list "Events" only under Organization permissions, and only for the events of an organization, which Huygen does not read. So leave it on "No access". GitHub does not document whether the events of a person include private repositories where the app is not installed; Huygen cannot read the commits there in any case.
 
 Commits made with a coding agent, which name it as co-author, are not counted as the person's own work: they give no suggestion and change none, and only show, marked, under a suggestion with times from the same repository when they fall inside its time. Without such a co-author Huygen cannot tell, and counts the commit as the person's own. The same goes for issues, comments and pull requests that an agent makes in the person's name.
 
