@@ -73,7 +73,7 @@ test("a user chooses the project of a folder from a session, and leaves its sess
   const other = agentTime.getByRole("listitem").filter({ hasText: "branch-two" });
   await expect(session).toContainText("notes (Folder): No project chosen");
   await session.getByRole("button", { name: "Choose project: notes" }).click();
-  await session.getByLabel("Project", { exact: true }).selectOption({ label: "Website · Acme" });
+  await session.getByRole("combobox", { name: "Project" }).selectOption({ label: "Website · Acme" });
   await session.getByRole("button", { name: "Save project" }).click();
 
   await expect(session).toContainText("notes (Folder): Website · Acme");
