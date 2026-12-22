@@ -1,0 +1,172 @@
+[
+  {
+    "criterion": 1,
+    "ok": true,
+    "what": "sign in page offers no Linear"
+  },
+  {
+    "criterion": 1,
+    "ok": true,
+    "what": "sign up page offers no Linear"
+  },
+  {
+    "criterion": 1,
+    "ok": true,
+    "what": "authorize request: scope=read, redirect_uri=http://localhost:3411/api/auth/callback/linear-activity"
+  },
+  {
+    "criterion": 1,
+    "ok": true,
+    "what": "profile shows Linear: Connected (Linear account has no relation to the Huygen address)"
+  },
+  {
+    "criterion": 1,
+    "ok": true,
+    "what": "the same Linear account is refused on a second Huygen account"
+  },
+  {
+    "criterion": 1,
+    "ok": true,
+    "what": "anonymous sign in attempts with the connected Linear account: /api/auth/sign-in/social(linear-activity) 404, signed in: false; /api/auth/sign-in/oauth2(linear-activity) 404, signed in: false; /api/auth/sign-in/social(linear) 404, signed in: false"
+  },
+  {
+    "criterion": 2,
+    "ok": true,
+    "what": "without the Linear keys: no Linear button, GitHub still offered"
+  },
+  {
+    "criterion": 2,
+    "ok": true,
+    "what": "POST /v1/profile/activity-connections/linear without keys answers 404"
+  },
+  {
+    "criterion": 3,
+    "ok": true,
+    "what": "4 refreshes on use, each with the refresh token of the one before: fake refresh token #20 > fake refresh token #21 > fake refresh token #22 > fake refresh token #23"
+  },
+  {
+    "criterion": 3,
+    "ok": true,
+    "what": "stored after the last refresh: fake refresh token #24, never used yet"
+  },
+  {
+    "criterion": 3,
+    "ok": true,
+    "what": "Linear read with refreshed access tokens: fake access token #23, fake access token #24"
+  },
+  {
+    "criterion": 3,
+    "ok": true,
+    "what": "dead refresh token: profile shows Disconnected with 'Connect Linear again'"
+  },
+  {
+    "criterion": 3,
+    "ok": true,
+    "what": "connecting again restores it"
+  },
+  {
+    "criterion": 4,
+    "ok": true,
+    "what": "disconnect revoked at Linear: refresh_token, access_token"
+  },
+  {
+    "criterion": 4,
+    "ok": true,
+    "what": "disconnect deleted the stored tokens (accounts row)"
+  },
+  {
+    "criterion": 4,
+    "ok": true,
+    "what": "after disconnecting nothing is read from Linear"
+  },
+  {
+    "criterion": 4,
+    "ok": true,
+    "what": "approved moments stay handled after disconnect and reconnect"
+  },
+  {
+    "criterion": 4,
+    "ok": true,
+    "what": "GitHub-only user with Linear connected cannot unlink GitHub: \"GitHub is the only way you sign in. Set a password through the password reset first, then unlink GitHub.\"; Linear is not listed under ways to sign in"
+  },
+  {
+    "criterion": 4,
+    "ok": true,
+    "what": "deleting the account revoked: refresh_token, access_token"
+  },
+  {
+    "criterion": 4,
+    "ok": true,
+    "what": "deleting the account left no stored tokens"
+  },
+  {
+    "criterion": 5,
+    "ok": true,
+    "what": "status changes, comments (also on a description) and created issue are suggested"
+  },
+  {
+    "criterion": 5,
+    "ok": true,
+    "what": "colleague, integration (botActor, also with actorId = self) and assignment-only entries are absent"
+  },
+  {
+    "criterion": 5,
+    "ok": true,
+    "what": "times are Linear's createdAt (08:00Z shown as 09:00, 08:40Z as 09:40 Amsterdam)"
+  },
+  {
+    "criterion": 6,
+    "ok": true,
+    "what": "issue with a project: places are project Webshop, then team Shop"
+  },
+  {
+    "criterion": 6,
+    "ok": true,
+    "what": "issue without a project: only the team"
+  },
+  {
+    "criterion": 6,
+    "ok": true,
+    "what": "unmapped project Infra falls back to its team Operations: preselected \"Website \u00b7 Acme\""
+  },
+  {
+    "criterion": 7,
+    "ok": true,
+    "what": "before a project is chosen, the GitHub and Linear moments (15:00 to 15:30) are four separate questions"
+  },
+  {
+    "criterion": 7,
+    "ok": true,
+    "what": "after mapping both to Website \u00b7 Acme, one block holds GitHub and Linear moments"
+  },
+  {
+    "criterion": 8,
+    "ok": true,
+    "what": "page names Linear: Huygen could not read your activity at Linear, so it suggests no hours from there now. Try again later."
+  },
+  {
+    "criterion": 8,
+    "ok": true,
+    "what": "GitHub suggestions, calendar suggestions and approved hours still show"
+  },
+  {
+    "criterion": 8,
+    "ok": true,
+    "what": "API answer with Linear unreachable: unavailableSources [\"linear\"], GitHub activity still in it (c8-api-answer.json)"
+  },
+  {
+    "criterion": 9,
+    "ok": true,
+    "what": "privacy statement en and nl show the Linear part"
+  },
+  {
+    "criterion": 9,
+    "ok": true,
+    "what": "docs/self-hosting.md has the Linear OAuth app, the redirect address /api/auth/callback/linear-activity and LINEAR_CLIENT_ID / LINEAR_CLIENT_SECRET"
+  },
+  {
+    "criterion": 10,
+    "ok": true,
+    "what": "adapter tests with recorded answers pass within @huygen/api; the PR lists 9 checks for a real account"
+  }
+]

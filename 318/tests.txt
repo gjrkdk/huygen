@@ -1,0 +1,19 @@
+== pnpm --filter @huygen/domain test (ecb54ac)
+exit 0
+ Test Files  91 passed (91)
+      Tests  1616 passed (1616)
+   Duration  493.46s (tests 76%, import 24%)
+== pnpm --filter @huygen/api test (ecb54ac)
+exit 0
+ Test Files  81 passed | 1 skipped (82)
+      Tests  951 passed | 3 skipped (954)
+   Duration  423.37s (tests 61%, import 39%)
+== pnpm --filter @huygen/web test (ecb54ac)
+exit 0
+ Test Files  17 passed (17)
+      Tests  102 passed (102)
+   Duration  92.70s (tests 83%, import 16%, transform 1%)
+check	pass	7m41s	https://github.com/gjrkdk/huygen/actions/runs/51005506538/job/157468649943	
+docker	pass	1m12s	https://github.com/gjrkdk/huygen/actions/runs/51005506538/job/157468649982	
+e-invoices	pass	49s	https://github.com/gjrkdk/huygen/actions/runs/51005506538/job/157468650026	
+hosted	pass	44s	https://github.com/gjrkdk/huygen/actions/runs/51005506538/job/157468649685	

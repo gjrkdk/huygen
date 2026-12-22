@@ -1,0 +1,17 @@
+{
+  "request": "GET /v1/activity-suggestions?date=2026-12-22&timeZone=Europe/Amsterdam",
+  "linearReachable": {
+    "status": 200,
+    "unavailableSources": [],
+    "mentionsGitHub": true,
+    "mentionsLinear": true
+  },
+  "linearUnreachable": {
+    "status": 200,
+    "unavailableSources": [
+      "linear"
+    ],
+    "mentionsGitHub": true,
+    "mentionsLinear": false
+  }
+}
