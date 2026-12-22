@@ -34,7 +34,7 @@ function earliest(moments: Date[]) {
   return new Date(Math.min(...moments.map((moment) => moment.getTime())));
 }
 
-export function isSameMoment(one: Date, other: Date) {
+function isSameMoment(one: Date, other: Date) {
   return one.getTime() === other.getTime();
 }
 
@@ -50,10 +50,11 @@ export function isPartOfHourOn(projectId: string | undefined, moment: Date, hour
 }
 
 function inWholeMinutesAtMoments({ startsAt, endsAt }: TimeSpan, earlier: WorkItem[], later: WorkItem[]): TimeSpan {
-  const endsAtMoment = !later.some((item) => item.hasLength && isSameMoment(item.startsAt, endsAt));
-  const endsOfLengths = earlier.filter(({ hasLength }) => hasLength).map((item) => item.endsAt);
+  const endsOfBlocksAndHours = earlier.filter(({ hasLength }) => hasLength).map((item) => item.endsAt);
+  const startsOfBlocksAndHours = later.filter(({ hasLength }) => hasLength).map((item) => item.startsAt);
+  const endsAtMoment = !startsOfBlocksAndHours.some((start) => isSameMoment(start, endsAt));
   return {
-    startsAt: latest([wholeMinuteOf(startsAt), ...endsOfLengths]),
+    startsAt: latest([wholeMinuteOf(startsAt), ...endsOfBlocksAndHours]),
     endsAt: endsAtMoment ? wholeMinuteOf(endsAt) : endsAt,
   };
 }
@@ -63,8 +64,8 @@ function gapUntil(endsAt: Date, items: WorkItem[], dayOf: (moment: Date) => stri
   const later = items.filter((item) => item.startsAt >= endsAt);
   if (earlier.length === 0) return [];
   const gap = { startsAt: latest(earlier.map((item) => item.endsAt)), endsAt };
-  const asked = inWholeMinutesAtMoments(gap, earlier, later);
-  if (!isAskedAbout(asked)) return [];
+  const roundedGap = inWholeMinutesAtMoments(gap, earlier, later);
+  if (!isAskedAbout(roundedGap)) return [];
   const lastWork = latest(earlier.map(({ workedUntil }) => workedUntil));
   const nextWork = earliest(later.map(({ workedFrom }) => workedFrom));
   const edges = [
@@ -73,7 +74,7 @@ function gapUntil(endsAt: Date, items: WorkItem[], dayOf: (moment: Date) => stri
   ];
   const destination = sharedDestinationOf(edges.map((item) => item.destination));
   const onOneDay = edges.every(({ startsAt }) => dayOf(startsAt) === dayOf(endsAt));
-  return destination && onOneDay ? [{ ...asked, destination }] : [];
+  return destination && onOneDay ? [{ ...roundedGap, destination }] : [];
 }
 
 export function gapsBetween(items: WorkItem[], dayOf: (moment: Date) => string): Gap[] {
