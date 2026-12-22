@@ -1,0 +1,77 @@
+Hoofdsessie (met GOOGLE_CALENDAR=fake, nep-GitHub en nep-Linear met 1,2 s vertraging per verzoek).
+Let op: de regels 'approve all' met ~10000 ms zijn een artefact van de nep-agenda, die afspraken legt ten opzichte van de gevraagde dag. Zie approve-all.log voor de herhaling zonder agenda.
+'privacy en/nl 404' komt doordat deze server niet HOSTED was; zie de screenshots c7-privacy-*.
+
+[12:00:28]     [ada] GET activity-suggestions took 481 ms
+[12:00:33] C1 loading line visible; calendar suggestions shown: 4 activity items: 0
+[12:00:37]     [ada] GET activity-suggestions took 3860 ms
+[12:00:37] C1 list after 4769 ms; loading line gone: true
+[12:00:37] LIST: Suggested from your activity: Login fails on Safari | Suggested from your activity: Discount codes | Suggested from your activity: Northwind checkout | How long did this take?: Single comment on Firefox | Suggested from your activity: Write the guide | Suggested from your activity: Renew certificates | Suggested from your activity: Export to CSV | Suggested from your activity: Older portal work
+[12:00:37]   fetch linear Account start +0 ms end +1201 ms
+[12:00:37]   fetch linear OwnWork start +2385 ms end +3586 ms
+[12:00:37]   fetch linear ChangedIssues start +2385 ms end +3587 ms
+[12:00:37]   fetch github Member start +2403 ms end +3603 ms
+[12:00:37]   fetch github PullRequests start +3605 ms end +4807 ms
+[12:00:37]   fetch github Issues start +3605 ms end +4808 ms
+[12:00:37]   fetch github /users/ada/events?per_page=100&page=1 start +3605 ms end +4808 ms
+[12:00:37]   fetch github /users/ada/events?per_page=100&page=2 start +3605 ms end +4809 ms
+[12:00:37]   fetch github /users/ada/events?per_page=100&page=3 start +3605 ms end +4809 ms
+[12:00:37]   fetch github WholeIssues start +4808 ms end +6009 ms
+[12:00:37] requests to sources after first list: 10
+[12:00:39]     [ada] GET activity-suggestions took 739 ms
+[12:00:42] C2/C3 reload list: page updated in 1368 ms, loading line shown: true, new source requests: 0
+[12:00:43]     [ada] GET activity-suggestions took 100 ms
+[12:00:45] C2/C3 ignore: page updated in 184 ms, loading line shown: false, new source requests: 0
+[12:00:46]     [ada] GET activity-suggestions took 110 ms
+[12:00:48] C2/C3 answer moment question: page updated in 428 ms, loading line shown: false, new source requests: 0
+[12:00:49]     [ada] GET activity-suggestions took 76 ms
+[12:00:51] C2/C3 approve: page updated in 401 ms, loading line shown: false, new source requests: 0
+[12:00:52]     [ada] GET activity-suggestions took 84 ms
+[12:00:54] C2/C3 never suggest: page updated in 222 ms, loading line shown: false, new source requests: 0
+[12:00:55] gap questions: 0
+[12:00:55] approve all buttons: 2 activity hours before: 2
+[12:00:55]     [ada] GET activity-suggestions took 88 ms
+[12:01:07] C2/C3 approve all (newest day): page updated in 10075 ms, loading line shown: false, new source requests: 0
+[12:01:07] approve all buttons: 2 activity hours before: 2
+[12:01:08]     [ada] GET activity-suggestions took 117 ms
+[12:01:10] C2/C3 approve all (earlier day): page updated in 365 ms, loading line shown: false, new source requests: 0
+[12:01:10] approve all buttons: 1 activity hours before: 3
+[12:01:11]     [ada] GET activity-suggestions took 59 ms
+[12:01:23] C2/C3 approve all (earlier day): page updated in 10061 ms, loading line shown: false, new source requests: 0
+[12:01:23] C2 total new requests since first list: 0; seconds since list: 46
+[12:01:23] LIST: Suggested from your activity: Login fails on Safari | Suggested from your activity: Northwind checkout | Suggested from your activity: Renew certificates
+[12:01:27]     [grace] GET activity-suggestions took 492 ms
+[12:01:32]     [grace] GET activity-suggestions took 3901 ms
+[12:01:33] C5 grace list: Suggested from your activity: Grace private work | requests for grace: 7
+[12:01:34]     [ada] GET activity-suggestions took 325 ms
+[12:01:35] C4 reload at 58 s: new item shown: false, new source requests: 0
+[12:01:36] C5 "Older portal work": in database dump: true; in files under .next/.data: no
+[12:01:36] C5 "Grace private work": in database dump: false; in files under .next/.data: no
+[12:01:36] C5 "Renew certificates": in database dump: false; in files under .next/.data: no
+[12:01:36] C5 "Export to CSV": in database dump: true; in files under .next/.data: no
+[12:01:37] C5 "Brand new": in database dump: false; in files under .next/.data: no
+[12:01:37] C5 "Northwind checkout": in database dump: false; in files under .next/.data: no
+[12:01:37] C5 "Single comment on Firefox": in database dump: true; in files under .next/.data: no
+[12:01:37] C5 "Rename the settings": in database dump: false; in files under .next/.data: /home/worker/work/huygen/331/apps/web/.next/server/chunks/[root-of-the-server]__1tx_u6gw4ydxq._.js
+/home/worker/work/huygen/331/apps/web/.next/server/chunks/ssr/_1sg0n5t_8ke2b._.js.map
+/home/worker/work/huygen/331/apps/web/.next/server/chunks/ssr/_1sg0n5t_8ke2b._.js
+/home/worker/work/huygen/331/apps/web/.next/server/chunks/[root-of-the-server]__1tx_u6gw4ydxq._.js.map
+/home/worker/work/huygen/331/apps/web/.next/server/chunks/_0zd7yw2r7n3lv._.js.map
+[12:01:37] C5 "Discount codes": in database dump: false; in files under .next/.data: /home/worker/work/huygen/331/apps/web/.next/server/chunks/[root-of-the-server]__1tx_u6gw4ydxq._.js
+/home/worker/work/huygen/331/apps/web/.next/server/chunks/ssr/_1sg0n5t_8ke2b._.js.map
+/home/worker/work/huygen/331/apps/web/.next/server/chunks/ssr/_1sg0n5t_8ke2b._.js
+/home/worker/work/huygen/331/apps/web/.next/server/chunks/[root-of-the-server]__1tx_u6gw4ydxq._.js.map
+/home/worker/work/huygen/331/apps/web/.next/server/chunks/_0zd7yw2r7n3lv._.js.map
+[12:05:49]     [ada] GET activity-suggestions took 3760 ms
+[12:05:49] C4 reload at 312 s: new item shown: true, new source requests: 9, tokens refreshed: 2
+[12:05:50]     [ada] GET activity-suggestions took 131 ms
+[12:05:52] C2/C3 ignore after a list that refreshed expired tokens: page updated in 226 ms, loading line shown: false, new source requests: 0
+[12:05:58]     [ada] GET activity-suggestions took 3882 ms
+[12:05:59] C4/C5 after disconnecting Linear: GitHub item added meanwhile shown: true, any Linear title shown: false, new requests: 7
+[12:06:07]     [ada] GET activity-suggestions took 3784 ms
+[12:06:07] C4 after connecting Linear: new GitHub item shown: true, Linear item shown: true, new requests: 9
+[12:06:11]     [ada] GET activity-suggestions took 1362 ms
+[12:06:11] C5 after disconnecting GitHub: list: Suggested from your activity: Northwind checkout | Suggested from your activity: Linear follow up | requests by source: linear,linear
+[12:06:13] C5 account deleted; rows left for ada: 0 | list request status: 401
+[12:06:13] privacy en 404
+[12:06:13] privacy nl 404
