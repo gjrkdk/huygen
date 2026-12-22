@@ -1,0 +1,4 @@
+check	pass	7m22s	https://github.com/gjrkdk/huygen/actions/runs/51143331209/job/157944500670	
+docker	pass	1m29s	https://github.com/gjrkdk/huygen/actions/runs/51143331209/job/157944500462	
+e-invoices	pass	30s	https://github.com/gjrkdk/huygen/actions/runs/51143331209/job/157944499959	
+hosted	pass	50s	https://github.com/gjrkdk/huygen/actions/runs/51143331209/job/157944500393	

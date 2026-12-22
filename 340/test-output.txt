@@ -1,0 +1,37 @@
+HEAD 6f53ec80f1b8139ec083a9266d2cbe30bb38c4c0
+== @huygen/claude-code-plugin typecheck
+$ tsc
+exit 0
+== @huygen/claude-code-plugin test
+$ vitest run
+
+ RUN  v5.1.2 <checkout>/packages/claude-code-plugin
+
+
+ Test Files  1 passed (1)
+      Tests  39 passed (39)
+   Start at  19:03:14
+   Duration  19.58s (tests 99%, import 1%)
+
+exit 0
+== @huygen/web typecheck
+$ next typegen && tsc
+Generating route types...
+✓ Types generated successfully
+exit 0
+== @huygen/web test
+$ vitest run
+
+ RUN  v5.1.2 <checkout>/apps/web
+
+
+ Test Files  18 passed (18)
+      Tests  108 passed (108)
+   Start at  19:03:57
+   Duration  233.38s (tests 81%, import 17%, transform 2%)
+
+exit 0
+== shellcheck
+exit 0
+== eslint
+exit 0
