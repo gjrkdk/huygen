@@ -13,6 +13,7 @@ import {
   type SignInProvider,
 } from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
+import { combinedActivity } from "../tracking/activity/activity-source";
 import { combinedCalendar } from "../tracking/calendar/calendar";
 import {
   activityProviderIdOf,
@@ -20,7 +21,9 @@ import {
   ConnectionNotSetUp,
   disconnectGitHub,
   gitHubConnectionOf,
+  connectedGitHubActivity,
   type ActivityConnection,
+  type ActivityReaders,
   type ConnectableActivityProvider,
   type InstallationReaders,
 } from "./activity-connections";
@@ -501,6 +504,10 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     async activityConnections(requestHeaders: Headers, installations: InstallationReaders): Promise<ActivityConnection[]> {
       const { user } = await sessionOf(requestHeaders);
       return gitHubApp ? [await gitHubConnectionOf(database, gitHubApp, user.id, installations.github)] : [];
+    },
+
+    activity(readers: ActivityReaders) {
+      return gitHubApp ? combinedActivity([connectedGitHubActivity(database, gitHubApp, readers.github)]) : null;
     },
 
     async disconnectActivity(provider: ConnectableActivityProvider, requestHeaders: Headers) {

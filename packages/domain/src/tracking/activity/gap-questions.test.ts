@@ -61,7 +61,7 @@ interface GoesTo {
 async function choosePlace(actor: Actor, place: string, goesTo: GoesTo) {
   const earlier = { ...day, date: "2026-12-02" };
   activity.connect(actor.userId, [activityMoment({ places: [repository(place)], at: at("12:00", earlier.date) })]);
-  const [question] = await listActivitySuggestions(database, actor, sources, earlier);
+  const { suggestions: [question] } = await listActivitySuggestions(database, actor, sources, earlier);
   await approveActivitySuggestion(database, actor, sources, { ...earlier, ...goesTo, id: question!.id, duration: "0:10" });
 }
 
@@ -86,7 +86,7 @@ async function withMoments(...moments: ActivityMoment[]) {
 }
 
 async function gapsOf(actor: Actor) {
-  return (await listActivitySuggestions(database, actor, sources, day)).flatMap((suggestion) => (suggestion.kind === "gap_question" ? [suggestion] : []));
+  return (await listActivitySuggestions(database, actor, sources, day)).suggestions.flatMap((suggestion) => (suggestion.kind === "gap_question" ? [suggestion] : []));
 }
 
 async function gapTimesOf(actor: Actor) {
@@ -94,7 +94,7 @@ async function gapTimesOf(actor: Actor) {
 }
 
 async function shownTo(actor: Actor, names: Record<string, string>) {
-  return (await listActivitySuggestions(database, actor, sources, day)).map((suggestion) => {
+  return (await listActivitySuggestions(database, actor, sources, day)).suggestions.map((suggestion) => {
     const project = names[suggestion.projectId!];
     if (suggestion.kind === "moment_question") return `how long at ${suggestion.moments[0]!.time} (${project})`;
     return `${suggestion.kind === "block" ? "" : "gap "}${suggestion.start} to ${suggestion.end} (${project})`;
@@ -207,7 +207,7 @@ describe("a gap question", () => {
 
   it("is not asked over a moment the user already answered with a duration or ignored", async () => {
     const { actor, northwind } = await withMoments(...momentsAt(portal, "09:00", "11:00", "13:00"), ...momentsAt(shop, "10:00", "12:00"));
-    const questionAt = async (time: string) => (await listActivitySuggestions(database, actor, sources, day)).find((suggestion) => suggestion.kind === "moment_question" && suggestion.moments[0]!.time === time)!.id;
+    const questionAt = async (time: string) => (await listActivitySuggestions(database, actor, sources, day)).suggestions.find((suggestion) => suggestion.kind === "moment_question" && suggestion.moments[0]!.time === time)!.id;
 
     await approveActivitySuggestion(database, actor, sources, { ...day, id: await questionAt("10:00"), projectId: northwind.id, duration: "1:00" });
     await ignoreActivitySuggestion(database, actor, sources, { ...day, id: await questionAt("12:00") });
@@ -217,7 +217,7 @@ describe("a gap question", () => {
 
   it("is still asked next to the hour a moment question became, when the moment falls some seconds after its end", async () => {
     const { actor, acme } = await withMoments(...momentsAt(portal, "13:05:40", "16:48", "16:55"));
-    const [question] = await listActivitySuggestions(database, actor, sources, day);
+    const { suggestions: [question] } = await listActivitySuggestions(database, actor, sources, day);
 
     await approveActivitySuggestion(database, actor, sources, { ...day, id: question!.id, projectId: acme.id, start: "12:35", end: "13:05" });
 
@@ -226,7 +226,7 @@ describe("a gap question", () => {
 
   it("is still asked next to the hour a block became, when it was approved with an earlier end", async () => {
     const { actor, acme } = await withMoments(...momentsAt(portal, "10:00", "10:20", "10:41", "12:00"));
-    const [block] = await listActivitySuggestions(database, actor, sources, day);
+    const { suggestions: [block] } = await listActivitySuggestions(database, actor, sources, day);
 
     await approveActivitySuggestion(database, actor, sources, { ...day, id: block!.id, projectId: acme.id, start: "09:45", end: "10:40" });
 
@@ -248,7 +248,7 @@ describe("a gap question", () => {
     const { actor, northwind } = await withMoments(...momentsAt(portal, "11:00:40"));
     await hourBetween(actor, northwind.id, "10:00", "11:00");
 
-    expect((await listActivitySuggestions(database, actor, sources, day)).map(({ kind }) => kind)).toEqual(["moment_question"]);
+    expect((await listActivitySuggestions(database, actor, sources, day)).suggestions.map(({ kind }) => kind)).toEqual(["moment_question"]);
   });
 
   it("is not asked across two days in the user's time zone", async () => {
@@ -257,7 +257,7 @@ describe("a gap question", () => {
     activity.connect(actor.userId, acrossMidnight);
 
     expect(await gapTimesOf(actor)).toEqual([]);
-    expect((await listActivitySuggestions(database, actor, sources, { ...day, timeZone: "America/New_York" })).map(({ kind }) => kind)).toEqual([
+    expect((await listActivitySuggestions(database, actor, sources, { ...day, timeZone: "America/New_York" })).suggestions.map(({ kind }) => kind)).toEqual([
       "moment_question",
       "gap_question",
       "moment_question",
@@ -341,7 +341,7 @@ describe("approving a gap question", () => {
 
     await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: acme.id, start: "09:00", end: "11:00" });
 
-    expect(await listActivitySuggestions(database, actor, sources, day)).toEqual([]);
+    expect((await listActivitySuggestions(database, actor, sources, day)).suggestions).toEqual([]);
   });
 
   it("happens once, even when asked twice at the same moment", async () => {

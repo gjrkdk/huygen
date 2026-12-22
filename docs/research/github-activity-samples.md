@@ -17,6 +17,10 @@ Recorded 2026-12-21 for spec #309. The research note "Turning developer activity
 - `MergedEvent`, `ClosedEvent`, `ReadyForReviewEvent` and `ReopenedEvent` carry an `actor` and a `createdAt`, so "merged by the member" has its own time. A `ClosedEvent` follows a merge within a second and should not count twice.
 - A pull request closed without merging has no `MergedEvent` and `mergedBy` is null.
 
+- Added 2026-12-22 while building #317, run read only on gjrkdk/huygen with the installation token of the factory's GitHub App: the adapter's own queries in `packages/api/src/github-activity-queries.ts`. The cost of query 1 comes from `authors` nested in `commits`. Leaving it out there and asking it for the member's own commits only, by node id, brings all searches together to 9 points at full page sizes, plus 1 for up to 100 commits.
+- `Commit.associatedPullRequests` gives the pull request of a squash commit with its `mergeCommit`, so a squash commit is recognized even when no search found its pull request. Its author date can be a second before the `MergedEvent` (pull request 310), so comparing times does not recognize it.
+- `ClosedEvent.closer` is empty when a person closed an issue and holds the pull request when a merge closed it.
+
 Not checked: the same queries with a GitHub App user token, including whether a search then needs `is:pr` or `is:issue` and whether the member's private events are returned; anything at Linear.
 
 ## Query 1: pull requests

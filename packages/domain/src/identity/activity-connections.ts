@@ -1,9 +1,9 @@
 import { accounts, and, ne, type Database, type SQL } from "@huygen/db";
 import type { GenericOAuthConfig } from "better-auth/plugins";
-import { ActivityAccessRefused, ActivityUnavailable, NoActivitySourceConnected } from "../tracking/activity/activity-source";
+import { ActivityAccessRefused, ActivityUnavailable, NoActivitySourceConnected, type ProviderActivity, type ReadActivity } from "../tracking/activity/activity-source";
 import { gitHubAccountWithoutAddress, gitHubTokenUrl } from "./github-account";
 import { revokeEveryGrant } from "./grant-revocation";
-import { connectionOfUser, connectionStatusOf, readThroughConnection, storedTokens, type ConnectionStatus } from "./provider-connection";
+import { connectionOfUser, connectionStatusOf, readThroughConnection, storedTokens, type ConnectionStatus, type ProviderConnection } from "./provider-connection";
 import { providerNames, type ProviderKeys } from "./social-sign-in";
 
 export const connectableActivityProviders = ["github"] as const;
@@ -18,6 +18,8 @@ export interface ActivityInstallation {
 export type ListInstallations = (accessToken: string) => Promise<ActivityInstallation[]>;
 
 export type InstallationReaders = Record<ConnectableActivityProvider, ListInstallations>;
+
+export type ActivityReaders = Record<ConnectableActivityProvider, ReadActivity>;
 
 export interface ActivityConnection {
   provider: ConnectableActivityProvider;
@@ -61,14 +63,17 @@ export function gitHubActivityOAuthProvider(keys: ProviderKeys): GenericOAuthCon
   };
 }
 
-export async function gitHubConnectionOf(database: Database, { keys, slug }: GitHubApp, userId: string, list: ListInstallations): Promise<ActivityConnection> {
-  const connection = {
+function gitHubConnection(keys: ProviderKeys): ProviderConnection {
+  return {
     providerId: gitHubProviderId,
     tokenUrl: gitHubTokenUrl,
     keys,
     problems: { notConnected: NoActivitySourceConnected, unavailable: ActivityUnavailable, accessRefused: ActivityAccessRefused },
   };
-  const installations = await readThroughConnection(database, connection, userId, list).catch((error: unknown) => {
+}
+
+export async function gitHubConnectionOf(database: Database, { keys, slug }: GitHubApp, userId: string, list: ListInstallations): Promise<ActivityConnection> {
+  const installations = await readThroughConnection(database, gitHubConnection(keys), userId, list).catch((error: unknown) => {
     if (error instanceof NoActivitySourceConnected || error instanceof ActivityUnavailable) return null;
     throw error;
   });
@@ -77,6 +82,13 @@ export async function gitHubConnectionOf(database: Database, { keys, slug }: Git
     status: await connectionStatusOf(database, gitHubProviderId, userId),
     installations,
     installUrl: `https://github.com/apps/${slug}/installations/new`,
+  };
+}
+
+export function connectedGitHubActivity(database: Database, { keys }: GitHubApp, read: ReadActivity): ProviderActivity {
+  return {
+    provider: "github",
+    momentsOf: (userId, range) => readThroughConnection(database, gitHubConnection(keys), userId, (accessToken) => read(accessToken, range)),
   };
 }
 

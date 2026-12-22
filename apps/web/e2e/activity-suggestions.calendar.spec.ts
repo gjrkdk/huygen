@@ -189,3 +189,13 @@ test("a repository is never suggested again until the profile undoes it", async 
   await page.goto("/time");
   await expect(blocks).toHaveCount(4);
 });
+
+test("the time page names a source that cannot be reached, and still shows the calendar suggestions", async ({ page }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  await page.route("**/v1/activity-suggestions?*", (route) => route.fulfill({ json: { suggestions: [], unavailableSources: ["github"] } }));
+
+  await page.goto("/time");
+
+  await expect(page.getByRole("status").filter({ hasText: "Huygen could not read your activity at GitHub" })).toBeVisible();
+  await expect(page.getByRole("listitem", { name: /^Suggested from your calendar/ })).toHaveCount(4);
+});

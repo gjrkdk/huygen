@@ -70,6 +70,7 @@ import {
   CalendarSuggestionNotFound,
   NoActivitySourceConnected,
   ActivitySuggestionNotFound,
+  ActivityUnavailable,
   CalendarUnavailable,
   GrantNotRevoked,
 } from "@huygen/domain";
@@ -100,6 +101,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [CalendarSuggestionNotFound, 404],
   [NoActivitySourceConnected, 409],
   [ActivitySuggestionNotFound, 404],
+  [ActivityUnavailable, 503],
   [CalendarUnavailable, 503],
   [GrantNotRevoked, 503],
   [SignUpClosed, 403],

@@ -534,7 +534,7 @@ describe("deleting the account", () => {
     const activity = fakeActivitySource();
     activity.connect(actor.userId, [activityMoment({ at: "2026-12-18T08:32:00Z" }), activityMoment({ at: "2026-12-18T08:58:00Z" })]);
     const sources = { activity, calendar: null };
-    const [block] = await listActivitySuggestions(database, actor, sources, day);
+    const { suggestions: [block] } = await listActivitySuggestions(database, actor, sources, day);
     await ignoreActivitySuggestion(database, actor, sources, { ...day, id: block!.id });
     const handled = () => asMemberUser(database, actor.userId, (transaction) => transaction.select().from(handledMoments));
     expect(await handled()).toHaveLength(2);

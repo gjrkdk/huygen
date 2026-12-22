@@ -9,6 +9,10 @@ const english = {
   moments: "What this rests on",
   madeWithAgent: "made with an agent",
   loadFailed: "Huygen could not suggest hours from your activity. Try again later.",
+  sourcesUnavailable: {
+    github: `Huygen could not read your activity at ${sources.github}, so it suggests no hours from there now. Try again later.`,
+    linear: `Huygen could not read your activity at ${sources.linear}, so it suggests no hours from there now. Try again later.`,
+  },
   neverSuggestFrom: "Never suggest from",
   neverSuggestFailed: "Huygen could not remember that. Try again.",
   neverSuggested: "Never suggested",
@@ -39,6 +43,10 @@ const dutch: ActivityTexts = {
   moments: "Waar dit op rust",
   madeWithAgent: "met een agent gemaakt",
   loadFailed: "Huygen kon geen uren uit je activiteit voorstellen. Probeer het later opnieuw.",
+  sourcesUnavailable: {
+    github: `Huygen kon je activiteit bij ${sources.github} niet lezen en stelt daar nu geen uren uit voor. Probeer het later opnieuw.`,
+    linear: `Huygen kon je activiteit bij ${sources.linear} niet lezen en stelt daar nu geen uren uit voor. Probeer het later opnieuw.`,
+  },
   neverSuggestFrom: "Nooit voorstellen uit",
   neverSuggestFailed: "Huygen kon dit niet onthouden. Probeer het opnieuw.",
   neverSuggested: "Nooit voorgesteld",

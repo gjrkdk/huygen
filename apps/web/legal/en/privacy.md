@@ -1,6 +1,6 @@
 # Privacy statement
 
-Version of 21 December 2026. This statement is written in English and in Dutch. If the two differ, the Dutch text prevails.
+Version of 22 December 2026. This statement is written in English and in Dutch. If the two differ, the Dutch text prevails.
 
 ## Who we are
 
@@ -47,7 +47,13 @@ You can sign up and sign in with a Google or Microsoft account, and connect your
 
 You can sign up and sign in with a GitHub account. Huygen asks GitHub only for your name, the email addresses of your account and whether GitHub verified them, and the identifier of your account. It stores the identifier and the tokens GitHub gives with your account, to sign you in, and uses the address GitHub verified as the address of a new Huygen account. Signing in with GitHub does not read your activity at GitHub: Huygen does not read your repositories, commits or issues. Unlinking GitHub on your profile deletes the identifier and the tokens; you remove Huygen from your GitHub account yourself, at github.com/settings/apps/authorizations.
 
-From your profile you can also connect GitHub for suggested hours. That is a separate step with tokens of its own. Huygen then stores the identifier of the GitHub account and those tokens, and asks GitHub on which accounts and organizations its app is installed for you, to show you that list on your profile. It does not store the list. Disconnecting GitHub deletes the identifier and the tokens and asks GitHub to revoke them. Deleting your account does the same, also for the tokens of signing in.
+From your profile you can also connect GitHub for suggested hours. That is a separate step with tokens of its own. Huygen then stores the identifier of the GitHub account and those tokens, and asks GitHub on which accounts and organizations its app is installed for you, to show you that list on your profile. It does not store the list.
+
+- What is read: when you open the time page, or ask for suggestions through the API, Huygen reads with those tokens what you did yourself at GitHub on that day and the 7 days before it: commits you wrote, pull requests you opened, merged or closed, reviews and comments you wrote, and issues you opened or closed. For each it uses the time, the repository, the title of the pull request or issue or the message of the commit, the link, and whether a coding agent is named as co-author. To find these, Huygen looks through your recent events and through the pull requests and issues you were involved in; what others did there passes through and is left out. It does not read the text of comments and reviews or the contents of files. It uses this only to show you suggested hours. Nobody else in your workspace sees it, not even its owners and admins.
+- What is not stored: Huygen does not store your activity, so no commits, titles, messages or links.
+- What is kept: which moments you approved or ignored, only as a hash, so that they are not suggested again, and per workspace which project a repository goes to, or that it is never suggested, with the name of the repository. A suggestion you approve becomes an ordinary hour, with the titles of the first two pull requests or issues as its note, unless you change it.
+
+Disconnecting GitHub deletes the identifier and the tokens and asks GitHub to revoke them, and keeps what you decided about suggestions. Deleting your account does the same, also for the tokens of signing in, and deletes what you decided.
 
 ## How long we keep it
 

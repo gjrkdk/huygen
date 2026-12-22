@@ -30,7 +30,7 @@ import type { TimeEntry } from "../time-entry";
 import { blocksAndQuestionsOf, type ActivityGroup } from "./activity-blocks";
 import { gapsBetween, isNextToHourOf, type Gap, type WorkItem } from "./activity-gaps";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
-import type { ActivityMoment, ActivityPlace, ActivitySource } from "./activity-source";
+import { ActivityUnavailable, type ActivityMoment, type ActivityPlace, type ActivityProvider, type ActivitySource } from "./activity-source";
 import { gapKeyOf, ignoredGapsIn, rememberIgnoredGap } from "./ignored-gaps";
 
 export interface ActivitySources {
@@ -79,6 +79,11 @@ interface GapQuestionSuggestion extends SuggestedTimes {
 }
 
 export type ActivitySuggestion = BlockSuggestion | MomentQuestionSuggestion | GapQuestionSuggestion;
+
+export interface ActivitySuggestions {
+  suggestions: ActivitySuggestion[];
+  unavailableSources: ActivityProvider[];
+}
 
 export interface ActivitySuggestionIgnoring extends SuggestionDay {
   id: string;
@@ -137,6 +142,11 @@ interface SuggestedGroup {
 interface SuggestedGap {
   gap: Gap;
   suggestion: GapQuestionSuggestion;
+}
+
+interface FoundSuggestions {
+  suggested: (SuggestedGroup | SuggestedGap)[];
+  unavailableSources: ActivityProvider[];
 }
 
 function isGap(suggested: SuggestedGroup | SuggestedGap): suggested is SuggestedGap {
@@ -234,7 +244,7 @@ function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
 async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay) {
   const asked = rangeOf(day);
   const range = widened(asked);
-  const [moments, events] = await Promise.all([activity.momentsOf(actor.userId, range), eventsIn(calendar, actor, range)]);
+  const [{ moments, unavailableSources }, events] = await Promise.all([activity.momentsOf(actor.userId, range), eventsIn(calendar, actor, range)]);
   const { hours, suggestedEvents, handled, ignored, choices } = await asUser(database, actor, async (transaction) => {
     const hours = await timedHoursOf(transaction, actor, range);
     return {
@@ -267,22 +277,25 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
       .filter((group) => startsWithin(spanOf(group), asked))
       .map((group): SuggestedGroup => ({ group, suggestion: suggestionOf(group, choices, day.timeZone), choices })),
     gaps: gaps.filter((gap) => startsWithin(gap, asked)).map((gap): SuggestedGap => ({ gap, suggestion: gapSuggestionOf(gap, day.timeZone) })),
+    unavailableSources,
   };
 }
 
-async function suggestedInOrder(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay) {
-  const { groups, gaps } = await suggestedActivity(database, actor, sources, day);
-  return [...groups, ...gaps].sort((one, other) => earliestOf(one) - earliestOf(other));
+async function suggestedInOrder(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay): Promise<FoundSuggestions> {
+  const { groups, gaps, unavailableSources } = await suggestedActivity(database, actor, sources, day);
+  return { suggested: [...groups, ...gaps].sort((one, other) => earliestOf(one) - earliestOf(other)), unavailableSources };
 }
 
-export async function listActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, input: SuggestionDay) {
+export async function listActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, input: SuggestionDay): Promise<ActivitySuggestions> {
   const day = validatedDay(input);
-  return (await suggestedInOrder(database, actor, sources, day)).map(({ suggestion }) => suggestion);
+  const { suggested, unavailableSources } = await suggestedInOrder(database, actor, sources, day);
+  return { suggestions: suggested.map(({ suggestion }) => suggestion), unavailableSources };
 }
 
 async function suggestedWithId(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay, id: string) {
-  const suggested = (await suggestedInOrder(database, actor, sources, day)).find(({ suggestion }) => suggestion.id === id);
-  if (!suggested) throw new ActivitySuggestionNotFound();
+  const { suggested: all, unavailableSources } = await suggestedInOrder(database, actor, sources, day);
+  const suggested = all.find(({ suggestion }) => suggestion.id === id);
+  if (!suggested) throw unavailableSources.length > 0 ? new ActivityUnavailable() : new ActivitySuggestionNotFound();
   return suggested;
 }
 

@@ -1,4 +1,4 @@
-import { calendarEvent, fakeCalendar } from "@huygen/domain";
+import { ActivityUnavailable, calendarEvent, combinedActivity, fakeCalendar } from "@huygen/domain";
 import { describe, expect, it } from "vitest";
 import { activityFrom, calendarFrom, createApi } from "../src/index";
 import { api, sharedDatabaseOptions, signUp } from "./api";
@@ -202,6 +202,23 @@ describe("/v1/activity-suggestions", () => {
 
     const { suggestions } = (await response.json()) as { suggestions: { kind: string; start?: string; end?: string }[] };
     expect(suggestions.map(timesOf)).toEqual(["13:05 to 13:45", "09:15 to 10:45", "12:05 to 12:55", "15:50 to 16:20", "moment_question"]);
+  });
+
+  it("names the source that cannot be reached, still lists the calendar suggestions, and says why a suggestion cannot be approved", async () => {
+    const { cookie, session } = await signUp();
+    calendar.connect(session.user.id, [calendarEvent({ title: "Weekly", startsAt: "2026-12-18T10:00:00Z", endsAt: "2026-12-18T11:00:00Z" })]);
+    const failing = createApi({ ...sharedDatabaseOptions, calendar, activity: combinedActivity([{ provider: "github", momentsOf: () => Promise.reject(new ActivityUnavailable()) }]) });
+
+    const listing = await failing.request(suggestionsOfTheDay, { headers: { cookie } });
+    expect(listing.status).toBe(200);
+    expect(await listing.json()).toEqual({ suggestions: [], unavailableSources: ["github"] });
+
+    const fromCalendar = await failing.request(suggestionsOfTheDay.replace("activity", "calendar"), { headers: { cookie } });
+    expect(((await fromCalendar.json()) as { suggestions: object[] }).suggestions).toHaveLength(1);
+
+    const refused = await send("/v1/activity-suggestions/any/ignore", day, cookie, failing);
+    expect(refused.status).toBe(503);
+    expect(await refused.json()).toEqual({ error: "Your activity could not be reached. Try again in a moment." });
   });
 
   it("says which fields are invalid", async () => {

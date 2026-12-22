@@ -32,7 +32,7 @@ export function fakeActivitySource(): FakeActivitySource {
     async momentsOf(userId, { from, to }) {
       const moments = activity.get(userId);
       if (!moments) throw new NoActivitySourceConnected();
-      return moments.filter(({ at }) => at >= from && at < to);
+      return { moments: moments.filter(({ at }) => at >= from && at < to), unavailableSources: [] };
     },
   };
 }

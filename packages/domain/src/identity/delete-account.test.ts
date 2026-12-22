@@ -241,7 +241,7 @@ describe("the choices of where activity goes", () => {
     const project = await addProject(database, member, { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
     activity.connect(member.userId, [activityMoment({ at: `2026-12-18T${time}:00Z` }), activityMoment({ at: `2026-12-18T${time}:30Z` })]);
     const sources = { activity, calendar: null };
-    const [block] = await listActivitySuggestions(database, member, sources, day);
+    const { suggestions: [block] } = await listActivitySuggestions(database, member, sources, day);
     await approveActivitySuggestion(database, member, sources, { ...day, id: block!.id, projectId: project.id });
   }
 
@@ -279,7 +279,7 @@ describe("the gap questions a person ignored", () => {
     activity.connect(member.userId, []);
     await hourWithTimes(database, member, { projectId: project.id, startsAt: "2026-12-18T08:00:00Z", endsAt: "2026-12-18T08:30:00Z" });
     await hourWithTimes(database, member, { projectId: project.id, startsAt: "2026-12-18T11:00:00Z", endsAt: "2026-12-18T11:30:00Z" });
-    const [gap] = await listActivitySuggestions(database, member, sources, day);
+    const { suggestions: [gap] } = await listActivitySuggestions(database, member, sources, day);
     await ignoreActivitySuggestion(database, member, sources, { ...day, id: gap!.id });
   }
 

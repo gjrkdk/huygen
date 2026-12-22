@@ -18,7 +18,7 @@ import { listTimeEntries } from "../list-time-entries";
 import { startTimer } from "../start-timer";
 import { stopTimer } from "../stop-timer";
 import { TimeEntryOnInvoice } from "../time-entry-on-invoice";
-import { NoActivitySourceConnected } from "./activity-source";
+import { ActivityUnavailable, combinedActivity, NoActivitySourceConnected, type ProviderActivity } from "./activity-source";
 import { ActivitySuggestionNotFound, approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "./activity-suggestions";
 import { activityMoment, fakeActivitySource, repository } from "./fake-activity-source";
 
@@ -64,7 +64,7 @@ function meeting(title: string, start: string, end: string) {
 }
 
 async function shownTo(actor: Actor) {
-  const suggestions = await listActivitySuggestions(database, actor, sources, day);
+  const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
   return suggestions.map((suggestion) => {
     if (suggestion.kind === "gap_question") return `gap ${suggestion.start} to ${suggestion.end}`;
     const { place } = suggestion.moments[0]!;
@@ -92,7 +92,7 @@ describe("activity suggestions", () => {
     const pullRequest = activityMoment({ at: inAmsterdam("09:50"), kind: "pull_request_opened", title: "Repair the login", url: "https://github.com/acme/portal/pull/2" });
     activity.connect(actor.userId, [comment, pullRequest, status, commit]);
 
-    const suggestions = await listActivitySuggestions(database, actor, sources, day);
+    const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
 
     expect(suggestions).toEqual([
       {
@@ -200,7 +200,7 @@ describe("activity suggestions", () => {
     ].map(([date, time]) => activityMoment({ at: inAmsterdam(time!, date) }));
     activity.connect(actor.userId, moments);
 
-    const suggestions = await listActivitySuggestions(database, actor, sources, day);
+    const { suggestions } = await listActivitySuggestions(database, actor, sources, day);
 
     expect(suggestions.map((suggestion) => suggestion.kind === "block" && `${suggestion.date} ${suggestion.start} to ${suggestion.end}`)).toEqual(["2026-12-11 11:45 to 12:10", "2026-12-18 23:25 to 00:10"]);
   });
@@ -209,7 +209,7 @@ describe("activity suggestions", () => {
     const actor = await signUp();
     activity.connect(actor.userId, momentsAt("acme/portal", "09:32", "09:58"));
 
-    expect(await listActivitySuggestions(database, actor, { activity, calendar: null }, day)).toHaveLength(1);
+    expect((await listActivitySuggestions(database, actor, { activity, calendar: null }, day)).suggestions).toHaveLength(1);
     expect(await shownTo(actor)).toHaveLength(1);
   });
 
@@ -237,9 +237,9 @@ describe("activity suggestions", () => {
     const colleague = await colleagueOf(database, identity, owner);
     activity.connect(owner.userId, []);
     activity.connect(colleague.userId, momentsAt("acme/portal", "09:32", "09:58"));
-    const [block] = await listActivitySuggestions(database, colleague, sources, day);
+    const { suggestions: [block] } = await listActivitySuggestions(database, colleague, sources, day);
 
-    expect(await listActivitySuggestions(database, owner, sources, day)).toEqual([]);
+    expect((await listActivitySuggestions(database, owner, sources, day)).suggestions).toEqual([]);
     await expect(approveActivitySuggestion(database, owner, sources, { ...day, id: block!.id, projectId: project.id })).rejects.toThrow(ActivitySuggestionNotFound);
     await expect(ignoreActivitySuggestion(database, owner, sources, { ...day, id: block!.id })).rejects.toThrow(ActivitySuggestionNotFound);
   });
@@ -255,9 +255,68 @@ async function withOneBlock() {
     activityMoment({ at: inAmsterdam("09:50"), kind: "review", title: "Repair the login" }),
     activityMoment({ at: inAmsterdam("09:58"), kind: "pull_request_merged", title: "Third title" }),
   ]);
-  const [block] = await listActivitySuggestions(database, actor, sources, day);
+  const { suggestions: [block] } = await listActivitySuggestions(database, actor, sources, day);
   return { actor, project, approval: { ...day, id: block!.id, projectId: project.id } };
 }
+
+describe("a source that cannot be reached", () => {
+  const unreachable: ProviderActivity = {
+    provider: "github",
+    async momentsOf() {
+      throw new ActivityUnavailable();
+    },
+  };
+
+  function answering(...times: string[]): ProviderActivity {
+    return { provider: "linear", momentsOf: async () => momentsAt("northwind/shop", ...times) };
+  }
+
+  function without(provider: ProviderActivity["provider"]): ProviderActivity {
+    return {
+      provider,
+      async momentsOf() {
+        throw new NoActivitySourceConnected();
+      },
+    };
+  }
+
+  it("is named, while the other source still gives suggestions", async () => {
+    const actor = await signUp();
+    const partly = { activity: combinedActivity([unreachable, answering("09:32", "09:58")]), calendar };
+
+    const { suggestions, unavailableSources } = await listActivitySuggestions(database, actor, partly, day);
+
+    expect(suggestions).toMatchObject([{ places: [{ name: "northwind/shop" }] }]);
+    expect(unavailableSources).toEqual(["github"]);
+  });
+
+  it("is named when it is the only one connected", async () => {
+    const actor = await signUp();
+    const failing = { activity: combinedActivity([unreachable, without("linear")]), calendar };
+
+    expect(await listActivitySuggestions(database, actor, failing, day)).toEqual({ suggestions: [], unavailableSources: ["github"] });
+  });
+
+  it("is not a source that is not connected", async () => {
+    const actor = await signUp();
+    const onlyLinear = { activity: combinedActivity([without("github"), answering("09:32", "09:58")]), calendar };
+    const nothing = { activity: combinedActivity([without("github"), without("linear")]), calendar };
+
+    expect((await listActivitySuggestions(database, actor, onlyLinear, day)).unavailableSources).toEqual([]);
+    await expect(listActivitySuggestions(database, actor, nothing, day)).rejects.toThrow(NoActivitySourceConnected);
+  });
+
+  it("is the reason when a suggestion cannot be found to approve or ignore", async () => {
+    const actor = await signUp();
+    const project = await projectOf(actor);
+    activity.connect(actor.userId, momentsAt("acme/portal", "09:32", "09:58"));
+    const { suggestions: [block] } = await listActivitySuggestions(database, actor, sources, day);
+    const failing = { activity: combinedActivity([unreachable]), calendar };
+
+    await expect(approveActivitySuggestion(database, actor, failing, { ...day, id: block!.id, projectId: project.id })).rejects.toThrow(ActivityUnavailable);
+    await expect(ignoreActivitySuggestion(database, actor, failing, { ...day, id: block!.id })).rejects.toThrow(ActivityUnavailable);
+  });
+});
 
 describe("approving a block", () => {
   it("adds an hour with source activity, the block's times and the titles of the first two issues or pull requests as note", async () => {
@@ -276,7 +335,7 @@ describe("approving a block", () => {
       hourlyRate: { amount: 9550, currency: "EUR" },
     });
     expect((await listTimeEntries(database, actor))[0]!.entries).toEqual([entry]);
-    expect(await listActivitySuggestions(database, actor, sources, day)).toEqual([]);
+    expect((await listActivitySuggestions(database, actor, sources, day)).suggestions).toEqual([]);
   });
 
   it("takes another task, times and note", async () => {
@@ -296,7 +355,7 @@ describe("approving a block", () => {
     expect(await invalidFieldsOf(approveActivitySuggestion(database, actor, sources, { ...approval, start: "15:00", end: "14:00" }))).toEqual({
       end: "The end must be later than the start.",
     });
-    expect(await listActivitySuggestions(database, actor, sources, day)).toHaveLength(1);
+    expect((await listActivitySuggestions(database, actor, sources, day)).suggestions).toHaveLength(1);
   });
 
   it("gives an hour that locks once it is invoiced", async () => {
@@ -328,17 +387,17 @@ describe("handled moments", () => {
   it("are not suggested again in another workspace of the user", async () => {
     const { actor, approval } = await withOneBlock();
     const elsewhere = await inAnotherWorkspace(actor);
-    expect(await listActivitySuggestions(database, elsewhere, sources, day)).toHaveLength(1);
+    expect((await listActivitySuggestions(database, elsewhere, sources, day)).suggestions).toHaveLength(1);
 
     await approveActivitySuggestion(database, actor, sources, approval);
 
-    expect(await listActivitySuggestions(database, elsewhere, sources, day)).toEqual([]);
+    expect((await listActivitySuggestions(database, elsewhere, sources, day)).suggestions).toEqual([]);
   });
 
   it("come from ignoring too, which adds no hour and leaves the other blocks as they were", async () => {
     const actor = await signUp();
     activity.connect(actor.userId, [...momentsAt("acme/portal", "10:00", "10:10", "10:40", "10:50"), ...momentsAt("northwind/shop", "10:20", "10:22")]);
-    const [, middle] = await listActivitySuggestions(database, actor, sources, day);
+    const { suggestions: [, middle] } = await listActivitySuggestions(database, actor, sources, day);
 
     await ignoreActivitySuggestion(database, actor, sources, { ...day, id: middle!.id });
 
@@ -364,7 +423,7 @@ async function withOneMoment(moment: Partial<Parameters<typeof activityMoment>[0
   const actor = await signUp();
   const project = await projectOf(actor);
   activity.connect(actor.userId, [activityMoment({ at: inAmsterdam("21:40"), kind: "review", title: "Repair the login", ...moment })]);
-  const [question] = await listActivitySuggestions(database, actor, sources, day);
+  const { suggestions: [question] } = await listActivitySuggestions(database, actor, sources, day);
   return { actor, project, question: question!, answer: { ...day, id: question!.id, projectId: project.id } };
 }
 
