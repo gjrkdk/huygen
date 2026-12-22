@@ -80,8 +80,11 @@ export async function gitHubConnectionOf(database: Database, { keys, slug }: Git
   };
 }
 
-async function removeConnections(database: Database, keys: ProviderKeys, these: SQL | undefined) {
-  const removed = await database.delete(accounts).where(these).returning(storedTokens);
+async function removeConnections(database: Database, keys: ProviderKeys, userId: string, ...narrowedTo: SQL[]) {
+  const removed = await database
+    .delete(accounts)
+    .where(and(connectionOfUser(gitHubProviderId, userId), ...narrowedTo))
+    .returning(storedTokens);
   await revokeEveryGrant(
     removed.map((tokens) => ({ provider: "github", tokens })),
     { github: keys },
@@ -89,9 +92,9 @@ async function removeConnections(database: Database, keys: ProviderKeys, these: 
 }
 
 export function disconnectGitHub(database: Database, keys: ProviderKeys, userId: string) {
-  return removeConnections(database, keys, connectionOfUser(gitHubProviderId, userId));
+  return removeConnections(database, keys, userId);
 }
 
 export function replaceEarlierGitHubConnections(database: Database, keys: ProviderKeys, connected: { id: string; userId: string }) {
-  return removeConnections(database, keys, and(connectionOfUser(gitHubProviderId, connected.userId), ne(accounts.id, connected.id)));
+  return removeConnections(database, keys, connected.userId, ne(accounts.id, connected.id));
 }

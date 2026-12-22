@@ -370,7 +370,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     if (!providers.includes(provider)) throw new ProviderNotSetUp(provider);
   }
 
-  function gitHubAppFor(provider: ConnectableActivityProvider) {
+  function requireGitHubApp(provider: ConnectableActivityProvider) {
     if (!gitHubApp) throw new ConnectionNotSetUp(provider);
     return gitHubApp;
   }
@@ -487,7 +487,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async startConnectingActivity(provider: ConnectableActivityProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
-      gitHubAppFor(provider);
+      requireGitHubApp(provider);
       await sessionOf(requestHeaders);
       const providerId = activityProviderIdOf(provider);
       const { headers, response } = await auth.api.linkSocialAccount({
@@ -504,7 +504,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     async disconnectActivity(provider: ConnectableActivityProvider, requestHeaders: Headers) {
-      const { keys } = gitHubAppFor(provider);
+      const { keys } = requireGitHubApp(provider);
       const { user } = await sessionOf(requestHeaders);
       await disconnectGitHub(database, keys, user.id);
     },
