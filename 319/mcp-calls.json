@@ -1,0 +1,2307 @@
+[
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "5 activity suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari\n22 Dec 2026, 09:15 to 10:45 (suggestion afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2)\n- 09:32, commit in acme/portal on GitHub: Keep the session on Safari\n- 09:58, commit in acme/portal on GitHub: Test the session on Safari, made with an agent\n- 10:21, pull request opened in acme/portal on GitHub: Repair the login on Safari\n- 10:44, review in acme/portal on GitHub: Rename the settings\n22 Dec 2026, 12:05 to 12:55 (suggestion 16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7)\n- 12:20, status change in Northwind shop on Linear: Discount codes\n- 12:55, comment in Northwind shop on Linear: Discount codes\n22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7)\n- 16:05, commit in acme/portal on GitHub: Tidy the login page\n- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari\n22 Dec 2026, how long did this take? (suggestion 9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b)\n- 21:40, comment in acme/portal on GitHub: Login fails on Firefox",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    },
+    {
+     "id": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari, Rename the settings",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T08:32:00.000Z",
+       "time": "09:32",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Keep the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T08:58:00.000Z",
+       "time": "09:58",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Test the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": true
+      },
+      {
+       "at": "2026-12-22T09:21:00.000Z",
+       "time": "10:21",
+       "kind": "pull_request_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T09:44:00.000Z",
+       "time": "10:44",
+       "kind": "review",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Rename the settings",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "09:15",
+     "end": "10:45",
+     "minutes": 90,
+     "startsAt": "2026-12-22T08:15:00.000Z",
+     "endsAt": "2026-12-22T09:45:00.000Z"
+    },
+    {
+     "id": "16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7",
+     "date": "2026-12-22",
+     "note": "Discount codes",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "linear_project",
+       "id": "northwind-shop",
+       "name": "Northwind shop"
+      },
+      {
+       "kind": "linear_team",
+       "id": "northwind",
+       "name": "Northwind"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T11:20:00.000Z",
+       "time": "12:20",
+       "kind": "status_change",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T11:55:00.000Z",
+       "time": "12:55",
+       "kind": "comment",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "12:05",
+     "end": "12:55",
+     "minutes": 50,
+     "startsAt": "2026-12-22T11:05:00.000Z",
+     "endsAt": "2026-12-22T11:55:00.000Z"
+    },
+    {
+     "id": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T15:05:00.000Z",
+       "time": "16:05",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Tidy the login page",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T15:18:00.000Z",
+       "time": "16:18",
+       "kind": "pull_request_merged",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "15:50",
+     "end": "16:20",
+     "minutes": 30,
+     "startsAt": "2026-12-22T14:50:00.000Z",
+     "endsAt": "2026-12-22T15:20:00.000Z"
+    },
+    {
+     "id": "9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b",
+     "date": "2026-12-22",
+     "note": "Login fails on Firefox",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T20:40:00.000Z",
+       "time": "21:40",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Firefox",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "moment_question"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7",
+   "projectId": "4f0ba58c-667f-4b04-b02d-f53d8612c8fa",
+   "taskId": "959b495d-f761-4553-a9ae-9f4f5da80297"
+  },
+  "isError": false,
+  "text": "Approved the suggestion: logged 0:50 on Website (Acme) on 22 Dec 2026.",
+  "structured": {
+   "id": "a775c3f4-a933-431a-87cd-9fe32195aeff",
+   "date": "2026-12-22",
+   "durationMinutes": 50,
+   "minutesBeforeRun": 0,
+   "note": "Discount codes",
+   "source": "activity",
+   "sourceApp": null,
+   "startsAt": "2026-12-22T11:05:00.000Z",
+   "person": {
+    "id": "DHb22UQ31npDQQPxncWsRdjaIeAuIeFj",
+    "name": "Ada Lovelace"
+   },
+   "project": {
+    "id": "4f0ba58c-667f-4b04-b02d-f53d8612c8fa",
+    "name": "Website",
+    "client": {
+     "id": "3843773a-8fc1-41ba-b418-f3f7fc287ec0",
+     "name": "Acme"
+    }
+   },
+   "hourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   },
+   "task": {
+    "id": "959b495d-f761-4553-a9ae-9f4f5da80297",
+    "name": "Development",
+    "billable": true,
+    "archived": false
+   },
+   "onInvoice": false,
+   "invoicedElsewhere": null
+  }
+ },
+ {
+  "name": "list_calendar_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "4 calendar suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 11:00 to 12:00, Weekly (Google event weekly20261220)\n22 Dec 2026, 09:00 to 09:15, Standup (Google event standup20261221)\n22 Dec 2026, 11:00 to 12:00, Weekly (Google event weekly20261221)\n22 Dec 2026, 14:00 to 15:30, Acme workshop (Google event workshop20261221)",
+  "structured": {
+   "suggestions": [
+    {
+     "eventId": "weekly20261220",
+     "calendar": "google",
+     "title": "Weekly",
+     "date": "2026-12-21",
+     "start": "11:00",
+     "end": "12:00",
+     "minutes": 60,
+     "startsAt": "2026-12-21T10:00:00.000Z",
+     "endsAt": "2026-12-21T11:00:00.000Z",
+     "projectId": null,
+     "taskId": null
+    },
+    {
+     "eventId": "standup20261221",
+     "calendar": "google",
+     "title": "Standup",
+     "date": "2026-12-22",
+     "start": "09:00",
+     "end": "09:15",
+     "minutes": 15,
+     "startsAt": "2026-12-22T08:00:00.000Z",
+     "endsAt": "2026-12-22T08:15:00.000Z",
+     "projectId": null,
+     "taskId": null
+    },
+    {
+     "eventId": "weekly20261221",
+     "calendar": "google",
+     "title": "Weekly",
+     "date": "2026-12-22",
+     "start": "11:00",
+     "end": "12:00",
+     "minutes": 60,
+     "startsAt": "2026-12-22T10:00:00.000Z",
+     "endsAt": "2026-12-22T11:00:00.000Z",
+     "projectId": null,
+     "taskId": null
+    },
+    {
+     "eventId": "workshop20261221",
+     "calendar": "google",
+     "title": "Acme workshop",
+     "date": "2026-12-22",
+     "start": "14:00",
+     "end": "15:30",
+     "minutes": 90,
+     "startsAt": "2026-12-22T13:00:00.000Z",
+     "endsAt": "2026-12-22T14:30:00.000Z",
+     "projectId": null,
+     "taskId": null
+    }
+   ]
+  }
+ },
+ {
+  "name": "approve_calendar_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "eventId": "workshop20261221",
+   "projectId": "4f0ba58c-667f-4b04-b02d-f53d8612c8fa",
+   "taskId": "959b495d-f761-4553-a9ae-9f4f5da80297"
+  },
+  "isError": false,
+  "text": "Approved the suggestion: logged 1:30 on Website (Acme) on 22 Dec 2026.",
+  "structured": {
+   "id": "caf08153-6b7e-44be-b244-e2cb0bf58479",
+   "date": "2026-12-22",
+   "durationMinutes": 90,
+   "minutesBeforeRun": 0,
+   "note": "Acme workshop",
+   "source": "calendar",
+   "sourceApp": null,
+   "startsAt": "2026-12-22T13:00:00.000Z",
+   "person": {
+    "id": "DHb22UQ31npDQQPxncWsRdjaIeAuIeFj",
+    "name": "Ada Lovelace"
+   },
+   "project": {
+    "id": "4f0ba58c-667f-4b04-b02d-f53d8612c8fa",
+    "name": "Website",
+    "client": {
+     "id": "3843773a-8fc1-41ba-b418-f3f7fc287ec0",
+     "name": "Acme"
+    }
+   },
+   "hourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   },
+   "task": {
+    "id": "959b495d-f761-4553-a9ae-9f4f5da80297",
+    "name": "Development",
+    "billable": true,
+    "archived": false
+   },
+   "onInvoice": false,
+   "invoicedElsewhere": null
+  }
+ },
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "5 activity suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari\n22 Dec 2026, 09:15 to 10:45 (suggestion afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2)\n- 09:32, commit in acme/portal on GitHub: Keep the session on Safari\n- 09:58, commit in acme/portal on GitHub: Test the session on Safari, made with an agent\n- 10:21, pull request opened in acme/portal on GitHub: Repair the login on Safari\n- 10:44, review in acme/portal on GitHub: Rename the settings\n22 Dec 2026, 12:55 to 14:00, did you work on this in between? (suggestion 5e7e745a6c0303156059c00e4b4b335ab9c1d98572b059af4ba62e8ca3da4130, project 4f0ba58c-667f-4b04-b02d-f53d8612c8fa, task 959b495d-f761-4553-a9ae-9f4f5da80297)\n22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7)\n- 16:05, commit in acme/portal on GitHub: Tidy the login page\n- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari\n22 Dec 2026, how long did this take? (suggestion 9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b)\n- 21:40, comment in acme/portal on GitHub: Login fails on Firefox",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    },
+    {
+     "id": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari, Rename the settings",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T08:32:00.000Z",
+       "time": "09:32",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Keep the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T08:58:00.000Z",
+       "time": "09:58",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Test the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": true
+      },
+      {
+       "at": "2026-12-22T09:21:00.000Z",
+       "time": "10:21",
+       "kind": "pull_request_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T09:44:00.000Z",
+       "time": "10:44",
+       "kind": "review",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Rename the settings",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "09:15",
+     "end": "10:45",
+     "minutes": 90,
+     "startsAt": "2026-12-22T08:15:00.000Z",
+     "endsAt": "2026-12-22T09:45:00.000Z"
+    },
+    {
+     "id": "5e7e745a6c0303156059c00e4b4b335ab9c1d98572b059af4ba62e8ca3da4130",
+     "kind": "gap_question",
+     "date": "2026-12-22",
+     "start": "12:55",
+     "end": "14:00",
+     "minutes": 65,
+     "startsAt": "2026-12-22T11:55:00.000Z",
+     "endsAt": "2026-12-22T13:00:00.000Z",
+     "projectId": "4f0ba58c-667f-4b04-b02d-f53d8612c8fa",
+     "taskId": "959b495d-f761-4553-a9ae-9f4f5da80297"
+    },
+    {
+     "id": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T15:05:00.000Z",
+       "time": "16:05",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Tidy the login page",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T15:18:00.000Z",
+       "time": "16:18",
+       "kind": "pull_request_merged",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "15:50",
+     "end": "16:20",
+     "minutes": 30,
+     "startsAt": "2026-12-22T14:50:00.000Z",
+     "endsAt": "2026-12-22T15:20:00.000Z"
+    },
+    {
+     "id": "9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b",
+     "date": "2026-12-22",
+     "note": "Login fails on Firefox",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T20:40:00.000Z",
+       "time": "21:40",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Firefox",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "moment_question"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "5 activity suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari\n22 Dec 2026, 09:15 to 10:45 (suggestion afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2)\n- 09:32, commit in acme/portal on GitHub: Keep the session on Safari\n- 09:58, commit in acme/portal on GitHub: Test the session on Safari, made with an agent\n- 10:21, pull request opened in acme/portal on GitHub: Repair the login on Safari\n- 10:44, review in acme/portal on GitHub: Rename the settings\n22 Dec 2026, 12:05 to 12:55 (suggestion 16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7)\n- 12:20, status change in Northwind shop on Linear: Discount codes\n- 12:55, comment in Northwind shop on Linear: Discount codes\n22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7)\n- 16:05, commit in acme/portal on GitHub: Tidy the login page\n- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari\n22 Dec 2026, how long did this take? (suggestion 9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b)\n- 21:40, comment in acme/portal on GitHub: Login fails on Firefox",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    },
+    {
+     "id": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari, Rename the settings",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T08:32:00.000Z",
+       "time": "09:32",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Keep the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T08:58:00.000Z",
+       "time": "09:58",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Test the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": true
+      },
+      {
+       "at": "2026-12-22T09:21:00.000Z",
+       "time": "10:21",
+       "kind": "pull_request_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T09:44:00.000Z",
+       "time": "10:44",
+       "kind": "review",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Rename the settings",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "09:15",
+     "end": "10:45",
+     "minutes": 90,
+     "startsAt": "2026-12-22T08:15:00.000Z",
+     "endsAt": "2026-12-22T09:45:00.000Z"
+    },
+    {
+     "id": "16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7",
+     "date": "2026-12-22",
+     "note": "Discount codes",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "linear_project",
+       "id": "northwind-shop",
+       "name": "Northwind shop"
+      },
+      {
+       "kind": "linear_team",
+       "id": "northwind",
+       "name": "Northwind"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T11:20:00.000Z",
+       "time": "12:20",
+       "kind": "status_change",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T11:55:00.000Z",
+       "time": "12:55",
+       "kind": "comment",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "12:05",
+     "end": "12:55",
+     "minutes": 50,
+     "startsAt": "2026-12-22T11:05:00.000Z",
+     "endsAt": "2026-12-22T11:55:00.000Z"
+    },
+    {
+     "id": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T15:05:00.000Z",
+       "time": "16:05",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Tidy the login page",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T15:18:00.000Z",
+       "time": "16:18",
+       "kind": "pull_request_merged",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "15:50",
+     "end": "16:20",
+     "minutes": 30,
+     "startsAt": "2026-12-22T14:50:00.000Z",
+     "endsAt": "2026-12-22T15:20:00.000Z"
+    },
+    {
+     "id": "9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b",
+     "date": "2026-12-22",
+     "note": "Login fails on Firefox",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T20:40:00.000Z",
+       "time": "21:40",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Firefox",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "moment_question"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+   "taskId": "203ddeec-2fef-4b7c-9345-6dcf07c816ab",
+   "start": "09:00",
+   "end": "11:00",
+   "note": "Safari login, changed by the agent"
+  },
+  "isError": false,
+  "text": "Approved the suggestion: logged 2:00 on Website (Acme) on 22 Dec 2026.",
+  "structured": {
+   "id": "3f41e1f8-a57e-4d66-b4d6-45cd1f968010",
+   "date": "2026-12-22",
+   "durationMinutes": 120,
+   "minutesBeforeRun": 0,
+   "note": "Safari login, changed by the agent",
+   "source": "activity",
+   "sourceApp": null,
+   "startsAt": "2026-12-22T08:00:00.000Z",
+   "person": {
+    "id": "LPjM0c5sxfrl9HFAxSePiTAdHm9DPIM0",
+    "name": "Ada Lovelace"
+   },
+   "project": {
+    "id": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+    "name": "Website",
+    "client": {
+     "id": "4036d475-4687-4e29-bdbd-b4be6e2f5ad3",
+     "name": "Acme"
+    }
+   },
+   "hourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   },
+   "task": {
+    "id": "203ddeec-2fef-4b7c-9345-6dcf07c816ab",
+    "name": "Development",
+    "billable": true,
+    "archived": false
+   },
+   "onInvoice": false,
+   "invoicedElsewhere": null
+  }
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+   "suggestionId": "16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7",
+   "note": null
+  },
+  "isError": false,
+  "text": "Approved the suggestion: logged 0:50 on Website (Acme) on 22 Dec 2026.",
+  "structured": {
+   "id": "a5b5aeb0-ecb4-4066-822b-ad62ddef2f86",
+   "date": "2026-12-22",
+   "durationMinutes": 50,
+   "minutesBeforeRun": 0,
+   "note": null,
+   "source": "activity",
+   "sourceApp": null,
+   "startsAt": "2026-12-22T11:05:00.000Z",
+   "person": {
+    "id": "LPjM0c5sxfrl9HFAxSePiTAdHm9DPIM0",
+    "name": "Ada Lovelace"
+   },
+   "project": {
+    "id": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+    "name": "Website",
+    "client": {
+     "id": "4036d475-4687-4e29-bdbd-b4be6e2f5ad3",
+     "name": "Acme"
+    }
+   },
+   "hourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   },
+   "task": null,
+   "onInvoice": false,
+   "invoicedElsewhere": null
+  }
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+   "suggestionId": "9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b"
+  },
+  "isError": true,
+  "text": "Give a duration, or a start and an end such as 09:00 and 10:30."
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+   "suggestionId": "9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b",
+   "duration": "0:45"
+  },
+  "isError": false,
+  "text": "Approved the suggestion: logged 0:45 on Website (Acme) on 22 Dec 2026.",
+  "structured": {
+   "id": "b49c643a-0e6c-48ca-9fc7-d2521a5c8c06",
+   "date": "2026-12-22",
+   "durationMinutes": 45,
+   "minutesBeforeRun": 0,
+   "note": "Login fails on Firefox",
+   "source": "activity",
+   "sourceApp": null,
+   "startsAt": null,
+   "person": {
+    "id": "LPjM0c5sxfrl9HFAxSePiTAdHm9DPIM0",
+    "name": "Ada Lovelace"
+   },
+   "project": {
+    "id": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+    "name": "Website",
+    "client": {
+     "id": "4036d475-4687-4e29-bdbd-b4be6e2f5ad3",
+     "name": "Acme"
+    }
+   },
+   "hourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   },
+   "task": null,
+   "onInvoice": false,
+   "invoicedElsewhere": null
+  }
+ },
+ {
+  "name": "list_calendar_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "3 calendar suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 11:00 to 12:00, Weekly (Google event weekly20261220)\n22 Dec 2026, 11:00 to 12:00, Weekly (Google event weekly20261221)\n22 Dec 2026, 14:00 to 15:30, Acme workshop (Google event workshop20261221)",
+  "structured": {
+   "suggestions": [
+    {
+     "eventId": "weekly20261220",
+     "calendar": "google",
+     "title": "Weekly",
+     "date": "2026-12-21",
+     "start": "11:00",
+     "end": "12:00",
+     "minutes": 60,
+     "startsAt": "2026-12-21T10:00:00.000Z",
+     "endsAt": "2026-12-21T11:00:00.000Z",
+     "projectId": null,
+     "taskId": null
+    },
+    {
+     "eventId": "weekly20261221",
+     "calendar": "google",
+     "title": "Weekly",
+     "date": "2026-12-22",
+     "start": "11:00",
+     "end": "12:00",
+     "minutes": 60,
+     "startsAt": "2026-12-22T10:00:00.000Z",
+     "endsAt": "2026-12-22T11:00:00.000Z",
+     "projectId": null,
+     "taskId": null
+    },
+    {
+     "eventId": "workshop20261221",
+     "calendar": "google",
+     "title": "Acme workshop",
+     "date": "2026-12-22",
+     "start": "14:00",
+     "end": "15:30",
+     "minutes": 90,
+     "startsAt": "2026-12-22T13:00:00.000Z",
+     "endsAt": "2026-12-22T14:30:00.000Z",
+     "projectId": null,
+     "taskId": null
+    }
+   ]
+  }
+ },
+ {
+  "name": "approve_calendar_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "eventId": "workshop20261221",
+   "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55"
+  },
+  "isError": false,
+  "text": "Approved the suggestion: logged 1:30 on Website (Acme) on 22 Dec 2026.",
+  "structured": {
+   "id": "ad714408-c95c-4dae-9596-174458ff5350",
+   "date": "2026-12-22",
+   "durationMinutes": 90,
+   "minutesBeforeRun": 0,
+   "note": "Acme workshop",
+   "source": "calendar",
+   "sourceApp": null,
+   "startsAt": "2026-12-22T13:00:00.000Z",
+   "person": {
+    "id": "LPjM0c5sxfrl9HFAxSePiTAdHm9DPIM0",
+    "name": "Ada Lovelace"
+   },
+   "project": {
+    "id": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+    "name": "Website",
+    "client": {
+     "id": "4036d475-4687-4e29-bdbd-b4be6e2f5ad3",
+     "name": "Acme"
+    }
+   },
+   "hourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   },
+   "task": null,
+   "onInvoice": false,
+   "invoicedElsewhere": null
+  }
+ },
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "3 activity suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828, project dd874a78-3631-4f6f-b7ee-93466cc0be55)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari\n22 Dec 2026, 12:55 to 14:00, did you work on this in between? (suggestion 5e7e745a6c0303156059c00e4b4b335ab9c1d98572b059af4ba62e8ca3da4130, project dd874a78-3631-4f6f-b7ee-93466cc0be55)\n22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7, project dd874a78-3631-4f6f-b7ee-93466cc0be55)\n- 16:05, commit in acme/portal on GitHub: Tidy the login page\n- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    },
+    {
+     "id": "5e7e745a6c0303156059c00e4b4b335ab9c1d98572b059af4ba62e8ca3da4130",
+     "kind": "gap_question",
+     "date": "2026-12-22",
+     "start": "12:55",
+     "end": "14:00",
+     "minutes": 65,
+     "startsAt": "2026-12-22T11:55:00.000Z",
+     "endsAt": "2026-12-22T13:00:00.000Z",
+     "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+     "taskId": null
+    },
+    {
+     "id": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari",
+     "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T15:05:00.000Z",
+       "time": "16:05",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Tidy the login page",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T15:18:00.000Z",
+       "time": "16:18",
+       "kind": "pull_request_merged",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "15:50",
+     "end": "16:20",
+     "minutes": 30,
+     "startsAt": "2026-12-22T14:50:00.000Z",
+     "endsAt": "2026-12-22T15:20:00.000Z"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+   "suggestionId": "5e7e745a6c0303156059c00e4b4b335ab9c1d98572b059af4ba62e8ca3da4130",
+   "duration": "1:00"
+  },
+  "isError": true,
+  "text": "This suggestion has times. Give a start and an end to change them."
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+   "suggestionId": "5e7e745a6c0303156059c00e4b4b335ab9c1d98572b059af4ba62e8ca3da4130",
+   "note": "Between the two blocks"
+  },
+  "isError": false,
+  "text": "Approved the suggestion: logged 1:05 on Website (Acme) on 22 Dec 2026.",
+  "structured": {
+   "id": "67005d2d-0d31-46b0-ac76-a64563c1ecc1",
+   "date": "2026-12-22",
+   "durationMinutes": 65,
+   "minutesBeforeRun": 0,
+   "note": "Between the two blocks",
+   "source": "mcp",
+   "sourceApp": "Test Agent",
+   "startsAt": "2026-12-22T11:55:00.000Z",
+   "person": {
+    "id": "LPjM0c5sxfrl9HFAxSePiTAdHm9DPIM0",
+    "name": "Ada Lovelace"
+   },
+   "project": {
+    "id": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+    "name": "Website",
+    "client": {
+     "id": "4036d475-4687-4e29-bdbd-b4be6e2f5ad3",
+     "name": "Acme"
+    }
+   },
+   "hourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   },
+   "task": null,
+   "onInvoice": false,
+   "invoicedElsewhere": null
+  }
+ },
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "2 activity suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828, project dd874a78-3631-4f6f-b7ee-93466cc0be55)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari\n22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7, project dd874a78-3631-4f6f-b7ee-93466cc0be55)\n- 16:05, commit in acme/portal on GitHub: Tidy the login page\n- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    },
+    {
+     "id": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari",
+     "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T15:05:00.000Z",
+       "time": "16:05",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Tidy the login page",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T15:18:00.000Z",
+       "time": "16:18",
+       "kind": "pull_request_merged",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "15:50",
+     "end": "16:20",
+     "minutes": 30,
+     "startsAt": "2026-12-22T14:50:00.000Z",
+     "endsAt": "2026-12-22T15:20:00.000Z"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "ignore_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7"
+  },
+  "isError": false,
+  "text": "Ignored the suggestion; it is not suggested again.",
+  "structured": {
+   "suggestionId": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7"
+  }
+ },
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "1 activity suggestion from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828, project dd874a78-3631-4f6f-b7ee-93466cc0be55)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": "dd874a78-3631-4f6f-b7ee-93466cc0be55",
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "5 activity suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari\n22 Dec 2026, 09:15 to 10:45 (suggestion afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2)\n- 09:32, commit in acme/portal on GitHub: Keep the session on Safari\n- 09:58, commit in acme/portal on GitHub: Test the session on Safari, made with an agent\n- 10:21, pull request opened in acme/portal on GitHub: Repair the login on Safari\n- 10:44, review in acme/portal on GitHub: Rename the settings\n22 Dec 2026, 12:05 to 12:55 (suggestion 16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7)\n- 12:20, status change in Northwind shop on Linear: Discount codes\n- 12:55, comment in Northwind shop on Linear: Discount codes\n22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7)\n- 16:05, commit in acme/portal on GitHub: Tidy the login page\n- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari\n22 Dec 2026, how long did this take? (suggestion 9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b)\n- 21:40, comment in acme/portal on GitHub: Login fails on Firefox",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    },
+    {
+     "id": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari, Rename the settings",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T08:32:00.000Z",
+       "time": "09:32",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Keep the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T08:58:00.000Z",
+       "time": "09:58",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Test the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": true
+      },
+      {
+       "at": "2026-12-22T09:21:00.000Z",
+       "time": "10:21",
+       "kind": "pull_request_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T09:44:00.000Z",
+       "time": "10:44",
+       "kind": "review",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Rename the settings",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "09:15",
+     "end": "10:45",
+     "minutes": 90,
+     "startsAt": "2026-12-22T08:15:00.000Z",
+     "endsAt": "2026-12-22T09:45:00.000Z"
+    },
+    {
+     "id": "16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7",
+     "date": "2026-12-22",
+     "note": "Discount codes",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "linear_project",
+       "id": "northwind-shop",
+       "name": "Northwind shop"
+      },
+      {
+       "kind": "linear_team",
+       "id": "northwind",
+       "name": "Northwind"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T11:20:00.000Z",
+       "time": "12:20",
+       "kind": "status_change",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T11:55:00.000Z",
+       "time": "12:55",
+       "kind": "comment",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "12:05",
+     "end": "12:55",
+     "minutes": 50,
+     "startsAt": "2026-12-22T11:05:00.000Z",
+     "endsAt": "2026-12-22T11:55:00.000Z"
+    },
+    {
+     "id": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T15:05:00.000Z",
+       "time": "16:05",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Tidy the login page",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T15:18:00.000Z",
+       "time": "16:18",
+       "kind": "pull_request_merged",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "15:50",
+     "end": "16:20",
+     "minutes": 30,
+     "startsAt": "2026-12-22T14:50:00.000Z",
+     "endsAt": "2026-12-22T15:20:00.000Z"
+    },
+    {
+     "id": "9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b",
+     "date": "2026-12-22",
+     "note": "Login fails on Firefox",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T20:40:00.000Z",
+       "time": "21:40",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Firefox",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "moment_question"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "list_calendar_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "4 calendar suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 11:00 to 12:00, Weekly (Google event weekly20261220)\n22 Dec 2026, 09:00 to 09:15, Standup (Google event standup20261221)\n22 Dec 2026, 11:00 to 12:00, Weekly (Google event weekly20261221)\n22 Dec 2026, 14:00 to 15:30, Acme workshop (Google event workshop20261221)",
+  "structured": {
+   "suggestions": [
+    {
+     "eventId": "weekly20261220",
+     "calendar": "google",
+     "title": "Weekly",
+     "date": "2026-12-21",
+     "start": "11:00",
+     "end": "12:00",
+     "minutes": 60,
+     "startsAt": "2026-12-21T10:00:00.000Z",
+     "endsAt": "2026-12-21T11:00:00.000Z",
+     "projectId": null,
+     "taskId": null
+    },
+    {
+     "eventId": "standup20261221",
+     "calendar": "google",
+     "title": "Standup",
+     "date": "2026-12-22",
+     "start": "09:00",
+     "end": "09:15",
+     "minutes": 15,
+     "startsAt": "2026-12-22T08:00:00.000Z",
+     "endsAt": "2026-12-22T08:15:00.000Z",
+     "projectId": null,
+     "taskId": null
+    },
+    {
+     "eventId": "weekly20261221",
+     "calendar": "google",
+     "title": "Weekly",
+     "date": "2026-12-22",
+     "start": "11:00",
+     "end": "12:00",
+     "minutes": 60,
+     "startsAt": "2026-12-22T10:00:00.000Z",
+     "endsAt": "2026-12-22T11:00:00.000Z",
+     "projectId": null,
+     "taskId": null
+    },
+    {
+     "eventId": "workshop20261221",
+     "calendar": "google",
+     "title": "Acme workshop",
+     "date": "2026-12-22",
+     "start": "14:00",
+     "end": "15:30",
+     "minutes": 90,
+     "startsAt": "2026-12-22T13:00:00.000Z",
+     "endsAt": "2026-12-22T14:30:00.000Z",
+     "projectId": null,
+     "taskId": null
+    }
+   ]
+  }
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184",
+   "start": "15:00",
+   "end": "14:00"
+  },
+  "isError": true,
+  "text": "The end must be later than the start."
+ },
+ {
+  "name": "approve_calendar_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "eventId": "weekly20261220",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184",
+   "start": "15:00",
+   "end": "14:00"
+  },
+  "isError": true,
+  "text": "The end must be later than the start."
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184",
+   "start": "15:00"
+  },
+  "isError": true,
+  "text": "Enter a start and an end such as 09:00 and 10:30."
+ },
+ {
+  "name": "approve_calendar_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "eventId": "weekly20261220",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184",
+   "start": "15:00"
+  },
+  "isError": true,
+  "text": "Enter a start and an end such as 09:00 and 10:30."
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+   "projectId": "7ade7b58-bb17-41cc-abcd-9218bcc721d6"
+  },
+  "isError": true,
+  "text": "A time entry needs a project."
+ },
+ {
+  "name": "approve_calendar_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "eventId": "weekly20261220",
+   "projectId": "f0e5c89b-a7a7-4caf-bfef-25776883a2f5"
+  },
+  "isError": true,
+  "text": "A time entry needs a project."
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184",
+   "taskId": "65d1d908-aab2-46be-af90-f2eec4275227"
+  },
+  "isError": true,
+  "text": "Choose a task that is available on this project."
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184",
+   "duration": "1:00"
+  },
+  "isError": true,
+  "text": "This suggestion has times. Give a start and an end to change them."
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-10",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184"
+  },
+  "isError": true,
+  "text": "This is no longer a suggestion. Your activity, hours or calendar may have changed, or it was approved or ignored already."
+ },
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "5 activity suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari\n22 Dec 2026, 09:15 to 10:45 (suggestion afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2)\n- 09:32, commit in acme/portal on GitHub: Keep the session on Safari\n- 09:58, commit in acme/portal on GitHub: Test the session on Safari, made with an agent\n- 10:21, pull request opened in acme/portal on GitHub: Repair the login on Safari\n- 10:44, review in acme/portal on GitHub: Rename the settings\n22 Dec 2026, 12:05 to 12:55 (suggestion 16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7)\n- 12:20, status change in Northwind shop on Linear: Discount codes\n- 12:55, comment in Northwind shop on Linear: Discount codes\n22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7)\n- 16:05, commit in acme/portal on GitHub: Tidy the login page\n- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari\n22 Dec 2026, how long did this take? (suggestion 9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b)\n- 21:40, comment in acme/portal on GitHub: Login fails on Firefox",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    },
+    {
+     "id": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari, Rename the settings",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T08:32:00.000Z",
+       "time": "09:32",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Keep the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T08:58:00.000Z",
+       "time": "09:58",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Test the session on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": true
+      },
+      {
+       "at": "2026-12-22T09:21:00.000Z",
+       "time": "10:21",
+       "kind": "pull_request_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T09:44:00.000Z",
+       "time": "10:44",
+       "kind": "review",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Rename the settings",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "09:15",
+     "end": "10:45",
+     "minutes": 90,
+     "startsAt": "2026-12-22T08:15:00.000Z",
+     "endsAt": "2026-12-22T09:45:00.000Z"
+    },
+    {
+     "id": "16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7",
+     "date": "2026-12-22",
+     "note": "Discount codes",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "linear_project",
+       "id": "northwind-shop",
+       "name": "Northwind shop"
+      },
+      {
+       "kind": "linear_team",
+       "id": "northwind",
+       "name": "Northwind"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T11:20:00.000Z",
+       "time": "12:20",
+       "kind": "status_change",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T11:55:00.000Z",
+       "time": "12:55",
+       "kind": "comment",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "12:05",
+     "end": "12:55",
+     "minutes": 50,
+     "startsAt": "2026-12-22T11:05:00.000Z",
+     "endsAt": "2026-12-22T11:55:00.000Z"
+    },
+    {
+     "id": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T15:05:00.000Z",
+       "time": "16:05",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Tidy the login page",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T15:18:00.000Z",
+       "time": "16:18",
+       "kind": "pull_request_merged",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "15:50",
+     "end": "16:20",
+     "minutes": 30,
+     "startsAt": "2026-12-22T14:50:00.000Z",
+     "endsAt": "2026-12-22T15:20:00.000Z"
+    },
+    {
+     "id": "9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b",
+     "date": "2026-12-22",
+     "note": "Login fails on Firefox",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T20:40:00.000Z",
+       "time": "21:40",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Firefox",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "moment_question"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "ignore_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2"
+  },
+  "isError": false,
+  "text": "Ignored the suggestion; it is not suggested again.",
+  "structured": {
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2"
+  }
+ },
+ {
+  "name": "ignore_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "afdc9d242158331d71ba5e45b3c0d4724cc2fd86249badd8eb23b5414acca1d2"
+  },
+  "isError": true,
+  "text": "This is no longer a suggestion. Your activity, hours or calendar may have changed, or it was approved or ignored already."
+ },
+ {
+  "name": "approve_calendar_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "eventId": "weekly20261220",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184"
+  },
+  "isError": false,
+  "text": "Approved the suggestion: logged 1:00 on Website (Acme) on 21 Dec 2026.",
+  "structured": {
+   "id": "d0e65b89-12e9-450e-bf64-9797fe8cfffd",
+   "date": "2026-12-21",
+   "durationMinutes": 60,
+   "minutesBeforeRun": 0,
+   "note": "Weekly",
+   "source": "calendar",
+   "sourceApp": null,
+   "startsAt": "2026-12-21T10:00:00.000Z",
+   "person": {
+    "id": "8cIchCqcMxm2bJmYz0ztIvAjsfveGAZz",
+    "name": "Ada Lovelace"
+   },
+   "project": {
+    "id": "5e223f9f-55aa-479d-838c-259da1c4a184",
+    "name": "Website",
+    "client": {
+     "id": "89c9536a-bd17-474b-960c-a5b6eb213316",
+     "name": "Acme"
+    }
+   },
+   "hourlyRate": {
+    "amount": 9550,
+    "currency": "EUR"
+   },
+   "task": null,
+   "onInvoice": false,
+   "invoicedElsewhere": null
+  }
+ },
+ {
+  "name": "list_activity_suggestions",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam"
+  },
+  "isError": false,
+  "text": "4 activity suggestions from 15 Dec 2026 to 22 Dec 2026:\n21 Dec 2026, 13:05 to 13:45 (suggestion 8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828)\n- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari\n- 13:41, comment in acme/portal on GitHub: Login fails on Safari\n22 Dec 2026, 12:05 to 12:55 (suggestion 16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7)\n- 12:20, status change in Northwind shop on Linear: Discount codes\n- 12:55, comment in Northwind shop on Linear: Discount codes\n22 Dec 2026, 15:50 to 16:20 (suggestion 75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7)\n- 16:05, commit in acme/portal on GitHub: Tidy the login page\n- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari\n22 Dec 2026, how long did this take? (suggestion 9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b)\n- 21:40, comment in acme/portal on GitHub: Login fails on Firefox",
+  "structured": {
+   "suggestions": [
+    {
+     "id": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+     "date": "2026-12-21",
+     "note": "Login fails on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-21T12:20:00.000Z",
+       "time": "13:20",
+       "kind": "issue_opened",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-21T12:41:00.000Z",
+       "time": "13:41",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "13:05",
+     "end": "13:45",
+     "minutes": 40,
+     "startsAt": "2026-12-21T12:05:00.000Z",
+     "endsAt": "2026-12-21T12:45:00.000Z"
+    },
+    {
+     "id": "16dc27ba69238f8f01ed4a734b3893a4251b381d4c7f95d5a885c29efc6932c7",
+     "date": "2026-12-22",
+     "note": "Discount codes",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "linear_project",
+       "id": "northwind-shop",
+       "name": "Northwind shop"
+      },
+      {
+       "kind": "linear_team",
+       "id": "northwind",
+       "name": "Northwind"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T11:20:00.000Z",
+       "time": "12:20",
+       "kind": "status_change",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T11:55:00.000Z",
+       "time": "12:55",
+       "kind": "comment",
+       "source": "linear",
+       "place": "Northwind shop",
+       "title": "Discount codes",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "12:05",
+     "end": "12:55",
+     "minutes": 50,
+     "startsAt": "2026-12-22T11:05:00.000Z",
+     "endsAt": "2026-12-22T11:55:00.000Z"
+    },
+    {
+     "id": "75ebb361411c3d27df34a91c24dfb5839b605ea3f80020d9fa7920beb03333b7",
+     "date": "2026-12-22",
+     "note": "Repair the login on Safari",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T15:05:00.000Z",
+       "time": "16:05",
+       "kind": "commit",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Tidy the login page",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      },
+      {
+       "at": "2026-12-22T15:18:00.000Z",
+       "time": "16:18",
+       "kind": "pull_request_merged",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Repair the login on Safari",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "block",
+     "start": "15:50",
+     "end": "16:20",
+     "minutes": 30,
+     "startsAt": "2026-12-22T14:50:00.000Z",
+     "endsAt": "2026-12-22T15:20:00.000Z"
+    },
+    {
+     "id": "9762197c33995b4b273e3092f7190bb8b8fc95c745da46231bf001d38f0ca34b",
+     "date": "2026-12-22",
+     "note": "Login fails on Firefox",
+     "projectId": null,
+     "taskId": null,
+     "places": [
+      {
+       "kind": "repository",
+       "id": "acme/portal",
+       "name": "acme/portal"
+      }
+     ],
+     "moments": [
+      {
+       "at": "2026-12-22T20:40:00.000Z",
+       "time": "21:40",
+       "kind": "comment",
+       "source": "github",
+       "place": "acme/portal",
+       "title": "Login fails on Firefox",
+       "url": "https://example.com/activity",
+       "madeWithAgent": false
+      }
+     ],
+     "kind": "moment_question"
+    }
+   ],
+   "unavailableSources": []
+  }
+ },
+ {
+  "name": "approve_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184"
+  },
+  "isError": true,
+  "text": "approve_activity_suggestion is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access."
+ },
+ {
+  "name": "ignore_activity_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "suggestionId": "8d759e0547107f148dfc3bb6fa89c4bb8d4ee3e2ed3a4a5f38a296860064c828"
+  },
+  "isError": true,
+  "text": "ignore_activity_suggestion is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access."
+ },
+ {
+  "name": "approve_calendar_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "eventId": "weekly20261220",
+   "projectId": "5e223f9f-55aa-479d-838c-259da1c4a184"
+  },
+  "isError": true,
+  "text": "approve_calendar_suggestion is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access."
+ },
+ {
+  "name": "ignore_calendar_suggestion",
+  "args": {
+   "date": "2026-12-22",
+   "timeZone": "Europe/Amsterdam",
+   "eventId": "weekly20261220"
+  },
+  "isError": true,
+  "text": "ignore_calendar_suggestion is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access."
+ }
+]
