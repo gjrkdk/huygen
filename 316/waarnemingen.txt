@@ -1,0 +1,41 @@
+DB after sign up with GitHub: [{"provider_id":"github","account_id":"2002","has_access":true,"has_refresh":true}]
+
+DB ada (Huygen ada@example.test, GitHub ada-work@work.example.org): [{"provider_id":"credential","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"1001","has_access":true,"has_refresh":true}]
+
+DB rows for GitHub account 1001 after the second attempt: 1
+
+Refresh on use:
+POST token refresh_token user=ada-work -> refreshed, refresh token rotated
+GET /user/installations user=ada-work -> 200
+POST token refresh_token user=ada-work -> refreshed, refresh token rotated
+GET /user/installations user=ada-work -> 200
+
+DB while disconnected: [{"provider_id":"credential","has_access":false,"has_refresh":false},{"provider_id":"github-activity","account_id":"1001","has_access":false,"has_refresh":false}]
+
+Disconnect:
+DELETE /applications/{client}/token user=ada-work grant=activity basicAuth=true -> 204
+DB ada afterwards: [{"provider_id":"credential","has_access":false,"has_refresh":false}]
+
+Ignored block stays ignored after disconnect (4 blocks before ignoring, 3 after ignoring and after disconnecting)
+
+Disconnect with GitHub revocation down:
+DELETE /applications/{client}/token user=ada-work basicAuth=true -> 503
+server log: A grant could not be revoked at its provider: j$ [Error]: Huygen could not reach GitHub to revoke its access. Try again in a moment.
+
+Unlink refused: GitHub is the only way you sign in. Set a password through the password reset first, then unlink GitHub.
+
+Signing in with the GitHub account that is only connected for suggestions ends at /sign-in?provider=github&error=signup_disabled
+
+DB before deleting: [{"provider_id":"github","account_id":"2002","has_access":true,"has_refresh":true},{"provider_id":"github-activity","account_id":"2002","has_access":true,"has_refresh":true}]
+
+Delete account:
+DELETE /applications/{client}/token user=ada-signin grant=signin basicAuth=true -> 204
+DELETE /applications/{client}/token user=ada-signin grant=activity basicAuth=true -> 204
+DB account rows of the deleted user: 0
+
+no GitHub keys: no Activity section and no connect button
+
+keys, no GITHUB_APP_SLUG: no Activity section and no connect button
+
+Slug without keys, start of the server (exit 1):
+Connecting GitHub for suggestions needs GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET next to GITHUB_APP_SLUG; set them, or leave out GITHUB_APP_SLUG to run without the connection.
