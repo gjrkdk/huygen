@@ -16,6 +16,8 @@ import { calendarEvent, fakeCalendar } from "../tracking/calendar/fake-calendar"
 import { previewTimeEntryDeletion } from "../tracking/delete-time-entry";
 import { confirmImport } from "../tracking/import/confirm-import";
 import { stageCsvImport, type CsvMapping } from "../tracking/import/csv/stage-csv-import";
+import { startTimer } from "../tracking/start-timer";
+import { stopTimer } from "../tracking/stop-timer";
 import { undoImport } from "../tracking/import/undo-import";
 import { updateWorkspaceSettings } from "./workspace-settings";
 import { colleagueOf } from "../../test/members";
@@ -257,6 +259,25 @@ describe("what else a read only workspace refuses and allows", () => {
     await expect(neverSuggestActivityFrom(database, owner, sources, { ...day, id: block!.id, place: repository("acme/portal") })).rejects.toThrow(WorkspaceReadOnly);
     await expect(suggestPlaceAgain(database, owner, repository("acme/portal"))).rejects.toThrow(WorkspaceReadOnly);
     expect(await listActivitySuggestions(database, owner, sources, day)).toEqual([block]);
+  });
+
+  it("refuses approving and ignoring a gap question", async () => {
+    const { owner, clientId } = await freeWorkspace();
+    const project = await addProject(database, owner, { clientId, name: "Portal", hourlyRate });
+    for (const hour of ["08", "11"]) {
+      await startTimer(database, owner, { projectId: project.id, date: "2026-12-18" }, new Date(`2026-12-18T${hour}:00:00Z`));
+      await stopTimer(database, owner, new Date(`2026-12-18T${hour}:30:00Z`));
+    }
+    await withColleague(owner);
+    const activity = fakeActivitySource();
+    activity.connect(owner.userId, []);
+    const sources = { activity, calendar: null };
+    const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+    const [gap] = await listActivitySuggestions(database, owner, sources, day);
+
+    await expect(approveActivitySuggestion(database, owner, sources, { ...day, id: gap!.id, projectId: project.id })).rejects.toThrow(WorkspaceReadOnly);
+    await expect(ignoreActivitySuggestion(database, owner, sources, { ...day, id: gap!.id })).rejects.toThrow(WorkspaceReadOnly);
+    expect(await listActivitySuggestions(database, owner, sources, day)).toEqual([gap]);
   });
 });
 

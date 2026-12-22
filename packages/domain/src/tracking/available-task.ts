@@ -1,10 +1,10 @@
-import { and, eq, projectTasks, tasks, type activityChoices, type calendarChoices } from "@huygen/db";
+import { and, eq, projectTasks, tasks, type activityChoices, type calendarChoices, type timeEntries } from "@huygen/db";
 
-export function isTaskOnProject(choices: typeof activityChoices | typeof calendarChoices) {
+export function isTaskOnProject(chosen: typeof activityChoices | typeof calendarChoices | typeof timeEntries) {
   return and(
-    eq(projectTasks.workspaceId, choices.workspaceId),
-    eq(projectTasks.projectId, choices.projectId),
-    eq(projectTasks.taskId, choices.taskId),
+    eq(projectTasks.workspaceId, chosen.workspaceId),
+    eq(projectTasks.projectId, chosen.projectId),
+    eq(projectTasks.taskId, chosen.taskId),
   );
 }
 

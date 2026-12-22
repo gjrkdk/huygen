@@ -31,6 +31,10 @@ export type CalendarSuggestion = SuggestionOf<typeof loadCalendarSuggestions>;
 
 export type ActivitySuggestion = SuggestionOf<typeof loadActivitySuggestions>;
 
+export type GapQuestion = Extract<ActivitySuggestion, { kind: "gap_question" }>;
+
+export type SuggestionFromMoments = Exclude<ActivitySuggestion, GapQuestion>;
+
 export function useSuggestions<Suggestion>(reads: boolean, reloadOnChangeOf: unknown, load: (day: SuggestionDay) => Promise<Loaded<Suggestion>>) {
   const [asked, setAsked] = useState<SuggestionDay | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);

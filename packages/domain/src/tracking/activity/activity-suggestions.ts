@@ -1,22 +1,23 @@
 import { createHash } from "node:crypto";
-import { and, eq, handledMoments, inArray, type Database, type Transaction } from "@huygen/db";
+import { and, eq, gt, handledMoments, ignoredGaps, inArray, lt, sql, type Database, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { rejectInvalid } from "../../invalid-input";
 import { addTimeEntryIn } from "../add-time-entry";
 import { NoCalendarConnected, type Calendar, type SourcedCalendarEvent } from "../calendar/calendar";
-import { eventsStillSuggested } from "../calendar/calendar-suggestions";
+import { eventsWithDestinations } from "../calendar/calendar-suggestions";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
 import { elapsedMinutes } from "../duration";
 import {
   asUser,
   hourOf,
+  overlapsAny,
   readyOn,
   rangeOf,
+  sharedDestinationOf,
   startsWithin,
   timedHoursOf,
   validatedDay,
-  type Destination,
   type HourOfSuggestion,
   type QuestionAnswer,
   type Ready,
@@ -26,6 +27,7 @@ import {
 } from "../suggestion";
 import type { TimeEntry } from "../time-entry";
 import { blocksAndQuestionsOf, type ActivityGroup } from "./activity-blocks";
+import { gapsBetween, type Gap, type WorkItem } from "./activity-gaps";
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import type { ActivityMoment, ActivityPlace, ActivitySource } from "./activity-source";
 
@@ -50,8 +52,7 @@ interface SuggestedFromMoments {
   moments: SuggestedMoment[];
 }
 
-interface BlockSuggestion extends SuggestedFromMoments {
-  kind: "block";
+interface SuggestedTimes {
   start: string;
   end: string;
   minutes: number;
@@ -59,11 +60,23 @@ interface BlockSuggestion extends SuggestedFromMoments {
   endsAt: string;
 }
 
+interface BlockSuggestion extends SuggestedFromMoments, SuggestedTimes {
+  kind: "block";
+}
+
 interface MomentQuestionSuggestion extends SuggestedFromMoments {
   kind: "moment_question";
 }
 
-export type ActivitySuggestion = BlockSuggestion | MomentQuestionSuggestion;
+interface GapQuestionSuggestion extends SuggestedTimes {
+  id: string;
+  kind: "gap_question";
+  date: string;
+  projectId: string;
+  taskId: string | null;
+}
+
+export type ActivitySuggestion = BlockSuggestion | MomentQuestionSuggestion | GapQuestionSuggestion;
 
 export interface ActivitySuggestionIgnoring extends SuggestionDay {
   id: string;
@@ -93,10 +106,10 @@ function momentKeyOf({ source, id }: ActivityMoment) {
   return createHash("sha256").update(`${source} ${id}`).digest("hex");
 }
 
-function idOf(group: ActivityGroup) {
-  const times = group.kind === "block" ? [group.startsAt.toISOString(), group.endsAt.toISOString()] : [];
+function idOf(kind: ActivitySuggestion["kind"], times: TimeSpan | null, moments: ActivityMoment[]) {
+  const startAndEnd = times ? [times.startsAt.toISOString(), times.endsAt.toISOString()] : [];
   return createHash("sha256")
-    .update([group.kind, ...times, ...group.moments.map(momentKeyOf)].join(" "))
+    .update([kind, ...startAndEnd, ...moments.map(momentKeyOf)].join(" "))
     .digest("hex");
 }
 
@@ -115,8 +128,17 @@ function suggestedMomentOf({ source, kind, at, places, title, url, madeWithAgent
 
 interface SuggestedGroup {
   group: ActivityGroup;
-  suggestion: ActivitySuggestion;
+  suggestion: BlockSuggestion | MomentQuestionSuggestion;
   choices: PlaceChoices;
+}
+
+interface SuggestedGap {
+  gap: Gap;
+  suggestion: GapQuestionSuggestion;
+}
+
+function isGap(suggested: SuggestedGroup | SuggestedGap): suggested is SuggestedGap {
+  return "gap" in suggested;
 }
 
 function firstMomentPerPlace(moments: ActivityMoment[]) {
@@ -136,19 +158,30 @@ function groupingKeyOf(moment: ActivityMoment, choices: PlaceChoices) {
   return destinationFor(moment, choices)?.projectId ?? placeKeyOf(moment.places[0]);
 }
 
-function sharedDestinationOf(moments: ActivityMoment[], choices: PlaceChoices): Destination | null {
-  const [first, ...others] = moments.map((moment) => destinationFor(moment, choices));
-  if (!first) return null;
-  return { projectId: first.projectId, taskId: others.every((other) => other?.taskId === first.taskId) ? first.taskId : null };
+function destinationOfGroup({ moments }: ActivityGroup, choices: PlaceChoices) {
+  return sharedDestinationOf(moments.map((moment) => destinationFor(moment, choices)));
 }
 
-function suggestionOf(group: ActivityGroup, choices: PlaceChoices, timeZone: string): ActivitySuggestion {
+function timesOf({ startsAt, endsAt }: TimeSpan, timeZone: string): SuggestedTimes {
+  return {
+    start: localTimeOf(startsAt, timeZone),
+    end: localTimeOf(endsAt, timeZone),
+    minutes: elapsedMinutes(startsAt, endsAt),
+    startsAt: startsAt.toISOString(),
+    endsAt: endsAt.toISOString(),
+  };
+}
+
+function gapSuggestionOf(gap: Gap, timeZone: string): GapQuestionSuggestion {
+  return { id: idOf("gap_question", gap, []), kind: "gap_question", date: localDateOf(gap.startsAt, timeZone), ...timesOf(gap, timeZone), ...gap.destination };
+}
+
+function suggestionOf(group: ActivityGroup, choices: PlaceChoices, timeZone: string): SuggestedGroup["suggestion"] {
   const { moments } = group;
-  const { startsAt, endsAt } = spanOf(group);
-  const destination = sharedDestinationOf(moments, choices);
+  const destination = destinationOfGroup(group, choices);
   const suggestion = {
-    id: idOf(group),
-    date: localDateOf(startsAt, timeZone),
+    id: idOf(group.kind, group.kind === "block" ? group : null, moments),
+    date: localDateOf(spanOf(group).startsAt, timeZone),
     note: noteOf(moments),
     projectId: destination?.projectId ?? null,
     taskId: destination?.taskId ?? null,
@@ -156,15 +189,7 @@ function suggestionOf(group: ActivityGroup, choices: PlaceChoices, timeZone: str
     moments: moments.map((moment) => suggestedMomentOf(moment, timeZone)),
   };
   if (group.kind === "moment_question") return { ...suggestion, kind: group.kind };
-  return {
-    ...suggestion,
-    kind: group.kind,
-    start: localTimeOf(startsAt, timeZone),
-    end: localTimeOf(endsAt, timeZone),
-    minutes: elapsedMinutes(startsAt, endsAt),
-    startsAt: startsAt.toISOString(),
-    endsAt: endsAt.toISOString(),
-  };
+  return { ...suggestion, kind: group.kind, ...timesOf(group, timeZone) };
 }
 
 async function eventsIn(calendar: Calendar | null, actor: Actor, range: TimeRange): Promise<SourcedCalendarEvent[]> {
@@ -184,31 +209,75 @@ async function handledAmong(transaction: Transaction, actor: Actor, moments: Act
   return new Set(handled.map(({ momentKey }) => momentKey));
 }
 
-async function suggestedGroups(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay): Promise<SuggestedGroup[]> {
+function gapKeyOf({ startsAt, endsAt }: TimeSpan) {
+  return `${startsAt.toISOString()} ${endsAt.toISOString()}`;
+}
+
+async function ignoredGapsIn(transaction: Transaction, actor: Actor, { from, to }: TimeRange) {
+  const ignored = await transaction
+    .select({ startsAt: ignoredGaps.startsAt, endsAt: ignoredGaps.endsAt })
+    .from(ignoredGaps)
+    .where(and(eq(ignoredGaps.userId, actor.userId), lt(ignoredGaps.startsAt, to), gt(ignoredGaps.endsAt, from)));
+  return new Set(ignored.map(gapKeyOf));
+}
+
+function isCoveredMoment(group: ActivityGroup, hours: TimeSpan[]) {
+  if (group.kind === "block" || group.moments.length > 1) return false;
+  const at = group.moments[0]!.at.getTime();
+  const wholeMinute = Math.floor(at / 60_000) * 60_000;
+  return hours.some(({ startsAt, endsAt }) => startsAt.getTime() <= at && wholeMinute <= endsAt.getTime());
+}
+
+function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
+  return (isGap(suggested) ? suggested.gap.startsAt : suggested.group.moments[0]!.at).getTime();
+}
+
+async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay) {
   const asked = rangeOf(day);
   const range = widened(asked);
   const [moments, events] = await Promise.all([activity.momentsOf(actor.userId, range), eventsIn(calendar, actor, range)]);
-  const { busy, handled, choices } = await asUser(database, actor, async (transaction) => {
+  const { hours, suggestedEvents, handled, ignored, choices } = await asUser(database, actor, async (transaction) => {
     const hours = await timedHoursOf(transaction, actor, range);
     return {
-      busy: [...hours, ...(await eventsStillSuggested(transaction, actor, events, range, hours))],
+      hours,
+      suggestedEvents: await eventsWithDestinations(transaction, actor, events, range, hours),
       handled: await handledAmong(transaction, actor, moments),
+      ignored: await ignoredGapsIn(transaction, actor, range),
       choices: await placeChoicesOf(transaction, actor),
     };
   });
   const suggestible = moments.filter((moment) => choiceFor(moment, choices) !== "never suggested");
-  return blocksAndQuestionsOf(suggestible, busy, { isHandled: (moment) => handled.has(momentKeyOf(moment)), groupKeyOf: (moment) => groupingKeyOf(moment, choices) })
-    .filter((group) => startsWithin(spanOf(group), asked))
-    .map((group) => ({ group, suggestion: suggestionOf(group, choices, day.timeZone), choices }));
+  const busy = [...hours, ...suggestedEvents.map(({ event }) => event)];
+  const groups = blocksAndQuestionsOf(suggestible, busy, {
+    isHandled: (moment) => handled.has(momentKeyOf(moment)),
+    groupKeyOf: (moment) => groupingKeyOf(moment, choices),
+  }).filter((group) => !isCoveredMoment(group, hours));
+  const items: WorkItem[] = [
+    ...hours,
+    ...suggestedEvents.map(({ event: { startsAt, endsAt }, destination }) => ({ startsAt, endsAt, destination })),
+    ...groups.map((group) => ({ ...spanOf(group), destination: destinationOfGroup(group, choices) })),
+  ];
+  const gaps = gapsBetween(items, (moment) => localDateOf(moment, day.timeZone)).filter((gap) => !ignored.has(gapKeyOf(gap)));
+  return {
+    groups: groups
+      .filter((group) => startsWithin(spanOf(group), asked))
+      .map((group): SuggestedGroup => ({ group, suggestion: suggestionOf(group, choices, day.timeZone), choices })),
+    gaps: gaps.filter((gap) => startsWithin(gap, asked)).map((gap): SuggestedGap => ({ gap, suggestion: gapSuggestionOf(gap, day.timeZone) })),
+  };
+}
+
+async function suggestedInOrder(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay) {
+  const { groups, gaps } = await suggestedActivity(database, actor, sources, day);
+  return [...groups, ...gaps].sort((one, other) => earliestOf(one) - earliestOf(other));
 }
 
 export async function listActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, input: SuggestionDay) {
   const day = validatedDay(input);
-  return (await suggestedGroups(database, actor, sources, day)).map(({ suggestion }) => suggestion);
+  return (await suggestedInOrder(database, actor, sources, day)).map(({ suggestion }) => suggestion);
 }
 
-async function suggestedGroup(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay, id: string) {
-  const suggested = (await suggestedGroups(database, actor, sources, day)).find(({ suggestion }) => suggestion.id === id);
+async function suggestedWithId(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay, id: string) {
+  const suggested = (await suggestedInOrder(database, actor, sources, day)).find(({ suggestion }) => suggestion.id === id);
   if (!suggested) throw new ActivitySuggestionNotFound();
   return suggested;
 }
@@ -223,11 +292,30 @@ async function markHandled(transaction: Transaction, actor: Actor, moments: Acti
   if (marked.length < moments.length) throw new ActivitySuggestionNotFound();
 }
 
+async function markIgnored(transaction: Transaction, actor: Actor, { startsAt, endsAt }: Gap) {
+  await refuseWhileReadOnly(transaction, actor);
+  const [ignored] = await transaction
+    .insert(ignoredGaps)
+    .values({ userId: actor.userId, startsAt, endsAt })
+    .onConflictDoNothing()
+    .returning({ startsAt: ignoredGaps.startsAt });
+  if (!ignored) throw new ActivitySuggestionNotFound();
+}
+
+function refuseDuration({ duration }: QuestionAnswer) {
+  rejectInvalid<keyof QuestionAnswer>({
+    duration: duration === undefined ? undefined : "This suggestion has times. Give a start and an end to change them.",
+  });
+}
+
+function hourOfGap({ gap, suggestion: { date } }: SuggestedGap, answer: QuestionAnswer, timeZone: string) {
+  refuseDuration(answer);
+  return hourOf({ source: "channel", date, note: null, startsAt: gap.startsAt, endsAt: gap.endsAt }, answer, timeZone);
+}
+
 function hourOfGroup({ group, suggestion: { date, note } }: SuggestedGroup, answer: QuestionAnswer, timeZone: string) {
   const isBlock = group.kind === "block";
-  rejectInvalid<keyof QuestionAnswer>({
-    duration: isBlock && answer.duration !== undefined ? "This suggestion has times. Give a start and an end to change them." : undefined,
-  });
+  if (isBlock) refuseDuration(answer);
   const { startsAt, endsAt } = isBlock ? group : { startsAt: null, endsAt: null };
   return hourOf({ source: "activity", date, note, startsAt, endsAt }, answer, timeZone);
 }
@@ -244,15 +332,27 @@ async function approveIn(transaction: Transaction, actor: Actor, { group, sugges
   return entry;
 }
 
+async function approveGapIn(transaction: Transaction, actor: Actor, { gap }: SuggestedGap, { hour, origin }: HourOfSuggestion) {
+  await transaction.execute(sql`select pg_advisory_xact_lock(hashtext(${`gap-questions:${actor.userId}`}))`);
+  const hours = await timedHoursOf(transaction, actor, { from: gap.startsAt, to: gap.endsAt });
+  if (overlapsAny(gap, hours)) throw new ActivitySuggestionNotFound();
+  return addTimeEntryIn(transaction, actor, hour, origin);
+}
+
 export async function approveActivitySuggestion(database: Database, actor: Actor, sources: ActivitySources, input: ActivitySuggestionApproval) {
   const day = validatedDay(input);
-  const suggested = await suggestedGroup(database, actor, sources, day, input.id);
+  const suggested = await suggestedWithId(database, actor, sources, day, input.id);
+  if (isGap(suggested)) {
+    const hour = hourOfGap(suggested, input, day.timeZone);
+    return asUser(database, actor, (transaction) => approveGapIn(transaction, actor, suggested, hour));
+  }
   const hour = hourOfGroup(suggested, input, day.timeZone);
   return asUser(database, actor, (transaction) => approveIn(transaction, actor, suggested, hour));
 }
 
 export async function readyActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay) {
-  const blocks = (await suggestedGroups(database, actor, sources, day)).filter(({ group }) => group.kind === "block");
+  const { groups } = await suggestedActivity(database, actor, sources, day);
+  const blocks = groups.filter(({ group }) => group.kind === "block");
   return blocks.flatMap((suggested) => readyOn(day, suggested));
 }
 
@@ -266,8 +366,9 @@ export async function approveReadyActivitySuggestions(transaction: Transaction, 
 
 export async function neverSuggestActivityFrom(database: Database, actor: Actor, sources: ActivitySources, input: NeverSuggesting) {
   const day = validatedDay(input);
-  const { suggestion } = await suggestedGroup(database, actor, sources, day, input.id);
-  const place = suggestion.places.find((candidate) => isSamePlace(candidate, input.place));
+  const suggested = await suggestedWithId(database, actor, sources, day, input.id);
+  const places = isGap(suggested) ? [] : suggested.suggestion.places;
+  const place = places.find((candidate) => isSamePlace(candidate, input.place));
   rejectInvalid<keyof NeverSuggesting>({ place: place ? undefined : "Choose a place of this suggestion." });
   await asUser(database, actor, async (transaction) => {
     await refuseWhileReadOnly(transaction, actor);
@@ -277,10 +378,14 @@ export async function neverSuggestActivityFrom(database: Database, actor: Actor,
 
 export async function ignoreActivitySuggestion(database: Database, actor: Actor, sources: ActivitySources, input: ActivitySuggestionIgnoring) {
   const day = validatedDay(input);
-  const { group } = await suggestedGroup(database, actor, sources, day, input.id);
-  await asUser(database, actor, (transaction) => markHandled(transaction, actor, group.moments));
+  const suggested = await suggestedWithId(database, actor, sources, day, input.id);
+  await asUser(database, actor, (transaction) => (isGap(suggested) ? markIgnored(transaction, actor, suggested.gap) : markHandled(transaction, actor, suggested.group.moments)));
 }
 
 export async function forgetHandledMomentsOf(transaction: Transaction, userId: string) {
   await transaction.delete(handledMoments).where(eq(handledMoments.userId, userId));
+}
+
+export async function forgetIgnoredGapsOf(transaction: Transaction, userId: string) {
+  await transaction.delete(ignoredGaps).where(eq(ignoredGaps.userId, userId));
 }
