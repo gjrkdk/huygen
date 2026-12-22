@@ -1,0 +1,26 @@
+{
+  "name": "huygen",
+  "displayName": "Huygen",
+  "description": "Reports to Huygen when your Claude Code sessions run and in which repository, never what is said in them",
+  "author": {
+    "name": "Bold Innovations BV"
+  },
+  "homepage": "https://github.com/gjrkdk/huygen/blob/main/docs/connect-an-agent.md",
+  "repository": "https://github.com/gjrkdk/huygen",
+  "license": "AGPL-3.0-only",
+  "userConfig": {
+    "address": {
+      "type": "string",
+      "title": "Address",
+      "description": "The address you open Huygen at, such as https://huygen.example.com",
+      "required": true
+    },
+    "token": {
+      "type": "string",
+      "title": "Token",
+      "description": "The token Huygen showed when you added this machine on your profile",
+      "required": true,
+      "sensitive": true
+    }
+  }
+}

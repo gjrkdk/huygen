@@ -27,11 +27,14 @@ const english = {
   revokeFailed: "The machine could not be revoked. Try again.",
   install: "Install the plugin for Claude Code",
   installSteps: {
-    command: "On the machine, start Claude Code and enter:",
+    command: "On the machine, start Claude Code 2.1.275 or later and enter:",
     options: "Give the plugin these options when it asks for them:",
     address: "Address",
     token: "Token",
     tokenOfMachine: "the token Huygen showed when you added the machine",
+    restart: "Then start Claude Code again.",
+    server: "On a server without a person at the keyboard, install it from a shell:",
+    variables: "Then set these environment variables for the process that starts Claude Code:",
   },
   dateLocale: "en-GB",
 };
@@ -65,11 +68,14 @@ const dutch: MachineTexts = {
   revokeFailed: "De machine kon niet worden ingetrokken. Probeer het opnieuw.",
   install: "De plugin voor Claude Code installeren",
   installSteps: {
-    command: "Start Claude Code op de machine en voer in:",
+    command: "Start Claude Code 2.1.275 of nieuwer op de machine en voer in:",
     options: "Geef de plugin deze opties wanneer hij erom vraagt:",
     address: "Adres",
     token: "Token",
     tokenOfMachine: "het token dat Huygen toonde toen je de machine toevoegde",
+    restart: "Start Claude Code daarna opnieuw.",
+    server: "Op een server zonder iemand achter het toetsenbord installeer je hem vanuit een shell:",
+    variables: "Stel daarna deze omgevingsvariabelen in voor het proces dat Claude Code start:",
   },
   dateLocale: "nl-NL",
 };

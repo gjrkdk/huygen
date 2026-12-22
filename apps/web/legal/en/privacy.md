@@ -21,7 +21,7 @@ We do not sell your data, we do not show advertising and we do not use tracking 
 
 ## Legal basis
 
-We process your account, sessions and workspace data because it is needed to provide the service you signed up for (article 6(1)(b) GDPR). We process the plan of a workspace because it is needed to provide the plan you chose (article 6(1)(b) GDPR). We process the data of a Google, Microsoft, GitHub or Linear account you sign in with or connect because you ask us to, to provide that part of the service (article 6(1)(b) GDPR). We process IP addresses and security limits because we have a legitimate interest in keeping the service and your account safe (article 6(1)(f) GDPR).
+We process your account, sessions and workspace data because it is needed to provide the service you signed up for (article 6(1)(b) GDPR). We process the plan of a workspace because it is needed to provide the plan you chose (article 6(1)(b) GDPR). We process the data of a Google, Microsoft, GitHub or Linear account you sign in with or connect because you ask us to, to provide that part of the service (article 6(1)(b) GDPR). The same goes for what the machines you add report about agent sessions. We process IP addresses and security limits because we have a legitimate interest in keeping the service and your account safe (article 6(1)(f) GDPR).
 
 ## Where your data is
 
@@ -64,6 +64,15 @@ From your profile you can connect Linear for suggested hours. Linear asks you to
 - What is kept: which moments you approved or ignored, only as a hash, so that they are not suggested again, and per workspace which project a Linear project or team goes to, or that it is never suggested, with its name. A suggestion you approve becomes an ordinary hour, with the titles of the first two issues as its note, unless you change it.
 
 Disconnecting Linear deletes the identifier and the tokens and asks Linear to revoke them, and keeps what you decided about suggestions. Deleting your account does the same, and deletes what you decided. If Linear cannot be reached at that moment, the access ends anyway because Huygen no longer has the tokens, and you can remove Huygen yourself in your Linear settings.
+
+## Agent sessions
+
+You can install a plugin in Claude Code that tells Huygen when a coding agent worked for you. It is optional: Huygen receives nothing until you add a machine on your profile and put its token in the plugin on that machine.
+
+- What the plugin sends: the name of the agent, the identifier of the session, what happened (the session started, a prompt was sent, the agent stopped, is still at work, or the session ended), the time, the repository with its owner and, outside GitHub, its host, and the branch. In a folder without a remote repository it sends the name of the folder instead of a repository.
+- What the plugin never sends: the text of your prompts, the answers of the agent, code, the names of files, the commands the agent ran, or the path of the folder.
+- What is stored: these reports, and for each machine its name, whether you type the prompts there yourself, when you added it, when it last reported and when you revoked it. Of the token we store only a hash. We use this to show you how long agents worked and to suggest hours. Nobody else in your workspace sees your machines or your sessions, not even its owners and admins.
+- How long: sessions are kept until you delete them or your account. Revoking a machine deletes its token, so it can report nothing anymore, and keeps what it reported. Deleting your account deletes your machines and everything they reported.
 
 ## How long we keep it
 

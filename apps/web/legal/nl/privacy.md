@@ -21,7 +21,7 @@ Wij verkopen je gegevens niet, tonen geen advertenties en gebruiken geen trackin
 
 ## Grondslag
 
-Wij verwerken je account, sessies en workspacegegevens omdat dat nodig is om de dienst te leveren waarvoor je je aanmeldde (artikel 6, lid 1, onder b AVG). Wij verwerken het plan van een workspace omdat dat nodig is om het gekozen plan te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken de gegevens van een Google-, Microsoft-, GitHub- of Linear-account waarmee je inlogt of dat je koppelt omdat je daarom vraagt, om dat deel van de dienst te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken IP-adressen en beveiligingslimieten omdat wij een gerechtvaardigd belang hebben bij een veilige dienst en een veilig account (artikel 6, lid 1, onder f AVG).
+Wij verwerken je account, sessies en workspacegegevens omdat dat nodig is om de dienst te leveren waarvoor je je aanmeldde (artikel 6, lid 1, onder b AVG). Wij verwerken het plan van een workspace omdat dat nodig is om het gekozen plan te leveren (artikel 6, lid 1, onder b AVG). Wij verwerken de gegevens van een Google-, Microsoft-, GitHub- of Linear-account waarmee je inlogt of dat je koppelt omdat je daarom vraagt, om dat deel van de dienst te leveren (artikel 6, lid 1, onder b AVG). Hetzelfde geldt voor wat de machines die je toevoegt over sessies van agents melden. Wij verwerken IP-adressen en beveiligingslimieten omdat wij een gerechtvaardigd belang hebben bij een veilige dienst en een veilig account (artikel 6, lid 1, onder f AVG).
 
 ## Waar je gegevens staan
 
@@ -64,6 +64,15 @@ Vanaf je profiel kun je Linear koppelen voor voorgestelde uren. Linear vraagt je
 - Wat er wel bewaard wordt: welke momenten je hebt goedgekeurd of genegeerd, alleen als hash, zodat ze niet opnieuw worden voorgesteld, en per workspace naar welk project een project of team bij Linear gaat, of dat het nooit wordt voorgesteld, met de naam ervan. Een voorstel dat je goedkeurt wordt een gewoon uur, met de titels van de eerste twee issues als notitie, tenzij je die verandert.
 
 Linear ontkoppelen verwijdert de identificatie en de tokens en vraagt Linear ze in te trekken, en Huygen onthoudt wat je over voorstellen hebt beslist. Je account verwijderen doet hetzelfde, en verwijdert ook wat je hebt beslist. Is Linear op dat moment niet bereikbaar, dan eindigt de toegang toch, omdat Huygen de tokens niet meer heeft, en kun je Huygen zelf verwijderen in je instellingen bij Linear.
+
+## Sessies van agents
+
+Je kunt in Claude Code een plugin installeren die Huygen laat weten wanneer een coding agent voor je werkte. Dat is optioneel: Huygen ontvangt niets totdat je op je profiel een machine toevoegt en haar token op die machine in de plugin zet.
+
+- Wat de plugin stuurt: de naam van de agent, de identificatie van de sessie, wat er gebeurde (de sessie begon, er werd een prompt gestuurd, de agent stopte, is nog aan het werk, of de sessie eindigde), het tijdstip, de repository met haar eigenaar en, buiten GitHub, haar host, en de branch. In een map zonder externe repository stuurt de plugin de naam van de map in plaats van een repository.
+- Wat de plugin nooit stuurt: de tekst van je prompts, de antwoorden van de agent, code, de namen van bestanden, de opdrachten die de agent uitvoerde of het pad van de map.
+- Wat wordt opgeslagen: deze meldingen, en per machine haar naam, of je de prompts daar zelf typt, wanneer je haar toevoegde, wanneer zij het laatst iets meldde en wanneer je haar introk. Van het token bewaren wij alleen een hash. Wij gebruiken dit om je te laten zien hoe lang agents werkten en om uren voor te stellen. Niemand anders in je workspace ziet je machines of je sessies, ook de eigenaren en admins niet.
+- Hoe lang: sessies blijven bewaard totdat je ze of je account verwijdert. Een machine intrekken verwijdert haar token, zodat zij niets meer kan melden, en bewaart wat zij meldde. Je account verwijderen verwijdert je machines en alles wat zij meldden.
 
 ## Hoe lang wij ze bewaren
 

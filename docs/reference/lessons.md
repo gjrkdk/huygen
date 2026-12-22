@@ -145,3 +145,9 @@
 - Symptom: in CI on PR #335, which does not touch invoices, `apps/web/e2e/invoices.spec.ts` failed once at deleting a draft: it expected an address ending in `/invoices` and kept seeing `/invoices?today=2026-12-22`. It passed 10 out of 10 times locally.
 - Cause: after the deletion the app goes to `/invoices`, where `LocalTodayRedirect` replaces the address with `/invoices?today=...`. The expected address exists only between those two steps, so the test passed only when Playwright happened to look in between.
 - Fix: the test waits for the address with `today`, as `spec-4-route.spec.ts` does. For a page that renders `LocalTodayRedirect`, a test expects the address it ends on, never the one before it.
+
+## A hook of the plugin ran the prompt as shell code in an older Claude Code
+
+- Symptom: in review of PR #349, a prompt with `$(touch file)` in Claude Code 2.1.138 created the file. Nothing was reported, and Claude Code showed `SessionEnd hook [sh] failed`.
+- Cause: the hooks had `"command": "sh"` with the script in `"args"`. Claude Code knows `args` since 2.1.139; an older version ignores it and starts a bare `sh`, which reads the hook's input, with the prompt and the output of tools in it, as a script. The tests started the command with its `args` themselves, so they never saw this.
+- Fix: the whole command is in `command`, with the path of the script in double quotes, and the tests run it through `sh -c` as Claude Code does. A hook never has a bare interpreter as its `command`: a field that an older version ignores must not change what is executed.

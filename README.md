@@ -40,6 +40,10 @@ Huygen serves an MCP server at `/mcp`, for example <http://localhost:3000/mcp>. 
 
 How to connect Claude, Claude Code and Cursor, which tools there are, which ones ask for a confirmation and what read only allows: see [Connect an agent](docs/connect-an-agent.md).
 
+### Report agent sessions
+
+This repository is also a marketplace for Claude Code with one plugin, in `packages/claude-code-plugin/plugin`. It reports to your Huygen when sessions run and in which repository, without prompts, answers or code. Install it in Claude Code with `/plugin install huygen --marketplace gjrkdk/huygen`; the address and token it asks for are on your profile. See [Report agent sessions](docs/connect-an-agent.md#report-agent-sessions).
+
 ### Environment
 
 | Variable                            | What it is for                                                                                                                                      |
@@ -128,6 +132,7 @@ It first runs the generator's tests, which fail when the XML of a case in `packa
 | `packages/api`    | The REST API as a Hono app, its Zod schemas, and the generated `openapi.json`     |
 | `packages/domain` | One use-case function per action                                                 |
 | `packages/db`     | Drizzle schema, migrations and the local Postgres                                |
+| `packages/claude-code-plugin` | The plugin for Claude Code that reports agent events; `.claude-plugin` makes this repository its marketplace |
 | `tooling`         | Shared ESLint configuration and the e-invoice validation script                 |
 
 Dependencies run `web → api → domain → db`, and the linter fails on an import against that direction. Decisions are in [`docs/adr`](docs/adr).
