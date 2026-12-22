@@ -63,7 +63,8 @@ export async function placeChoicesOf(transaction: Transaction, actor: Actor): Pr
     .from(activityChoices)
     .leftJoin(projectTasks, isTaskOnProject(activityChoices))
     .leftJoin(tasks, isUnarchivedTask)
-    .where(choicesOf(actor));
+    .where(choicesOf(actor))
+    .orderBy(asc(activityChoices.chosenAt));
   return new Map(
     rows.map(({ projectId, availableTaskId, ...place }) => [placeKeyOf(place), projectId ? { projectId, taskId: availableTaskId } : "never suggested"]),
   );

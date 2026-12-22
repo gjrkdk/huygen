@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeDatabase, createDatabase } from "@huygen/db";
+import { activityChoices, closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../../test/identity";
 import { createIdentity, type Actor } from "../../identity/identity";
@@ -9,6 +9,7 @@ import { machineOfToken, reportAgentEvent, type AgentEvent, type AgentPlace } fr
 import { addMachine, changeMachine, revokeMachine } from "../agent/machines";
 import { approveAllSuggestions } from "../approve-all-suggestions";
 import { calendarEvent, fakeCalendar } from "../calendar/fake-calendar";
+import { asUser } from "../suggestion";
 import { listNeverSuggestedPlaces, suggestPlaceAgain } from "./activity-choices";
 import { ActivityUnavailable, combinedActivity, NoActivitySourceConnected } from "./activity-source";
 import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom, type ActivitySources } from "./activity-suggestions";
@@ -158,6 +159,24 @@ describe("prompts on a machine where the user types them", () => {
     expect(await shownTo(actor)).toEqual(["how long: 14:00 commit", "how long: 16:00 prompt"]);
   });
 
+  it.each([
+    ["acme/portal", "Acme/Portal"],
+    ["Acme/Portal", "acme/portal"],
+  ])("follow the latest choice when a repository was chosen earlier as both %s and %s", async (latest, earlier) => {
+    const { actor, token } = await withMachine();
+    const project = await projectOf(actor);
+    const chosen = { workspaceId: actor.workspaceId, userId: actor.userId, placeKind: "repository" as const };
+    await asUser(database, actor, (transaction) =>
+      transaction.insert(activityChoices).values([
+        { ...chosen, placeId: latest, placeName: latest, projectId: project.id, chosenAt: new Date("2026-12-17T10:00:00Z") },
+        { ...chosen, placeId: earlier, placeName: earlier, projectId: null, chosenAt: new Date("2026-12-16T10:00:00Z") },
+      ]),
+    );
+    await report(token, "09:32");
+
+    expect(await suggestedTo(actor)).toEqual([expect.objectContaining({ projectId: project.id })]);
+  });
+
   it("name at most two branches in the note", async () => {
     const { actor, token } = await withMachine();
     for (const [time, branch] of [["09:00", "one"], ["09:10", "one"], ["09:20", "two"], ["09:30", "three"]] as const) await report(token, time, { branch });
@@ -257,6 +276,27 @@ describe("the sources next to prompts", () => {
       expect(await shownTo(typed.actor, from)).toEqual(["how long: 09:32 prompt"]);
       await expect(suggestedTo(untyped.actor, from)).rejects.toThrow(NoActivitySourceConnected);
     }
+  });
+
+  it("are not needed to approve, ignore or approve all", async () => {
+    const { actor, token } = await withMachine();
+    const project = await projectOf(actor);
+    const none: ActivitySources = { activity: null, calendar: null };
+    await prompts(token, ["09:15", "09:30"]);
+    await report(token, "11:00", { place: notes, branch: null });
+    await prompts(token, ["14:15", "14:30"]);
+    const [morning, inNotes] = await suggestedTo(actor, none);
+
+    expect(await approveActivitySuggestion(database, actor, none, { ...day, id: morning!.id, projectId: project.id })).toMatchObject({
+      startsAt: "2026-12-18T08:00:00.000Z",
+      durationMinutes: 30,
+    });
+    await ignoreActivitySuggestion(database, actor, none, { ...day, id: inNotes!.id });
+
+    expect(await approveAllSuggestions(database, actor, none, day)).toEqual([
+      expect.objectContaining({ startsAt: "2026-12-18T13:00:00.000Z", durationMinutes: 30, project: expect.objectContaining({ id: project.id }) }),
+    ]);
+    expect((await shownTo(actor, none)).filter((shown) => !shown.startsWith("gap"))).toEqual([]);
   });
 
   it("do not hide them when one cannot be reached, which is named", async () => {
