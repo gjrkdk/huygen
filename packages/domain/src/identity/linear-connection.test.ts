@@ -193,6 +193,7 @@ describe("ending the Linear connection", () => {
     await identity.disconnectActivity("linear", user.headers);
 
     expect(linear.grantsOf(profile)).toEqual([{ revoked: true }]);
+    expect(linear.revocationRequests.map((request) => request.get("token_type_hint"))).toEqual(["refresh_token", "access_token"]);
     expect(await database.select().from(accounts).where(ofTheConnection(user.actor.userId))).toEqual([]);
     expect(await connectionsOf(user)).toEqual(notConnected);
     expect((await listActivitySuggestions(database, user.actor, sources, day)).suggestions).toEqual([]);
@@ -218,7 +219,7 @@ describe("ending the Linear connection", () => {
 
     await identity.disconnectActivity("linear", user.headers);
 
-    expect(linear.revocationRequests).toHaveLength(1);
+    expect(linear.revocationRequests).toHaveLength(2);
     expect(logged).not.toHaveBeenCalled();
   });
 

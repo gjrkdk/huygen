@@ -346,6 +346,8 @@ Researched 2026-12-21 for the spec that follows: which calls give one member's o
 - A personal API key is workable: sent as `Authorization: <API_KEY>`, it can be limited to Read and to chosen teams. Admins and permitted members create one, and admins can switch member keys off (GraphQL, API and webhooks). It is a secret the member pastes, outside Better Auth's OAuth flow, and no expiry is documented.
 - Cost: 2 to 4 requests per day view. By the documented rule (0.1 point per property, 1 per object, times the page size of each connection) 25 candidate issues with 50 history entries each come by our estimate to roughly 4,400 points, under the cap of 10,000 per query and far below 2,000,000 points an hour for an OAuth app or 3,000,000 for an API key, next to the request limits noted under Linear (rate limiting).
 
+- Added 2026-12-22 while building #318, from the schema and the OAuth page as published that day: a connection, `history` included, comes newest first with `first`. `botActor` names the bot behind an issue, comment or history entry. A comment on the description of an issue has no `issue`; it hangs on `documentContent.issue`. Access is revoked with a POST to `https://api.linear.app/oauth/revoke`, which answers 400 for a token that was revoked already. The queries in `packages/api/src/linear-activity-queries.ts` validate against that schema and were not run against Linear.
+
 ### Coding agents in commits
 
 - What the API offers: REST gives `author.login`, `author.type` and the raw `commit.message`; GraphQL `Commit.authors` lists the git author first and then everyone named in a `Co-authored-by` trailer (GraphQL schema).

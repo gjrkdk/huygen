@@ -64,22 +64,33 @@ async function revokeAtGitHub(tokens: StoredTokens, keys: ProviderKeys | null | 
   if (!response.ok && response.status !== 404) throw new GrantNotRevoked("github");
 }
 
-async function revokeAtLinear({ accessToken, refreshToken }: StoredTokens) {
-  const token = refreshToken ?? accessToken;
+async function revokeTokenAtLinear(token: string | null, hint: "refresh_token" | "access_token") {
   if (!token) return;
   const response = await answerTo("linear", linearRevocationUrl, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ token, token_type_hint: refreshToken ? "refresh_token" : "access_token" }),
+    body: new URLSearchParams({ token, token_type_hint: hint }),
   });
-  const wasRevokedAlready = response.status === 400 || response.status === 401;
-  if (!response.ok && !wasRevokedAlready) throw new GrantNotRevoked("linear");
+  const isNoLongerValid = response.status === 400 || response.status === 401;
+  if (!response.ok && !isNoLongerValid) throw new GrantNotRevoked("linear");
 }
 
+async function revokeAtLinear({ accessToken, refreshToken }: StoredTokens) {
+  await revokeTokenAtLinear(refreshToken, "refresh_token");
+  await revokeTokenAtLinear(accessToken, "access_token");
+}
+
+async function cannotBeRevoked() {}
+
+const revocations: Record<ConnectedProvider, (tokens: StoredTokens, keys: ProviderKeys | null | undefined) => Promise<void>> = {
+  google: revokeAtGoogle,
+  microsoft: cannotBeRevoked,
+  github: revokeAtGitHub,
+  linear: revokeAtLinear,
+};
+
 export async function revokeGrant({ provider, tokens }: Grant, keys: KeysOfProviders = {}) {
-  if (provider === "google") await revokeAtGoogle(tokens);
-  if (provider === "github") await revokeAtGitHub(tokens, keys.github);
-  if (provider === "linear") await revokeAtLinear(tokens);
+  await revocations[provider](tokens, keys[provider]);
 }
 
 export async function revokeEveryGrant(grants: Grant[], keys: KeysOfProviders) {

@@ -88,6 +88,11 @@ describe(path, () => {
   it("connects Linear next to GitHub, joins the moments of both on one project and names Linear once it cannot be reached", async () => {
     const { cookie } = await signUp();
     const linear = fakeLinear();
+    const places: ActivityMoment["places"] = [{ kind: "linear_team", id: "team-1", name: "Engineering" }];
+    const atGitHub = ["2026-12-17T08:32:00Z", "2026-12-17T08:58:00Z", "2026-12-18T08:32:00Z"].map((at) => activityMoment({ at }));
+    const atLinear = ["2026-12-16T08:32:00Z", "2026-12-16T08:58:00Z", "2026-12-18T08:58:00Z"].map((at) =>
+      activityMoment({ at, source: "linear", kind: "status_change", places }),
+    );
     try {
       let linearIsDown = false;
       const on = createApi({
@@ -97,11 +102,10 @@ describe(path, () => {
         gitHubAppSlug: "huygen-example",
         linear: fakeLinearKeys,
         listGitHubInstallations: async () => [],
-        readGitHubActivity: async () => [activityMoment({ at: "2026-12-17T08:32:00Z" }), activityMoment({ at: "2026-12-17T08:58:00Z" }), activityMoment({ at: "2026-12-18T08:32:00Z" })],
+        readGitHubActivity: async () => atGitHub,
         readLinearActivity: async () => {
           if (linearIsDown) throw new ActivityUnavailable();
-          const places: ActivityMoment["places"] = [{ kind: "linear_team", id: "team-1", name: "Engineering" }];
-          return ["2026-12-16T08:32:00Z", "2026-12-16T08:58:00Z", "2026-12-18T08:58:00Z"].map((at) => activityMoment({ at, source: "linear", kind: "status_change", places }));
+          return atLinear;
         },
       });
       for (const [provider, approve] of [
