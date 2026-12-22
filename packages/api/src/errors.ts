@@ -73,6 +73,8 @@ import {
   ActivityUnavailable,
   CalendarUnavailable,
   GrantNotRevoked,
+  MachineNotFound,
+  UnknownMachineToken,
 } from "@huygen/domain";
 import { StripeRefused } from "./stripe";
 import type { ErrorHandler } from "hono";
@@ -104,6 +106,8 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [ActivityUnavailable, 503],
   [CalendarUnavailable, 503],
   [GrantNotRevoked, 503],
+  [MachineNotFound, 404],
+  [UnknownMachineToken, 401],
   [SignUpClosed, 403],
   [Forbidden, 403],
   [FreePlanLimitReached, 402],

@@ -1,5 +1,5 @@
-import type { Actor } from "@huygen/domain";
+import type { Actor, ReportingMachine } from "@huygen/domain";
 
 export interface ApiEnv {
-  Variables: { actor: Actor };
+  Variables: { actor: Actor; machine: ReportingMachine };
 }

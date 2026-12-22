@@ -1,4 +1,4 @@
-export { accessLevels, activityPlaceKinds, billingIntervals, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, activityPlaceKinds, agentEventKinds, agentPlaceKinds, billingIntervals, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -341,6 +341,8 @@ export {
   type SuggestedMoment,
 } from "./tracking/activity/activity-suggestions";
 export { keptActivity, type KeptActivity } from "./tracking/activity/kept-activity";
+export { machineOfToken, reportAgentEvent, UnknownMachineToken, type AgentEvent, type ReportingMachine } from "./tracking/agent/agent-events";
+export { addMachine, changeMachine, listMachines, MachineNotFound, revokeMachine, type Machine } from "./tracking/agent/machines";
 export { listNeverSuggestedPlaces, suggestPlaceAgain, type PlaceKey } from "./tracking/activity/activity-choices";
 export { approveAllSuggestions, type SuggestionSources } from "./tracking/approve-all-suggestions";
 export { activityMoment, fakeActivitySource, repository, type FakeActivitySource } from "./tracking/activity/fake-activity-source";

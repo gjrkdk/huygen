@@ -42,6 +42,13 @@ export async function enterInvitation(transaction: Transaction, tokenHash: strin
   await transaction.execute(sql`select set_config('huygen.invitation_token_hash', ${tokenHash}, true)`);
 }
 
+export function asMachine<T>(database: Database, tokenHash: string, work: (transaction: Transaction) => Promise<T>) {
+  return database.transaction(async (transaction) => {
+    await transaction.execute(sql`select set_config('huygen.machine_token_hash', ${tokenHash}, true)`);
+    return work(transaction);
+  });
+}
+
 export function asPeppolCompany<T>(database: Database, companyId: string, work: (transaction: Transaction) => Promise<T>) {
   return database.transaction(async (transaction) => {
     await transaction.execute(sql`select set_config('huygen.peppol_company_id', ${companyId}, true)`);

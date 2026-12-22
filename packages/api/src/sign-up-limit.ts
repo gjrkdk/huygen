@@ -1,4 +1,5 @@
 import type { MiddlewareHandler } from "hono";
+import { rateLimit } from "./rate-limit";
 
 const windowMilliseconds = 60 * 60 * 1000;
 
@@ -9,21 +10,15 @@ export function clientAddressOf(headers: Headers) {
   return forwarded?.at(-1)?.trim() || undefined;
 }
 
-export function signUpLimit(attemptsPerWindow: number, now: () => number = Date.now): MiddlewareHandler {
-  const windows = new Map<string, { startedAt: number; attempts: number }>();
+export function signUpLimit(attemptsPerWindow: number, now?: () => number): MiddlewareHandler {
+  const secondsToWait = rateLimit({ attempts: attemptsPerWindow, windowMilliseconds, now });
 
   return async (c, next) => {
     if (c.req.method !== "POST") return next();
     const address = clientAddressOf(c.req.raw.headers);
     if (!address) return next();
-    const moment = now();
-    for (const [known, { startedAt }] of windows) if (moment - startedAt >= windowMilliseconds) windows.delete(known);
-    const current = windows.get(address) ?? { startedAt: moment, attempts: 0 };
-    if (current.attempts >= attemptsPerWindow) {
-      const retryAfter = Math.ceil((current.startedAt + windowMilliseconds - moment) / 1000);
-      return c.json({ error: signUpLimitMessage }, 429, { "retry-after": String(retryAfter) });
-    }
-    windows.set(address, { ...current, attempts: current.attempts + 1 });
+    const retryAfter = secondsToWait(address);
+    if (retryAfter !== null) return c.json({ error: signUpLimitMessage }, 429, { "retry-after": String(retryAfter) });
     return next();
   };
 }

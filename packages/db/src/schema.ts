@@ -1396,6 +1396,62 @@ export const activityChoices = pgTable(
   ],
 );
 
+export const machines = pgTable(
+  "machines",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    typesPrompts: boolean("types_prompts").notNull(),
+    tokenHash: text("token_hash"),
+    createdAt: createdAt(),
+    lastReportedAt: timestamp("last_reported_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  },
+  (table) => [
+    unique("machines_user_id_id_unique").on(table.userId, table.id),
+    uniqueIndex("machines_token_hash_index").on(table.tokenHash),
+    check("machines_revoked_check", sql`(${table.tokenHash} is null) = (${table.revokedAt} is not null)`),
+  ],
+);
+
+export const agentEventKinds = ["session_start", "prompt", "stop", "sign_of_life", "session_end"] as const;
+
+export type AgentEventKind = (typeof agentEventKinds)[number];
+
+export const agentPlaceKinds = ["repository", "folder"] as const;
+
+export type AgentPlaceKind = (typeof agentPlaceKinds)[number];
+
+export const agentEvents = pgTable(
+  "agent_events",
+  {
+    userId: text("user_id").notNull(),
+    machineId: uuid("machine_id").notNull(),
+    agent: text("agent").notNull(),
+    sessionId: text("session_id").notNull(),
+    kind: text("kind", { enum: agentEventKinds }).notNull(),
+    reportedAt: timestamp("reported_at", { withTimezone: true }).notNull(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull(),
+    placeKind: text("place_kind", { enum: agentPlaceKinds }).notNull(),
+    placeId: text("place_id").notNull(),
+    placeName: text("place_name").notNull(),
+    branch: text("branch"),
+  },
+  (table) => [
+    primaryKey({ name: "agent_events_pk", columns: [table.userId, table.machineId, table.agent, table.sessionId, table.kind, table.reportedAt] }),
+    foreignKey({
+      name: "agent_events_machine_fk",
+      columns: [table.userId, table.machineId],
+      foreignColumns: [machines.userId, machines.id],
+    }).onDelete("cascade"),
+    check("agent_events_kind_check", sql`${table.kind} in ('session_start', 'prompt', 'stop', 'sign_of_life', 'session_end')`),
+    check("agent_events_place_kind_check", sql`${table.placeKind} in ('repository', 'folder')`),
+  ],
+);
+
 export const referenceRates = pgTable(
   "reference_rates",
   {
