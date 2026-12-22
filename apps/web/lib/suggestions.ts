@@ -50,7 +50,7 @@ export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloa
     const thisLoad = ++newestLoad.current;
     const day = { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
     setAsked(day);
-    const sayLoading = setTimeout(() => setLoading(true), quickAnswerMilliseconds);
+    const sayLoading = setTimeout(() => setLoading(thisLoad === newestLoad.current), quickAnswerMilliseconds);
     load(day)
       .catch(() => ({ problem: "loadFailed" as const }))
       .then((loaded) => {
@@ -75,6 +75,7 @@ export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloa
     problem: reads ? problem : null,
     forget: (isDecided: (suggestion: Suggestion) => boolean) => {
       newestLoad.current += 1;
+      setLoading(false);
       setSuggestions((shown) => shown.filter((suggestion) => !isDecided(suggestion)));
     },
   };

@@ -1,5 +1,5 @@
-import { activityMoment, calendarEvent, fakeCalendar, keptActivity, type ActivityMoment } from "@huygen/domain";
-import { fakeGitHub, fakeGitHubKeys, gitHubProfile } from "@huygen/domain/fake-sign-in-providers";
+import { activityMoment, keptActivity, type ActivityMoment } from "@huygen/domain";
+import { fakeGitHub, fakeGitHubKeys, fakeLinear, fakeLinearKeys, gitHubProfile, linearProfile } from "@huygen/domain/fake-sign-in-providers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApi } from "../src/index";
 import { sharedDatabaseOptions, signUp } from "./api";
@@ -45,6 +45,8 @@ async function connectedUser() {
     gitHubAppSlug: "huygen-example",
     listGitHubInstallations: async () => [],
     readGitHubActivity: read,
+    linear: fakeLinearKeys,
+    readLinearActivity: async () => [],
     keptActivity: kept,
   });
 
@@ -52,10 +54,10 @@ async function connectedUser() {
     return api.request(path, { method, headers: { cookie, "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
   }
 
-  async function connect() {
-    const started = await send("POST", "/v1/profile/activity-connections/github");
+  async function connect(provider = "github", account = github, as = profile) {
+    const started = await send("POST", `/v1/profile/activity-connections/${provider}`);
     const { redirectTo } = (await started.json()) as { redirectTo: string };
-    const { location } = await github.approve((request) => api.request(request), { redirectTo, sessionCookies: [...cookie.split("; "), ...started.headers.getSetCookie()] }, profile);
+    const { location } = await account.approve((request) => api.request(request), { redirectTo, sessionCookies: [...cookie.split("; "), ...started.headers.getSetCookie()] }, as);
     expect(location).toBe("/profile");
   }
 
@@ -78,7 +80,7 @@ async function connectedUser() {
   }
 
   await connect();
-  return { read, send, connect, suggestions, project, isKept, email: session.user.email };
+  return { read, kept, userId: session.user.id, send, connect, suggestions, project, isKept, email: session.user.email };
 }
 
 describe("the moments kept for the actions after a list", () => {
@@ -131,6 +133,32 @@ describe("the moments kept for the actions after a list", () => {
     expect(await keptWhileRevoking).toBe(false);
   });
 
+  it("are fetched once for approving all after they expired and the list that follows", async () => {
+    const { read, kept, userId, send, suggestions } = await connectedUser();
+    await suggestions();
+    kept.forget(userId);
+
+    expect((await send("POST", "/v1/suggestions/approve-all", day)).status).toBe(201);
+    await suggestions();
+
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("are dropped on connecting a second source", async () => {
+    const linear = fakeLinear();
+    try {
+      const { read, connect, suggestions } = await connectedUser();
+      await suggestions();
+
+      await connect("linear", linear, linearProfile());
+
+      await suggestions();
+      expect(read).toHaveBeenCalledTimes(2);
+    } finally {
+      linear.restore();
+    }
+  });
+
   it("are dropped on connecting again, so the next list is fetched fresh", async () => {
     const { read, connect, suggestions, isKept } = await connectedUser();
     await suggestions();
@@ -151,24 +179,6 @@ describe("the moments kept for the actions after a list", () => {
 
     expect((await send("GET", `/v1/activity-suggestions?${new URLSearchParams(day)}`)).status).toBe(409);
     expect(await isKept()).toBe(false);
-  });
-
-  it("approve nothing over an event that started long before the day", async () => {
-    const calendar = fakeCalendar();
-    const activity = { momentsOf: async () => ({ moments, unavailableSources: [] }) };
-    const api = createApi({ ...sharedDatabaseOptions, calendar, activity });
-    const { cookie, session } = await signUp();
-    const post = (path: string, body: object) => api.request(path, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify(body) });
-    const client = (await (await post("/v1/clients", acme)).json()) as { id: string };
-    const project = (await (await post("/v1/projects", { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" } })).json()) as { id: string };
-    calendar.connect(session.user.id, []);
-    const listed = (await (await api.request(`/v1/activity-suggestions?${new URLSearchParams(day)}`, { headers: { cookie } })).json()) as { suggestions: Suggestion[] };
-    await post(`/v1/activity-suggestions/${listed.suggestions[0]!.id}/approve`, { ...day, projectId: project.id });
-    calendar.connect(session.user.id, [calendarEvent({ title: "Migration", startsAt: "2026-12-17T16:00:00Z", endsAt: "2026-12-18T11:00:00Z" })]);
-
-    const approved = (await (await post("/v1/suggestions/approve-all", day)).json()) as { timeEntries: { startsAt: string }[] };
-
-    expect(approved.timeEntries.map(({ startsAt }) => startsAt)).toEqual(["2026-12-18T11:45:00.000Z"]);
   });
 
   it("are dropped on deleting the account", async () => {

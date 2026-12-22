@@ -47,9 +47,9 @@ export function keptActivity(): KeptActivity {
     keeping({ provider, momentsOf }) {
       return {
         provider,
-        async momentsOf(userId, range) {
+        async momentsOf(userId, range, rangeToKeep = range) {
           const known = [...(keptOfUsers.get(userId) ?? [])].find((kept) => kept.provider === provider && covers(kept.range, range));
-          const { moments } = known ?? keep(userId, { provider, range, moments: momentsOf(userId, range) });
+          const { moments } = known ?? keep(userId, { provider, range: rangeToKeep, moments: momentsOf(userId, rangeToKeep) });
           return (await moments).filter(({ at }) => at >= range.from && at < range.to);
         },
       };

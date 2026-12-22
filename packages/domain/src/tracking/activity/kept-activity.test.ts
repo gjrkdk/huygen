@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TimeRange } from "../suggestion";
 import { ActivityUnavailable, type ActivityMoment } from "./activity-source";
 import { activityMoment } from "./fake-activity-source";
 import { keptActivity } from "./kept-activity";
@@ -12,7 +13,7 @@ const late = activityMoment({ at: "2026-12-18T09:00:00Z" });
 
 function countedActivity() {
   const kept = keptActivity();
-  const read = vi.fn<(userId: string) => Promise<ActivityMoment[]>>(async () => [early, late]);
+  const read = vi.fn<(userId: string, range: TimeRange) => Promise<ActivityMoment[]>>(async () => [early, late]);
   return { kept, read, activity: kept.keeping({ provider: "github", momentsOf: read }) };
 }
 
@@ -32,6 +33,16 @@ describe("the moments kept in memory", () => {
     expect(await activity.momentsOf("ada", lastDay)).toEqual([late]);
 
     expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it("cover more days than asked when those are named, for the list that follows", async () => {
+    const { activity, read } = countedActivity();
+
+    expect(await activity.momentsOf("ada", lastDay, week)).toEqual([late]);
+    expect(await activity.momentsOf("ada", week)).toEqual([early, late]);
+
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(read).toHaveBeenCalledWith("ada", week);
   });
 
   it("do not answer days they do not cover", async () => {
