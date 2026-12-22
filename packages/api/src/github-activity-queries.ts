@@ -1,5 +1,3 @@
-export const mostCommitDetails = 100;
-
 interface Connection<Node> {
   nodes: (Node | null)[] | null;
 }
@@ -23,14 +21,20 @@ interface Closing {
   closer?: { __typename: string } | null;
 }
 
-interface Repository {
+export interface GitHubRepository {
   nameWithOwner: string;
+  parent?: { nameWithOwner: string } | null;
 }
 
-interface Topic extends Written {
+export interface MergedAs {
+  headRefOid: string;
+  mergeCommit: { oid: string } | null;
+}
+
+interface Numbered extends Written {
   number: number;
   title: string;
-  repository: Repository;
+  repository: GitHubRepository;
   timelineItems: Nodes<Closing>;
   comments?: Nodes<Written>;
 }
@@ -42,19 +46,18 @@ export interface GitHubCommit {
   author: { user: Account | null } | null;
 }
 
-export interface GitHubPullRequest extends Topic {
+export interface GitHubPullRequest extends Numbered, MergedAs {
   __typename: "PullRequest";
   mergedAt: string | null;
-  mergeCommit: { oid: string } | null;
   commits?: Nodes<{ commit: GitHubCommit }>;
   reviews?: Nodes<{ author: Account | null; submittedAt: string | null; url: string }>;
 }
 
-export interface GitHubIssue extends Topic {
+export interface GitHubIssue extends Numbered {
   __typename: "Issue";
 }
 
-export type GitHubTopic = GitHubPullRequest | GitHubIssue;
+export type GitHubIssueOrPullRequest = GitHubPullRequest | GitHubIssue;
 
 export interface GitHubCommitDetails {
   oid: string;
@@ -62,20 +65,25 @@ export interface GitHubCommitDetails {
   message: string;
   url: string;
   authors: Nodes<{ user: Account | null }>;
-  associatedPullRequests: Nodes<{ mergeCommit: { oid: string } | null }>;
+  associatedPullRequests: Nodes<MergedAs>;
 }
 
 const commitFields = "id oid authoredDate author { user { login } }";
 
-const topicFields = "__typename number title url createdAt repository { nameWithOwner } author { login }";
+const repositoryFields = "nameWithOwner parent { nameWithOwner }";
+
+const mergedAsFields = "headRefOid mergeCommit { oid }";
+
+const sharedFields = `__typename number title url createdAt repository { ${repositoryFields} } author { login }`;
 
 const writtenComments = "comments(last: 100) { nodes { author { login } createdAt url } }";
 
-const closedPullRequest = `
-fragment ClosedPullRequest on PullRequest {
-  ${topicFields}
+const involvedPullRequest = `
+fragment InvolvedPullRequest on PullRequest {
+  ${sharedFields}
   mergedAt
-  mergeCommit { oid }
+  ${mergedAsFields}
+  commits(last: 100) { nodes { commit { ${commitFields} } } }
   timelineItems(last: 20, itemTypes: [MERGED_EVENT, CLOSED_EVENT]) {
     nodes {
       __typename
@@ -87,15 +95,14 @@ fragment ClosedPullRequest on PullRequest {
 
 const wholePullRequest = `
 fragment WholePullRequest on PullRequest {
-  ...ClosedPullRequest
-  commits(last: 100) { nodes { commit { ${commitFields} } } }
+  ...InvolvedPullRequest
   reviews(last: 100, author: $login) { nodes { author { login } submittedAt url } }
   ${writtenComments}
 }`;
 
 const wholeIssue = `
 fragment WholeIssue on Issue {
-  ${topicFields}
+  ${sharedFields}
   ${writtenComments}
   timelineItems(last: 20, itemTypes: [CLOSED_EVENT]) {
     nodes { __typename ... on ClosedEvent { actor { login } createdAt closer { __typename } } }
@@ -113,9 +120,9 @@ query PullRequests($login: String!, $authored: String!, $commented: String!, $re
   authored: search(type: ISSUE, query: $authored, first: 50) { nodes { ...WholePullRequest } }
   commented: search(type: ISSUE, query: $commented, first: 50) { nodes { ...WholePullRequest } }
   reviewed: search(type: ISSUE, query: $reviewed, first: 50) { nodes { ...WholePullRequest } }
-  involved: search(type: ISSUE, query: $involved, first: 100) { nodes { ...ClosedPullRequest } }
+  involved: search(type: ISSUE, query: $involved, first: 100) { nodes { ...InvolvedPullRequest } }
 }
-${closedPullRequest}
+${involvedPullRequest}
 ${wholePullRequest}`;
 
 export type PullRequestsAnswer = Record<"authored" | "commented" | "reviewed" | "involved", Nodes<GitHubPullRequest>>;
@@ -149,7 +156,7 @@ export function issueSearchOf(login: string, from: Date) {
   return { issues: `is:issue involves:${login} ${changedSince(from)}` };
 }
 
-export interface TopicReference {
+export interface NumberReference {
   repository: string;
   number: number;
 }
@@ -164,24 +171,24 @@ function inRepository(fullName: string) {
   return `repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)})`;
 }
 
-export function fromEventsQuery(topics: TopicReference[], heads: PushedHead[]) {
+export function fromEventsQuery(numbered: NumberReference[], heads: PushedHead[]) {
   return `
-query FromEvents(${topics.length > 0 ? "$login: String!, " : ""}${heads.length > 0 ? "$member: ID!, $since: GitTimestamp!" : ""}) {
-  ${topics
-    .map(({ repository, number }, index) => `topic${index}: ${inRepository(repository)} { issueOrPullRequest(number: ${number}) { ...WholePullRequest ...WholeIssue } }`)
+query FromEvents(${numbered.length > 0 ? "$login: String!, " : ""}${heads.length > 0 ? "$member: ID!, $since: GitTimestamp!" : ""}) {
+  ${numbered
+    .map(({ repository, number }, index) => `numbered${index}: ${inRepository(repository)} { issueOrPullRequest(number: ${number}) { ...WholePullRequest ...WholeIssue } }`)
     .join("\n  ")}
   ${heads
     .map(
       ({ repository, head }, index) =>
-        `head${index}: ${inRepository(repository)} { nameWithOwner object(oid: ${JSON.stringify(head)}) { ... on Commit { history(first: 100, since: $since, author: { id: $member }) { nodes { ${commitFields} } } } } }`,
+        `head${index}: ${inRepository(repository)} { ${repositoryFields} object(oid: ${JSON.stringify(head)}) { ... on Commit { history(first: 100, since: $since, author: { id: $member }) { nodes { ${commitFields} } } } } }`,
     )
     .join("\n  ")}
 }
-${topics.length > 0 ? [closedPullRequest, wholePullRequest, wholeIssue].join("\n") : ""}`;
+${numbered.length > 0 ? [involvedPullRequest, wholePullRequest, wholeIssue].join("\n") : ""}`;
 }
 
-interface FromEvents extends Partial<Repository> {
-  issueOrPullRequest?: GitHubTopic | null;
+interface FromEvents extends Partial<GitHubRepository> {
+  issueOrPullRequest?: GitHubIssueOrPullRequest | null;
   object?: { history?: Nodes<GitHubCommit> } | null;
 }
 
@@ -196,7 +203,7 @@ query CommitDetails($ids: [ID!]!) {
       message
       url
       authors(first: 10) { nodes { user { login } } }
-      associatedPullRequests(first: 5) { nodes { mergeCommit { oid } } }
+      associatedPullRequests(first: 5) { nodes { ${mergedAsFields} } }
     }
   }
 }`;

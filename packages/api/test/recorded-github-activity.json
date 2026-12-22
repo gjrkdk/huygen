@@ -7,7 +7,8 @@
       "url": "https://github.com/gjrkdk/huygen/pull/310",
       "createdAt": "2026-12-21T20:58:29Z",
       "repository": {
-        "nameWithOwner": "gjrkdk/huygen"
+        "nameWithOwner": "gjrkdk/huygen",
+        "parent": null
       },
       "author": {
         "login": "gjrkdk"
@@ -79,7 +80,8 @@
       },
       "comments": {
         "nodes": []
-      }
+      },
+      "headRefOid": "fc8af464baa8f28009356e9daf6e5d3d1a9c7368"
     },
     "mergedForAnApp208": {
       "__typename": "PullRequest",
@@ -88,7 +90,8 @@
       "url": "https://github.com/gjrkdk/huygen/pull/208",
       "createdAt": "2026-12-16T00:01:40Z",
       "repository": {
-        "nameWithOwner": "gjrkdk/huygen"
+        "nameWithOwner": "gjrkdk/huygen",
+        "parent": null
       },
       "author": {
         "login": "gjrkdk-factory"
@@ -201,7 +204,8 @@
             "url": "https://github.com/gjrkdk/huygen/pull/208#issuecomment-7764515276"
           }
         ]
-      }
+      },
+      "headRefOid": "6535b4c6c8916a2e30e3b7944700968bc3ae793e"
     },
     "closedUnmerged197": {
       "__typename": "PullRequest",
@@ -210,7 +214,8 @@
       "url": "https://github.com/gjrkdk/huygen/pull/197",
       "createdAt": "2026-12-15T16:56:14Z",
       "repository": {
-        "nameWithOwner": "gjrkdk/huygen"
+        "nameWithOwner": "gjrkdk/huygen",
+        "parent": null
       },
       "author": {
         "login": "gjrkdk-factory"
@@ -288,7 +293,8 @@
             "url": "https://github.com/gjrkdk/huygen/pull/197#issuecomment-7746413968"
           }
         ]
-      }
+      },
+      "headRefOid": "3591a7e53377e02585da6558741df176f2236647"
     }
   },
   "issues": {
@@ -299,7 +305,8 @@
       "url": "https://github.com/gjrkdk/huygen/issues/284",
       "createdAt": "2026-12-19T15:57:50Z",
       "repository": {
-        "nameWithOwner": "gjrkdk/huygen"
+        "nameWithOwner": "gjrkdk/huygen",
+        "parent": null
       },
       "author": {
         "login": "gjrkdk"
@@ -335,7 +342,8 @@
       "url": "https://github.com/gjrkdk/huygen/issues/243",
       "createdAt": "2026-12-17T10:17:06Z",
       "repository": {
-        "nameWithOwner": "gjrkdk/huygen"
+        "nameWithOwner": "gjrkdk/huygen",
+        "parent": null
       },
       "author": {
         "login": "gjrkdk"
@@ -406,7 +414,8 @@
           {
             "mergeCommit": {
               "oid": "2a34e41231ee64181bf2dccd55e2d4060509d892"
-            }
+            },
+            "headRefOid": "6535b4c6c8916a2e30e3b7944700968bc3ae793e"
           }
         ]
       }
@@ -435,7 +444,8 @@
           {
             "mergeCommit": {
               "oid": "15051fe55bd29200ef7fed3bc249ffd373850a85"
-            }
+            },
+            "headRefOid": "fc8af464baa8f28009356e9daf6e5d3d1a9c7368"
           }
         ]
       }
@@ -464,7 +474,8 @@
           {
             "mergeCommit": {
               "oid": "15051fe55bd29200ef7fed3bc249ffd373850a85"
-            }
+            },
+            "headRefOid": "fc8af464baa8f28009356e9daf6e5d3d1a9c7368"
           }
         ]
       }
@@ -488,7 +499,8 @@
           {
             "mergeCommit": {
               "oid": "15051fe55bd29200ef7fed3bc249ffd373850a85"
-            }
+            },
+            "headRefOid": "fc8af464baa8f28009356e9daf6e5d3d1a9c7368"
           }
         ]
       }
@@ -499,7 +511,8 @@
           {
             "mergeCommit": {
               "oid": "15051fe55bd29200ef7fed3bc249ffd373850a85"
-            }
+            },
+            "headRefOid": "fc8af464baa8f28009356e9daf6e5d3d1a9c7368"
           }
         ]
       },

@@ -9,19 +9,19 @@ const member = { login: "gjrkdk", id: "U_member" };
 const { authored310, mergedForAnApp208, closedUnmerged197 } = recorded.pullRequests;
 const { closedByHand284, closedByPullRequest243 } = recorded.issues;
 
-type Topic = object & { number: number; repository: { nameWithOwner: string } };
+type Numbered = object & { number: number; repository: { nameWithOwner: string } };
 type Commit = (typeof recorded.historyOfMain)[number];
 type Details = (typeof recorded.commitDetails)[number];
 
 interface Activity {
-  authored?: Topic[];
-  commented?: Topic[];
-  reviewed?: Topic[];
-  involved?: Topic[];
-  issues?: Topic[];
+  authored?: Numbered[];
+  commented?: Numbered[];
+  reviewed?: Numbered[];
+  involved?: Numbered[];
+  issues?: Numbered[];
   events?: object[] | (() => Response | Promise<Response>);
-  topicsByReference?: Topic[];
-  histories?: Record<string, { repository: string; commits: Commit[] }>;
+  foundByNumber?: Numbered[];
+  histories?: Record<string, { repository: string; parent?: string; commits: Commit[] }>;
   commits?: Details[];
   answers?: Record<string, () => Response | Promise<Response>>;
 }
@@ -30,16 +30,16 @@ function notFound(alias: string) {
   return { type: "NOT_FOUND", path: [alias], locations: [{ line: 3, column: 2 }], message: "Could not resolve to a Repository" };
 }
 
-function fromEvents(query: string, { topicsByReference = [], histories = {} }: Activity) {
+function fromEvents(query: string, { foundByNumber = [], histories = {} }: Activity) {
   const aliases = [...query.matchAll(/(\w+): repository\(owner: "([^"]+)", name: "([^"]+)"\) \{ .*?(?:issueOrPullRequest\(number: (\d+)\)|object\(oid: "(\w+)"\))/g)];
   const data: Record<string, unknown> = {};
   const errors: object[] = [];
   for (const [, alias, owner, name, number, head] of aliases) {
-    const topic = topicsByReference.find(({ repository, number: known }) => repository.nameWithOwner === `${owner}/${name}` && known === Number(number));
+    const found = foundByNumber.find(({ repository, number: known }) => repository.nameWithOwner === `${owner}/${name}` && known === Number(number));
     const history = head && histories[head];
     data[alias!] = null;
-    if (topic) data[alias!] = { issueOrPullRequest: topic };
-    else if (history) data[alias!] = { nameWithOwner: history.repository, object: { history: { nodes: history.commits } } };
+    if (found) data[alias!] = { issueOrPullRequest: found };
+    else if (history) data[alias!] = { nameWithOwner: history.repository, parent: history.parent ? { nameWithOwner: history.parent } : null, object: { history: { nodes: history.commits } } };
     else errors.push(notFound(alias!));
   }
   return { data, ...(errors.length > 0 ? { errors } : {}) };
@@ -47,7 +47,7 @@ function fromEvents(query: string, { topicsByReference = [], histories = {} }: A
 
 function gitHubWith(activity: Activity) {
   const asked: { name: string; url: URL; authorization: string | null; variables: Record<string, unknown> }[] = [];
-  const nodes = (topics: Topic[] = []) => ({ nodes: topics });
+  const nodes = (numbered: Numbered[] = []) => ({ nodes: numbered });
 
   function answer(name: string, query: string, variables: Record<string, unknown>) {
     if (name === "Member") return { data: { viewer: member } };
@@ -105,7 +105,7 @@ function push(head: string, changes: { ref?: string; repository?: string; create
 }
 
 function pullRequestWith(commits: Commit[], changes: object = {}) {
-  return { ...authored310, commits: { nodes: commits.map((nodes) => ({ commit: nodes })) }, ...changes };
+  return { ...authored310, commits: { nodes: commits.map((single) => ({ commit: single })) }, ...changes };
 }
 
 function shown(moments: ActivityMoment[]) {
@@ -160,7 +160,7 @@ describe("the member's moments at GitHub", () => {
       timelineItems: { nodes: [closing("ClosedEvent", "2026-12-21T21:10:00Z"), closing("MergedEvent", "2026-12-21T21:55:01Z"), closing("ClosedEvent", "2026-12-21T21:55:02Z")] },
     };
 
-    const closings = (await gitHubWith({ involved: [{ ...reopened, commits: undefined } as Topic] }).read()).filter(({ kind }) => /merged|closed/.test(kind));
+    const closings = (await gitHubWith({ involved: [{ ...reopened, commits: undefined } as Numbered] }).read()).filter(({ kind }) => /merged|closed/.test(kind));
 
     expect(shown(closings)).toEqual(["2026-12-21T21:10:00Z pull_request_closed", "2026-12-21T21:55:01Z pull_request_merged"]);
   });
@@ -172,6 +172,13 @@ describe("the member's moments at GitHub", () => {
       "2026-12-21T13:24:05Z comment",
       "2026-12-21T13:24:06Z issue_closed",
     ]);
+  });
+
+  it("have an issue the member closed with a commit of their own", async () => {
+    const closing = { __typename: "ClosedEvent", actor: { login: member.login }, createdAt: "2026-12-17T14:56:15Z", closer: { __typename: "Commit" } };
+    const closedByCommit = { ...closedByPullRequest243, timelineItems: { nodes: [closing] } };
+
+    expect(shown(await gitHubWith({ issues: [closedByCommit] }).read())).toContain("2026-12-17T14:56:15Z issue_closed");
   });
 
   it("have the reviews the member submitted, without those of others or not submitted yet", async () => {
@@ -208,7 +215,7 @@ describe("the member's commits", () => {
     expect(commitsAmong(await both.read()).map(({ id }) => id)).toEqual([before!.id]);
   });
 
-  it("are read once from the last push to a branch without a pull request", async () => {
+  it("are read once from the pushes to a branch without a pull request", async () => {
     const { read, asked } = gitHubWith({
       events: [push("c1", { created_at: "2026-12-21T10:00:00Z" }), push("c2", { created_at: "2026-12-21T11:00:00Z" })],
       histories: { c2: { repository: "gjrkdk/huygen", commits: [commit("c2", "2026-12-21T10:55:00Z"), commit("c1", "2026-12-21T09:55:00Z")] } },
@@ -217,6 +224,39 @@ describe("the member's commits", () => {
 
     expect(shown(await read())).toEqual(["2026-12-21T09:55:00Z commit", "2026-12-21T10:55:00Z commit"]);
     expect(asked.find(({ name }) => name === "FromEvents")!.variables).toEqual({ member: member.id, since: range.from.toISOString() });
+  });
+
+  it("are also read from a push that a later force push replaced", async () => {
+    const { read } = gitHubWith({
+      events: [push("c1", { created_at: "2026-12-21T10:00:00Z" }), push("c2", { created_at: "2026-12-21T11:00:00Z" })],
+      histories: {
+        c1: { repository: "gjrkdk/huygen", commits: [commit("c1", "2026-12-21T09:55:00Z")] },
+        c2: { repository: "gjrkdk/huygen", commits: [commit("c2", "2026-12-21T10:55:00Z")] },
+      },
+      commits: [details("c1"), details("c2")],
+    });
+
+    expect(shown(await read())).toEqual(["2026-12-21T09:55:00Z commit", "2026-12-21T10:55:00Z commit"]);
+  });
+
+  it("keep their id when a commit pushed to a fork gets a pull request, and count once when rebased there", async () => {
+    const pushed = { events: [push("d2", { repository: "gjrkdk/portal" })], histories: { d2: { repository: "gjrkdk/portal", parent: "acme/portal", commits: [commit("d2", "2026-12-21T10:00:00Z")] } }, commits: [details("d1"), details("d2")] };
+    const pullRequest = pullRequestWith([commit("d1", "2026-12-21T10:00:00Z")], { repository: { nameWithOwner: "acme/portal", parent: null } });
+
+    const [before] = commitsAmong(await gitHubWith(pushed).read());
+    const after = commitsAmong(await gitHubWith({ ...pushed, authored: [pullRequest] }).read());
+
+    expect(before!.places[0].name).toBe("gjrkdk/portal");
+    expect(after.map(({ id, places }) => [id, places[0].name])).toEqual([[before!.id, "acme/portal"]]);
+  });
+
+  it("have the last commit of a pull request that was merged by pushing it, which GitHub names as its merge commit", async () => {
+    const head = commit("e9", "2026-12-21T10:00:00Z");
+    const merged = { headRefOid: "e9", mergeCommit: { oid: "e9" } };
+
+    const { read } = gitHubWith({ authored: [pullRequestWith([head], merged)], commits: [details("e9", { associatedPullRequests: { nodes: [merged] } })] });
+
+    expect(commitsAmong(await read())).toHaveLength(1);
   });
 
   it("belong to the repository of the pull request when they were pushed to a fork", async () => {
@@ -288,7 +328,7 @@ describe("the requests to GitHub", () => {
   });
 
   it("look up a pull request that only the events know, such as one merged for someone else", async () => {
-    const { read, asked } = gitHubWith({ events: [{ ...recorded.mergedEvent, payload: { action: "merged", pull_request: { number: 208 } } }], topicsByReference: [mergedForAnApp208] });
+    const { read, asked } = gitHubWith({ events: [{ ...recorded.mergedEvent, payload: { action: "merged", pull_request: { number: 208 } } }], foundByNumber: [mergedForAnApp208] });
 
     expect(shown(await read())).toContain("2026-12-16T08:56:40Z pull_request_merged");
     expect(asked.find(({ name }) => name === "FromEvents")!.variables).toEqual({ login: "gjrkdk" });
@@ -321,7 +361,7 @@ describe("GitHub answering in part", () => {
   });
 
   it("skips a node GitHub leaves empty", async () => {
-    const { read } = gitHubWith({ authored: [null as unknown as Topic, authored310] });
+    const { read } = gitHubWith({ authored: [null as unknown as Numbered, authored310] });
 
     expect(await read()).toHaveLength(5);
   });
