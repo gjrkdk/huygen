@@ -20,14 +20,38 @@ async function user(): Promise<Actor> {
   return (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 }
 
-async function userWithMachine(name = "Laptop") {
-  const ada = await user();
+async function userWithMachine(name = "Laptop", owner?: Actor) {
+  const ada = owner ?? (await user());
   const { machine, token } = await addMachine(database, ada, { name, typesPrompts: true });
   async function report(kind: AgentEvent["kind"], localTime: string, event: Partial<AgentEvent> = {}) {
     const at = new Date(`${localTime.includes("T") ? localTime : `2026-12-22T${localTime}`}+01:00`);
     await reportAgentEvent(database, await machineOfToken(database, token), { agent: "Claude Code", sessionId: "one", kind, at, place: portal, branch: "main", ...event }, at);
   }
   return { ada, machine, report };
+}
+
+async function userWithTheSameSessionIdThreeTimes() {
+  const { ada, report } = await userWithMachine("Laptop");
+  const { report: reportFromServer } = await userWithMachine("Server", ada);
+  await report("prompt", "09:00:00");
+  await report("stop", "09:10:00");
+  await reportFromServer("prompt", "09:01:00");
+  await reportFromServer("stop", "09:21:00");
+  await report("prompt", "09:02:00", { agent: "Codex" });
+  await report("stop", "09:32:00", { agent: "Codex" });
+  return {
+    ada,
+    sessions: [
+      { agent: "Claude Code", machine: "Laptop", minutes: 10, prompts: 1 },
+      { agent: "Claude Code", machine: "Server", minutes: 20, prompts: 1 },
+      { agent: "Codex", machine: "Laptop", minutes: 30, prompts: 1 },
+    ],
+  };
+}
+
+async function sessionsOf(ada: Actor) {
+  const days = await listAgentSessions(database, ada, day);
+  return days.flatMap(({ sessions }) => sessions.map(({ agent, machine, minutes, prompts }) => ({ agent, machine: machine.name, minutes, prompts })));
 }
 
 async function stretchesOf(ada: Actor) {
@@ -146,6 +170,23 @@ describe("a work stretch", () => {
     ]);
   });
 
+  it("is closed by a stop in the same second as the prompt that opened it", async () => {
+    const { ada, report } = await userWithMachine();
+    await report("prompt", "09:00:00");
+    await report("stop", "09:00:00");
+
+    expect(await stretchesOf(ada)).toEqual([{ start: "09:00", end: "09:00", prompts: 1, endedWithoutStop: false }]);
+
+    await report("prompt", "09:14:00");
+    await report("stop", "09:15:00");
+
+    expect(await stretchesOf(ada)).toEqual([
+      { start: "09:00", end: "09:00", prompts: 1, endedWithoutStop: false },
+      { start: "09:14", end: "09:15", prompts: 1, endedWithoutStop: false },
+    ]);
+    expect((await listAgentSessions(database, ada, day)).map(({ minutes }) => minutes)).toEqual([1]);
+  });
+
   it("belongs to the place and branch of the prompt that opened it", async () => {
     const { ada, report } = await userWithMachine();
     await report("prompt", "09:00:00");
@@ -247,6 +288,12 @@ describe("the agent sessions of a day", () => {
     ]);
   });
 
+  it("are told apart by their machine and their agent when these use the same session id", async () => {
+    const { ada, sessions } = await userWithTheSameSessionIdThreeTimes();
+
+    expect(await sessionsOf(ada)).toEqual(sessions);
+  });
+
   it("stay when their machine is revoked", async () => {
     const { ada, machine, report } = await userWithMachine();
     await report("prompt", "09:00:00");
@@ -283,6 +330,15 @@ describe("deleting an agent session", () => {
     expect(await stretchesOf(ada)).toEqual([{ start: "10:00", end: "10:00", prompts: 1, endedWithoutStop: true }]);
     expect(await storedSessionsOf(ada)).toEqual([{ sessionId: "two" }]);
     await expect(deleteAgentSession(database, ada, today!.sessions[0]!.id)).rejects.toThrow(AgentSessionNotFound);
+  });
+
+  it.each([0, 1, 2])("leaves the sessions with the same id of another machine or another agent, deleting number %i", async (index) => {
+    const { ada, sessions } = await userWithTheSameSessionIdThreeTimes();
+    const [today] = await listAgentSessions(database, ada, day);
+
+    await deleteAgentSession(database, ada, today!.sessions[index]!.id);
+
+    expect(await sessionsOf(ada)).toEqual(sessions.toSpliced(index, 1));
   });
 
   it("is refused to anyone else, who does not see the session either", async () => {

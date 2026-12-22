@@ -18,7 +18,7 @@ function whereaboutsOf({ stretches }: Session, texts: AgentSessionTexts) {
   return [...new Set(stretches.map(({ place, branch }) => (branch === null ? place.name : `${place.name}, ${texts.branch} ${branch}`)))];
 }
 
-function DeleteSession({ id, texts }: { id: string; texts: AgentSessionTexts }) {
+function DeleteSession({ id, description, texts }: { id: string; description: string; texts: AgentSessionTexts }) {
   const router = useRouter();
   const problem = useFormProblem(noFields);
   const [confirming, setConfirming] = useState(false);
@@ -40,7 +40,7 @@ function DeleteSession({ id, texts }: { id: string; texts: AgentSessionTexts }) 
 
   if (!confirming) {
     return (
-      <button type="button" onClick={() => setConfirming(true)} className={`${buttonClass} self-start`}>
+      <button type="button" onClick={() => setConfirming(true)} aria-label={`${texts.delete}: ${description}`} className={`${buttonClass} self-start`}>
         {texts.delete}
       </button>
     );
@@ -67,13 +67,14 @@ function DeleteSession({ id, texts }: { id: string; texts: AgentSessionTexts }) 
 }
 
 function SessionItem({ session, texts }: { session: Session; texts: AgentSessionTexts }) {
+  const whereabouts = whereaboutsOf(session, texts);
   return (
     <li className="flex flex-col gap-2 px-4 py-3 text-sm">
       <div className="flex items-baseline justify-between gap-4">
         <span className="min-w-0 break-words">
-          {whereaboutsOf(session, texts).map((whereabouts) => (
-            <span key={whereabouts} className="block font-medium">
-              {whereabouts}
+          {whereabouts.map((place) => (
+            <span key={place} className="block font-medium">
+              {place}
             </span>
           ))}
           <span className="block text-stone-600">
@@ -86,7 +87,7 @@ function SessionItem({ session, texts }: { session: Session; texts: AgentSession
         </span>
         <span className="font-medium tabular-nums">{formatMinutes(session.minutes)}</span>
       </div>
-      <DeleteSession id={session.id} texts={texts} />
+      <DeleteSession id={session.id} description={[...whereabouts, `${session.start} ${texts.to} ${session.end}`].join(", ")} texts={texts} />
     </li>
   );
 }

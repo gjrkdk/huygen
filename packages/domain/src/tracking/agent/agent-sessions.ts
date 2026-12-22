@@ -3,6 +3,7 @@ import type { Actor } from "../../identity/identity";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
 import { isUuid } from "../project";
 import { overlapsAny, rangeOf, startsWithin, validatedDay, type SuggestionDay, type TimeRange } from "../suggestion";
+import { groupedBy } from "./grouped-by";
 import { workStretchesOf, type SessionEvent, type WorkStretch } from "./work-stretches";
 
 interface ShownTimes {
@@ -70,16 +71,6 @@ function sessionKeyOf(id: string): SessionKey {
   const [machineId, agent, sessionId] = parts as [string, string, string];
   if (!isUuid(machineId)) throw new AgentSessionNotFound();
   return { machineId, agent, sessionId };
-}
-
-function groupedBy<Item>(items: Item[], keyOf: (item: Item) => string) {
-  const groups = new Map<string, [Item, ...Item[]]>();
-  for (const item of items) {
-    const group = groups.get(keyOf(item));
-    if (group) group.push(item);
-    else groups.set(keyOf(item), [item]);
-  }
-  return groups;
 }
 
 async function sessionsPromptedWithin(database: Database, { userId }: SessionOwner, { from, to }: TimeRange): Promise<Session[]> {
