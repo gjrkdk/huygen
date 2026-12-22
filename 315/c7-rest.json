@@ -1,20 +1,12 @@
 {
-  "request": "GET /v1/activity-suggestions",
-  "kinds": [
-    "block",
-    "gap_question",
-    "moment_question"
-  ],
-  "gap_question": {
-    "id": "2f01e009c562900903384900884eb9805367b6d5fb8f64b0b7d26e3e61035dfa",
-    "kind": "gap_question",
-    "date": "2026-12-22",
-    "start": "08:00",
-    "end": "09:15",
-    "minutes": 75,
-    "startsAt": "2026-12-22T07:00:00.000Z",
-    "endsAt": "2026-12-22T08:15:00.000Z",
-    "projectId": "69f1b64e-5098-4cbe-8fca-2332b5dac106",
-    "taskId": null
-  }
+  "id": "800855cbfa6d576febce8ba120fa303062ef7f82d01f881ef64e9f1bdf9af6b3",
+  "kind": "gap_question",
+  "date": "2026-12-17",
+  "start": "21:30",
+  "end": "22:30",
+  "minutes": 60,
+  "startsAt": "2026-12-17T20:30:00.000Z",
+  "endsAt": "2026-12-17T21:30:00.000Z",
+  "projectId": "46aa8363-0169-42fb-932e-8767609a278d",
+  "taskId": null
 }

@@ -1,25 +1,55 @@
-Head 886a056b4ece719ff98d484be8ead2f9548fa929
+=== @huygen/db
+$ vitest run
 
-gh pr checks 326
-check	pass	6m37s	https://github.com/gjrkdk/huygen/actions/runs/50986061801/job/157405251928	
-docker	pass	1m19s	https://github.com/gjrkdk/huygen/actions/runs/50986061801/job/157405251220	
-e-invoices	pass	37s	https://github.com/gjrkdk/huygen/actions/runs/50986061801/job/157405251807	
-hosted	pass	38s	https://github.com/gjrkdk/huygen/actions/runs/50986061801/job/157405251761	
+ RUN  v5.1.2 /home/worker/work/huygen/315/packages/db
 
-Local: pnpm --filter <package> test
-== @huygen/db
+
  Test Files  17 passed (17)
       Tests  30 passed (30)
-exit 0
-== @huygen/domain
- Test Files  91 passed (91)
-      Tests  1618 passed (1618)
-exit 0
-== @huygen/api
- Test Files  79 passed | 1 skipped (80)
-      Tests  890 passed | 3 skipped (893)
-exit 0
-== @huygen/web
+   Start at  09:05:15
+   Duration  56.76s (tests 80%, import 20%)
+
+exit=0
+=== @huygen/domain
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/315/packages/domain
+
+
+ Test Files  92 passed (92)
+      Tests  1646 passed (1646)
+   Start at  09:06:12
+   Duration  521.69s (tests 76%, import 23%)
+
+    Isolate  92 workers spawned · ~161ms startup each (spawn + environment, per file)
+             at least ~14.63s faster with isolate: false — reuses workers across files instead of one per file
+
+exit=0
+=== @huygen/api
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/315/packages/api
+
+
+ Test Files  81 passed | 1 skipped (82)
+      Tests  952 passed | 3 skipped (955)
+   Start at  09:14:55
+   Duration  446.07s (tests 62%, import 38%)
+
+     Import  376 modules were evaluated 631 times · 162.52s total, 38% of tracked time
+             ~65.68s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+             learn more: https://vitest.dev/guide/improving-performance#test-isolation
+
+exit=0
+=== @huygen/web
+$ vitest run
+
+ RUN  v5.1.2 /home/worker/work/huygen/315/apps/web
+
+
  Test Files  17 passed (17)
-      Tests  101 passed (101)
-exit 0
+      Tests  102 passed (102)
+   Start at  09:22:22
+   Duration  72.33s (tests 83%, import 15%, transform 2%)
+
+exit=0

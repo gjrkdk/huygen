@@ -1,269 +1,222 @@
 [
   {
-    "c": 2,
-    "name": "only 30 min, 4 h and the single moment stretch are asked (not 29 min, 4h01, or 21:40 to 22:10 between projects)",
+    "c": 1,
+    "name": "hour with times next to hour with times (and across UTC midnight, same day in Amsterdam)",
     "ok": true,
     "actual": [
-      "10:00 to 10:30",
-      "11:30 to 15:30",
-      "20:30 to 21:40"
+      "00:20 to 01:10",
+      "12:00 to 13:05"
     ],
     "wanted": [
-      "10:00 to 10:30",
-      "11:30 to 15:30",
-      "20:30 to 21:40"
+      "00:20 to 01:10",
+      "12:00 to 13:05"
     ]
   },
   {
     "c": 1,
-    "name": "hour with times next to single moment (no length) gets a question",
-    "ok": true,
-    "actual": 1,
-    "wanted": 1
-  },
-  {
-    "c": 4,
-    "name": "moment question shown before the gap is approved",
-    "ok": true,
-    "actual": 1,
-    "wanted": 1
-  },
-  {
-    "c": 4,
-    "name": "moment question gone after the hour covers the moment",
-    "ok": true,
-    "actual": 0,
-    "wanted": 0
-  },
-  {
-    "c": 4,
-    "name": "moment question still gone after reload",
-    "ok": true,
-    "actual": 0,
-    "wanted": 0
-  },
-  {
-    "c": 5,
-    "name": "ignored stretch not asked again after reload, other stretch stays",
+    "name": "block with a project next to an hour (16:20 to 18:00); single moment with a project as an item without length (19:00 to 21:40)",
     "ok": true,
     "actual": [
+      "16:20 to 18:00",
+      "19:00 to 21:40"
+    ],
+    "wanted": [
+      "16:20 to 18:00",
+      "19:00 to 21:40"
+    ]
+  },
+  {
+    "c": 2,
+    "name": "today: no question next to the calendar suggestion and block without a project (08:00 to 09:00, 12:55 to 14:00)",
+    "ok": true,
+    "actual": [],
+    "wanted": []
+  },
+  {
+    "c": 2,
+    "name": "29 minutes not asked, 30 minutes and 4 hours asked",
+    "ok": true,
+    "actual": [
+      "10:30 to 11:00",
       "11:30 to 15:30"
     ],
     "wanted": [
+      "10:30 to 11:00",
       "11:30 to 15:30"
     ]
   },
   {
-    "c": 5,
-    "name": "ignoring adds no hour",
-    "ok": true,
-    "actual": 7,
-    "wanted": 7
-  },
-  {
-    "c": 5,
-    "name": "start and end stored in ignored_gaps",
-    "ok": true,
-    "actual": [
-      "10:00 to 10:30"
-    ],
-    "wanted": [
-      "10:00 to 10:30"
-    ]
-  },
-  {
-    "c": 5,
-    "name": "ignored_gaps empty for the user after account deletion",
+    "c": 2,
+    "name": "4 hours 1 minute not asked",
     "ok": true,
     "actual": [],
     "wanted": []
   },
   {
     "c": 2,
-    "name": "no question next to a calendar suggestion without a project (10:00 to 11:00)",
+    "name": "not asked between two projects (10:00 to 11:00, 12:00 to 14:00)",
+    "ok": true,
+    "actual": [],
+    "wanted": []
+  },
+  {
+    "c": 2,
+    "name": "not asked across two days in the user's time zone (23:40 to 00:20, one UTC date)",
+    "ok": true,
+    "actual": [
+      [],
+      []
+    ],
+    "wanted": [
+      [],
+      []
+    ]
+  },
+  {
+    "c": 2,
+    "name": "control: same day 21:30 to 22:30 asked",
+    "ok": true,
+    "actual": [
+      "21:30 to 22:30"
+    ],
+    "wanted": [
+      "21:30 to 22:30"
+    ]
+  },
+  {
+    "c": 2,
+    "name": "no question between a calendar suggestion and a calendar suggestion without a project (12:00 to 14:00)",
     "ok": true,
     "actual": [],
     "wanted": []
   },
   {
     "c": 1,
-    "name": "calendar suggestion with a project (not approved) is an item: 10:00 to 11:00",
+    "name": "calendar suggestion with a project (not approved) next to a block: 12:00 to 15:50",
     "ok": true,
     "actual": [
-      "10:00 to 11:00"
+      "12:00 to 15:50"
     ],
     "wanted": [
-      "10:00 to 11:00"
+      "12:00 to 15:50"
     ]
   },
   {
     "c": 1,
-    "name": "the Weekly is still only a suggestion",
+    "name": "the Weekly of today is still only a suggestion",
     "ok": true,
     "actual": 1,
     "wanted": 1
-  },
-  {
-    "c": 1,
-    "name": "block with a project is an item: 14:00 to 15:50",
-    "ok": true,
-    "actual": 1,
-    "wanted": 1
-  },
-  {
-    "c": 1,
-    "name": "the 15:50 block is still a suggestion",
-    "ok": true,
-    "actual": 1,
-    "wanted": 1
-  },
-  {
-    "c": 2,
-    "name": "no question between Acme and Northwind (12:00 to 13:05)",
-    "ok": true,
-    "actual": [],
-    "wanted": []
-  },
-  {
-    "c": 2,
-    "name": "no question across midnight (23:30 to 00:30)",
-    "ok": true,
-    "actual": [],
-    "wanted": []
-  },
-  {
-    "c": 2,
-    "name": "control: the same day stretch 21:00 to 22:30 is asked",
-    "ok": true,
-    "actual": [
-      "21:00 to 22:30"
-    ],
-    "wanted": [
-      "21:00 to 22:30"
-    ]
-  },
-  {
-    "c": 3,
-    "name": "stretches asked",
-    "ok": true,
-    "actual": [
-      "08:00 to 09:15",
-      "12:00 to 13:00"
-    ],
-    "wanted": [
-      "08:00 to 09:15",
-      "12:00 to 13:00"
-    ]
-  },
-  {
-    "c": 3,
-    "name": "same task on both sides: task filled in",
-    "ok": true,
-    "actual": "Development",
-    "wanted": "Development"
-  },
-  {
-    "c": 3,
-    "name": "different tasks: no task",
-    "ok": true,
-    "actual": "No task",
-    "wanted": "No task"
-  },
-  {
-    "c": 3,
-    "name": "project filled in",
-    "ok": true,
-    "actual": "Website · Acme",
-    "wanted": "Website · Acme"
-  },
-  {
-    "c": 3,
-    "name": "one click: ordinary hour",
-    "ok": true,
-    "actual": [
-      75,
-      "Website",
-      "Development",
-      "web",
-      null
-    ],
-    "wanted": [
-      75,
-      "Website",
-      "Development",
-      "web",
-      null
-    ]
-  },
-  {
-    "c": 3,
-    "name": "changed project, task, times and note are on the hour",
-    "ok": true,
-    "actual": [
-      40,
-      "Shop",
-      "Design",
-      "web",
-      "A call about the shop"
-    ],
-    "wanted": [
-      40,
-      "Shop",
-      "Design",
-      "web",
-      "A call about the shop"
-    ]
   },
   {
     "c": 6,
-    "name": "gap question present before approve all",
-    "ok": true,
-    "actual": [
-      "08:00 to 09:15"
-    ],
-    "wanted": [
-      "08:00 to 09:15"
-    ]
-  },
-  {
-    "c": 6,
-    "name": "approve all added the block",
+    "name": "approve all added hours (the Weekly and both Acme blocks)",
     "ok": true,
     "actual": 3,
     "wanted": 3
   },
   {
     "c": 6,
-    "name": "gap question still there after approve all",
+    "name": "no hour was added for any gap stretch asked before",
     "ok": true,
-    "actual": [
-      "08:00 to 09:15"
-    ],
-    "wanted": [
-      "08:00 to 09:15"
-    ]
+    "actual": "0",
+    "wanted": "0"
   },
   {
     "c": 6,
-    "name": "no hour for the gap",
+    "name": "gap questions still asked after approve all",
     "ok": true,
-    "actual": null,
-    "wanted": null
+    "actual": [
+      true,
+      true,
+      true,
+      1
+    ],
+    "wanted": [
+      true,
+      true,
+      true,
+      1
+    ]
+  },
+  {
+    "c": 4,
+    "name": "moment question of 21:40 shown before approving the gap",
+    "ok": true,
+    "actual": 1,
+    "wanted": 1
+  },
+  {
+    "c": 4,
+    "name": "moment question gone once an hour covers the moment",
+    "ok": true,
+    "actual": 0,
+    "wanted": 0
+  },
+  {
+    "c": 4,
+    "name": "still gone after reload",
+    "ok": true,
+    "actual": 0,
+    "wanted": 0
+  },
+  {
+    "c": 3,
+    "name": "project filled in, task filled in when both sides have it",
+    "ok": true,
+    "actual": [
+      "Website · Acme",
+      "Development"
+    ],
+    "wanted": [
+      "Website · Acme",
+      "Development"
+    ]
+  },
+  {
+    "c": 3,
+    "name": "no task when the sides have different tasks",
+    "ok": true,
+    "actual": "No task",
+    "wanted": "No task"
+  },
+  {
+    "c": 3,
+    "name": "one click adds an ordinary hour: minutes, project, task, source web, no note",
+    "ok": true,
+    "actual": "60|Website|Development|web|-",
+    "wanted": "60|Website|Development|web|-"
+  },
+  {
+    "c": 3,
+    "name": "changed project, task, times and note are on the hour",
+    "ok": true,
+    "actual": "40|Shop|Design|web|A call about the shop",
+    "wanted": "40|Shop|Design|web|A call about the shop"
   },
   {
     "c": 7,
-    "name": "REST list returns kind gap_question without moments",
+    "name": "REST list returns its own kind gap_question, without moments",
     "ok": true,
     "actual": [
-      "08:00",
-      "09:15",
+      "gap_question",
+      "21:30",
+      "22:30",
       false
     ],
     "wanted": [
-      "08:00",
-      "09:15",
+      "gap_question",
+      "21:30",
+      "22:30",
       false
     ]
+  },
+  {
+    "c": 7,
+    "name": "kinds in the list",
+    "ok": true,
+    "actual": true,
+    "wanted": true
   },
   {
     "c": 3,
@@ -280,9 +233,68 @@
   },
   {
     "c": 7,
-    "name": "gone from the REST list after approval",
+    "name": "gone from the list after approval",
     "ok": true,
-    "actual": 0,
-    "wanted": 0
+    "actual": [],
+    "wanted": []
+  },
+  {
+    "c": 5,
+    "name": "ignored stretch not asked again after reload, the other stretch of that day stays",
+    "ok": true,
+    "actual": [
+      "10:30 to 11:00"
+    ],
+    "wanted": [
+      "10:30 to 11:00"
+    ]
+  },
+  {
+    "c": 5,
+    "name": "ignoring adds no hour",
+    "ok": true,
+    "actual": "28",
+    "wanted": "28"
+  },
+  {
+    "c": 5,
+    "name": "start and end remembered",
+    "ok": true,
+    "actual": "2026-12-19 11:30|15:30",
+    "wanted": "2026-12-19 11:30|15:30"
+  },
+  {
+    "c": 5,
+    "name": "deleting the account deletes the ignored stretches",
+    "ok": true,
+    "actual": "0",
+    "wanted": "0"
+  },
+  {
+    "c": 5,
+    "name": "the account is gone",
+    "ok": true,
+    "actual": "0",
+    "wanted": "0"
+  },
+  {
+    "c": "po",
+    "name": "with the 21:40 moment unanswered, questions lie on both sides of it",
+    "ok": true,
+    "actual": [
+      "20:00 to 21:40",
+      "21:40 to 22:30"
+    ],
+    "wanted": [
+      "20:00 to 21:40",
+      "21:40 to 22:30"
+    ]
+  },
+  {
+    "c": "po",
+    "name": "answered with a duration in the middle: no gap question over it",
+    "ok": true,
+    "actual": [],
+    "wanted": []
   }
 ]
