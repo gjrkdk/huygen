@@ -194,6 +194,7 @@ Workspace ─┬─ Member (rol, standaardtarief)
 - **Agent session** (agentsessie): één sessie van een coding agent op een machine, herkend aan het sessie-id van de agent zelf.
 - **Work stretch** (werkstrook): de tijd van een prompt tot de agent stopt. Zonder stop eindigt hij bij het laatste levensteken. Hij hoort bij de plaats van de prompt die hem opende en bij de dag waarop hij begint, in de tijdzone van de gebruiker.
 - **Agent time** (agenttijd): de som van de werkstroken. Sessies naast elkaar tellen elk volledig mee. Het is inzicht en wordt nooit vanzelf een uur of factuurregel.
+- **Place** (plaats): waar activiteit of een agentsessie hoort: een repository, een map, een Linear-project of een Linear-team. Een gebruiker kiest er per workspace een project en eventueel een taak voor, of dat Huygen er nooit iets uit voorstelt; dan toont die workspace er ook geen agentsessies van. Suggesties en sessies delen die keuze.
 
 **Bounded contexts** (voorstel): Tracking (uren, suggesties), Billing (tarieven, facturen, betalingen), Integrations (import, signalen, betaalproviders), Identity (workspaces, leden).
 

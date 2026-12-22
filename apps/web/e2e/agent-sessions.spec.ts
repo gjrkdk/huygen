@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { joined, signUp } from "./steps";
+import { joined, signUp, signUpWithProject } from "./steps";
 
-async function addMachineThatReports(page: Page, request: APIRequestContext) {
+const portal = { kind: "repository", id: "acme/portal", name: "acme/portal" };
+
+async function addMachineThatReports(page: Page, request: APIRequestContext, place = portal) {
   await page.goto("/profile");
   const machines = page.getByRole("region", { name: "Machines" });
   await machines.getByLabel("Name of the machine").fill("Laptop");
@@ -16,7 +19,7 @@ async function addMachineThatReports(page: Page, request: APIRequestContext) {
         sessionId,
         kind,
         at: new Date(now - minutesAgo * 60_000).toISOString(),
-        place: { kind: "repository", id: "acme/portal", name: "acme/portal" },
+        place,
         branch: `branch-${sessionId}`,
       },
     });
@@ -54,6 +57,39 @@ test("a user sees the session a machine reported on the time page, with the tota
   await session.getByRole("button", { name: "Yes, delete session" }).click();
   await expect(session).toHaveCount(0);
   await expect(agentTime).toContainText("Total 0:02");
+});
+
+test("a user chooses the project of a folder from a session, and leaves its sessions out until the profile undoes it", async ({ page, request }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  const report = await addMachineThatReports(page, request, { kind: "folder", id: "notes", name: "notes" });
+  await report("one", "prompt", 4);
+  await report("one", "stop", 3);
+  await report("two", "prompt", 2);
+  await report("two", "stop", 1);
+
+  await page.goto("/time");
+  const agentTime = page.getByRole("region", { name: "Agent time" });
+  const session = agentTime.getByRole("listitem").filter({ hasText: "branch-one" });
+  const other = agentTime.getByRole("listitem").filter({ hasText: "branch-two" });
+  await expect(session).toContainText("notes (Folder): No project chosen");
+  await session.getByRole("button", { name: "Choose project: notes" }).click();
+  await session.getByLabel("Project", { exact: true }).selectOption({ label: "Website · Acme" });
+  await session.getByRole("button", { name: "Save project" }).click();
+
+  await expect(session).toContainText("notes (Folder): Website · Acme");
+  await expect(other).toContainText("notes (Folder): Website · Acme");
+  await expect(session.getByRole("button", { name: "Change project: notes" })).toBeVisible();
+
+  await other.getByRole("button", { name: "Never suggest from notes (Folder)" }).click();
+  await expect(agentTime).toHaveCount(0);
+
+  await page.goto("/profile");
+  const places = page.getByRole("region", { name: "Never suggested" });
+  await expect(places).toContainText("Folder");
+  await places.getByRole("button", { name: "Suggest again: notes" }).click();
+  await expect(places).toHaveCount(0);
+  await page.goto("/time");
+  await expect(session).toContainText("notes (Folder): No project chosen");
 });
 
 test("the owner does not see their own agent time when the time page shows a member", async ({ page, request, browser }) => {

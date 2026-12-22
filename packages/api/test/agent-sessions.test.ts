@@ -8,7 +8,7 @@ interface Day {
   date: string;
   minutes: number;
   sideBySide: boolean;
-  sessions: { id: string }[];
+  sessions: { id: string; places: unknown[] }[];
 }
 
 function today() {
@@ -25,6 +25,12 @@ async function reportedSession(cookie: string) {
   });
   expect(response.status).toBe(204);
   return { at, machine };
+}
+
+async function addProject(cookie: string) {
+  const created = async (path: string, body: unknown) => ((await (await post(path, body, cookie)).json()) as { id: string }).id;
+  const clientId = await created("/v1/clients", { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" });
+  return created("/v1/projects", { clientId, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } });
 }
 
 async function listed(cookie: string) {
@@ -46,10 +52,31 @@ describe("the agent sessions of a user", () => {
         minutes: 0,
         sideBySide: false,
         sessions: [
-          { id: expect.any(String), agent: "Claude Code", machine: { id: machine.id, name: "Laptop" }, minutes: 0, ...stretch, stretches: [{ ...stretch, place, branch: "main" }] },
+          { id: expect.any(String), agent: "Claude Code", machine: { id: machine.id, name: "Laptop" }, minutes: 0, ...stretch, places: [{ ...place, projectId: null, taskId: null }], stretches: [{ ...stretch, place, branch: "main" }] },
         ],
       },
     ]);
+  });
+
+  it("take a project for their place and are left out while it is never suggested", async () => {
+    const { cookie } = await signUp();
+    await reportedSession(cookie);
+    const projectId = await addProject(cookie);
+    const { id } = (await listed(cookie))[0]!.sessions[0]!;
+    const path = `/v1/agent-sessions/${id}`;
+    const placeKey = { kind: place.kind, id: place.id };
+
+    await expectInvalidInput(await send("PUT", `${path}/project`, { place: placeKey, projectId: "" }, cookie), { projectId: "Choose a project." });
+    await expectInvalidInput(await post(`${path}/never-suggest`, { place: { ...placeKey, kind: "folder" } }, cookie), { place: "Choose a place of this session." });
+    expect((await send("PUT", `${path}/project`, { place: placeKey, projectId }, cookie)).status).toBe(204);
+    expect((await listed(cookie))[0]!.sessions[0]!.places).toEqual([{ ...place, projectId, taskId: null }]);
+
+    expect((await post(`${path}/never-suggest`, { place: placeKey }, cookie)).status).toBe(204);
+    expect(await listed(cookie)).toEqual([]);
+    expect(await (await get("/v1/profile/never-suggested-places", { cookie })).json()).toEqual({ places: [place] });
+
+    expect((await send("DELETE", `/v1/profile/never-suggested-places/repository/${encodeURIComponent(place.id)}`, undefined, cookie)).status).toBe(204);
+    expect((await listed(cookie))[0]!.sessions[0]!.places).toEqual([{ ...place, projectId: null, taskId: null }]);
   });
 
   it("are deleted with everything reported of them", async () => {
@@ -71,6 +98,8 @@ describe("the agent sessions of a user", () => {
 
     expect(await listed(owner.cookie)).toEqual([]);
     expect((await send("DELETE", `/v1/agent-sessions/${id}`, undefined, owner.cookie)).status).toBe(404);
+    expect((await post(`/v1/agent-sessions/${id}/never-suggest`, { place }, owner.cookie)).status).toBe(404);
+    expect((await send("PUT", `/v1/agent-sessions/${id}/project`, { place, projectId: await addProject(owner.cookie) }, owner.cookie)).status).toBe(404);
     expect(await listed(member.cookie)).toHaveLength(1);
   });
 

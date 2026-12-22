@@ -210,6 +210,8 @@ You make this choice for each machine, and can change it on your profile at any 
 
 How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself.
 
+On the time page you choose which project a repository or folder goes to, or that Huygen never suggests it, which also leaves its sessions out. You choose this per workspace, and suggestions from your activity use the same choice.
+
 ### Updating and stopping
 
 Update the plugin from a shell and start Claude Code again:

@@ -18,9 +18,9 @@ import { createRouter } from "../router";
 import { date, invalidInput, json, Problem, TimeEntry, unauthenticated } from "../schemas";
 import { SuggestionDay } from "./calendar";
 
-const placeKey = {
+export const placeKey = {
   kind: z.enum(activityPlaceKinds).openapi({ description: "What the place is" }),
-  id: z.string().openapi({ description: "The id of the place at its provider", example: "acme/portal" }),
+  id: z.string().openapi({ description: "The id of the place at its provider, or the name of the folder", example: "acme/portal" }),
 };
 
 const ActivityPlace = z
@@ -191,7 +191,7 @@ const neverSuggest = createRoute({
   method: "post",
   path: "/v1/activity-suggestions/{id}/never-suggest",
   summary: "Never suggest activity from a place of this suggestion again in this workspace",
-  description: "Replaces the project remembered for the place. DELETE /v1/profile/never-suggested-places/{kind}/{id} undoes it.",
+  description: "Replaces the project remembered for the place, and leaves its agent sessions out in this workspace. DELETE /v1/profile/never-suggested-places/{kind}/{id} undoes it.",
   request: { params: suggestionId, body: { content: json(NeverSuggesting), required: true } },
   responses: {
     204: { description: "Never suggested from now on" },
@@ -206,7 +206,7 @@ const neverSuggest = createRoute({
 const neverSuggested = createRoute({
   method: "get",
   path: "/v1/profile/never-suggested-places",
-  summary: "List the places the user's activity is never suggested from in this workspace",
+  summary: "List the places the user's activity is never suggested from in this workspace, and whose agent sessions are not shown in it",
   responses: {
     200: { description: "The places, by name", content: json(z.object({ places: z.array(ActivityPlace) })) },
     ...unauthenticated,
@@ -216,7 +216,7 @@ const neverSuggested = createRoute({
 const suggestAgain = createRoute({
   method: "delete",
   path: "/v1/profile/never-suggested-places/{kind}/{id}",
-  summary: "Suggest activity from a place again; it starts without a project",
+  summary: "Suggest activity from a place again and show its agent sessions; it starts without a project",
   request: { params: z.object(placeKey) },
   responses: { 204: { description: "The place is suggested again" }, ...invalidInput, ...unauthenticated },
 });

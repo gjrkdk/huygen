@@ -50,7 +50,7 @@ export interface Person {
 }
 
 const noProject = "A time entry needs a project.";
-const unavailableTask = "Choose a task that is available on this project.";
+export const unavailableTask = "Choose a task that is available on this project.";
 const archivedTask = "This task is archived and can no longer be chosen.";
 
 export interface TimeEntry {

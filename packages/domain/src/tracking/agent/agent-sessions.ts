@@ -1,8 +1,10 @@
-import { agentEvents, and, asMemberUser, eq, gte, lt, machines, type Database } from "@huygen/db";
+import { agentEvents, and, asMemberUser, eq, gte, lt, machines, type Database, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
+import { placeChoicesOf, placeKeyOf, type PlaceChoices } from "../activity/activity-choices";
 import { isUuid } from "../project";
-import { overlapsAny, rangeOf, startsWithin, validatedDay, type SuggestionDay, type TimeRange } from "../suggestion";
+import { asUser, overlapsAny, rangeOf, startsWithin, validatedDay, type Destination, type SuggestionDay, type TimeRange } from "../suggestion";
+import type { AgentPlace } from "./agent-events";
 import { groupedBy } from "./grouped-by";
 import { workStretchesOf, type SessionEvent, type WorkStretch } from "./work-stretches";
 
@@ -15,6 +17,11 @@ interface ShownTimes {
 
 export interface ShownStretch extends WorkStretch, ShownTimes {}
 
+export interface PlaceOfSession extends AgentPlace {
+  projectId: string | null;
+  taskId: string | null;
+}
+
 export interface AgentSessionOnDay extends ShownTimes {
   id: string;
   agent: string;
@@ -22,6 +29,7 @@ export interface AgentSessionOnDay extends ShownTimes {
   minutes: number;
   prompts: number;
   endedWithoutStop: boolean;
+  places: PlaceOfSession[];
   stretches: ShownStretch[];
 }
 
@@ -73,20 +81,23 @@ function sessionKeyOf(id: string): SessionKey {
   return { machineId, agent, sessionId };
 }
 
-async function sessionsPromptedWithin(database: Database, { userId }: SessionOwner, { from, to }: TimeRange): Promise<Session[]> {
-  const rows = await asMemberUser(database, userId, (transaction) => {
-    const prompted = transaction
-      .selectDistinct({ machineId: agentEvents.machineId, agent: agentEvents.agent, sessionId: agentEvents.sessionId })
-      .from(agentEvents)
-      .where(and(eq(agentEvents.userId, userId), eq(agentEvents.kind, "prompt"), gte(agentEvents.occurredAt, from), lt(agentEvents.occurredAt, to)))
-      .as("prompted");
-    return transaction
-      .select({ event: agentEvents, machineName: machines.name })
-      .from(agentEvents)
-      .innerJoin(prompted, and(eq(prompted.machineId, agentEvents.machineId), eq(prompted.agent, agentEvents.agent), eq(prompted.sessionId, agentEvents.sessionId)))
-      .innerJoin(machines, and(eq(machines.userId, agentEvents.userId), eq(machines.id, agentEvents.machineId)))
-      .where(eq(agentEvents.userId, userId));
-  });
+export function eventsOfSession({ userId }: SessionOwner, id: string) {
+  const { machineId, agent, sessionId } = sessionKeyOf(id);
+  return and(eq(agentEvents.userId, userId), eq(agentEvents.machineId, machineId), eq(agentEvents.agent, agent), eq(agentEvents.sessionId, sessionId));
+}
+
+async function sessionsPromptedWithin(transaction: Transaction, { userId }: SessionOwner, { from, to }: TimeRange): Promise<Session[]> {
+  const prompted = transaction
+    .selectDistinct({ machineId: agentEvents.machineId, agent: agentEvents.agent, sessionId: agentEvents.sessionId })
+    .from(agentEvents)
+    .where(and(eq(agentEvents.userId, userId), eq(agentEvents.kind, "prompt"), gte(agentEvents.occurredAt, from), lt(agentEvents.occurredAt, to)))
+    .as("prompted");
+  const rows = await transaction
+    .select({ event: agentEvents, machineName: machines.name })
+    .from(agentEvents)
+    .innerJoin(prompted, and(eq(prompted.machineId, agentEvents.machineId), eq(prompted.agent, agentEvents.agent), eq(prompted.sessionId, agentEvents.sessionId)))
+    .innerJoin(machines, and(eq(machines.userId, agentEvents.userId), eq(machines.id, agentEvents.machineId)))
+    .where(eq(agentEvents.userId, userId));
   return [...groupedBy(rows, ({ event }) => idOf(event))].map(([id, reported]) => {
     const [{ event, machineName }] = reported;
     return {
@@ -112,7 +123,19 @@ function agentMinutesOf(stretches: WorkStretch[]) {
   return Math.round(milliseconds / 60_000);
 }
 
-function onDay({ id, agent, machine }: Session, stretches: [WorkStretch, ...WorkStretch[]], timeZone: string): AgentSessionOnDay {
+function destinationOf(place: AgentPlace, choices: PlaceChoices): Destination | null {
+  const choice = choices.get(placeKeyOf(place));
+  return choice === undefined || choice === "never suggested" ? null : choice;
+}
+
+function placesOf(stretches: WorkStretch[], choices: PlaceChoices): PlaceOfSession[] {
+  return [...groupedBy(stretches, ({ place }) => placeKeyOf(place)).values()].map(([{ place }]) => ({
+    ...place,
+    ...(destinationOf(place, choices) ?? { projectId: null, taskId: null }),
+  }));
+}
+
+function onDay({ id, agent, machine }: Session, stretches: [WorkStretch, ...WorkStretch[]], choices: PlaceChoices, timeZone: string): AgentSessionOnDay {
   return {
     id,
     agent,
@@ -121,6 +144,7 @@ function onDay({ id, agent, machine }: Session, stretches: [WorkStretch, ...Work
     minutes: agentMinutesOf(stretches),
     prompts: stretches.reduce((sum, { prompts }) => sum + prompts, 0),
     endedWithoutStop: stretches.some(({ endedWithoutStop }) => endedWithoutStop),
+    places: placesOf(stretches, choices),
     stretches: stretches.map((stretch) => ({ ...stretch, ...timesOf(stretch.startsAt, stretch.endsAt, timeZone) })),
   };
 }
@@ -132,13 +156,17 @@ function ranSideBySide(sessions: AgentSessionOnDay[]) {
   });
 }
 
-export async function listAgentSessions(database: Database, owner: SessionOwner, asked: SuggestionDay): Promise<AgentDay[]> {
+export async function listAgentSessions(database: Database, actor: Actor, asked: SuggestionDay): Promise<AgentDay[]> {
   const day = validatedDay(asked);
   const range = rangeOf(day);
-  const stored = await sessionsPromptedWithin(database, owner, range);
+  const { stored, choices } = await asUser(database, actor, async (transaction) => ({
+    stored: await sessionsPromptedWithin(transaction, actor, range),
+    choices: await placeChoicesOf(transaction, actor),
+  }));
+  const isShown = ({ place }: WorkStretch) => choices.get(placeKeyOf(place)) !== "never suggested";
   const sessionsOnDays = stored.flatMap((session) => {
-    const stretches = workStretchesOf(session.events).filter((stretch) => startsWithin(stretch, range));
-    return [...groupedBy(stretches, ({ startsAt }) => localDateOf(startsAt, day.timeZone))].map(([date, onDate]) => ({ date, session: onDay(session, onDate, day.timeZone) }));
+    const stretches = workStretchesOf(session.events).filter((stretch) => startsWithin(stretch, range) && isShown(stretch));
+    return [...groupedBy(stretches, ({ startsAt }) => localDateOf(startsAt, day.timeZone))].map(([date, onDate]) => ({ date, session: onDay(session, onDate, choices, day.timeZone) }));
   });
   return [...groupedBy(sessionsOnDays, ({ date }) => date)]
     .sort(([one], [other]) => other.localeCompare(one))
@@ -149,11 +177,11 @@ export async function listAgentSessions(database: Database, owner: SessionOwner,
 }
 
 export async function deleteAgentSession(database: Database, owner: SessionOwner, id: string): Promise<void> {
-  const { machineId, agent, sessionId } = sessionKeyOf(id);
+  const ofSession = eventsOfSession(owner, id);
   const deleted = await asMemberUser(database, owner.userId, (transaction) =>
     transaction
       .delete(agentEvents)
-      .where(and(eq(agentEvents.userId, owner.userId), eq(agentEvents.machineId, machineId), eq(agentEvents.agent, agent), eq(agentEvents.sessionId, sessionId)))
+      .where(ofSession)
       .returning({ kind: agentEvents.kind }),
   );
   if (deleted.length === 0) throw new AgentSessionNotFound();

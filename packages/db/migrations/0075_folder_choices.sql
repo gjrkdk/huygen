@@ -1,0 +1,2 @@
+ALTER TABLE "activity_choices" DROP CONSTRAINT "activity_choices_place_kind_check";--> statement-breakpoint
+ALTER TABLE "activity_choices" ADD CONSTRAINT "activity_choices_place_kind_check" CHECK ("activity_choices"."place_kind" in ('repository', 'folder', 'linear_project', 'linear_team'));

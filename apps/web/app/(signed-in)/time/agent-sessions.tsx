@@ -7,6 +7,8 @@ import type { AgentDay } from "@/lib/agent-days";
 import type { AgentSessionTexts } from "@/lib/agent-session-texts";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { AgentSessionPlace, type PlaceTexts } from "./agent-session-place";
+import type { ProjectOption } from "./project-option";
 
 type Session = AgentDay["sessions"][number];
 
@@ -66,7 +68,8 @@ function DeleteSession({ id, description, texts }: { id: string; description: st
   );
 }
 
-function SessionItem({ session, texts }: { session: Session; texts: AgentSessionTexts }) {
+function SessionItem({ session, projects, placeTexts }: { session: Session; projects: ProjectOption[]; placeTexts: PlaceTexts }) {
+  const texts = placeTexts.agent;
   const whereabouts = whereaboutsOf(session, texts);
   return (
     <li className="flex flex-col gap-2 px-4 py-3 text-sm">
@@ -87,12 +90,18 @@ function SessionItem({ session, texts }: { session: Session; texts: AgentSession
         </span>
         <span className="font-medium tabular-nums">{formatMinutes(session.minutes)}</span>
       </div>
+      <ul aria-label={texts.places} className="flex flex-col gap-3">
+        {session.places.map((place) => (
+          <AgentSessionPlace key={`${place.kind}-${place.id}`} sessionId={session.id} place={place} projects={projects} texts={placeTexts} />
+        ))}
+      </ul>
       <DeleteSession id={session.id} description={[...whereabouts, `${session.start} ${texts.to} ${session.end}`].join(", ")} texts={texts} />
     </li>
   );
 }
 
-export function AgentSessions({ day, texts }: { day: AgentDay; texts: AgentSessionTexts }) {
+export function AgentSessions({ day, projects, placeTexts }: { day: AgentDay; projects: ProjectOption[]; placeTexts: PlaceTexts }) {
+  const texts = placeTexts.agent;
   const headingId = `agent-time-${day.date}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -107,7 +116,7 @@ export function AgentSessions({ day, texts }: { day: AgentDay; texts: AgentSessi
       {day.sideBySide && <p className="text-sm text-stone-600">{texts.sideBySide}</p>}
       <ul className="divide-y divide-stone-200 rounded-md border border-dashed border-stone-300">
         {day.sessions.map((session) => (
-          <SessionItem key={session.id} session={session} texts={texts} />
+          <SessionItem key={session.id} session={session} projects={projects} placeTexts={placeTexts} />
         ))}
       </ul>
     </section>

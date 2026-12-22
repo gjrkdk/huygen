@@ -4,8 +4,8 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { formatMinutes } from "@huygen/api/format";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { useFormProblem } from "@/lib/form-problem";
+import { destinationIn, DestinationFields, inputClass } from "./destination-fields";
 import type { ProjectOption } from "./project-option";
-import { TaskSelect } from "./task-select";
 
 export interface SuggestedHour {
   title: string;
@@ -26,12 +26,7 @@ export interface SuggestionChoice {
 
 const fieldNames = ["projectId", "taskId", "start", "end", "duration", "note"] as const;
 
-const inputClass = "rounded-md border border-stone-300 bg-white px-2 py-1 text-stone-900 aria-invalid:border-red-700";
 const buttonClass = "rounded-md border border-stone-300 bg-white px-2 py-1 font-medium text-stone-900 hover:bg-stone-100 disabled:opacity-60";
-
-function knownProject(projects: ProjectOption[], projectId: string | null) {
-  return projects.some((project) => project.id === projectId) ? projectId! : "";
-}
 
 function changesOf(data: FormData, suggestion: SuggestedHour, changing: boolean) {
   if (!changing) return {};
@@ -62,9 +57,6 @@ export function SuggestionItem({
   const [submitting, setSubmitting] = useState(false);
   const { times } = suggestion;
   const [changing, setChanging] = useState(times === null);
-  const [projectId, setProjectId] = useState(knownProject(projects, suggestion.projectId));
-  const tasks = projects.find((project) => project.id === projectId)?.tasks ?? [];
-  const suggestedTask = projectId === suggestion.projectId && tasks.some((task) => task.id === suggestion.taskId) ? suggestion.taskId! : "";
 
   async function send(request: () => Promise<Response>, unexpectedFailure: string) {
     setSubmitting(true);
@@ -81,7 +73,7 @@ export function SuggestionItem({
   function approve(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const choice = { projectId: String(data.get("projectId")), taskId: String(data.get("taskId") ?? "") || null, ...changesOf(data, suggestion, changing) };
+    const choice = { ...destinationIn(data), ...changesOf(data, suggestion, changing) };
     return send(() => onApprove(choice), texts.approveFailed);
   }
 
@@ -102,38 +94,7 @@ export function SuggestionItem({
       {children}
       {problem.formError}
       <form onSubmit={approve} className="flex flex-wrap items-end gap-2">
-        <div className="flex flex-1 flex-col gap-1">
-          <label className="flex flex-col gap-1">
-            {texts.project}
-            <select
-              name="projectId"
-              required
-              value={projectId}
-              onChange={(event) => setProjectId(event.target.value)}
-              {...problem.describedBy("projectId")}
-              className={inputClass}
-            >
-              <option value="" disabled>
-                {texts.chooseProject}
-              </option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {problem.fieldError("projectId")}
-        </div>
-        {tasks.length > 0 && (
-          <div className="flex flex-1 flex-col gap-1">
-            <label className="flex flex-col gap-1">
-              {texts.task}
-              <TaskSelect key={projectId} tasks={tasks} none={texts.noTask} defaultValue={suggestedTask} {...problem.describedBy("taskId")} className={inputClass} />
-            </label>
-            {problem.fieldError("taskId")}
-          </div>
-        )}
+        <DestinationFields projects={projects} remembered={suggestion} problem={problem} texts={texts} />
         {changing && (
           <>
             {!times && (
