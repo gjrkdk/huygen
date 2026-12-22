@@ -139,3 +139,9 @@
 - Symptom: while building #317, about 500 tests each of the `domain` and `api` suites failed in one run, and all browser tests failed at signing up with a 500. The temporary Postgres answered `could not open shared memory segment "/PostgreSQL.…": No such file or directory`. The same tests passed before and after.
 - Cause: the shared memory of running databases disappeared from `/dev/shm`. Most likely systemd removed it: `RemoveIPC` in `logind.conf` is on by default and removes the shared memory of a user when their last login session ends, also while their background processes still run. The number of login sessions on the server dropped during the run. That it was systemd was not seen in a log.
 - Fix: run the tests again; a new database gets new shared memory. To prevent it, an administrator of the server runs `loginctl enable-linger` for the user the factory runs as, or sets `RemoveIPC=no`. When many unrelated tests fail at once, look for this message before looking at the code.
+
+## A test expected an address the page leaves at once
+
+- Symptom: in CI on PR #335, which does not touch invoices, `apps/web/e2e/invoices.spec.ts` failed once at deleting a draft: it expected an address ending in `/invoices` and kept seeing `/invoices?today=2026-12-22`. It passed 10 out of 10 times locally.
+- Cause: after the deletion the app goes to `/invoices`, where `LocalTodayRedirect` replaces the address with `/invoices?today=...`. The expected address exists only between those two steps, so the test passed only when Playwright happened to look in between.
+- Fix: the test waits for the address with `today`, as `spec-4-route.spec.ts` does. For a page that renders `LocalTodayRedirect`, a test expects the address it ends on, never the one before it.

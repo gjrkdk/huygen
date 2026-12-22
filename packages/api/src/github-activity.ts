@@ -162,6 +162,10 @@ function commitOfMerge({ mergeCommit, headRefOid }: MergedAs) {
   return mergeCommit && !wasMergedByPushingItsHead ? [mergeCommit.oid] : [];
 }
 
+function mergesAnotherBranch({ parents }: GitHubCommitDetails) {
+  return parents.totalCount > 1;
+}
+
 function momentsOfNumbered(item: GitHubIssueOrPullRequest, login: string): ActivityMoment[] {
   const isOwn = (account: { login?: string } | null) => account?.login === login;
   const moment = (kind: MomentKind, createdAt: string, url = item.url) => {
@@ -203,7 +207,7 @@ async function momentsOfCommits(gitHub: GitHubApi, commits: CommitInRepository[]
   const mergeCommits = new Set([...numbered.filter(isPullRequest), ...pullRequestsOfCommits].flatMap(commitOfMerge));
   return commits.flatMap((commit) => {
     const found = detailsByOid.get(commit.oid);
-    if (!found || mergeCommits.has(commit.oid)) return [];
+    if (!found || mergesAnotherBranch(found) || mergeCommits.has(commit.oid)) return [];
     const logins = nodesOf(found.authors).flatMap(({ user }) => user?.login ?? []);
     return momentIn(commit.repository, {
       id: commitIdOf(commit),

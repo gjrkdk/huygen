@@ -14,6 +14,7 @@ import { archiveTask } from "../archive-task";
 import { approveCalendarSuggestion } from "../calendar/calendar-suggestions";
 import { calendarEvent, fakeCalendar } from "../calendar/fake-calendar";
 import { changeProjectTasks } from "../change-project-tasks";
+import { deleteTimeEntry } from "../delete-time-entry";
 import { listTimeEntries } from "../list-time-entries";
 import { ActivityUnavailable, combinedActivity, type ActivityMoment, type ProviderActivity } from "./activity-source";
 import { ActivitySuggestionNotFound, approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "./activity-suggestions";
@@ -324,6 +325,15 @@ describe("a gap question", () => {
     expect(await gapTimesOf(actor)).toEqual([]);
   });
 
+  it("is not asked over an answered moment of another project in the minute an hour ended", async () => {
+    const { actor, acme, northwind } = await withMoments();
+    await answerWithDuration(actor, momentAt(shop, "10:00:48"), northwind.id, "1:00");
+    await hourBetween(actor, acme.id, "09:00", "10:00");
+    await hourBetween(actor, acme.id, "13:00", "14:00");
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
   it("is not asked over an answered moment with other work between it and the hour", async () => {
     const { actor, acme } = await withMoments();
     await hourBetween(actor, acme.id, "09:00", "10:00");
@@ -356,7 +366,7 @@ describe("a gap question", () => {
   });
 
   it("leaves the question about a moment right after an hour that does not cover it", async () => {
-    const { actor, northwind } = await withMoments(...momentsAt(portal, "11:00:40"));
+    const { actor, northwind } = await withMoments(...momentsAt(portal, "11:01:10"));
     await hourBetween(actor, northwind.id, "10:00", "11:00");
 
     expect((await listActivitySuggestions(database, actor, sources, day)).suggestions.map(({ kind }) => kind)).toEqual(["moment_question"]);
@@ -409,6 +419,108 @@ describe("a gap question", () => {
     expect(await invalidFieldsOf(neverSuggestActivityFrom(database, actor, sources, { ...day, id: gap!.id, place: repository(portal) }))).toEqual({
       place: "Choose a place of this suggestion.",
     });
+  });
+});
+
+describe("a gap question at single moments with seconds", () => {
+  it("has its edges on their whole minutes, and the hour it adds has no seconds", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "15:43:48", "17:20:40"));
+
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual(["how long at 15:43 (Acme)", "gap 15:43 to 17:20 (Acme)", "how long at 17:20 (Acme)"]);
+    const [gap] = await gapsOf(actor);
+    expect(gap).toMatchObject({ startsAt: "2026-12-18T14:43:00.000Z", endsAt: "2026-12-18T16:20:00.000Z", minutes: 97 });
+
+    const entry = await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: acme.id });
+
+    expect(entry).toMatchObject({ startsAt: "2026-12-18T14:43:00.000Z", durationMinutes: 97 });
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual([]);
+  });
+
+  it("is asked from 30 minutes up to 4 hours between those whole minutes", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "10:00:50", "15:00:40", "19:01:10"));
+    await hourBetween(actor, acme.id, "10:30", "11:00");
+
+    expect(await gapTimesOf(actor)).toEqual(["10:00 to 10:30", "11:00 to 15:00"]);
+  });
+
+  it("is not asked from a moment in the minute an hour on another project ended, and neither is the moment question", async () => {
+    const { actor, acme, northwind } = await withMoments(...momentsAt(portal, "10:00:48", "12:00"));
+    await hourBetween(actor, northwind.id, "09:00", "10:00");
+
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual(["how long at 12:00 (Acme)"]);
+  });
+
+  it("keeps the question after it when the one before it is approved", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "09:00:10", "11:00:40", "13:00:20"));
+    const [morning, afternoon] = await gapsOf(actor);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: morning!.id, projectId: acme.id });
+
+    expect(await gapsOf(actor)).toEqual([afternoon]);
+  });
+
+  it("is asked next to other work on another project within the minute of a moment", async () => {
+    const { actor, northwind } = await withProjects();
+    await chooseTitle(actor, "Standup", "2026-12-03", { projectId: northwind.id });
+    calendar.connect(actor.userId, [meeting("Standup", "09:00", "10:00")]);
+    activity.connect(actor.userId, [...momentsAt(portal, "10:00:48", "12:00:20"), momentAt(shop, "12:00:50")]);
+
+    expect(await gapTimesOf(actor)).toEqual(["10:00 to 12:00"]);
+  });
+
+  it("ends the moment questions on both edges when it is approved on another project", async () => {
+    const { actor, northwind } = await withMoments(...momentsAt(portal, "15:43:48", "17:20:40"));
+    const [gap] = await gapsOf(actor);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: northwind.id });
+
+    expect((await listActivitySuggestions(database, actor, sources, day)).suggestions).toEqual([]);
+  });
+
+  it("leaves the question at its end when it is approved with an earlier end", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "15:43:48", "17:20:40"));
+    const [gap] = await gapsOf(actor);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: acme.id, start: "15:43", end: "17:00" });
+
+    expect(await shownTo(actor, { [acme.id]: "Acme" })).toEqual(["how long at 17:20 (Acme)"]);
+  });
+
+  it("comes back with the moment questions on its edges when the hour it became is deleted", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "09:00:10", "11:00:40", "13:00:20"));
+    const before = await listActivitySuggestions(database, actor, sources, day);
+    const [gap] = await gapsOf(actor);
+    const entry = await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: acme.id });
+
+    await deleteTimeEntry(database, actor, entry.id);
+
+    expect(await listActivitySuggestions(database, actor, sources, day)).toEqual(before);
+  });
+
+  it("is followed by one on the project it was approved on, when that is another than proposed", async () => {
+    const { actor, northwind } = await withMoments(...momentsAt(portal, "09:00:10", "11:00:40"));
+    await hourBetween(actor, northwind.id, "13:00", "14:00");
+    const [gap] = await gapsOf(actor);
+
+    await approveActivitySuggestion(database, actor, sources, { ...day, id: gap!.id, projectId: northwind.id });
+
+    expect(await shownTo(actor, { [northwind.id]: "Northwind" })).toEqual(["gap 11:00 to 13:00 (Northwind)"]);
+  });
+
+  it("does not come back when it was ignored while its edges still had seconds", async () => {
+    const { actor } = await withMoments(...momentsAt(portal, "15:43:48", "17:20:40"));
+    await asMemberUser(database, actor.userId, (transaction) =>
+      transaction.insert(ignoredGaps).values({ userId: actor.userId, startsAt: new Date(at("15:43:48")), endsAt: new Date(at("17:20:40")) }),
+    );
+
+    expect(await gapTimesOf(actor)).toEqual([]);
+  });
+
+  it("starts at the end of an hour that ended within the same minute", async () => {
+    const { actor, acme } = await withMoments(...momentsAt(portal, "10:00:48", "12:00"));
+    await hourBetween(actor, acme.id, "09:00", "10:00:30");
+
+    expect(await gapsOf(actor)).toEqual([expect.objectContaining({ startsAt: "2026-12-18T09:00:30.000Z", endsAt: "2026-12-18T11:00:00.000Z" })]);
   });
 });
 

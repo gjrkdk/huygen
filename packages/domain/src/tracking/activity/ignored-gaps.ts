@@ -1,10 +1,11 @@
 import { and, eq, gt, ignoredGaps, lt, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
+import { wholeMinuteOf } from "../duration";
 import type { TimeRange, TimeSpan } from "../suggestion";
 
 export function gapKeyOf({ startsAt, endsAt }: TimeSpan) {
-  return `${startsAt.toISOString()} ${endsAt.toISOString()}`;
+  return `${wholeMinuteOf(startsAt).toISOString()} ${wholeMinuteOf(endsAt).toISOString()}`;
 }
 
 export async function ignoredGapsIn(transaction: Transaction, actor: Actor, { from, to }: TimeRange) {

@@ -66,6 +66,7 @@ export interface GitHubCommitDetails {
   url: string;
   authors: Nodes<{ user: Account | null }>;
   associatedPullRequests: Nodes<MergedAs>;
+  parents: { totalCount: number };
 }
 
 const commitFields = "id oid authoredDate author { user { login } }";
@@ -235,4 +236,5 @@ fragment CommitDetails on Commit {
   url
   authors(first: 10) { nodes { user { login } } }
   associatedPullRequests(first: 5) { nodes { ${mergedAsFields} } }
+  parents { totalCount }
 }`;

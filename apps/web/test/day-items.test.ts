@@ -21,6 +21,13 @@ describe("the items of a day on the time page", () => {
     expect(dayItems([nine], [late, early])).toEqual([{ suggestion: early }, { entry: nine }, { suggestion: late }]);
   });
 
+  it("keeps suggestions within the same minute in the order they were given", () => {
+    const moment = suggestion("moment at 15:43", "2026-12-18T14:43:48.000Z");
+    const stretch = suggestion("stretch from 15:43", "2026-12-18T14:43:00.000Z");
+
+    expect(dayItems([], [moment, stretch])).toEqual([{ suggestion: moment }, { suggestion: stretch }]);
+  });
+
   it("shows hours without times after the hours and suggestions that have them", () => {
     const typed = hour("typed", null);
     const timed = hour("timed", "2026-12-18T13:00:00.000Z");

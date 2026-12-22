@@ -43,6 +43,10 @@ export function elapsedMinutes(startsAt: Date, endsAt: Date) {
   return withinADay(Math.max(minutes, 1));
 }
 
+export function wholeMinuteOf(moment: Date) {
+  return new Date(Math.floor(moment.getTime() / 60_000) * 60_000);
+}
+
 const timeOfDay = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function minutesSinceMidnight(text: string | undefined) {

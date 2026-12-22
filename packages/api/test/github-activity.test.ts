@@ -101,6 +101,7 @@ function details(oid: string, changes: Partial<Details> = {}): Details {
     url: `https://github.com/gjrkdk/huygen/commit/${oid}`,
     authors: { nodes: [{ user: { login: member.login } }] },
     associatedPullRequests: { nodes: [] },
+    parents: { totalCount: 1 },
     ...changes,
   };
 }
@@ -123,7 +124,7 @@ function commitsAmong(moments: ActivityMoment[]) {
 }
 
 describe("the member's moments at GitHub", () => {
-  it("are the commits, the opening and the merge of a recorded pull request, without its squash commit or the close after the merge", async () => {
+  it("are the commits, the opening and the merge of a recorded pull request, without its merge of main, its squash commit or the close after the merge", async () => {
     const { read } = gitHubWith({ authored: [authored310], events: [push("15051fe55bd29200ef7fed3bc249ffd373850a85", { ref: "refs/heads/main" })], histories: { "15051fe55bd29200ef7fed3bc249ffd373850a85": { repository: "gjrkdk/huygen", commits: recorded.historyOfMain } } });
 
     const moments = await read();
@@ -132,7 +133,6 @@ describe("the member's moments at GitHub", () => {
       "2026-12-21T20:58:25Z commit",
       "2026-12-21T20:58:29Z pull_request_opened",
       "2026-12-21T21:06:28Z commit",
-      "2026-12-21T21:47:00Z commit",
       "2026-12-21T21:55:01Z pull_request_merged",
     ]);
     expect(moments.find(({ at }) => at.toISOString() === "2026-12-21T20:58:25.000Z")).toEqual({
@@ -297,6 +297,22 @@ describe("the member's commits", () => {
     expect(await read()).toEqual([]);
   });
 
+  it("are not the merges of another branch into theirs, in a pull request or pushed without one", async () => {
+    const { read } = gitHubWith({
+      authored: [pullRequestWith([commit("m1", "2026-12-21T21:50:00Z"), commit("own1", "2026-12-21T21:55:00Z")])],
+      events: [push("m2")],
+      histories: { m2: { repository: "gjrkdk/huygen", commits: [commit("m2", "2026-12-21T22:01:00Z"), commit("own2", "2026-12-21T21:58:00Z")] } },
+      commits: [
+        details("m1", { messageHeadline: "Merge branch 'main' into feature", parents: { totalCount: 2 } }),
+        details("own1"),
+        details("m2", { messageHeadline: "Merge remote-tracking branch 'origin/main' into feature", parents: { totalCount: 2 } }),
+        details("own2"),
+      ],
+    });
+
+    expect(commitsAmong(await read()).map(({ title }) => title)).toEqual(["Commit own2", "Commit own1"]);
+  });
+
   it("are not those of others, a bot or an unknown author", async () => {
     const others = pullRequestWith([commit("e1", "2026-12-21T10:00:00Z", "ada"), commit("e2", "2026-12-21T10:01:00Z", "gjrkdk-factory[bot]"), commit("e3", "2026-12-21T10:02:00Z", null)]);
 
@@ -447,13 +463,13 @@ describe("GitHub answering in part", () => {
   it.each([403, 404, 422])("goes on without the events feed when that is refused with %s", async (status) => {
     const { read } = gitHubWith({ authored: [authored310], events: () => Response.json({ message: "Resource not accessible by integration" }, { status }) });
 
-    expect(await read()).toHaveLength(5);
+    expect(await read()).toHaveLength(4);
   });
 
   it("skips a node GitHub leaves empty", async () => {
     const { read } = gitHubWith({ authored: [null as unknown as Numbered, authored310] });
 
-    expect(await read()).toHaveLength(5);
+    expect(await read()).toHaveLength(4);
   });
 });
 
