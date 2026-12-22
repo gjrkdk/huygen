@@ -1,0 +1,105 @@
+-- c5-none 0
+time page activity answer: 409
+[no machine] 0 suggestions
+REST without machine {"status":409,"body":{"error":"Nothing is connected that Huygen can suggest hours from your activity with."}}
+-- c1 37.196
+POST agent-events 204
+time page activity answer: 200
+[one live prompt] 1 suggestions
+    HOW LONG DID THIS TAKE? | live-branch | 20:51 | Prompt: live-branch | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+links in suggestion: 0
+REST one prompt {"status":200,"body":{"suggestions":[{"id":"dbfccfb1f01bd7ab91572a2e2c94d7fa3a86a97db6f025339e283526ee0e2452","date":"2026-12-22","note":"live-branch","projectId":null,"taskId":null,"places":[{"kind":"repository","id":"acme/portal","name":"acme/portal"}],"moments":[{"at":"2026-12-22T20:51:34.888Z","time":"20:51","kind":"prompt","source":"agent","agent":"Claude Code","place":"acme/portal","title":"live-branch","url":null,"madeWithAgent":false}],"kind":"moment_question"}],"unavailableSources":[]}}
+-- c2 43.611
+time page activity answer: 200
+[seeded] 5 suggestions
+    SUGGESTED FROM YOUR ACTIVITY | repair-login, settings | 08:45 to 09:40 | 0:55 | 09:00 | Prompt: repair-login | Claude Code, acme/portal | 09:20 | Prompt: repair-login | Claude Code, acme/portal | 09:40 | Prompt: settings | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Websi
+    SUGGESTED FROM YOUR ACTIVITY | repair-login | 10:45 to 11:20 | 0:35 | 11:00 | Prompt: repair-login | Claude Code, acme/portal | 11:20 | Prompt: repair-login | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    HOW LONG DID THIS TAKE? | late | 16:00 | Prompt: late | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+    HOW LONG DID THIS TAKE? | notes | 10:00 | Prompt | Claude Code, notes | Never suggest from notes (Folder) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+    HOW LONG DID THIS TAKE? | discounts | 10:00 | Prompt: discounts | Claude Code, northwind/shop | Never suggest from northwind/shop (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+[after approve: choice and gap] 5 suggestions
+    DID YOU WORK ON THIS IN BETWEEN? | Website · Acme | 09:40 to 10:45 | 1:05 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | repair-login | 10:45 to 11:20 | 0:35 | 11:00 | Prompt: repair-login | Claude Code, acme/portal | 11:20 | Prompt: repair-login | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    HOW LONG DID THIS TAKE? | late | 16:00 | Prompt: late | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+    HOW LONG DID THIS TAKE? | notes | 10:00 | Prompt | Claude Code, notes | Never suggest from notes (Folder) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+    HOW LONG DID THIS TAKE? | discounts | 10:00 | Prompt: discounts | Claude Code, northwind/shop | Never suggest from northwind/shop (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+selected on next block: Website · Acme
+time page activity answer: 200
+[after never suggest, ignore, re-report] 3 suggestions
+    DID YOU WORK ON THIS IN BETWEEN? | Website · Acme | 09:40 to 10:45 | 1:05 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | repair-login | 10:45 to 11:20 | 0:35 | 11:00 | Prompt: repair-login | Claude Code, acme/portal | 11:20 | Prompt: repair-login | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    HOW LONG DID THIS TAKE? | late | 16:00 | Prompt: late | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+-- c3-hour 58.361
+time page activity answer: 200
+[prompts inside the approved hour] 3 suggestions
+    DID YOU WORK ON THIS IN BETWEEN? | Website · Acme | 09:40 to 10:45 | 1:05 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | repair-login | 10:45 to 11:20 | 0:35 | 11:00 | Prompt: repair-login | Claude Code, acme/portal | 11:20 | Prompt: repair-login | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    HOW LONG DID THIS TAKE? | late | 16:00 | Prompt: late | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+inside-hour shown: 0
+-- c7 62.924
+list rows: [
+  '11:00\nPrompt: repair-login\nClaude Code, acme/portal',
+  '11:20\nPrompt: repair-login\nClaude Code, acme/portal'
+] links 0
+-- c5-mcp 64.463
+REST prompts only status 200
+MCP isError false 3 activity suggestions from 15 Dec 2026 to 22 Dec 2026:
+20 Dec 2026, 09:40 to 10:45, did you work on this in between? (suggestion a62053cdd942d5cad6fcc0243cc25c181d0264b3f212dae23e95bec50bccd509, project e212d2c6-64c3-4a80-8cc9-fdd55f01a303)
+20 Dec 2026, 10:45 to 11:20 (suggestion ebfdd550bc748b608cbbaa09f85184bf6c416ac2aa9a8cd4f85bf6f4ad25df71, project e212d2c6-64c3-4a80-8cc9-fdd55f01a303)
+- 11:00, prompt in acme/portal from Claude Code: repair-login
+- 11:20, prompt in acme/portal from Claude Code: repair-login
+20 Dec 2026, how long did this take? (suggestion 7aeaded1dca4ba48d184775600f681b3b578fffa1af49b58caf279e429fb5b2f, project e212d2c6-64c3-4a80-8cc9-fdd55f01a303)
+- 16:00, prompt in acme/portal from Claude Code: late
+-- c4 69.214
+time page activity answer: 409
+[machine not typed] 0 suggestions
+REST not typed {"status":409,"body":{"error":"Nothing is connected that Huygen can suggest hours from your activity with."}}
+time page activity answer: 200
+[typed again] 3 suggestions
+    DID YOU WORK ON THIS IN BETWEEN? | Website · Acme | 09:40 to 10:45 | 1:05 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | repair-login | 10:45 to 11:20 | 0:35 | 11:00 | Prompt: repair-login | Claude Code, acme/portal | 11:20 | Prompt: repair-login | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    HOW LONG DID THIS TAKE? | late | 16:00 | Prompt: late | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+-- c2-github 83.543
+time page activity answer: 200
+[B: GitHub, Linear, calendar, no prompts] 9 suggestions
+    SUGGESTED FROM YOUR CALENDAR | Standup | 09:00 to 09:15 | 0:15 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Repair the login on Safari, Rename the settings | 09:15 to 10:45 | 1:30 | 09:32 | Commit: Keep the session on Safari | GitHub, acme/portal | 09:58 | Commit: Test the session on Safari | GitHub, acme/portal | 10:05 | Commit: Cover the session with tests | GitHub, acme/portal, made with an agent | 10
+    SUGGESTED FROM YOUR CALENDAR | Weekly | 11:00 to 12:00 | 1:00 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Discount codes | 12:05 to 12:55 | 0:50 | 12:20 | Status changed: Discount codes | Linear, Northwind shop | 12:55 | Comment: Discount codes | Linear, Northwind shop | Never suggest from Northwind shop (Linear project) | Never suggest from Northwind (Linear team) | Project | Choose a project | Websit
+    SUGGESTED FROM YOUR CALENDAR | Acme workshop | 14:00 to 15:30 | 1:30 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Repair the login on Safari | 15:50 to 16:20 | 0:30 | 16:05 | Commit: Tidy the login page | GitHub, acme/portal | 16:18 | Pull request merged: Repair the login on Safari | GitHub, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Chan
+    HOW LONG DID THIS TAKE? | Login fails on Firefox | 21:40 | Comment: Login fails on Firefox | GitHub, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+    SUGGESTED FROM YOUR CALENDAR | Weekly | 11:00 to 12:00 | 1:00 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Login fails on Safari | 13:05 to 13:45 | 0:40 | 13:20 | Issue opened: Login fails on Safari | GitHub, acme/portal | 13:41 | Comment: Login fails on Safari | GitHub, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+-- c2-github-after 127.365
+time page activity answer: 200
+[B: with prompts] 9 suggestions
+    SUGGESTED FROM YOUR CALENDAR | Standup | 09:00 to 09:15 | 0:15 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Repair the login on Safari, Rename the settings | 09:15 to 10:45 | 1:30 | 09:32 | Commit: Keep the session on Safari | GitHub, acme/portal | 09:40 | Prompt: repair-login | Claude Code, acme/portal | 09:58 | Commit: Test the session on Safari | GitHub, acme/portal | 10:05 | Commit: Cover the session
+    SUGGESTED FROM YOUR CALENDAR | Weekly | 11:00 to 12:00 | 1:00 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Discount codes | 12:05 to 12:55 | 0:50 | 12:20 | Status changed: Discount codes | Linear, Northwind shop | 12:55 | Comment: Discount codes | Linear, Northwind shop | Never suggest from Northwind shop (Linear project) | Never suggest from Northwind (Linear team) | Project | Choose a project | Websit
+    SUGGESTED FROM YOUR CALENDAR | Acme workshop | 14:00 to 15:30 | 1:30 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Repair the login on Safari | 15:50 to 16:40 | 0:50 | 16:05 | Commit: Tidy the login page | GitHub, acme/portal | 16:18 | Pull request merged: Repair the login on Safari | GitHub, acme/portal | 16:40 | Prompt: repair-login | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Pr
+    HOW LONG DID THIS TAKE? | Login fails on Firefox | 21:40 | Comment: Login fails on Firefox | GitHub, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+    SUGGESTED FROM YOUR CALENDAR | Weekly | 11:00 to 12:00 | 1:00 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Login fails on Safari | 13:05 to 13:45 | 0:40 | 13:20 | Issue opened: Login fails on Safari | GitHub, acme/portal | 13:41 | Comment: Login fails on Safari | GitHub, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+morning: SUGGESTED FROM YOUR ACTIVITY | Repair the login on Safari, Rename the settings | 09:15 to 10:45 | 1:30 | 09:32 | Commit: Keep the session on Safari | GitHub, acme/portal | 09:40 | Prompt: repair-login | Claude Code, acme/portal | 09:58 | Commit: Test the session on Safari | GitHub, acme/portal | 10:05 | Commit: Cover the session with tests | GitHub, acme/portal, made with an agent | 10:21 | Pull request opened: Repair the login on Safari | GitHub, acme/portal | 10:44 | Review: Rename the settings | GitHub, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+prompts at 11:30/11:45 shown: 0 server-branch shown: 0
+-- c7-note 135.01
+approved hour: Website · Acme | Repair the login on Safari, Rename the settings | From activity | €95.50 per hour | 1:30 | Edit | Resume | Delete
+-- c3 139.031
+[B after approve] 8 suggestions
+    SUGGESTED FROM YOUR CALENDAR | Standup | 09:00 to 09:15 | 0:15 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR CALENDAR | Weekly | 11:00 to 12:00 | 1:00 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Discount codes | 12:05 to 12:55 | 0:50 | 12:20 | Status changed: Discount codes | Linear, Northwind shop | 12:55 | Comment: Discount codes | Linear, Northwind shop | Never suggest from Northwind shop (Linear project) | Never suggest from Northwind (Linear team) | Project | Choose a project | Websit
+    SUGGESTED FROM YOUR CALENDAR | Acme workshop | 14:00 to 15:30 | 1:30 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Repair the login on Safari | 15:50 to 16:40 | 0:50 | 16:05 | Commit: Tidy the login page | GitHub, acme/portal | 16:18 | Pull request merged: Repair the login on Safari | GitHub, acme/portal | 16:40 | Prompt: repair-login | Claude Code, acme/portal | Never suggest from acme/portal (Repository) | Pr
+    HOW LONG DID THIS TAKE? | Login fails on Firefox | 21:40 | Comment: Login fails on Firefox | GitHub, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Duration | or | Start | End | Note | Approve | Ignore
+    SUGGESTED FROM YOUR CALENDAR | Weekly | 11:00 to 12:00 | 1:00 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+    SUGGESTED FROM YOUR ACTIVITY | Login fails on Safari | 13:05 to 13:45 | 0:40 | 13:20 | Issue opened: Login fails on Safari | GitHub, acme/portal | 13:41 | Comment: Login fails on Safari | GitHub, acme/portal | Never suggest from acme/portal (Repository) | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+-- c6 142.421
+[
+  'GitHub rejects as unreachable: answered after 150 ms, 2 suggestions (11:30 prompt, 11:45 prompt ; 16:40 prompt), unavailableSources=["github"]',
+  'GitHub answers only after 4 s: answered after 4072 ms, 3 suggestions ( ; 11:30 prompt, 11:45 prompt ; 16:40 prompt), unavailableSources=[]'
+]
+-- end 148.59

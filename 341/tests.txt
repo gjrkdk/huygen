@@ -1,0 +1,26 @@
+Head commit fd8422df31f4878fe4f56c1fccf154fe1ef30485
+Local tests of the touched packages (web build also passed)
+=== db
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+EXIT db 0
+=== domain
+ Test Files  95 passed (95)
+      Tests  1709 passed (1709)
+EXIT domain 0
+=== api
+ Test Files  85 passed | 1 skipped (86)
+      Tests  1002 passed | 3 skipped (1005)
+EXIT api 0
+=== web
+ Test Files  18 passed (18)
+      Tests  108 passed (108)
+EXIT web 0
+
+gh pr checks 350
+check	pass	7m56s	https://github.com/gjrkdk/huygen/actions/runs/51165176762/job/158020455350	
+docker	pass	1m27s	https://github.com/gjrkdk/huygen/actions/runs/51165176762/job/158020455047	
+e-invoices	pass	44s	https://github.com/gjrkdk/huygen/actions/runs/51165176762/job/158020455309	
+hosted	pass	1m9s	https://github.com/gjrkdk/huygen/actions/runs/51165176762/job/158020455167	
+
+First local domain run hung while the disk of the server was full (1 failure in task-rates.test.ts) and was stopped; the rerun above passed completely.
