@@ -1,194 +1,80 @@
-[
- {
-  "crit": "1",
-  "label": "new person lands signed in without password",
-  "ok": true,
-  "detail": "http://localhost:3460/time"
- },
- {
-  "crit": "1",
-  "label": "address is the verified GitHub address",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "1",
-  "label": "only sign in method is GitHub",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "1",
-  "label": "no verified address: refused with message",
-  "ok": true,
-  "detail": "Your GitHub account has no verified email address. Verify one at GitHub, then try again. |"
- },
- {
-  "crit": "2",
-  "label": "hosted: without the terms it does not leave for GitHub",
-  "ok": true,
-  "detail": "Agree to the terms and the privacy statement to sign up. |"
- },
- {
-  "crit": "2",
-  "label": "hosted: API refuses too",
-  "ok": true,
-  "detail": "422 {\"error\":\"Some fields are not filled in correctly.\",\"fields\":{\"agreedToTerms\":\"Agree to the terms and the privacy statement to sign up.\"}}"
- },
- {
-  "crit": "2",
-  "label": "SIGN_UP=first: the first account signs up with GitHub",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "2",
-  "label": "SIGN_UP=first: second sign up refused, same as Google",
-  "ok": true,
-  "detail": "{\"github\":\"403 {\\\"error\\\":\\\"Sign up is closed on this server. Ask someone in a workspace to invite you.\\\"}\",\"google\":\"403 {\\\"error\\\":\\\"Sign up is closed on this server. Ask someone in a workspace to invite you.\\\"}\"}"
- },
- {
-  "crit": "2",
-  "label": "SIGN_UP=first: sign in does not create a second account",
-  "ok": true,
-  "detail": "No Huygen account uses this GitHub address yet. Sign up first. |"
- },
- {
-  "crit": "2",
-  "label": "SIGN_UP=first: an invited person can still sign up with GitHub",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "2",
-  "label": "sign up limit (2 per hour) applies to GitHub",
-  "ok": true,
-  "detail": "{\"1\":200,\"2\":200,\"3\":429} Too many sign up attempts from this address. Try again later. |"
- },
- {
-  "crit": "2",
-  "label": "Google shares the same limit",
-  "ok": true,
-  "detail": "429"
- },
- {
-  "crit": "3",
-  "label": "existing GitHub user signs in",
-  "ok": true,
-  "detail": "http://localhost:3460/time"
- },
- {
-  "crit": "4",
-  "label": "GitHub signin for an existing address is refused",
-  "ok": true,
-  "detail": "An account with this email address exists already. Sign in to it first, then link GitHub from your profile. |"
- },
- {
-  "crit": "4",
-  "label": "GitHub signup for an existing address is refused",
-  "ok": true,
-  "detail": "An account with this email address exists already. Sign in to it first, then link GitHub from your profile. |"
- },
- {
-  "crit": "4",
-  "label": "nothing was linked to the existing account",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "5",
-  "label": "GitHub with another address links from profile",
-  "ok": true,
-  "detail": "Password, GitHub"
- },
- {
-  "crit": "5",
-  "label": "Huygen account keeps its address",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "5",
-  "label": "Google with another address links from profile",
-  "ok": true,
-  "detail": "Password, Google, GitHub"
- },
- {
-  "crit": "5",
-  "label": "Microsoft with another address links from profile",
-  "ok": true,
-  "detail": "Password, Google, Microsoft, GitHub"
- },
- {
-  "crit": "5",
-  "label": "signing in with the linked GitHub opens that account",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "6",
-  "label": "GitHub account of another user is refused with message",
-  "ok": true,
-  "detail": "This GitHub account is already linked to another Huygen account. |"
- },
- {
-  "crit": "6",
-  "label": "second account did not get GitHub",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "6",
-  "label": "GitHub still opens the first account",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "7",
-  "label": "invitation, other-address: refused",
-  "ok": true,
-  "detail": "This invitation is for another email address. Use the GitHub account of the address it was sent to. |"
- },
- {
-  "crit": "7",
-  "label": "invitation, unverified: refused",
-  "ok": true,
-  "detail": "Your GitHub account has no verified email address. Verify one at GitHub, then try again. |"
- },
- {
-  "crit": "7",
-  "label": "invitation, invited-address: accepted",
-  "ok": true,
-  "detail": "http://localhost:3460/time guest-32575@example.com"
- },
- {
-  "crit": "8",
-  "label": "unlinking the only way to sign in is refused",
-  "ok": true,
-  "detail": "GitHub is the only way you sign in. Set a password through the password reset first, then unlink GitHub. |"
- },
- {
-  "crit": "8",
-  "label": "with another method left, unlinking works",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "9",
-  "label": "no keys: no GitHub button on sign in",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "9",
-  "label": "no keys: no GitHub button on sign up",
-  "ok": true,
-  "detail": ""
- },
- {
-  "crit": "9",
-  "label": "no keys: no GitHub button on profile",
-  "ok": true,
-  "detail": ""
- }
-]
+{
+  "head": "e8aa92f00b1fafaf7385625cae427d7c5f4a86e9",
+  "results": [
+    {
+      "id": "c1",
+      "title": "sign up without password",
+      "ok": true
+    },
+    {
+      "id": "c1",
+      "title": "unverified address refused",
+      "ok": true
+    },
+    {
+      "id": "c1",
+      "title": "GitHub API emails503: message, no account",
+      "ok": true
+    },
+    {
+      "id": "c1",
+      "title": "GitHub API unreachable: message, no account",
+      "ok": true
+    },
+    {
+      "id": "c2",
+      "title": "hosted: terms before leaving",
+      "ok": true
+    },
+    {
+      "id": "c2",
+      "title": "SIGN_UP=first as with Google",
+      "ok": true
+    },
+    {
+      "id": "c2",
+      "title": "sign up limit, shared with Google",
+      "ok": true
+    },
+    {
+      "id": "c3",
+      "title": "sign in with GitHub",
+      "ok": true
+    },
+    {
+      "id": "c4",
+      "title": "existing address refused",
+      "ok": true
+    },
+    {
+      "id": "c5",
+      "title": "link other address from profile: GitHub, Google, Microsoft",
+      "ok": true
+    },
+    {
+      "id": "c6",
+      "title": "GitHub account on a second account refused",
+      "ok": true
+    },
+    {
+      "id": "c7",
+      "title": "invitation only with the invited verified address",
+      "ok": true
+    },
+    {
+      "id": "c8",
+      "title": "unlink only method refused",
+      "ok": true
+    },
+    {
+      "id": "c9",
+      "title": "no keys, no GitHub button",
+      "ok": true
+    },
+    {
+      "id": "c10",
+      "title": "self hosting guide",
+      "ok": true
+    }
+  ]
+}
