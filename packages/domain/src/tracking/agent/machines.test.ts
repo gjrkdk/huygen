@@ -4,7 +4,7 @@ import { afterAll, describe, expect, inject, it } from "vitest";
 import { testIdentityOptions } from "../../../test/identity";
 import { invalidFieldsOf } from "../../../test/invalid-input";
 import { createIdentity, type Actor } from "../../identity/identity";
-import { hashOfToken } from "../../identity/invitations";
+import { hashOfToken } from "../../identity/token";
 import { machineOfToken, reportAgentEvent, UnknownMachineToken, type AgentEvent } from "./agent-events";
 import { addMachine, changeMachine, listMachines, MachineNotFound, revokeMachine } from "./machines";
 

@@ -5,7 +5,7 @@ const english = {
   explanation:
     "Add each computer or server where a coding agent works for you, so it can report when its sessions run and in which repository. Only you see your machines.",
   typesPrompts: "I type the prompts on this machine myself",
-  typesPromptsExplanation: "Leave this off for a server that runs agents on its own.",
+  typesPromptsExplanation: "Turn this off for a server that runs agents on its own.",
   doesNotTypePrompts: "I do not type the prompts on this machine myself",
   name: "Name of the machine",
   add: "Add machine",
@@ -43,7 +43,7 @@ const dutch: MachineTexts = {
   explanation:
     "Voeg elke computer of server toe waar een coding agent voor je werkt, zodat die kan melden wanneer zijn sessies lopen en in welke repository. Alleen jij ziet je machines.",
   typesPrompts: "Ik typ de prompts op deze machine zelf",
-  typesPromptsExplanation: "Laat dit uit voor een server die zelfstandig agents draait.",
+  typesPromptsExplanation: "Zet dit uit voor een server die zelfstandig agents draait.",
   doesNotTypePrompts: "Ik typ de prompts op deze machine niet zelf",
   name: "Naam van de machine",
   add: "Machine toevoegen",

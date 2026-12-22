@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { signInProviderTexts } from "@/lib/sign-in-providers";
@@ -6,7 +5,7 @@ import { activityConnectionTexts, activityTexts } from "@/lib/activity";
 import { cameBackFromActivityConnection } from "@/lib/activity-connection-texts";
 import { calendarTexts } from "@/lib/calendar";
 import { cameBackFromCalendar } from "@/lib/calendar-texts";
-import { machineTextsFor } from "@/lib/machine-texts";
+import { machineTexts } from "@/lib/machines";
 import { isHosted } from "@/lib/hosted";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { LegalSection } from "@/lib/legal-links";
@@ -71,7 +70,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       {calendarConnections.length > 0 && <CalendarConnections calendars={calendarConnections} texts={await calendarTexts({ provider, error })} />}
       {connections.length > 0 && <ActivityConnections connections={connections} texts={await activityConnectionTexts({ provider, error })} />}
       {places.length > 0 && <NeverSuggestedPlaces places={places} texts={await activityTexts()} />}
-      <Machines {...await machines.json()} texts={machineTextsFor((await headers()).get("accept-language"))} />
+      <Machines {...await machines.json()} texts={await machineTexts()} />
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
       {role !== "owner" && <LeaveWorkspace />}
       <DeleteAccount deletion={await deletion.json()} withInvoiceList />

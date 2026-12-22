@@ -139,7 +139,7 @@ describe("reporting an agent event", () => {
   it("takes every kind of event, in a repository or a folder, with or without a branch", async () => {
     const { cookie, session } = await signUp();
     const { token } = await addedMachine(cookie);
-    const { branch: _, ...withoutBranch } = promptNow();
+    const withoutBranch = { ...promptNow(), branch: undefined };
     const kinds = ["session_start", "prompt", "stop", "sign_of_life", "session_end"];
 
     for (const kind of kinds) {

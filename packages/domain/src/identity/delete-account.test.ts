@@ -328,6 +328,7 @@ describe("the machines of an account", () => {
 
     expect(await storedFor(ada.actor)).toEqual({ machines: 0, events: 0 });
     await expect(machineOfToken(database, tokenOfAda)).rejects.toThrow(UnknownMachineToken);
+    await expect(addMachine(database, ada.actor, { name: "Too late", typesPrompts: true })).rejects.toThrow(Unauthenticated);
     expect(await storedFor(grace.actor)).toEqual({ machines: 1, events: 1 });
     expect(await machineOfToken(database, tokenOfGrace)).toMatchObject({ userId: grace.actor.userId });
   });

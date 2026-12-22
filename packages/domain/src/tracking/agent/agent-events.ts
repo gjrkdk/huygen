@@ -1,5 +1,5 @@
 import { agentEvents, and, asMachine, asMemberUser, eq, isNull, machines, type AgentEventKind, type AgentPlaceKind, type Database } from "@huygen/db";
-import { hashOfToken } from "../../identity/invitations";
+import { hashOfToken } from "../../identity/token";
 import { rejectInvalid } from "../../invalid-input";
 
 export interface AgentPlace {
