@@ -160,7 +160,7 @@ Claude Code asks for two options. If it does not, enter `/plugin configure huyge
 
 Start Claude Code again, or enter `/reload-plugins` in a session that is already open. After your next prompt your profile shows when the machine last reported.
 
-The command needs Claude Code 2.1.275 or later. On an older version, enter `/plugin marketplace add gjrkdk/huygen` and then `/plugin install huygen@huygen`.
+The command needs Claude Code 2.1.275 or later. On an older version, from 2.1.83, enter `/plugin marketplace add gjrkdk/huygen` and then `/plugin install huygen@huygen`.
 
 ### On a server
 
@@ -178,7 +178,7 @@ HUYGEN_ADDRESS=https://huygen.example.com
 HUYGEN_TOKEN=the-token-of-this-machine
 ```
 
-When both are set they are used instead of the plugin's options, so you can ignore the message that the options are not set yet. To use the options instead, write them to a file that only you can read, as `{"address": "...", "token": "..."}`, pass it to `claude plugin configure huygen@huygen --values-stdin`, and delete the file.
+When both are set they are used instead of the plugin's options, so you can ignore the message that the options are not set yet. To use the options instead, with Claude Code 2.1.285 or later, write them to a file that only you can read, as `{"address": "...", "token": "..."}`, pass it to `claude plugin configure huygen@huygen --values-stdin`, and delete the file.
 
 `claude -p` runs the plugin too, but not with `--bare`: that leaves out all hooks, and with them the reports. The documentation of Claude Code says `--bare` will become the default of `claude -p` in a later version, so check on your profile that the server still reports after an update.
 

@@ -27,7 +27,7 @@ const english = {
   revokeFailed: "The machine could not be revoked. Try again.",
   install: "Install the plugin for Claude Code",
   installSteps: {
-    command: "On the machine, start Claude Code and enter:",
+    command: "On the machine, start Claude Code 2.1.275 or later and enter:",
     options: "Give the plugin these options when it asks for them:",
     address: "Address",
     token: "Token",
@@ -68,7 +68,7 @@ const dutch: MachineTexts = {
   revokeFailed: "De machine kon niet worden ingetrokken. Probeer het opnieuw.",
   install: "De plugin voor Claude Code installeren",
   installSteps: {
-    command: "Start Claude Code op de machine en voer in:",
+    command: "Start Claude Code 2.1.275 of nieuwer op de machine en voer in:",
     options: "Geef de plugin deze opties wanneer hij erom vraagt:",
     address: "Adres",
     token: "Token",

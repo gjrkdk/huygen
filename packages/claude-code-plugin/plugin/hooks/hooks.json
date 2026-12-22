@@ -6,10 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh\"",
             "timeout": 2
           }
         ]
@@ -20,10 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh\"",
             "timeout": 2
           }
         ]
@@ -34,10 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh\"",
             "timeout": 2
           }
         ]
@@ -48,10 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh\"",
             "timeout": 2
           }
         ]
@@ -62,10 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh\"",
             "timeout": 2
           }
         ]
@@ -76,10 +61,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh"
-            ],
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/report-agent-event.sh\"",
             "timeout": 2
           }
         ]

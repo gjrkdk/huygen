@@ -15,7 +15,7 @@ function readJson(path: string) {
 export const marketplace = readJson(join(repositoryRoot, ".claude-plugin/marketplace.json"));
 const pluginRoot = join(repositoryRoot, marketplace.plugins[0].source);
 export const manifest = readJson(join(pluginRoot, ".claude-plugin/plugin.json"));
-const { hooks } = readJson(join(pluginRoot, "hooks/hooks.json"));
+export const { hooks } = readJson(join(pluginRoot, "hooks/hooks.json"));
 
 export { recorded };
 
@@ -89,14 +89,15 @@ export function createMachine(address: string) {
   }
 
   async function runHook(input: HookInput, { env = {}, minutesLater = 0 }: { env?: Record<string, string>; minutesLater?: number } = {}) {
-    const { command, args } = hooks[input.hook_event_name][0].hooks[0];
+    const { command } = hooks[input.hook_event_name][0].hooks[0];
     const startedAt = performance.now();
-    const run = spawn(command, args.map((arg: string) => arg.replace("${CLAUDE_PLUGIN_ROOT}", pluginRoot)), {
+    const run = spawn("sh", ["-c", command], {
       cwd: home,
       env: {
         PATH: `${programs}${delimiter}${process.env.PATH}`,
         HOME: home,
         GIT_CONFIG_NOSYSTEM: "1",
+        CLAUDE_PLUGIN_ROOT: pluginRoot,
         CLAUDE_PLUGIN_DATA: join(home, "plugin-data"),
         CLAUDE_PLUGIN_OPTION_ADDRESS: address,
         CLAUDE_PLUGIN_OPTION_TOKEN: "token-of-the-options",

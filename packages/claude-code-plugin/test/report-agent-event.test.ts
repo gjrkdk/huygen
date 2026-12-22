@@ -1,7 +1,7 @@
-import { rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createMachine, manifest, marketplace, recorded, startListener, type HookInput } from "./machine";
+import { createMachine, hooks, manifest, marketplace, recorded, startListener, type HookInput } from "./machine";
 
 let listener: Awaited<ReturnType<typeof startListener>>;
 let machine: ReturnType<typeof createMachine>;
@@ -87,6 +87,15 @@ describe("a hook of the plugin", () => {
     }
   });
 
+  it("never runs what is in the prompt, also in a Claude Code that does not know the args of a hook", async () => {
+    const executed = join(machine.home, "executed");
+
+    await reported({ ...recorded.prompt, cwd: machine.folder("notes"), prompt: `please $(touch ${executed}) and \`touch ${executed}\` explain` });
+
+    expect(existsSync(executed)).toBe(false);
+    expect(JSON.stringify(hooks)).not.toContain('"args"');
+  });
+
   it("reports a prompt with megabytes of quoted text in time", async () => {
     const run = await machine.runHook({ ...recorded.prompt, cwd: machine.folder("notes"), prompt: '{"a":"\\"}'.repeat(100_000) });
 
@@ -161,6 +170,14 @@ describe("the place", () => {
     },
   );
 
+  it("is the one of the session when Claude Code was started from a git hook of another repository", async () => {
+    const other = machine.repository("other", { origin: "git@github.com:other/website.git" }, "other");
+    const cwd = machine.repository("checkout", { origin: "git@github.com:acme/portal.git" });
+    const env = { GIT_DIR: join(other, ".git"), GIT_WORK_TREE: other };
+
+    expect(await reported({ ...recorded.prompt, cwd }, { env })).toMatchObject([{ place: { id: "acme/portal" }, branch: "main" }]);
+  });
+
   it("has no branch when none is checked out", async () => {
     const cwd = machine.repository("checkout", { origin: "git@github.com:acme/portal.git" });
     machine.git(cwd, "-c", "user.name=Dev", "-c", "user.email=dev@example.com", "commit", "--allow-empty", "--message", "Start");
@@ -194,6 +211,20 @@ describe("signs of life", () => {
     await finishTogether(6);
     expect(listener.reports).toHaveLength(2);
   });
+
+  it("are forgotten a day after the last one when a session starts, and not before", async () => {
+    const cwd = machine.folder("notes");
+    const remembered = join(machine.home, "plugin-data", "signs-of-life");
+    const dayAndAnHourAgo = Date.now() / 1000 - 25 * 60 * 60;
+    await reported({ ...recorded.toolUse, cwd, session_id: "yesterday" });
+    await reported({ ...recorded.toolUse, cwd, session_id: "today" });
+    utimesSync(join(remembered, "yesterday"), dayAndAnHourAgo, dayAndAnHourAgo);
+
+    expect(await reported({ ...recorded.sessionStart, cwd, session_id: "new" })).toHaveLength(1);
+
+    expect(readdirSync(remembered)).toEqual(["today"]);
+    expect(await reported({ ...recorded.toolUse, cwd, session_id: "today" })).toHaveLength(0);
+  });
 });
 
 describe("the address and the token", () => {
@@ -214,6 +245,14 @@ describe("the address and the token", () => {
   it("are asked for by the plugin, with the token as a secret", () => {
     expect(marketplace.plugins[0].name).toBe(manifest.name);
     expect(manifest.userConfig).toMatchObject({ address: { type: "string", required: true }, token: { type: "string", required: true, sensitive: true } });
+  });
+
+  it("are never sent unencrypted to an address without http or https", async () => {
+    const env = { CLAUDE_PLUGIN_OPTION_ADDRESS: listener.address.replace("http://", "") };
+
+    expect(await machine.runHook({ ...recorded.prompt, cwd: machine.folder("notes") }, { env })).toEqual(quietSuccess);
+
+    expect(listener.reports).toEqual([]);
   });
 
   it("are missing without harm", async () => {

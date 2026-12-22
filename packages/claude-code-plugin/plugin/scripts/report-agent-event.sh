@@ -1,15 +1,16 @@
 #!/bin/sh
 
 exec >/dev/null 2>&1
+unset GIT_DIR GIT_WORK_TREE
 
 seconds_between_signs_of_life=300
 
-without_escaped_quotes() {
+hide_escaped_characters() {
   LC_ALL=C sed 's/\\\\/\\u005c/g; s/\\"/\\u0022/g'
 }
 
 fields_of_hook_input() {
-  without_escaped_quotes | LC_ALL=C awk '
+  hide_escaped_characters | LC_ALL=C awk '
     BEGIN { RS = "\"" }
     inside {
       if (is_key) key = $0
@@ -31,7 +32,7 @@ fields_of_hook_input() {
   '
 }
 
-from_json() {
+restore_escaped_characters() {
   printf '%s\n' "$1" | sed 's/\\u0022/"/g; s/\\u005c/\\/g'
 }
 
@@ -139,7 +140,7 @@ EOF
   [ "$kind" != session_start ] || forget_old_signs_of_life
   [ "$kind" != sign_of_life ] || claim_sign_of_life || return
 
-  directory=$(from_json "$directory")
+  directory=$(restore_escaped_characters "$directory")
   place=$(repository_in "$directory")
   place_kind=repository
   if [ -z "$place" ]; then
@@ -151,7 +152,7 @@ EOF
   if [ -n "$branch" ]; then branch=$(to_json "$branch"); else branch=null; fi
 
   printf 'header = "Authorization: Bearer %s"\n' "$token" |
-    curl --disable --config - --silent --globoff --proto '=http,https' --max-time "$patience" \
+    curl --disable --config - --silent --globoff --proto '=http,https' --proto-default https --max-time "$patience" \
       --header 'Content-Type: application/json' \
       --data-binary "{\"agent\":\"Claude Code\",\"sessionId\":\"$session\",\"kind\":\"$kind\",\"at\":\"${now#* }\",\"place\":{\"kind\":\"$place_kind\",\"id\":$place,\"name\":$place},\"branch\":$branch}" \
       --url "${address%/}/v1/agent-events"
