@@ -1,5 +1,5 @@
 {
-  "head": "e8aa92f00b1fafaf7385625cae427d7c5f4a86e9",
+  "head": "62503f635cee7ddd1e4fb19be3f05cc55c664557",
   "results": [
     {
       "id": "c1",
@@ -14,6 +14,11 @@
     {
       "id": "c1",
       "title": "GitHub API emails503: message, no account",
+      "ok": true
+    },
+    {
+      "id": "c1",
+      "title": "GitHub API emails403: message, no account",
       "ok": true
     },
     {
@@ -74,6 +79,11 @@
     {
       "id": "c10",
       "title": "self hosting guide",
+      "ok": true
+    },
+    {
+      "id": "c11",
+      "title": "tests with a fake provider",
       "ok": true
     }
   ]

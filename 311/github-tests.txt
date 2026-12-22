@@ -1,48 +1,38 @@
-head e8aa92f
+head 62503f635cee7ddd1e4fb19be3f05cc55c664557
+@huygen/domain typecheck exit 0, test exit 0
+ Test Files  88 passed (88)
+      Tests  1552 passed (1552)
+@huygen/api typecheck exit 0, test exit 0 (rerun)
+ Test Files  77 passed | 1 skipped (78)
+      Tests  874 passed | 3 skipped (877)
+ note: the first API run failed on the local Postgres ("could not open shared memory segment") while another test run was active on this server
+@huygen/web typecheck exit 0, test exit 0
+ Test Files  16 passed (16)
+      Tests  98 passed (98)
+domain github-sign-in exit 0
+ ✓ signing up with GitHub > leaves for the GitHub App of this server and comes back to this server 193ms
+ ✓ signing up with GitHub > creates an account with the verified address, confirmed, that owns a new workspace 161ms
+ ✓ signing up with GitHub > is refused with a message when GitHub reports no verified address 33ms
+ ✓ signing up with GitHub > takes another verified address when the primary address is not verified, never the noreply address of GitHub 68ms
+ ✓ signing up with GitHub > comes back with a problem, and no account, when GitHub cannot be reached 26ms
+ ✓ signing up with GitHub > comes back with a problem, and no account, when GitHub fails to give the profile 25ms
+ ✓ signing up with GitHub > comes back with a problem, and no account, when GitHub fails to give the email addresses 19ms
+ ✓ signing up with GitHub > comes back with a problem, and no account, when the GitHub App may not read the email addresses 18ms
+ ✓ signing up with GitHub > is refused on the hosted version before leaving for GitHub without agreeing to the terms, and stores the agreement 74ms
+ ✓ signing up with GitHub under SIGN_UP=first > lets the first account sign up, then only an invitation 3208ms
+ ✓ signing in with GitHub > signs in the account GitHub is linked to 105ms
+ ✓ signing in with GitHub > never links to an existing account by its address, and says to sign in first and link GitHub from the profile 420ms
+ ✓ signing in with GitHub > is refused the same way when signing up for the address of an existing account 213ms
+ ✓ accepting an invitation with GitHub > joins the workspace only with the invited address as the verified address 325ms
+ ✓ GitHub on the profile > links GitHub of another address while signed in, then signs in with it, and unlinks it while a password remains 322ms
+ ✓ GitHub on the profile > refuses to link a GitHub account that is linked to another Huygen account 269ms
+ ✓ GitHub on the profile > refuses to unlink GitHub when it is the only way to sign in 58ms
+ ✓ a server without GitHub keys > offers no GitHub sign in and refuses to start one 1ms
+      Tests  18 passed (18)
+api github tests exit 0
+ Test Files  2 passed (2)
+      Tests  14 passed (14)
+eslint changed files exit 0
+web build ok
 
-== domain (full package)
- Test Files  87 passed (87)
-      Tests  1529 passed (1529)
-
-== github-sign-in (domain)
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > leaves for the GitHub App of this server and comes back to this server 117ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > creates an account with the verified address, confirmed, that owns a new workspace 122ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > is refused with a message when GitHub reports no verified address 23ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > takes another verified address when the primary address is not verified, never the noreply address of GitHub 56ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > comes back with a problem, and no account, when GitHub cannot be reached 28ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > comes back with a problem, and no account, when GitHub fails to give the profile 28ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > comes back with a problem, and no account, when GitHub fails to give the email addresses 17ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > comes back with a problem, and no account, when the GitHub App may not read the email addresses 15ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub > is refused on the hosted version before leaving for GitHub without agreeing to the terms, and stores the agreement 64ms
- ✓ src/identity/github-sign-in.test.ts > signing up with GitHub under SIGN_UP=first > lets the first account sign up, then only an invitation 2433ms
- ✓ src/identity/github-sign-in.test.ts > signing in with GitHub > signs in the account GitHub is linked to 82ms
- ✓ src/identity/github-sign-in.test.ts > signing in with GitHub > never links to an existing account by its address, and says to sign in first and link GitHub from the profile 286ms
- ✓ src/identity/github-sign-in.test.ts > signing in with GitHub > is refused the same way when signing up for the address of an existing account 144ms
- ✓ src/identity/github-sign-in.test.ts > accepting an invitation with GitHub > joins the workspace only with the invited address as the verified address 316ms
- ✓ src/identity/github-sign-in.test.ts > GitHub on the profile > links GitHub of another address while signed in, then signs in with it, and unlinks it while a password remains 236ms
- ✓ src/identity/github-sign-in.test.ts > GitHub on the profile > refuses to link a GitHub account that is linked to another Huygen account 189ms
- ✓ src/identity/github-sign-in.test.ts > GitHub on the profile > refuses to unlink GitHub when it is the only way to sign in 51ms
- ✓ src/identity/github-sign-in.test.ts > a server without GitHub keys > offers no GitHub sign in and refuses to start one 1ms
-
-== api (full package)
-      Tests  868 passed | 3 skipped (871)
-
- ✓ test/github-sign-in.test.ts > signing in with GitHub over the API > is on next to Google and Microsoft with its keys, and refused without them 34ms
- ✓ test/github-sign-in.test.ts > signing in with GitHub over the API > refuses to sign in to an existing account by its address, and links GitHub of another address from the profile 488ms
- ✓ test/github-sign-in.test.ts > signing in with GitHub over the API > applies the sign up limit to signing up with GitHub 62ms
- ✓ test/github-sign-in.test.ts > signing in with GitHub over the API > offers no calendar of GitHub on the profile 192ms
- ✓ test/sign-in-provider-configuration.test.ts > googleSignInFrom > leaves Google off without its keys 2ms
- ✓ test/sign-in-provider-configuration.test.ts > googleSignInFrom > turns Google on with both keys 1ms
- ✓ test/sign-in-provider-configuration.test.ts > googleSignInFrom > refuses only one of the two keys 1ms
- ✓ test/sign-in-provider-configuration.test.ts > googleSignInFrom > refuses the keys without the address of the server that Google sends people back to 1ms
- ✓ test/sign-in-provider-configuration.test.ts > microsoftSignInFrom > leaves Microsoft off without its keys 0ms
- ✓ test/sign-in-provider-configuration.test.ts > microsoftSignInFrom > turns Microsoft on with both keys 0ms
- ✓ test/sign-in-provider-configuration.test.ts > microsoftSignInFrom > refuses only one of the two keys, and the keys without the address of the server 0ms
- ✓ test/sign-in-provider-configuration.test.ts > gitHubSignInFrom > leaves GitHub off without its keys 0ms
- ✓ test/sign-in-provider-configuration.test.ts > gitHubSignInFrom > turns GitHub on with the client id and secret of the GitHub App 1ms
- ✓ test/sign-in-provider-configuration.test.ts > gitHubSignInFrom > refuses only one of the two keys, and the keys without the address of the server 1ms
-
-== web
- Test Files  15 passed (15)
-      Tests  97 passed (97)
-eslint ok
+CI on 62503f6: check pass (7m42s: api 874 passed/3 skipped, domain 1552 passed, web 98 passed, e2e 114 passed), docker pass, e-invoices pass, hosted pass
