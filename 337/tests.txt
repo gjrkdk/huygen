@@ -1,5 +1,26 @@
-packages/db:     17 files, 30 tests passed (local)
-packages/domain: 94 files, 1683 tests passed (local)
-apps/web unit:   18 files, 105 tests passed (local)
-packages/api:    machines.test.ts 15 tests passed (local). The full local api run hit the verifier's 15 minute limit; in CI: 84 files, 997 tests passed, 1 file and 3 tests skipped
-CI job check (736e05b): FAILED, e2e 120 passed, 2 failed (see ci-check-failure.txt); docker, e-invoices, hosted: pass
+Head 24109a2
+
+Local:
+== @huygen/db
+db exit 0
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+== @huygen/domain
+domain exit 0
+ Test Files  94 passed (94)
+      Tests  1683 passed (1683)
+== @huygen/web
+web exit 0
+ Test Files  18 passed (18)
+      Tests  105 passed (105)
+== @huygen/api
+api exit 0
+ Test Files  84 passed | 1 skipped (85)
+      Tests  997 passed | 3 skipped (1000)
+
+CI (run 51110913391):
+check	pass	8m39s
+docker	pass	1m17s
+e-invoices	pass	43s
+hosted	pass	59s
+packages/db 30 passed, packages/domain 1683 passed, apps/web unit 105 passed, packages/api 997 passed and 3 skipped, e2e 122 passed
