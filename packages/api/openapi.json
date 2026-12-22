@@ -1934,70 +1934,111 @@
           "connections": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "provider": {
-                  "type": "string",
-                  "enum": [
-                    "github"
-                  ]
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/GitHubConnection"
                 },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "not_connected",
-                    "connected",
-                    "disconnected"
-                  ],
-                  "description": "not_connected before the user connects it; connected while Huygen has access; disconnected when its access can no longer be refreshed, so it needs connecting again"
-                },
-                "installations": {
-                  "type": [
-                    "array",
-                    "null"
-                  ],
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "account": {
-                        "type": "string",
-                        "description": "The GitHub account or organization",
-                        "example": "acme"
-                      },
-                      "repositories": {
-                        "type": "string",
-                        "enum": [
-                          "all",
-                          "selected"
-                        ],
-                        "description": "Whether the app may read all its repositories or only selected ones"
-                      }
-                    },
-                    "required": [
-                      "account",
-                      "repositories"
-                    ]
-                  },
-                  "description": "Where the GitHub App of this server is installed and the user has access, without suspended installations; null when GitHub is not connected or could not be reached"
-                },
-                "installUrl": {
-                  "type": "string",
-                  "format": "uri",
-                  "description": "Where to install the GitHub App on another account or organization; in an organization the user does not own, an owner has to install it"
+                {
+                  "$ref": "#/components/schemas/LinearConnection"
                 }
-              },
-              "required": [
-                "provider",
-                "status",
-                "installations",
-                "installUrl"
-              ]
+              ],
+              "discriminator": {
+                "propertyName": "provider",
+                "mapping": {
+                  "github": "#/components/schemas/GitHubConnection",
+                  "linear": "#/components/schemas/LinearConnection"
+                }
+              }
             },
-            "description": "What the user can connect on this server for activity suggestions: GitHub, only when its keys and GITHUB_APP_SLUG are set"
+            "description": "What the user can connect on this server for activity suggestions: GitHub, only when its keys and GITHUB_APP_SLUG are set, and Linear, only when its keys are set"
           }
         },
         "required": [
           "connections"
+        ]
+      },
+      "GitHubConnection": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "github"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_connected",
+              "connected",
+              "disconnected"
+            ],
+            "description": "not_connected before the user connects it; connected while Huygen has access; disconnected when its access can no longer be refreshed, so it needs connecting again"
+          },
+          "installations": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "object",
+              "properties": {
+                "account": {
+                  "type": "string",
+                  "description": "The GitHub account or organization",
+                  "example": "acme"
+                },
+                "repositories": {
+                  "type": "string",
+                  "enum": [
+                    "all",
+                    "selected"
+                  ],
+                  "description": "Whether the app may read all its repositories or only selected ones"
+                }
+              },
+              "required": [
+                "account",
+                "repositories"
+              ]
+            },
+            "description": "Where the GitHub App of this server is installed and the user has access, without suspended installations; null when GitHub is not connected or could not be reached"
+          },
+          "installUrl": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where to install the GitHub App on another account or organization; in an organization the user does not own, an owner has to install it"
+          }
+        },
+        "required": [
+          "provider",
+          "status",
+          "installations",
+          "installUrl"
+        ]
+      },
+      "LinearConnection": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_connected",
+              "connected",
+              "disconnected"
+            ],
+            "description": "not_connected before the user connects it; connected while Huygen has access; disconnected when its access can no longer be refreshed, so it needs connecting again"
+          }
+        },
+        "required": [
+          "provider",
+          "status"
         ]
       },
       "ActivitySuggestions": {
@@ -8721,7 +8762,7 @@
     "/v1/profile/activity-connections": {
       "get": {
         "summary": "List what the signed in user can connect for activity suggestions, and whether it is connected",
-        "description": "Asks GitHub now where its app is installed for the user, and refreshes the tokens of the connection when needed.",
+        "description": "Asks GitHub now where its app is installed for the user, and refreshes the tokens of the connections when needed.",
         "responses": {
           "200": {
             "description": "The connections",
@@ -8758,14 +8799,15 @@
     },
     "/v1/profile/activity-connections/{provider}": {
       "post": {
-        "summary": "Start connecting GitHub for activity suggestions",
-        "description": "A link of its own, apart from signing in with GitHub: it does not make GitHub a way to sign in, and signing in does not connect it. The GitHub account may have another email address than the user. It replaces a GitHub account the user connected before. A GitHub account that is connected to another Huygen account comes back to /profile?provider=github-activity with the error account_already_linked_to_different_user.",
+        "summary": "Start connecting GitHub or Linear for activity suggestions",
+        "description": "A link of its own, apart from signing in: it does not make GitHub or Linear a way to sign in, and signing in with GitHub does not connect it. Linear is asked for the scope read only. The account may have another email address than the user. It replaces an account of the same provider the user connected before. An account that is connected to another Huygen account comes back to /profile?provider=github-activity, or linear-activity, with the error account_already_linked_to_different_user.",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "enum": [
-                "github"
+                "github",
+                "linear"
               ]
             },
             "required": true,
@@ -8775,7 +8817,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Where to send the user: GitHub's own page to allow Huygen. GitHub sends the user back to /api/auth/callback/github-activity, which returns to /profile; the cookie that ties the answer to this request is set.",
+            "description": "Where to send the user: the provider's own page to allow Huygen. The provider sends the user back to /api/auth/callback/github-activity or /api/auth/callback/linear-activity, which returns to /profile; the cookie that ties the answer to this request is set.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8817,14 +8859,15 @@
         }
       },
       "delete": {
-        "summary": "Disconnect GitHub from activity suggestions",
-        "description": "Revokes the token of the connection at GitHub and deletes the stored tokens; a revocation that fails does not stop it. Keeps which moments the user approved or ignored and where activity goes, and leaves signing in with GitHub as it is.",
+        "summary": "Disconnect GitHub or Linear from activity suggestions",
+        "description": "Revokes the token of the connection at the provider and deletes the stored tokens; a revocation that fails does not stop it. Keeps which moments the user approved or ignored and where activity goes, and leaves signing in with GitHub as it is.",
         "parameters": [
           {
             "schema": {
               "type": "string",
               "enum": [
-                "github"
+                "github",
+                "linear"
               ]
             },
             "required": true,

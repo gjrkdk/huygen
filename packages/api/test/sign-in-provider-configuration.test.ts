@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gitHubAppSlugFrom, gitHubSignInFrom, googleSignInFrom, microsoftSignInFrom } from "../src/sign-in-provider-configuration";
+import { gitHubAppSlugFrom, gitHubSignInFrom, googleSignInFrom, linearConnectionFrom, microsoftSignInFrom } from "../src/sign-in-provider-configuration";
 
 const address = { BETTER_AUTH_URL: "https://huygen.example" };
 
@@ -72,6 +72,22 @@ describe("gitHubSignInFrom", () => {
     );
     expect(() => gitHubSignInFrom({ GITHUB_CLIENT_ID: "Iv23liExample", GITHUB_CLIENT_SECRET: "secret" })).toThrow(
       "Signing in with GitHub needs BETTER_AUTH_URL, the address of this server, because GitHub sends people back to it.",
+    );
+  });
+});
+
+describe("linearConnectionFrom", () => {
+  it("leaves Linear off without its keys, and turns it on with both", () => {
+    expect(linearConnectionFrom({ ...address, GITHUB_CLIENT_ID: "client", GITHUB_CLIENT_SECRET: "secret" })).toBeNull();
+    expect(linearConnectionFrom({ ...address, LINEAR_CLIENT_ID: " client ", LINEAR_CLIENT_SECRET: "secret" })).toEqual({ clientId: "client", clientSecret: "secret" });
+  });
+
+  it("refuses only one of the two keys, and the keys without the address of the server", () => {
+    expect(() => linearConnectionFrom({ ...address, LINEAR_CLIENT_ID: "client" })).toThrow(
+      "Connecting Linear for suggestions needs both LINEAR_CLIENT_ID and LINEAR_CLIENT_SECRET; set LINEAR_CLIENT_SECRET, or leave out LINEAR_CLIENT_ID to run without Linear.",
+    );
+    expect(() => linearConnectionFrom({ LINEAR_CLIENT_ID: "client", LINEAR_CLIENT_SECRET: "secret" })).toThrow(
+      "Connecting Linear for suggestions needs BETTER_AUTH_URL, the address of this server, because Linear sends people back to it.",
     );
   });
 });

@@ -34,6 +34,8 @@ export const fakeMicrosoftKeys = { clientId: "00000000-0000-4000-8000-00000000f4
 
 export const fakeGitHubKeys = { clientId: "Iv23liFakeGitHubApp01", clientSecret: "fake-github-client-secret" };
 
+export const fakeLinearKeys = { clientId: "fake-linear-client-id", clientSecret: "fake-linear-client-secret" };
+
 const personalAccountsTenant = "9188040d-6c67-4c5b-b112-36a304b66dad";
 
 const google: FakeProvider = {
@@ -115,6 +117,19 @@ const github: FakeProvider = {
   },
 };
 
+const linear: FakeProvider = {
+  tokenEndpoint: "https://api.linear.app/oauth/token",
+  scope: "read",
+  userApi: {
+    "https://api.linear.app/graphql": (profile) => ({ data: { viewer: { id: profile.sub, name: profile.name } } }),
+  },
+  calendarScopes: () => [],
+  offline: () => true,
+  rotatesRefreshTokens: true,
+  revokedGrant: { error: "invalid_grant", error_description: "The refresh token is invalid" },
+  revocationEndpoint: "https://api.linear.app/oauth/revoke",
+};
+
 function base64Url(value: object) {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
@@ -154,6 +169,10 @@ export function gitHubProfile(email = `${randomUUID()}@example.dev`, name = "Ada
 }
 
 export function microsoftProfile(email = `${randomUUID()}@outlook.com`, name = "Ada Lovelace"): ProviderProfile {
+  return { sub: randomUUID(), email, name };
+}
+
+export function linearProfile(email = `${randomUUID()}@example.dev`, name = "Ada Lovelace"): ProviderProfile {
   return { sub: randomUUID(), email, name };
 }
 
@@ -322,6 +341,10 @@ export function fakeGoogle() {
 
 export function fakeGitHub() {
   return fakeProvider(github);
+}
+
+export function fakeLinear() {
+  return fakeProvider(linear);
 }
 
 export function fakeMicrosoft() {

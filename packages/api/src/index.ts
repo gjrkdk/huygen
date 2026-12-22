@@ -11,6 +11,7 @@ import { activityRoutes } from "./routes/activity";
 import { activityConnectionRoutes } from "./routes/activity-connections";
 import { calendarRoutes } from "./routes/calendar";
 import { gitHubActivityReader } from "./github-activity";
+import { linearActivityReader } from "./linear-activity";
 import { gitHubInstallations } from "./github-installations";
 import { googleCalendarReader } from "./google-calendar";
 import { microsoftCalendarReader } from "./microsoft-calendar";
@@ -64,8 +65,10 @@ export interface ApiOptions {
   microsoft?: ProviderKeys | null | undefined;
   github?: ProviderKeys | null | undefined;
   gitHubAppSlug?: string | null | undefined;
+  linear?: ProviderKeys | null | undefined;
   listGitHubInstallations?: ListInstallations | undefined;
   readGitHubActivity?: ReadActivity | undefined;
+  readLinearActivity?: ReadActivity | undefined;
   readGoogleCalendar?: ReadCalendar | undefined;
   readMicrosoftCalendar?: ReadCalendar | undefined;
   calendar?: Calendar | null | undefined;
@@ -94,8 +97,10 @@ export function createApi({
   microsoft = null,
   github = null,
   gitHubAppSlug = null,
+  linear = null,
   listGitHubInstallations = gitHubInstallations(),
   readGitHubActivity = gitHubActivityReader(),
+  readLinearActivity = linearActivityReader(),
   readGoogleCalendar = googleCalendarReader(),
   readMicrosoftCalendar = microsoftCalendarReader(),
   calendar = null,
@@ -105,7 +110,7 @@ export function createApi({
   const billing = stripe !== null;
   const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github, gitHubAppSlug });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github, gitHubAppSlug, linear });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
@@ -140,7 +145,7 @@ export function createApi({
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
     .route("/", activityConnectionRoutes(identity, connectionsOfUser))
-    .route("/", activityRoutes(database, activity ?? identity.activity({ github: readGitHubActivity }), calendarSetUp.calendar))
+    .route("/", activityRoutes(database, activity ?? identity.activity({ github: readGitHubActivity, linear: readLinearActivity }), calendarSetUp.calendar))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
     .route("/", workspaceRoutes(database, billingPort))
     .route("/", planRoutes(database, identity, billingPort))
@@ -163,7 +168,7 @@ export { peppolTransportFrom, type PeppolEnvironment } from "./peppol-configurat
 export { ecbReferenceRates, referenceRatesFrom } from "./ecb";
 export { harvestAccount, harvestAccountFrom } from "./harvest";
 export { signUpAttemptsFrom, signUpPolicyFrom } from "./sign-up-configuration";
-export { gitHubAppSlugFrom, gitHubSignInFrom, googleSignInFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
+export { gitHubAppSlugFrom, gitHubSignInFrom, googleSignInFrom, linearConnectionFrom, microsoftSignInFrom } from "./sign-in-provider-configuration";
 export { hostedFrom } from "./hosted-configuration";
 export { stripeConfigurationFrom, type StripeConfiguration } from "./stripe-configuration";
 export { stripeBillingFrom } from "./stripe";

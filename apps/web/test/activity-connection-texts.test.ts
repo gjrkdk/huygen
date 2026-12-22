@@ -1,21 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { activityConnectionTextsFor } from "../lib/activity-connection-texts";
+import { activityConnectionTextsFor, cameBackFromActivityConnection } from "../lib/activity-connection-texts";
 
-describe("the texts around connecting GitHub for suggestions", () => {
+describe("the texts around connecting GitHub and Linear for suggestions", () => {
   it("are in Dutch for a Dutch browser and in English otherwise", () => {
-    expect(activityConnectionTextsFor("nl-NL,nl;q=0.9").connect).toBe("GitHub koppelen");
-    expect(activityConnectionTextsFor("de-DE").connect).toBe("Connect GitHub");
+    expect(activityConnectionTextsFor("nl-NL,nl;q=0.9").providers.github.connect).toBe("GitHub koppelen");
+    expect(activityConnectionTextsFor("nl-NL,nl;q=0.9").providers.linear.connect).toBe("Linear koppelen");
+    expect(activityConnectionTextsFor("de-DE").providers.linear.connect).toBe("Connect Linear");
     expect(activityConnectionTextsFor(null).problem).toBeUndefined();
   });
 
-  it("say what went wrong coming back from GitHub, and only for the connection", () => {
-    const provider = "github-activity";
+  it("say what went wrong coming back from the provider, and only for the connection", () => {
+    const problemOf = (provider: string, error: string, language = "en") => activityConnectionTextsFor(language, { provider, error }).problem;
 
-    expect(activityConnectionTextsFor("en", { provider, error: "account_already_linked_to_different_user" }).problem).toBe(
-      "This GitHub account is already connected to another Huygen account.",
-    );
-    expect(activityConnectionTextsFor("nl", { provider, error: "access_denied" }).problem).toBe("GitHub heeft Huygen geen toegang gegeven.");
-    expect(activityConnectionTextsFor("en", { provider, error: "state_mismatch" }).problem).toBe("Connecting GitHub did not work. Try again.");
-    expect(activityConnectionTextsFor("en", { provider: "github", error: "access_denied" }).problem).toBeUndefined();
+    expect(problemOf("github-activity", "account_already_linked_to_different_user")).toBe("This GitHub account is already connected to another Huygen account.");
+    expect(problemOf("linear-activity", "account_already_linked_to_different_user")).toBe("This Linear account is already connected to another Huygen account.");
+    expect(problemOf("github-activity", "access_denied", "nl")).toBe("GitHub heeft Huygen geen toegang gegeven.");
+    expect(problemOf("linear-activity", "state_mismatch")).toBe("Connecting Linear did not work. Try again.");
+    expect(problemOf("github", "access_denied")).toBeUndefined();
+    expect(cameBackFromActivityConnection("linear-activity")).toBe(true);
+    expect(cameBackFromActivityConnection("toString")).toBe(false);
   });
 });

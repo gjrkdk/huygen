@@ -1,0 +1,69 @@
+{
+  "viewer": { "id": "5f0c1b52-8a35-4d0e-9d8c-2f5f4b1f7a01" },
+  "issues": {
+    "inProject": {
+      "id": "0b6f9a0e-6a4e-4c55-8d3f-6f0d3a4a1001",
+      "title": "Discount codes",
+      "url": "https://linear.app/northwind/issue/SHOP-12/discount-codes",
+      "project": { "id": "c1d7b9f4-30b5-4b3f-9a61-000000000101", "name": "Webshop" },
+      "team": { "id": "a7e2f1c8-91d4-4f0b-8f55-000000000201", "name": "Shop" }
+    },
+    "withoutProject": {
+      "id": "0b6f9a0e-6a4e-4c55-8d3f-6f0d3a4a1002",
+      "title": "Rotate the keys",
+      "url": "https://linear.app/northwind/issue/OPS-7/rotate-the-keys",
+      "project": null,
+      "team": { "id": "a7e2f1c8-91d4-4f0b-8f55-000000000202", "name": "Operations" }
+    }
+  },
+  "history": {
+    "startedByMember": {
+      "id": "7d1f7f0c-1111-4b7a-9a10-000000000301",
+      "createdAt": "2026-12-18T11:20:04.512Z",
+      "actorId": "5f0c1b52-8a35-4d0e-9d8c-2f5f4b1f7a01",
+      "fromStateId": "e0a3c7d2-0000-4000-8000-000000000401",
+      "toStateId": "e0a3c7d2-0000-4000-8000-000000000402",
+      "botActor": null
+    },
+    "assignedByMember": {
+      "id": "7d1f7f0c-1111-4b7a-9a10-000000000302",
+      "createdAt": "2026-12-18T11:25:00.000Z",
+      "actorId": "5f0c1b52-8a35-4d0e-9d8c-2f5f4b1f7a01",
+      "fromStateId": null,
+      "toStateId": null,
+      "botActor": null
+    },
+    "movedByColleague": {
+      "id": "7d1f7f0c-1111-4b7a-9a10-000000000303",
+      "createdAt": "2026-12-18T12:00:00.000Z",
+      "actorId": "5f0c1b52-8a35-4d0e-9d8c-2f5f4b1f7a02",
+      "fromStateId": "e0a3c7d2-0000-4000-8000-000000000402",
+      "toStateId": "e0a3c7d2-0000-4000-8000-000000000403",
+      "botActor": null
+    },
+    "movedByIntegration": {
+      "id": "7d1f7f0c-1111-4b7a-9a10-000000000304",
+      "createdAt": "2026-12-18T12:10:00.000Z",
+      "actorId": null,
+      "fromStateId": "e0a3c7d2-0000-4000-8000-000000000403",
+      "toStateId": "e0a3c7d2-0000-4000-8000-000000000404",
+      "botActor": { "id": "b0700000-0000-4000-8000-000000000501" }
+    },
+    "movedByIntegrationForMember": {
+      "id": "7d1f7f0c-1111-4b7a-9a10-000000000305",
+      "createdAt": "2026-12-18T12:20:00.000Z",
+      "actorId": "5f0c1b52-8a35-4d0e-9d8c-2f5f4b1f7a01",
+      "fromStateId": "e0a3c7d2-0000-4000-8000-000000000404",
+      "toStateId": "e0a3c7d2-0000-4000-8000-000000000405",
+      "botActor": { "id": "b0700000-0000-4000-8000-000000000501" }
+    },
+    "movedBeforeTheRange": {
+      "id": "7d1f7f0c-1111-4b7a-9a10-000000000306",
+      "createdAt": "2026-12-01T09:00:00.000Z",
+      "actorId": "5f0c1b52-8a35-4d0e-9d8c-2f5f4b1f7a01",
+      "fromStateId": "e0a3c7d2-0000-4000-8000-000000000400",
+      "toStateId": "e0a3c7d2-0000-4000-8000-000000000401",
+      "botActor": null
+    }
+  }
+}

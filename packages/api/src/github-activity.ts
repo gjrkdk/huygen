@@ -1,5 +1,6 @@
 import type { ActivityMoment, MomentKind, ReadActivity } from "@huygen/domain";
 import { namesCodingAgent } from "./coding-agents";
+import { firstPer } from "./first-per";
 import { gitHubApi, GitHubRefused, gitHubServer, type GitHubApi } from "./github-api";
 import {
   commitDetailsQuery,
@@ -53,12 +54,6 @@ interface CommitInRepository extends GitHubCommit {
 
 function nodesOf<Node>(connection: Nodes<Node>): Node[] {
   return (connection?.nodes ?? []).filter((node) => node !== null);
-}
-
-function firstPer<Item>(items: Item[], keyOf: (item: Item) => string): Item[] {
-  const first = new Map<string, Item>();
-  for (const item of items) if (!first.has(keyOf(item))) first.set(keyOf(item), item);
-  return [...first.values()];
 }
 
 function numberKeyOf(repository: string, number: number) {

@@ -1,7 +1,7 @@
 import { requireMcpAuth } from "@better-auth/mcp";
 import { and, asMemberUser, eq, isNull, members, sessions, users, type CalendarProvider, type Database, type Role, type Transaction } from "@huygen/db";
 import { createEmailVerificationToken } from "better-auth/api";
-import { calendarProvidersOn, createBetterAuth, createConnectableAuth, gitHubAppOf, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
+import { activitySetUpOf, calendarProvidersOn, createBetterAuth, createConnectableAuth, isBetterAuthError, mcpResource, providersOn, type IdentityOptions } from "./better-auth";
 import {
   ProviderNotSetUp,
   providerSignUpHooks,
@@ -13,18 +13,18 @@ import {
   type SignInProvider,
 } from "./social-sign-in";
 import { InvalidInput, rejectInvalid } from "../invalid-input";
-import { combinedActivity } from "../tracking/activity/activity-source";
+import { combinedActivity, type ActivityProvider } from "../tracking/activity/activity-source";
 import { combinedCalendar } from "../tracking/calendar/calendar";
 import {
+  activityConnectionsOf,
+  activityKeysOf,
   activityProviderIdOf,
   activityProviderOfProviderId,
+  connectedActivities,
   ConnectionNotSetUp,
-  disconnectGitHub,
-  gitHubConnectionOf,
-  connectedGitHubActivity,
+  disconnectActivity,
   type ActivityConnection,
   type ActivityReaders,
-  type ConnectableActivityProvider,
   type InstallationReaders,
 } from "./activity-connections";
 import { revokeEveryGrant } from "./grant-revocation";
@@ -273,8 +273,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
   const freeAccessDays = options.freeAccessDays ?? defaultFreeAccessDays;
   const billing = options.billing ?? null;
   const withBilling = <Acting extends Actor>(actor: Acting): Acting => (billing ? { ...actor, billing: true } : actor);
-  const gitHubApp = gitHubAppOf(options);
-  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing, gitHubApp));
+  const activitySetUp = activitySetUpOf(options);
+  const auth = createBetterAuth(database, options, undefined, providerSignUpHooks(database, signUpPolicy, hosted, freeAccessDays, billing, activitySetUp));
   const providers = providersOn(options);
   const calendarProvidersInUse = calendarProvidersOn(options);
   const binding = {
@@ -373,9 +373,10 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     if (!providers.includes(provider)) throw new ProviderNotSetUp(provider);
   }
 
-  function requireGitHubApp(provider: ConnectableActivityProvider) {
-    if (!gitHubApp) throw new ConnectionNotSetUp(provider);
-    return gitHubApp;
+  function requireActivityKeys(provider: ActivityProvider) {
+    const keys = activityKeysOf(activitySetUp, provider);
+    if (!keys) throw new ConnectionNotSetUp(provider);
+    return keys;
   }
 
   function pageOf(path: string, provider: SignInProvider) {
@@ -489,8 +490,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
         : combinedCalendar(calendarProvidersInUse.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
     },
 
-    async startConnectingActivity(provider: ConnectableActivityProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
-      requireGitHubApp(provider);
+    async startConnectingActivity(provider: ActivityProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
+      requireActivityKeys(provider);
       await sessionOf(requestHeaders);
       const providerId = activityProviderIdOf(provider);
       const { headers, response } = await auth.api.linkSocialAccount({
@@ -503,17 +504,18 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     async activityConnections(requestHeaders: Headers, installations: InstallationReaders): Promise<ActivityConnection[]> {
       const { user } = await sessionOf(requestHeaders);
-      return gitHubApp ? [await gitHubConnectionOf(database, gitHubApp, user.id, installations.github)] : [];
+      return activityConnectionsOf(database, activitySetUp, user.id, installations);
     },
 
     activity(readers: ActivityReaders) {
-      return gitHubApp ? combinedActivity([connectedGitHubActivity(database, gitHubApp, readers.github)]) : null;
+      const activities = connectedActivities(database, activitySetUp, readers);
+      return activities.length === 0 ? null : combinedActivity(activities);
     },
 
-    async disconnectActivity(provider: ConnectableActivityProvider, requestHeaders: Headers) {
-      const { keys } = requireGitHubApp(provider);
+    async disconnectActivity(provider: ActivityProvider, requestHeaders: Headers) {
+      const keys = requireActivityKeys(provider);
       const { user } = await sessionOf(requestHeaders);
-      await disconnectGitHub(database, keys, user.id);
+      await disconnectActivity(database, provider, keys, user.id);
     },
 
     async signInMethods(requestHeaders: Headers) {
@@ -528,7 +530,8 @@ export function createIdentity(database: Database, options: IdentityOptions) {
 
     handleProviderCallback(request: Request) {
       const providerId = new URL(request.url).pathname.split("/").at(-1) ?? "";
-      if (activityProviderOfProviderId(providerId)) return gitHubApp ? auth.handler(request) : new Response(null, { status: 404 });
+      const activity = activityProviderOfProviderId(providerId);
+      if (activity) return activityKeysOf(activitySetUp, activity) ? auth.handler(request) : new Response(null, { status: 404 });
       const calendar = calendarOfProviderId(providerId);
       if (calendar) {
         refuseUnlessOn(calendar);
