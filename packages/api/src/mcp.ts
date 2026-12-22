@@ -1,6 +1,5 @@
 import {
   listTeam,
-  type Calendar,
   listUnbilledTime,
   progressFilters,
   summariseTime,
@@ -10,6 +9,7 @@ import {
   type Database,
   type FetchReferenceRates,
   type Identity,
+  type SuggestionSources,
 } from "@huygen/domain";
 import { createMcpHandler, McpServer, type RegisteredTool, type ToolAnnotations } from "@modelcontextprotocol/server";
 import { Hono } from "hono";
@@ -18,6 +18,7 @@ import type { ApiEnv } from "./env";
 import { toolResult } from "./mcp-result";
 import { invoiceId, overdueToday, TimeSummary, UnbilledTime } from "./mcp-schemas";
 import { clientListText, invoiceListText, invoiceText, projectListText, teamListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
+import { registerActivityTools } from "./mcp-activity";
 import { registerCalendarTools } from "./mcp-calendar";
 import { registerConfirmingTools } from "./mcp-confirming";
 import { registerInvoicingTools } from "./mcp-invoicing";
@@ -64,7 +65,7 @@ function huygenServer(
   checkVat: CheckVat,
   transports: SendingTransports,
   billing: boolean,
-  calendar: Calendar | null,
+  suggestionSources: SuggestionSources,
 ) {
   const server = accessBoundServer(access);
   const readOnly = { readOnlyHint: true };
@@ -174,7 +175,8 @@ function huygenServer(
   );
 
   registerWritingTools(server, database, actor, checkVat, billing);
-  registerCalendarTools(server, database, actor, calendar);
+  registerCalendarTools(server, database, actor, suggestionSources.calendar);
+  registerActivityTools(server, database, actor, suggestionSources);
   registerInvoicingTools(server, database, actor);
   registerConfirmingTools(server, database, actor, fetchReferenceRates);
   registerSendingTool(server, database, actor, { transports, billing });
@@ -189,10 +191,10 @@ export function mcpRoutes(
   checkVat: CheckVat,
   transports: SendingTransports,
   billing: boolean,
-  calendar: Calendar | null,
+  suggestionSources: SuggestionSources,
 ) {
   const serveAs = identity.protectMcp((request, { actor, access }) =>
-    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates, checkVat, transports, billing, calendar)).fetch(request),
+    createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates, checkVat, transports, billing, suggestionSources)).fetch(request),
   );
   return new Hono<ApiEnv>().on(["GET", "POST", "DELETE"], "/mcp", (c) => serveAs(c.req.raw));
 }

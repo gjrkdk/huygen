@@ -1,10 +1,8 @@
 import {
-  addDays,
   approveCalendarSuggestion,
   ignoreCalendarSuggestion,
   listCalendarSuggestions,
   NoCalendarConnected,
-  suggestedDaysBefore,
   type Actor,
   type Calendar,
   type Database,
@@ -13,23 +11,15 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { formatDate } from "./format";
 import { toolResult } from "./mcp-result";
-import { whatAndWhen } from "./mcp-writing";
+import { listedDay, projectId, suggestionDay, taskId } from "./mcp-schemas";
+import { counted, suggestedPeriod } from "./mcp-texts";
+import { approvedText, ignoredText } from "./mcp-writing";
 import { CalendarSuggestion } from "./routes/calendar";
 import { TimeEntry } from "./schemas";
 
 type ListedSuggestion = z.infer<typeof CalendarSuggestion>;
 
-const suggestionDay = {
-  date: z.string().describe("The day asked as YYYY-MM-DD; the suggestions cover it and the 7 days before it"),
-  timeZone: z.string().describe("The user's time zone, an IANA name such as Europe/Amsterdam"),
-};
-
 const eventId = z.string().describe("The event of the suggestion, as list_calendar_suggestions gives it");
-
-const listedDay = {
-  date: suggestionDay.date.describe("The date the suggestion was listed with, as YYYY-MM-DD"),
-  timeZone: suggestionDay.timeZone,
-};
 
 const calendarNames = { google: "Google", microsoft: "Microsoft" } as const;
 
@@ -39,10 +29,9 @@ function suggestionLine({ date, start, end, title, calendar, eventId: id }: List
 
 function suggestionListText(date: string) {
   return ({ suggestions }: { suggestions: ListedSuggestion[] }) => {
-    const period = `from ${formatDate(addDays(date, -suggestedDaysBefore))} to ${formatDate(date)}`;
+    const period = suggestedPeriod(date);
     if (suggestions.length === 0) return `There are no calendar suggestions ${period}.`;
-    const counted = suggestions.length === 1 ? "1 calendar suggestion" : `${suggestions.length} calendar suggestions`;
-    return [`${counted} ${period}:`, ...suggestions.map(suggestionLine)].join("\n");
+    return [`${counted(suggestions.length, "calendar suggestion")} ${period}:`, ...suggestions.map(suggestionLine)].join("\n");
   };
 }
 
@@ -74,19 +63,15 @@ export function registerCalendarTools(server: McpServer, database: Database, act
       inputSchema: z.object({
         eventId,
         ...listedDay,
-        projectId: z.string().describe("The project, as list_projects gives it"),
-        taskId: z.string().optional().describe("A task available on the project, as list_projects gives it; leave it out for no task"),
+        projectId,
+        taskId,
         start: z.string().optional().describe("Another start on the event's day, as HH:MM in 24 hours in the user's time zone; give it with an end, or leave both out for the event's times"),
         end: z.string().optional().describe("Another end on the event's day, as HH:MM in 24 hours, later than the start"),
         note: z.string().nullable().optional().describe("Another note, or null for none; leave it out for the event's title"),
       }),
       outputSchema: TimeEntry,
     },
-    (approval) =>
-      toolResult(
-        () => approveCalendarSuggestion(database, actor, connected(), approval),
-        (entry) => `Approved the suggestion: logged ${whatAndWhen(entry)}.`,
-      ),
+    (approval) => toolResult(() => approveCalendarSuggestion(database, actor, connected(), approval), approvedText),
   );
 
   server.registerTool(
@@ -103,7 +88,7 @@ export function registerCalendarTools(server: McpServer, database: Database, act
           await ignoreCalendarSuggestion(database, actor, connected(), ignoring);
           return { eventId: ignoring.eventId };
         },
-        () => "Ignored the suggestion; it is not suggested again.",
+        () => ignoredText,
       ),
   );
 }
