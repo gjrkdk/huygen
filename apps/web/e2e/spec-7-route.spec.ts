@@ -7,7 +7,7 @@ test("the owner invites a member, who logs time on a project billing by person w
   await signUpWithProject(page, ownerEmail);
   await page.getByRole("link", { name: `Signed in as ${ownerEmail}` }).click();
   await expect(page).toHaveURL("/profile");
-  await page.getByLabel("Name").fill("Ada Lovelace");
+  await page.getByLabel("Name", { exact: true }).fill("Ada Lovelace");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved.");
 

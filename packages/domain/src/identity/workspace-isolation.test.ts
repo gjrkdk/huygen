@@ -7,7 +7,8 @@ import { addClient } from "../tracking/add-client";
 import { listClients } from "../tracking/list-clients";
 import { accessOfAppToken, connectApp, listConnectedApps } from "./connected-apps";
 import { createIdentity, type Actor } from "./identity";
-import { hashOfToken, inviteColleague } from "./invitations";
+import { inviteColleague } from "./invitations";
+import { hashOfToken } from "./token";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);

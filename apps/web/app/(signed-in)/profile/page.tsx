@@ -5,6 +5,7 @@ import { activityConnectionTexts, activityTexts } from "@/lib/activity";
 import { cameBackFromActivityConnection } from "@/lib/activity-connection-texts";
 import { calendarTexts } from "@/lib/calendar";
 import { cameBackFromCalendar } from "@/lib/calendar-texts";
+import { machineTexts } from "@/lib/machines";
 import { isHosted } from "@/lib/hosted";
 import { passwordResetIsAvailable } from "@/lib/password-reset";
 import { LegalSection } from "@/lib/legal-links";
@@ -13,6 +14,7 @@ import { ActivityConnections } from "./activity-connections";
 import { DeleteAccount } from "./delete-account";
 import { LeaveWorkspace } from "./leave-workspace";
 import { CalendarConnections } from "./calendar-connection";
+import { Machines } from "./machines";
 import { NeverSuggestedPlaces } from "./never-suggested-places";
 import { ProfileForm } from "./profile-form";
 import { SignInMethods } from "./sign-in-methods";
@@ -20,7 +22,7 @@ import { SignInMethods } from "./sign-in-methods";
 export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
   const { provider, error } = await searchParams;
   const client = await serverClient();
-  const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars, activity, neverSuggested] = await Promise.all([
+  const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars, activity, neverSuggested, machines] = await Promise.all([
     client.v1.profile.$get(),
     client.v1.session.$get(),
     client.v1["connected-apps"].$get(),
@@ -29,6 +31,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
     client.v1.profile.calendars.$get(),
     client.v1.profile["activity-connections"].$get(),
     client.v1.profile["never-suggested-places"].$get(),
+    client.v1.profile.machines.$get(),
   ]);
   if (
     !response.ok ||
@@ -38,7 +41,8 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
     !signInMethods.ok ||
     !calendars.ok ||
     !activity.ok ||
-    !neverSuggested.ok
+    !neverSuggested.ok ||
+    !machines.ok
   ) {
     return redirectToSignIn();
   }
@@ -66,6 +70,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
       {calendarConnections.length > 0 && <CalendarConnections calendars={calendarConnections} texts={await calendarTexts({ provider, error })} />}
       {connections.length > 0 && <ActivityConnections connections={connections} texts={await activityConnectionTexts({ provider, error })} />}
       {places.length > 0 && <NeverSuggestedPlaces places={places} texts={await activityTexts()} />}
+      <Machines {...await machines.json()} texts={await machineTexts()} />
       {role === "member" && <ConnectedAppsPanel apps={(await connectedApps.json()).apps} />}
       {role !== "owner" && <LeaveWorkspace />}
       <DeleteAccount deletion={await deletion.json()} withInvoiceList />

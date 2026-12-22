@@ -89,6 +89,18 @@ export const freePlanLimit = {
   402: { $ref: "#/components/responses/PaidPlanNeeded" },
 } as const;
 
+const machineToken = "MachineToken";
+
+export function registerMachineToken(registry: OpenAPIHono["openAPIRegistry"]) {
+  registry.registerComponent("securitySchemes", machineToken, {
+    type: "http",
+    scheme: "bearer",
+    description: "The token of a machine, shown once when the user adds the machine on their profile. It can only report agent events for that user.",
+  });
+}
+
+export const withMachineToken = [{ [machineToken]: [] }];
+
 export const signUpLimited = {
   429: {
     description: "This address made as many sign up attempts within the last hour as the server allows, refused ones included; try again later",

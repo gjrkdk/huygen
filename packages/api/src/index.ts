@@ -15,6 +15,9 @@ import { linearActivityReader } from "./linear-activity";
 import { gitHubInstallations } from "./github-installations";
 import { googleCalendarReader } from "./google-calendar";
 import { microsoftCalendarReader } from "./microsoft-calendar";
+import { agentEventRoutes } from "./routes/agent-events";
+import { machineRoutes } from "./routes/machines";
+import { defaultAgentEventsPerMinute, machineGuard } from "./machine-guard";
 import { identityRoutes } from "./routes/identity";
 import { importRoutes } from "./routes/imports";
 import { invoiceRoutes } from "./routes/invoices";
@@ -36,7 +39,7 @@ import { timerRoutes } from "./routes/timer";
 import { workspaceRoutes } from "./routes/workspace";
 import { workspacesRoutes } from "./routes/workspaces";
 import { createRouter } from "./router";
-import { registerInvalidInput, registerPaidPlanNeeded } from "./schemas";
+import { registerInvalidInput, registerMachineToken, registerPaidPlanNeeded } from "./schemas";
 import { sessionGuard } from "./session-guard";
 import { defaultSignUpAttemptsPerHour } from "./sign-up-configuration";
 import { signUpLimit } from "./sign-up-limit";
@@ -50,6 +53,7 @@ export interface ApiOptions {
   baseUrl?: string | undefined;
   signUp?: SignUpPolicy | undefined;
   signUpAttemptsPerHour?: number | undefined;
+  agentEventsPerMinute?: number | undefined;
   checkVat?: CheckVat | undefined;
   viesUrl?: string | undefined;
   peppolTransport?: PeppolTransport | null | undefined;
@@ -83,6 +87,7 @@ export function createApi({
   baseUrl,
   signUp,
   signUpAttemptsPerHour = defaultSignUpAttemptsPerHour,
+  agentEventsPerMinute = defaultAgentEventsPerMinute,
   viesUrl,
   checkVat = viesVatChecker(fetch, viesUrl),
   peppolTransport = null,
@@ -136,6 +141,8 @@ export function createApi({
     api.use(`/v1/invitations/:token/${provider}`, limitSignUp);
   }
   api.use("/v1/*", sessionGuard(identity));
+  api.use("/v1/agent-events", machineGuard(database, agentEventsPerMinute));
+  registerMachineToken(api.openAPIRegistry);
   api.route("/", healthRoutes(database));
   api.route("/", oauthServerRoutes(identity));
   api.route("/", providerCallbackRoutes(identity));
@@ -164,6 +171,8 @@ export function createApi({
     .route("/", importRoutes(database, fetchHarvest, billing))
     .route("/", teamRoutes(database, identity, emailTransport, billingPort))
     .route("/", profileRoutes(database))
+    .route("/", machineRoutes(database, identity))
+    .route("/", agentEventRoutes(database))
     .route("/", accountRoutes(identity))
     .route("/", workspacesRoutes(database, identity))
     .route("/", signInProviderRoutes(identity));

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   accounts,
   activityChoices,
+  agentEvents,
   asMemberUser,
   closeDatabase,
   confirmations,
@@ -11,6 +12,7 @@ import {
   ignoredGaps,
   invitations,
   inWorkspace,
+  machines,
   oauthClients,
   oauthConsents,
   oauthRefreshTokens,
@@ -29,6 +31,8 @@ import { addProject } from "../tracking/add-project";
 import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
 import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
 import { addTimeEntry } from "../tracking/add-time-entry";
+import { machineOfToken, reportAgentEvent, UnknownMachineToken } from "../tracking/agent/agent-events";
+import { addMachine } from "../tracking/agent/machines";
 import { listUnbilledTime } from "../tracking/time-overview";
 import { connectApp } from "./connected-apps";
 import { createIdentity, Forbidden, InvalidCredentials, Unauthenticated, type Actor } from "./identity";
@@ -297,5 +301,35 @@ describe("the gap questions a person ignored", () => {
 
     expect(await ignoredBy(ada.actor)).toEqual([]);
     expect(await ignoredBy(grace.actor)).toHaveLength(1);
+  });
+});
+
+describe("the machines of an account", () => {
+  async function reportingMachine(owner: Actor) {
+    const { token } = await addMachine(database, owner, { name: "Laptop", typesPrompts: true });
+    const place = { kind: "repository", id: "acme/portal", name: "acme/portal" } as const;
+    await reportAgentEvent(database, await machineOfToken(database, token), { agent: "Claude Code", sessionId: randomUUID(), kind: "prompt", at: new Date(), place, branch: "main" });
+    return token;
+  }
+
+  function storedFor({ userId }: Actor) {
+    return asMemberUser(database, userId, async (transaction) => ({
+      machines: await transaction.$count(machines),
+      events: await transaction.$count(agentEvents),
+    }));
+  }
+
+  it("go with the account, with their tokens and events, and stay for the others", async () => {
+    const [ada, grace] = [await signedUp("Ada"), await signedUp("Grace")];
+    const [tokenOfAda, tokenOfGrace] = [await reportingMachine(ada.actor), await reportingMachine(grace.actor)];
+    expect(await storedFor(ada.actor)).toEqual({ machines: 1, events: 1 });
+
+    await identity.deleteAccount(ada.headers, { email: ada.email });
+
+    expect(await storedFor(ada.actor)).toEqual({ machines: 0, events: 0 });
+    await expect(machineOfToken(database, tokenOfAda)).rejects.toThrow(UnknownMachineToken);
+    await expect(addMachine(database, ada.actor, { name: "Too late", typesPrompts: true })).rejects.toThrow(Unauthenticated);
+    expect(await storedFor(grace.actor)).toEqual({ machines: 1, events: 1 });
+    expect(await machineOfToken(database, tokenOfGrace)).toMatchObject({ userId: grace.actor.userId });
   });
 });

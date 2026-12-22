@@ -73,3 +73,11 @@ The tokens of a connection for suggestions are kept in `accounts` as well, under
 ## Amendment, 22 December 2026: ignored gap questions
 
 A stretch of time belongs to the person and not to a workspace, so `ignored_gaps` follows `handled_moments`: no `workspace_id`, and one policy, `own_ignored_gaps`, with row-level security forced, on `huygen.user_id`. A row holds the user and the start and end of the stretch, readable because they say nothing about the work or the project. Approving a gap question writes no row: the hour it adds has a start and an end, so the stretch is no longer empty. Two approvals at the same moment are kept apart by an advisory lock per user, after which the stretch must still be free of the user's hours. Deleting the account deletes its rows.
+
+## Amendment, 22 December 2026: machines and agent events
+
+A machine is a computer or server whose coding agents report to Huygen for one user, in whatever workspace that user works. So `machines` and `agent_events` have no `workspace_id`, and one policy each, `own_machines` and `own_agent_events`, with row-level security forced, on `huygen.user_id`. An event points at its machine with a composite foreign key on `(user_id, machine_id)`. Owners and admins see neither.
+
+A report carries only the token of the machine, so its user is not known yet. Like `own_invitation`, one narrow policy, `machine_of_token`, lets a transaction that set `huygen.machine_token_hash` read only the machine with that hash; a unique index keeps that to one row, and the policy is for reading only. The report is then written as that user, and only while the machine is not revoked. The token is stored as a SHA-256 hash; revoking a machine deletes the hash and keeps the machine with its events.
+
+`agent_events` is the first activity Huygen stores, because it is pushed and cannot be fetched again. A row holds the agent, its session id, the kind of event, the place, the branch and two times: `reported_at`, what the machine said, which is part of the key so that an event reported twice is stored once, and `occurred_at`, the time that counts, which is the time of receipt when the machine's clock is more than 5 minutes off. Deleting the account deletes its machines, and with them their events.

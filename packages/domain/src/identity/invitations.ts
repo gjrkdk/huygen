@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
 import {
   and,
   asc,
@@ -34,6 +33,7 @@ import { refuseOnTheFreePlan } from "./free-plan-limits";
 import { followPaidMembers } from "./paid-members";
 import { isInvitableRole, noInvitableRole } from "./roles";
 import { displayName } from "./display-name";
+import { hashOfToken, newToken } from "./token";
 
 export interface Invitation {
   id: string;
@@ -104,10 +104,6 @@ const dayInMilliseconds = 24 * 60 * 60 * 1000;
 
 const longDate = new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" });
 
-export function hashOfToken(token: string) {
-  return createHash("sha256").update(token).digest("base64url");
-}
-
 function invitationEmailText(workspaceName: string, link: string, expiresAt: Date) {
   return [
     "Hello,",
@@ -169,7 +165,7 @@ export async function inviteColleague(
   const { email, role } = validated(input);
   refuseUnlessAllowedToInvite(actor, role);
   if (!transport) throw new EmailNotConfigured();
-  const token = randomBytes(32).toString("base64url");
+  const token = newToken();
   const expiresAt = new Date(now.getTime() + daysValid * dayInMilliseconds);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     await refuseOnTheFreePlan(transaction, actor, "members", { billing, now });

@@ -14,6 +14,8 @@ const openToVisitors = [
   new RegExp(`^\\/v1\\/invitations\\/[^/]+(\\/sign-up|\\/sign-in|${providerPaths})?$`),
 ];
 
+const openToMachines = /^\/v1\/agent-events$/;
+
 const openWithoutWorkspace = [
   ["GET", /^\/v1\/session$/],
   ["POST", /^\/v1\/sign-out$/],
@@ -25,6 +27,7 @@ const openWithoutWorkspace = [
 
 function authenticatesItself(method: string, path: string) {
   return (
+    openToMachines.test(path) ||
     openToVisitors.some((pattern) => pattern.test(path)) ||
     openWithoutWorkspace.some(([allowed, pattern]) => allowed === method && pattern.test(path))
   );
