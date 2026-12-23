@@ -1,43 +1,47 @@
 PASS c8 REST without link and provider answers no calendar 409 {"error":"No calendar is connected. Connect your calendar from your profile."}
 PASS c8 web without link shows no calendar suggestions 
+PASS c8 MCP without link and provider answers no calendar No calendar is connected. Connect your calendar from your profile.
 PASS c2 POST provider consent for "link" is refused 422 {"error":"Some fields are not filled in correctly.","fields":{"provider":"Invalid option: expected one of \"google\"|\"microsoft\""}}
 PASS c2 DELETE provider consent for "link" is refused 422 {"error":"Some fields are not filled in correctly.","fields":{"provider":"Invalid option: expected one of \"google\"|\"microsoft\""}}
-PASS c6 two links of 2.5 s each are read side by side 2634 ms
-PASS c2 REST gives calendar link and calendarName 
-PASS c4 no all day, free or >24h event (cancelled neither) Weekly sync, Weekly sync, Weekly sync, Planning, Gym, Dentist, Weekly sync, Design review, Client call
-PASS c6 same event in two links shows once 
-PASS c1 timed event is a suggested hour on its day with calendar name and times 
-PASS c4 web shows none of the excluded events 
-PASS c6 web shows Dentist once 
-PASS c3 series has 4 occurrences 
-PASS c3 approving one occurrence leaves the other three 
-PASS c3 project of the series is proposed for the other occurrence Website · Acme
-PASS c3 ignoring one occurrence leaves the other two, also after reload 
+PASS c2 REST gives calendar link and calendarName 8 suggestions
+PASS c4 no all day, free or >24h event ["Weekly sync","Weekly sync","Gym","Design review","Weekly sync","Planning","Weekly sync","Client call"]
+PASS c5 activity suggestion avoids the link event before 09:15-11:20,12:05-12:55,15:50-16:20 after 09:15-10:45,12:05-12:55,16:00-16:20; event 15:00-16:00
+PASS c1 timed event is a suggested hour with calendar name and times SUGGESTED FROM YOUR CALENDAR WORK | Client call | 15:00 to 16:00 | 1:00 | Project | Choose a project | Website · Acme | Approve | Change | Ignore
+PASS c1 it sits on its own day Wednesday 23 December 2026
+PASS c4 web does not show Holiday 
+PASS c4 web does not show Focus time 
+PASS c4 web does not show Long conference 
+PASS c3 series has 4 occurrences 4
+PASS c3 approving one occurrence leaves the other three 3
+PASS c3 project of the series is proposed for the other occurrences ["Website · Acme","Website · Acme","Website · Acme"]
+PASS c3 ignoring one occurrence leaves the other two, also after reload 2
+PASS c1 approve all takes the suggestions with a project buttons 2, weekly left 1
 PASS c1 ignored and approved stay away after reload 
-PASS c1 change before approving is kept [["Weekly sync",30,"calendar"],["Design review, shortened",30,"calendar"],["Client call",60,"calendar"],["Weekly sync",30,"calendar"]]
-PASS c1 approve, change and approve all all give source calendar 4 entries
-PASS c1 hours show 'From the calendar' on the page 
-PASS c7 removing the links removes their suggestions at once {"error":"No calendar is connected. Connect your calendar from your profile."}
+PASS c1 approve, change, approve all give source calendar [["Weekly sync",30,"calendar"],["Client call",60,"calendar"],["Design review, shortened",30,"calendar"],["Weekly sync",30,"calendar"]]
+PASS c1 hours show 'From the calendar' 4
+PASS c2 stored decisions have calendar link ["calendar_decisions: link|6"]
+PASS c7 removing the link removes its suggestions at once 409
 PASS c8 no calendar again after removing all links 
-PASS c5 no activity suggestion overlaps the link event before [{"start":"09:15","end":"11:20"},{"start":"12:05","end":"12:55"},{"start":"15:50","end":"16:20"}]; event 15:00-16:00; after [{"start":"09:15","end":"11:20"},{"start":"12:05","end":"12:55"},{"start":"16:00","end":"16:20"}]
+PASS c6 two links of 2.5 s each are read side by side 2526 ms
+PASS c6 same event in two links shows once ["Dentist/Work","Kickoff/Work"]
+PASS c6 web shows Dentist once 
 PASS c9 unreachable link answers 503 like other calendars 503 {"error":"Your calendar could not be reached. Try again in a moment."}
-PASS c7 a failed read is not kept reads 10 -> 11
-PASS c7 within 5 minutes the link is not read again reads stay 11 after 3 reloads
+PASS c7 a failed read is not kept reads 1 -> 3
+PASS c7 within 5 minutes the link is not read again reads stay 5 after 3 reloads
 PASS c7 removing a link forgets what was kept 
-PASS c7 first read for the 5 minute test 
-PASS c9 stopped link (404) gives no events, the other calendar still reads 200 Still here
-PASS c8 MCP without link and provider answers no calendar No calendar is connected. Connect your calendar from your profile.
+PASS c9 stopped link (404) gives no events, the other calendars still read 200 Still here,New title
+PASS c9 stopped link (410) gives no events, the other calendars still read 200 Still here,New title
+PASS c9 stopped link (401) gives no events, the other calendars still read 200 Still here,New title
+PASS c9 stopped link (403) gives no events, the other calendars still read 200 Still here,New title
 PASS c2 MCP gives calendar link and calendarName 2 calendar suggestions from 16 Dec 2026 to 23 Dec 2026:
-22 Dec 2026, 08:00 to 08:30, Dentist (calendar link Work, event dentist)
-22 Dec 2026, 14:00 to 15:00, Client call (calendar link Work, event call)
-PASS c10 MCP approve works on a link event Approved the suggestion: logged 1:00 on Website (Acme) on 22 Dec 2026.
+23 Dec 2026, 07:00 to 07:30, Mcp dentist (calendar link Work, event m2)
+23 Dec 2026, 14:00 to 15:00, Mcp call (calendar link Work, event m1)
+PASS c10 MCP approve works on a link event Approved the suggestion: logged 1:00 on Website (Acme) on 23 Dec 2026.
 PASS c10 MCP ignore works on a link event Ignored the suggestion; it is not suggested again.
 PASS c10 nothing left after approve and ignore 
-PASS c10 description of list_calendar_suggestions mentions calendar links 
-PASS c10 description of approve_calendar_suggestion mentions calendar links 
-PASS c10 description of ignore_calendar_suggestion mentions calendar links 
-PASS c10 no tool or answer gives the address of a link 25 tools
-PASS c10 no tool name is about calendar links 
+PASS c10 description of list_calendar_suggestions counts a calendar link as connected Lists the user's own calendar suggestions of a day and the 7 days before it, earliest first: the events of their connected Google and Microsoft calendars, fetched now, and of their calendar links, read at most 5 minutes ago, that could become hours. A calendar link the user added on their profile counts as a connected calendar. Left out: all day events, declined events, events marked as free, events that overlap an hour of the user in this workspace with a start and an end, and events the user approved or ignored in any workspace. Each carries the project and task the user last chose for its series or title
+PASS c10 description of approve_calendar_suggestion counts a calendar link as connected Turns a calendar suggestion into an hour of the user with source calendar, on the project given and optionally a task, as log_time adds any hour: with the project's rate of that date, and refused as log_time is. The hour gets the event's times and its title as the note, unless another start and end or another note are given. The event is not suggested again in any workspace, and the project and task chosen are suggested for events of the same series or title in this workspace from then on. A calendar link the user added on their profile counts as a connected calendar.
+PASS c10 description of ignore_calendar_suggestion counts a calendar link as connected Ignores a calendar suggestion of the user: it adds no hour, and the event is not suggested again in any workspace. A calendar link the user added on their profile counts as a connected calendar.
+PASS c10 no tool or answer gives the address of a link 25 tools, 14 answers
 PASS c6 events of link and connected provider are put together 4 google, 5 together
-PASS c7 kept for 5 minutes: old at 280 s, read again at 310 s 280 s: Old title, 310 s: New title
-FAILED: 0 of 40 {"series":14.732,"seriesEnd":21.903,"act":21.903,"actEnd":28.965}
+PASS c7 kept for 5 minutes: old at 280 s, read again at 312 s 280 s: Old title, 312 s: New title, reads 2 -> 3
