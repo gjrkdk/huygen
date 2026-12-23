@@ -16,8 +16,9 @@ const feed = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//probe//EN\r\nBEGIN:VEV
 const MB = 1024 * 1024;
 const sized = (n: number) => { const a = "BEGIN:VCALENDAR\r\nX:", b = "\r\nEND:VCALENDAR\r\n"; return a + "a".repeat(n - a.length - b.length) + b; };
 let hits: any[] = [];
+const open_ = new Set<any>();
 let route: (req: any, res: any) => void = (_q, r) => r.end();
-const listen = (host: string, port: number) => new Promise<any>((ok) => { const s = createServer(tls, (q, r) => { hits.push({ on: host, url: q.url, headers: q.headers }); route(q, r); }); s.listen(port, host, () => ok(s)); });
+const listen = (host: string, port: number) => new Promise<any>((ok) => { const s = createServer(tls, (q, r) => { hits.push({ on: host, url: q.url, headers: q.headers }); route(q, r); }); s.on("secureConnection", (c) => { open_.add(c); c.on("close", () => open_.delete(c)); }); s.listen(port, host, () => ok(s)); });
 const port = (await listen("127.0.0.1", 0)).address().port;
 await listen("127.0.0.2", port);
 const link = (path = "/c.ics", scheme = "https", host = "calendar.test") => `${scheme}://${host}:${port}${path}`;
@@ -35,7 +36,7 @@ async function run(rows: Row[], name: string, expected: string, address: string,
   const x = await reader(address);
   const ms = Math.round(performance.now() - t);
   let got = show(x), ok = got.startsWith(expected);
-  if (extra) { const [text, fine] = extra(); got += `; ${text}`; ok &&= fine; }
+  if (extra) { if (name.startsWith("repeat")) await new Promise((f) => setTimeout(f, 200)); const [text, fine] = extra(); got += `; ${text}`; ok &&= fine; }
   rows.push({ name, expected, got: `${got} [${ms} ms]`, ok });
 }
 const noHit = (): [string, boolean] => [`${hits.length} requests at listener`, hits.length === 0];
@@ -83,6 +84,16 @@ const criteria: Record<string, (r: Row[]) => Promise<void>> = {
     await run(r, "exactly 5 MB", "calendar", link(), send(200, sized(5 * MB)));
     await run(r, "5 MB + 1 byte", "refused: too_large", link(), send(200, sized(5 * MB + 1)));
     for (const n of [6, 60, 65, 100]) { const z = gzipSync(sized(n * MB)); await run(r, `gzip: ${Math.round(z.length / 1024)} KB compressed, ${n} MB decompressed`, "refused: too_large", link(), send(200, z, gz)); }
+    for (const n of [65, 100, 300]) { const z = gzipSync(sized(n * MB)); for (const i of [1, 2, 3]) await run(r, `repeat ${i}: ${n} MB gzip stopped quickly and connection closed`, "refused: too_large", link(), send(200, z, gz), read, (() => { const t = performance.now(); return () => [`${open_.size} connections open after 200 ms`, open_.size === 0 && performance.now() - t < 3000] as [string, boolean]; })()); }
+    {
+      const z = gzipSync(sized(100 * MB)); hits = []; route = send(200, z, gz);
+      const t = performance.now(); const all = await Promise.all(Array.from({ length: 5 }, () => read(link())));
+      await new Promise((f) => setTimeout(f, 300));
+      r.push({ name: "5 reads of 100 MB gzip at once, then connections left", expected: "all too_large, 0 open", got: `${all.map(show).join(" | ")}; ${open_.size} open [${Math.round(performance.now() - t)} ms]`, ok: all.every((x) => show(x) === "refused: too_large") && open_.size === 0 });
+    }
+    await run(r, "gzip cut short, HTTP answer complete", "unreachable: failed", link(), send(200, gzipSync(feed).subarray(0, 40), gz));
+    await run(r, "body labelled gzip that is not gzip", "unreachable: failed", link(), send(200, "plain", gz));
+    await run(r, "Content-Encoding: GZIP, two gzip members over 5 MB", "refused: too_large", link(), send(200, Buffer.concat([gzipSync(sized(3 * MB)), gzipSync(sized(3 * MB))]), { "content-encoding": "GZIP" }));
     await run(r, "gzip of exactly 5 MB", "calendar", link(), send(200, gzipSync(sized(5 * MB)), gz));
     await run(r, "answer that never ends", "refused: too_large", link(), (_q, res) => { res.writeHead(200); const s = () => { while (!res.destroyed && res.write("a".repeat(MB))); res.once("drain", s); }; s(); });
     const within = (lo: number, hi: number, t: number) => (): [string, boolean] => { const ms = performance.now() - t; return [`${(ms / 1000).toFixed(1)} s`, ms >= lo && ms <= hi]; };

@@ -1,106 +1,129 @@
 $ git rev-parse HEAD
-86e9cb41d8c30fcb88b76af7d88f575c34807550
+b4a96eafbccae6ce847c90a9be237b036bf5e459
 
-@huygen/api    typecheck OK, tests: 1123 passed, 3 skipped (89 files passed, 1 skipped)
-@huygen/domain typecheck OK, tests: 1813 passed (99 files)
-eslint on the changed source and test files: exit 0
+$ pnpm --filter @huygen/api typecheck && test
+typecheck exit 0
+test exit 0
+ Test Files  89 passed | 1 skipped (90)
+      Tests  1126 passed | 3 skipped (1129)
+   Duration  574.63s (tests 57%, import 43%)
+
+$ pnpm --filter @huygen/domain typecheck && test
+typecheck exit 0
+test exit 0
+ Test Files  99 passed (99)
+      Tests  1813 passed (1813)
+   Duration  740.30s (tests 75%, import 25%)
+
+$ eslint (changed files)
+exit 0
 
 $ gh pr checks 367
-check	pass	9m51s
-docker	pass	1m19s
-e-invoices	pass	45s
-hosted	pass	40s
+check	pass	10m53s
+docker	pass	1m16s
+e-invoices	pass	33s
+hosted	pass	41s
 
 $ vitest run test/calendar-link.test.ts --reporter=verbose
- ✓ test/calendar-link.test.ts > reading a calendar link > gives the text of the calendar at a https address 44ms
- ✓ test/calendar-link.test.ts > reading a calendar link > gives the text of the calendar at a webcal address 12ms
- ✓ test/calendar-link.test.ts > reading a calendar link > gives the text of the calendar at a WebCal address 10ms
- ✓ test/calendar-link.test.ts > reading a calendar link > carries no credentials and no cookies, also not after a redirect that sets one 21ms
+
+ RUN  v5.1.2 /home/worker/work/huygen/360/packages/api
+
+ ✓ test/calendar-link.test.ts > reading a calendar link > gives the text of the calendar at a https address 60ms
+ ✓ test/calendar-link.test.ts > reading a calendar link > gives the text of the calendar at a webcal address 10ms
+ ✓ test/calendar-link.test.ts > reading a calendar link > gives the text of the calendar at a WebCal address 9ms
+ ✓ test/calendar-link.test.ts > reading a calendar link > carries no credentials and no cookies, also not after a redirect that sets one 20ms
  ✓ test/calendar-link.test.ts > reading a calendar link > refuses an address that starts with http:// 1ms
- ✓ test/calendar-link.test.ts > reading a calendar link > refuses an address that starts with ftp:// 0ms
- ✓ test/calendar-link.test.ts > reading a calendar link > refuses an address that starts with file:// 1ms
+ ✓ test/calendar-link.test.ts > reading a calendar link > refuses an address that starts with ftp:// 1ms
+ ✓ test/calendar-link.test.ts > reading a calendar link > refuses an address that starts with file:// 2ms
  ✓ test/calendar-link.test.ts > reading a calendar link > refuses an address that starts with caldav:// 0ms
  ✓ test/calendar-link.test.ts > reading a calendar link > refuses "", which is not an address 1ms
  ✓ test/calendar-link.test.ts > reading a calendar link > refuses "my calendar", which is not an address 0ms
  ✓ test/calendar-link.test.ts > reading a calendar link > refuses "https://", which is not an address 0ms
  ✓ test/calendar-link.test.ts > reading a calendar link > refuses "calendar.example/work.ics", which is not an address 0ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar when it is served as plain text 18ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar when it starts with a byte order mark 16ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar when it is served as plain text 8ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar when it starts with a byte order mark 7ms
  ✓ test/calendar-link.test.ts > the answer to a calendar link > is refused when it is a page, whatever its content type says 7ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is refused when it is a page that quotes a calendar, whatever its content type says 6ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is refused when it is nothing, whatever its content type says 5ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is refused when it is the first half of a calendar, whatever its content type says 5ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a link that stopped working at 401 4ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a link that stopped working at 403 4ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a link that stopped working at 404 4ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a link that stopped working at 410 4ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 304 5ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 400 4ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 429 4ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 500 4ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 503 5ms
- ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached when it breaks off 7ms
- ✓ test/calendar-link.test.ts > a host that gives no answer > is a calendar that could not be reached when the connection is refused 1ms
- ✓ test/calendar-link.test.ts > a host that gives no answer > is a calendar that could not be reached when its name does not resolve 0ms
- ✓ test/calendar-link.test.ts > a host that gives no answer > is a calendar that could not be reached when its certificate is for another host 4ms
- ✓ test/calendar-link.test.ts > redirects of a calendar link > are followed up to 3 times, to another host and to a relative address 17ms
- ✓ test/calendar-link.test.ts > redirects of a calendar link > are not followed a fourth time 19ms
- ✓ test/calendar-link.test.ts > redirects of a calendar link > are refused to http 4ms
- ✓ test/calendar-link.test.ts > redirects of a calendar link > are refused to a host that resolves to an address that is not allowed 4ms
- ✓ test/calendar-link.test.ts > the limits of reading a calendar link > accept 5 MB and refuse a byte more 123ms
- ✓ test/calendar-link.test.ts > the limits of reading a calendar link > count the size after decompression 73ms
- ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop an answer that never ends 56ms
- ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop at a host that does not answer in time 302ms
- ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop at a name that does not resolve in time 300ms
- ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop at an answer that keeps coming slowly 302ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is refused when it is a page that quotes a calendar, whatever its content type says 10ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is refused when it is nothing, whatever its content type says 7ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is refused when it is the first half of a calendar, whatever its content type says 7ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a link that stopped working at 401 6ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a link that stopped working at 403 6ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a link that stopped working at 404 6ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a link that stopped working at 410 6ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 304 6ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 400 7ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 429 6ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 500 6ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached at 503 13ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached when it breaks off 10ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached when it breaks off halfway its compression 10ms
+ ✓ test/calendar-link.test.ts > the answer to a calendar link > is a calendar that could not be reached when its compression is broken 86ms
+ ✓ test/calendar-link.test.ts > a host that gives no answer > is a calendar that could not be reached when the connection is refused 2ms
+ ✓ test/calendar-link.test.ts > a host that gives no answer > is a calendar that could not be reached when its name does not resolve 1ms
+ ✓ test/calendar-link.test.ts > a host that gives no answer > is a calendar that could not be reached when its certificate is for another host 6ms
+ ✓ test/calendar-link.test.ts > redirects of a calendar link > are followed up to 3 times, to another host and to a relative address 36ms
+ ✓ test/calendar-link.test.ts > redirects of a calendar link > are not followed a fourth time 24ms
+ ✓ test/calendar-link.test.ts > redirects of a calendar link > are refused to http 7ms
+ ✓ test/calendar-link.test.ts > redirects of a calendar link > are refused to a host that resolves to an address that is not allowed 6ms
+ ✓ test/calendar-link.test.ts > the limits of reading a calendar link > accept 5 MB and refuse a byte more 162ms
+ ✓ test/calendar-link.test.ts > the limits of reading a calendar link > count the size after decompression 82ms
+ ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop a small answer that decompresses to far more 918ms
+ ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop an answer that never ends 53ms
+ ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop at a host that does not answer in time 301ms
+ ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop at a name that does not resolve in time 301ms
+ ✓ test/calendar-link.test.ts > the limits of reading a calendar link > stop at an answer that keeps coming slowly 300ms
  ✓ test/calendar-link.test.ts > the limits of reading a calendar link > count the time over all redirects together 301ms
- ✓ test/calendar-link.test.ts > the limits of reading a calendar link > are 10 seconds when nothing else is asked 10002ms
+ ✓ test/calendar-link.test.ts > the limits of reading a calendar link > are 10 seconds when nothing else is asked 10003ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a loopback address, 127.0.0.1 1ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a loopback address, 127.255.0.9 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a loopback address, ::1 0ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a loopback address, ::1 3ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a private address, 10.1.2.3 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a private address, 172.16.0.1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a private address, 172.31.255.254 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a private address, 192.168.1.1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a link-local address, 169.254.169.254 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a link-local address, fe80::1 0ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a link-local address, fe80::1 1ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a link-local with a zone address, fe80::1%eth0 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a carrier-grade NAT address, 100.64.0.1 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a carrier-grade NAT address, 100.127.255.254 0ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a carrier-grade NAT address, 100.127.255.254 2ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a unique local address, fd12:3456:789a::1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a unique local address, fc00::1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a unspecified address, 0.0.0.0 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a unspecified address, :: 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a multicast address, 224.0.0.1 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a multicast address, 239.255.255.250 0ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a multicast address, 239.255.255.250 2ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a multicast address, ff02::1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a broadcast address, 255.255.255.255 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a IPv4 mapped address, ::ffff:127.0.0.1 0ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a IPv4 mapped address, ::ffff:127.0.0.1 1ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a IPv4 mapped address, ::ffff:a00:1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a IPv4 compatible address, ::10.0.0.1 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a IPv4 translated address, ::ffff:0:10.0.0.1 0ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a IPv4 translated address, ::ffff:0:10.0.0.1 1ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a NAT64 address, 64:ff9b::192.168.1.1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a local NAT64 address, 64:ff9b:1::10.0.0.1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a 6to4 address, 2002:a00:1::1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host that resolves to a Teredo address, 2001:0:4136:e378:8000:63bf:f5ff:fffe 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse a host when only one of the addresses it resolves to is not public 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host localhost with the real lookup 1ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host localhost with the real lookup 4ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host 127.0.0.1 with the real lookup 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host 127.1 with the real lookup 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host 2130706433 with the real lookup 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host 0x7f000001 with the real lookup 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host 0177.0.0.1 with the real lookup 0ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host 0177.0.0.1 with the real lookup 3ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host [::1] with the real lookup 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host [::ffff:127.0.0.1] with the real lookup 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > refuse the host 0.0.0.0 with the real lookup 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > do not include 17.248.1.1 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > do not include 172.32.0.1 0ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > do not include 172.32.0.1 2ms
  ✓ test/calendar-link.test.ts > addresses that are not public > do not include 100.128.0.1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > do not include 2620:149:a44::1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > do not include 2a01:b740:a42::1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > do not include ::ffff:17.248.1.1 0ms
  ✓ test/calendar-link.test.ts > addresses that are not public > do not include 64:ff9b::17.248.1.1 0ms
- ✓ test/calendar-link.test.ts > addresses that are not public > cannot be reached by a name that resolves differently after the check 5ms
- ✓ test/calendar-link.test.ts > the address of a calendar link > is in no log and in no answer, whatever goes wrong 21ms
+ ✓ test/calendar-link.test.ts > addresses that are not public > cannot be reached by a name that resolves differently after the check 17ms
+ ✓ test/calendar-link.test.ts > the address of a calendar link > is in no log and in no answer, whatever goes wrong 80ms
+
  Test Files  1 passed (1)
-      Tests  90 passed (90)
+      Tests  93 passed (93)
+   Start at  16:34:20
+   Duration  16.67s (tests 99%)
+
