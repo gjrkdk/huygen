@@ -1,4 +1,4 @@
-import { addDays, suggestedDaysBefore, type TimeSummary, type UnbilledTime } from "@huygen/domain";
+import { addDays, suggestedDaysBefore, type AgentTime, type TimeSummary, type UnbilledTime } from "@huygen/domain";
 import type { z } from "zod";
 import { formatDate, formatHours, formatMoney, formatPeriod, formatTimeInUtc } from "./format";
 import type { ClientList } from "./routes/clients";
@@ -79,7 +79,21 @@ function summedText({ minutes, billableMinutes, amounts }: SummedTime) {
   return `${formatHours(minutes)}, ${formatHours(billableMinutes)} billable${forAmounts(amounts)}`;
 }
 
-export function timeSummaryText(summary: TimeSummary) {
+function agentTimeLine({ person, project, minutes }: AgentTime) {
+  const where = project ? `on ${project.name} (${project.client.name})` : "without a project";
+  return `  ${person.name} ${where}: ${formatHours(minutes)}`;
+}
+
+function agentTimeLines(agentTime: AgentTime[]) {
+  if (agentTime.length === 0) return [];
+  return ["Agent time, which is insight and no part of the hours:", ...agentTime.map(agentTimeLine)];
+}
+
+export function timeSummaryText({ agentTime, ...summary }: TimeSummary & { agentTime: AgentTime[] }) {
+  return [hoursText(summary), ...agentTimeLines(agentTime)].join("\n");
+}
+
+function hoursText(summary: TimeSummary) {
   const { minutes, billableMinutes, amounts, period, clients } = summary;
   if (minutes === 0) return `No time from ${formatPeriod(period)}.`;
   return [
