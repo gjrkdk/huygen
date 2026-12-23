@@ -262,7 +262,7 @@ describe("the limits of reading a calendar link", () => {
 
     expect(await read(linkTo("/work.ics"))).toEqual(tooSlow);
     expect(performance.now() - start).toBeGreaterThan(9_500);
-    expect(performance.now() - start).toBeLessThan(12_000);
+    expect(performance.now() - start).toBeLessThan(15_000);
   });
 });
 

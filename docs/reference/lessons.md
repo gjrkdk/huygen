@@ -169,3 +169,9 @@
 - Symptom: on the factory server, "are sent once when many tools finish at the same time" in `packages/claude-code-plugin` failed in about 1 of 20 runs with two reports instead of one.
 - Cause: the script took the hook whose `mkdir` succeeded as the only winner. The `mkdir` of uutils, which Ubuntu 26.04 ships, can succeed for more than one process at the same moment: in 18 of 400 rounds of six at once. The slow stand-in for `date` in the test had mostly hidden it.
 - Fix: the script claims with a file the shell creates under `set -C`, which had one winner in all 400 rounds. A script for machines of others does not use `mkdir` as a lock.
+
+## A calendar link that was too large was reported as unreachable
+
+- Symptom: while building the reader of calendar links, an answer that never ended came back as "could not be reached" instead of "too large", while an answer just over the limit was reported correctly.
+- Cause: the reader threw its own error once it had 5 MB, and `pipeline` then destroyed the connection. With the server still sending, that gave an `ECONNRESET`, and `pipeline` rejected with that error instead of the one thrown.
+- Fix: `textWithinLimit` in `packages/api/src/calendar-link.ts` decides by the number of bytes it read, not by which error `pipeline` rejects with. The test "stop an answer that never ends" serves an endless answer.

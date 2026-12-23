@@ -35,7 +35,7 @@ function resolveHost(host: string) {
   return lookup(host, { all: true });
 }
 
-function parsedAddress(address: string, base?: URL) {
+function urlOf(address: string, base?: URL) {
   const secured = address.trim().replace(webcalScheme, "https://");
   return URL.canParse(secured, base?.href) ? new URL(secured, base) : null;
 }
@@ -117,12 +117,12 @@ export function calendarLinkReader({
     const { location } = answer.headers;
     if (!redirectStatuses.has(status) || !location) return unreachable("failed");
     if (redirectsLeft === 0) return unreachable("too_many_redirects");
-    return follow(parsedAddress(location, url), redirectsLeft - 1, signal);
+    return follow(urlOf(location, url), redirectsLeft - 1, signal);
   }
 
   return async (address) => {
     const signal = AbortSignal.timeout(timeoutMilliseconds);
-    return Promise.race([follow(parsedAddress(address), mostRedirects, signal), rejectionAt(signal)]).catch(() =>
+    return Promise.race([follow(urlOf(address), mostRedirects, signal), rejectionAt(signal)]).catch(() =>
       unreachable(signal.aborted ? "too_slow" : "failed"),
     );
   };
