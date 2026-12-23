@@ -5,6 +5,8 @@ import { unlessUnreadable } from "./calendar-feed-unreadable";
 
 const mostStepsPerRule = 10_000;
 const longestRuleMilliseconds = 1000;
+const yearsBeforeTheCalendarRepeats = 400;
+const daysPerWeek = 7;
 const partsNamingDays = ["BYDAY", "BYMONTHDAY", "BYYEARDAY", "BYWEEKNO"];
 
 const secondsPerPeriod: Record<string, number> = {
@@ -12,14 +14,14 @@ const secondsPerPeriod: Record<string, number> = {
   MINUTELY: 60,
   HOURLY: 3600,
   DAILY: secondsPerDay,
-  WEEKLY: 7 * secondsPerDay,
+  WEEKLY: daysPerWeek * secondsPerDay,
 };
 
 type DayTest = (day: ICAL.Time) => boolean;
 
 class BoundedIterator extends ICAL.RecurIterator {
   private steps = 0;
-  private readonly end = performance.now() + longestRuleMilliseconds;
+  private readonly deadline = performance.now() + longestRuleMilliseconds;
 
   constructor(
     options: { rule: ICAL.Recur; dtstart: ICAL.Time },
@@ -32,18 +34,23 @@ class BoundedIterator extends ICAL.RecurIterator {
   override check_contracting_rules() {
     this.keepGoing();
     this.steps += 1;
-    if (this.steps > mostStepsPerRule || performance.now() > this.end) throw new Error("This rule takes too long.");
-    this.stopPastTheLastDay();
+    if (this.steps > mostStepsPerRule || performance.now() > this.deadline) throw new Error("This rule takes too long.");
+    if (this.last.compare(this.lastDay) > 0) throw new Error("This rule has passed the last day.");
     return super.check_contracting_rules() && this.isDayOfTheRule(this.last);
   }
 
   override increment_month() {
     super.increment_month();
-    this.stopPastTheLastDay();
+    if (this.last.year > this.lastDay.year + yearsBeforeTheCalendarRepeats) throw new Error("This rule names a day that never comes.");
   }
 
-  private stopPastTheLastDay() {
-    if (this.rule.until && this.last.compare(this.rule.until) > 0) throw new Error("This rule has passed the last day.");
+  override increment_monthday(days: number) {
+    if (this.last.toUnixTime() + (days - daysPerWeek) * secondsPerDay > this.lastDay.toUnixTime()) throw new Error("This rule has passed the last day.");
+    super.increment_monthday(days);
+  }
+
+  private get lastDay() {
+    return this.rule.until!;
   }
 }
 

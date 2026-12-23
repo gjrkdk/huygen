@@ -143,6 +143,7 @@ describe("a series", () => {
 
   it.each([
     ["every second year on the last day of two months", "20240315", "FREQ=YEARLY;INTERVAL=2;BYMONTH=2,3;BYMONTHDAY=-1", ["2026-02-28", "2026-03-31", "2028-02-29", "2028-03-31"]],
+    ["every month on a fourth and a fifth weekday, also when the last month has no fifth", "20260101", "FREQ=MONTHLY;BYDAY=4WE,5MO", ["2026-12-23"], "2026-12-20", "2026-12-28"],
     ["every third month, in the months it names only", "20240515", "FREQ=MONTHLY;INTERVAL=3;BYMONTH=2,3", ["2026-02-15", "2027-02-15", "2028-02-15"]],
     ["every day that is the last of February", "20240105", "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=-1", ["2026-02-28", "2027-02-28", "2028-02-29"]],
     ["a number of times from a start that is none of them", "20240229", "FREQ=YEARLY;BYMONTH=2,3;BYMONTHDAY=31;COUNT=5", ["2026-03-31", "2027-03-31", "2028-03-31"]],
@@ -373,6 +374,11 @@ describe("working out a series", () => {
     ["20240801", "FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"],
     ["20260801", "FREQ=MONTHLY;INTERVAL=2;BYMONTH=3;BYDAY=FR;BYSETPOS=-1"],
     ["20260201", "FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO"],
+    ["20240101", "FREQ=DAILY;INTERVAL=999999999"],
+    ["20240101", "FREQ=WEEKLY;INTERVAL=999999999"],
+    ["20240101", "FREQ=HOURLY;INTERVAL=999999999"],
+    ["20240101", "FREQ=MONTHLY;INTERVAL=999999999"],
+    ["20240101", "FREQ=YEARLY;INTERVAL=999999999"],
     ["16010101", "FREQ=MONTHLY;COUNT=9000;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"],
   ])("keeps the other events next to a series from %s with the rule %s", (start, rule) => {
     const { events, took } = millisecondsFor(feed([["UID:a", `DTSTART:${start}T090000Z`, "DURATION:PT1H", `RRULE:${rule}`], standup]));
