@@ -4,7 +4,7 @@ import type { Actor } from "../../identity/identity";
 import { InvalidInput } from "../../invalid-input";
 import { isUuid } from "../project";
 import { NotACalendar } from "./calendar";
-import { urlOfCalendarLink, type CalendarLinkReading, type ReadCalendarLink } from "./calendar-link";
+import { calendarLinkFailures, calendarLinkRefusals, urlOfCalendarLink, type CalendarLinkReading, type ReadCalendarLink } from "./calendar-link";
 
 export interface CalendarLink {
   id: string;
@@ -26,19 +26,7 @@ const longestAddress = 2048;
 const longestName = 200;
 const shownCharacters = 4;
 
-export const calendarLinkRefusalReasons = [
-  "invalid_address",
-  "not_https",
-  "not_public",
-  "not_a_calendar",
-  "too_large",
-  "too_slow",
-  "too_many_redirects",
-  "failed",
-  "stopped_working",
-  "too_many_links",
-  "already_added",
-] as const;
+export const calendarLinkRefusalReasons = [...calendarLinkRefusals, ...calendarLinkFailures, "stopped_working", "too_many_links", "already_added"] as const;
 
 export type CalendarLinkRefusalReason = (typeof calendarLinkRefusalReasons)[number];
 

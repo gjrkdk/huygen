@@ -1,6 +1,10 @@
-export type CalendarLinkRefusal = "invalid_address" | "not_https" | "not_public" | "not_a_calendar" | "too_large";
+export const calendarLinkRefusals = ["invalid_address", "not_https", "not_public", "not_a_calendar", "too_large"] as const;
 
-export type CalendarLinkFailure = "too_slow" | "too_many_redirects" | "failed";
+export type CalendarLinkRefusal = (typeof calendarLinkRefusals)[number];
+
+export const calendarLinkFailures = ["too_slow", "too_many_redirects", "failed"] as const;
+
+export type CalendarLinkFailure = (typeof calendarLinkFailures)[number];
 
 export type CalendarLinkReading =
   | { outcome: "calendar"; text: string }

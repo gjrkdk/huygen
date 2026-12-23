@@ -1,8 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { asMemberUser, calendarLinks, closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { projectWithTask } from "../../../test/agent-sessions";
 import { testIdentityOptions } from "../../../test/identity";
 import { createIdentity, type Actor } from "../../identity/identity";
+import { approveCalendarSuggestion, listCalendarSuggestions } from "./calendar-suggestions";
+import { calendarEvent, fakeCalendar } from "./fake-calendar";
 import type { CalendarLinkReading } from "./calendar-link";
 import { addCalendarLink, CalendarLinkNotFound, CalendarLinkRefused, listCalendarLinks, removeCalendarLink, type CalendarLinkSource } from "./calendar-links";
 
@@ -168,6 +171,23 @@ describe("a calendar link", () => {
     expect(await storedAddressesOf(ada)).toEqual([]);
     await expect(removeCalendarLink(database, ada, id)).rejects.toThrow(CalendarLinkNotFound);
     await expect(removeCalendarLink(database, ada, "work")).rejects.toThrow(CalendarLinkNotFound);
+  });
+
+  it("leaves the decisions about events and the remembered projects when it is removed", async () => {
+    const ada = await user();
+    const calendar = fakeCalendar();
+    const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+    calendar.connect(ada.userId, [
+      calendarEvent({ id: "first", seriesId: "weekly", startsAt: "2026-12-17T10:00:00Z", endsAt: "2026-12-17T11:00:00Z" }),
+      calendarEvent({ id: "second", seriesId: "weekly", startsAt: "2026-12-18T10:00:00Z", endsAt: "2026-12-18T11:00:00Z" }),
+    ]);
+    const destination = await projectWithTask(database, ada);
+    const { id } = await addCalendarLink(database, ada, fakeSource(), address);
+    await approveCalendarSuggestion(database, ada, calendar, { ...day, eventId: "first", ...destination });
+
+    await removeCalendarLink(database, ada, id);
+
+    expect(await listCalendarSuggestions(database, ada, calendar, day)).toEqual([expect.objectContaining({ eventId: "second", ...destination })]);
   });
 
   it("does not give its address in the error when the database cannot store it", async () => {

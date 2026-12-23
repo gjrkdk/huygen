@@ -7,15 +7,25 @@ import { unlessUnreadable } from "./calendar-feed-unreadable";
 ICAL.design.icalendar.property["x-wr-calname"] = { defaultType: "text" };
 
 const longestReadingMilliseconds = 5000;
+const longestLine = 64 * 1024;
+const fold = /\r?\n[ \t]/g;
 
 export interface CalendarFeed {
   name: string | null;
   events: CalendarEvent[];
 }
 
+function withoutEndlessLines(text: string) {
+  return text
+    .replace(fold, "")
+    .split("\n")
+    .filter((line) => line.length <= longestLine)
+    .join("\n");
+}
+
 function calendarIn(text: string) {
   try {
-    const calendar = new ICAL.Component(ICAL.parse(text));
+    const calendar = new ICAL.Component(ICAL.parse(withoutEndlessLines(text)));
     if (calendar.name === "vcalendar") return calendar;
   } catch {
     throw new NotACalendar();

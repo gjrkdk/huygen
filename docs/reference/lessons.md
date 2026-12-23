@@ -181,3 +181,9 @@
 - Symptom: while building the reader of calendar links, an answer that never ended came back as "failed" instead of "too large". After a first fix, verification found that a gzip answer of 100 KB that decompresses to 100 MB came back as "too slow" after 10 seconds, while one of 60 KB gave "too large" at once.
 - Cause: the reader waited for `pipeline` after it had stopped at 5 MB. `pipeline` can reject with the `ECONNRESET` of the connection it closes instead of the error thrown, and over TLS with input still unread it never settles at all, although every stream is closed. Over plain HTTP the same code settles, so an experiment without TLS did not show it.
 - Fix: `textWithinLimit` in `packages/api/src/calendar-link.ts` reads the answer itself, returns as soon as it passes the limit and closes the connection without waiting for it. The tests serve an endless answer and a small answer that decompresses to 100 MB, over TLS.
+
+## One long line in a calendar feed held up the server
+
+- Symptom: found in review of #362, before release. A feed with one line of parameters, `X;A=b;A=b...:v`, took ical.js 2.2.1 4.6 seconds to parse at 1 MB and over 25 seconds at 2 MB, while Huygen reads feeds up to 5 MB. Parsing is synchronous, so nobody else got an answer meanwhile, and the 10 seconds of the reader had passed already.
+- Cause: the time ical.js takes for the parameters of one line grows with the square of its length. Long values, folds, many lines and nesting were measured too and grow in proportion.
+- Fix: `withoutEndlessLines` in `packages/api/src/calendar-feed.ts` unfolds the feed and leaves out lines above 64 KB before ical.js sees them. A limit on the size of an input does not limit the time to parse it: measure a parser on hostile input of the largest size allowed.
