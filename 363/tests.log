@@ -1,0 +1,46 @@
+=== test db
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+exit 0
+=== typecheck db
+exit 0
+=== test domain
+ Test Files  101 passed (101)
+      Tests  1849 passed (1849)
+exit 0
+=== typecheck domain
+exit 0
+=== test api
+ Test Files  92 passed | 1 skipped (93)
+      Tests  1246 passed | 3 skipped (1249)
+exit 0
+=== typecheck api
+exit 0
+=== test web
+ Test Files  20 passed (20)
+      Tests  111 passed (111)
+exit 0
+=== typecheck web
+✓ Types generated successfully
+exit 0
+=== lint
+exit 0
+=== e2e calendar
+  ✓   1 [calendar] › e2e/activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (7.0s)
+  ✓   2 [calendar] › e2e/activity-suggestions.calendar.spec.ts:63:1 › the time page says that activity suggestions are loading, while the hours and the calendar suggestions are there already (3.9s)
+  ✓   3 [calendar] › e2e/activity-suggestions.calendar.spec.ts:84:1 › ignoring an event gives its time back to the activity in it (3.7s)
+  ✓   4 [calendar] › e2e/activity-suggestions.calendar.spec.ts:96:1 › the profile shows GitHub and Linear as connected, where its app is installed and how to install it on another organization (3.1s)
+  ✓   5 [calendar] › e2e/activity-suggestions.calendar.spec.ts:116:1 › a repository goes to the project picked for its first block, and approve all takes the blocks that have a project (4.1s)
+  ✓   6 [calendar] › e2e/activity-suggestions.calendar.spec.ts:143:1 › a single moment is asked about without times, and an answer makes it an hour (4.0s)
+  ✓   7 [calendar] › e2e/activity-suggestions.calendar.spec.ts:168:1 › an empty stretch between work on one project is asked about, and one click makes it an hour (4.4s)
+  ✓   8 [calendar] › e2e/activity-suggestions.calendar.spec.ts:196:1 › a repository is never suggested again until the profile undoes it (4.5s)
+  ✓   9 [calendar] › e2e/activity-suggestions.calendar.spec.ts:216:1 › the time page names a source that cannot be reached, and still shows the calendar suggestions (3.1s)
+  ✓  10 [calendar] › e2e/calendar-links.calendar.spec.ts:5:1 › a user adds a calendar link on the profile, sees it listed without its address and removes it (3.0s)
+  ✓  11 [calendar] › e2e/calendar-links.calendar.spec.ts:42:1 › the events of a calendar link are suggested hours on the time page until the link is removed (5.7s)
+  ✓  12 [calendar] › e2e/suggestions.calendar.spec.ts:5:1 › the time page shows calendar events as suggestions; one is approved into an hour and another ignored (4.3s)
+  ✓  13 [calendar] › e2e/suggestions.calendar.spec.ts:35:1 › a suggestion is changed before it is approved, and the hour has the changed project, times and note (3.6s)
+  ✓  14 [calendar] › e2e/suggestions.calendar.spec.ts:57:1 › a weekly approved on a project is suggested there again, and approve all takes only the suggestions that have a project (4.4s)
+  14 passed (1.4m)
+exit 0
+CI op e6c4ea75a30780172e4f52adcfd4f0faeb50b4aa:
+check pass 10m58s, docker pass 1m22s, e-invoices pass 39s, hosted pass 1m16s

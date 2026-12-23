@@ -1,0 +1,43 @@
+PASS c8 REST without link and provider answers no calendar 409 {"error":"No calendar is connected. Connect your calendar from your profile."}
+PASS c8 web without link shows no calendar suggestions 
+PASS c2 POST provider consent for "link" is refused 422 {"error":"Some fields are not filled in correctly.","fields":{"provider":"Invalid option: expected one of \"google\"|\"microsoft\""}}
+PASS c2 DELETE provider consent for "link" is refused 422 {"error":"Some fields are not filled in correctly.","fields":{"provider":"Invalid option: expected one of \"google\"|\"microsoft\""}}
+PASS c6 two links of 2.5 s each are read side by side 2634 ms
+PASS c2 REST gives calendar link and calendarName 
+PASS c4 no all day, free or >24h event (cancelled neither) Weekly sync, Weekly sync, Weekly sync, Planning, Gym, Dentist, Weekly sync, Design review, Client call
+PASS c6 same event in two links shows once 
+PASS c1 timed event is a suggested hour on its day with calendar name and times 
+PASS c4 web shows none of the excluded events 
+PASS c6 web shows Dentist once 
+PASS c3 series has 4 occurrences 
+PASS c3 approving one occurrence leaves the other three 
+PASS c3 project of the series is proposed for the other occurrence Website · Acme
+PASS c3 ignoring one occurrence leaves the other two, also after reload 
+PASS c1 ignored and approved stay away after reload 
+PASS c1 change before approving is kept [["Weekly sync",30,"calendar"],["Design review, shortened",30,"calendar"],["Client call",60,"calendar"],["Weekly sync",30,"calendar"]]
+PASS c1 approve, change and approve all all give source calendar 4 entries
+PASS c1 hours show 'From the calendar' on the page 
+PASS c7 removing the links removes their suggestions at once {"error":"No calendar is connected. Connect your calendar from your profile."}
+PASS c8 no calendar again after removing all links 
+PASS c5 no activity suggestion overlaps the link event before [{"start":"09:15","end":"11:20"},{"start":"12:05","end":"12:55"},{"start":"15:50","end":"16:20"}]; event 15:00-16:00; after [{"start":"09:15","end":"11:20"},{"start":"12:05","end":"12:55"},{"start":"16:00","end":"16:20"}]
+PASS c9 unreachable link answers 503 like other calendars 503 {"error":"Your calendar could not be reached. Try again in a moment."}
+PASS c7 a failed read is not kept reads 10 -> 11
+PASS c7 within 5 minutes the link is not read again reads stay 11 after 3 reloads
+PASS c7 removing a link forgets what was kept 
+PASS c7 first read for the 5 minute test 
+PASS c9 stopped link (404) gives no events, the other calendar still reads 200 Still here
+PASS c8 MCP without link and provider answers no calendar No calendar is connected. Connect your calendar from your profile.
+PASS c2 MCP gives calendar link and calendarName 2 calendar suggestions from 16 Dec 2026 to 23 Dec 2026:
+22 Dec 2026, 08:00 to 08:30, Dentist (calendar link Work, event dentist)
+22 Dec 2026, 14:00 to 15:00, Client call (calendar link Work, event call)
+PASS c10 MCP approve works on a link event Approved the suggestion: logged 1:00 on Website (Acme) on 22 Dec 2026.
+PASS c10 MCP ignore works on a link event Ignored the suggestion; it is not suggested again.
+PASS c10 nothing left after approve and ignore 
+PASS c10 description of list_calendar_suggestions mentions calendar links 
+PASS c10 description of approve_calendar_suggestion mentions calendar links 
+PASS c10 description of ignore_calendar_suggestion mentions calendar links 
+PASS c10 no tool or answer gives the address of a link 25 tools
+PASS c10 no tool name is about calendar links 
+PASS c6 events of link and connected provider are put together 4 google, 5 together
+PASS c7 kept for 5 minutes: old at 280 s, read again at 310 s 280 s: Old title, 310 s: New title
+FAILED: 0 of 40 {"series":14.732,"seriesEnd":21.903,"act":21.903,"actEnd":28.965}
