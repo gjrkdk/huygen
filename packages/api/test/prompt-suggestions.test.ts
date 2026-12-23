@@ -41,6 +41,7 @@ describe("suggestions from prompts without GitHub or Linear", () => {
           moments: [{ at, time: at.slice(11, 16), kind: "prompt", source: "agent", agent: "Claude Code", place: "acme/portal", title: "repair-login", url: null, madeWithAgent: false }],
         },
       ],
+      sessionMoments: [],
       unavailableSources: [],
     });
   });

@@ -3,10 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatMinutes } from "@huygen/api/format";
+import type { ActivityTexts } from "@/lib/activity-texts";
 import type { AgentDay } from "@/lib/agent-days";
 import type { AgentSessionTexts } from "@/lib/agent-session-texts";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import type { SessionMoments } from "@/lib/suggestions";
+import { ActivityMoments } from "./activity-moments";
 
 type Session = AgentDay["sessions"][number];
 
@@ -66,7 +69,7 @@ function DeleteSession({ id, description, texts }: { id: string; description: st
   );
 }
 
-function SessionItem({ session, texts }: { session: Session; texts: AgentSessionTexts }) {
+function SessionItem({ session, moments, texts, activityTexts }: { session: Session; moments: SessionMoments["moments"]; texts: AgentSessionTexts; activityTexts: ActivityTexts }) {
   const whereabouts = whereaboutsOf(session, texts);
   return (
     <li className="flex flex-col gap-2 px-4 py-3 text-sm">
@@ -87,12 +90,28 @@ function SessionItem({ session, texts }: { session: Session; texts: AgentSession
         </span>
         <span className="font-medium tabular-nums">{formatMinutes(session.minutes)}</span>
       </div>
+      {moments.length > 0 && (
+        <div className="flex flex-col gap-1 text-stone-600">
+          <p>{texts.atGitHub}</p>
+          <ActivityMoments label={texts.atGitHub} moments={moments} texts={activityTexts} />
+        </div>
+      )}
       <DeleteSession id={session.id} description={[...whereabouts, `${session.start} ${texts.to} ${session.end}`].join(", ")} texts={texts} />
     </li>
   );
 }
 
-export function AgentSessions({ day, texts }: { day: AgentDay; texts: AgentSessionTexts }) {
+export function AgentSessions({
+  day,
+  sessionMoments,
+  texts,
+  activityTexts,
+}: {
+  day: AgentDay;
+  sessionMoments: SessionMoments[];
+  texts: AgentSessionTexts;
+  activityTexts: ActivityTexts;
+}) {
   const headingId = `agent-time-${day.date}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -107,7 +126,13 @@ export function AgentSessions({ day, texts }: { day: AgentDay; texts: AgentSessi
       {day.sideBySide && <p className="text-sm text-stone-600">{texts.sideBySide}</p>}
       <ul className="divide-y divide-stone-200 rounded-md border border-dashed border-stone-300">
         {day.sessions.map((session) => (
-          <SessionItem key={session.id} session={session} texts={texts} />
+          <SessionItem
+            key={session.id}
+            session={session}
+            moments={sessionMoments.find(({ sessionId }) => sessionId === session.id)?.moments ?? []}
+            texts={texts}
+            activityTexts={activityTexts}
+          />
         ))}
       </ul>
     </section>

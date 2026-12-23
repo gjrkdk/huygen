@@ -94,7 +94,7 @@ Free to use, also with read only access.
 | `list_invoices` | Lists invoices and credit notes with their number, client, period, total and status, optionally only the open or the overdue ones. |
 | `get_invoice` | Shows one invoice or credit note with its lines, the time on them, its totals, its status, its payment date and every send. |
 | `list_calendar_suggestions` | Lists your calendar suggestions of a day and the 7 days before it, as the time page shows them. Answers that no calendar is connected until you connect one from your profile. |
-| `list_activity_suggestions` | Lists what your activity at GitHub and Linear and the prompts you typed to a coding agent suggest for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long the work took when there is too little activity for a block, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Names GitHub or Linear when one could not be reached, fails when your calendar could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile or add a machine where you type the prompts. |
+| `list_activity_suggestions` | Lists what your activity at GitHub and Linear and the prompts you typed to a coding agent suggest for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long the work took when there is too little activity for a block, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Lists apart, per agent session, what happened at GitHub while the agent worked there. Names GitHub or Linear when one could not be reached, fails when your calendar could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile or add a machine where you type the prompts. |
 
 ### Writing tools
 
@@ -207,6 +207,8 @@ You make this choice for each machine, and can change it on your profile at any 
 
 - **On**, for the computer you work on: each prompt is a moment of your own work, so a stretch of working with the agent can become a suggested hour of yours. Prompts count together with what you did at GitHub in the same repository, and need neither GitHub nor Linear to be connected.
 - **Off**, for a server or a script that starts agents on its own: its prompts are not your work and never lead to a suggestion.
+
+Either way, what happens at GitHub in a repository while an agent works there belongs to the session: commits, pull requests, reviews, comments and issues, from a minute before a prompt until a minute after the agent stops. Huygen shows it under the session and does not suggest it as your own work, also when you wrote a comment there yourself in that time. What you do at GitHub while no agent works in that repository stays yours. This needs GitHub to be connected on your profile.
 
 How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself.
 

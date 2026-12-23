@@ -301,7 +301,7 @@ describe("a source that cannot be reached", () => {
     const actor = await signUp();
     const failing = { activity: combinedActivity([unreachable, without("linear")]), calendar };
 
-    expect(await listActivitySuggestions(database, actor, failing, day)).toEqual({ suggestions: [], unavailableSources: ["github"] });
+    expect(await listActivitySuggestions(database, actor, failing, day)).toEqual({ suggestions: [], sessionMoments: [], unavailableSources: ["github"] });
   });
 
   it("is not a source that is not connected", async () => {

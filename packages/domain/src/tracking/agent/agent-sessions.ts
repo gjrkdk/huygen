@@ -1,4 +1,4 @@
-import { agentEvents, and, asMemberUser, eq, gte, lt, machines, type Database } from "@huygen/db";
+import { agentEvents, and, asMemberUser, eq, gte, lt, machines, type Database, type SQL } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
 import { isUuid } from "../project";
@@ -47,6 +47,11 @@ interface Session {
   events: SessionEvent[];
 }
 
+export interface SessionStretches {
+  sessionId: string;
+  stretches: WorkStretch[];
+}
+
 export class AgentSessionNotFound extends Error {
   constructor() {
     super("You have no such agent session.");
@@ -73,17 +78,17 @@ function sessionKeyOf(id: string): SessionKey {
   return { machineId, agent, sessionId };
 }
 
-async function sessionsPromptedWithin(database: Database, { userId }: SessionOwner, { from, to }: TimeRange): Promise<Session[]> {
+async function sessionsWithEvent(database: Database, { userId }: SessionOwner, ...conditions: SQL[]): Promise<Session[]> {
   const rows = await asMemberUser(database, userId, (transaction) => {
-    const prompted = transaction
+    const found = transaction
       .selectDistinct({ machineId: agentEvents.machineId, agent: agentEvents.agent, sessionId: agentEvents.sessionId })
       .from(agentEvents)
-      .where(and(eq(agentEvents.userId, userId), eq(agentEvents.kind, "prompt"), gte(agentEvents.occurredAt, from), lt(agentEvents.occurredAt, to)))
-      .as("prompted");
+      .where(and(eq(agentEvents.userId, userId), ...conditions))
+      .as("found");
     return transaction
       .select({ event: agentEvents, machineName: machines.name })
       .from(agentEvents)
-      .innerJoin(prompted, and(eq(prompted.machineId, agentEvents.machineId), eq(prompted.agent, agentEvents.agent), eq(prompted.sessionId, agentEvents.sessionId)))
+      .innerJoin(found, and(eq(found.machineId, agentEvents.machineId), eq(found.agent, agentEvents.agent), eq(found.sessionId, agentEvents.sessionId)))
       .innerJoin(machines, and(eq(machines.userId, agentEvents.userId), eq(machines.id, agentEvents.machineId)))
       .where(eq(agentEvents.userId, userId));
   });
@@ -101,6 +106,15 @@ async function sessionsPromptedWithin(database: Database, { userId }: SessionOwn
       })),
     };
   });
+}
+
+function sessionsPromptedWithin(database: Database, owner: SessionOwner, { from, to }: TimeRange) {
+  return sessionsWithEvent(database, owner, eq(agentEvents.kind, "prompt"), gte(agentEvents.occurredAt, from), lt(agentEvents.occurredAt, to));
+}
+
+export async function sessionStretchesEndingFrom(database: Database, owner: SessionOwner, from: Date): Promise<SessionStretches[]> {
+  const sessions = await sessionsWithEvent(database, owner, gte(agentEvents.occurredAt, from));
+  return sessions.map(({ id, events }) => ({ sessionId: id, stretches: workStretchesOf(events).filter(({ endsAt }) => endsAt >= from) }));
 }
 
 function timesOf(startsAt: Date, endsAt: Date, timeZone: string): ShownTimes {

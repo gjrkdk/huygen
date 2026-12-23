@@ -97,7 +97,7 @@ describe("list_activity_suggestions", () => {
 
     const result = await client.callTool({ name: "list_activity_suggestions", arguments: day });
 
-    expect(result.structuredContent).toEqual({ suggestions: [], unavailableSources: ["github"] });
+    expect(result.structuredContent).toEqual({ suggestions: [], sessionMoments: [], unavailableSources: ["github"] });
     expect(textOf(result)).toBe(
       "There are no activity suggestions from 11 Dec 2026 to 18 Dec 2026.\nGitHub could not be reached: its activity is missing, and there are no questions about empty stretches.",
     );
