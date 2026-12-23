@@ -1,5 +1,5 @@
-head 877f2c4f7a7082dc290b21f3533e0788e59e7309
-$ pnpm --filter @huygen/domain test
+head 0d1ddd14cddd989c7bc19262afffb8bf8fa5320e
+== @huygen/domain test
 $ vitest run
 
  RUN  v5.1.2 /home/worker/work/huygen/361/packages/domain
@@ -7,116 +7,42 @@ $ vitest run
 
  Test Files  99 passed (99)
       Tests  1813 passed (1813)
-   Start at  17:25:15
-   Duration  925.50s (tests 78%, import 22%)
+   Start at  18:14:14
+   Duration  501.12s (tests 77%, import 23%)
 
-    Isolate  99 workers spawned · ~277ms startup each (spawn + environment, per file)
-             at least ~27.10s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  99 workers spawned · ~143ms startup each (spawn + environment, per file)
+             at least ~14.06s faster with isolate: false — reuses workers across files instead of one per file
 
-$ pnpm --filter @huygen/api test
+exit 0
+== @huygen/domain typecheck
+$ tsc
+exit 0
+== @huygen/api test
 $ vitest run
 
  RUN  v5.1.2 /home/worker/work/huygen/361/packages/api
 
 
  Test Files  90 passed | 1 skipped (91)
-      Tests  1204 passed | 3 skipped (1207)
-   Start at  17:40:41
-   Duration  632.56s (tests 68%, import 32%)
+      Tests  1211 passed | 3 skipped (1214)
+   Start at  18:22:55
+   Duration  408.72s (tests 63%, import 37%)
 
-     Import  417 modules were evaluated 695 times · 193.85s total, 32% of tracked time
-             ~77.54s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
+     Import  417 modules were evaluated 889 times · 144.60s total, 37% of tracked time
+             ~76.77s faster with isolate: false — shared modules are evaluated once per worker instead of once per file
              learn more: https://vitest.dev/guide/improving-performance#test-isolation
 
-$ calendar-feed.test.ts
+exit 0
+== @huygen/api typecheck
+$ tsc
+exit 0
+== calendar-feed.test.ts
 
  RUN  v5.1.2 /home/worker/work/huygen/361/packages/api
 
- ✓ test/calendar-feed.test.ts > the iCloud calendar of the worked example > gives the six events of the week and the all day event 42ms
- ✓ test/calendar-feed.test.ts > the ids of events > are the UID for a single event, without a series 1ms
- ✓ test/calendar-feed.test.ts > the ids of events > differ per occurrence of one series, also for an occurrence changed by itself 24ms
- ✓ test/calendar-feed.test.ts > the ids of events > stay the same when an occurrence is moved 2ms
- ✓ test/calendar-feed.test.ts > a series > gives the occurrences inside the range only 1ms
- ✓ test/calendar-feed.test.ts > a series > repeats every second month on the same day, also on a day some months lack 3ms
- ✓ test/calendar-feed.test.ts > a series > skips the years without 29 February 3ms
- ✓ test/calendar-feed.test.ts > a series > skips the months without the days it names, and does not count them 3ms
- ✓ test/calendar-feed.test.ts > a series > repeats every year on the last day of a month 2ms
- ✓ test/calendar-feed.test.ts > a series > repeats every second year on the last day of two months 2ms
- ✓ test/calendar-feed.test.ts > a series > repeats every month on a fourth and a fifth weekday, also when the last month has no fifth 1ms
- ✓ test/calendar-feed.test.ts > a series > repeats every third month, in the months it names only 1ms
- ✓ test/calendar-feed.test.ts > a series > repeats every day that is the last of February 54ms
- ✓ test/calendar-feed.test.ts > a series > repeats a number of times from a start that is none of them 2ms
- ✓ test/calendar-feed.test.ts > a series > repeats a number of times, without counting the weeks outside its months 13ms
- ✓ test/calendar-feed.test.ts > a series > repeats every year on the day of its start only 1ms
- ✓ test/calendar-feed.test.ts > a series > stops after its last date 1ms
- ✓ test/calendar-feed.test.ts > a series > stops after its number of occurrences, counted from its start 1ms
- ✓ test/calendar-feed.test.ts > a series > keeps its interval and its weekdays when it started long ago 1ms
- ✓ test/calendar-feed.test.ts > a series > repeats every month on the same weekday 1ms
- ✓ test/calendar-feed.test.ts > a series > gives each occurrence that started before the range and runs into it 1ms
- ✓ test/calendar-feed.test.ts > a series > leaves out each removed occurrence, however the removals are written 2ms
- ✓ test/calendar-feed.test.ts > a series > gives its extra dates as well, each once 0ms
- ✓ test/calendar-feed.test.ts > a series > gives an extra date its own end when it has one 1ms
- ✓ test/calendar-feed.test.ts > a series > leaves out an extra date that takes no time or ends before it starts 1ms
- ✓ test/calendar-feed.test.ts > a series > gives an occurrence that was moved into the range 1ms
- ✓ test/calendar-feed.test.ts > a series > does not give an occurrence that was moved out of the range 0ms
- ✓ test/calendar-feed.test.ts > a series > does not give an occurrence that was cancelled by itself 1ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > follows daylight saving time through a series 12ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > is the definition in the feed 2ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > is the definition in the feed when that names a Sunday by its position 21ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > is the zone with that name when the feed defines none 1ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > is the zone with that name when the definition in the feed is empty 1ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > is UTC for a time in UTC, also when the feed has a zone 0ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > is the zone of the feed for a time without one, and otherwise UTC 1ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > is the zone of the feed for a name nobody knows, and otherwise UTC 1ms
- ✓ test/calendar-feed.test.ts > the time zone of an event > applies to the last date of a series without a zone 1ms
- ✓ test/calendar-feed.test.ts > what an event says about itself > makes an event with dates only an all day event, also without an end 0ms
- ✓ test/calendar-feed.test.ts > what an event says about itself > leaves out a cancelled event 0ms
- ✓ test/calendar-feed.test.ts > what an event says about itself > makes a transparent event free 0ms
- ✓ test/calendar-feed.test.ts > what an event says about itself > never makes an event declined 0ms
- ✓ test/calendar-feed.test.ts > what an event says about itself > leaves out an event that takes no time 0ms
- ✓ test/calendar-feed.test.ts > an event Huygen cannot read > is left out: without a start 0ms
- ✓ test/calendar-feed.test.ts > an event Huygen cannot read > is left out: with a start that is no time 0ms
- ✓ test/calendar-feed.test.ts > an event Huygen cannot read > is left out: with a duration that is none 0ms
- ✓ test/calendar-feed.test.ts > an event Huygen cannot read > is left out: without a UID 0ms
- ✓ test/calendar-feed.test.ts > the name of the calendar > is the name in the feed 12ms
- ✓ test/calendar-feed.test.ts > the name of the calendar > is written as the user typed it 1ms
- ✓ test/calendar-feed.test.ts > the name of the calendar > is none when the feed has none 1ms
- ✓ test/calendar-feed.test.ts > working out a series > is prompt for a daily series of ten years, with and without an end 129ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=SECONDLY and keeps the other events 218ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30 and keeps the other events 1ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=DAILY;INTERVAL=7;BYDAY=TU and keeps the other events 1ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=HOURLY;BYMONTH=2;BYMONTHDAY=30 and keeps the other events 2ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=30 and keeps the other events 1ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=MONTHLY;BYDAY=1MO;BYMONTHDAY=20 and keeps the other events 2ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=MONTHLY;INTERVAL=12;BYDAY=5MO and keeps the other events 1ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30 and keeps the other events 0ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=YEARLY;BYMONTH=4;BYDAY=1MO;BYMONTHDAY=20 and keeps the other events 1ms
- ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=DAILY;BYYEARDAY=1 and keeps the other events 0ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 20240801 with the rule FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1 2ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 20260801 with the rule FREQ=MONTHLY;INTERVAL=2;BYMONTH=3;BYDAY=FR;BYSETPOS=-1 1ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 20260201 with the rule FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO 1ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 20240101 with the rule FREQ=DAILY;INTERVAL=999999999 1ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 20240101 with the rule FREQ=WEEKLY;INTERVAL=999999999 1ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 20240101 with the rule FREQ=HOURLY;INTERVAL=999999999 106ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 20240101 with the rule FREQ=MONTHLY;INTERVAL=999999999 1ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 20240101 with the rule FREQ=YEARLY;INTERVAL=999999999 1ms
- ✓ test/calendar-feed.test.ts > working out a series > keeps the other events next to a series from 16010101 with the rule FREQ=MONTHLY;COUNT=9000;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1 1001ms
- ✓ test/calendar-feed.test.ts > working out a series > is prompt for a large calendar in a zone the feed does not define 264ms
- ✓ test/calendar-feed.test.ts > working out a series > is prompt for many monthly series of ten years together 194ms
- ✓ test/calendar-feed.test.ts > working out a series > counts as a calendar that cannot be reached when it takes too long, and gives no part of the events 7ms
- ✓ test/calendar-feed.test.ts > working out a series > is not held up by a time zone that changes every second 1ms
- ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: an empty text 0ms
- ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: a page 0ms
- ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: an answer in JSON 0ms
- ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: a contact 0ms
- ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: a calendar cut short 0ms
 
  Test Files  1 passed (1)
-      Tests  78 passed (78)
-   Start at  17:51:15
-   Duration  5.77s (tests 59%, import 34%, transform 7%)
+      Tests  85 passed (85)
+   Start at  18:30:22
+   Duration  5.61s (tests 59%, import 34%, transform 7%)
 
-$ typecheck
-$ tsc
-$ tsc
-exit 0

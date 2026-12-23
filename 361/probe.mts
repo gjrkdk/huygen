@@ -112,6 +112,18 @@ for (const [start, rule] of [["20240801", "FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;B
 check("RDATE period with no time or ending before its start is left out", () => rows(cal(ev("UID:p", "SUMMARY:P", "DTSTART:20261221T090000Z", "DTEND:20261221T100000Z", "RDATE;VALUE=PERIOD:20261222T090000Z/PT0S,20261223T090000Z/20261223T080000Z,20261224T090000Z/PT1H"))),
   ["2026-12-21 09:00 > 2026-12-21 10:00 P", "2026-12-24 09:00 > 2026-12-24 10:00 P"]);
 
+for (const freq of ["SECONDLY", "MINUTELY", "HOURLY", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"]) {
+  const t = performance.now();
+  check(`${freq};INTERVAL=9999999999999999: start and ordinary event, nothing else`, () => rows(cal([...ev("UID:x", "SUMMARY:X", "DTSTART:20261222T090000Z", "DURATION:PT1H", `RRULE:FREQ=${freq};INTERVAL=9999999999999999`), ...ordinary])),
+    ["2026-12-21 09:00 > 2026-12-21 10:00 Ordinary", "2026-12-22 09:00 > 2026-12-22 10:00 X"]);
+  timings.push(`${freq} huge interval: ${Math.round(performance.now() - t)} ms`);
+}
+for (const [label, line] of [["DURATION of ages", "DURATION:P9999999999999W"], ["RDATE period of ages", "RDATE;VALUE=PERIOD:20261222T100000Z/P9999999999999W"]]) {
+  const t = performance.now();
+  check(`${label}: only that event is left out`, () => rows(cal([...ev("UID:x", "SUMMARY:X", "DTSTART:20261222T090000Z", line!), ...ordinary])), ["2026-12-21 09:00 > 2026-12-21 10:00 Ordinary"]);
+  timings.push(`${label}: ${Math.round(performance.now() - t)} ms`);
+}
+
 let failed = 0;
 for (const c of criteria) {
   console.log(`\n## ${c.title}`);

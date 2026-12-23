@@ -40,7 +40,7 @@ PASS name with escaped comma
 ## Working out a series is bounded and prompt
 PASS daily since 2016, no end: answers within 6 s (1 ms, result 8)
 PASS daily since 2016, no end: number of events
-PASS every second since 2016, no end: answers within 6 s (493 ms, result 0)
+PASS every second since 2016, no end: answers within 6 s (369 ms, result 0)
 PASS rule that never matches: answers within 6 s (1 ms, result 0)
 PASS rule that never matches: number of events
 
@@ -57,12 +57,30 @@ PASS ordinary event stays next to FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,T
 PASS ordinary event stays next to FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO
 PASS ordinary event stays next to FREQ=DAILY;INTERVAL=999999999
 PASS RDATE period with no time or ending before its start is left out
+PASS SECONDLY;INTERVAL=9999999999999999: start and ordinary event, nothing else
+PASS MINUTELY;INTERVAL=9999999999999999: start and ordinary event, nothing else
+PASS HOURLY;INTERVAL=9999999999999999: start and ordinary event, nothing else
+PASS DAILY;INTERVAL=9999999999999999: start and ordinary event, nothing else
+PASS WEEKLY;INTERVAL=9999999999999999: start and ordinary event, nothing else
+PASS MONTHLY;INTERVAL=9999999999999999: start and ordinary event, nothing else
+PASS YEARLY;INTERVAL=9999999999999999: start and ordinary event, nothing else
+PASS DURATION of ages: only that event is left out
+PASS RDATE period of ages: only that event is left out
 
 0 failed [
   'daily since 2016, no end: 1 ms, 8',
-  'every second since 2016, no end: 493 ms, 0',
+  'every second since 2016, no end: 369 ms, 0',
   'rule that never matches: 1 ms, 0',
-  'FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1: 12 ms',
-  'FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO: 5 ms',
-  'FREQ=DAILY;INTERVAL=999999999: 1 ms'
+  'FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1: 6 ms',
+  'FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO: 0 ms',
+  'FREQ=DAILY;INTERVAL=999999999: 5 ms',
+  'SECONDLY huge interval: 1 ms',
+  'MINUTELY huge interval: 1 ms',
+  'HOURLY huge interval: 1 ms',
+  'DAILY huge interval: 1 ms',
+  'WEEKLY huge interval: 1 ms',
+  'MONTHLY huge interval: 1 ms',
+  'YEARLY huge interval: 0 ms',
+  'DURATION of ages: 0 ms',
+  'RDATE period of ages: 0 ms'
 ]
