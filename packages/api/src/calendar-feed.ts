@@ -1,7 +1,7 @@
 import { CalendarUnavailable, NotACalendar, type CalendarEvent, type CalendarRange } from "@huygen/domain";
 import ICAL from "ical.js";
 import { occurrencesOfRule } from "./calendar-feed-series";
-import { dateOf, feedTimes, isFarOutside, keyOf, later, momentOf, type FeedTime } from "./calendar-feed-times";
+import { dateOf, feedTimes, isFarOutside, keyOf, later, momentOf, secondsPerDay, type FeedTime } from "./calendar-feed-times";
 import { unlessUnreadable } from "./calendar-feed-unreadable";
 
 const longestReadingMilliseconds = 5000;
@@ -40,6 +40,20 @@ function timeLimit() {
   };
 }
 
+function occurrencesNamedBy(property: string, entries: ICAL.Component[], timesOf: ReturnType<typeof feedTimes>) {
+  const keys = new Map<string, Set<string>>();
+  for (const entry of entries.filter((candidate) => candidate.hasProperty(property))) {
+    const uid = textOf(entry, "uid");
+    const known = keys.get(uid) ?? new Set();
+    unlessUnreadable(() => timesOf(entry, property), []).forEach((time) => known.add(keyOf(time)));
+    keys.set(uid, known);
+  }
+  return (uid: string, time: FeedTime) => {
+    const known = keys.get(uid);
+    return known !== undefined && (known.has(keyOf(time)) || known.has(dateOf(time)));
+  };
+}
+
 export function readCalendarFeed(text: string, range: CalendarRange): CalendarFeed {
   const keepGoing = timeLimit();
   const calendar = calendarIn(text);
@@ -49,29 +63,15 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
     .map(withoutItsCalendar)
     .filter((entry) => textOf(entry, "uid"));
 
-  function keysByUid(property: string) {
-    const keys = new Map<string, Set<string>>();
-    for (const entry of entries.filter((candidate) => candidate.hasProperty(property))) {
-      const uid = textOf(entry, "uid");
-      const known = keys.get(uid) ?? new Set();
-      unlessUnreadable(() => timesOf(entry, property), []).forEach((time) => known.add(keyOf(time)));
-      keys.set(uid, known);
-    }
-    return (uid: string, time: FeedTime) => {
-      const known = keys.get(uid);
-      return known !== undefined && (known.has(keyOf(time)) || known.has(dateOf(time)));
-    };
-  }
-
-  const isRemoved = keysByUid("exdate");
-  const isChanged = keysByUid("recurrence-id");
+  const isRemoved = occurrencesNamedBy("exdate", entries, timesOf);
+  const isChanged = occurrencesNamedBy("recurrence-id", entries, timesOf);
 
   function endOf(entry: ICAL.Component, start: FeedTime) {
     const [end] = timesOf(entry, "dtend");
     if (end) return end;
     const duration = entry.getFirstPropertyValue("duration") as ICAL.Duration | null;
     if (duration) return later(start, duration);
-    return start.wall.isDate ? later(start, ICAL.Duration.fromSeconds(86_400)) : start;
+    return start.wall.isDate ? later(start, ICAL.Duration.fromSeconds(secondsPerDay)) : start;
   }
 
   function* startsOf(entry: ICAL.Component, start: FeedTime, duration: number) {

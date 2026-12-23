@@ -105,6 +105,17 @@ describe("a series", () => {
     expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY"]]), dayRange("2026-12-23", "2026-12-25"))).toEqual(["2026-12-23T09:00:00.000Z", "2026-12-24T09:00:00.000Z"]);
   });
 
+  it("repeats every second month on the same day, also on a day some months lack", () => {
+    const fifteenth = ["UID:a", "DTSTART:20160115T090000Z", "DURATION:PT1H", "RRULE:FREQ=MONTHLY;INTERVAL=2"];
+    const last = ["UID:b", "DTSTART:20160131T100000Z", "DURATION:PT1H", "RRULE:FREQ=MONTHLY"];
+    expect(startsOf(feed([fifteenth, last]), dayRange("2026-08-20", "2026-12-20"))).toEqual([
+      "2026-08-31T10:00:00.000Z",
+      "2026-09-15T09:00:00.000Z",
+      "2026-10-31T10:00:00.000Z",
+      "2026-11-15T09:00:00.000Z",
+    ]);
+  });
+
   it("stops after its last date", () => {
     expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY;UNTIL=20261222T090000Z"]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-22T09:00:00.000Z"]);
     expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY;UNTIL=20261222"]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-22T09:00:00.000Z"]);
@@ -187,6 +198,11 @@ describe("the time zone of an event", () => {
 
   it("is the definition in the feed", () => {
     expect(startsOf(feed([at9("DTSTART;TZID=Office:20261221T090000")], newYorkUnderAnotherName))).toEqual(["2026-12-21T14:00:00.000Z"]);
+  });
+
+  it("is the definition in the feed when that names a Sunday by its position", () => {
+    const byPosition = newYorkUnderAnotherName.map((line) => line.replace("BYDAY=1SU", "BYDAY=SU;BYSETPOS=1").replace("BYDAY=2SU", "BYDAY=SU;BYSETPOS=2"));
+    expect(startsOf(feed([at9("DTSTART;TZID=Office:20261221T090000")], byPosition))).toEqual(["2026-12-21T14:00:00.000Z"]);
   });
 
   it("is the zone with that name when the feed defines none", () => {
@@ -298,6 +314,21 @@ describe("working out a series", () => {
     const { events, took } = millisecondsFor(feed([...meetings, standup]));
     expect(events).toEqual(["2026-12-21T09:00:00.000Z"]);
     expect(took).toBeLessThan(promptly);
+  });
+
+  it("is prompt for many monthly series of ten years together", () => {
+    const zone = icloudFeed.slice(icloudFeed.indexOf("BEGIN:VTIMEZONE"), icloudFeed.indexOf("BEGIN:VEVENT")).trimEnd().split("\r\n");
+    const series = Array.from({ length: 100 }, (_, index) => [
+      `UID:${index}`,
+      "DTSTART;TZID=Europe/Amsterdam:20160129T150000",
+      "DURATION:PT1H",
+      index % 2 ? "RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1" : "RRULE:FREQ=MONTHLY;BYDAY=4WE",
+    ]);
+    const start = performance.now();
+    const starts = startsOf(feed(series, zone), dayRange("2026-12-20", "2027-01-01"));
+    expect(new Set(starts)).toEqual(new Set(["2026-12-23T14:00:00.000Z", "2026-12-31T14:00:00.000Z"]));
+    expect(starts).toHaveLength(100);
+    expect(performance.now() - start).toBeLessThan(promptly);
   });
 
   it("is not held up by a time zone that changes every second", () => {
