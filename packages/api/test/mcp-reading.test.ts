@@ -298,6 +298,7 @@ describe("get_time_summary", () => {
           ],
         },
       ],
+      agentTime: [],
     });
     expect(result.content).toEqual([
       {
@@ -357,6 +358,7 @@ describe("get_time_summary", () => {
       billableMinutes: 0,
       amounts: [],
       clients: [],
+      agentTime: [],
     });
     expect(result.content).toEqual([{ type: "text", text: "No time from 1 Dec 2026 to 31 Dec 2026." }]);
   });

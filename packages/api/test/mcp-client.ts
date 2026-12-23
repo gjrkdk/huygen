@@ -110,6 +110,12 @@ export async function allow(consentPage: URL, cookie: string, access: Access = "
   return new URL(redirectTo);
 }
 
+export type McpClient = Client;
+
+export function textOf(result: { content?: unknown }) {
+  return (result.content as { text: string }[])[0]!.text;
+}
+
 export async function connect(cookie: string, access: Access = "full", on: Served = api) {
   const { provider, transport, authorizationUrl } = await startConnecting(on);
   const callback = await allow(await consentPageFor(authorizationUrl, cookie, on), cookie, access, on);

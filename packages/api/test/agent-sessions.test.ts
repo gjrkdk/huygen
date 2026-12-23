@@ -1,36 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { api, expectInvalidInput, get, joined, post, send, signUp } from "./api";
-
-const place = { kind: "repository", id: "acme/portal", name: "acme/portal" };
-const timeZone = "Europe/Amsterdam";
+import { addProject, place, reportedSession, timeZone, today } from "./agent-reports";
+import { expectInvalidInput, get, joined, post, send, signUp } from "./api";
 
 interface Day {
   date: string;
   minutes: number;
   sideBySide: boolean;
   sessions: { id: string; places: unknown[]; booking: unknown }[];
-}
-
-function today() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone }).format(new Date());
-}
-
-async function reportedSession(cookie: string) {
-  const { machine, token } = (await (await post("/v1/profile/machines", { name: "Laptop", typesPrompts: true }, cookie)).json()) as { machine: { id: string }; token: string };
-  const at = new Date().toISOString();
-  const response = await api.request("/v1/agent-events", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
-    body: JSON.stringify({ agent: "Claude Code", sessionId: "session/1", kind: "prompt", at, place, branch: "main" }),
-  });
-  expect(response.status).toBe(204);
-  return { at, machine };
-}
-
-async function addProject(cookie: string) {
-  const created = async (path: string, body: unknown) => ((await (await post(path, body, cookie)).json()) as { id: string }).id;
-  const clientId = await created("/v1/clients", { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" });
-  return created("/v1/projects", { clientId, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } });
 }
 
 async function listed(cookie: string) {

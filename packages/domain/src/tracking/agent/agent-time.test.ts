@@ -132,6 +132,31 @@ describe("the agent time of a period", () => {
     expect(await agentTimeOf(actor)).toEqual([]);
   });
 
+  it("follows the client and the project asked, and then leaves out the time without a project", async () => {
+    const { owner, website, people } = await team();
+    const shop = await projectOf(owner, "Shop");
+    const ofOwner = (filter: Partial<AgentTimeFilter>) => agentTimeOf(owner, { personId: owner.userId, ...filter });
+    const onWebsite = [{ person: people.owner, project: website, minutes: 10 }];
+
+    expect(await ofOwner({ projectId: website.id })).toEqual(onWebsite);
+    expect(await ofOwner({ clientId: website.client.id })).toEqual(onWebsite);
+    expect(await ofOwner({ clientId: shop.client.id })).toEqual([]);
+    expect(await ofOwner({ clientId: shop.client.id, projectId: website.id })).toEqual([]);
+    expect(Object.keys(await invalidFieldsOf(ofOwner({ clientId: "Acme", projectId: "Website" })))).toEqual(["clientId", "projectId"]);
+  });
+
+  it("can be any period from the first day there is to the last, in any time zone", async () => {
+    const { actor } = await signedUp();
+    const work = await machineOf(actor);
+    await work(notes, "2026-12-22T09:00:00", "2026-12-22T09:05:00");
+
+    for (const zone of ["UTC", "Pacific/Kiritimati", "Etc/GMT+12"]) {
+      expect(await agentTimeOf(actor, { from: "0001-01-01", to: "9999-12-31", timeZone: zone })).toMatchObject([{ minutes: 5 }]);
+      expect(await agentTimeOf(actor, { from: "0001-01-01", to: "0001-01-01", timeZone: zone })).toEqual([]);
+      expect(await agentTimeOf(actor, { from: "9999-12-31", to: "9999-12-31", timeZone: zone })).toEqual([]);
+    }
+  });
+
   it("needs a first and a last day in order and a time zone", async () => {
     const { actor } = await signedUp();
 

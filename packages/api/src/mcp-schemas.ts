@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { AgentTime } from "./routes/agent-time";
 import { Money } from "./schemas";
 
 export const invoiceId = z.string().describe("The id of the invoice, as list_invoices gives it");
@@ -43,6 +44,9 @@ export const TimeSummary = z.object({
   clients: z
     .array(z.object({ client: Named, ...totals, projects: z.array(z.object({ project: Named, ...totals })).describe("By name") }))
     .describe("The clients with time in the period, by name"),
+  agentTime: z
+    .array(AgentTime)
+    .describe("How long coding agents worked in the period, by project and then by person, the line without a project last. Insight only: no part of the hours and amounts above"),
 });
 
 export const UnbilledTime = z.object({

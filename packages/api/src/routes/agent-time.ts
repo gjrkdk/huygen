@@ -3,7 +3,7 @@ import { listAgentTime, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
 import { date, forbidden, invalidInput, json, Person, personId, TimeEntry, timeZone, unauthenticated } from "../schemas";
 
-const AgentTime = z
+export const AgentTime = z
   .object({
     person: Person,
     project: TimeEntry.shape.project.nullable().openapi({

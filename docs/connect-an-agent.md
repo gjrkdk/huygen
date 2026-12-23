@@ -65,8 +65,9 @@ To change the access level, revoke the app and connect it again.
 An app has the role of the person who connected it: the owner, an admin or a member. The owner and admins can use every tool. A member's app can do what the member can do in the app, and no more:
 
 - **It reads clients, projects and tasks by name only.** `list_clients` gives the names, without address, VAT number, tax treatment, language, currency or email addresses. `list_projects` gives the projects with their client and tasks, without rates.
-- **It works with the member's own time only.** With full access it logs time with `log_time`, and changes and deletes the member's own entries with `update_time_entry` and `delete_time_entry`. Time of someone else cannot be read, changed or deleted, and `log_time` refuses a `personId` of someone else. `get_time_summary` sums only the member's own time, in hours, without amounts.
+- **It works with the member's own time only.** With full access it logs time with `log_time`, and changes and deletes the member's own entries with `update_time_entry` and `delete_time_entry`. Time of someone else cannot be read, changed or deleted, and `log_time` refuses a `personId` of someone else. `get_time_summary` sums only the member's own time, in hours, without amounts, and shows only their own agent time.
 - **It works with the member's own calendar and activity suggestions only.** Suggestions belong to the person who connected their calendar, GitHub or Linear, or typed the prompts; nobody else in the workspace sees them, the owner and admins included.
+- **It works with the member's own agent sessions only.** `list_agent_sessions` and `book_agent_session` know no sessions of anyone else, for the owner and admins too.
 - **It sees no rates and no amounts.** What it reads leaves out hourly rates and amounts.
 - **It is refused on invoices, clients, projects, tasks, rates and the team.** `list_unbilled_time`, `list_invoices`, `get_invoice`, `create_invoice_draft`, `mark_invoice_paid`, `finalise_invoice`, `send_invoice`, `credit_invoice`, `create_client`, `create_project` and `list_team` answer with an error that gives the reason, such as "Only the owner and admins work with invoices." or "Only the owner and admins add or change clients."
 
@@ -89,12 +90,13 @@ Free to use, also with read only access.
 | `list_clients` | Lists the clients with their address, VAT number, tax treatment, invoice language, currency and invoice email addresses. |
 | `list_projects` | Lists the projects with their client, their hourly rate today, every rate with its start date and the tasks on them. |
 | `list_team` | Lists the members of the workspace with their user id, name and role. For the owner and admins. |
-| `get_time_summary` | Sums the time in a period per client and per project: all hours, billable hours and their amount, optionally for one client or project. |
+| `get_time_summary` | Sums the time in a period per client and per project: all hours, billable hours and their amount, optionally for one client or project. Next to the hours it gives how long agents worked per project, with the same rules for who sees what as the week view. |
 | `list_unbilled_time` | Lists the time a draft invoice would take, with what it would bill before tax, optionally for one client and period. |
 | `list_invoices` | Lists invoices and credit notes with their number, client, period, total and status, optionally only the open or the overdue ones. |
 | `get_invoice` | Shows one invoice or credit note with its lines, the time on them, its totals, its status, its payment date and every send. |
 | `list_calendar_suggestions` | Lists your calendar suggestions of a day and the 7 days before it, as the time page shows them. Answers that no calendar is connected until you connect one from your profile. |
 | `list_activity_suggestions` | Lists what your activity at GitHub and Linear and the prompts you typed to a coding agent suggest for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long the work took when there is too little activity for a block, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Lists apart, per agent session, what happened at GitHub while the agent worked there. Names GitHub or Linear when one could not be reached, fails when your calendar could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile or add a machine where you type the prompts. |
+| `list_agent_sessions` | Lists your agent sessions of a day and the 7 days before it, as the time page shows them: where each agent worked, from when to when, its agent time, and the hour you booked it as. Agent time is insight and never an hour by itself. |
 
 ### Writing tools
 
@@ -108,6 +110,7 @@ Need full access. They prepare and record work, and touch neither money nor clie
 | `ignore_calendar_suggestion` | Ignores one of your calendar suggestions, so it is not suggested again. |
 | `approve_activity_suggestion` | Turns one of your activity suggestions into an hour on a project, optionally with a task, other times or another note, as the time page does. A question how long the work took needs a duration, or a start and an end; for an empty stretch, approving means yes. |
 | `ignore_activity_suggestion` | Ignores one of your activity suggestions or questions, so it does not come back. |
+| `book_agent_session` | Books one day of an agent session you sat through as your own hour, optionally with another project, task, other times or a note, as **Book as my hours** on the time page does. |
 | `create_client` | Adds a client, with the same details and checks as the app. |
 | `create_project` | Adds a project for a client with an hourly rate. |
 | `create_invoice_draft` | Makes a draft invoice for a client and a period, as the app does. It never finalises or sends it. |
@@ -210,7 +213,7 @@ You make this choice for each machine, and can change it on your profile at any 
 
 Either way, what happens at GitHub in a repository while an agent works there belongs to the session: commits, pull requests, reviews, comments and issues, from a minute before a prompt until a minute after the agent stops. Huygen shows it under the session and does not suggest it as your own work, also when you wrote a comment there yourself in that time. What you do at GitHub while no agent works in that repository stays yours. This needs GitHub to be connected on your profile.
 
-How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself.
+How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself. An app you connected can list your sessions, each with the name of the machine it ran on, and book one for you. It cannot add, change or revoke machines, and never sees a token.
 
 For a session you sat through, **Book as my hours** on the time page proposes one hour of your own: from the first prompt to the end of the agent's last work that day, rounded to 5 minutes, on the project of the repository or folder. You can change the project, task, times and note first, and Huygen says which of your hours it overlaps. A session can be booked once a day, until you delete that hour. The agent time stays as it is.
 

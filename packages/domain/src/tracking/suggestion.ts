@@ -79,8 +79,16 @@ export function readyOn<Suggestion extends Suggested>({ date }: SuggestionDay, s
   return projectId !== null && startsOn === date ? [{ ...suggested, destination: { projectId, taskId } }] : [];
 }
 
+const earliestReach = "1970-01-01";
+const latestReach = "9999-12-30";
+
+function withinReach(date: string) {
+  if (date < earliestReach) return earliestReach;
+  return date > latestReach ? latestReach : date;
+}
+
 export function rangeOfPeriod({ from, to }: TimePeriod, timeZone: string): TimeRange {
-  return { from: startOfDayIn(from, timeZone), to: startOfDayIn(addDays(to, 1), timeZone) };
+  return { from: startOfDayIn(withinReach(from), timeZone), to: startOfDayIn(addDays(withinReach(to), 1), timeZone) };
 }
 
 export function rangeOf({ date, timeZone }: SuggestionDay, daysBefore = suggestedDaysBefore): TimeRange {

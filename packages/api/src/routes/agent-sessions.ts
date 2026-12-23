@@ -6,6 +6,7 @@ import {
   listAgentSessions,
   neverSuggestPlaceOfAgentSession,
   proposeHourOfAgentSession,
+  type Actor,
   type AgentDay as StoredDay,
   type Database,
 } from "@huygen/domain";
@@ -66,6 +67,8 @@ const AgentDay = z
   })
   .openapi("AgentDay");
 
+export const AgentDays = z.object({ days: z.array(AgentDay) });
+
 const placeOfSession = z.object(placeKey).openapi({ description: "One of the places of the session" });
 
 const ProjectOfAgentSession = z
@@ -120,7 +123,7 @@ const list = createRoute({
     "What the user's machines reported, as work stretches and agent time per day. It is read from what Huygen stored and asks no other service. Sessions belong to the user: nobody else sees them, the owner and admins included. Work at a place that is never suggested in this workspace is left out, of the agent time too. Agent time is insight and never an hour by itself.",
   request: { query: SuggestionDay.extend({ date: date.openapi({ description: "The day asked; the sessions cover it and the 7 days before it" }) }) },
   responses: {
-    200: { description: "The days with agent sessions, newest first", content: json(z.object({ days: z.array(AgentDay) })) },
+    200: { description: "The days with agent sessions, newest first", content: json(AgentDays) },
     ...invalidInput,
     ...unauthenticated,
   },
@@ -186,9 +189,13 @@ function representation({ sessions, ...day }: StoredDay) {
   return { ...day, sessions: sessions.map((session) => ({ ...withTimesAsText(session), stretches: session.stretches.map(withTimesAsText) })) };
 }
 
+export async function agentDays(database: Database, actor: Actor, day: z.infer<typeof SuggestionDay>) {
+  return { days: (await listAgentSessions(database, actor, day)).map(representation) };
+}
+
 export function agentSessionRoutes(database: Database) {
   return createRouter()
-    .openapi(list, async (c) => c.json({ days: (await listAgentSessions(database, c.get("actor"), c.req.valid("query"))).map(representation) }, 200))
+    .openapi(list, async (c) => c.json(await agentDays(database, c.get("actor"), c.req.valid("query")), 200))
     .openapi(chooseProject, async (c) => {
       await chooseProjectFromAgentSession(database, c.get("actor"), { ...c.req.valid("json"), ...c.req.valid("param") });
       return c.body(null, 204);

@@ -2,7 +2,6 @@ import {
   listTeam,
   listUnbilledTime,
   progressFilters,
-  summariseTime,
   type AccessLevel,
   type Actor,
   type CheckVat,
@@ -16,13 +15,15 @@ import { Hono } from "hono";
 import { z } from "zod";
 import type { ApiEnv } from "./env";
 import { toolResult } from "./mcp-result";
-import { invoiceId, overdueToday, TimeSummary, UnbilledTime } from "./mcp-schemas";
-import { clientListText, invoiceListText, invoiceText, projectListText, teamListText, timeSummaryText, unbilledTimeText } from "./mcp-texts";
+import { invoiceId, overdueToday, UnbilledTime } from "./mcp-schemas";
+import { clientListText, invoiceListText, invoiceText, projectListText, teamListText, unbilledTimeText } from "./mcp-texts";
 import { registerActivityTools } from "./mcp-activity";
+import { registerAgentSessionTools } from "./mcp-agent-sessions";
 import { registerCalendarTools } from "./mcp-calendar";
 import { registerConfirmingTools } from "./mcp-confirming";
 import { registerInvoicingTools } from "./mcp-invoicing";
 import { registerSendingTool, type SendingTransports } from "./mcp-sending";
+import { registerTimeSummaryTool } from "./mcp-time-summary";
 import { registerWritingTools } from "./mcp-writing";
 import { ClientList, clientList } from "./routes/clients";
 import { Invoice, InvoiceList, invoiceDetail, invoiceList } from "./routes/invoices";
@@ -109,23 +110,7 @@ function huygenServer(
     () => toolResult(async () => ({ members: (await listTeam(database, actor)).members }), teamListText),
   );
 
-  server.registerTool(
-    "get_time_summary",
-    {
-      title: "Summarise time",
-      description:
-        "Sums the time of everyone in the workspace from one date to another, both included, per client and per project: all hours, the billable hours and their amount at the rates of the time entries, per currency. Time already on an invoice counts too. Optionally only one client or one project. A member gets only their own time, without amounts.",
-      inputSchema: z.object({
-        from: z.string().describe("The first day of the period as YYYY-MM-DD"),
-        to: z.string().describe("The last day of the period as YYYY-MM-DD"),
-        clientId: z.string().optional().describe("Only the time of this client, as list_clients gives it"),
-        projectId: z.string().optional().describe("Only the time of this project, as list_projects gives it"),
-      }),
-      outputSchema: TimeSummary,
-      annotations: readOnly,
-    },
-    (filter) => toolResult(() => summariseTime(database, actor, filter), timeSummaryText),
-  );
+  registerTimeSummaryTool(server, database, actor);
 
   server.registerTool(
     "list_unbilled_time",
@@ -177,6 +162,7 @@ function huygenServer(
   registerWritingTools(server, database, actor, checkVat, billing);
   registerCalendarTools(server, database, actor, suggestionSources.calendar);
   registerActivityTools(server, database, actor, suggestionSources);
+  registerAgentSessionTools(server, database, actor);
   registerInvoicingTools(server, database, actor);
   registerConfirmingTools(server, database, actor, fetchReferenceRates);
   registerSendingTool(server, database, actor, { transports, billing });
