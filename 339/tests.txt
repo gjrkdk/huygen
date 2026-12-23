@@ -1,0 +1,18 @@
+Head commit: 60e8003cb5850943f6404305a7c0df25787b54fb
+
+Local, per package touched by the PR
+  pnpm --filter @huygen/domain test   95 files, 1735 tests passed
+  pnpm --filter @huygen/db test       18 files, 31 tests passed
+  pnpm --filter @huygen/api test      85 files passed, 1 skipped; 1003 tests passed, 3 skipped
+  pnpm --filter @huygen/web test      19 files, 109 tests passed
+  The first domain run was cut off by the verifier's own 25 minute timeout while another session ran tests on the same server; the run above had no timeout.
+
+CI run 51189527357
+  docker pass, e-invoices pass, hosted pass, check FAIL
+  check: @huygen/claude-code-plugin#test
+    test/report-agent-event.test.ts > a Huygen that cannot be reached > costs a prompt at most 2 seconds and no error when it does not answer
+    AssertionError: expected 2104.152844999997 to be less than 2000
+    Turbo stopped there: 3 of 12 tasks successful.
+
+Not touched by the PR, run locally as a check
+  pnpm --filter @huygen/claude-code-plugin test   39 tests passed
