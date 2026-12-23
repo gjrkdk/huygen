@@ -1,9 +1,10 @@
 import type { CalendarRange } from "@huygen/domain";
 import ICAL from "ical.js";
-import { dateOf, momentOf, secondsPerDay, untilOf, widestZoneDifference, type FeedTime } from "./calendar-feed-times";
+import { dateOf, momentOf, secondsPerDay, untilOf, widestZoneDifferenceInMilliseconds, type FeedTime } from "./calendar-feed-times";
 import { unlessUnreadable } from "./calendar-feed-unreadable";
 
 const mostStepsPerRule = 10_000;
+const partsNamingDays = ["BYDAY", "BYMONTHDAY", "BYYEARDAY", "BYWEEKNO"];
 
 const secondsPerPeriod: Record<string, number> = {
   SECONDLY: 1,
@@ -13,11 +14,14 @@ const secondsPerPeriod: Record<string, number> = {
   WEEKLY: 7 * secondsPerDay,
 };
 
+type DayTest = (day: ICAL.Time) => boolean;
+
 class BoundedIterator extends ICAL.RecurIterator {
   private steps = 0;
 
   constructor(
     options: { rule: ICAL.Recur; dtstart: ICAL.Time },
+    private readonly isDayOfTheRule: DayTest,
     private readonly keepGoing: () => void,
   ) {
     super(options);
@@ -27,8 +31,32 @@ class BoundedIterator extends ICAL.RecurIterator {
     this.keepGoing();
     this.steps += 1;
     if (this.steps > mostStepsPerRule) throw new Error("This rule takes too many steps.");
-    return super.check_contracting_rules();
+    return super.check_contracting_rules() && this.isDayOfTheRule(this.last);
   }
+}
+
+function dayTestOf({ freq, interval, parts }: ICAL.Recur, start: ICAL.Time): DayTest {
+  const isNamed = (values: (string | number)[] | undefined, ...candidates: number[]) => !values || values.some((value) => candidates.includes(Number(value)));
+  return ({ year, month, day }) =>
+    (freq !== "YEARLY" || (year - start.year) % interval === 0) &&
+    isNamed(parts.BYMONTH, month) &&
+    isNamed(parts.BYMONTHDAY, day, day - ICAL.Time.daysInMonth(month, year) - 1);
+}
+
+function withDayOfTheStart(rule: ICAL.Recur, start: ICAL.Time): ICAL.Recur {
+  if (partsNamingDays.some((part) => part in rule.parts)) return rule;
+  const day = { MONTHLY: { BYMONTHDAY: [start.day] }, YEARLY: { BYMONTH: [start.month], BYMONTHDAY: [start.day] } }[rule.freq as string];
+  return Object.assign(rule.clone(), { parts: { ...day, ...rule.parts } });
+}
+
+function endlessStepsOf(rule: ICAL.Recur): ICAL.Recur {
+  const { BYMONTH: months, BYMONTHDAY: days, ...others } = rule.parts;
+  const steps = Object.assign(rule.clone(), { until: null });
+  if (rule.freq === "YEARLY") {
+    const namesDaysOfMonthsOnly = days && Object.keys(others).length === 0;
+    return namesDaysOfMonthsOnly ? Object.assign(steps, { freq: "MONTHLY" as const, interval: 1, parts: { BYMONTHDAY: days } }) : steps;
+  }
+  return Object.assign(steps, { parts: rule.freq === "MONTHLY" && days ? { ...others, BYMONTHDAY: days } : others });
 }
 
 function startNear(moment: Date, rule: ICAL.Recur, start: ICAL.Time) {
@@ -53,22 +81,23 @@ function monthNear(moment: Date, { interval }: ICAL.Recur, start: ICAL.Time) {
   return new ICAL.Time({ ...start.toJSON(), year: start.year + Math.floor(month / 12), month: (month % 12) + 1, day: 1 }, ICAL.Timezone.localTimezone);
 }
 
-function endlessWithItsDay(rule: ICAL.Recur, start: ICAL.Time) {
-  const namesItsDays = rule.freq !== "MONTHLY" || rule.parts.BYDAY || rule.parts.BYMONTHDAY;
-  return Object.assign(rule.clone(), { until: null, parts: namesItsDays ? rule.parts : { ...rule.parts, BYMONTHDAY: [start.day] } });
-}
-
 function isAfter(time: FeedTime, until: FeedTime) {
   return until.wall.isDate ? dateOf(time) > dateOf(until) : momentOf(time) > momentOf(until);
 }
 
 export function* occurrencesOfRule(rule: ICAL.Recur, start: FeedTime, { from, to }: CalendarRange, keepGoing: () => void): Generator<FeedTime> {
   const until = untilOf(rule, start);
-  const earliest = new Date(from.getTime() - widestZoneDifference);
-  const options = { rule: endlessWithItsDay(rule, start.wall), dtstart: startNear(earliest, rule, start.wall) };
-  const iterator = unlessUnreadable(() => new BoundedIterator(options, keepGoing), null);
+  const earliest = new Date(from.getTime() - widestZoneDifferenceInMilliseconds);
+  const wholeRule = withDayOfTheStart(rule, start.wall);
+  const isDayOfTheRule = dayTestOf(wholeRule, start.wall);
+  const steps = endlessStepsOf(wholeRule);
+  const iterator = unlessUnreadable(() => new BoundedIterator({ rule: steps, dtstart: startNear(earliest, steps, start.wall) }, isDayOfTheRule, keepGoing), null);
   const nextWall = () => unlessUnreadable(() => iterator?.next(), null);
   for (let wall = nextWall(); wall; wall = nextWall()) {
+    if (!isDayOfTheRule(wall)) {
+      if (steps.count) steps.count += 1;
+      continue;
+    }
     if (wall.toUnixTime() * 1000 < earliest.getTime()) continue;
     const occurrence = { wall: wall.clone(), clock: start.clock };
     if (momentOf(occurrence) >= to || (until && isAfter(occurrence, until))) return;

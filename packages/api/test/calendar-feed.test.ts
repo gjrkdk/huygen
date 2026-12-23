@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
-import { NotACalendar } from "@huygen/domain";
-import { describe, expect, it } from "vitest";
+import { CalendarUnavailable, NotACalendar } from "@huygen/domain";
+import { describe, expect, it, vi } from "vitest";
 import { readCalendarFeed } from "../src/calendar-feed";
 
 const icloudFeed = readFileSync(new URL("./icloud-calendar.ics", import.meta.url), "utf8");
@@ -116,6 +116,40 @@ describe("a series", () => {
     ]);
   });
 
+  it("skips the years without 29 February", () => {
+    const leapDay = ["UID:a", "DTSTART:20240229T090000Z", "DURATION:PT1H", "RRULE:FREQ=YEARLY"];
+    const leapDayWithMonth = ["UID:b", "DTSTART:20240229T100000Z", "DURATION:PT1H", "RRULE:FREQ=YEARLY;BYMONTH=2"];
+    const both = feed([leapDay, leapDayWithMonth]);
+    expect(startsOf(both, dayRange("2027-02-20", "2027-03-12"))).toEqual([]);
+    expect(startsOf(both, dayRange("2028-02-20", "2028-03-12"))).toEqual(["2028-02-29T09:00:00.000Z", "2028-02-29T10:00:00.000Z"]);
+  });
+
+  it("skips the months without the days it names, and does not count them", () => {
+    const thirtyFirst = ["UID:a", "DTSTART:20260131T090000Z", "DURATION:PT1H", "RRULE:FREQ=YEARLY;BYMONTH=1,2,3;BYMONTHDAY=31"];
+    expect(startsOf(feed([thirtyFirst]), dayRange("2027-01-01", "2027-12-31"))).toEqual(["2027-01-31T09:00:00.000Z", "2027-03-31T09:00:00.000Z"]);
+    const threeTimes = [...thirtyFirst.slice(0, 3), `${thirtyFirst[3]};COUNT=3`];
+    expect(startsOf(feed([threeTimes]), dayRange("2026-01-01", "2028-01-01"))).toEqual([
+      "2026-01-31T09:00:00.000Z",
+      "2026-03-31T09:00:00.000Z",
+      "2027-01-31T09:00:00.000Z",
+    ]);
+  });
+
+  it("repeats every year on the last day of a month", () => {
+    const lastOfFebruary = ["UID:a", "DTSTART:20240229T090000Z", "DURATION:PT1H", "RRULE:FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=-1"];
+    expect(startsOf(feed([lastOfFebruary]), dayRange("2027-01-01", "2028-12-31"))).toEqual(["2027-02-28T09:00:00.000Z", "2028-02-29T09:00:00.000Z"]);
+  });
+
+  it.each([
+    ["every second year on the last day of two months", "20240315", "FREQ=YEARLY;INTERVAL=2;BYMONTH=2,3;BYMONTHDAY=-1", ["2026-02-28", "2026-03-31", "2028-02-29", "2028-03-31"]],
+    ["every third month, in the months it names only", "20240515", "FREQ=MONTHLY;INTERVAL=3;BYMONTH=2,3", ["2026-02-15", "2027-02-15", "2028-02-15"]],
+    ["every day that is the last of February", "20240105", "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=-1", ["2026-02-28", "2027-02-28", "2028-02-29"]],
+    ["a number of times from a start that is none of them", "20240229", "FREQ=YEARLY;BYMONTH=2,3;BYMONTHDAY=31;COUNT=5", ["2026-03-31", "2027-03-31", "2028-03-31"]],
+  ])("repeats %s", (_, start, rule, days) => {
+    const series = ["UID:a", `DTSTART:${start}T090000Z`, "DURATION:PT1H", `RRULE:${rule}`];
+    expect(startsOf(feed([series]), dayRange("2026-01-01", "2029-01-01"))).toEqual(days.map((day) => `${day}T09:00:00.000Z`));
+  });
+
   it("stops after its last date", () => {
     expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY;UNTIL=20261222T090000Z"]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-22T09:00:00.000Z"]);
     expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY;UNTIL=20261222"]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-22T09:00:00.000Z"]);
@@ -161,6 +195,15 @@ describe("a series", () => {
 
   it("gives its extra dates as well, each once", () => {
     expect(startsOf(feed([[...standup, "RDATE:20261221T090000Z,20261223T110000Z"]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-23T11:00:00.000Z"]);
+  });
+
+  it("gives an extra date its own end when it has one", () => {
+    const periods = "RDATE;VALUE=PERIOD:20261222T090000Z/20261222T110000Z,20261223T090000Z/PT3H";
+    expect(listed(feed([[...standup, periods]]))).toEqual([
+      "2026-12-21T09:00:00.000Z 2026-12-21T09:15:00.000Z Standup",
+      "2026-12-22T09:00:00.000Z 2026-12-22T11:00:00.000Z Standup",
+      "2026-12-23T09:00:00.000Z 2026-12-23T12:00:00.000Z Standup",
+    ]);
   });
 
   const weekly = ["UID:weekly", "SUMMARY:Weekly", "DTSTART:20261201T090000Z", "DTEND:20261201T100000Z", "RRULE:FREQ=WEEKLY"];
@@ -223,6 +266,12 @@ describe("the time zone of an event", () => {
     expect(startsOf(feed([at9("DTSTART:20261221T090000")]))).toEqual(["2026-12-21T09:00:00.000Z"]);
   });
 
+  it("is the zone of the feed for a name nobody knows, and otherwise UTC", () => {
+    const elsewhere = at9("DTSTART;TZID=Somewhere:20261221T090000");
+    expect(startsOf(feed([elsewhere], ["X-WR-TIMEZONE:America/New_York"]))).toEqual(["2026-12-21T14:00:00.000Z"]);
+    expect(startsOf(feed([elsewhere]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+
   it("applies to the last date of a series without a zone", () => {
     const series = [...at9("DTSTART:20261221T090000"), "RRULE:FREQ=DAILY;UNTIL=20261222T090000"];
     expect(startsOf(feed([series], ["X-WR-TIMEZONE:America/New_York"]))).toEqual(["2026-12-21T14:00:00.000Z", "2026-12-22T14:00:00.000Z"]);
@@ -267,6 +316,10 @@ describe("an event Huygen cannot read", () => {
 describe("the name of the calendar", () => {
   it("is the name in the feed", () => {
     expect(readCalendarFeed(icloudFeed, week).name).toBe("Huygen test");
+  });
+
+  it("is written as the user typed it", () => {
+    expect(readCalendarFeed(feed([standup], ["X-WR-CALNAME:Work\\, private\\; 2026"]), week).name).toBe("Work, private; 2026");
   });
 
   it("is none when the feed has none", () => {
@@ -329,6 +382,17 @@ describe("working out a series", () => {
     expect(new Set(starts)).toEqual(new Set(["2026-12-23T14:00:00.000Z", "2026-12-31T14:00:00.000Z"]));
     expect(starts).toHaveLength(100);
     expect(performance.now() - start).toBeLessThan(promptly);
+  });
+
+  it("counts as a calendar that cannot be reached when it takes too long, and gives no part of the events", () => {
+    let now = 0;
+    const clock = vi.spyOn(performance, "now").mockImplementation(() => (now += 10));
+    try {
+      const neverMatches = ["UID:a", ...tenYears, "RRULE:FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30"];
+      expect(() => readCalendarFeed(feed([standup, neverMatches]), week)).toThrow(CalendarUnavailable);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("is not held up by a time zone that changes every second", () => {

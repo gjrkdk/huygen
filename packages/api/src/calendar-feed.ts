@@ -4,6 +4,8 @@ import { occurrencesOfRule } from "./calendar-feed-series";
 import { dateOf, feedTimes, isFarOutside, keyOf, later, momentOf, secondsPerDay, type FeedTime } from "./calendar-feed-times";
 import { unlessUnreadable } from "./calendar-feed-unreadable";
 
+ICAL.design.icalendar.property["x-wr-calname"] = { defaultType: "text" };
+
 const longestReadingMilliseconds = 5000;
 
 export interface CalendarFeed {
@@ -25,7 +27,7 @@ function textOf(component: ICAL.Component, property: string) {
   return String(component.getFirstPropertyValue(property) ?? "").trim();
 }
 
-function withoutItsCalendar(entry: ICAL.Component) {
+function apartFromTheCalendar(entry: ICAL.Component) {
   return new ICAL.Component(entry.toJSON());
 }
 
@@ -60,7 +62,7 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
   const timesOf = feedTimes(calendar);
   const entries = calendar
     .getAllSubcomponents("vevent")
-    .map(withoutItsCalendar)
+    .map(apartFromTheCalendar)
     .filter((entry) => textOf(entry, "uid"));
 
   const isRemoved = occurrencesNamedBy("exdate", entries, timesOf);
@@ -99,7 +101,7 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
       title: textOf(entry, "summary"),
       allDay: time.wall.isDate,
       startsAt: momentOf(time),
-      endsAt: new Date(momentOf(time).getTime() + duration),
+      endsAt: time.ownEnd ? momentOf(time.ownEnd) : new Date(momentOf(time).getTime() + duration),
       declined: false,
       free: textOf(entry, "transp").toUpperCase() === "TRANSPARENT",
     });

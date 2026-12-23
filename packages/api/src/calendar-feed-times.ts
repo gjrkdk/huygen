@@ -6,10 +6,11 @@ type ZonedClock = (wall: ICAL.Time) => Date;
 export interface FeedTime {
   wall: ICAL.Time;
   clock: ZonedClock;
+  ownEnd?: FeedTime;
 }
 
 export const secondsPerDay = 86_400;
-export const widestZoneDifference = 2 * secondsPerDay * 1000;
+export const widestZoneDifferenceInMilliseconds = 2 * secondsPerDay * 1000;
 const partsNamingOneMoment = new Set(["BYMONTH", "BYSETPOS", "BYHOUR", "BYMINUTE", "BYSECOND"]);
 const partsNamingDays = new Set(["BYDAY", "BYMONTHDAY"]);
 
@@ -29,6 +30,11 @@ function feedTime(time: ICAL.Time, clock: ZonedClock): FeedTime {
   return { wall: withoutZone(time), clock: time.zone === ICAL.Timezone.utcTimezone ? utcClock : clock };
 }
 
+function valueTime(value: ICAL.Time | ICAL.Period, clock: ZonedClock): FeedTime {
+  if (!(value instanceof ICAL.Period)) return feedTime(value, clock);
+  return { ...feedTime(value.start, clock), ownEnd: feedTime(value.getEnd(), clock) };
+}
+
 function namedClock(timeZone: string): ZonedClock {
   return (wall) => {
     return new Date(momentAt(dateOfWall(wall), wall.hour * 60 + wall.minute, timeZone).getTime() + wall.second * 1000);
@@ -44,7 +50,7 @@ function definedClock(definition: ICAL.Component): ZonedClock {
   };
 }
 
-function changesPlainly(definition: ICAL.Component) {
+function changesAtMostAFewTimesAYear(definition: ICAL.Component) {
   const changes = definition.getAllSubcomponents();
   const rules = changes.flatMap((change) => change.getAllProperties("rrule").map((property) => property.getFirstValue() as ICAL.Recur));
   return (
@@ -64,7 +70,7 @@ function clocksOf(calendar: ICAL.Component) {
 
   function clockFor(name: string): ZonedClock | null {
     const definition = definitions.get(name);
-    if (definition && changesPlainly(definition)) return definedClock(definition);
+    if (definition && changesAtMostAFewTimesAYear(definition)) return definedClock(definition);
     return isTimeZone(name) ? namedClock(name) : null;
   }
 
@@ -89,7 +95,7 @@ export function feedTimes(calendar: ICAL.Component) {
 
   return (event: ICAL.Component, name: string): FeedTime[] =>
     event.getAllProperties(name).flatMap((property) =>
-      property.getValues().map((value: ICAL.Time | ICAL.Period) => feedTime(value instanceof ICAL.Period ? value.start : value, clockOf(property))),
+      property.getValues().map((value: ICAL.Time | ICAL.Period) => valueTime(value, clockOf(property))),
     );
 }
 
@@ -102,7 +108,7 @@ export function momentOf({ wall, clock }: FeedTime) {
 }
 
 export function isFarOutside(start: FeedTime, end: FeedTime, { from, to }: CalendarRange) {
-  return utcClock(start.wall).getTime() > to.getTime() + widestZoneDifference || utcClock(end.wall).getTime() < from.getTime() - widestZoneDifference;
+  return utcClock(start.wall).getTime() > to.getTime() + widestZoneDifferenceInMilliseconds || utcClock(end.wall).getTime() < from.getTime() - widestZoneDifferenceInMilliseconds;
 }
 
 export function keyOf(time: FeedTime) {
