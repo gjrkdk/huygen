@@ -96,7 +96,7 @@ Free to use, also with read only access.
 | `get_invoice` | Shows one invoice or credit note with its lines, the time on them, its totals, its status, its payment date and every send. |
 | `list_calendar_suggestions` | Lists your calendar suggestions of a day and the 7 days before it, as the time page shows them. Answers that no calendar is connected until you connect one from your profile. |
 | `list_activity_suggestions` | Lists what your activity at GitHub and Linear and the prompts you typed to a coding agent suggest for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long the work took when there is too little activity for a block, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Lists apart, per agent session, what happened at GitHub while the agent worked there. Names GitHub or Linear when one could not be reached, fails when your calendar could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile or add a machine where you type the prompts. |
-| `list_agent_sessions` | Lists your agent sessions of a day and the 7 days before it, as the time page shows them: where each agent worked, from when to when, its agent time, and the hour you booked it as. Agent time is insight and never an hour by itself. |
+| `list_agent_sessions` | Lists your agent sessions of a day and the 7 days before it, as the time page shows them: where each agent worked and on which project, from when to when, its agent time, and the hour you booked it as. Agent time is insight and never an hour by itself. |
 
 ### Writing tools
 

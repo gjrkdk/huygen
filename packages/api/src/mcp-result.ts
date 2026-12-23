@@ -13,10 +13,10 @@ function problemText(error: unknown) {
   return unexpectedProblem;
 }
 
-export async function toolResult<T extends object>(read: () => Promise<T>, textOf: (result: T) => string) {
+export async function toolResult<T extends object>(read: () => Promise<T>, textOf: (result: T) => string | Promise<string>) {
   try {
     const structuredContent = await read();
-    return { content: [{ type: "text" as const, text: textOf(structuredContent) }], structuredContent };
+    return { content: [{ type: "text" as const, text: await textOf(structuredContent) }], structuredContent };
   } catch (error) {
     return { content: [{ type: "text" as const, text: problemText(error) }], isError: true };
   }
