@@ -43,7 +43,17 @@ describe("list_agent_sessions", () => {
     expect({ days }).toEqual(await (await get(`/v1/agent-sessions?date=${today()}&timeZone=${timeZone}`, { cookie })).json());
     expect(days).toMatchObject([{ minutes: 4, sessions: [{ agent: "Claude Code", minutes: 4, prompts: 1, places: [{ ...place, projectId }] }] }]);
     expect(text).toMatch(/^1 agent session from .+ to .+\. Agent time is insight, not hours:\n.+, 0:04 h of agent time\n/);
-    expect(text).toContain(`\n- ${session.start} to ${session.end}, Claude Code in acme/portal (project ${projectId}): 0:04 h, 1 prompt (session ${session.id})`);
+    expect(text).toContain(`\n- ${session.start} to ${session.end}, Claude Code in acme/portal (project Website (Acme)): 0:04 h, 1 prompt (session ${session.id})`);
+    await client.close();
+  });
+
+  it("says that no project is chosen for a place without one", async () => {
+    const { client } = await connectedWithSession();
+
+    const { days, text } = await listed(client);
+
+    expect(days).toMatchObject([{ sessions: [{ places: [{ ...place, projectId: null, taskId: null }] }] }]);
+    expect(text).toContain("Claude Code in acme/portal (no project chosen): 0:04 h");
     await client.close();
   });
 
@@ -66,7 +76,7 @@ describe("list_agent_sessions", () => {
     const { text } = await listed(client);
 
     expect(text).toMatch(/^2 agent sessions from .+\n.+, 0:08 h of agent time, with sessions side by side that each count in full\n/);
-    expect(text).toContain(`Claude Code in acme/portal (project ${projectId}, task ${task.id}): 0:04 h`);
+    expect(text).toContain(`Claude Code in acme/portal (project Website (Acme), task Development): 0:04 h`);
     await client.close();
   });
 
