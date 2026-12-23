@@ -4,6 +4,7 @@ import {
   progressFilters,
   type AccessLevel,
   type Actor,
+  type Calendar,
   type CheckVat,
   type Database,
   type FetchReferenceRates,
@@ -29,6 +30,8 @@ import { ClientList, clientList } from "./routes/clients";
 import { Invoice, InvoiceList, invoiceDetail, invoiceList } from "./routes/invoices";
 import { ProjectList, projectList } from "./routes/projects";
 import { TeamMember } from "./routes/team";
+
+type ServedSuggestionSources = SuggestionSources & { calendar: Calendar };
 
 export function readOnlyRefusal(tool: string) {
   return `${tool} is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.`;
@@ -66,7 +69,7 @@ function huygenServer(
   checkVat: CheckVat,
   transports: SendingTransports,
   billing: boolean,
-  suggestionSources: SuggestionSources,
+  suggestionSources: ServedSuggestionSources,
 ) {
   const server = accessBoundServer(access);
   const readOnly = { readOnlyHint: true };
@@ -177,7 +180,7 @@ export function mcpRoutes(
   checkVat: CheckVat,
   transports: SendingTransports,
   billing: boolean,
-  suggestionSources: SuggestionSources,
+  suggestionSources: ServedSuggestionSources,
 ) {
   const serveAs = identity.protectMcp((request, { actor, access }) =>
     createMcpHandler(() => huygenServer(database, actor, access, fetchReferenceRates, checkVat, transports, billing, suggestionSources)).fetch(request),

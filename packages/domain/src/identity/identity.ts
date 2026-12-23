@@ -487,9 +487,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
     },
 
     calendars(readers: CalendarReaders) {
-      return calendarProvidersInUse.length === 0
-        ? null
-        : combinedCalendar(calendarProvidersInUse.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
+      return combinedCalendar(calendarProvidersInUse.map((provider) => connectedCalendarOf(database, provider, options[provider]!, readers[provider])));
     },
 
     async startConnectingActivity(provider: ActivityProvider, requestHeaders: Headers): Promise<ProviderRedirect> {
@@ -712,6 +710,7 @@ export function createIdentity(database: Database, options: IdentityOptions) {
       const { user } = await sessionOf(requestHeaders);
       const grants = await deleteAccount(database, { userId: user.id, email: user.email, channel }, request, { billing });
       kept.forget(user.id);
+      options.keptCalendarLinks?.forgetLinksOf(user.id);
       await revokeEveryGrant(grants, options);
       const { headers } = await auth.api.signOut({ headers: requestHeaders, returnHeaders: true });
       return { sessionCookies: headers.getSetCookie() };

@@ -22,6 +22,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { genericOAuth, jwt } from "better-auth/plugins";
 import { activityProviders } from "../tracking/activity/activity-source";
 import type { KeptActivity } from "../tracking/activity/kept-activity";
+import type { KeptCalendarLinks } from "../tracking/calendar/kept-calendar-links";
 import type { EmailTransport } from "../billing/email-transport";
 import type { BillingPort } from "./billing-port";
 import { emailConfirmationLinkValidSeconds } from "./email-confirmation";
@@ -46,6 +47,7 @@ export interface IdentityOptions {
   gitHubAppSlug?: string | null | undefined;
   linear?: ProviderKeys | null | undefined;
   keptActivity?: KeptActivity | undefined;
+  keptCalendarLinks?: KeptCalendarLinks | undefined;
 }
 
 export type SendPasswordReset = (reset: { user: { email: string }; token: string }) => Promise<void>;

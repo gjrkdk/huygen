@@ -84,7 +84,7 @@ export function connectedCalendarOf(database: Database, provider: CalendarProvid
   return {
     async eventsOf(userId, range) {
       const events = await readThroughConnection(database, connection, userId, (accessToken) => read(accessToken, range));
-      return events.map((event) => ({ ...event, calendar: provider }));
+      return events.map((event) => ({ ...event, calendar: provider, calendarName: null }));
     },
   };
 }

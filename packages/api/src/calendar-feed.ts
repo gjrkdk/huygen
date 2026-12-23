@@ -1,4 +1,4 @@
-import { CalendarUnavailable, NotACalendar, type CalendarEvent, type CalendarRange } from "@huygen/domain";
+import { CalendarUnavailable, NotACalendar, type CalendarEvent, type CalendarFeed, type CalendarRange } from "@huygen/domain";
 import ICAL from "ical.js";
 import { occurrencesOfRule } from "./calendar-feed-series";
 import { dateOf, feedTimes, isFarOutside, keyOf, later, momentOf, secondsPerDay, type FeedTime } from "./calendar-feed-times";
@@ -8,12 +8,8 @@ ICAL.design.icalendar.property["x-wr-calname"] = { defaultType: "text" };
 
 const longestReadingMilliseconds = 5000;
 const longestLine = 64 * 1024;
+const longestUid = 500;
 const fold = /\r?\n[ \t]/g;
-
-export interface CalendarFeed {
-  name: string | null;
-  events: CalendarEvent[];
-}
 
 function withoutEndlessLines(text: string) {
   return text
@@ -34,7 +30,14 @@ function calendarIn(text: string) {
 }
 
 function textOf(component: ICAL.Component, property: string) {
-  return String(component.getFirstPropertyValue(property) ?? "").trim();
+  return String(component.getFirstPropertyValue(property) ?? "")
+    .replaceAll("\0", "")
+    .trim();
+}
+
+function hasUsableUid(entry: ICAL.Component) {
+  const uid = textOf(entry, "uid");
+  return uid !== "" && uid.length <= longestUid;
 }
 
 function apartFromTheCalendar(entry: ICAL.Component) {
@@ -81,7 +84,7 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
   const entries = calendar
     .getAllSubcomponents("vevent")
     .map(apartFromTheCalendar)
-    .filter((entry) => textOf(entry, "uid"));
+    .filter(hasUsableUid);
 
   const isRemoved = occurrencesNamedBy("exdate", entries, timesOf);
   const isChanged = occurrencesNamedBy("recurrence-id", entries, timesOf);

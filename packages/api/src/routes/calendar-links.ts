@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { addCalendarLink, listCalendarLinks, removeCalendarLink, type CalendarLinkSource, type Database, type CalendarLink as StoredCalendarLink } from "@huygen/domain";
+import { addCalendarLink, listCalendarLinks, removeCalendarLink, type CalendarLinkSource, type Database, type KeptCalendarLinks, type CalendarLink as StoredCalendarLink } from "@huygen/domain";
 import { rateLimit } from "../rate-limit";
 import { createRouter } from "../router";
 import { invalidInput, json, Problem, unauthenticated } from "../schemas";
@@ -73,7 +73,7 @@ function representation({ addedAt, ...link }: StoredCalendarLink) {
   return { ...link, addedAt: addedAt.toISOString() };
 }
 
-export function calendarLinkRoutes(database: Database, source: CalendarLinkSource) {
+export function calendarLinkRoutes(database: Database, source: CalendarLinkSource, kept: KeptCalendarLinks) {
   const secondsToWait = rateLimit({ attempts: attemptsPerHour, windowMilliseconds: hourInMilliseconds });
 
   return createRouter()
@@ -87,7 +87,7 @@ export function calendarLinkRoutes(database: Database, source: CalendarLinkSourc
       return c.json(representation(await addCalendarLink(database, actor, source, c.req.valid("json").address)), 201);
     })
     .openapi(remove, async (c) => {
-      await removeCalendarLink(database, c.get("actor"), c.req.valid("param").id);
+      await removeCalendarLink(database, c.get("actor"), kept, c.req.valid("param").id);
       return c.body(null, 204);
     });
 }

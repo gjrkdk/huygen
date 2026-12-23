@@ -1,5 +1,6 @@
 import { isTimeZone, momentAt, type CalendarRange } from "@huygen/domain";
 import ICAL from "ical.js";
+import { unlessUnreadable } from "./calendar-feed-unreadable";
 
 type ZonedClock = (wall: ICAL.Time) => Date;
 
@@ -72,7 +73,8 @@ function clocksOf(calendar: ICAL.Component) {
 
   function clockFor(name: string): ZonedClock | null {
     const definition = definitions.get(name);
-    if (definition && changesAtMostAFewTimesAYear(definition)) return definedClock(definition);
+    const defined = definition && unlessUnreadable(() => changesAtMostAFewTimesAYear(definition) && definedClock(definition), null);
+    if (defined) return defined;
     return isTimeZone(name) ? namedClock(name) : null;
   }
 

@@ -37,6 +37,7 @@ function fakeEventsOn(range: CalendarRange) {
     return {
       id: `${name}${new Date(midnight).toISOString().slice(0, 10).replaceAll("-", "")}`,
       calendar: "google" as const,
+      calendarName: null,
       seriesId,
       title,
       allDay: false,

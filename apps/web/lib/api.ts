@@ -15,6 +15,7 @@ import {
   harvestAccountFrom,
   hostedFrom,
   keptActivity,
+  keptCalendarLinks,
   peppolTransportFrom,
   referenceRatesFrom,
   signUpAttemptsFrom,
@@ -23,6 +24,7 @@ import {
   stripeConfigurationFrom,
   type Api,
   type KeptActivity,
+  type KeptCalendarLinks,
 } from "@huygen/api";
 import { clientHeader, createClient } from "@huygen/api/client";
 import { headers } from "next/headers";
@@ -33,6 +35,7 @@ const processWide = globalThis as {
   huygenPeppolTransport?: ReturnType<typeof peppolTransportFrom>;
   huygenEmailTransport?: ReturnType<typeof emailTransportFrom>;
   huygenKeptActivity?: KeptActivity;
+  huygenKeptCalendarLinks?: KeptCalendarLinks;
 };
 
 let api: Api | undefined;
@@ -41,6 +44,7 @@ export function getApi() {
   processWide.huygenPeppolTransport ??= peppolTransportFrom(process.env);
   processWide.huygenEmailTransport ??= emailTransportFrom(process.env);
   processWide.huygenKeptActivity ??= keptActivity();
+  processWide.huygenKeptCalendarLinks ??= keptCalendarLinks();
   api ??= createApi({
     databaseUrl: requiredDatabaseUrl(),
     authSecret: process.env.BETTER_AUTH_SECRET,
@@ -67,6 +71,7 @@ export function getApi() {
     activity: activityFrom(process.env),
     activityConnections: activityConnectionsFrom(process.env),
     keptActivity: processWide.huygenKeptActivity,
+    keptCalendarLinks: processWide.huygenKeptCalendarLinks,
   });
   return api;
 }

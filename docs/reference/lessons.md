@@ -187,3 +187,9 @@
 - Symptom: found in review of #362, before release. A feed with one line of parameters, `X;A=b;A=b...:v`, took ical.js 2.2.1 4.6 seconds to parse at 1 MB and over 25 seconds at 2 MB, while Huygen reads feeds up to 5 MB. Parsing is synchronous, so nobody else got an answer meanwhile, and the 10 seconds of the reader had passed already.
 - Cause: the time ical.js takes for the parameters of one line grows with the square of its length. Long values, folds, many lines and nesting were measured too and grow in proportion.
 - Fix: `withoutEndlessLines` in `packages/api/src/calendar-feed.ts` unfolds the feed and leaves out lines above 64 KB before ical.js sees them. A limit on the size of an input does not limit the time to parse it: measure a parser on hostile input of the largest size allowed.
+
+## One event in a calendar feed made every suggestion fail
+
+- Symptom: found while building #363, before release. With an event whose `UID` had 5,000 characters or whose title had a NUL character in the feed, the suggestions or approving one answered 500.
+- Cause: Postgres stores no NUL character in a text and refuses an index entry above about 2,700 bytes. The id of an event is part of the primary key of `calendar_decisions` and, for a series, of `calendar_choices`. Google and Microsoft bound their ids, a feed does not.
+- Fix: `packages/api/src/calendar-feed.ts` leaves NUL characters out of texts and leaves out an event with a `UID` above 500 characters. A text from outside gets its limits where it enters, before it becomes part of a key.
