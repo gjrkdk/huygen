@@ -1,0 +1,64 @@
+HEAD cde93a8429a1cd210e34224151105ddc570ecaa8
+
+ RUN  v5.1.2 /home/worker/work/huygen/361/packages/api
+
+ ✓ test/calendar-feed.test.ts > the iCloud calendar of the worked example > gives the six events of the week and the all day event 67ms
+ ✓ test/calendar-feed.test.ts > the ids of events > are the UID for a single event, without a series 1ms
+ ✓ test/calendar-feed.test.ts > the ids of events > differ per occurrence of one series, also for an occurrence changed by itself 12ms
+ ✓ test/calendar-feed.test.ts > the ids of events > stay the same when an occurrence is moved 4ms
+ ✓ test/calendar-feed.test.ts > a series > gives the occurrences inside the range only 2ms
+ ✓ test/calendar-feed.test.ts > a series > repeats every second month on the same day, also on a day some months lack 3ms
+ ✓ test/calendar-feed.test.ts > a series > stops after its last date 2ms
+ ✓ test/calendar-feed.test.ts > a series > stops after its number of occurrences, counted from its start 3ms
+ ✓ test/calendar-feed.test.ts > a series > keeps its interval and its weekdays when it started long ago 3ms
+ ✓ test/calendar-feed.test.ts > a series > repeats every month on the same weekday 2ms
+ ✓ test/calendar-feed.test.ts > a series > gives each occurrence that started before the range and runs into it 2ms
+ ✓ test/calendar-feed.test.ts > a series > leaves out each removed occurrence, however the removals are written 2ms
+ ✓ test/calendar-feed.test.ts > a series > gives its extra dates as well, each once 1ms
+ ✓ test/calendar-feed.test.ts > a series > gives an occurrence that was moved into the range 1ms
+ ✓ test/calendar-feed.test.ts > a series > does not give an occurrence that was moved out of the range 1ms
+ ✓ test/calendar-feed.test.ts > a series > does not give an occurrence that was cancelled by itself 1ms
+ ✓ test/calendar-feed.test.ts > the time zone of an event > follows daylight saving time through a series 13ms
+ ✓ test/calendar-feed.test.ts > the time zone of an event > is the definition in the feed 8ms
+ ✓ test/calendar-feed.test.ts > the time zone of an event > is the definition in the feed when that names a Sunday by its position 30ms
+ ✓ test/calendar-feed.test.ts > the time zone of an event > is the zone with that name when the feed defines none 1ms
+ ✓ test/calendar-feed.test.ts > the time zone of an event > is the zone with that name when the definition in the feed is empty 1ms
+ ✓ test/calendar-feed.test.ts > the time zone of an event > is UTC for a time in UTC, also when the feed has a zone 0ms
+ ✓ test/calendar-feed.test.ts > the time zone of an event > is the zone of the feed for a time without one, and otherwise UTC 1ms
+ ✓ test/calendar-feed.test.ts > the time zone of an event > applies to the last date of a series without a zone 4ms
+ ✓ test/calendar-feed.test.ts > what an event says about itself > makes an event with dates only an all day event, also without an end 0ms
+ ✓ test/calendar-feed.test.ts > what an event says about itself > leaves out a cancelled event 0ms
+ ✓ test/calendar-feed.test.ts > what an event says about itself > makes a transparent event free 0ms
+ ✓ test/calendar-feed.test.ts > what an event says about itself > never makes an event declined 0ms
+ ✓ test/calendar-feed.test.ts > what an event says about itself > leaves out an event that takes no time 0ms
+ ✓ test/calendar-feed.test.ts > an event Huygen cannot read > is left out: without a start 0ms
+ ✓ test/calendar-feed.test.ts > an event Huygen cannot read > is left out: with a start that is no time 0ms
+ ✓ test/calendar-feed.test.ts > an event Huygen cannot read > is left out: with a duration that is none 0ms
+ ✓ test/calendar-feed.test.ts > an event Huygen cannot read > is left out: without a UID 0ms
+ ✓ test/calendar-feed.test.ts > the name of the calendar > is the name in the feed 10ms
+ ✓ test/calendar-feed.test.ts > the name of the calendar > is none when the feed has none 3ms
+ ✓ test/calendar-feed.test.ts > working out a series > is prompt for a daily series of ten years, with and without an end 229ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=SECONDLY and keeps the other events 307ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30 and keeps the other events 224ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=DAILY;INTERVAL=7;BYDAY=TU and keeps the other events 264ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=HOURLY;BYMONTH=2;BYMONTHDAY=30 and keeps the other events 81ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=30 and keeps the other events 2ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=MONTHLY;BYDAY=1MO;BYMONTHDAY=20 and keeps the other events 7ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=MONTHLY;INTERVAL=12;BYDAY=5MO and keeps the other events 1ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30 and keeps the other events 3ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=YEARLY;BYMONTH=4;BYDAY=1MO;BYMONTHDAY=20 and keeps the other events 367ms
+ ✓ test/calendar-feed.test.ts > working out a series > ends for the rule FREQ=DAILY;BYYEARDAY=1 and keeps the other events 1ms
+ ✓ test/calendar-feed.test.ts > working out a series > is prompt for a large calendar in a zone the feed does not define 467ms
+ ✓ test/calendar-feed.test.ts > working out a series > is prompt for many monthly series of ten years together 340ms
+ ✓ test/calendar-feed.test.ts > working out a series > is not held up by a time zone that changes every second 1ms
+ ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: an empty text 1ms
+ ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: a page 0ms
+ ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: an answer in JSON 0ms
+ ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: a contact 0ms
+ ✓ test/calendar-feed.test.ts > a text that is not a calendar > is refused: a calendar cut short 0ms
+
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
+   Start at  15:12:55
+   Duration  8.04s (tests 52%, import 43%, transform 5%)
+
