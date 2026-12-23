@@ -302,6 +302,7 @@ export {
   type ReadCalendar,
   type SourcedCalendarEvent,
 } from "./tracking/calendar/calendar";
+export { type CalendarLinkFailure, type CalendarLinkReading, type CalendarLinkRefusal, type ReadCalendarLink } from "./tracking/calendar/calendar-link";
 export {
   approveAllCalendarSuggestions,
   approveCalendarSuggestion,
