@@ -50,7 +50,8 @@ function withDayOfTheStart(rule: ICAL.Recur, start: ICAL.Time): ICAL.Recur {
 }
 
 function endlessStepsOf(rule: ICAL.Recur): ICAL.Recur {
-  const { BYMONTH: months, BYMONTHDAY: days, ...others } = rule.parts;
+  const days = rule.parts.BYMONTHDAY;
+  const others = Object.fromEntries(Object.entries(rule.parts).filter(([part]) => part !== "BYMONTH" && part !== "BYMONTHDAY"));
   const steps = Object.assign(rule.clone(), { until: null });
   if (rule.freq === "YEARLY") {
     const namesDaysOfMonthsOnly = days && Object.keys(others).length === 0;
