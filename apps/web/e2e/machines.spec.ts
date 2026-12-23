@@ -35,6 +35,13 @@ test("a user adds a machine, sees its token once, sees when it reported, renames
   await expect(laptop).toContainText("Last reported");
   await expect(page.getByText(token)).toHaveCount(0);
 
+  await page.goto("/time");
+  const prompt = page.getByRole("listitem", { name: "How long did this take?: main" });
+  await expect(prompt.getByRole("list", { name: "What this rests on" })).toContainText("Prompt: main");
+  await expect(prompt.getByRole("list", { name: "What this rests on" })).toContainText("Claude Code, acme/portal");
+  await expect(prompt.getByRole("link")).toHaveCount(0);
+  await page.goto("/profile");
+
   await laptop.getByRole("button", { name: "Change: Laptop" }).click();
   await laptop.getByLabel("Name of the machine").fill("Server");
   await laptop.getByLabel("I type the prompts on this machine myself").uncheck();

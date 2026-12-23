@@ -5,6 +5,10 @@ export const activityProviders = ["github", "linear"] as const;
 
 export type ActivityProvider = (typeof activityProviders)[number];
 
+export const momentSources = [...activityProviders, "agent"] as const;
+
+export type MomentSource = (typeof momentSources)[number];
+
 export const momentKinds = [
   "commit",
   "pull_request_opened",
@@ -15,6 +19,7 @@ export const momentKinds = [
   "issue_opened",
   "issue_closed",
   "status_change",
+  "prompt",
 ] as const;
 
 export type MomentKind = (typeof momentKinds)[number];
@@ -27,12 +32,13 @@ export interface ActivityPlace {
 
 export interface ActivityMoment {
   id: string;
-  source: ActivityProvider;
+  source: MomentSource;
+  agent?: string;
   kind: MomentKind;
   at: Date;
   places: [ActivityPlace, ...ActivityPlace[]];
-  title: string;
-  url: string;
+  title: string | null;
+  url: string | null;
   madeWithAgent: boolean;
 }
 

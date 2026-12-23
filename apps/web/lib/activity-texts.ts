@@ -20,7 +20,7 @@ const english = {
   neverSuggestedExplanation: "Huygen suggests no hours from your activity in these places in this workspace.",
   suggestAgain: "Suggest again",
   suggestAgainFailed: "Huygen could not suggest this place again. Try again.",
-  placeKinds: { repository: "Repository", linear_project: "Linear project", linear_team: "Linear team" },
+  placeKinds: { repository: "Repository", linear_project: "Linear project", linear_team: "Linear team", folder: "Folder" },
   sources,
   kinds: {
     commit: "Commit",
@@ -32,6 +32,7 @@ const english = {
     issue_opened: "Issue opened",
     issue_closed: "Issue closed",
     status_change: "Status changed",
+    prompt: "Prompt",
   },
 };
 
@@ -55,7 +56,7 @@ const dutch: ActivityTexts = {
   neverSuggestedExplanation: "Huygen stelt in deze workspace geen uren voor uit je activiteit op deze plekken.",
   suggestAgain: "Weer voorstellen",
   suggestAgainFailed: "Huygen kon deze plek niet weer voorstellen. Probeer het opnieuw.",
-  placeKinds: { repository: "Repository", linear_project: "Linear-project", linear_team: "Linear-team" },
+  placeKinds: { repository: "Repository", linear_project: "Linear-project", linear_team: "Linear-team", folder: "Map" },
   sources,
   kinds: {
     commit: "Commit",
@@ -67,6 +68,7 @@ const dutch: ActivityTexts = {
     issue_opened: "Issue geopend",
     issue_closed: "Issue gesloten",
     status_change: "Status gewijzigd",
+    prompt: "Prompt",
   },
 };
 

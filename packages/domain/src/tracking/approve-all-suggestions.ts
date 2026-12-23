@@ -20,7 +20,7 @@ export async function approveAllSuggestions(database: Database, actor: Actor, { 
   const day = validatedDay(input);
   const [events, blocks] = await Promise.all([
     calendar && readyCalendarSuggestions(database, actor, calendar, day).catch(nullWhenNotConnected),
-    activity && readyActivitySuggestions(database, actor, { activity, calendar }, day).catch(nullWhenNotConnected),
+    readyActivitySuggestions(database, actor, { activity, calendar }, day).catch(nullWhenNotConnected),
   ]);
   if (!events && !blocks) throw new NoActivitySourceConnected();
   return asUser(database, actor, async (transaction) => {

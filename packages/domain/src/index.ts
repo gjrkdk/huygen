@@ -317,6 +317,7 @@ export {
   activityProviders,
   ActivityUnavailable,
   momentKinds,
+  momentSources,
   NoActivitySourceConnected,
   type ActivityMoment,
   type ActivityPlace,
@@ -324,6 +325,7 @@ export {
   type ActivitySource,
   combinedActivity,
   type MomentKind,
+  type MomentSource,
   type ReadActivity,
 } from "./tracking/activity/activity-source";
 export {

@@ -66,7 +66,7 @@ An app has the role of the person who connected it: the owner, an admin or a mem
 
 - **It reads clients, projects and tasks by name only.** `list_clients` gives the names, without address, VAT number, tax treatment, language, currency or email addresses. `list_projects` gives the projects with their client and tasks, without rates.
 - **It works with the member's own time only.** With full access it logs time with `log_time`, and changes and deletes the member's own entries with `update_time_entry` and `delete_time_entry`. Time of someone else cannot be read, changed or deleted, and `log_time` refuses a `personId` of someone else. `get_time_summary` sums only the member's own time, in hours, without amounts.
-- **It works with the member's own calendar and activity suggestions only.** Suggestions belong to the person who connected their calendar, GitHub or Linear; nobody else in the workspace sees them, the owner and admins included.
+- **It works with the member's own calendar and activity suggestions only.** Suggestions belong to the person who connected their calendar, GitHub or Linear, or typed the prompts; nobody else in the workspace sees them, the owner and admins included.
 - **It sees no rates and no amounts.** What it reads leaves out hourly rates and amounts.
 - **It is refused on invoices, clients, projects, tasks, rates and the team.** `list_unbilled_time`, `list_invoices`, `get_invoice`, `create_invoice_draft`, `mark_invoice_paid`, `finalise_invoice`, `send_invoice`, `credit_invoice`, `create_client`, `create_project` and `list_team` answer with an error that gives the reason, such as "Only the owner and admins work with invoices." or "Only the owner and admins add or change clients."
 
@@ -94,7 +94,7 @@ Free to use, also with read only access.
 | `list_invoices` | Lists invoices and credit notes with their number, client, period, total and status, optionally only the open or the overdue ones. |
 | `get_invoice` | Shows one invoice or credit note with its lines, the time on them, its totals, its status, its payment date and every send. |
 | `list_calendar_suggestions` | Lists your calendar suggestions of a day and the 7 days before it, as the time page shows them. Answers that no calendar is connected until you connect one from your profile. |
-| `list_activity_suggestions` | Lists what your activity at GitHub and Linear suggests for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long the work took when there is too little activity for a block, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Names GitHub or Linear when one could not be reached, fails when your calendar could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile. |
+| `list_activity_suggestions` | Lists what your activity at GitHub and Linear and the prompts you typed to a coding agent suggest for a day and the 7 days before it, as the time page shows it: blocks of time, questions how long the work took when there is too little activity for a block, and questions about an empty stretch between work on one project, each block and moment question with the moments it rests on. Names GitHub or Linear when one could not be reached, fails when your calendar could not be reached, and answers that nothing is connected until you connect GitHub or Linear from your profile or add a machine where you type the prompts. |
 
 ### Writing tools
 
@@ -205,7 +205,7 @@ A report never stops your session: the plugin waits less than 2 seconds for Huyg
 
 You make this choice for each machine, and can change it on your profile at any time. It then counts for everything the machine reported.
 
-- **On**, for the computer you work on: each prompt is a moment of your own work, so a stretch of working with the agent can become a suggested hour of yours.
+- **On**, for the computer you work on: each prompt is a moment of your own work, so a stretch of working with the agent can become a suggested hour of yours. Prompts count together with what you did at GitHub in the same repository, and need neither GitHub nor Linear to be connected.
 - **Off**, for a server or a script that starts agents on its own: its prompts are not your work and never lead to a suggestion.
 
 How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself.
