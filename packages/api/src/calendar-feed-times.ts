@@ -11,6 +11,7 @@ export interface FeedTime {
 
 export const secondsPerDay = 86_400;
 export const widestZoneDifferenceInMilliseconds = 2 * secondsPerDay * 1000;
+const longestEventInSeconds = 100 * 366 * secondsPerDay;
 const partsNamingOneMoment = new Set(["BYMONTH", "BYSETPOS", "BYHOUR", "BYMINUTE", "BYSECOND"]);
 const partsNamingDays = new Set(["BYDAY", "BYMONTHDAY"]);
 
@@ -32,7 +33,8 @@ function feedTime(time: ICAL.Time, clock: ZonedClock): FeedTime {
 
 function valueTime(value: ICAL.Time | ICAL.Period, clock: ZonedClock): FeedTime {
   if (!(value instanceof ICAL.Period)) return feedTime(value, clock);
-  return { ...feedTime(value.start, clock), ownEnd: feedTime(value.getEnd(), clock) };
+  const start = feedTime(value.start, clock);
+  return { ...start, ownEnd: value.duration ? later(start, value.duration) : feedTime(value.getEnd(), clock) };
 }
 
 function namedClock(timeZone: string): ZonedClock {
@@ -116,6 +118,7 @@ export function keyOf(time: FeedTime) {
 }
 
 export function later({ wall, clock }: FeedTime, duration: ICAL.Duration): FeedTime {
+  if (Math.abs(duration.toSeconds()) > longestEventInSeconds) throw new Error("This event takes too long.");
   const moved = wall.clone();
   moved.addDuration(duration);
   return { wall: moved, clock };

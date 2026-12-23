@@ -315,6 +315,9 @@ describe("an event Huygen cannot read", () => {
     ["without a start", ["UID:a", "SUMMARY:A"]],
     ["with a start that is no time", ["UID:a", "DTSTART:TBD", "DURATION:PT1H"]],
     ["with a duration that is none", ["UID:a", "DTSTART:20261221T090000Z", "DURATION:LONG"]],
+    ["with a duration of ages", ["UID:a", "DTSTART:20261221T100000Z", "DURATION:P9999999999999W"]],
+    ["with a negative duration of ages", ["UID:a", "DTSTART:20261221T100000Z", "DURATION:-P9999999999999W"]],
+    ["with an extra date that takes ages", ["UID:a", "DTSTART:20261221T100000Z", "DURATION:PT1H", "RDATE;VALUE=PERIOD:20261222T100000Z/P9999999999999W"]],
     ["without a UID", standup.slice(1)],
   ])("is left out: %s", (_, unreadable) => {
     expect(startsOf(feed([unreadable, standup]))).toEqual(["2026-12-21T09:00:00.000Z"]);
@@ -374,14 +377,31 @@ describe("working out a series", () => {
     ["20240801", "FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"],
     ["20260801", "FREQ=MONTHLY;INTERVAL=2;BYMONTH=3;BYDAY=FR;BYSETPOS=-1"],
     ["20260201", "FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO"],
-    ["20240101", "FREQ=DAILY;INTERVAL=999999999"],
-    ["20240101", "FREQ=WEEKLY;INTERVAL=999999999"],
-    ["20240101", "FREQ=HOURLY;INTERVAL=999999999"],
-    ["20240101", "FREQ=MONTHLY;INTERVAL=999999999"],
-    ["20240101", "FREQ=YEARLY;INTERVAL=999999999"],
     ["16010101", "FREQ=MONTHLY;COUNT=9000;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"],
   ])("keeps the other events next to a series from %s with the rule %s", (start, rule) => {
     const { events, took } = millisecondsFor(feed([["UID:a", `DTSTART:${start}T090000Z`, "DURATION:PT1H", `RRULE:${rule}`], standup]));
+    expect(events).toEqual(["2026-12-21T09:00:00.000Z"]);
+    expect(took).toBeLessThan(promptly);
+  });
+
+  it.each(["SECONDLY", "MINUTELY", "HOURLY", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"])("gives only the start of a %s series with an interval past the range", (frequency) => {
+    for (const end of ["", ";COUNT=5"]) {
+      const huge = ["UID:a", "DTSTART:20261222T090000Z", "DURATION:PT1H", `RRULE:FREQ=${frequency};INTERVAL=9999999999999999${end}`];
+      const longAgo = ["UID:b", "DTSTART:20160201T090000Z", ...huge.slice(2)];
+      const { events, took } = millisecondsFor(feed([huge, longAgo, standup]));
+      expect(events).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-22T09:00:00.000Z"]);
+      expect(took).toBeLessThan(promptly);
+    }
+  });
+
+  it("gives the other days of the first week when the interval is past the range", () => {
+    const series = ["UID:a", "DTSTART:20261221T090000Z", "DURATION:PT1H", "RRULE:FREQ=WEEKLY;INTERVAL=9999999999999999;BYDAY=MO,WE"];
+    expect(startsOf(feed([series]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-23T09:00:00.000Z"]);
+  });
+
+  it("is prompt for many costly series that are over before the range ends", () => {
+    const quarterly = Array.from({ length: 10 }, (_, index) => [`UID:${index}`, "DTSTART:20240801T090000Z", "DURATION:PT1H", "RRULE:FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"]);
+    const { events, took } = millisecondsFor(feed([...quarterly, standup]));
     expect(events).toEqual(["2026-12-21T09:00:00.000Z"]);
     expect(took).toBeLessThan(promptly);
   });

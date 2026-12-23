@@ -6,15 +6,16 @@ import { unlessUnreadable } from "./calendar-feed-unreadable";
 const mostStepsPerRule = 10_000;
 const longestRuleMilliseconds = 1000;
 const yearsBeforeTheCalendarRepeats = 400;
-const daysPerWeek = 7;
 const partsNamingDays = ["BYDAY", "BYMONTHDAY", "BYYEARDAY", "BYWEEKNO"];
 
-const secondsPerPeriod: Record<string, number> = {
+const shortestSecondsPerPeriod: Record<string, number> = {
   SECONDLY: 1,
   MINUTELY: 60,
   HOURLY: 3600,
   DAILY: secondsPerDay,
-  WEEKLY: daysPerWeek * secondsPerDay,
+  WEEKLY: 7 * secondsPerDay,
+  MONTHLY: 28 * secondsPerDay,
+  YEARLY: 365 * secondsPerDay,
 };
 
 type DayTest = (day: ICAL.Time) => boolean;
@@ -42,11 +43,6 @@ class BoundedIterator extends ICAL.RecurIterator {
   override increment_month() {
     super.increment_month();
     if (this.last.year > this.lastDay.year + yearsBeforeTheCalendarRepeats) throw new Error("This rule names a day that never comes.");
-  }
-
-  override increment_monthday(days: number) {
-    if (this.last.toUnixTime() + (days - daysPerWeek) * secondsPerDay > this.lastDay.toUnixTime()) throw new Error("This rule has passed the last day.");
-    super.increment_monthday(days);
   }
 
   private get lastDay() {
@@ -79,15 +75,22 @@ function widerStepsOf(rule: ICAL.Recur, lastDay: ICAL.Time): ICAL.Recur {
   return Object.assign(steps, { parts: rule.freq === "MONTHLY" && days ? { ...others, BYMONTHDAY: days } : others });
 }
 
+function withIntervalUpTo(lastDay: ICAL.Time, rule: ICAL.Recur, start: ICAL.Time): ICAL.Recur {
+  const periodsLeft = (lastDay.toUnixTime() - start.toUnixTime()) / shortestSecondsPerPeriod[rule.freq]!;
+  const firstIntervalPastTheLastDay = Math.max(1, Math.ceil(periodsLeft) + 1);
+  return Object.assign(rule.clone(), { interval: Math.min(rule.interval, firstIntervalPastTheLastDay) });
+}
+
 function startNear(moment: Date, rule: ICAL.Recur, start: ICAL.Time) {
   if (rule.count) return start;
+  if (rule.freq === "YEARLY") return start;
   return rule.freq === "MONTHLY" ? monthNear(moment, rule, start) : periodNear(moment, rule, start);
 }
 
 function periodNear(moment: Date, { freq, interval }: ICAL.Recur, start: ICAL.Time) {
-  const step = (secondsPerPeriod[freq] ?? 0) * interval;
+  const step = shortestSecondsPerPeriod[freq]! * interval;
   const ahead = moment.getTime() / 1000 - start.toUnixTime();
-  if (step === 0 || ahead < step) return start;
+  if (ahead < step) return start;
   const seconds = Math.floor(ahead / step) * step;
   const near = start.clone();
   near.adjust(Math.floor(seconds / secondsPerDay), 0, 0, seconds % secondsPerDay);
@@ -111,7 +114,7 @@ export function* occurrencesOfRule(rule: ICAL.Recur, start: FeedTime, { from, to
   const wholeRule = withDayOfTheStart(rule, start.wall);
   const isDayOfTheRule = dayTestOf(wholeRule, start.wall);
   const lastDay = ICAL.Time.fromJSDate(new Date(to.getTime() + widestZoneDifferenceInMilliseconds), true);
-  const steps = widerStepsOf(wholeRule, lastDay);
+  const steps = withIntervalUpTo(lastDay, widerStepsOf(wholeRule, lastDay), start.wall);
   const iterator = unlessUnreadable(() => new BoundedIterator({ rule: steps, dtstart: startNear(earliest, steps, start.wall) }, isDayOfTheRule, keepGoing), null);
   const nextWall = () => unlessUnreadable(() => iterator?.next(), null);
   for (let wall = nextWall(); wall; wall = nextWall()) {
