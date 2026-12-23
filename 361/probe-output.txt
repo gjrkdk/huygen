@@ -1,6 +1,6 @@
 
 ## Worked example: six events of the table and the all day event
-PASS five events copied from issue #358, 20 to 27 Dec (times in UTC; 14:00 UTC = 15:00 Amsterdam)
+PASS the whole iCloud recording from issue #361, 20 to 27 Dec (times in UTC; 14:00 UTC = 15:00 Amsterdam)
 PASS the feed file in the tests, same range, gives the same
 
 ## A series: one event per occurrence in range; removed gives none; changed gives the changed event, also moved in or out
@@ -38,10 +38,10 @@ PASS without name
 PASS name with escaped comma
 
 ## Working out a series is bounded and prompt
-PASS daily since 2016, no end: answers within 6 s (5 ms, result 8)
+PASS daily since 2016, no end: answers within 6 s (1 ms, result 8)
 PASS daily since 2016, no end: number of events
-PASS every second since 2016, no end: answers within 6 s (491 ms, result 0)
-PASS rule that never matches: answers within 6 s (359 ms, result 0)
+PASS every second since 2016, no end: answers within 6 s (493 ms, result 0)
+PASS rule that never matches: answers within 6 s (1 ms, result 0)
 PASS rule that never matches: number of events
 
 ## A text that is not a calendar is refused
@@ -52,8 +52,17 @@ PASS plain text
 PASS vCard
 PASS truncated calendar
 
+## Extra: points from the last review
+PASS ordinary event stays next to FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1
+PASS ordinary event stays next to FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO
+PASS ordinary event stays next to FREQ=DAILY;INTERVAL=999999999
+PASS RDATE period with no time or ending before its start is left out
+
 0 failed [
-  'daily since 2016, no end: 5 ms, 8',
-  'every second since 2016, no end: 491 ms, 0',
-  'rule that never matches: 359 ms, 0'
+  'daily since 2016, no end: 1 ms, 8',
+  'every second since 2016, no end: 493 ms, 0',
+  'rule that never matches: 1 ms, 0',
+  'FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1: 12 ms',
+  'FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO: 5 ms',
+  'FREQ=DAILY;INTERVAL=999999999: 1 ms'
 ]

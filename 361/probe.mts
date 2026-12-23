@@ -15,7 +15,7 @@ const zone = ["BEGIN:VTIMEZONE", "TZID:Europe/Amsterdam",
   "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
   "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
   "END:VTIMEZONE"];
-const spec = cal([...zone, ...readFileSync(new URL("./spec-events.txt", import.meta.url), "utf8").trim().split("\n")], ["X-WR-CALNAME:Huygen test"]);
+const spec = readFileSync(new URL("./recording.ics", import.meta.url), "utf8");
 
 interface Check { what: string; got: unknown; want: unknown }
 const criteria: { title: string; checks: Check[] }[] = [];
@@ -28,7 +28,7 @@ const check = (what: string, got: () => unknown, want: unknown) => {
 const at = (day: string, title: string) => `2026-12-${day} 14:00 > 2026-12-${day} 15:00 ${title}`;
 
 criterion("Worked example: six events of the table and the all day event");
-check("five events copied from issue #358, 20 to 27 Dec (times in UTC; 14:00 UTC = 15:00 Amsterdam)", () => rows(spec), [
+check("the whole iCloud recording from issue #361, 20 to 27 Dec (times in UTC; 14:00 UTC = 15:00 Amsterdam)", () => rows(spec), [
   "2026-12-23 00:00 > 2026-12-24 00:00 Test hele dag [all day]",
   at("23", "Test dagelijks"), at("23", "Test gewoon"), at("23", "Test vers"),
   at("24", "Test dagelijks aangepast"), at("26", "Test dagelijks"), at("27", "Test dagelijks")]);
@@ -101,6 +101,16 @@ criterion("A text that is not a calendar is refused");
 for (const [label, text] of [["empty", ""], ["HTML page", "<html></html>"], ["JSON", "{}"], ["plain text", "hello"], ["vCard", crlf(["BEGIN:VCARD", "VERSION:4.0", "END:VCARD"])], ["truncated calendar", spec.slice(0, 700)]]) {
   check(label!, () => rows(text!), "throws NotACalendar");
 }
+
+criterion("Extra: points from the last review");
+const ordinary = ev("UID:o", "SUMMARY:Ordinary", "DTSTART:20261221T090000Z", "DTEND:20261221T100000Z");
+for (const [start, rule] of [["20240801", "FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"], ["20260201", "FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO"], ["20240101", "FREQ=DAILY;INTERVAL=999999999"]]) {
+  const t = performance.now();
+  check(`ordinary event stays next to ${rule}`, () => rows(cal([...ev("UID:x", "SUMMARY:X", `DTSTART:${start}T090000Z`, "DURATION:PT1H", `RRULE:${rule}`), ...ordinary])), ["2026-12-21 09:00 > 2026-12-21 10:00 Ordinary"]);
+  timings.push(`${rule}: ${Math.round(performance.now() - t)} ms`);
+}
+check("RDATE period with no time or ending before its start is left out", () => rows(cal(ev("UID:p", "SUMMARY:P", "DTSTART:20261221T090000Z", "DTEND:20261221T100000Z", "RDATE;VALUE=PERIOD:20261222T090000Z/PT0S,20261223T090000Z/20261223T080000Z,20261224T090000Z/PT1H"))),
+  ["2026-12-21 09:00 > 2026-12-21 10:00 P", "2026-12-24 09:00 > 2026-12-24 10:00 P"]);
 
 let failed = 0;
 for (const c of criteria) {
