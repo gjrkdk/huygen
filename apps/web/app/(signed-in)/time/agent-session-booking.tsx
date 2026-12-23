@@ -27,7 +27,7 @@ function shownTimesIn(data: FormData) {
 
 async function proposedHour(id: string, date: string, times: { start?: string; end?: string } = {}) {
   const response = await browserClient().v1["agent-sessions"][":id"]["proposed-hour"].$get({ param: { id }, query: { ...dayHere(), date, ...times } });
-  return response.ok ? { proposal: await response.json() } : { refusal: response };
+  return response.ok ? { proposal: await response.json() } : { refusal: response as Response };
 }
 
 type Proposal = NonNullable<Awaited<ReturnType<typeof proposedHour>>["proposal"]>;
