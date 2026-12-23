@@ -180,6 +180,29 @@ describe("booking a session's day", () => {
     });
   });
 
+  it("puts times after midnight on the next day when the session worked until then, and refuses an end before the start", async () => {
+    const { ada, chosen, id } = await userWithSession(["23:52:00", "2026-12-23T00:18:00"]);
+    const book = (changed: object) => bookAgentSession(database, ada, { ...day, id, ...chosen, ...changed });
+
+    expect(await invalidFieldsOf(book({ start: "23:50", end: "23:40" }))).toEqual({ end: "The end must be later than the start." });
+    expect(await book({ start: "00:05", end: "00:20" })).toMatchObject({ date: "2026-12-23", durationMinutes: 15, startsAt: "2026-12-22T23:05:00.000Z" });
+  });
+
+  it("books the proposed times as proposed in the hour that the clock repeats", async () => {
+    const ada = await user();
+    const { report } = await reportingMachine(database, ada);
+    const chosen = await projectWithTask(database, ada);
+    await report("prompt", "2026-10-25T01:50:00");
+    await report("stop", "2026-10-25T02:10:00");
+    const october = { ...day, date: "2026-10-25" };
+    const { id } = await sessionOf(ada, october);
+
+    const { start, end } = await proposeHourOfAgentSession(database, ada, { ...october, id });
+
+    expect({ start, end }).toEqual({ start: "02:50", end: "02:10" });
+    expect(await bookAgentSession(database, ada, { ...october, id, ...chosen, start, end })).toMatchObject({ durationMinutes: 20, startsAt: "2026-10-25T00:50:00.000Z" });
+  });
+
   it("keeps the times given when the session worked on after they were proposed", async () => {
     const { ada, report, id } = await userWithBookableSession();
     const { start, end } = await proposeHourOfAgentSession(database, ada, { ...day, id });

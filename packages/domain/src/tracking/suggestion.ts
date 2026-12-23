@@ -5,7 +5,7 @@ import { rejectInvalid } from "../invalid-input";
 import type { SuggestionOrigin } from "./add-time-entry";
 import { isTaskOnProject, isUnarchivedTask } from "./available-task";
 import { isTimeZone, momentAt, startOfDayIn } from "./calendar/local-time";
-import { elapsedMinutes, readStartAndEnd } from "./duration";
+import { elapsedMinutes, readStartAndEnd, type PlacedInTime } from "./duration";
 import type { NewTimeEntry } from "./time-entry";
 
 export interface SuggestionDay {
@@ -131,9 +131,9 @@ export interface HourOfSuggestion {
   origin: SuggestionOrigin;
 }
 
-export function changedTimesOf({ start, end }: Pick<SuggestionChange, "start" | "end">, date: string, timeZone: string, mayEndNextDay = false): TimeSpan | null {
+export function changedTimesOf({ start, end }: Pick<SuggestionChange, "start" | "end">, date: string, timeZone: string, placed?: PlacedInTime): TimeSpan | null {
   if (start === undefined && end === undefined) return null;
-  const times = readStartAndEnd(start, end, mayEndNextDay);
+  const times = readStartAndEnd(start, end, placed);
   rejectInvalid<keyof SuggestionChange>(times.problems ?? {});
   return { startsAt: momentAt(date, times.from!, timeZone), endsAt: momentAt(date, times.to!, timeZone) };
 }

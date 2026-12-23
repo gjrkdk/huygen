@@ -2,7 +2,7 @@ import type { Database, Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { addTimeEntryIn } from "../add-time-entry";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
-import { elapsedMinutes, roundedDownToFiveMinutes, roundedUpToFiveMinutes } from "../duration";
+import { elapsedMinutes, minutesInADay, minutesSinceMidnight, roundedDownToFiveMinutes, roundedUpToFiveMinutes, type PlacedInTime } from "../duration";
 import {
   asUser,
   changedTimesOf,
@@ -66,9 +66,17 @@ function proposalFor(session: AgentSessionOnDay) {
   return { ...roundedOutward(session), projectId: destination?.projectId ?? null, taskId: destination?.taskId ?? null, note: null };
 }
 
+function onTheNearestSideOfMidnight(start: string, end: string): PlacedInTime {
+  const halfwayBetween = (minutesSinceMidnight(start)! + minutesSinceMidnight(end)!) / 2;
+  return (minutes) => (minutes < halfwayBetween ? minutes + minutesInADay : minutes);
+}
+
 function chosenTimesOf(times: TimesOfBooking, proposed: TimeSpan, { date, timeZone }: SuggestionDay): TimeSpan {
+  const start = localTimeOf(proposed.startsAt, timeZone);
+  const end = localTimeOf(proposed.endsAt, timeZone);
+  if (times.start === start && times.end === end) return proposed;
   const worksPastMidnight = localDateOf(proposed.endsAt, timeZone) !== date;
-  return changedTimesOf(times, date, timeZone, worksPastMidnight) ?? proposed;
+  return changedTimesOf(times, date, timeZone, worksPastMidnight ? onTheNearestSideOfMidnight(start, end) : undefined) ?? proposed;
 }
 
 async function bookableSession(transaction: Transaction, actor: Actor, { id, ...day }: AgentSessionDay) {
@@ -94,7 +102,7 @@ export async function proposeHourOfAgentSession(database: Database, actor: Actor
     const { startsAt, endsAt } = chosenTimesOf({ start, end }, proposal, { date, timeZone });
     return {
       ...proposal,
-      date,
+      date: localDateOf(startsAt, timeZone),
       start: localTimeOf(startsAt, timeZone),
       end: localTimeOf(endsAt, timeZone),
       startsAt,
@@ -118,7 +126,7 @@ export async function bookAgentSession(database: Database, actor: Actor, { id, p
     const proposal = proposalFor(await bookableSession(transaction, actor, { id, date, timeZone }));
     const destination = destinationOfBooking({ projectId, taskId }, proposal);
     const { startsAt, endsAt } = chosenTimesOf({ start, end }, proposal, { date, timeZone });
-    const { hour, origin } = hourOf({ source: "agent", date, startsAt, endsAt, note: proposal.note }, { ...destination, note }, timeZone);
+    const { hour, origin } = hourOf({ source: "agent", date: localDateOf(startsAt, timeZone), startsAt, endsAt, note: proposal.note }, { ...destination, note }, timeZone);
     const entry = await addTimeEntryIn(transaction, actor, hour, origin);
     await rememberBooking(transaction, actor, { id, date }, entry.id);
     return entry;

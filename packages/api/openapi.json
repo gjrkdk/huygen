@@ -6600,7 +6600,7 @@
               },
               "end": {
                 "type": "string",
-                "description": "Another end than the proposed one; needs a start. It is on the same day, or on the next when the session worked past midnight and the end is not later than the start",
+                "description": "Another end than the proposed one; needs a start. When the session worked past midnight, both times are on the side of midnight nearest to the proposed hour",
                 "example": "10:30"
               },
               "note": {
@@ -14654,11 +14654,11 @@
           {
             "schema": {
               "type": "string",
-              "description": "Another end than the proposed one; needs a start. It is on the same day, or on the next when the session worked past midnight and the end is not later than the start",
+              "description": "Another end than the proposed one; needs a start. When the session worked past midnight, both times are on the side of midnight nearest to the proposed hour",
               "example": "10:30"
             },
             "required": false,
-            "description": "Another end than the proposed one; needs a start. It is on the same day, or on the next when the session worked past midnight and the end is not later than the start",
+            "description": "Another end than the proposed one; needs a start. When the session worked past midnight, both times are on the side of midnight nearest to the proposed hour",
             "name": "end",
             "in": "query"
           }
