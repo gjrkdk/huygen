@@ -105,6 +105,7 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
       declined: false,
       free: textOf(entry, "transp").toUpperCase() === "TRANSPARENT",
     });
+    const takesTime = ({ startsAt, endsAt }: CalendarEvent) => startsAt < endsAt;
     const isInside = ({ startsAt, endsAt }: CalendarEvent) => startsAt < range.to && endsAt > range.from;
 
     const [original] = timesOf(entry, "recurrence-id");
@@ -114,7 +115,7 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
     const occurrences = new Map<string, CalendarEvent>();
     for (const time of startsOf(entry, start, duration)) {
       const event = eventAt(time, time);
-      if (isInside(event) && !isRemoved(uid, time) && !isChanged(uid, time)) occurrences.set(event.id, event);
+      if (takesTime(event) && isInside(event) && !isRemoved(uid, time) && !isChanged(uid, time)) occurrences.set(event.id, event);
     }
     return [...occurrences.values()];
   }

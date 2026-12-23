@@ -4,6 +4,7 @@ import { dateOf, momentOf, secondsPerDay, untilOf, widestZoneDifferenceInMillise
 import { unlessUnreadable } from "./calendar-feed-unreadable";
 
 const mostStepsPerRule = 10_000;
+const longestRuleMilliseconds = 1000;
 const partsNamingDays = ["BYDAY", "BYMONTHDAY", "BYYEARDAY", "BYWEEKNO"];
 
 const secondsPerPeriod: Record<string, number> = {
@@ -18,6 +19,7 @@ type DayTest = (day: ICAL.Time) => boolean;
 
 class BoundedIterator extends ICAL.RecurIterator {
   private steps = 0;
+  private readonly end = performance.now() + longestRuleMilliseconds;
 
   constructor(
     options: { rule: ICAL.Recur; dtstart: ICAL.Time },
@@ -30,8 +32,18 @@ class BoundedIterator extends ICAL.RecurIterator {
   override check_contracting_rules() {
     this.keepGoing();
     this.steps += 1;
-    if (this.steps > mostStepsPerRule) throw new Error("This rule takes too many steps.");
+    if (this.steps > mostStepsPerRule || performance.now() > this.end) throw new Error("This rule takes too long.");
+    this.stopPastTheLastDay();
     return super.check_contracting_rules() && this.isDayOfTheRule(this.last);
+  }
+
+  override increment_month() {
+    super.increment_month();
+    this.stopPastTheLastDay();
+  }
+
+  private stopPastTheLastDay() {
+    if (this.rule.until && this.last.compare(this.rule.until) > 0) throw new Error("This rule has passed the last day.");
   }
 }
 
@@ -49,10 +61,10 @@ function withDayOfTheStart(rule: ICAL.Recur, start: ICAL.Time): ICAL.Recur {
   return Object.assign(rule.clone(), { parts: { ...day, ...rule.parts } });
 }
 
-function endlessStepsOf(rule: ICAL.Recur): ICAL.Recur {
+function widerStepsOf(rule: ICAL.Recur, lastDay: ICAL.Time): ICAL.Recur {
   const days = rule.parts.BYMONTHDAY;
   const others = Object.fromEntries(Object.entries(rule.parts).filter(([part]) => part !== "BYMONTH" && part !== "BYMONTHDAY"));
-  const steps = Object.assign(rule.clone(), { until: null });
+  const steps = Object.assign(rule.clone(), { until: lastDay });
   if (rule.freq === "YEARLY") {
     const namesDaysOfMonthsOnly = days && Object.keys(others).length === 0;
     return namesDaysOfMonthsOnly ? Object.assign(steps, { freq: "MONTHLY" as const, interval: 1, parts: { BYMONTHDAY: days } }) : steps;
@@ -91,7 +103,8 @@ export function* occurrencesOfRule(rule: ICAL.Recur, start: FeedTime, { from, to
   const earliest = new Date(from.getTime() - widestZoneDifferenceInMilliseconds);
   const wholeRule = withDayOfTheStart(rule, start.wall);
   const isDayOfTheRule = dayTestOf(wholeRule, start.wall);
-  const steps = endlessStepsOf(wholeRule);
+  const lastDay = ICAL.Time.fromJSDate(new Date(to.getTime() + widestZoneDifferenceInMilliseconds), true);
+  const steps = widerStepsOf(wholeRule, lastDay);
   const iterator = unlessUnreadable(() => new BoundedIterator({ rule: steps, dtstart: startNear(earliest, steps, start.wall) }, isDayOfTheRule, keepGoing), null);
   const nextWall = () => unlessUnreadable(() => iterator?.next(), null);
   for (let wall = nextWall(); wall; wall = nextWall()) {

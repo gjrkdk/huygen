@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readCalendarFeed } from "../src/calendar-feed";
 
 const icloudFeed = readFileSync(new URL("./icloud-calendar.ics", import.meta.url), "utf8");
+const icloudZone = icloudFeed.slice(icloudFeed.indexOf("BEGIN:VTIMEZONE"), icloudFeed.indexOf("END:VCALENDAR")).trimEnd().split("\r\n");
 const week = { from: new Date("2026-12-19T23:00:00Z"), to: new Date("2026-12-27T23:00:00Z") };
 
 function listed(text: string, range = week) {
@@ -145,9 +146,11 @@ describe("a series", () => {
     ["every third month, in the months it names only", "20240515", "FREQ=MONTHLY;INTERVAL=3;BYMONTH=2,3", ["2026-02-15", "2027-02-15", "2028-02-15"]],
     ["every day that is the last of February", "20240105", "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=-1", ["2026-02-28", "2027-02-28", "2028-02-29"]],
     ["a number of times from a start that is none of them", "20240229", "FREQ=YEARLY;BYMONTH=2,3;BYMONTHDAY=31;COUNT=5", ["2026-03-31", "2027-03-31", "2028-03-31"]],
-  ])("repeats %s", (_, start, rule, days) => {
+    ["a number of times, without counting the weeks outside its months", "20190418", "FREQ=WEEKLY;BYMONTH=8,12;COUNT=59", ["2025-08-07", "2025-08-14", "2025-08-21", "2025-08-28", "2025-12-04"], "2025-01-01"],
+    ["every year on the day of its start only", "20190630", "FREQ=YEARLY", ["2024-06-30"], "2024-03-01", "2024-07-01"],
+  ])("repeats %s", (_, start, rule, days, from = "2026-01-01", to = "2029-01-01") => {
     const series = ["UID:a", `DTSTART:${start}T090000Z`, "DURATION:PT1H", `RRULE:${rule}`];
-    expect(startsOf(feed([series]), dayRange("2026-01-01", "2029-01-01"))).toEqual(days.map((day) => `${day}T09:00:00.000Z`));
+    expect(startsOf(feed([series]), dayRange(from, to))).toEqual(days.map((day) => `${day}T09:00:00.000Z`));
   });
 
   it("stops after its last date", () => {
@@ -206,6 +209,11 @@ describe("a series", () => {
     ]);
   });
 
+  it("leaves out an extra date that takes no time or ends before it starts", () => {
+    const periods = "RDATE;VALUE=PERIOD:20261222T090000Z/PT0S,20261223T090000Z/20261223T080000Z,20261224T090000Z/PT1H";
+    expect(startsOf(feed([[...standup, periods]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-24T09:00:00.000Z"]);
+  });
+
   const weekly = ["UID:weekly", "SUMMARY:Weekly", "DTSTART:20261201T090000Z", "DTEND:20261201T100000Z", "RRULE:FREQ=WEEKLY"];
 
   it("gives an occurrence that was moved into the range", () => {
@@ -234,8 +242,7 @@ describe("the time zone of an event", () => {
     const thursdays = ["UID:a", "DTSTART;TZID=Europe/Amsterdam:20270107T150000", "DTEND;TZID=Europe/Amsterdam:20270107T160000", "RRULE:FREQ=WEEKLY"];
     const aroundTheChange = dayRange("2027-03-22", "2027-04-04");
     const expected = ["2027-03-25T14:00:00.000Z", "2027-04-01T13:00:00.000Z"];
-    const definition = icloudFeed.slice(icloudFeed.indexOf("BEGIN:VTIMEZONE"), icloudFeed.indexOf("BEGIN:VEVENT")).trimEnd().split("\r\n");
-    expect(startsOf(feed([thursdays], definition), aroundTheChange)).toEqual(expected);
+    expect(startsOf(feed([thursdays], icloudZone), aroundTheChange)).toEqual(expected);
     expect(startsOf(feed([thursdays]), aroundTheChange)).toEqual(expected);
   });
 
@@ -362,6 +369,17 @@ describe("working out a series", () => {
     expect(took).toBeLessThan(promptly);
   });
 
+  it.each([
+    ["20240801", "FREQ=MONTHLY;INTERVAL=3;BYMONTH=1,4;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"],
+    ["20260801", "FREQ=MONTHLY;INTERVAL=2;BYMONTH=3;BYDAY=FR;BYSETPOS=-1"],
+    ["20260201", "FREQ=MONTHLY;INTERVAL=48;BYDAY=5MO"],
+    ["16010101", "FREQ=MONTHLY;COUNT=9000;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1"],
+  ])("keeps the other events next to a series from %s with the rule %s", (start, rule) => {
+    const { events, took } = millisecondsFor(feed([["UID:a", `DTSTART:${start}T090000Z`, "DURATION:PT1H", `RRULE:${rule}`], standup]));
+    expect(events).toEqual(["2026-12-21T09:00:00.000Z"]);
+    expect(took).toBeLessThan(promptly);
+  });
+
   it("is prompt for a large calendar in a zone the feed does not define", () => {
     const meetings = Array.from({ length: 5000 }, (_, index) => [`UID:${index}`, "DTSTART;TZID=Europe/Amsterdam:20240108T100000", "DURATION:PT1H"]);
     const { events, took } = millisecondsFor(feed([...meetings, standup]));
@@ -370,7 +388,6 @@ describe("working out a series", () => {
   });
 
   it("is prompt for many monthly series of ten years together", () => {
-    const zone = icloudFeed.slice(icloudFeed.indexOf("BEGIN:VTIMEZONE"), icloudFeed.indexOf("BEGIN:VEVENT")).trimEnd().split("\r\n");
     const series = Array.from({ length: 100 }, (_, index) => [
       `UID:${index}`,
       "DTSTART;TZID=Europe/Amsterdam:20160129T150000",
@@ -378,7 +395,7 @@ describe("working out a series", () => {
       index % 2 ? "RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1" : "RRULE:FREQ=MONTHLY;BYDAY=4WE",
     ]);
     const start = performance.now();
-    const starts = startsOf(feed(series, zone), dayRange("2026-12-20", "2027-01-01"));
+    const starts = startsOf(feed(series, icloudZone), dayRange("2026-12-20", "2027-01-01"));
     expect(new Set(starts)).toEqual(new Set(["2026-12-23T14:00:00.000Z", "2026-12-31T14:00:00.000Z"]));
     expect(starts).toHaveLength(100);
     expect(performance.now() - start).toBeLessThan(promptly);
@@ -388,8 +405,8 @@ describe("working out a series", () => {
     let now = 0;
     const clock = vi.spyOn(performance, "now").mockImplementation(() => (now += 10));
     try {
-      const neverMatches = ["UID:a", ...tenYears, "RRULE:FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30"];
-      expect(() => readCalendarFeed(feed([standup, neverMatches]), week)).toThrow(CalendarUnavailable);
+      const slow = Array.from({ length: 20 }, (_, index) => [`UID:${index}`, ...tenYears, "RRULE:FREQ=DAILY;COUNT=5000"]);
+      expect(() => readCalendarFeed(feed([standup, ...slow]), week)).toThrow(CalendarUnavailable);
     } finally {
       clock.mockRestore();
     }
