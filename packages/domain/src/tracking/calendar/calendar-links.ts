@@ -98,7 +98,7 @@ function nameOf(source: CalendarLinkSource, text: string) {
   }
 }
 
-async function stored(transaction: Transaction, link: typeof calendarLinks.$inferInsert) {
+async function insertLink(transaction: Transaction, link: typeof calendarLinks.$inferInsert) {
   const [added] = await transaction
     .insert(calendarLinks)
     .values(link)
@@ -117,7 +117,7 @@ export async function addCalendarLink(database: Database, owner: LinkOwner, sour
   return asMemberUser(database, owner.userId, async (transaction) => {
     await lockAccount(transaction, owner.userId);
     await refuseWithoutRoomFor(transaction, owner, address);
-    return shown(await stored(transaction, { userId: owner.userId, address, name }));
+    return shown(await insertLink(transaction, { userId: owner.userId, address, name }));
   });
 }
 
