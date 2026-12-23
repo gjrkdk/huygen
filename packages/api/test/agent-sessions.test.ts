@@ -8,7 +8,7 @@ interface Day {
   date: string;
   minutes: number;
   sideBySide: boolean;
-  sessions: { id: string; places: unknown[] }[];
+  sessions: { id: string; places: unknown[]; booking: unknown }[];
 }
 
 function today() {
@@ -52,7 +52,7 @@ describe("the agent sessions of a user", () => {
         minutes: 0,
         sideBySide: false,
         sessions: [
-          { id: expect.any(String), agent: "Claude Code", machine: { id: machine.id, name: "Laptop" }, minutes: 0, ...stretch, places: [{ ...place, projectId: null, taskId: null }], stretches: [{ ...stretch, place, branch: "main" }] },
+          { id: expect.any(String), agent: "Claude Code", machine: { id: machine.id, name: "Laptop" }, minutes: 0, ...stretch, places: [{ ...place, projectId: null, taskId: null }], stretches: [{ ...stretch, place, branch: "main" }], booking: null },
         ],
       },
     ]);
@@ -79,6 +79,31 @@ describe("the agent sessions of a user", () => {
     expect((await listed(cookie))[0]!.sessions[0]!.places).toEqual([{ ...place, projectId: null, taskId: null }]);
   });
 
+  it("are booked as an hour of the user, as proposed or with changes, once while the hour exists", async () => {
+    const { cookie } = await signUp();
+    await reportedSession(cookie);
+    const projectId = await addProject(cookie);
+    const { date, sessions } = (await listed(cookie))[0]!;
+    const path = `/v1/agent-sessions/${sessions[0]!.id}`;
+    const day = { date, timeZone };
+    const proposedHour = (changes = "") => get(`${path}/proposed-hour?date=${date}&timeZone=${timeZone}${changes}`, { cookie });
+
+    expect(await (await proposedHour()).json()).toMatchObject({ date, minutes: 5, projectId: null, taskId: null, note: null, overlaps: [], startsAt: expect.stringMatching(/Z$/) });
+    await expectInvalidInput(await post(`${path}/book`, day, cookie), { projectId: expect.any(String) });
+    await expectInvalidInput(await proposedHour("&start=10:00&end=09:00"), { end: expect.any(String) });
+
+    const booking = await post(`${path}/book`, { ...day, projectId, start: "09:00", end: "10:30", note: "Login" }, cookie);
+    expect(booking.status).toBe(201);
+    const timeEntry = (await booking.json()) as { id: string };
+    expect(timeEntry).toMatchObject({ date, durationMinutes: 90, note: "Login", source: "agent", sourceApp: null });
+    expect((await listed(cookie))[0]!.sessions[0]!.booking).toEqual({ timeEntry });
+    expect((await post(`${path}/book`, { ...day, projectId }, cookie)).status).toBe(409);
+    expect((await proposedHour()).status).toBe(409);
+
+    expect((await send("DELETE", `/v1/time-entries/${timeEntry.id}`, undefined, cookie)).status).toBe(204);
+    expect((await post(`${path}/book`, { ...day, projectId }, cookie)).status).toBe(201);
+  });
+
   it("are deleted with everything reported of them", async () => {
     const { cookie } = await signUp();
     await reportedSession(cookie);
@@ -99,6 +124,8 @@ describe("the agent sessions of a user", () => {
     expect(await listed(owner.cookie)).toEqual([]);
     expect((await send("DELETE", `/v1/agent-sessions/${id}`, undefined, owner.cookie)).status).toBe(404);
     expect((await post(`/v1/agent-sessions/${id}/never-suggest`, { place }, owner.cookie)).status).toBe(404);
+    expect((await get(`/v1/agent-sessions/${id}/proposed-hour?date=${today()}&timeZone=${timeZone}`, { cookie: owner.cookie })).status).toBe(404);
+    expect((await post(`/v1/agent-sessions/${id}/book`, { date: today(), timeZone }, owner.cookie)).status).toBe(404);
     expect((await send("PUT", `/v1/agent-sessions/${id}/project`, { place, projectId: await addProject(owner.cookie) }, owner.cookie)).status).toBe(404);
     expect(await listed(member.cookie)).toHaveLength(1);
   });

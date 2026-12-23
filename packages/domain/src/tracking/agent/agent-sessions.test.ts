@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { agentEvents, asMemberUser, closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
+import { portal, projectWithTask, reportingMachine } from "../../../test/agent-sessions";
 import { sessionHeaders, testIdentityOptions } from "../../../test/identity";
 import { invalidFieldsOf } from "../../../test/invalid-input";
 import { colleagueOf } from "../../../test/members";
@@ -8,21 +9,17 @@ import { createIdentity, type Actor } from "../../identity/identity";
 import { listNeverSuggestedPlaces, suggestPlaceAgain } from "../activity/activity-choices";
 import { approveActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "../activity/activity-suggestions";
 import { activityMoment, fakeActivitySource } from "../activity/fake-activity-source";
-import { addClient } from "../add-client";
-import { addProject } from "../add-project";
-import { addTask } from "../add-task";
 import { archiveTask } from "../archive-task";
-import { changeProjectTasks } from "../change-project-tasks";
-import { machineOfToken, reportAgentEvent, type AgentEvent, type AgentPlace } from "./agent-events";
-import { AgentSessionNotFound, deleteAgentSession, listAgentSessions } from "./agent-sessions";
-import { addMachine, revokeMachine } from "./machines";
+import type { AgentPlace } from "./agent-events";
+import { deleteAgentSession, listAgentSessions } from "./agent-sessions";
+import { revokeMachine } from "./machines";
+import { AgentSessionNotFound } from "./session-id";
 import { chooseProjectFromAgentSession, neverSuggestPlaceOfAgentSession } from "./session-project";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
 afterAll(() => closeDatabase(database));
 
-const portal: AgentPlace = { kind: "repository", id: "acme/portal", name: "acme/portal" };
 const notes: AgentPlace = { kind: "folder", id: "notes", name: "notes" };
 const day = { date: "2026-12-22", timeZone: "Europe/Amsterdam" };
 
@@ -32,12 +29,7 @@ async function user(): Promise<Actor> {
 
 async function userWithMachine(name = "Laptop", owner?: Actor, typesPrompts = false) {
   const ada = owner ?? (await user());
-  const { machine, token } = await addMachine(database, ada, { name, typesPrompts });
-  async function report(kind: AgentEvent["kind"], localTime: string, event: Partial<AgentEvent> = {}) {
-    const at = new Date(`${localTime.includes("T") ? localTime : `2026-12-22T${localTime}`}+01:00`);
-    await reportAgentEvent(database, await machineOfToken(database, token), { agent: "Claude Code", sessionId: "one", kind, at, place: portal, branch: "main", ...event }, at);
-  }
-  return { ada, machine, report };
+  return { ada, ...(await reportingMachine(database, ada, { name, typesPrompts })) };
 }
 
 async function userWithTheSameSessionIdThreeTimes() {
@@ -246,6 +238,7 @@ describe("the agent sessions of a day", () => {
               expect.objectContaining({ start: "09:00", end: "09:10", place: portal, branch: "main", prompts: 1, endedWithoutStop: false }),
               expect.objectContaining({ start: "10:00", end: "10:05", place: portal, branch: "main", prompts: 2, endedWithoutStop: true }),
             ],
+            booking: null,
           },
         ],
       },
@@ -374,19 +367,11 @@ describe("the project of a session", () => {
   const activity = fakeActivitySource();
   const sources = { activity, calendar: null };
 
-  async function projectWithTask(actor: Actor) {
-    const client = await addClient(database, actor, { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" });
-    const project = await addProject(database, actor, { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
-    const task = await addTask(database, actor, { name: "Development", billable: true });
-    await changeProjectTasks(database, actor, project.id, [task.id]);
-    return { projectId: project.id, taskId: task.id };
-  }
-
   async function userWithSessionAt(place: AgentPlace) {
     const { ada, report } = await userWithMachine();
     await report("prompt", "09:00:00", { place });
     await report("stop", "09:10:00", { place });
-    return { ada, report, chosen: await projectWithTask(ada) };
+    return { ada, report, chosen: await projectWithTask(database, ada) };
   }
 
   async function firstSessionOf(actor: Actor) {
@@ -431,7 +416,7 @@ describe("the project of a session", () => {
     const { ada, report } = await userWithMachine("Laptop", undefined, true);
     await report("prompt", "09:00:00", { place: notes });
     await report("prompt", "09:20:00", { place: notes });
-    const chosen = await projectWithTask(ada);
+    const chosen = await projectWithTask(database, ada);
     const { id } = await firstSessionOf(ada);
 
     await chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen });
@@ -510,7 +495,7 @@ describe("the project of a session", () => {
     const { report: reportOfColleague } = await userWithMachine("Laptop", colleague);
     await report("prompt", "09:00:00");
     await reportOfColleague("prompt", "09:00:00");
-    const chosen = await projectWithTask(actor);
+    const chosen = await projectWithTask(database, actor);
     const { id } = await firstSessionOf(actor);
 
     await chooseProjectFromAgentSession(database, actor, { id, place: portal, ...chosen });
@@ -520,7 +505,7 @@ describe("the project of a session", () => {
     expect(await placesShownTo(elsewhere)).toEqual(withoutChoice);
     expect(await placesShownTo(colleague)).toEqual(withoutChoice);
 
-    const chosenElsewhere = await projectWithTask(elsewhere);
+    const chosenElsewhere = await projectWithTask(database, elsewhere);
     await chooseProjectFromAgentSession(database, elsewhere, { id, place: portal, ...chosenElsewhere });
     expect(await placesShownTo(elsewhere)).toEqual([{ ...portal, ...chosenElsewhere }]);
     expect(await placesShownTo(actor)).toEqual([{ ...portal, ...chosen }]);
@@ -530,7 +515,7 @@ describe("the project of a session", () => {
     const { ada, chosen } = await userWithSessionAt(portal);
     const { id } = await firstSessionOf(ada);
     const stranger = await user();
-    const ofStranger = await projectWithTask(stranger);
+    const ofStranger = await projectWithTask(database, stranger);
     const choose = (change: object) => chooseProjectFromAgentSession(database, ada, { id, place: portal, ...chosen, ...change });
 
     for (const projectId of ["", "portal", randomUUID(), ofStranger.projectId]) {

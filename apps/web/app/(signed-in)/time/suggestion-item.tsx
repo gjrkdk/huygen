@@ -6,6 +6,7 @@ import type { CalendarTexts } from "@/lib/calendar-texts";
 import { useFormProblem } from "@/lib/form-problem";
 import { destinationIn, DestinationFields, inputClass } from "./destination-fields";
 import type { ProjectOption } from "./project-option";
+import { changedTimesAndNoteIn, TimesAndNoteFields } from "./times-and-note-fields";
 
 export interface SuggestedHour {
   title: string;
@@ -30,10 +31,8 @@ const buttonClass = "rounded-md border border-stone-300 bg-white px-2 py-1 font-
 
 function changesOf(data: FormData, suggestion: SuggestedHour, changing: boolean) {
   if (!changing) return {};
-  const [start, end, note] = [data.get("start"), data.get("end"), data.get("note")].map(String) as [string, string, string];
-  const times = start !== (suggestion.times?.start ?? "") || end !== (suggestion.times?.end ?? "") ? { start, end } : {};
   const duration = String(data.get("duration") ?? "").trim();
-  return { ...times, ...(duration ? { duration } : {}), ...(note !== suggestion.note ? { note } : {}) };
+  return { ...changedTimesAndNoteIn(data, suggestion), ...(duration ? { duration } : {}) };
 }
 
 export function SuggestionItem({
@@ -109,27 +108,7 @@ export function SuggestionItem({
                 <span className="py-1">{texts.orTimes}</span>
               </>
             )}
-            <div className="flex flex-col gap-1">
-              <label className="flex flex-col gap-1">
-                {texts.start}
-                <input name="start" type="time" required={times !== null} defaultValue={times?.start} {...problem.describedBy("start")} className={inputClass} />
-              </label>
-              {problem.fieldError("start")}
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="flex flex-col gap-1">
-                {texts.end}
-                <input name="end" type="time" required={times !== null} defaultValue={times?.end} {...problem.describedBy("end")} className={inputClass} />
-              </label>
-              {problem.fieldError("end")}
-            </div>
-            <div className="flex basis-full flex-col gap-1">
-              <label className="flex flex-col gap-1">
-                {texts.note}
-                <input name="note" defaultValue={suggestion.note} {...problem.describedBy("note")} className={inputClass} />
-              </label>
-              {problem.fieldError("note")}
-            </div>
+            <TimesAndNoteFields suggested={suggestion} problem={problem} texts={texts} />
           </>
         )}
         <button type="submit" disabled={submitting} className={buttonClass}>

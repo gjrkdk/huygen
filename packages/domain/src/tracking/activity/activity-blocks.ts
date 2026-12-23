@@ -2,7 +2,7 @@ import type { TimeSpan } from "../suggestion";
 import type { ActivityMoment } from "./activity-source";
 
 const minute = 60_000;
-const grid = 5 * minute;
+export const grid = 5 * minute;
 export const leadIn = 15 * minute;
 const longestPause = 45 * minute;
 const shortestBlock = 5 * minute;

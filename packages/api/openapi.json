@@ -1398,9 +1398,10 @@
               "mcp",
               "import",
               "calendar",
-              "activity"
+              "activity",
+              "agent"
             ],
-            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since, calendar for an approved calendar suggestion nobody changed since, activity for an approved activity suggestion nobody changed since. It never appears on an invoice",
+            "description": "Where the entry was last added or changed: web for the web app, api for the REST API, mcp for an app connected through MCP, import for an entry an import created and nobody changed since, calendar for an approved calendar suggestion nobody changed since, activity for an approved activity suggestion nobody changed since, agent for a booked agent session nobody changed since. It never appears on an invoice",
             "example": "web"
           },
           "sourceApp": {
@@ -6192,7 +6193,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "The id that delete and the choices for a place take; a session with work on two days has the same id on both"
+            "description": "The id that delete, booking and the choices for a place take; a session with work on two days has the same id on both"
           },
           "agent": {
             "type": "string",
@@ -6259,6 +6260,32 @@
               "$ref": "#/components/schemas/WorkStretch"
             },
             "description": "The work stretches that start on this day, earliest first; each runs from a prompt until the agent stops"
+          },
+          "booking": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "timeEntry": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/TimeEntry"
+                  },
+                  {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "description": "The hour the session was booked as; null when it was booked in another workspace of the user"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "timeEntry"
+            ],
+            "description": "Set while the hour exists that the session was booked as on this day; it cannot be booked again until that hour is deleted"
           }
         },
         "required": [
@@ -6273,7 +6300,8 @@
           "prompts",
           "endedWithoutStop",
           "places",
-          "stretches"
+          "stretches",
+          "booking"
         ]
       },
       "PlaceOfAgentSession": {
@@ -6444,6 +6472,145 @@
         },
         "required": [
           "place"
+        ]
+      },
+      "ProposedHour": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "description": "A calendar date as YYYY-MM-DD",
+            "example": "2026-12-04"
+          },
+          "start": {
+            "type": "string",
+            "description": "The start in the user's time zone",
+            "example": "09:05"
+          },
+          "end": {
+            "type": "string",
+            "description": "The end in the user's time zone, which can be past midnight",
+            "example": "09:20"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "The length of the hour, at most 24 hours"
+          },
+          "projectId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The project of the place; null when none was chosen, or when the session worked at places that do not go to the same project"
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "The task chosen with that project, when it is still available on it"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "overlaps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "description": "The start in the user's time zone",
+                  "example": "09:05"
+                },
+                "end": {
+                  "type": "string",
+                  "description": "The end in the user's time zone, which can be past midnight",
+                  "example": "09:20"
+                },
+                "timeEntry": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              },
+              "required": [
+                "start",
+                "end",
+                "timeEntry"
+              ]
+            },
+            "description": "The user's own hours in this workspace with a start and an end that overlap these times, earliest first; booking is still allowed"
+          }
+        },
+        "required": [
+          "date",
+          "start",
+          "end",
+          "startsAt",
+          "endsAt",
+          "minutes",
+          "projectId",
+          "taskId",
+          "note",
+          "overlaps"
+        ]
+      },
+      "AgentSessionBooking": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SuggestionDay"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string",
+                "description": "The day of the session to book, as listed",
+                "example": "2026-12-04"
+              },
+              "projectId": {
+                "type": "string",
+                "format": "uuid",
+                "description": "Another project than the proposed one; required when none is proposed"
+              },
+              "taskId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "A task available on the project; null for no task. Left out, it is the proposed task, or none when projectId is given"
+              },
+              "start": {
+                "type": "string",
+                "description": "Another start than the proposed one, in the time zone given; needs an end",
+                "example": "09:00"
+              },
+              "end": {
+                "type": "string",
+                "description": "Another end than the proposed one, on the same day; needs a start",
+                "example": "10:30"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
         ]
       },
       "AccountDeletion": {
@@ -14436,10 +14603,210 @@
         }
       }
     },
+    "/v1/agent-sessions/{id}/proposed-hour": {
+      "get": {
+        "summary": "Propose the hour to book an agent session's day as",
+        "description": "From the first prompt to the end of the last work stretch that starts on the day, the start rounded down and the end rounded up to 5 minutes, on the project and task of the place. Give a start and an end to see which hours overlap those times instead. Changes nothing.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the session as listed"
+            },
+            "required": true,
+            "description": "The id of the session as listed",
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The day of the session to book, as listed",
+              "example": "2026-12-04"
+            },
+            "required": true,
+            "description": "The day of the session to book, as listed",
+            "name": "date",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's time zone, an IANA name",
+              "example": "Europe/Amsterdam"
+            },
+            "required": true,
+            "description": "The user's time zone, an IANA name",
+            "name": "timeZone",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Another start than the proposed one, in the time zone given; needs an end",
+              "example": "09:00"
+            },
+            "required": false,
+            "description": "Another start than the proposed one, in the time zone given; needs an end",
+            "name": "start",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Another end than the proposed one, on the same day; needs a start",
+              "example": "10:30"
+            },
+            "required": false,
+            "description": "Another end than the proposed one, on the same day; needs a start",
+            "name": "end",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The proposed hour",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposedHour"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such agent session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The session is already booked on this day, and its hour still exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/agent-sessions/{id}/book": {
+      "post": {
+        "summary": "Book an agent session's day as the user's own hour",
+        "description": "Adds the proposed hour with the changes given, as any hour is added, with the project's rate of that date and the source agent. A session can be booked once per day, in one of the user's workspaces, until its hour is deleted. The agent time stays as it is.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the session as listed"
+            },
+            "required": true,
+            "description": "The id of the session as listed",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSessionBooking"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The hour that was added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimeEntry"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such agent session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The session is already booked on this day, and its hour still exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
     "/v1/agent-sessions/{id}": {
       "delete": {
         "summary": "Delete an agent session",
-        "description": "Deletes everything reported of the session, on every day.",
+        "description": "Deletes everything reported of the session, on every day. An hour it was booked as stays.",
         "parameters": [
           {
             "schema": {

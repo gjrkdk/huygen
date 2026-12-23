@@ -146,3 +146,42 @@ test("the owner does not see their own agent time when the time page shows a mem
   await filter.getByRole("button", { name: "Show" }).click();
   await expect(agentTime).toContainText("branch-one");
 });
+
+test("a user books the session it reported as their own hours, is told what it overlaps, and can book it again after deleting the hour", async ({ page, request }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  const report = await addMachineThatReports(page, request);
+  await report("one", "prompt", 4);
+  await report("one", "stop", 1);
+  await report("two", "prompt", 4);
+  await report("two", "stop", 1);
+
+  await page.goto("/time");
+  const agentTime = page.getByRole("region", { name: "Agent time" });
+  const session = agentTime.getByRole("listitem").filter({ hasText: "branch-one" });
+  const other = agentTime.getByRole("listitem").filter({ hasText: "branch-two" });
+  const form = page.getByRole("form", { name: "Book as my hours" });
+  const hour = page.getByRole("listitem").filter({ hasText: "From an agent session" });
+
+  await session.getByRole("button", { name: "Book as my hours" }).click();
+  await expect(form.getByLabel("Start")).toHaveValue(/^\d\d:\d[05]$/);
+  await expect(form.getByLabel("Project")).toHaveValue("");
+  await expect(form).not.toContainText("Overlaps with");
+  await form.getByLabel("Project").selectOption({ label: "Website · Acme" });
+  await form.getByLabel("Note").fill("Login screen");
+  await form.getByRole("button", { name: "Save hour" }).click();
+
+  await expect(session).toContainText(/Booked as my hours: 0:\d\d, Website · Acme, Login screen/);
+  await expect(session.getByRole("button", { name: "Book as my hours" })).toHaveCount(0);
+  await expect(session).toContainText("0:03");
+  await expect(agentTime).toContainText("Total 0:06");
+  await expect(hour).toContainText("Login screen");
+
+  await other.getByRole("button", { name: "Book as my hours" }).click();
+  await expect(form).toContainText(/Overlaps with an hour you already have.*\d\d:\d\d to \d\d:\d\d, Website · Acme, Login screen/);
+  await form.getByRole("button", { name: "Cancel" }).click();
+
+  await hour.getByRole("button", { name: "Delete" }).click();
+  await hour.getByRole("button", { name: "Yes, delete entry" }).click();
+  await expect(hour).toHaveCount(0);
+  await expect(session.getByRole("button", { name: "Book as my hours" })).toBeVisible();
+});
