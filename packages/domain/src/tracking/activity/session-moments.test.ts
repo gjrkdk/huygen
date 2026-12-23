@@ -166,6 +166,15 @@ describe("a GitHub moment inside a work stretch at the same repository", () => {
     expect(await shownTo(actor)).toEqual(["how long: 09:00 commit"]);
   });
 
+  it("goes with the stretch that contains it before one that ended or started less than a minute away", async () => {
+    const { actor, works } = await userWithMachine();
+    await works("23:30:00", "23:59:50", {}, ["2026-12-16", "2026-12-16"]);
+    await works("00:00:05", "00:30:00", {}, ["2026-12-17", "2026-12-17"]);
+    activity.connect(actor.userId, [activityMoment({ at: inAmsterdam("23:59:45", "2026-12-16") }), activityMoment({ at: inAmsterdam("00:00:30", "2026-12-17") })]);
+
+    expect(await underSessionsOf(actor)).toEqual(["Server on 2026-12-16: 23:59 commit", "Server on 2026-12-17: 00:00 commit"]);
+  });
+
   it("is no edge of a gap question", async () => {
     const { actor, works } = await userWithMachine();
     const project = await projectOf(actor);

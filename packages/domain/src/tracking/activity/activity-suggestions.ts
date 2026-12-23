@@ -34,7 +34,7 @@ import { gapsBetween, isPartOfHourOn, type Gap, type WorkItem } from "./activity
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import { ActivityUnavailable, NoActivitySourceConnected, type ActivityMoment, type ActivityPlace, type ActivityProvider, type ActivitySource, type FoundActivity } from "./activity-source";
 import { gapKeyOf, ignoredGapsIn, rememberIgnoredGap } from "./ignored-gaps";
-import { perSessionAndDay, roomAroundStretch, splitBySessions } from "./session-moments";
+import { earliestEndCovering, perSessionAndDay, splitBySessions, type SessionMoment } from "./session-moments";
 
 export interface ActivitySources {
   activity: ActivitySource | null;
@@ -232,6 +232,13 @@ function suggestionOf(group: ActivityGroup, commitsWithAgent: ActivityMoment[], 
   return { ...suggestion, kind: group.kind, ...timesOf(group, timeZone) };
 }
 
+function listedSessionMoments(sessionMoments: SessionMoment[], timeZone: string): SessionMoments[] {
+  return perSessionAndDay(sessionMoments, (moment) => localDateOf(moment, timeZone)).map(({ moments, ...sessionOnDay }) => ({
+    ...sessionOnDay,
+    moments: moments.map((moment) => suggestedMomentOf(moment, timeZone)),
+  }));
+}
+
 async function eventsIn(calendar: Calendar | null, actor: Actor, range: TimeRange): Promise<SourcedCalendarEvent[]> {
   if (!calendar) return [];
   return calendar.eventsOf(actor.userId, range).catch((error: unknown) => {
@@ -296,9 +303,9 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
   const [{ moments: found, unavailableSources }, events, sessions] = await Promise.all([
     promptsAndMomentsOf(database, actor, activity, rangeOfMoments, range),
     eventsIn(calendar, actor, range),
-    sessionStretchesEndingFrom(database, actor, new Date(rangeOfMoments.from.getTime() - roomAroundStretch)),
+    sessionStretchesEndingFrom(database, actor, earliestEndCovering(rangeOfMoments.from)),
   ]);
-  const { atSessions, others } = splitBySessions([...found].sort(inOrder), sessions);
+  const { sessionMoments, others } = splitBySessions([...found].sort(inOrder), sessions);
   const moments = others.filter(({ madeWithAgent }) => !madeWithAgent);
   const commitsWithAgent = others.filter(({ madeWithAgent }) => madeWithAgent);
   const { hours, suggestedEvents, handled, ignored, choices } = await asUser(database, actor, async (transaction) => {
@@ -335,10 +342,10 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
       .filter((group) => startsWithin(spanOf(group), asked))
       .map((group): SuggestedGroup => ({ group, suggestion: suggestionOf(group, commitsWithAgent, choices, day.timeZone), choices })),
     gaps: gaps.filter((gap) => startsWithin(gap, asked)).map((gap): SuggestedGap => ({ gap, suggestion: gapSuggestionOf(gap, day.timeZone) })),
-    sessionMoments: perSessionAndDay(
-      atSessions.filter(({ moment, stretch }) => isSuggestible(moment) && startsWithin(stretch, asked)),
-      (moment) => localDateOf(moment, day.timeZone),
-    ).map(({ moments, ...sessionOnDay }) => ({ ...sessionOnDay, moments: moments.map((moment) => suggestedMomentOf(moment, day.timeZone)) })),
+    sessionMoments: listedSessionMoments(
+      sessionMoments.filter(({ moment, stretch }) => isSuggestible(moment) && startsWithin(stretch, asked)),
+      day.timeZone,
+    ),
     unavailableSources,
   };
 }
