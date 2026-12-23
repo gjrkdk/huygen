@@ -13,7 +13,7 @@ type ListedDay = z.infer<typeof AgentDays>["days"][number];
 type ListedSession = ListedDay["sessions"][number];
 type Projects = Awaited<ReturnType<typeof listProjects>>;
 
-function destinationText({ projectId, taskId }: ListedSession["places"][number], projects: Projects) {
+function chosenProjectText({ projectId, taskId }: ListedSession["places"][number], projects: Projects) {
   const project = projects.find(({ id }) => id === projectId);
   if (!project) return "no project chosen";
   const task = project.tasks.find(({ id }) => id === taskId);
@@ -28,7 +28,7 @@ function bookingText({ booking }: ListedSession) {
 function sessionLine(session: ListedSession, projects: Projects) {
   const { id, agent, start, end, minutes, prompts, places, endedWithoutStop } = session;
   const withoutStop = endedWithoutStop ? ", ended without a stop or still at work" : "";
-  const where = places.map((place) => `${place.name} (${destinationText(place, projects)})`).join(" and ");
+  const where = places.map((place) => `${place.name} (${chosenProjectText(place, projects)})`).join(" and ");
   return `- ${start} to ${end}, ${agent} in ${where}: ${formatHours(minutes)}, ${counted(prompts, "prompt")} (session ${id})${withoutStop}${bookingText(session)}`;
 }
 
