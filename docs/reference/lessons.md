@@ -193,3 +193,9 @@
 - Symptom: found while building #363, before release. With an event whose `UID` had 5,000 characters or whose title had a NUL character in the feed, the suggestions or approving one answered 500.
 - Cause: Postgres stores no NUL character in a text and refuses an index entry above about 2,700 bytes. The id of an event is part of the primary key of `calendar_decisions` and, for a series, of `calendar_choices`. Google and Microsoft bound their ids, a feed does not.
 - Fix: `packages/api/src/calendar-feed.ts` leaves NUL characters out of texts and leaves out an event with a `UID` above 500 characters. A text from outside gets its limits where it enters, before it becomes part of a key.
+
+## A constant next to the texts broke the build of the profile
+
+- Symptom: found while building #365. Unit tests, typecheck and lint passed, but `next build` failed on the profile with `the chunking context (unknown) does not support external modules (request: node:net)`.
+- Cause: the client component `calendar-links.tsx` imported only types from `calendar-link-texts.ts`, which imports `@huygen/api`. Importing a constant from it as well pulled the whole API into the browser bundle.
+- Fix: the constant has a module of its own, `apps/web/lib/calendar-guide.ts`. A client component imports only types from a module that imports `@huygen/api`; run `next build` after adding an import to one.
