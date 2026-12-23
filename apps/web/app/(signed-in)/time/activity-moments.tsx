@@ -1,9 +1,9 @@
 import type { ActivityTexts } from "@/lib/activity-texts";
 import type { SuggestionFromMoments } from "@/lib/suggestions";
 
-export function ActivityMoments({ moments, texts }: { moments: SuggestionFromMoments["moments"]; texts: ActivityTexts }) {
+export function ActivityMoments({ label, moments, texts }: { label: string; moments: SuggestionFromMoments["moments"]; texts: ActivityTexts }) {
   return (
-    <ul aria-label={texts.moments} className="flex flex-col gap-1">
+    <ul aria-label={label} className="flex flex-col gap-1">
       {moments.map((moment, index) => (
         <li key={index} className="flex gap-3">
           <span className="tabular-nums">{moment.time}</span>

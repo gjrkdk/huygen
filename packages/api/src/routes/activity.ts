@@ -37,7 +37,7 @@ const ActivityMoment = z
     place: z.string().openapi({ description: "The name of the repository, the folder of a prompt outside a repository, the Linear project, or the Linear team of an issue without a project", example: "acme/portal" }),
     title: z.string().nullable().openapi({ description: "The title of the issue or pull request, the first line of the commit message, or the branch of a prompt; null for a prompt without a branch", example: "Fix the login" }),
     url: z.string().nullable().openapi({ format: "uri", description: "Null for a prompt, which has no link" }),
-    madeWithAgent: z.boolean().openapi({ description: "Whether the commit names a coding agent as co-author; such a commit is listed under a block as evidence only" }),
+    madeWithAgent: z.boolean().openapi({ description: "Whether the commit names a coding agent as co-author; such a commit is listed under an agent session or a block, as evidence only" }),
   })
   .openapi("ActivityMoment");
 
@@ -55,7 +55,7 @@ const suggestedFromMoments = {
   }),
   taskId: z.string().nullable().openapi({ format: "uuid", description: "The task chosen with that project, when it is still available on it and the same for every place of the suggestion" }),
   places: z.array(ActivityPlace).openapi({ description: "The places that decide where the suggestion goes, each of which can be marked as never suggested: the repositories, folders and Linear projects, and the Linear team when the project has no choice of its own" }),
-  moments: z.array(ActivityMoment).openapi({ description: "What the suggestion rests on, earliest first; a block also lists the commits made with a coding agent in the same place during its time, which do not count for it" }),
+  moments: z.array(ActivityMoment).openapi({ description: "What the suggestion rests on, earliest first; a block also lists the commits made with a coding agent in the same place during its time that no agent session covers, which do not count for it" }),
 };
 
 const suggestedTimes = {
@@ -99,9 +99,21 @@ const GapQuestion = z
 
 const ActivitySuggestion = z.discriminatedUnion("kind", [ActivityBlock, MomentQuestion, GapQuestion]).openapi("ActivitySuggestion");
 
+const SessionMoments = z
+  .object({
+    sessionId: z.string().openapi({ description: "The id of the agent session, as GET /v1/agent-sessions lists it" }),
+    date: date.openapi({ description: "The day of the session the moments go with: the day their work stretch starts in the user's time zone" }),
+    moments: z.array(ActivityMoment).openapi({ description: "What happened at GitHub, earliest first" }),
+  })
+  .openapi("SessionMoments");
+
 export const ActivitySuggestions = z
   .object({
     suggestions: z.array(ActivitySuggestion),
+    sessionMoments: z.array(SessionMoments).openapi({
+      description:
+        "What happened at GitHub under the user's name in a repository while an agent session worked there, per session and day. It belongs to the session and is in no suggestion; a moment during several sessions is listed under each",
+    }),
     unavailableSources: z.array(z.enum(activityProviders)).openapi({
       description: "The connected sources that could not be reached or refused to answer now; the suggestions rest on the other sources only",
     }),
@@ -145,7 +157,7 @@ const list = createRoute({
   path: "/v1/activity-suggestions",
   summary: "List the user's activity suggestions of a day and the 7 days before it",
   description:
-    "Fetches what the user did themselves at GitHub and Linear, or takes what it fetched for the user at most 5 minutes ago, adds the prompts reported by the machines where the user types the prompts, and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, folder, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. A commit that names a coding agent as co-author is not the user's own moment: it makes no block or question and changes none, and is only listed under a block from the same repository when it falls inside its time. An empty stretch of 30 minutes up to 4 hours is a gap question when the work right before and right after it goes to the same project and starts on the same day: a block, an hour with a start and an end, a calendar suggestion or a single moment. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, moments of a suggestion the user approved or ignored in any workspace, stretches the user ignored, and stretches next to a moment that was approved or ignored, unless an hour covers it or an hour on its project ends or starts at most 15 minutes from it with no other work in between. Suggestions belong to the user: nobody else in the workspace sees them. A source that cannot be reached is named in unavailableSources and does not keep the others from answering, but there are no gap questions until it can be reached again.",
+    "Fetches what the user did themselves at GitHub and Linear, or takes what it fetched for the user at most 5 minutes ago, adds the prompts reported by the machines where the user types the prompts, and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, folder, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. A commit that names a coding agent as co-author is not the user's own moment: it makes no block or question and changes none, and is only listed under a block from the same repository when it falls inside its time. Anything at GitHub in a repository during a work stretch of one of the user's agent sessions there, or at most a minute before or after it, belongs to that session: it is listed in sessionMoments and is in no suggestion. An empty stretch of 30 minutes up to 4 hours is a gap question when the work right before and right after it goes to the same project and starts on the same day: a block, an hour with a start and an end, a calendar suggestion or a single moment. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, moments of a suggestion the user approved or ignored in any workspace, stretches the user ignored, and stretches next to a moment that was approved or ignored, unless an hour covers it or an hour on its project ends or starts at most 15 minutes from it with no other work in between. Suggestions belong to the user: nobody else in the workspace sees them. A source that cannot be reached is named in unavailableSources and does not keep the others from answering, but there are no gap questions until it can be reached again.",
   request: { query: SuggestionDay },
   responses: {
     200: { description: "The suggestions, earliest first", content: json(ActivitySuggestions) },

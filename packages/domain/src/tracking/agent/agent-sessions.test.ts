@@ -463,6 +463,29 @@ describe("the project of a session", () => {
 
     await archiveTask(database, ada, chosen.taskId);
     expect(await placesShownTo(ada)).toEqual([{ ...notes, projectId: chosen.projectId, taskId: null }]);
+    expect(await invalidFieldsOf(chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen }))).toHaveProperty("taskId");
+  });
+
+  it("replaces that the place is never suggested", async () => {
+    const { ada, chosen } = await userWithSessionAt(notes);
+    const { id } = await firstSessionOf(ada);
+    await neverSuggestPlaceOfAgentSession(database, ada, { id, place: notes });
+    expect(await placesShownTo(ada)).toEqual([]);
+
+    await chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen });
+
+    expect(await placesShownTo(ada)).toEqual([{ ...notes, ...chosen }]);
+    expect(await listNeverSuggestedPlaces(database, ada)).toEqual([]);
+  });
+
+  it("is kept for a repository as the session last wrote its name", async () => {
+    const { ada, report } = await userWithSessionAt(portal);
+    const lastWritten: AgentPlace = { kind: "repository", id: "Acme/Portal", name: "Acme/Portal" };
+    await report("prompt", "09:20:00", { place: lastWritten });
+
+    await neverSuggestPlaceOfAgentSession(database, ada, { id: (await firstSessionOf(ada)).id, place: portal });
+
+    expect(await listNeverSuggestedPlaces(database, ada)).toEqual([lastWritten]);
   });
 
   it("is one per place, also when a folder and a repository have the same name", async () => {

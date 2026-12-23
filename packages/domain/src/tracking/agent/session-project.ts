@@ -1,4 +1,4 @@
-import { agentEvents, type Database, type Transaction } from "@huygen/db";
+import { agentEvents, sql, type Database, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { rejectInvalid } from "../../invalid-input";
@@ -9,24 +9,26 @@ import { lockProjectAgainstRateChanges, rejectUnavailableTask, unavailableTask }
 import type { AgentPlace } from "./agent-events";
 import { AgentSessionNotFound, eventsOfSession } from "./agent-sessions";
 
-export interface PlaceOfAgentSession {
+export interface AgentSessionPlaceKey {
   id: string;
   place: PlaceKey;
 }
 
-export interface ProjectOfAgentSession extends PlaceOfAgentSession {
+export interface ProjectOfAgentSession extends AgentSessionPlaceKey {
   projectId: string;
   taskId?: string | null | undefined;
 }
 
-async function placeOfSession(transaction: Transaction, actor: Actor, { id, place }: PlaceOfAgentSession): Promise<AgentPlace> {
+async function placeOfSession(transaction: Transaction, actor: Actor, { id, place }: AgentSessionPlaceKey): Promise<AgentPlace> {
   const places = await transaction
-    .selectDistinct({ kind: agentEvents.placeKind, id: agentEvents.placeId, name: agentEvents.placeName })
+    .select({ kind: agentEvents.placeKind, id: agentEvents.placeId, name: agentEvents.placeName })
     .from(agentEvents)
-    .where(eventsOfSession(actor, id));
+    .where(eventsOfSession(actor, id))
+    .groupBy(agentEvents.placeKind, agentEvents.placeId, agentEvents.placeName)
+    .orderBy(sql`max(${agentEvents.occurredAt}) desc`);
   if (places.length === 0) throw new AgentSessionNotFound();
   const ofSession = places.find((candidate) => isSamePlace(candidate, place));
-  rejectInvalid<keyof PlaceOfAgentSession>({ place: ofSession ? undefined : "Choose a place of this session." });
+  rejectInvalid<keyof AgentSessionPlaceKey>({ place: ofSession ? undefined : "Choose a place of this session." });
   return ofSession!;
 }
 
@@ -41,7 +43,7 @@ async function availableDestination(transaction: Transaction, { workspaceId }: A
   return destination;
 }
 
-function rememberPlaceOfSession(database: Database, actor: Actor, chosen: PlaceOfAgentSession, choiceIn: (transaction: Transaction) => Promise<PlaceChoice>) {
+function rememberPlaceOfSession(database: Database, actor: Actor, chosen: AgentSessionPlaceKey, choiceIn: (transaction: Transaction) => Promise<PlaceChoice>) {
   return asUser(database, actor, async (transaction) => {
     await refuseWhileReadOnly(transaction, actor);
     const place = await placeOfSession(transaction, actor, chosen);
@@ -53,6 +55,6 @@ export function chooseProjectFromAgentSession(database: Database, actor: Actor, 
   return rememberPlaceOfSession(database, actor, input, (transaction) => availableDestination(transaction, actor, input));
 }
 
-export function neverSuggestPlaceOfAgentSession(database: Database, actor: Actor, input: PlaceOfAgentSession): Promise<void> {
+export function neverSuggestPlaceOfAgentSession(database: Database, actor: Actor, input: AgentSessionPlaceKey): Promise<void> {
   return rememberPlaceOfSession(database, actor, input, async () => "never suggested");
 }

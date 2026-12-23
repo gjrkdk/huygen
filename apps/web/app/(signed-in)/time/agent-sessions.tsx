@@ -7,6 +7,8 @@ import type { AgentDay } from "@/lib/agent-days";
 import type { AgentSessionTexts } from "@/lib/agent-session-texts";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import type { SessionMoments } from "@/lib/suggestions";
+import { ActivityMoments } from "./activity-moments";
 import { AgentSessionPlace, type PlaceTexts } from "./agent-session-place";
 import type { ProjectOption } from "./project-option";
 
@@ -68,7 +70,7 @@ function DeleteSession({ id, description, texts }: { id: string; description: st
   );
 }
 
-function SessionItem({ session, projects, placeTexts }: { session: Session; projects: ProjectOption[]; placeTexts: PlaceTexts }) {
+function SessionItem({ session, moments, projects, placeTexts }: { session: Session; moments: SessionMoments["moments"]; projects: ProjectOption[]; placeTexts: PlaceTexts }) {
   const texts = placeTexts.agent;
   const whereabouts = whereaboutsOf(session, texts);
   return (
@@ -95,12 +97,28 @@ function SessionItem({ session, projects, placeTexts }: { session: Session; proj
           <AgentSessionPlace key={`${place.kind}-${place.id}`} sessionId={session.id} place={place} projects={projects} texts={placeTexts} />
         ))}
       </ul>
+      {moments.length > 0 && (
+        <div className="flex flex-col gap-1 text-stone-600">
+          <p>{texts.atGitHub}</p>
+          <ActivityMoments label={texts.atGitHub} moments={moments} texts={placeTexts.activity} />
+        </div>
+      )}
       <DeleteSession id={session.id} description={[...whereabouts, `${session.start} ${texts.to} ${session.end}`].join(", ")} texts={texts} />
     </li>
   );
 }
 
-export function AgentSessions({ day, projects, placeTexts }: { day: AgentDay; projects: ProjectOption[]; placeTexts: PlaceTexts }) {
+export function AgentSessions({
+  day,
+  sessionMoments,
+  projects,
+  placeTexts,
+}: {
+  day: AgentDay;
+  sessionMoments: SessionMoments[];
+  projects: ProjectOption[];
+  placeTexts: PlaceTexts;
+}) {
   const texts = placeTexts.agent;
   const headingId = `agent-time-${day.date}`;
   return (
@@ -116,7 +134,13 @@ export function AgentSessions({ day, projects, placeTexts }: { day: AgentDay; pr
       {day.sideBySide && <p className="text-sm text-stone-600">{texts.sideBySide}</p>}
       <ul className="divide-y divide-stone-200 rounded-md border border-dashed border-stone-300">
         {day.sessions.map((session) => (
-          <SessionItem key={session.id} session={session} projects={projects} placeTexts={placeTexts} />
+          <SessionItem
+            key={session.id}
+            session={session}
+            moments={sessionMoments.find(({ sessionId }) => sessionId === session.id)?.moments ?? []}
+            projects={projects}
+            placeTexts={placeTexts}
+          />
         ))}
       </ul>
     </section>

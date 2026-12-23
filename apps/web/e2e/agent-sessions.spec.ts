@@ -92,6 +92,38 @@ test("a user chooses the project of a folder from a session, and leaves its sess
   await expect(session).toContainText("notes (Folder): No project chosen");
 });
 
+test("what happened at GitHub during a session shows under it once the suggestions have loaded, and the session does not wait for it", async ({ page, request }) => {
+  await signUp(page);
+  const report = await addMachineThatReports(page, request);
+  await report("one", "prompt", 4);
+  await report("one", "stop", 1);
+  let loadSuggestions = () => {};
+  const suggestionsMayLoad = new Promise<void>((resolve) => {
+    loadSuggestions = resolve;
+  });
+  await page.route("**/v1/activity-suggestions?*", async (route) => {
+    const asked = new URL(route.request().url());
+    const { days } = (await (await page.request.get(`/v1/agent-sessions${asked.search}`)).json()) as { days: { date: string; sessions: { id: string; startsAt: string; start: string }[] }[] };
+    const { date, sessions } = days[0]!;
+    const { id, startsAt, start } = sessions[0]!;
+    const moment = { at: startsAt, time: start, kind: "comment", source: "github", agent: null, place: "acme/portal", title: "Login fails", url: "https://example.com/issue", madeWithAgent: false };
+    await suggestionsMayLoad;
+    await route.fulfill({ json: { suggestions: [], sessionMoments: [{ sessionId: id, date, moments: [moment] }], unavailableSources: [] } });
+  });
+
+  await page.goto("/time");
+  const session = page.getByRole("region", { name: "Agent time" }).getByRole("listitem").filter({ hasText: "branch-one" });
+  const atGitHub = session.getByRole("list", { name: "At GitHub while the agent worked" });
+  await expect(session).toContainText("Claude Code on Laptop");
+  await expect(atGitHub).toHaveCount(0);
+
+  loadSuggestions();
+
+  await expect(atGitHub.getByRole("listitem")).toHaveCount(1);
+  await expect(atGitHub).toContainText(/\d\d:\d\dComment: Login fails/);
+  await expect(atGitHub.getByRole("link", { name: "Login fails" })).toHaveAttribute("href", "https://example.com/issue");
+});
+
 test("the owner does not see their own agent time when the time page shows a member", async ({ page, request, browser }) => {
   await signUp(page);
   await joined(page, browser, "Grace Hopper", "member");
