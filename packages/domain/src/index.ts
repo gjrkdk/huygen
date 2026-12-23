@@ -304,7 +304,18 @@ export {
   type SourcedCalendarEvent,
 } from "./tracking/calendar/calendar";
 export { isTimeZone, momentAt } from "./tracking/calendar/local-time";
-export { type CalendarLinkFailure, type CalendarLinkReading, type CalendarLinkRefusal, type ReadCalendarLink } from "./tracking/calendar/calendar-link";
+export { type CalendarLinkFailure, type CalendarLinkReading, type CalendarLinkRefusal, type ReadCalendarLink, urlOfCalendarLink } from "./tracking/calendar/calendar-link";
+export {
+  addCalendarLink,
+  type CalendarLink,
+  CalendarLinkNotFound,
+  calendarLinkRefusalReasons,
+  type CalendarLinkRefusalReason,
+  CalendarLinkRefused,
+  type CalendarLinkSource,
+  listCalendarLinks,
+  removeCalendarLink,
+} from "./tracking/calendar/calendar-links";
 export {
   approveAllCalendarSuggestions,
   approveCalendarSuggestion,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { calendarFrom } from "../src/calendar-configuration";
+import { calendarFrom, calendarLinksFrom } from "../src/calendar-configuration";
+import { readCalendarFeed } from "../src/calendar-feed";
 
 const dayInAmsterdam = { from: new Date("2026-12-10T23:00:00Z"), to: new Date("2026-12-18T23:00:00Z") };
 
@@ -24,5 +25,27 @@ describe("the calendar configuration", () => {
 
   it("refuses another value", () => {
     expect(() => calendarFrom({ GOOGLE_CALENDAR: "outlook" })).toThrow('GOOGLE_CALENDAR is "outlook"');
+  });
+});
+
+describe("the configuration of calendar links", () => {
+  it("reads the links themselves when CALENDAR_LINKS is left out", () => {
+    expect(calendarLinksFrom({})).toBeNull();
+  });
+
+  it("gives the same calendar for any address with the fake", async () => {
+    const read = calendarLinksFrom({ CALENDAR_LINKS: "fake" })!;
+
+    const reading = await read("https://calendar.example/work.ics");
+
+    expect(reading).toEqual(await read("https://other.example/"));
+    if (reading.outcome !== "calendar") throw new Error("The fake gave no calendar.");
+    const { name, events } = readCalendarFeed(reading.text, dayInAmsterdam);
+    expect(name).toBe("Work");
+    expect(events.slice(-1)).toMatchObject([{ title: "Client call", startsAt: new Date("2026-12-18T15:00:00Z"), endsAt: new Date("2026-12-18T16:00:00Z") }]);
+  });
+
+  it("refuses another value", () => {
+    expect(() => calendarLinksFrom({ CALENDAR_LINKS: "icloud" })).toThrow('CALENDAR_LINKS is "icloud"');
   });
 });

@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadActivity, type ReadCalendar, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type KeptActivity, type ListInstallations, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, createIdentity, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadActivity, type ReadCalendar, type ReadCalendarLink, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type KeptActivity, type ListInstallations, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -10,6 +10,9 @@ import { providerCallbackRoutes, signInProviderRoutes } from "./routes/sign-in-p
 import { activityRoutes } from "./routes/activity";
 import { activityConnectionRoutes } from "./routes/activity-connections";
 import { calendarRoutes } from "./routes/calendar";
+import { calendarLinkRoutes } from "./routes/calendar-links";
+import { calendarNameIn } from "./calendar-feed";
+import { calendarLinkReader } from "./calendar-link";
 import { gitHubActivityReader } from "./github-activity";
 import { linearActivityReader } from "./linear-activity";
 import { gitHubInstallations } from "./github-installations";
@@ -77,6 +80,7 @@ export interface ApiOptions {
   readLinearActivity?: ReadActivity | undefined;
   readGoogleCalendar?: ReadCalendar | undefined;
   readMicrosoftCalendar?: ReadCalendar | undefined;
+  readCalendarLink?: ReadCalendarLink | undefined;
   calendar?: Calendar | null | undefined;
   activity?: ActivitySource | null | undefined;
   activityConnections?: ActivityConnection[] | null | undefined;
@@ -111,6 +115,7 @@ export function createApi({
   readLinearActivity = linearActivityReader(),
   readGoogleCalendar = googleCalendarReader(),
   readMicrosoftCalendar = microsoftCalendarReader(),
+  readCalendarLink = calendarLinkReader(),
   calendar = null,
   activity = null,
   activityConnections = null,
@@ -159,6 +164,7 @@ export function createApi({
     .route("/", timeEntryRoutes(database))
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
+    .route("/", calendarLinkRoutes(database, { read: readCalendarLink, nameIn: calendarNameIn }))
     .route("/", activityConnectionRoutes(identity, connectionsOfUser))
     .route("/", activityRoutes(database, suggestionSources))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
@@ -196,5 +202,6 @@ export { browserLanguageOf } from "./browser-language";
 export { linkedFromTheProfileOnly, providerNames, signInProviders, type ActivityConnection, type SignInProvider } from "@huygen/domain";
 export { keptActivity, type KeptActivity } from "@huygen/domain";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
-export { calendarFrom } from "./calendar-configuration";
+export { calendarFrom, calendarLinksFrom } from "./calendar-configuration";
 export { activityConnectionsFrom, activityFrom } from "./activity-configuration";
+export type { CalendarLinkRefusalReason } from "@huygen/domain";

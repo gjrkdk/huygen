@@ -218,6 +218,8 @@ The same keys let people connect their Google calendar from their profile. Add `
 
 For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected calendar with a standup at 09:00, a weekly meeting at 11:00 and a workshop at 14:00 on the day asked, and the same weekly meeting the day before, without Google.
 
+People can also add calendar links on their profile, the public address of one calendar at iCloud or another service. These need no keys. For development and tests, `CALENDAR_LINKS=fake` gives the same calendar for every link, named "Work", with a call from 16:00 to 17:00 in Amsterdam every day, without asking the address.
+
 ## Connect GitHub for suggested hours
 
 People connect GitHub from their profile, so Huygen can suggest hours from what they did there themselves. It goes through the same GitHub App as signing in, as a separate step with tokens of its own: signing in with GitHub connects nothing, and connecting does not make GitHub a way to sign in. Add this to the app from [Sign in with GitHub](#sign-in-with-github):

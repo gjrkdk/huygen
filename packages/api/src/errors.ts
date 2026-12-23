@@ -68,6 +68,8 @@ import {
   OnlySignInMethod,
   NoCalendarConnected,
   CalendarSuggestionNotFound,
+  CalendarLinkNotFound,
+  CalendarLinkRefused,
   NoActivitySourceConnected,
   ActivitySuggestionNotFound,
   ActivityUnavailable,
@@ -103,6 +105,7 @@ const statusOf = new Map<ProblemClass, ContentfulStatusCode>([
   [OnlySignInMethod, 409],
   [NoCalendarConnected, 409],
   [CalendarSuggestionNotFound, 404],
+  [CalendarLinkNotFound, 404],
   [NoActivitySourceConnected, 409],
   [ActivitySuggestionNotFound, 404],
   [ActivityUnavailable, 503],
@@ -177,6 +180,7 @@ export function isUseCaseProblem(error: unknown): error is Error {
 }
 
 function bodyOf(error: Error) {
+  if (error instanceof CalendarLinkRefused) return { error: error.message, fields: error.fields, reason: error.reason };
   if (error instanceof InvalidInput) return { error: error.message, fields: error.fields };
   if (error instanceof NoExchangeRate) return { error: error.message, currencies: error.currencies };
   if (error instanceof FreePlanLimitReached) return { error: error.message, limit: error.limit, canUpgrade: error.canUpgrade };

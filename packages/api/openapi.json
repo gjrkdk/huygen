@@ -58,6 +58,23 @@
             "example": {
               "companyName": "Enter the company name."
             }
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "invalid_address",
+              "not_https",
+              "not_public",
+              "not_a_calendar",
+              "too_large",
+              "too_slow",
+              "too_many_redirects",
+              "failed",
+              "stopped_working",
+              "too_many_links",
+              "already_added"
+            ],
+            "description": "Only when a calendar link is refused: why"
           }
         },
         "required": [
@@ -1934,6 +1951,68 @@
         "required": [
           "date",
           "timeZone"
+        ]
+      },
+      "CalendarLinks": {
+        "type": "object",
+        "properties": {
+          "links": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarLink"
+            }
+          }
+        },
+        "required": [
+          "links"
+        ]
+      },
+      "CalendarLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "The calendar's own name, or the host when it has none",
+            "example": "Work"
+          },
+          "host": {
+            "type": "string",
+            "description": "The host of the address",
+            "example": "p01-caldav.icloud.com"
+          },
+          "lastCharacters": {
+            "type": "string",
+            "description": "The last 4 characters of the address. No answer gives the whole address",
+            "example": "9xQz"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "host",
+          "lastCharacters",
+          "addedAt"
+        ]
+      },
+      "CalendarLinkAddress": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The link as the calendar service gives it, starting with https:// or webcal://. Anyone who has it can read that calendar",
+            "example": "webcal://calendar.example/work.ics"
+          }
+        },
+        "required": [
+          "address"
         ]
       },
       "ActivityConnections": {
@@ -9513,6 +9592,155 @@
         }
       }
     },
+    "/v1/profile/calendar-links": {
+      "get": {
+        "summary": "List the calendar links of the signed in user",
+        "description": "Calendar links belong to the user, not to a workspace: nobody else sees them, the owner and admins included.",
+        "responses": {
+          "200": {
+            "description": "The calendar links, the one added first comes first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarLinks"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Add a calendar link",
+        "description": "Reads the link once and takes the calendar's name from it. A user has at most 5 links. A link that is refused answers 422, with a message for the address and the reason: the address is not allowed, the calendar could not be reached or is not shared, the answer is not a calendar or is too large, the user has 5 links, or the user added this address before.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalendarLinkAddress"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The calendar link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          },
+          "429": {
+            "description": "The user tried this more than 20 times within an hour; Retry-After says in how many seconds to try again",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/profile/calendar-links/{id}": {
+      "delete": {
+        "summary": "Remove a calendar link",
+        "description": "Deletes the link. Which events the user approved or ignored, and the projects remembered for them, are kept.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The calendar link is removed"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such calendar link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/profile/activity-connections": {
       "get": {
         "summary": "List what the signed in user can connect for activity suggestions, and whether it is connected",
@@ -15041,7 +15269,7 @@
     "/v1/account": {
       "delete": {
         "summary": "Delete the account of the signed in user and sign out",
-        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data and their subscriptions to the paid plan are cancelled, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and so are its approved and ignored calendar events and its machines with their tokens and agent events; Huygen revokes its access at Google for signing in and for the calendar, revokes its tokens at GitHub for signing in and for suggestions, and deletes its Microsoft tokens; and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
+        "description": "The user types their email address to confirm. Refused while the user owns a workspace that has other members: hand the ownership to an admin or delete that workspace first. Otherwise the workspaces the user owns alone are deleted with all their data and their subscriptions to the paid plan are cancelled, as deleting a workspace does, and this cannot be undone. Invoices may have to be kept for years by law: download them first. The user leaves every other workspace, whose time stays under Deleted user; the name, email address, password, sessions and connected apps of the account are deleted, and so are its approved and ignored calendar events, its calendar links and its machines with their tokens and agent events; Huygen revokes its access at Google for signing in and for the calendar, revokes its tokens at GitHub for signing in and for suggestions, and deletes its Microsoft tokens; and the session cookie is cleared. Works for a user who is no longer in any workspace too.",
         "requestBody": {
           "required": true,
           "content": {

@@ -1,5 +1,5 @@
 import { z, type OpenAPIHono } from "@hono/zod-openapi";
-import { accessLevels, currencies, currencyProblem, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments, timeEntrySources } from "@huygen/domain";
+import { accessLevels, calendarLinkRefusalReasons, currencies, currencyProblem, languageProblem, languages, peppolIdentifierProblem, peppolSendStatuses, taxTreatments, timeEntrySources } from "@huygen/domain";
 
 export const Problem = z
   .object({ error: z.string().openapi({ example: "Sign in to continue." }) })
@@ -20,6 +20,7 @@ export const InvalidInput = z
     fields: z
       .record(z.string(), z.string())
       .openapi({ example: { companyName: "Enter the company name." } }),
+    reason: z.enum(calendarLinkRefusalReasons).optional().openapi({ description: "Only when a calendar link is refused: why" }),
   })
   .openapi("InvalidInput");
 

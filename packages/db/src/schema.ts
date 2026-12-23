@@ -1299,6 +1299,20 @@ export const calendarDecisions = pgTable(
   ],
 );
 
+export const calendarLinks = pgTable(
+  "calendar_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    address: text("address").notNull(),
+    name: text("name").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [unique("calendar_links_user_id_address_unique").on(table.userId, table.address)],
+);
+
 export const calendarChoiceKinds = ["series", "title"] as const;
 
 export type CalendarChoiceKind = (typeof calendarChoiceKinds)[number];

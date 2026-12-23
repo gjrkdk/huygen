@@ -9,3 +9,10 @@ export type CalendarLinkReading =
   | { outcome: "refused"; reason: CalendarLinkRefusal };
 
 export type ReadCalendarLink = (address: string) => Promise<CalendarLinkReading>;
+
+const webcalScheme = /^webcal:\/\//i;
+
+export function urlOfCalendarLink(address: string, base?: URL) {
+  const secured = address.trim().replace(webcalScheme, "https://");
+  return URL.canParse(secured, base?.href) ? new URL(secured, base) : null;
+}

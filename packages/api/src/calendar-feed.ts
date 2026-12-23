@@ -56,6 +56,14 @@ function occurrencesNamedBy(property: string, entries: ICAL.Component[], timesOf
   };
 }
 
+function nameOf(calendar: ICAL.Component) {
+  return textOf(calendar, "x-wr-calname") || null;
+}
+
+export function calendarNameIn(text: string) {
+  return nameOf(calendarIn(text));
+}
+
 export function readCalendarFeed(text: string, range: CalendarRange): CalendarFeed {
   const keepGoing = timeLimit();
   const calendar = calendarIn(text);
@@ -120,5 +128,5 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
     return [...occurrences.values()];
   }
 
-  return { name: textOf(calendar, "x-wr-calname") || null, events: entries.flatMap((entry) => unlessUnreadable(() => eventsOf(entry), [])) };
+  return { name: nameOf(calendar), events: entries.flatMap((entry) => unlessUnreadable(() => eventsOf(entry), [])) };
 }
