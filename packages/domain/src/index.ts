@@ -345,6 +345,7 @@ export {
 export { keptActivity, type KeptActivity } from "./tracking/activity/kept-activity";
 export { machineOfToken, reportAgentEvent, UnknownMachineToken, type AgentEvent, type ReportingMachine } from "./tracking/agent/agent-events";
 export { AgentSessionNotFound, deleteAgentSession, listAgentSessions, type AgentDay } from "./tracking/agent/agent-sessions";
+export { listAgentTime, type AgentTime, type AgentTimeFilter } from "./tracking/agent/agent-time";
 export { chooseProjectFromAgentSession, neverSuggestPlaceOfAgentSession } from "./tracking/agent/session-project";
 export { addMachine, changeMachine, listMachines, MachineNotFound, revokeMachine, type Machine } from "./tracking/agent/machines";
 export { listNeverSuggestedPlaces, suggestPlaceAgain, type PlaceKey } from "./tracking/activity/activity-choices";

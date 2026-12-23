@@ -24,6 +24,10 @@ const english = {
   keep: "Keep session",
   deleteFailed: "The session could not be deleted. Try again.",
   loadFailed: "Huygen could not load your agent sessions. Try again later.",
+  weekExplanation: "How long agents worked in this week. It is not part of the hours.",
+  project: "Project",
+  withoutProject: "Without a project",
+  weekLoadFailed: "Huygen could not load the agent time. Try again later.",
 };
 
 export type AgentSessionTexts = typeof english;
@@ -52,6 +56,10 @@ const dutch: AgentSessionTexts = {
   keep: "Sessie behouden",
   deleteFailed: "De sessie kon niet worden verwijderd. Probeer het opnieuw.",
   loadFailed: "Huygen kon je agentsessies niet laden. Probeer het later opnieuw.",
+  weekExplanation: "Hoe lang agents in deze week werkten. Het telt niet mee in de uren.",
+  project: "Project",
+  withoutProject: "Zonder project",
+  weekLoadFailed: "Huygen kon de agenttijd niet laden. Probeer het later opnieuw.",
 };
 
 export function agentSessionTextsFor(acceptLanguage: string | null): AgentSessionTexts {

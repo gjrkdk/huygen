@@ -119,7 +119,7 @@ async function sessionsWithEvent(transaction: Transaction, { userId }: SessionOw
   });
 }
 
-function sessionsPromptedWithin(transaction: Transaction, owner: SessionOwner, { from, to }: TimeRange) {
+export function sessionsPromptedWithin(transaction: Transaction, owner: SessionOwner, { from, to }: TimeRange) {
   return sessionsWithEvent(transaction, owner, eq(agentEvents.kind, "prompt"), gte(agentEvents.occurredAt, from), lt(agentEvents.occurredAt, to));
 }
 
@@ -132,9 +132,13 @@ function timesOf(startsAt: Date, endsAt: Date, timeZone: string): ShownTimes {
   return { start: localTimeOf(startsAt, timeZone), end: localTimeOf(endsAt, timeZone), startsAt, endsAt };
 }
 
-function agentMinutesOf(stretches: WorkStretch[]) {
+export function agentMinutesOf(stretches: WorkStretch[]) {
   const milliseconds = stretches.reduce((sum, { startsAt, endsAt }) => sum + endsAt.getTime() - startsAt.getTime(), 0);
   return Math.round(milliseconds / 60_000);
+}
+
+export function isShownWith(choices: PlaceChoices, { place }: WorkStretch) {
+  return choices.get(placeKeyOf(place)) !== "never suggested";
 }
 
 function placesOf(stretches: WorkStretch[], choices: PlaceChoices): PlaceOfSession[] {
@@ -172,9 +176,8 @@ export async function listAgentSessions(database: Database, actor: Actor, asked:
     stored: await sessionsPromptedWithin(transaction, actor, range),
     choices: await placeChoicesOf(transaction, actor),
   }));
-  const isShown = ({ place }: WorkStretch) => choices.get(placeKeyOf(place)) !== "never suggested";
   const sessionsOnDays = stored.flatMap((session) => {
-    const stretches = workStretchesOf(session.events).filter((stretch) => startsWithin(stretch, range) && isShown(stretch));
+    const stretches = workStretchesOf(session.events).filter((stretch) => startsWithin(stretch, range) && isShownWith(choices, stretch));
     return [...groupedBy(stretches, ({ startsAt }) => localDateOf(startsAt, day.timeZone))].map(([date, onDate]) => ({ date, session: onDay(session, onDate, choices, day.timeZone) }));
   });
   return [...groupedBy(sessionsOnDays, ({ date }) => date)]

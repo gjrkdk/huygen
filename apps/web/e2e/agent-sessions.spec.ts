@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { localDateOf } from "../lib/local-date";
 import { joined, signUp, signUpWithProject } from "./steps";
 
 const portal = { kind: "repository", id: "acme/portal", name: "acme/portal" };
@@ -145,4 +146,45 @@ test("the owner does not see their own agent time when the time page shows a mem
   await filter.getByLabel("Person").selectOption({ label: "Ada Lovelace" });
   await filter.getByRole("button", { name: "Show" }).click();
   await expect(agentTime).toContainText("branch-one");
+});
+
+test("the owner sees the agent time per project and member in the week view, apart from the hours", async ({ page, request, browser }) => {
+  await signUpWithProject(page, `${randomUUID()}@example.com`);
+  const grace = await joined(page, browser, "Grace Hopper", "member");
+  const weekOfTheWork = `/time/week?date=${localDateOf(new Date(Date.now() - 4 * 60_000))}`;
+  const secret = { kind: "folder", id: "secret", name: "secret" };
+  for (const [person, place] of [[page, portal], [grace, portal], [grace, secret]] as const) {
+    const report = await addMachineThatReports(person, request, place);
+    await report(place.id, "prompt", 4);
+    await report(place.id, "stop", 1);
+  }
+  for (const person of [page, grace]) {
+    await person.goto("/time");
+    const session = person.getByRole("region", { name: "Agent time" }).getByRole("listitem").filter({ hasText: "branch-acme/portal" });
+    await session.getByRole("button", { name: "Choose project: acme/portal" }).click();
+    await session.getByRole("combobox", { name: "Project" }).selectOption({ label: "Website · Acme" });
+    await session.getByRole("button", { name: "Save project" }).click();
+    await expect(session).toContainText("acme/portal (Repository): Website · Acme");
+  }
+
+  await page.goto(weekOfTheWork);
+  const agentTime = page.getByRole("table", { name: "Agent time" });
+  await expect(agentTime.getByRole("row", { name: "Ada Lovelace: Website · Acme" })).toContainText("0:03");
+  await expect(agentTime.getByRole("row", { name: "Grace Hopper: Website · Acme" })).toContainText("0:03");
+  await expect(agentTime.getByRole("row", { name: "Total" })).toContainText("0:06");
+  await expect(agentTime).not.toContainText("Without a project");
+  await expect(page.getByText("No time in this week yet.")).toBeVisible();
+
+  const filter = page.getByRole("form", { name: "Filter by person" });
+  await filter.getByLabel("Person").selectOption({ label: "Grace Hopper" });
+  await filter.getByRole("button", { name: "Show" }).click();
+  await expect(agentTime.getByRole("row", { name: "Total" })).toContainText("0:03");
+  await expect(agentTime).not.toContainText("Ada Lovelace");
+  await expect(agentTime).not.toContainText("Without a project");
+
+  await grace.goto(weekOfTheWork);
+  const ownAgentTime = grace.getByRole("table", { name: "Agent time" });
+  await expect(ownAgentTime.getByRole("row", { name: "Website · Acme" })).toContainText("0:03");
+  await expect(ownAgentTime.getByRole("row", { name: "Without a project" })).toContainText("0:03");
+  await expect(ownAgentTime.getByRole("row", { name: "Total" })).toContainText("0:06");
 });

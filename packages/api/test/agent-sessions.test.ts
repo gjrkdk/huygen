@@ -110,3 +110,41 @@ describe("the agent sessions of a user", () => {
     await expectInvalidInput(await get("/v1/agent-sessions?date=today&timeZone=Mars", { cookie }), { date: expect.any(String), timeZone: expect.any(String) });
   });
 });
+
+describe("agent time", () => {
+  const thisDay = () => `from=${today()}&to=${today()}&timeZone=${timeZone}`;
+
+  async function agentTimeOf(cookie: string, query = "") {
+    const response = await get(`/v1/agent-time?${thisDay()}${query}`, { cookie });
+    expect(response.status).toBe(200);
+    return ((await response.json()) as { agentTime: unknown[] }).agentTime;
+  }
+
+  it("shows a member on a project to the owner, and the time without a project to the member alone", async () => {
+    const owner = await signUp();
+    const member = await joined(owner.cookie, "member");
+    await reportedSession(member.cookie);
+    const projectId = await addProject(owner.cookie);
+    const person = { id: member.session.user.id, name: "Grace Hopper" };
+
+    expect(await agentTimeOf(member.cookie)).toEqual([{ person, project: null, minutes: 0 }]);
+    expect(await agentTimeOf(owner.cookie)).toEqual([]);
+
+    const { id } = (await listed(member.cookie))[0]!.sessions[0]!;
+    expect((await send("PUT", `/v1/agent-sessions/${id}/project`, { place, projectId }, member.cookie)).status).toBe(204);
+
+    const onProject = [{ person, project: { id: projectId, name: "Website", client: { id: expect.any(String), name: "Acme" } }, minutes: 0 }];
+    expect(await agentTimeOf(member.cookie)).toEqual(onProject);
+    expect(await agentTimeOf(owner.cookie)).toEqual(onProject);
+    expect(await agentTimeOf(owner.cookie, `&personId=${person.id}`)).toEqual(onProject);
+  });
+
+  it("needs a signed in user, a period and a time zone, and of others the owner or an admin", async () => {
+    const owner = await signUp();
+    const member = await joined(owner.cookie, "member");
+
+    expect((await get(`/v1/agent-time?${thisDay()}`)).status).toBe(401);
+    expect((await get(`/v1/agent-time?${thisDay()}&personId=${owner.session.user.id}`, { cookie: member.cookie })).status).toBe(403);
+    await expectInvalidInput(await get("/v1/agent-time?from=today&to=&timeZone=Mars", { cookie: owner.cookie }), { from: expect.any(String), to: expect.any(String), timeZone: expect.any(String) });
+  });
+});

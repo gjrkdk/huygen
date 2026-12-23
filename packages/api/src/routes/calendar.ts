@@ -37,7 +37,7 @@ const CalendarConnections = z
   })
   .openapi("CalendarConnections");
 
-const timeZone = z.string().openapi({ description: "The user's time zone, an IANA name", example: "Europe/Amsterdam" });
+export const timeZone = z.string().openapi({ description: "The user's time zone, an IANA name", example: "Europe/Amsterdam" });
 
 export const SuggestionDay = z
   .object({

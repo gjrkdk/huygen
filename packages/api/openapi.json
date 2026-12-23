@@ -6446,6 +6446,63 @@
           "place"
         ]
       },
+      "AgentTime": {
+        "type": "object",
+        "properties": {
+          "person": {
+            "$ref": "#/components/schemas/Person"
+          },
+          "project": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "example": "Website"
+              },
+              "client": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "example": "Acme"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "client"
+            ],
+            "description": "The project of this workspace that the person chose for the places the agents worked at; null for the user's own agent time at places without a project"
+          },
+          "minutes": {
+            "type": "integer",
+            "description": "The work stretches together, in whole minutes; sessions side by side each count in full",
+            "example": 95
+          }
+        },
+        "required": [
+          "person",
+          "project",
+          "minutes"
+        ]
+      },
       "AccountDeletion": {
         "type": "object",
         "properties": {
@@ -14485,6 +14542,103 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/agent-time": {
+      "get": {
+        "summary": "Show how long agents worked in a period, per project and member",
+        "description": "For the owner and admins the agent time of every member on the projects of this workspace, for a member their own. Agent time at places without a project here shows to the user alone, as one line without a project, and that at places never suggested here is left out. Agent time is insight: it is no part of the hours, the unbilled time or an invoice.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The first day of the period",
+              "example": "2026-12-21"
+            },
+            "required": true,
+            "description": "The first day of the period",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The last day of the period",
+              "example": "2026-12-27"
+            },
+            "required": true,
+            "description": "The last day of the period",
+            "name": "to",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The user's time zone, an IANA name",
+              "example": "Europe/Amsterdam"
+            },
+            "required": true,
+            "description": "The user's time zone, an IANA name",
+            "name": "timeZone",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Only the agent time of this member, by user id; the owner and admins see everyone's without it, a member sees their own"
+            },
+            "required": false,
+            "description": "Only the agent time of this member, by user id; the owner and admins see everyone's without it, a member sees their own",
+            "name": "personId",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The agent time, by project and then by person, the line without a project last",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "agentTime": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AgentTime"
+                      }
+                    }
+                  },
+                  "required": [
+                    "agentTime"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
           }
         }
       }
