@@ -1,0 +1,242 @@
+Commit 25bd8656b6af58e8738256cee16684d64264e3a9
+
+== CI (gh pr checks 354) ==
+check	pass	8m9s	https://github.com/gjrkdk/huygen/actions/runs/51301193560/job/158476418247	
+docker	pass	1m25s	https://github.com/gjrkdk/huygen/actions/runs/51301193560/job/158476418330	
+e-invoices	pass	42s	https://github.com/gjrkdk/huygen/actions/runs/51301193560/job/158476418188	
+hosted	pass	1m10s	https://github.com/gjrkdk/huygen/actions/runs/51301193560/job/158476417613	
+
+== CI job check: totals ==
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+ Test Files  1 passed (1)
+      Tests  39 passed (39)
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+ Test Files  19 passed (19)
+      Tests  109 passed (109)
+ Test Files  87 passed | 1 skipped (88)
+      Tests  1010 passed | 3 skipped (1013)
+ ✓ src/tracking/agent/book-agent-session.test.ts (23 tests) 11022ms
+ Test Files  98 passed (98)
+      Tests  1799 passed (1799)
+  127 passed (5.1m)
+##[notice]  127 passed (5.1m)
+
+== local: domain-tests ==
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > runs from the prompt that opens it to the stop, with the prompts in between 426ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > is not opened by a stop, a sign of life or a session that only starts and ends 245ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > without a stop ends at the last event of its session and is marked 245ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > goes on when a prompt arrives exactly 15 minutes after its last event 291ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > is closed at its last event by a prompt that arrives later than that, which opens a new one 259ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > is closed by a stop, however long the agent was silent before it 211ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > of a killed session does not run on until the session is resumed the next day 236ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > of an interrupted session does not run on until its terminal is closed the next day 243ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > goes on to its stop when the session starts again halfway a long silence 271ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > starts anew for a prompt in the same second as the stop before it 225ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > is closed by a stop in the same second as the prompt that opened it 353ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > a work stretch > belongs to the place and branch of the prompt that opened it 312ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the agent sessions of a day > show the agent, the machine, from when to when, the agent time, the prompts and the stretches 288ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the agent sessions of a day > each hold the work of that day of a session on two days, a stretch past midnight counting on the day it starts 346ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the agent sessions of a day > cover the day asked and the 7 days before it 269ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the agent sessions of a day > each count in full when they ran side by side, which the day says 249ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the agent sessions of a day > are told apart by their machine and their agent when these use the same session id 269ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the agent sessions of a day > stay when their machine is revoked 216ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the agent sessions of a day > need a date and a time zone 182ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > removes all its events, on every day, and leaves the other sessions 237ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > leaves the sessions with the same id of another machine or another agent, deleting number 0 352ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > leaves the sessions with the same id of another machine or another agent, deleting number 1 272ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > leaves the sessions with the same id of another machine or another agent, deleting number 2 289ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > is refused to anyone else, who does not see the session either 470ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > is refused for the id "" 190ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > is refused for the id "nonsense" 240ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > is refused for the id "WzEsMiwzXQ" 192ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > deleting an agent session > is refused for the id "WyJsYXB0b3AiLCJDbGF1ZGUgQ29kZSIsIm9uZSJd" 289ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > is the project and task approved for its repository in a suggestion 425ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > chosen from the session goes to the next suggestion and the next session from that repository 376ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > chosen for a folder goes to what the prompts typed there suggest, and never suggesting it leaves them out 404ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > is the one of its repository when the clone writes the name in another case than GitHub 392ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > can be chosen for a folder, changed and kept without its task once that is archived 398ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > replaces that the place is never suggested 429ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > is kept for a repository as the session last wrote its name 277ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > is one per place, also when a folder and a repository have the same name 273ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > is each workspace's own choice, and each user's own 687ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > has to be a project of the workspace with a task on it, for a place of a session of the user 791ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > leaves the session out of the list and the total while its repository is never suggested, in this workspace alone 382ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > leaves out only the work at a place that is never suggested when the session also worked elsewhere 396ms
+ ✓ src/tracking/agent/agent-sessions.test.ts > the project of a session > can be never for a folder, which is then listed like any other place and starts without a project when suggested again 307ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > refuses a change, naming the limit and telling the owner what to do 611ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > keeps reading working 504ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > tells an admin that the owner can make it writable again 424ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > names every limit it is above 234ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > lets the owner remove members, after which changes work again 649ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > lets a member leave 603ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > lets the owner delete the workspace 417ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > removing the last member above the limit makes it writable 404ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > works again as soon as the workspace has the paid plan 534ms
+ ✓ src/identity/read-only-workspace.test.ts > a workspace on the free plan above its limits > refuses nothing without billing 532ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > refuses a preview that issues a confirmation code 659ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > refuses emailing an invoice without sending the email 590ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > keeps exporting working 591ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > refuses staging an import 547ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > lets the owner undo an import, which deletes its clients 617ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > lets everyone connect an app, to read through MCP, and revoke it 468ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > refuses ignoring a calendar suggestion 518ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > refuses approving and ignoring an activity suggestion, and changing which places are suggested 602ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > refuses choosing a project from an agent session, never suggesting its place and booking it 471ms
+ ✓ src/identity/read-only-workspace.test.ts > what else a read only workspace refuses and allows > refuses approving and ignoring a gap question 612ms
+ ✓ src/identity/read-only-workspace.test.ts > an invitation sent before the free plan > cannot be accepted on the free plan, so the workspace does not go above its member limit 423ms
+ ✓ src/identity/read-only-workspace.test.ts > the actor of a server with billing > knows billing is set up, so that its changes are checked 216ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > the hour proposed for a session's day > runs from the first prompt to the end of the last stretch, rounded outward to 5 minutes, on the project and task of the place 574ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > the hour proposed for a session's day > is at least 5 minutes long when nothing followed the prompt 322ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > the hour proposed for a session's day > stays on a time that is a multiple of 5 minutes already 301ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > the hour proposed for a session's day > runs past midnight with a stretch that does 315ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > the hour proposed for a session's day > is of that day alone when the session worked on two 406ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > the hour proposed for a session's day > has no project without a choice for its place, or when the session worked at places that go to different projects 447ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > the hour proposed for a session's day > leaves out the work at a place that is never suggested 404ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > the hour proposed for a session's day > names the user's own hours with times that overlap the proposed or the changed times 777ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > adds the proposed hour as the user's own, from an agent session, at the rate of its project 410ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > takes another project, task, times and note 364ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > takes other times past midnight when the session itself worked past midnight 309ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > puts times after midnight on the next day when the session worked until then, and refuses an end before the start 330ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > books the proposed times as proposed in the hour that the clock repeats 348ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > keeps the times given when the session worked on after they were proposed 397ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > keeps the proposed project when only the task is left out 334ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > asks for a project when its place has none, and refuses one of another workspace and times that are no times 692ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > is allowed when the time overlaps an hour of the user 321ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > shows the hour with the session, which cannot be booked again until that hour is deleted 376ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > happens once when it is asked twice at the same time 342ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > leaves the other days and the agent time as they were 405ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > adds an hour that can no longer be deleted once it is on an invoice, so the session stays booked 424ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > counts in every workspace of the user, and the hour is shown only in its own 612ms
+ ✓ src/tracking/agent/book-agent-session.test.ts > booking a session's day > can be undone by an owner who deletes the hour, and is refused to anyone but the user 642ms
+ ✓ src/tracking/agent/machines.test.ts > a machine > is added with a name and the answer about prompts, and is listed without its token 432ms
+ ✓ src/tracking/agent/machines.test.ts > a machine > keeps only a hash of its token 209ms
+ ✓ src/tracking/agent/machines.test.ts > a machine > needs a name of at most 100 characters 190ms
+ ✓ src/tracking/agent/machines.test.ts > a machine > is renamed and gets another answer about prompts 220ms
+ ✓ src/tracking/agent/machines.test.ts > a machine > stays listed as revoked with what it reported, and reports nothing anymore 250ms
+ ✓ src/tracking/agent/machines.test.ts > a machine > keeps the moment it was revoked when it is revoked again 224ms
+ ✓ src/tracking/agent/machines.test.ts > a machine > belongs to its user only 390ms
+ ✓ src/tracking/agent/machines.test.ts > a machine > is not found by an id that is no id 195ms
+ ✓ src/tracking/agent/machines.test.ts > the token of a machine > shows the database its own machine only, to read 208ms
+ ✓ src/tracking/agent/machines.test.ts > the token of a machine > is refused when no machine has it 3ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > is stored with the agent, session, kind, time, place and branch, and shows when the machine last reported 215ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > can happen in a folder without a branch 198ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > is stored once when it is reported twice, also when its time is far off 262ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > reported for 2026-12-22T09:55:00Z and received at 10:00 counts at 2026-12-22T09:55:00Z 196ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > reported for 2026-12-22T10:05:00Z and received at 10:00 counts at 2026-12-22T10:05:00Z 145ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > reported for 2026-12-22T09:54:59Z and received at 10:00 counts at 2026-12-22T10:00:00Z 151ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > reported for 2026-12-22T10:05:01Z and received at 10:00 counts at 2026-12-22T10:00:00Z 203ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > reported for 1970-01-01T00:00:00Z and received at 10:00 counts at 2026-12-22T10:00:00Z 198ms
+ ✓ src/tracking/agent/machines.test.ts > a reported event > is refused with a blank, too long or unprintable name, session, place or branch 205ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > starts from an account with a grant, a session, a password, a reset link and a confirmation 34ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > lists the workspaces that go with the account 23ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > refuses an email address that is not the account's 39ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > deletes the account and the workspaces it owned alone, and keeps a workspace it was only a member of 140ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > leaves the user row as an empty shell and no grant, session, password, reset link or confirmation behind 12ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > ends the old session and the old password 183ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount > frees the email address for a new account 188ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount of an owner with a team > is refused while the account owns a workspace with other members 478ms
+ ✓ src/identity/delete-account.test.ts > deleteAccount of an owner with a team > goes once the ownership is handed over, and the workspace stays with its new owner 470ms
+ ✓ src/identity/delete-account.test.ts > the choices of where activity goes > go with the account, also in a workspace the person left before, and stay for the others 1071ms
+ ✓ src/identity/delete-account.test.ts > the gap questions a person ignored > go with the account, and stay for the others 780ms
+ ✓ src/identity/delete-account.test.ts > the machines of an account > go with the account, with their tokens, events and booked sessions, and stay for the others 727ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace > starts from a workspace with rows in every table that refers to a workspace 4ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace > refuses an admin and a member 52ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace > refuses a name that is not the workspace's 50ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace > deletes every row that refers to the workspace and keeps its members' accounts and other workspaces 80ms
+ ✓ src/identity/delete-workspace.test.ts > deleteWorkspace of a workspace without a name > asks for the name it is shown under 237ms
+ Test Files  6 passed (6)
+      Tests  122 passed (122)
+
+== local: domain-activity ==
+ Test Files  6 passed (6)
+      Tests  143 passed (143)
+
+== local: domain-calendar ==
+ Test Files  2 passed (2)
+      Tests  47 passed (47)
+
+== local: api-tests ==
+ ✓ test/time-entries.test.ts > /v1/time-entries > adds an entry, lists it per day, changes it and deletes it 593ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses the entry {"duration":"0"} with a message for that field 329ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses the entry {"duration":"-1:00"} with a message for that field 255ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses the entry {"duration":"soon"} with a message for that field 247ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses the entry {"date":"2026-02-30"} with a message for that field 229ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses the entry {"projectId":""} with a message for that field 274ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses the entry {"duration":1.5} with a message for that field 278ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > moves an entry to another project, which gives it that project's rate 436ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses to move an entry to a project of another workspace, as if that project does not exist 531ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses a change with an invalid duration, with a message for that field 286ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > neither shows, changes nor deletes the entries of another workspace 488ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > stores whether an entry came from the REST API or the web app 310ms
+ ✓ test/time-entries.test.ts > /v1/time-entries > refuses a visitor without a session 3ms
+ ✓ test/time-entries.test.ts > /v1/time-entries/week > shows the week of a date with a row per project and task, a cell per day and totals 288ms
+ ✓ test/time-entries.test.ts > /v1/time-entries/week > refuses a date that is not a calendar date 197ms
+ ✓ test/time-entries.test.ts > /v1/time-entries/week > refuses a visitor without a session 1ms
+ ✓ test/agent-sessions.test.ts > the agent sessions of a user > are listed per day with their work stretches and agent time 675ms
+ ✓ test/agent-sessions.test.ts > the agent sessions of a user > take a project for their place and are left out while it is never suggested 716ms
+ ✓ test/agent-sessions.test.ts > the agent sessions of a user > are booked as an hour of the user, as proposed or with changes, once while the hour exists 876ms
+ ✓ test/agent-sessions.test.ts > the agent sessions of a user > are deleted with everything reported of them 419ms
+ ✓ test/agent-sessions.test.ts > the agent sessions of a user > are out of reach of everyone else, the owner of the workspace included 842ms
+ ✓ test/agent-sessions.test.ts > the agent sessions of a user > need a signed in user, a date and a time zone 215ms
+ ✓ test/openapi.test.ts > has a committed OpenAPI document that matches the code; run `pnpm openapi` to update it 483ms
+ ✓ test/openapi.test.ts > describes invalid input once and refers to it from every operation that takes a request body 184ms
+ ✓ test/format.test.ts > an amount in the app > is written in the app's English notation whatever the language of its invoice 8ms
+ ✓ test/format.test.ts > the rate of a conversion in the app > is stated as the euro rates the ECB publishes 4ms
+ ✓ test/format.test.ts > the source of a time entry in the time list > names the app for MCP, says API for the REST API, names the tool of an import and says nothing for the web app 1ms
+ ✓ test/format.test.ts > time invoiced in another tool in the time list > names the tool and the invoice number when the tool gave one 1ms
+ ✓ test/format.test.ts > a moment in the text for an agent > is stated as hours and minutes in UTC, on the 24 hour clock 2ms
+ Test Files  4 passed (4)
+      Tests  29 passed (29)
+
+== local: plugin-tests ==
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports a prompt with the agent, the session, the time, the repository and the branch 68ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports sessionStart as session_start 35ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports prompt as prompt 30ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports toolUse as sign_of_life 37ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports subagentStop as sign_of_life 33ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports stop as stop 29ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports sessionEnd as session_end 29ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > sends nothing of the prompt, the answer, the tool or the path, only its own fields 199ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > never runs what is in the prompt, also in a Claude Code that does not know the args of a hook 30ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports a prompt with megabytes of quoted text in time 137ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > reports a prompt with a long run of backslashes in time 65ms
+ ✓ test/report-agent-event.test.ts > a hook of the plugin > succeeds without a sign of life when it cannot remember when it sent one 33ms
+ ✓ test/report-agent-event.test.ts > the place > with the remote git@github.com:acme/portal.git is the repository acme/portal 46ms
+ ✓ test/report-agent-event.test.ts > the place > with the remote https://github.com/acme/portal is the repository acme/portal 47ms
+ ✓ test/report-agent-event.test.ts > the place > with the remote https://robin:password@GitHub.com/acme/portal.git/ is the repository acme/portal 45ms
+ ✓ test/report-agent-event.test.ts > the place > with the remote ssh://git@ssh.github.com:443/acme/portal.git is the repository acme/portal 46ms
+ ✓ test/report-agent-event.test.ts > the place > with the remote git@gitlab.com:acme/websites/portal.git is the repository gitlab.com/acme/websites/portal 66ms
+ ✓ test/report-agent-event.test.ts > the place > with the remote https://token@git.example.com:8443/acme/portal.git is the repository git.example.com/acme/portal 51ms
+ ✓ test/report-agent-event.test.ts > the place > is the repository at GitHub when another remote is elsewhere, and the one of origin when both are there 97ms
+ ✓ test/report-agent-event.test.ts > the place > is the same in a folder inside the repository 46ms
+ ✓ test/report-agent-event.test.ts > the place > is a folder named after the last part of the path outside a repository, also when the folder is gone 57ms
+ ✓ test/report-agent-event.test.ts > the place > is a folder in a repository with the remotes {} 39ms
+ ✓ test/report-agent-event.test.ts > the place > is a folder in a repository with the remotes {"origin":"/srv/git/secret.git"} 44ms
+ ✓ test/report-agent-event.test.ts > the place > is a folder in a repository with the remotes {"origin":"file:///srv/git/secret.git"} 44ms
+ ✓ test/report-agent-event.test.ts > the place > is a folder in a repository with the remotes {"origin":"../secret"} 44ms
+ ✓ test/report-agent-event.test.ts > the place > is a folder in a repository with the remotes {"origin":"https://dev:secret/part@github.com/srv/portal"} 53ms
+ ✓ test/report-agent-event.test.ts > the place > is the one of the session when Claude Code was started from a git hook of another repository 56ms
+ ✓ test/report-agent-event.test.ts > the place > has no branch when none is checked out 56ms
+ ✓ test/report-agent-event.test.ts > signs of life > are sent at most once every 5 minutes per session, while prompts and stops always are 308ms
+ ✓ test/report-agent-event.test.ts > signs of life > are sent once when many tools finish at the same time 615ms
+ ✓ test/report-agent-event.test.ts > signs of life > are forgotten a day after the last one when a session starts, and not before 112ms
+ ✓ test/report-agent-event.test.ts > the address and the token > come from the environment when both are set there 30ms
+ ✓ test/report-agent-event.test.ts > the address and the token > are never mixed, so a token of the options goes to no other address 30ms
+ ✓ test/report-agent-event.test.ts > the address and the token > are asked for by the plugin, with the token as a secret 1ms
+ ✓ test/report-agent-event.test.ts > the address and the token > are never sent unencrypted to an address without http or https 39ms
+ ✓ test/report-agent-event.test.ts > the address and the token > are missing without harm 8ms
+ ✓ test/report-agent-event.test.ts > a Huygen that cannot be reached > costs a prompt at most 2 seconds and no error when it does not answer 1231ms
+ ✓ test/report-agent-event.test.ts > a Huygen that cannot be reached > costs a sessionEnd at most 2 seconds and no error when it does not answer 1229ms
+ ✓ test/report-agent-event.test.ts > a Huygen that cannot be reached > costs no error when nothing listens 31ms
+ Test Files  1 passed (1)
+      Tests  39 passed (39)
+
+== local: web-tests ==
+ Test Files  19 passed (19)
+      Tests  109 passed (109)
+
+== local: db-tests ==
+ Test Files  17 passed (17)
+      Tests  30 passed (30)

@@ -1,0 +1,36 @@
+PASS [1] session with work 09:03:20 to 09:10:00 and 10:00:00 to 10:41:01 shows: "09:03 to 10:41, 2 prompts"
+PASS [1] proposed start, end, project, task: ["09:00","10:45","Website · Acme","Development"]
+PASS [1] the same session's work of yesterday is proposed apart: ["16:00","17:00"]
+PASS [5] the booked session shows the hour: "Booked as my hours: 1:45, Website · Acme, Development"
+PASS [5] book buttons left on the booked session: 0
+PASS [5] booking it again over REST: 409
+     This session is already booked on this day. Delete its hour to book it again.
+PASS [4] overlap named for the proposed 10:30 to 11:10: "Overlaps with an hour you already have. You can still save it. 09:00 to 10:45, Website · Acme, Development"
+PASS [4] no overlap named from 10:45: ""
+PASS [4] overlap named again for the changed 10:20: "Overlaps with an hour you already have. You can still save it.\n\n09:00 to 10:45, Website · Acme, Development"
+PASS [4] saved while it overlaps: "Booked as my hours: 0:50, Website · Acme, Development"
+PASS [2] place without a project: proposed times and project: ["13:00","13:20",""]
+PASS [2] saving without a project is stopped at the project: [true,true,"Please select an item in the list."]
+PASS [2] nothing was booked: null
+PASS [2] the hour has the changes: "Booked as my hours: 0:50, App · Acme, Development, Wrote the release notes"
+PASS [3] the time list: "App · Acme Development Wrote the release notes From an agent session €120.00 per hour 0:50 Edit Resume Delete"
+PASS [3] hours in the time list from an agent session: 3
+PASS [3] sources stored: "agent|3"
+PASS [6] agent time of every session and day after three bookings is unchanged: true
+PASS [6] minutes shown per session: [48,35,17]
+PASS [6] total shown on the page before and after, the sum of those: ["Total 1:40","Total 1:40"]
+PASS [5] bookable again after deleting the hour: 1
+PASS [7] REST proposes: [200,"10:30","11:10",1]
+PASS [7] REST refuses an end before the start: [422,{"end":"The end must be later than the start."}]
+PASS [7] REST books with changed project, task, times and note: [201,"App","Development",30,"Reviewed over REST","agent"]
+PASS [7] REST refuses a second booking: 409
+PASS [7] the session booked over REST on the page: "Booked as my hours: 0:30, App · Acme, Development, Reviewed over REST"
+PASS [3] the booked hours are on the invoice at the rates of their projects: "← Invoices Draft invoice for Acme 23 Dec 2026 to 23 Dec 2026 · No invoice number yet; a draft gets one when it is finalised. Language: English, the client's invoice language until the draft is finalised Currency: EUR Download PDF Description Quantity Price VAT Amount App, Development 1:20 h €120.00 21% €160.00 23 Dec 2026 · Wrote the release notes · Ada Lovelace 0:50 Take off 23 Dec 2026 · Reviewed over REST · Ada Lovelace 0:30 Take off Edit line Move down Delete line Website, Development 1:45 h €95.50 21% €167.13 23 Dec 2026 · Ada Lovelace 1:45 Take off Edit line Move up Delete line Subtotal €327.13 VAT 21% over €327.13 €68.70 Total €395.83 Add a line A fixed fee, a licence or a discount. A negative unit price is a discount. Leave the tax rate empty for the workspace rate. Description Quantity Unit price (EUR) Tax (%) Add line Dates and PDF Invoice date 23 Dec 2026, due date 22 Jan 2027 Invoice date Leave it empty for the day you finalise. Due date Leave it empty for 30 days after the invoice date, the payment term. Include the time specification in the PDF Show who did the work in the time specification Save dates Finalise Delete draft"
+PASS [3] locked in the time list: "App · Acme\nDevelopment\nWrote the release notes\nFrom an agent session\n€120.00 per hour\n0:50\n\nOn an invoice; it can no longer be changed or deleted."
+PASS [3] delete button left: 0
+PASS [3] still booked while its hour is on the invoice: 0
+PASS [3] a workspace over the limits of the free plan is read only and refuses booking: "This workspace is read only, because it is above the free plan: 3 clients, where the free plan has at most 2. To make changes again, upgrade to the paid plan. See the plan"
+PASS [3] no hour was added: null
+PASS [3] the same over REST: 402
+PASS [3] hours from an agent session before and after: [3,3]
+ALL PASSED

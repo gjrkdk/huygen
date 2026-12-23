@@ -1,0 +1,131 @@
+[
+  {
+    "request": "GET /v1/agent-sessions/WyIxYTliZGI3OC1iNjk0LTQ1MjctOTE3Ny1hZGE1ZTA5NjFjMmUiLCJDbGF1ZGUgQ29kZSIsInJldmlldyJd/proposed-hour?date=2026-12-23&timeZone=Asia/Tokyo",
+    "status": 200,
+    "answer": {
+      "projectId": "179942c2-e940-4b48-acbc-dd8627e370a9",
+      "taskId": "0feb8e3d-34e1-4383-9276-cb08f78896e8",
+      "note": null,
+      "date": "2026-12-23",
+      "start": "10:30",
+      "end": "11:10",
+      "minutes": 40,
+      "overlaps": [
+        {
+          "start": "09:00",
+          "end": "10:45",
+          "timeEntry": {
+            "id": "b2adf9f8-02f9-46fc-b0c4-9865bf17e44d",
+            "date": "2026-12-23",
+            "durationMinutes": 105,
+            "minutesBeforeRun": 0,
+            "note": null,
+            "source": "agent",
+            "sourceApp": null,
+            "startsAt": "2026-12-23T00:00:00.000Z",
+            "person": {
+              "id": "8wbB8DxMKHCq4BWNjXl3Q1MglTcbI1wf",
+              "name": "Ada Lovelace"
+            },
+            "project": {
+              "id": "179942c2-e940-4b48-acbc-dd8627e370a9",
+              "name": "Website",
+              "client": {
+                "id": "43ea80d0-aa08-4c37-82d1-33dee289294c",
+                "name": "Acme"
+              }
+            },
+            "hourlyRate": {
+              "amount": 9550,
+              "currency": "EUR"
+            },
+            "task": {
+              "id": "0feb8e3d-34e1-4383-9276-cb08f78896e8",
+              "name": "Development",
+              "billable": true,
+              "archived": false
+            },
+            "onInvoice": false,
+            "invoicedElsewhere": null
+          }
+        }
+      ],
+      "startsAt": "2026-12-23T01:30:00.000Z",
+      "endsAt": "2026-12-23T02:10:00.000Z"
+    }
+  },
+  {
+    "request": "POST /v1/agent-sessions/WyIxYTliZGI3OC1iNjk0LTQ1MjctOTE3Ny1hZGE1ZTA5NjFjMmUiLCJDbGF1ZGUgQ29kZSIsInJldmlldyJd/book",
+    "body": {
+      "date": "2026-12-23",
+      "timeZone": "Asia/Tokyo",
+      "start": "11:00",
+      "end": "10:00"
+    },
+    "status": 422,
+    "answer": {
+      "error": "Some fields are not filled in correctly.",
+      "fields": {
+        "end": "The end must be later than the start."
+      }
+    }
+  },
+  {
+    "request": "POST /v1/agent-sessions/WyIxYTliZGI3OC1iNjk0LTQ1MjctOTE3Ny1hZGE1ZTA5NjFjMmUiLCJDbGF1ZGUgQ29kZSIsInJldmlldyJd/book",
+    "body": {
+      "date": "2026-12-23",
+      "timeZone": "Asia/Tokyo",
+      "projectId": "0219b1dd-74ca-4b0c-a48a-8b9e11e9a5c7",
+      "taskId": "0feb8e3d-34e1-4383-9276-cb08f78896e8",
+      "start": "11:00",
+      "end": "11:30",
+      "note": "Reviewed over REST"
+    },
+    "status": 201,
+    "answer": {
+      "id": "11557a6d-d33f-4671-b2b0-874da08852d7",
+      "date": "2026-12-23",
+      "durationMinutes": 30,
+      "minutesBeforeRun": 0,
+      "note": "Reviewed over REST",
+      "source": "agent",
+      "sourceApp": null,
+      "startsAt": "2026-12-23T02:00:00.000Z",
+      "person": {
+        "id": "8wbB8DxMKHCq4BWNjXl3Q1MglTcbI1wf",
+        "name": "Ada Lovelace"
+      },
+      "project": {
+        "id": "0219b1dd-74ca-4b0c-a48a-8b9e11e9a5c7",
+        "name": "App",
+        "client": {
+          "id": "43ea80d0-aa08-4c37-82d1-33dee289294c",
+          "name": "Acme"
+        }
+      },
+      "hourlyRate": {
+        "amount": 12000,
+        "currency": "EUR"
+      },
+      "task": {
+        "id": "0feb8e3d-34e1-4383-9276-cb08f78896e8",
+        "name": "Development",
+        "billable": true,
+        "archived": false
+      },
+      "onInvoice": false,
+      "invoicedElsewhere": null
+    }
+  },
+  {
+    "request": "POST /v1/agent-sessions/WyIxYTliZGI3OC1iNjk0LTQ1MjctOTE3Ny1hZGE1ZTA5NjFjMmUiLCJDbGF1ZGUgQ29kZSIsInJldmlldyJd/book",
+    "body": {
+      "date": "2026-12-23",
+      "timeZone": "Asia/Tokyo"
+    },
+    "status": 409,
+    "answer": {
+      "error": "This session is already booked on this day. Delete its hour to book it again."
+    }
+  }
+]
