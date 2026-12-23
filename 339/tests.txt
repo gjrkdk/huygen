@@ -1,18 +1,18 @@
-Head commit: e809ece9dbc290be8da18045f8e9a6bc69da725e
+Head commit: 0d2182a1cc086e0dfb84ce68ee2eae45da74ac13
 
 Local, per package touched by the PR
   pnpm --filter @huygen/domain test
- Test Files  96 passed (96)
-      Tests  1753 passed (1753)
+ Test Files  97 passed (97)
+      Tests  1776 passed (1776)
   pnpm --filter @huygen/api test
- Test Files  86 passed | 1 skipped (87)
-      Tests  1007 passed | 3 skipped (1010)
+ Test Files  87 passed | 1 skipped (88)
+      Tests  1009 passed | 3 skipped (1012)
   pnpm --filter @huygen/web test
  Test Files  19 passed (19)
       Tests  109 passed (109)
 
-CI run 51216080385 on the head commit
-  check: pass (8m44s)
-  docker: pass (1m16s)
-  e-invoices: pass (36s)
-  hosted: pass (55s)
+CI run 51234562845 on the head commit
+  check: pass (7m10s)
+  docker: pass (1m17s)
+  e-invoices: pass (37s)
+  hosted: pass (40s)
