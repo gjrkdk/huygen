@@ -78,7 +78,7 @@ You can add up to 5 links, each for a calendar of at most 5 MB.
 ## What to expect
 
 - **A new or changed meeting can take 5 minutes to show.** Huygen keeps what it read for 5 minutes before it reads the link again. Some services take longer themselves to put a change in the link.
-- **A link cannot tell a meeting you declined.** Huygen does not know which of the invited people you are, so a declined meeting can be suggested when your calendar still holds it. Ignore it once and it does not come back.
+- **A link cannot tell a meeting you declined.** Huygen does not know which of the invited people you are, so a declined meeting can be suggested when your calendar still holds it. Ignore it and that meeting does not come back; a repeating meeting is suggested again on its next day.
 - **Free and cancelled meetings are left out only when the link says so.** iCloud does not say it, so there every meeting with a time can be suggested.
 - **All day events are never suggested.**
 

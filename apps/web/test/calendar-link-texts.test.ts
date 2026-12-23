@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { calendarGuide } from "../lib/calendar-guide";
 import { calendarLinkRefusalOf } from "../lib/calendar-link-refusal";
-import { calendarGuide, calendarLinkTextsFor } from "../lib/calendar-link-texts";
+import { calendarLinkTextsFor } from "../lib/calendar-link-texts";
 
 describe("the texts around calendar links", () => {
   it("are in Dutch for a Dutch browser and in English otherwise", () => {

@@ -1,7 +1,5 @@
 import { browserLanguageOf, type CalendarLinkRefusalReason } from "@huygen/api";
 
-export const calendarGuide = "https://github.com/gjrkdk/huygen/blob/main/docs/connect-a-calendar.md";
-
 const english = {
   heading: "Calendar links",
   explanation:

@@ -3,8 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { calendarGuide } from "@/lib/calendar-guide";
 import { calendarLinkRefusalOf } from "@/lib/calendar-link-refusal";
-import { calendarGuide, type CalendarLinkTexts } from "@/lib/calendar-link-texts";
+import type { CalendarLinkTexts } from "@/lib/calendar-link-texts";
 import { useFormProblem } from "@/lib/form-problem";
 
 export interface CalendarLink {
