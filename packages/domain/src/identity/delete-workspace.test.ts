@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { closeDatabase, createDatabase, enterMemberUser, inArray, inWorkspace, oauthAccessTokens, oauthClients, oauthConsents, oauthRefreshTokens, sql, users } from "@huygen/db";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { reportingMachine } from "../../test/agent-sessions";
 import { sessionHeaders, testIdentityOptions } from "../../test/identity";
 import { invalidFieldsOf } from "../../test/invalid-input";
 import { colleagueOf } from "../../test/members";
@@ -23,6 +24,8 @@ import { addTaskRate } from "../tracking/add-task-rate";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { approveActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
 import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
+import { listAgentSessions } from "../tracking/agent/agent-sessions";
+import { bookAgentSession } from "../tracking/agent/book-agent-session";
 import { approveCalendarSuggestion } from "../tracking/calendar/calendar-suggestions";
 import { calendarEvent, fakeCalendar } from "../tracking/calendar/fake-calendar";
 import { changeProjectBillingMode } from "../tracking/change-project-billing-mode";
@@ -135,6 +138,13 @@ async function everythingIn(owner: Actor) {
   const activityDay = { date: "2026-12-14", timeZone: "Europe/Amsterdam" };
   const { suggestions: [block] } = await listActivitySuggestions(database, member, { activity, calendar }, activityDay);
   await approveActivitySuggestion(database, member, { activity, calendar }, { ...activityDay, id: block!.id, projectId: website.id });
+
+  const { report } = await reportingMachine(database, member);
+  await report("prompt", "2026-12-15T09:00:00");
+  await report("stop", "2026-12-15T09:30:00");
+  const sessionDay = { date: "2026-12-15", timeZone: "Europe/Amsterdam" };
+  const [agentDay] = await listAgentSessions(database, member, sessionDay);
+  await bookAgentSession(database, member, { ...sessionDay, id: agentDay!.sessions[0]!.id, projectId: website.id });
 
   await startTimer(database, member, { projectId: website.id, date: "2026-12-16" });
   await inviteColleague(database, owner, { email: `${randomUUID()}@example.com`, role: "member" }, { transport: fakeEmailTransport(), appUrl: "https://huygen.example" });

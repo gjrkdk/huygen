@@ -62,14 +62,16 @@ console.log(format.replace("%s", String(Math.floor(now / 1000))).replace("%Y-%m-
 export function createMachine(address: string) {
   const home = mkdtempSync(join(tmpdir(), "huygen-plugin-"));
   const programs = join(home, "programs");
+  const programsOfLater = join(home, "programs-of-later");
   mkdirSync(programs);
+  mkdirSync(programsOfLater);
 
-  function program(name: string, source: string) {
-    writeFileSync(join(programs, name), source);
-    chmodSync(join(programs, name), 0o755);
+  function program(name: string, source: string, directory = programs) {
+    writeFileSync(join(directory, name), source);
+    chmodSync(join(directory, name), 0o755);
   }
 
-  program("date", clock);
+  program("date", clock, programsOfLater);
 
   function git(directory: string, ...args: string[]) {
     execFileSync("git", ["-C", directory, ...args], { env: { PATH: process.env.PATH, HOME: home, GIT_CONFIG_NOSYSTEM: "1" }, stdio: "ignore" });
@@ -94,7 +96,7 @@ export function createMachine(address: string) {
     const run = spawn("sh", ["-c", command], {
       cwd: home,
       env: {
-        PATH: `${programs}${delimiter}${process.env.PATH}`,
+        PATH: [programs, ...(minutesLater ? [programsOfLater] : []), process.env.PATH].join(delimiter),
         HOME: home,
         GIT_CONFIG_NOSYSTEM: "1",
         CLAUDE_PLUGIN_ROOT: pluginRoot,

@@ -157,3 +157,15 @@
 - Symptom: in CI on PR #353, `@huygen/web#typecheck` failed with `error TS6053: File '…/apps/web/.next/types/validator.ts' not found`, and the same for `cache-life.d.ts`. The branch changed no build or TypeScript configuration.
 - Cause: `pnpm check` lets Turborepo run the type check and `next build` of the web app at the same time. The type check ran `next typegen`, which writes to `.next/types`, and then `tsc`, which first lists the files there and reads them later. `next build` empties `.next` when it starts and writes the types again a moment later. When that falls between the listing and the reading, the files are gone. Locally, one of ten type checks next to a build that started at different moments failed too, with `Cannot find module './routes.js'` in `validator.ts`.
 - Fix: the type check has its own folder. `NEXT_OUTPUT=typecheck` makes `next typegen` write to `.next-typecheck`, and `tsconfig.typecheck.json` reads only that and leaves out `next-env.d.ts`, which the build and `next typegen` both write. The build still reads that file, which can then point at the types in `.next-typecheck`; six builds next to a type check all passed. Two tasks that Turborepo may run at once never share a folder that one of them empties.
+
+## The 2 second limit of the plugin's script failed on a slow runner
+
+- Symptom: in CI on PR #354, which did not touch the plugin, "costs a prompt at most 2 seconds and no error when it does not answer" measured 2130 ms. With 12 busy processes on the factory server's 2 cores it failed the same way, at 2310 ms.
+- Cause: two things. `curl` got a fixed 1.5 seconds, but the limit covers the whole script, so starting programs and asking git had to fit in the 0.5 seconds left. And the test replaced `date` with a Node script in every run, also when no time was shifted, which alone added about 450 ms on the busy server that the real script never costs.
+- Fix: `curl` waits 1.2 seconds for every event, as it already did for a session end, and the test puts its own clock in the `PATH` only when it shifts the time. The limit stays 2000 ms for the whole run. On the same busy server the prompt test then took about 1600 ms. A limit on a whole script leaves room for everything before its longest wait, and a test that measures time runs the real programs, not slower stand-ins.
+
+## Two hooks at once both sent the first sign of life
+
+- Symptom: on the factory server, "are sent once when many tools finish at the same time" in `packages/claude-code-plugin` failed in about 1 of 20 runs with two reports instead of one.
+- Cause: the script took the hook whose `mkdir` succeeded as the only winner. The `mkdir` of uutils, which Ubuntu 26.04 ships, can succeed for more than one process at the same moment: in 18 of 400 rounds of six at once. The slow stand-in for `date` in the test had mostly hidden it.
+- Fix: the script claims with a file the shell creates under `set -C`, which had one winner in all 400 rounds. A script for machines of others does not use `mkdir` as a lock.

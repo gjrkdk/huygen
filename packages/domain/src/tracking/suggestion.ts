@@ -5,7 +5,7 @@ import { rejectInvalid } from "../invalid-input";
 import type { SuggestionOrigin } from "./add-time-entry";
 import { isTaskOnProject, isUnarchivedTask } from "./available-task";
 import { isTimeZone, momentAt, startOfDayIn } from "./calendar/local-time";
-import { elapsedMinutes, readStartAndEnd } from "./duration";
+import { elapsedMinutes, readStartAndEnd, type PlacedInTime } from "./duration";
 import type { NewTimeEntry } from "./time-entry";
 import type { TimePeriod } from "./time-overview";
 
@@ -54,6 +54,7 @@ export interface TimeSpan {
 }
 
 export interface TimedHour extends TimeSpan {
+  id: string;
   destination: Destination;
 }
 
@@ -96,7 +97,7 @@ export function overlapsAny(span: TimeSpan, others: TimeSpan[]) {
 
 export async function timedHoursOf(transaction: Transaction, actor: Actor, { from, to }: TimeRange): Promise<TimedHour[]> {
   const rows = await transaction
-    .select({ startsAt: timeEntries.startsAt, endsAt: timeEntries.endsAt, projectId: timeEntries.projectId, availableTaskId: tasks.id })
+    .select({ id: timeEntries.id, startsAt: timeEntries.startsAt, endsAt: timeEntries.endsAt, projectId: timeEntries.projectId, availableTaskId: tasks.id })
     .from(timeEntries)
     .leftJoin(projectTasks, isTaskOnProject(timeEntries))
     .leftJoin(tasks, isUnarchivedTask)
@@ -110,7 +111,8 @@ export async function timedHoursOf(transaction: Transaction, actor: Actor, { fro
         gt(timeEntries.endsAt, from),
       ),
     );
-  return rows.map(({ startsAt, endsAt, projectId, availableTaskId }) => ({
+  return rows.map(({ id, startsAt, endsAt, projectId, availableTaskId }) => ({
+    id,
     startsAt: startsAt!,
     endsAt: endsAt!,
     destination: { projectId, taskId: availableTaskId },
@@ -138,20 +140,23 @@ export interface HourOfSuggestion {
   origin: SuggestionOrigin;
 }
 
+export function changedTimesOf({ start, end }: Pick<SuggestionChange, "start" | "end">, date: string, timeZone: string, placed?: PlacedInTime): TimeSpan | null {
+  if (start === undefined && end === undefined) return null;
+  const times = readStartAndEnd(start, end, placed);
+  rejectInvalid<keyof SuggestionChange>(times.problems ?? {});
+  return { startsAt: momentAt(date, times.from!, timeZone), endsAt: momentAt(date, times.to!, timeZone) };
+}
+
 export function hourOf(
   { source, date, note: suggestedNote, startsAt, endsAt }: SuggestedHour,
   { projectId, taskId, start, end, duration, note = suggestedNote }: QuestionAnswer,
   timeZone: string,
 ): HourOfSuggestion {
   const details = { projectId, taskId: taskId || null, date, note };
-  if (start === undefined && end === undefined) {
+  const changed = changedTimesOf({ start, end }, date, timeZone);
+  if (!changed) {
     const hourDuration = startsAt && endsAt ? durationOf(elapsedMinutes(startsAt, endsAt)) : duration;
     return { hour: { ...details, duration: hourDuration }, origin: { source, startsAt, endsAt } };
   }
-  const times = readStartAndEnd(start, end);
-  rejectInvalid<keyof SuggestionChange>(times.problems ?? {});
-  return {
-    hour: { ...details, duration, start, end },
-    origin: { source, startsAt: momentAt(date, times.from!, timeZone), endsAt: momentAt(date, times.to!, timeZone) },
-  };
+  return { hour: { ...details, duration, start, end }, origin: { source, ...changed } };
 }

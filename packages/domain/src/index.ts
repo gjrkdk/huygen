@@ -344,8 +344,11 @@ export {
 } from "./tracking/activity/activity-suggestions";
 export { keptActivity, type KeptActivity } from "./tracking/activity/kept-activity";
 export { machineOfToken, reportAgentEvent, UnknownMachineToken, type AgentEvent, type ReportingMachine } from "./tracking/agent/agent-events";
-export { AgentSessionNotFound, deleteAgentSession, listAgentSessions, type AgentDay } from "./tracking/agent/agent-sessions";
+export { deleteAgentSession, listAgentSessions, type AgentDay } from "./tracking/agent/agent-sessions";
 export { listAgentTime, type AgentTime, type AgentTimeFilter } from "./tracking/agent/agent-time";
+export { bookAgentSession, proposeHourOfAgentSession, type ProposedHour } from "./tracking/agent/book-agent-session";
+export { AgentSessionAlreadyBooked } from "./tracking/agent/session-bookings";
+export { AgentSessionNotFound } from "./tracking/agent/session-id";
 export { chooseProjectFromAgentSession, neverSuggestPlaceOfAgentSession } from "./tracking/agent/session-project";
 export { addMachine, changeMachine, listMachines, MachineNotFound, revokeMachine, type Machine } from "./tracking/agent/machines";
 export { listNeverSuggestedPlaces, suggestPlaceAgain, type PlaceKey } from "./tracking/activity/activity-choices";

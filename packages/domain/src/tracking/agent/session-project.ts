@@ -7,7 +7,8 @@ import { isUuid } from "../project";
 import { asUser, type Destination } from "../suggestion";
 import { lockProjectAgainstRateChanges, rejectUnavailableTask, unavailableTask } from "../time-entry";
 import type { AgentPlace } from "./agent-events";
-import { AgentSessionNotFound, eventsOfSession } from "./agent-sessions";
+import { eventsOfSession } from "./agent-sessions";
+import { AgentSessionNotFound } from "./session-id";
 
 export interface AgentSessionPlaceKey {
   id: string;

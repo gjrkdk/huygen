@@ -1,11 +1,13 @@
 import { agentEvents, and, asMemberUser, eq, gte, lt, machines, type Database, type SQL, type Transaction } from "@huygen/db";
+import { addDays } from "../../calendar-date";
 import type { Actor } from "../../identity/identity";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
 import { destinationOfPlace, placeChoicesOf, placeKeyOf, type PlaceChoices } from "../activity/activity-choices";
-import { isUuid } from "../project";
-import { asUser, overlapsAny, rangeOf, startsWithin, validatedDay, type SuggestionDay, type TimeRange } from "../suggestion";
+import { asUser, overlapsAny, rangeOf, startsWithin, suggestedDaysBefore, validatedDay, type SuggestionDay, type TimeRange } from "../suggestion";
 import type { AgentPlace } from "./agent-events";
 import { groupedBy } from "./grouped-by";
+import { bookingOn, forgetBookingsOfSession, sessionBookingsOf, type SessionBooking } from "./session-bookings";
+import { AgentSessionNotFound, idOf, ofSession } from "./session-id";
 import { workStretchesOf, type SessionEvent, type WorkStretch } from "./work-stretches";
 
 interface ShownTimes {
@@ -31,6 +33,7 @@ export interface AgentSessionOnDay extends ShownTimes {
   endedWithoutStop: boolean;
   places: PlaceOfSession[];
   stretches: ShownStretch[];
+  booking: SessionBooking | null;
 }
 
 export interface AgentDay {
@@ -41,12 +44,6 @@ export interface AgentDay {
 }
 
 type SessionOwner = Pick<Actor, "userId">;
-
-interface SessionKey {
-  machineId: string;
-  agent: string;
-  sessionId: string;
-}
 
 interface Session {
   id: string;
@@ -60,35 +57,8 @@ export interface SessionStretches {
   stretches: WorkStretch[];
 }
 
-export class AgentSessionNotFound extends Error {
-  constructor() {
-    super("You have no such agent session.");
-  }
-}
-
-function idOf({ machineId, agent, sessionId }: SessionKey) {
-  return Buffer.from(JSON.stringify([machineId, agent, sessionId])).toString("base64url");
-}
-
-function parsedJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-function sessionKeyOf(id: string): SessionKey {
-  const parts = parsedJson(Buffer.from(id, "base64url").toString());
-  if (!Array.isArray(parts) || parts.length !== 3 || !parts.every((part) => typeof part === "string" && !part.includes("\0"))) throw new AgentSessionNotFound();
-  const [machineId, agent, sessionId] = parts as [string, string, string];
-  if (!isUuid(machineId)) throw new AgentSessionNotFound();
-  return { machineId, agent, sessionId };
-}
-
 export function eventsOfSession({ userId }: SessionOwner, id: string) {
-  const { machineId, agent, sessionId } = sessionKeyOf(id);
-  return and(eq(agentEvents.userId, userId), eq(agentEvents.machineId, machineId), eq(agentEvents.agent, agent), eq(agentEvents.sessionId, sessionId));
+  return ofSession(agentEvents, userId, id);
 }
 
 async function sessionsWithEvent(transaction: Transaction, { userId }: SessionOwner, ...conditions: SQL[]): Promise<Session[]> {
@@ -148,7 +118,7 @@ function placesOf(stretches: WorkStretch[], choices: PlaceChoices): PlaceOfSessi
   }));
 }
 
-function onDay({ id, agent, machine }: Session, stretches: [WorkStretch, ...WorkStretch[]], choices: PlaceChoices, timeZone: string): AgentSessionOnDay {
+function onDay({ id, agent, machine }: Session, stretches: [WorkStretch, ...WorkStretch[]], choices: PlaceChoices, timeZone: string): Omit<AgentSessionOnDay, "booking"> {
   return {
     id,
     agent,
@@ -169,17 +139,31 @@ function ranSideBySide(sessions: AgentSessionOnDay[]) {
   });
 }
 
+async function shownOnTheirDays(transaction: Transaction, actor: Actor, stored: Session[], day: SuggestionDay, daysBefore = suggestedDaysBefore) {
+  const range = rangeOf(day, daysBefore);
+  const choices = await placeChoicesOf(transaction, actor);
+  const bookings = await sessionBookingsOf(transaction, actor, { from: addDays(day.date, -daysBefore), to: day.date });
+  return stored.flatMap((session) => {
+    const stretches = workStretchesOf(session.events).filter((stretch) => startsWithin(stretch, range) && isShownWith(choices, stretch));
+    return [...groupedBy(stretches, ({ startsAt }) => localDateOf(startsAt, day.timeZone))].map(([date, onDate]) => ({
+      date,
+      session: { ...onDay(session, onDate, choices, day.timeZone), booking: bookingOn({ id: session.id, date }, bookings) },
+    }));
+  });
+}
+
+export async function agentSessionOnDay(transaction: Transaction, actor: Actor, id: string, day: SuggestionDay): Promise<AgentSessionOnDay> {
+  const stored = await sessionsWithEvent(transaction, actor, eventsOfSession(actor, id));
+  const [found] = await shownOnTheirDays(transaction, actor, stored, day, 0);
+  if (!found) throw new AgentSessionNotFound();
+  return found.session;
+}
+
 export async function listAgentSessions(database: Database, actor: Actor, asked: SuggestionDay): Promise<AgentDay[]> {
   const day = validatedDay(asked);
-  const range = rangeOf(day);
-  const { stored, choices } = await asUser(database, actor, async (transaction) => ({
-    stored: await sessionsPromptedWithin(transaction, actor, range),
-    choices: await placeChoicesOf(transaction, actor),
-  }));
-  const sessionsOnDays = stored.flatMap((session) => {
-    const stretches = workStretchesOf(session.events).filter((stretch) => startsWithin(stretch, range) && isShownWith(choices, stretch));
-    return [...groupedBy(stretches, ({ startsAt }) => localDateOf(startsAt, day.timeZone))].map(([date, onDate]) => ({ date, session: onDay(session, onDate, choices, day.timeZone) }));
-  });
+  const sessionsOnDays = await asUser(database, actor, async (transaction) =>
+    shownOnTheirDays(transaction, actor, await sessionsPromptedWithin(transaction, actor, rangeOf(day)), day),
+  );
   return [...groupedBy(sessionsOnDays, ({ date }) => date)]
     .sort(([one], [other]) => other.localeCompare(one))
     .map(([date, onDate]) => {
@@ -189,12 +173,10 @@ export async function listAgentSessions(database: Database, actor: Actor, asked:
 }
 
 export async function deleteAgentSession(database: Database, owner: SessionOwner, id: string): Promise<void> {
-  const ofSession = eventsOfSession(owner, id);
-  const deleted = await asMemberUser(database, owner.userId, (transaction) =>
-    transaction
-      .delete(agentEvents)
-      .where(ofSession)
-      .returning({ kind: agentEvents.kind }),
-  );
-  if (deleted.length === 0) throw new AgentSessionNotFound();
+  const events = eventsOfSession(owner, id);
+  await asMemberUser(database, owner.userId, async (transaction) => {
+    const deleted = await transaction.delete(agentEvents).where(events).returning({ kind: agentEvents.kind });
+    if (deleted.length === 0) throw new AgentSessionNotFound();
+    await forgetBookingsOfSession(transaction, owner, id);
+  });
 }

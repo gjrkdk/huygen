@@ -1,8 +1,8 @@
+import { roundedDownToFiveMinutes, roundedUpToFiveMinutes } from "../duration";
 import type { TimeSpan } from "../suggestion";
 import type { ActivityMoment } from "./activity-source";
 
 const minute = 60_000;
-const grid = 5 * minute;
 export const leadIn = 15 * minute;
 const longestPause = 45 * minute;
 const shortestBlock = 5 * minute;
@@ -68,8 +68,8 @@ export function blocksAndQuestionsOf(moments: ActivityMoment[], busy: TimeSpan[]
     const groups: ActivityGroup[] = [];
     let earliestStart = from;
     for (const group of groupsOf(ordered.filter(({ at }) => at.getTime() >= from && at.getTime() < to), rules)) {
-      const start = Math.max(Math.floor((group[0]!.at.getTime() - leadIn) / grid) * grid, earliestStart);
-      const end = Math.min(Math.ceil(group.at(-1)!.at.getTime() / grid) * grid, to);
+      const start = Math.max(roundedDownToFiveMinutes(group[0]!.at.getTime() - leadIn), earliestStart);
+      const end = Math.min(roundedUpToFiveMinutes(group.at(-1)!.at.getTime()), to);
       if (group.length < 2 || end - start < shortestBlock) {
         groups.push({ kind: "moment_question", moments: group });
         continue;

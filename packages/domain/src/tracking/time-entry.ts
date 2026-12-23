@@ -273,7 +273,7 @@ export async function checkedProjectChange(
 export async function selectTimeEntries(
   transaction: Transaction,
   actor: Actor,
-  { entryId, from, to, people = ownTime(actor) }: { entryId?: string; from?: string; to?: string; people?: SQL } = {},
+  { entryId, entryIds, from, to, people = ownTime(actor) }: { entryId?: string; entryIds?: string[]; from?: string; to?: string; people?: SQL } = {},
 ): Promise<TimeEntry[]> {
   const rows = await transaction
     .select({
@@ -312,6 +312,7 @@ export async function selectTimeEntries(
         eq(timeEntries.workspaceId, actor.workspaceId),
         people,
         entryId === undefined ? undefined : eq(timeEntries.id, entryId),
+        entryIds === undefined ? undefined : inArray(timeEntries.id, entryIds),
         from === undefined ? undefined : gte(timeEntries.date, from),
         to === undefined ? undefined : lte(timeEntries.date, to),
       ),
