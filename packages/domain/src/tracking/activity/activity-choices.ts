@@ -64,13 +64,13 @@ function choiceOfPlace(person: PersonInWorkspace, { kind, id }: PlaceKey) {
   return and(choicesOf(person), eq(placeKind, kind), kind === "repository" ? sql`lower(${placeId}) = lower(${id})` : eq(placeId, id));
 }
 
-export async function placeChoicesOf(transaction: Transaction, actor: Actor): Promise<PlaceChoices> {
+export async function placeChoicesOf(transaction: Transaction, person: PersonInWorkspace): Promise<PlaceChoices> {
   const rows = await transaction
     .select({ kind: activityChoices.placeKind, id: activityChoices.placeId, projectId: activityChoices.projectId, availableTaskId: tasks.id })
     .from(activityChoices)
     .leftJoin(projectTasks, isTaskOnProject(activityChoices))
     .leftJoin(tasks, isUnarchivedTask)
-    .where(choicesOf(actor))
+    .where(choicesOf(person))
     .orderBy(asc(activityChoices.chosenAt));
   return new Map(
     rows.map(({ projectId, availableTaskId, ...place }) => [placeKeyOf(place), projectId ? { projectId, taskId: availableTaskId } : "never suggested"]),

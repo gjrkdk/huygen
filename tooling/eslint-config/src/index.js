@@ -20,6 +20,7 @@ export const huygen = tseslint.config(
     ignores: [
       "**/node_modules/**",
       "**/.next/**",
+      "**/.next-typecheck/**",
       "**/.turbo/**",
       "**/dist/**",
       "**/.data/**",

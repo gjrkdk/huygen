@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { browserClient } from "./browser-api";
-import { localDateOf } from "./local-date";
+import { localDateOf, timeZoneHere } from "./local-date";
 
 interface SuggestionDay {
   date: string;
@@ -8,7 +8,7 @@ interface SuggestionDay {
 }
 
 export function dayHere(): SuggestionDay {
-  return { date: localDateOf(new Date()), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+  return { date: localDateOf(new Date()), timeZone: timeZoneHere() };
 }
 
 const quickAnswerMilliseconds = 300;

@@ -1,6 +1,7 @@
 node_modules/
 .turbo/
 .next/
+.next-typecheck/
 next-env.d.ts
 .data/
 playwright-report/

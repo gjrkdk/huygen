@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "next typegen && tsc",
+    "typecheck": "NEXT_OUTPUT=typecheck next typegen && tsc --project tsconfig.typecheck.json",
     "test": "vitest run",
     "e2e": "playwright test"
   },

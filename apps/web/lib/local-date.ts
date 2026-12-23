@@ -6,6 +6,10 @@ export function localDateOf(moment: Date) {
   return `${moment.getFullYear()}-${month}-${day}`;
 }
 
+export function timeZoneHere() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
 function neverChanges() {
   return () => {};
 }

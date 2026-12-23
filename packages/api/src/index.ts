@@ -17,6 +17,7 @@ import { googleCalendarReader } from "./google-calendar";
 import { microsoftCalendarReader } from "./microsoft-calendar";
 import { agentEventRoutes } from "./routes/agent-events";
 import { agentSessionRoutes } from "./routes/agent-sessions";
+import { agentTimeRoutes } from "./routes/agent-time";
 import { machineRoutes } from "./routes/machines";
 import { defaultAgentEventsPerMinute, machineGuard } from "./machine-guard";
 import { identityRoutes } from "./routes/identity";
@@ -175,6 +176,7 @@ export function createApi({
     .route("/", machineRoutes(database, identity))
     .route("/", agentEventRoutes(database))
     .route("/", agentSessionRoutes(database))
+    .route("/", agentTimeRoutes(database))
     .route("/", accountRoutes(identity))
     .route("/", workspacesRoutes(database, identity))
     .route("/", signInProviderRoutes(identity));

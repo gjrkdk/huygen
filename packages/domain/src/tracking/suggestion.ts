@@ -7,6 +7,7 @@ import { isTaskOnProject, isUnarchivedTask } from "./available-task";
 import { isTimeZone, momentAt, startOfDayIn } from "./calendar/local-time";
 import { elapsedMinutes, readStartAndEnd, type PlacedInTime } from "./duration";
 import type { NewTimeEntry } from "./time-entry";
+import type { TimePeriod } from "./time-overview";
 
 export interface SuggestionDay {
   date: string;
@@ -61,10 +62,14 @@ export const suggestedDaysBefore = 7;
 
 export const longestSuggestion = 24 * 60 * 60 * 1000;
 
+export function timeZoneProblem(timeZone: string) {
+  return isTimeZone(timeZone) ? undefined : "Give a time zone such as Europe/Amsterdam.";
+}
+
 export function validatedDay({ date, timeZone }: SuggestionDay) {
   rejectInvalid<keyof SuggestionDay>({
     date: isCalendarDate(date) ? undefined : "Give a date such as 2026-12-18.",
-    timeZone: isTimeZone(timeZone) ? undefined : "Give a time zone such as Europe/Amsterdam.",
+    timeZone: timeZoneProblem(timeZone),
   });
   return { date, timeZone };
 }
@@ -74,8 +79,12 @@ export function readyOn<Suggestion extends Suggested>({ date }: SuggestionDay, s
   return projectId !== null && startsOn === date ? [{ ...suggested, destination: { projectId, taskId } }] : [];
 }
 
+export function rangeOfPeriod({ from, to }: TimePeriod, timeZone: string): TimeRange {
+  return { from: startOfDayIn(from, timeZone), to: startOfDayIn(addDays(to, 1), timeZone) };
+}
+
 export function rangeOf({ date, timeZone }: SuggestionDay, daysBefore = suggestedDaysBefore): TimeRange {
-  return { from: startOfDayIn(addDays(date, -daysBefore), timeZone), to: startOfDayIn(addDays(date, 1), timeZone) };
+  return rangeOfPeriod({ from: addDays(date, -daysBefore), to: date }, timeZone);
 }
 
 export function startsWithin({ startsAt }: TimeSpan, { from, to }: TimeRange) {

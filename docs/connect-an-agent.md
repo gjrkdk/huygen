@@ -216,6 +216,8 @@ For a session you sat through, **Book as my hours** on the time page proposes on
 
 On the time page you choose which project a repository or folder goes to, or that Huygen never suggests it, which also leaves its sessions out. You choose this per workspace, and suggestions from your activity use the same choice.
 
+The week view shows how long agents worked per project that week, apart from the hours. In a workspace with colleagues, the owner and admins see that total per project for each member, over days in UTC. They never see your sessions, when they ran, your machines, or agent time in a repository or folder that you chose no project for in that workspace.
+
 ### Updating and stopping
 
 Update the plugin from a shell and start Claude Code again:

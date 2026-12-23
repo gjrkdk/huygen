@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { redirectToSignIn } from "@/lib/sign-in";
+import { agentSessionTexts } from "@/lib/agent-sessions";
 import { serverClient } from "@/lib/api";
 import { chosenPerson, timeViewer } from "@/lib/time-viewer";
 import { PersonFilter } from "../person-filter";
 import { projectOptionsOf } from "../project-option";
 import { formatPeriod } from "@huygen/api/format";
+import { AgentTimeOfWeek } from "./agent-time-of-week";
 import { LocalWeekRedirect } from "./local-week-redirect";
 import { WeekGrid } from "./week-grid";
 
@@ -53,6 +55,14 @@ export default async function WeekPage({ searchParams }: { searchParams: Promise
         projects={projectOptions}
         people={viewer.people}
         personId={person ?? viewer.userId}
+      />
+      <AgentTimeOfWeek
+        key={`agent-time/${period.from}/${person ?? ""}`}
+        from={period.from}
+        to={period.to}
+        personId={person}
+        showsPeople={viewer.people !== null}
+        texts={await agentSessionTexts()}
       />
     </main>
   );
