@@ -1,0 +1,270 @@
+{
+  "suggestions": [
+    {
+      "id": "7feb6b3664fca885fbf6c8c20ee784db2405ae65ad9bc0a891f1e6cd93f840a3",
+      "date": "2026-12-21",
+      "note": "yesterday",
+      "projectId": "160ca046-e4c2-42c6-9bb4-8e088ebc066b",
+      "taskId": null,
+      "places": [
+        {
+          "kind": "repository",
+          "id": "acme/portal",
+          "name": "acme/portal"
+        }
+      ],
+      "moments": [
+        {
+          "at": "2026-12-21T16:00:00.000Z",
+          "time": "13:00",
+          "kind": "prompt",
+          "source": "agent",
+          "agent": "Claude Code",
+          "place": "acme/portal",
+          "title": "yesterday",
+          "url": null,
+          "madeWithAgent": false
+        }
+      ],
+      "kind": "moment_question"
+    },
+    {
+      "id": "e51a3fa03d34a728cfe0a28cb901b6680285ae882c1db8ba19135e54e83dd0c9",
+      "date": "2026-12-22",
+      "note": null,
+      "projectId": "160ca046-e4c2-42c6-9bb4-8e088ebc066b",
+      "taskId": null,
+      "places": [
+        {
+          "kind": "repository",
+          "id": "acme/portal",
+          "name": "acme/portal"
+        }
+      ],
+      "moments": [
+        {
+          "at": "2026-12-22T14:20:00.000Z",
+          "time": "11:20",
+          "kind": "commit",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Pushed during the weekly",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        }
+      ],
+      "kind": "moment_question"
+    },
+    {
+      "id": "9f695b86f91eacf1b0de94d4361ad3ffff4fae8a9f94c95306ca8a0c33729c0b",
+      "date": "2026-12-22",
+      "note": "Discount codes",
+      "projectId": null,
+      "taskId": null,
+      "places": [
+        {
+          "kind": "linear_project",
+          "id": "northwind-shop",
+          "name": "Northwind shop"
+        },
+        {
+          "kind": "linear_team",
+          "id": "northwind",
+          "name": "Northwind"
+        }
+      ],
+      "moments": [
+        {
+          "at": "2026-12-22T15:20:00.000Z",
+          "time": "12:20",
+          "kind": "status_change",
+          "source": "linear",
+          "agent": null,
+          "place": "Northwind shop",
+          "title": "Discount codes",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        },
+        {
+          "at": "2026-12-22T15:55:00.000Z",
+          "time": "12:55",
+          "kind": "comment",
+          "source": "linear",
+          "agent": null,
+          "place": "Northwind shop",
+          "title": "Discount codes",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        }
+      ],
+      "kind": "block",
+      "start": "12:05",
+      "end": "12:55",
+      "minutes": 50,
+      "startsAt": "2026-12-22T15:05:00.000Z",
+      "endsAt": "2026-12-22T15:55:00.000Z"
+    },
+    {
+      "id": "6d6fbf5b78f1d57f2f0285fd37461b6d6a5dd2d212b08397ecd6fdc4138d5828",
+      "date": "2026-12-22",
+      "note": null,
+      "projectId": "160ca046-e4c2-42c6-9bb4-8e088ebc066b",
+      "taskId": null,
+      "places": [
+        {
+          "kind": "repository",
+          "id": "acme/portal",
+          "name": "acme/portal"
+        }
+      ],
+      "moments": [
+        {
+          "at": "2026-12-22T19:05:00.000Z",
+          "time": "16:05",
+          "kind": "commit",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Tidy the login page",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        }
+      ],
+      "kind": "moment_question"
+    },
+    {
+      "id": "b73e974021638160cb7ca531c763973aa5d21ad8ff6e405a1cc5b493a96f0406",
+      "kind": "gap_question",
+      "date": "2026-12-22",
+      "start": "16:05",
+      "end": "20:00",
+      "minutes": 235,
+      "startsAt": "2026-12-22T19:05:00.000Z",
+      "endsAt": "2026-12-22T23:00:00.000Z",
+      "projectId": "160ca046-e4c2-42c6-9bb4-8e088ebc066b",
+      "taskId": null
+    }
+  ],
+  "sessionMoments": [
+    {
+      "sessionId": "WyJmYjczM2MyOS1jMjRlLTQ0NjYtOGRmYS0wY2NjMjU5ZjFkMTAiLCJDbGF1ZGUgQ29kZSIsInllc3RlcmRheSJd",
+      "date": "2026-12-21",
+      "moments": [
+        {
+          "at": "2026-12-21T16:20:00.000Z",
+          "time": "13:20",
+          "kind": "issue_opened",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Login fails on Safari",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        },
+        {
+          "at": "2026-12-21T16:41:00.000Z",
+          "time": "13:41",
+          "kind": "comment",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Login fails on Safari",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        }
+      ]
+    },
+    {
+      "sessionId": "WyJmYjczM2MyOS1jMjRlLTQ0NjYtOGRmYS0wY2NjMjU5ZjFkMTAiLCJDbGF1ZGUgQ29kZSIsIm1vcm5pbmciXQ",
+      "date": "2026-12-22",
+      "moments": [
+        {
+          "at": "2026-12-22T12:58:00.000Z",
+          "time": "09:58",
+          "kind": "commit",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Test the session on Safari",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        },
+        {
+          "at": "2026-12-22T13:05:00.000Z",
+          "time": "10:05",
+          "kind": "commit",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Cover the session with tests",
+          "url": "https://example.com/activity",
+          "madeWithAgent": true
+        },
+        {
+          "at": "2026-12-22T13:21:00.000Z",
+          "time": "10:21",
+          "kind": "pull_request_opened",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Repair the login on Safari",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        }
+      ]
+    },
+    {
+      "sessionId": "WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsInJldmlldyJd",
+      "date": "2026-12-22",
+      "moments": [
+        {
+          "at": "2026-12-22T13:44:00.000Z",
+          "time": "10:44",
+          "kind": "review",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Rename the settings",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        }
+      ]
+    },
+    {
+      "sessionId": "WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsIm1lcmdlIl0",
+      "date": "2026-12-22",
+      "moments": [
+        {
+          "at": "2026-12-22T19:18:00.000Z",
+          "time": "16:18",
+          "kind": "pull_request_merged",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Repair the login on Safari",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        }
+      ]
+    },
+    {
+      "sessionId": "WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsImV2ZW5pbmciXQ",
+      "date": "2026-12-22",
+      "moments": [
+        {
+          "at": "2026-12-23T00:40:00.000Z",
+          "time": "21:40",
+          "kind": "comment",
+          "source": "github",
+          "agent": null,
+          "place": "acme/portal",
+          "title": "Login fails on Firefox",
+          "url": "https://example.com/activity",
+          "madeWithAgent": false
+        }
+      ]
+    }
+  ],
+  "unavailableSources": []
+}

@@ -1,0 +1,37 @@
+== pnpm --filter @huygen/domain test
+ Test Files  97 passed (97)
+      Tests  1761 passed (1761)
+exit 0
+== pnpm --filter @huygen/api test
+ Test Files  87 passed | 1 skipped (88)
+      Tests  1008 passed | 3 skipped (1011)
+exit 0
+== pnpm --filter @huygen/web test
+ Test Files  19 passed (19)
+      Tests  109 passed (109)
+exit 0
+== turbo typecheck (domain, api, web)
+ Tasks:    3 successful, 3 total
+exit 0
+== eslint packages/domain packages/api apps/web
+exit 0
+== playwright test agent-sessions activity-suggestions
+  ✓   1 [chromium] › e2e/agent-sessions.spec.ts:27:1 › a user sees the session a machine reported on the time page, with the total of the day, and deletes it (15.1s)
+  ✓   2 [chromium] › e2e/agent-sessions.spec.ts:59:1 › what happened at GitHub during a session shows under it once the suggestions have loaded, and the session does not wait for it (7.6s)
+  ✓   3 [chromium] › e2e/agent-sessions.spec.ts:91:1 › the owner does not see their own agent time when the time page shows a member (15.8s)
+  ✓   4 [calendar] › e2e/activity-suggestions.calendar.spec.ts:5:1 › the time page shows blocks of activity between hours and calendar suggestions; one is approved, one changed and approved, one ignored (17.3s)
+  ✓   5 [calendar] › e2e/activity-suggestions.calendar.spec.ts:63:1 › the time page says that activity suggestions are loading, while the hours and the calendar suggestions are there already (10.6s)
+  ✓   6 [calendar] › e2e/activity-suggestions.calendar.spec.ts:84:1 › ignoring an event gives its time back to the activity in it (10.9s)
+  ✓   7 [calendar] › e2e/activity-suggestions.calendar.spec.ts:96:1 › the profile shows GitHub and Linear as connected, where its app is installed and how to install it on another organization (8.9s)
+  ✓   8 [calendar] › e2e/activity-suggestions.calendar.spec.ts:116:1 › a repository goes to the project picked for its first block, and approve all takes the blocks that have a project (11.6s)
+  ✓   9 [calendar] › e2e/activity-suggestions.calendar.spec.ts:143:1 › a single moment is asked about without times, and an answer makes it an hour (11.7s)
+  ✓  10 [calendar] › e2e/activity-suggestions.calendar.spec.ts:168:1 › an empty stretch between work on one project is asked about, and one click makes it an hour (13.1s)
+  ✓  11 [calendar] › e2e/activity-suggestions.calendar.spec.ts:196:1 › a repository is never suggested again until the profile undoes it (13.3s)
+  ✓  12 [calendar] › e2e/activity-suggestions.calendar.spec.ts:216:1 › the time page names a source that cannot be reached, and still shows the calendar suggestions (18.3s)
+  12 passed (4.0m)
+exit 0
+== gh pr checks 352 (head 8201617)
+check	pass	7m36s	https://github.com/gjrkdk/huygen/actions/runs/51217903965/job/158200370303	
+docker	pass	1m7s	https://github.com/gjrkdk/huygen/actions/runs/51217903965/job/158200370652	
+e-invoices	pass	46s	https://github.com/gjrkdk/huygen/actions/runs/51217903965/job/158200369667	
+hosted	pass	57s	https://github.com/gjrkdk/huygen/actions/runs/51217903965/job/158200370177	

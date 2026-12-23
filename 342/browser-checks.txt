@@ -1,0 +1,172 @@
+D = 2026-12-22, time zone America/Sao_Paulo. Laptop: user types prompts. Server: does not. * = commit made with an agent.
+
+## Phase 1: no agent sessions
+suggestions:
+  D-1 block 13:05-13:45 [13:20 issue_opened, 13:41 comment]
+  D block 09:15-11:20 [09:32 commit, 09:58 commit, 10:05 commit*, 10:21 pull_request_opened, 10:44 review, 11:20 commit]
+  D block 12:05-12:55 [12:20 status_change, 12:55 comment]
+  D block 15:50-16:20 [16:05 commit, 16:18 pull_request_merged]
+  D question [21:40 comment]
+sessionMoments:
+  (none)
+PASS baseline: agent commit 10:05 is listed under a block
+     got      true
+PASS baseline: sessionMoments is empty
+     got      []
+
+## Phase 2: sessions that cover nothing (other repository, during Linear work, 2 minutes away from 10:44 and 11:20)
+suggestions:
+  D-1 block 13:05-13:45 [13:20 issue_opened, 13:41 comment]
+  D block 09:15-11:20 [09:32 commit, 09:58 commit, 10:05 commit*, 10:21 pull_request_opened, 10:44 review, 11:20 commit]
+  D block 12:05-12:55 [12:20 status_change, 12:55 comment]
+  D block 15:50-16:20 [16:05 commit, 16:18 pull_request_merged]
+  D question [21:40 comment]
+sessionMoments:
+  (none)
+PASS outside: suggestions identical to baseline
+     got      ["D-1 block 13:05-13:45 [13:20 issue_opened, 13:41 comment]","D block 09:15-11:20 [09:32 commit, 09:58 commit, 10:05 commit*, 10:21 pull_request_opened, 10:44 review, 11:20 commit]","D block 12:05-12:55 [12:20 status_change, 12:55 comment]","D block 15:50-16:20 [16:05 commit, 16:18 pull_request_merged]","D question [21:40 comment]"]
+PASS outside: nothing under a session
+     got      []
+
+## Phase 3: Laptop works 09:59-10:20 today and 13:00-13:45 yesterday at acme/portal
+suggestions:
+  D-1 question [13:00 prompt]
+  D block 09:15-11:20 [09:32 commit, 09:59 prompt, 10:44 review, 11:20 commit]
+  D block 12:05-12:55 [12:20 status_change, 12:55 comment]
+  D block 15:50-16:20 [16:05 commit, 16:18 pull_request_merged]
+  D question [21:40 comment]
+sessionMoments:
+  D session 09:59-10:20: 09:58 commit, 10:05 commit*, 10:21 pull_request_opened
+  D-1 session 13:00-13:45: 13:20 issue_opened, 13:41 comment
+PASS covered: listed per session, one minute of room on both sides (09:58 and 10:21)
+     got      ["D session 09:59-10:20: 09:58 commit, 10:05 commit*, 10:21 pull_request_opened","D-1 session 13:00-13:45: 13:20 issue_opened, 13:41 comment"]
+PASS covered: none of these is in any suggestion
+     got      []
+PASS covered: prompts stay the user's own
+     got      [true,true]
+PASS covered: uncovered 09:32, 16:05 and Linear 12:20 stay own
+     got      [true,true,true,true]
+PASS page: morning session lists time, kind and title
+     got      ["09:58 Commit: Test the session on Safari GitHub, acme/portal","10:05 Commit: Cover the session with tests GitHub, acme/portal, made with an agent","10:21 Pull request opened: Repair the login on Safari GitHub, acme/portal"]
+page, morning session: ["09:58 Commit: Test the session on Safari GitHub, acme/portal","10:05 Commit: Cover the session with tests GitHub, acme/portal, made with an agent","10:21 Pull request opened: Repair the login on Safari GitHub, acme/portal"]
+PASS page: morning session has 3 moments
+     got      3
+PASS page: each title is a link
+     got      ["https://example.com/activity","https://example.com/activity","https://example.com/activity"]
+PASS page: 10:05 agent commit is in no block on the page
+     got      0
+
+## Phase 4: Server works 10:43-10:45 (review) and 16:17-16:19 (merge)
+suggestions:
+  D-1 question [13:00 prompt]
+  D block 09:15-10:00 [09:32 commit, 09:59 prompt]
+  D question [11:20 commit]
+  D block 12:05-12:55 [12:20 status_change, 12:55 comment]
+  D question [16:05 commit]
+  D question [21:40 comment]
+sessionMoments:
+  D session 09:59-10:20: 09:58 commit, 10:05 commit*, 10:21 pull_request_opened
+  D session 10:43-10:45: 10:44 review
+  D session 16:17-16:19: 16:18 pull_request_merged
+  D-1 session 13:00-13:45: 13:20 issue_opened, 13:41 comment
+PASS review and merged pull request go to the Server sessions
+     got      ["D session 10:43-10:45: 10:44 review","D session 16:17-16:19: 16:18 pull_request_merged"]
+PASS review and merge are in no suggestion
+     got      [false,false]
+
+## Phase 5a: project remembered for acme/portal, a block approved as hour 20:00-20:30
+suggestions:
+  D-1 question [13:00 prompt]
+  D question [11:20 commit]
+  D block 12:05-12:55 [12:20 status_change, 12:55 comment]
+  D question [16:05 commit]
+  D gap 16:05-20:00
+  D gap 20:30-21:40
+  D question [21:40 comment]
+sessionMoments:
+  D session 09:59-10:20: 09:58 commit, 10:05 commit*, 10:21 pull_request_opened
+  D session 10:43-10:45: 10:44 review
+  D session 16:17-16:19: 16:18 pull_request_merged
+  D-1 session 13:00-13:45: 13:20 issue_opened, 13:41 comment
+PASS before: gap question ends at the 21:40 comment, which is a moment question
+     got      [true,true]
+
+## Phase 5b: Server works 21:35-21:45
+suggestions:
+  D-1 question [13:00 prompt]
+  D question [11:20 commit]
+  D block 12:05-12:55 [12:20 status_change, 12:55 comment]
+  D question [16:05 commit]
+  D gap 16:05-20:00
+sessionMoments:
+  D session 09:59-10:20: 09:58 commit, 10:05 commit*, 10:21 pull_request_opened
+  D session 10:43-10:45: 10:44 review
+  D session 16:17-16:19: 16:18 pull_request_merged
+  D session 21:35-21:45: 21:40 comment
+  D-1 session 13:00-13:45: 13:20 issue_opened, 13:41 comment
+PASS after: no gap question and no moment question
+     got      [false,false]
+PASS after: the comment is under the evening session
+     got      ["D session 21:35-21:45: 21:40 comment"]
+PASS 19:30 agent commit that no session covers: unchanged (in neither list, as before)
+     got      [false,false,false]
+
+revoke Server: HTTP 204
+
+## Phase 6: Server revoked
+suggestions:
+  D-1 question [13:00 prompt]
+  D question [11:20 commit]
+  D block 12:05-12:55 [12:20 status_change, 12:55 comment]
+  D question [16:05 commit]
+  D gap 16:05-20:00
+sessionMoments:
+  D session 09:59-10:20: 09:58 commit, 10:05 commit*, 10:21 pull_request_opened
+  D session 10:43-10:45: 10:44 review
+  D session 16:17-16:19: 16:18 pull_request_merged
+  D session 21:35-21:45: 21:40 comment
+  D-1 session 13:00-13:45: 13:20 issue_opened, 13:41 comment
+PASS revoked machine: same moments under sessions
+     got      ["D session 09:59-10:20: 09:58 commit, 10:05 commit*, 10:21 pull_request_opened","D session 10:43-10:45: 10:44 review","D session 16:17-16:19: 16:18 pull_request_merged","D session 21:35-21:45: 21:40 comment","D-1 session 13:00-13:45: 13:20 issue_opened, 13:41 comment"]
+PASS revoked machine: same suggestions
+     got      ["D-1 question [13:00 prompt]","D question [11:20 commit]","D block 12:05-12:55 [12:20 status_change, 12:55 comment]","D question [16:05 commit]","D gap 16:05-20:00"]
+PASS page: sessions are shown while the suggestions request is held; the GitHub lists appear after it answers
+
+## MCP list_activity_suggestions
+5 activity suggestions from 15 Dec 2026 to 22 Dec 2026:
+21 Dec 2026, how long did this take? (suggestion 7feb6b3664fca885fbf6c8c20ee784db2405ae65ad9bc0a891f1e6cd93f840a3, project 160ca046-e4c2-42c6-9bb4-8e088ebc066b)
+- 13:00, prompt in acme/portal from Claude Code: yesterday
+22 Dec 2026, how long did this take? (suggestion e51a3fa03d34a728cfe0a28cb901b6680285ae882c1db8ba19135e54e83dd0c9, project 160ca046-e4c2-42c6-9bb4-8e088ebc066b)
+- 11:20, commit in acme/portal on GitHub: Pushed during the weekly
+22 Dec 2026, 12:05 to 12:55 (suggestion 9f695b86f91eacf1b0de94d4361ad3ffff4fae8a9f94c95306ca8a0c33729c0b)
+- 12:20, status change in Northwind shop on Linear: Discount codes
+- 12:55, comment in Northwind shop on Linear: Discount codes
+22 Dec 2026, how long did this take? (suggestion 6d6fbf5b78f1d57f2f0285fd37461b6d6a5dd2d212b08397ecd6fdc4138d5828, project 160ca046-e4c2-42c6-9bb4-8e088ebc066b)
+- 16:05, commit in acme/portal on GitHub: Tidy the login page
+22 Dec 2026, 16:05 to 20:00, did you work on this in between? (suggestion b73e974021638160cb7ca531c763973aa5d21ad8ff6e405a1cc5b493a96f0406, project 160ca046-e4c2-42c6-9bb4-8e088ebc066b)
+21 Dec 2026, at GitHub while an agent worked there, not suggested as the user's own work (agent session WyJmYjczM2MyOS1jMjRlLTQ0NjYtOGRmYS0wY2NjMjU5ZjFkMTAiLCJDbGF1ZGUgQ29kZSIsInllc3RlcmRheSJd)
+- 13:20, issue opened in acme/portal on GitHub: Login fails on Safari
+- 13:41, comment in acme/portal on GitHub: Login fails on Safari
+22 Dec 2026, at GitHub while an agent worked there, not suggested as the user's own work (agent session WyJmYjczM2MyOS1jMjRlLTQ0NjYtOGRmYS0wY2NjMjU5ZjFkMTAiLCJDbGF1ZGUgQ29kZSIsIm1vcm5pbmciXQ)
+- 09:58, commit in acme/portal on GitHub: Test the session on Safari
+- 10:05, commit in acme/portal on GitHub: Cover the session with tests, made with an agent
+- 10:21, pull request opened in acme/portal on GitHub: Repair the login on Safari
+22 Dec 2026, at GitHub while an agent worked there, not suggested as the user's own work (agent session WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsInJldmlldyJd)
+- 10:44, review in acme/portal on GitHub: Rename the settings
+22 Dec 2026, at GitHub while an agent worked there, not suggested as the user's own work (agent session WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsIm1lcmdlIl0)
+- 16:18, pull request merged in acme/portal on GitHub: Repair the login on Safari
+22 Dec 2026, at GitHub while an agent worked there, not suggested as the user's own work (agent session WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsImV2ZW5pbmciXQ)
+- 21:40, comment in acme/portal on GitHub: Login fails on Firefox
+PASS MCP: structured sessionMoments equals REST
+     got      [{"sessionId":"WyJmYjczM2MyOS1jMjRlLTQ0NjYtOGRmYS0wY2NjMjU5ZjFkMTAiLCJDbGF1ZGUgQ29kZSIsInllc3RlcmRheSJd","date":"2026-12-21","moments":[{"at":"2026-12-21T16:20:00.000Z","time":"13:20","kind":"issue_opened","source":"github","agent":null,"place":"acme/portal","title":"Login fails on Safari","url":"https://example.com/activity","madeWithAgent":false},{"at":"2026-12-21T16:41:00.000Z","time":"13:41","kind":"comment","source":"github","agent":null,"place":"acme/portal","title":"Login fails on Safari","url":"https://example.com/activity","madeWithAgent":false}]},{"sessionId":"WyJmYjczM2MyOS1jMjRlLTQ0NjYtOGRmYS0wY2NjMjU5ZjFkMTAiLCJDbGF1ZGUgQ29kZSIsIm1vcm5pbmciXQ","date":"2026-12-22","moments":[{"at":"2026-12-22T12:58:00.000Z","time":"09:58","kind":"commit","source":"github","agent":null,"place":"acme/portal","title":"Test the session on Safari","url":"https://example.com/activity","madeWithAgent":false},{"at":"2026-12-22T13:05:00.000Z","time":"10:05","kind":"commit","source":"github","agent":null,"place":"acme/portal","title":"Cover the session with tests","url":"https://example.com/activity","madeWithAgent":true},{"at":"2026-12-22T13:21:00.000Z","time":"10:21","kind":"pull_request_opened","source":"github","agent":null,"place":"acme/portal","title":"Repair the login on Safari","url":"https://example.com/activity","madeWithAgent":false}]},{"sessionId":"WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsInJldmlldyJd","date":"2026-12-22","moments":[{"at":"2026-12-22T13:44:00.000Z","time":"10:44","kind":"review","source":"github","agent":null,"place":"acme/portal","title":"Rename the settings","url":"https://example.com/activity","madeWithAgent":false}]},{"sessionId":"WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsIm1lcmdlIl0","date":"2026-12-22","moments":[{"at":"2026-12-22T19:18:00.000Z","time":"16:18","kind":"pull_request_merged","source":"github","agent":null,"place":"acme/portal","title":"Repair the login on Safari","url":"https://example.com/activity","madeWithAgent":false}]},{"sessionId":"WyI3YWRhZGUzZS1lOWRiLTQzYzYtYTc5NS0wNDFjMTY5NzVjYWIiLCJDbGF1ZGUgQ29kZSIsImV2ZW5pbmciXQ","date":"2026-12-22","moments":[{"at":"2026-12-23T00:40:00.000Z","time":"21:40","kind":"comment","source":"github","agent":null,"place":"acme/portal","title":"Login fails on Firefox","url":"https://example.com/activity","madeWithAgent":false}]}]
+PASS MCP: text names each session
+     got      true
+
+## Without GitHub connected
+GET /v1/activity-suggestions: HTTP 200 {"suggestions":[{"id":"f0724c6fd4859a5ae98e591fb30b35f52a3b22e2c33f12b36e90ac58d325e69f","date":"2026-12-22","note":"no-github","projectId":null,"taskId":null,"places":[{"kind":"repository","id":"acme/portal","name":"acme/portal"}],"moments":[{"at":"2026-12-22T12:00:00.000Z","time":"09:00","kind":"prompt","source":"agent","agent":"Claude Code","place":"acme/portal","title":"no-github","url":null,"madeWithAgent":false}],"kind":"moment_question"}],"sessionMoments":[],"unavailableSources":[]}
+PASS without GitHub: no session moments
+     got      []
+PASS without GitHub: session shows, without a list
+     got      0
+
+25 of 25 checks passed
