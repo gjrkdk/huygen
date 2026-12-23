@@ -151,3 +151,9 @@
 - Symptom: in review of PR #349, a prompt with `$(touch file)` in Claude Code 2.1.138 created the file. Nothing was reported, and Claude Code showed `SessionEnd hook [sh] failed`.
 - Cause: the hooks had `"command": "sh"` with the script in `"args"`. Claude Code knows `args` since 2.1.139; an older version ignores it and starts a bare `sh`, which reads the hook's input, with the prompt and the output of tools in it, as a script. The tests started the command with its `args` themselves, so they never saw this.
 - Fix: the whole command is in `command`, with the path of the script in double quotes, and the tests run it through `sh -c` as Claude Code does. A hook never has a bare interpreter as its `command`: a field that an older version ignores must not change what is executed.
+
+## The type check failed because a build emptied its folder
+
+- Symptom: in CI on PR #353, `@huygen/web#typecheck` failed with `error TS6053: File '…/apps/web/.next/types/validator.ts' not found`, and the same for `cache-life.d.ts`. The branch changed no build or TypeScript configuration.
+- Cause: `pnpm check` lets Turborepo run the type check and `next build` of the web app at the same time. The type check ran `next typegen`, which writes to `.next/types`, and then `tsc`, which first lists the files there and reads them later. `next build` empties `.next` when it starts and writes the types again a moment later. When that falls between the listing and the reading, the files are gone. Locally, one of ten type checks next to a build that started at different moments failed too, with `Cannot find module './routes.js'` in `validator.ts`.
+- Fix: the type check has its own folder. `NEXT_OUTPUT=typecheck` makes `next typegen` write to `.next-typecheck`, and `tsconfig.typecheck.json` reads only that and leaves out `next-env.d.ts`, which the build and `next typegen` both write. Two tasks that Turborepo may run at once never share a folder that one of them empties.

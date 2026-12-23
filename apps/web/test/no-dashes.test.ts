@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const webRoot = join(import.meta.dirname, "..");
-const ignored = new Set(["node_modules", ".next", "test-results", "playwright-report"]);
+const ignored = new Set(["node_modules", ".next", ".next-typecheck", "test-results", "playwright-report"]);
 const dashes = new RegExp(`[${String.fromCharCode(0x2013, 0x2014)}]`);
 
 function sourceFiles(directory: string): string[] {
