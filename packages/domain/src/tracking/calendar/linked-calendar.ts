@@ -3,9 +3,12 @@ import { CalendarUnavailable, NoCalendarConnected, NotACalendar, type Calendar, 
 import { linksOf, nameToShow, renameCalendarLink, type CalendarLinkSource, type StoredLink } from "./calendar-links";
 import type { KeptCalendarLinks } from "./kept-calendar-links";
 
-function eachOnce(events: SourcedCalendarEvent[]) {
+function eachOnceAndBusyWhenAnyCopyIs(events: SourcedCalendarEvent[]) {
   const byId = new Map<string, SourcedCalendarEvent>();
-  for (const event of events) if (byId.get(event.id)?.free ?? true) byId.set(event.id, event);
+  for (const event of events) {
+    const known = byId.get(event.id);
+    if (!known || known.free) byId.set(event.id, event);
+  }
   return [...byId.values()];
 }
 
@@ -20,7 +23,7 @@ export function linkedCalendar(database: Database, source: CalendarLinkSource, k
     }
   }
 
-  async function readLink(link: StoredLink, range: CalendarRange): Promise<SourcedCalendarEvent[]> {
+  async function readEventsAndUpdateName(link: StoredLink, range: CalendarRange): Promise<SourcedCalendarEvent[]> {
     const reading = await kept.readingOf(link, () => source.read(link.address));
     if (reading.outcome === "stopped_working") return [];
     if (reading.outcome !== "calendar") throw new CalendarUnavailable();
@@ -34,7 +37,7 @@ export function linkedCalendar(database: Database, source: CalendarLinkSource, k
     async eventsOf(userId, range) {
       const links = await asMemberUser(database, userId, (transaction) => linksOf(transaction, { userId }));
       if (links.length === 0) throw new NoCalendarConnected();
-      return eachOnce((await Promise.all(links.map((link) => readLink(link, range)))).flat());
+      return eachOnceAndBusyWhenAnyCopyIs((await Promise.all(links.map((link) => readEventsAndUpdateName(link, range)))).flat());
     },
   };
 }

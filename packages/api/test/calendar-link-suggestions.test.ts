@@ -207,6 +207,17 @@ describe("the suggestions from calendar links", () => {
     expect((await suggestions()).map(({ title }) => title)).toEqual(["New call"]);
   });
 
+  it("leave nothing in memory after the link is removed", async () => {
+    const { add, suggestions, send, kept, userId } = await user({ work: feed("Work", call) });
+    const id = await add("work");
+    await suggestions();
+
+    expect((await send("DELETE", `/v1/profile/calendar-links/${id}`)).status).toBe(204);
+
+    const readAgain = feed("Read again");
+    expect(await kept.readingOf({ id, userId }, async () => readAgain)).toBe(readAgain);
+  });
+
   it("leave nothing in memory after the account is deleted", async () => {
     const { add, suggestions, send, kept, email, userId } = await user({ work: feed("Work", call) });
     const id = await add("work");

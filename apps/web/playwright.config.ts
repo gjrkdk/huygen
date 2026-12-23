@@ -49,7 +49,7 @@ const fakeProviderKeys = {
 
 const providersLeftOut = {};
 
-const fakeSuggestions = { GOOGLE_CALENDAR: "fake", CALENDAR_LINKS: "fake", ACTIVITY_SOURCE: "fake" };
+const fakeSuggestions = { GOOGLE_CALENDAR: "fake", ACTIVITY_SOURCE: "fake" };
 
 const suggestionsLeftOut = {};
 
@@ -73,6 +73,7 @@ function appServer(
       STRIPE_URL: `http://localhost:${fakeServicesPort}/stripe`,
       HARVEST_URL: `http://localhost:${fakeServicesPort}/harvest/v2`,
       PEPPOL_TRANSPORT: "fake",
+      CALENDAR_LINKS: "fake",
       PEPPOL_FAKE_PARTICIPANTS: "0208:0987654394",
       PEPPOL_FAKE_VERIFIED_AFTER_READS: "2",
       PEPPOL_FAKE_DELIVERED_AFTER_READS: "2",
