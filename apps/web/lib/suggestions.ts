@@ -15,7 +15,7 @@ const quickAnswerMilliseconds = 300;
 
 type Problem = "notConnected" | "loadFailed";
 
-type Loaded<Suggestion, Source> = { suggestions: Suggestion[]; unavailableSources?: Source[] } | { problem: Problem };
+type Loaded<Suggestion, Source, AtSession> = { suggestions: Suggestion[]; unavailableSources?: Source[]; sessionMoments?: AtSession[] } | { problem: Problem };
 
 function problemOf({ status }: { status: number }): { problem: Problem } {
   return { problem: status === 409 ? "notConnected" : "loadFailed" };
@@ -31,19 +31,28 @@ export async function loadActivitySuggestions(day: SuggestionDay) {
   return response.ok ? response.json() : problemOf(response);
 }
 
-type SuggestionOf<Load extends (day: SuggestionDay) => Promise<unknown>> = Extract<Awaited<ReturnType<Load>>, { suggestions: unknown[] }>["suggestions"][number];
+type AnswerOf<Load extends (day: SuggestionDay) => Promise<unknown>> = Extract<Awaited<ReturnType<Load>>, { suggestions: unknown[] }>;
+
+type SuggestionOf<Load extends (day: SuggestionDay) => Promise<unknown>> = AnswerOf<Load>["suggestions"][number];
 
 export type CalendarSuggestion = SuggestionOf<typeof loadCalendarSuggestions>;
 
 export type ActivitySuggestion = SuggestionOf<typeof loadActivitySuggestions>;
 
+export type SessionMoments = AnswerOf<typeof loadActivitySuggestions>["sessionMoments"][number];
+
 export type GapQuestion = Extract<ActivitySuggestion, { kind: "gap_question" }>;
 
 export type SuggestionFromMoments = Exclude<ActivitySuggestion, GapQuestion>;
 
-export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloadOnChangeOf: unknown, load: (day: SuggestionDay) => Promise<Loaded<Suggestion, Source>>) {
+export function useSuggestions<Suggestion, Source = never, AtSession = never>(
+  reads: boolean,
+  reloadOnChangeOf: unknown,
+  load: (day: SuggestionDay) => Promise<Loaded<Suggestion, Source, AtSession>>,
+) {
   const [asked, setAsked] = useState<SuggestionDay | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
+  const [sessionMoments, setSessionMoments] = useState<AtSession[]>([]);
   const [unavailableSources, setUnavailableSources] = useState<Source[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [loading, setLoading] = useState(false);
@@ -61,7 +70,10 @@ export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloa
         if (thisLoad !== newestLoad.current) return;
         clearTimeout(sayLoading);
         setLoading(false);
-        if ("suggestions" in loaded) setSuggestions(loaded.suggestions);
+        if ("suggestions" in loaded) {
+          setSuggestions(loaded.suggestions);
+          setSessionMoments(loaded.sessionMoments ?? []);
+        }
         setUnavailableSources("suggestions" in loaded ? (loaded.unavailableSources ?? []) : []);
         setProblem("problem" in loaded ? loaded.problem : null);
       });
@@ -75,6 +87,7 @@ export function useSuggestions<Suggestion, Source = never>(reads: boolean, reloa
     asked,
     loading: reads && loading,
     suggestions: reads ? suggestions : [],
+    sessionMoments: reads ? sessionMoments : [],
     unavailableSources: reads ? unavailableSources : [],
     problem: reads ? problem : null,
     forget: (isDecided: (suggestion: Suggestion) => boolean) => {

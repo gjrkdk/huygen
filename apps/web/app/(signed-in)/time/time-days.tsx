@@ -143,7 +143,7 @@ export function TimeDays({
         onApprove={onApprove}
         onIgnore={onIgnore}
       >
-        <ActivityMoments moments={suggestion.moments} texts={activityTexts} />
+        <ActivityMoments label={activityTexts.moments} moments={suggestion.moments} texts={activityTexts} />
         {suggestion.places.map((place) => (
           <NeverSuggestPlace
             key={`${place.kind}-${place.id}`}
@@ -252,7 +252,7 @@ export function TimeDays({
                 </ul>
               )}
               {on(date, fromAgents.days).map((agentDay) => (
-                <AgentSessions key={date} day={agentDay} texts={agentTexts} />
+                <AgentSessions key={date} day={agentDay} sessionMoments={on(date, fromActivity.sessionMoments)} texts={agentTexts} activityTexts={activityTexts} />
               ))}
             </section>
           );

@@ -3,6 +3,7 @@ import { and, eq, handledMoments, inArray, sql, type Database, type Transaction 
 import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { rejectInvalid } from "../../invalid-input";
+import { sessionStretchesEndingFrom } from "../agent/agent-sessions";
 import { typedPromptsOf } from "../agent/prompts";
 import { addTimeEntryIn } from "../add-time-entry";
 import { NoCalendarConnected, type Calendar, type SourcedCalendarEvent } from "../calendar/calendar";
@@ -33,6 +34,7 @@ import { gapsBetween, isPartOfHourOn, type Gap, type WorkItem } from "./activity
 import { choiceFor, decidingPlacesOf, destinationFor, isSamePlace, placeChoicesOf, placeKeyOf, rememberPlace, type PlaceChoices, type PlaceKey } from "./activity-choices";
 import { ActivityUnavailable, NoActivitySourceConnected, type ActivityMoment, type ActivityPlace, type ActivityProvider, type ActivitySource, type FoundActivity } from "./activity-source";
 import { gapKeyOf, ignoredGapsIn, rememberIgnoredGap } from "./ignored-gaps";
+import { perSessionAndDay, roomAroundStretch, splitBySessions } from "./session-moments";
 
 export interface ActivitySources {
   activity: ActivitySource | null;
@@ -82,8 +84,15 @@ interface GapQuestionSuggestion extends SuggestedTimes {
 
 export type ActivitySuggestion = BlockSuggestion | MomentQuestionSuggestion | GapQuestionSuggestion;
 
+export interface SessionMoments {
+  sessionId: string;
+  date: string;
+  moments: SuggestedMoment[];
+}
+
 export interface ActivitySuggestions {
   suggestions: ActivitySuggestion[];
+  sessionMoments: SessionMoments[];
   unavailableSources: ActivityProvider[];
 }
 
@@ -150,6 +159,7 @@ interface SuggestedGap {
 
 interface FoundSuggestions {
   suggested: (SuggestedGroup | SuggestedGap)[];
+  sessionMoments: SessionMoments[];
   unavailableSources: ActivityProvider[];
 }
 
@@ -282,9 +292,15 @@ function earliestOf(suggested: SuggestedGroup | SuggestedGap) {
 async function suggestedActivity(database: Database, actor: Actor, { activity, calendar }: ActivitySources, day: SuggestionDay, daysOfMoments = rangeOf(day)) {
   const asked = rangeOf(day);
   const range = widened(asked);
-  const [{ moments: found, unavailableSources }, events] = await Promise.all([promptsAndMomentsOf(database, actor, activity, widened(daysOfMoments), range), eventsIn(calendar, actor, range)]);
-  const moments = found.filter(({ madeWithAgent }) => !madeWithAgent);
-  const commitsWithAgent = found.filter(({ madeWithAgent }) => madeWithAgent);
+  const rangeOfMoments = widened(daysOfMoments);
+  const [{ moments: found, unavailableSources }, events, sessions] = await Promise.all([
+    promptsAndMomentsOf(database, actor, activity, rangeOfMoments, range),
+    eventsIn(calendar, actor, range),
+    sessionStretchesEndingFrom(database, actor, new Date(rangeOfMoments.from.getTime() - roomAroundStretch)),
+  ]);
+  const { atSessions, others } = splitBySessions([...found].sort(inOrder), sessions);
+  const moments = others.filter(({ madeWithAgent }) => !madeWithAgent);
+  const commitsWithAgent = others.filter(({ madeWithAgent }) => madeWithAgent);
   const { hours, suggestedEvents, handled, ignored, choices } = await asUser(database, actor, async (transaction) => {
     const hours = await timedHoursOf(transaction, actor, range);
     return {
@@ -295,7 +311,8 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
       choices: await placeChoicesOf(transaction, actor),
     };
   });
-  const suggestible = moments.filter((moment) => choiceFor(moment, choices) !== "never suggested");
+  const isSuggestible = (moment: ActivityMoment) => choiceFor(moment, choices) !== "never suggested";
+  const suggestible = moments.filter(isSuggestible);
   const busy = [...hours, ...suggestedEvents.map(({ event }) => event)];
   const isHandled = (moment: ActivityMoment) => handled.has(momentKeyOf(moment));
   const groups = blocksAndQuestionsOf(suggestible, busy, {
@@ -318,19 +335,23 @@ async function suggestedActivity(database: Database, actor: Actor, { activity, c
       .filter((group) => startsWithin(spanOf(group), asked))
       .map((group): SuggestedGroup => ({ group, suggestion: suggestionOf(group, commitsWithAgent, choices, day.timeZone), choices })),
     gaps: gaps.filter((gap) => startsWithin(gap, asked)).map((gap): SuggestedGap => ({ gap, suggestion: gapSuggestionOf(gap, day.timeZone) })),
+    sessionMoments: perSessionAndDay(
+      atSessions.filter(({ moment, stretch }) => isSuggestible(moment) && startsWithin(stretch, asked)),
+      (moment) => localDateOf(moment, day.timeZone),
+    ).map(({ moments, ...sessionOnDay }) => ({ ...sessionOnDay, moments: moments.map((moment) => suggestedMomentOf(moment, day.timeZone)) })),
     unavailableSources,
   };
 }
 
 async function suggestedInOrder(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay): Promise<FoundSuggestions> {
-  const { groups, gaps, unavailableSources } = await suggestedActivity(database, actor, sources, day);
-  return { suggested: [...groups, ...gaps].sort((one, other) => earliestOf(one) - earliestOf(other)), unavailableSources };
+  const { groups, gaps, ...found } = await suggestedActivity(database, actor, sources, day);
+  return { suggested: [...groups, ...gaps].sort((one, other) => earliestOf(one) - earliestOf(other)), ...found };
 }
 
 export async function listActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, input: SuggestionDay): Promise<ActivitySuggestions> {
   const day = validatedDay(input);
-  const { suggested, unavailableSources } = await suggestedInOrder(database, actor, sources, day);
-  return { suggestions: suggested.map(({ suggestion }) => suggestion), unavailableSources };
+  const { suggested, ...found } = await suggestedInOrder(database, actor, sources, day);
+  return { suggestions: suggested.map(({ suggestion }) => suggestion), ...found };
 }
 
 async function suggestedWithId(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay, id: string) {

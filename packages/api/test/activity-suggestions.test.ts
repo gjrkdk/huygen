@@ -237,7 +237,7 @@ describe("/v1/activity-suggestions", () => {
 
     const listing = await failing.request(suggestionsOfTheDay, { headers: { cookie } });
     expect(listing.status).toBe(200);
-    expect(await listing.json()).toEqual({ suggestions: [], unavailableSources: ["github"] });
+    expect(await listing.json()).toEqual({ suggestions: [], sessionMoments: [], unavailableSources: ["github"] });
 
     const fromCalendar = await failing.request(suggestionsOfTheDay.replace("activity", "calendar"), { headers: { cookie } });
     expect(((await fromCalendar.json()) as { suggestions: object[] }).suggestions).toHaveLength(1);

@@ -300,7 +300,7 @@ describe("a gap question", () => {
     const unreachable: ProviderActivity = { provider: "github", momentsOf: () => Promise.reject(new ActivityUnavailable()) };
     const failing = { activity: combinedActivity([unreachable]), calendar };
 
-    expect(await listActivitySuggestions(database, actor, failing, day)).toEqual({ suggestions: [], unavailableSources: ["github"] });
+    expect(await listActivitySuggestions(database, actor, failing, day)).toEqual({ suggestions: [], sessionMoments: [], unavailableSources: ["github"] });
     await expect(approveActivitySuggestion(database, actor, failing, { ...day, id: gap!.id, projectId: acme.id })).rejects.toThrow(ActivityUnavailable);
   });
 

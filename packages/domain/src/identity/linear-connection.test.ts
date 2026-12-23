@@ -173,7 +173,7 @@ describe("the tokens of the Linear connection", () => {
     await connect(user);
     const unreachable = () => Promise.reject(new ActivityUnavailable());
 
-    expect(await suggestionsOf(user.actor, unreachable)).toEqual({ suggestions: [], unavailableSources: ["linear"] });
+    expect(await suggestionsOf(user.actor, unreachable)).toEqual({ suggestions: [], sessionMoments: [], unavailableSources: ["linear"] });
     linear.takeRefreshesDown();
     await expireAccessTokenOf(user.actor.userId);
 

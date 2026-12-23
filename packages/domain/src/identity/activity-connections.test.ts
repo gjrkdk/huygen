@@ -252,7 +252,7 @@ describe("reading activity through the connection", () => {
     await connect(user);
     const unreachable = () => Promise.reject(new ActivityUnavailable());
 
-    expect(await suggestionsOf(user.actor, unreachable)).toEqual({ suggestions: [], unavailableSources: ["github"] });
+    expect(await suggestionsOf(user.actor, unreachable)).toEqual({ suggestions: [], sessionMoments: [], unavailableSources: ["github"] });
 
     expect(await connectionOf(user)).toEqual(connected);
   });

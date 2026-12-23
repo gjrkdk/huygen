@@ -2057,6 +2057,13 @@
               "$ref": "#/components/schemas/ActivitySuggestion"
             }
           },
+          "sessionMoments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionMoments"
+            },
+            "description": "What happened at GitHub under the user's name in a repository while an agent session worked there, per session and day. It belongs to the session and is in no suggestion; a moment during several sessions is listed under each"
+          },
           "unavailableSources": {
             "type": "array",
             "items": {
@@ -2071,6 +2078,7 @@
         },
         "required": [
           "suggestions",
+          "sessionMoments",
           "unavailableSources"
         ]
       },
@@ -2143,7 +2151,7 @@
             "items": {
               "$ref": "#/components/schemas/ActivityMoment"
             },
-            "description": "What the suggestion rests on, earliest first; a block also lists the commits made with a coding agent in the same place during its time, which do not count for it"
+            "description": "What the suggestion rests on, earliest first; a block also lists the commits made with a coding agent in the same place during its time that no agent session covers, which do not count for it"
           },
           "kind": {
             "type": "string",
@@ -2287,7 +2295,7 @@
           },
           "madeWithAgent": {
             "type": "boolean",
-            "description": "Whether the commit names a coding agent as co-author; such a commit is listed under a block as evidence only"
+            "description": "Whether the commit names a coding agent as co-author; such a commit is listed under an agent session or a block, as evidence only"
           }
         },
         "required": [
@@ -2350,7 +2358,7 @@
             "items": {
               "$ref": "#/components/schemas/ActivityMoment"
             },
-            "description": "What the suggestion rests on, earliest first; a block also lists the commits made with a coding agent in the same place during its time, which do not count for it"
+            "description": "What the suggestion rests on, earliest first; a block also lists the commits made with a coding agent in the same place during its time that no agent session covers, which do not count for it"
           },
           "kind": {
             "type": "string",
@@ -2436,6 +2444,32 @@
           "endsAt",
           "projectId",
           "taskId"
+        ]
+      },
+      "SessionMoments": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "description": "The id of the agent session, as GET /v1/agent-sessions lists it"
+          },
+          "date": {
+            "type": "string",
+            "description": "The day of the session the moments go with: the day their work stretch starts in the user's time zone",
+            "example": "2026-12-04"
+          },
+          "moments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityMoment"
+            },
+            "description": "What happened at GitHub, earliest first"
+          }
+        },
+        "required": [
+          "sessionId",
+          "date",
+          "moments"
         ]
       },
       "ActivitySuggestionApproval": {
@@ -9292,7 +9326,7 @@
     "/v1/activity-suggestions": {
       "get": {
         "summary": "List the user's activity suggestions of a day and the 7 days before it",
-        "description": "Fetches what the user did themselves at GitHub and Linear, or takes what it fetched for the user at most 5 minutes ago, adds the prompts reported by the machines where the user types the prompts, and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, folder, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. A commit that names a coding agent as co-author is not the user's own moment: it makes no block or question and changes none, and is only listed under a block from the same repository when it falls inside its time. An empty stretch of 30 minutes up to 4 hours is a gap question when the work right before and right after it goes to the same project and starts on the same day: a block, an hour with a start and an end, a calendar suggestion or a single moment. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, moments of a suggestion the user approved or ignored in any workspace, stretches the user ignored, and stretches next to a moment that was approved or ignored, unless an hour covers it or an hour on its project ends or starts at most 15 minutes from it with no other work in between. Suggestions belong to the user: nobody else in the workspace sees them. A source that cannot be reached is named in unavailableSources and does not keep the others from answering, but there are no gap questions until it can be reached again.",
+        "description": "Fetches what the user did themselves at GitHub and Linear, or takes what it fetched for the user at most 5 minutes ago, adds the prompts reported by the machines where the user types the prompts, and groups it: moments at most 45 minutes apart that go to the same project, or for a place without a remembered project, that are in the same repository, folder, Linear project or Linear team. A group of two or more moments is a block, which starts 15 minutes before its first moment and ends at its last, rounded to 5 minutes, and never overlaps another block, an hour of the user in this workspace that has a start and an end, or an event that is a calendar suggestion. A single moment, or a group with less than 5 minutes left by those limits, is a moment question: it has no times and asks how long the work took. A commit that names a coding agent as co-author is not the user's own moment: it makes no block or question and changes none, and is only listed under a block from the same repository when it falls inside its time. Anything at GitHub in a repository during a work stretch of one of the user's agent sessions there, or at most a minute before or after it, belongs to that session: it is listed in sessionMoments and is in no suggestion. An empty stretch of 30 minutes up to 4 hours is a gap question when the work right before and right after it goes to the same project and starts on the same day: a block, an hour with a start and an end, a calendar suggestion or a single moment. Left out: moments inside those hours and events, moments in a place that is never suggested in this workspace, moments of a suggestion the user approved or ignored in any workspace, stretches the user ignored, and stretches next to a moment that was approved or ignored, unless an hour covers it or an hour on its project ends or starts at most 15 minutes from it with no other work in between. Suggestions belong to the user: nobody else in the workspace sees them. A source that cannot be reached is named in unavailableSources and does not keep the others from answering, but there are no gap questions until it can be reached again.",
         "parameters": [
           {
             "schema": {
