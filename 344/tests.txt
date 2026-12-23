@@ -1,0 +1,37 @@
+Head commit cb05533, 23 December 2026
+
+== domain
+ Test Files  99 passed (99)
+      Tests  1811 passed (1811)
+   Duration  791.36s (tests 74%, import 26%)
+== api
+ Test Files  87 passed | 1 skipped (88)
+      Tests  1012 passed | 3 skipped (1015)
+   Duration  602.34s (tests 59%, import 41%)
+== web
+ Test Files  19 passed (19)
+      Tests  109 passed (109)
+   Duration  122.63s (tests 76%, import 23%, transform 1%)
+== eslint-config
+ Test Files  1 passed (1)
+      Tests  24 passed (24)
+   Duration  1.72s (import 66%, tests 30%, transform 3%, worker 1%)
+
+== web typecheck: exit 0
+
+== end to end (agent-sessions.spec.ts, week.spec.ts)
+  ✓   1 [repo] › agent-sessions.spec.ts:31:1 › a user sees the session a machine reported on the time page, with the total of the day, and deletes it (13.3s)
+  ✓   3 [repo] › agent-sessions.spec.ts:63:1 › a user chooses the project of a folder from a session, and leaves its sessions out until the profile undoes it (15.4s)
+  ✓   4 [repo] › agent-sessions.spec.ts:96:1 › what happened at GitHub during a session shows under it once the suggestions have loaded, and the session does not wait for it (5.0s)
+  ✓   5 [repo] › agent-sessions.spec.ts:128:1 › the owner does not see their own agent time when the time page shows a member (11.3s)
+  ✓   6 [repo] › agent-sessions.spec.ts:151:1 › the owner sees the agent time per project and member in the week view, apart from the hours (10.1s)
+  ✓   7 [repo] › agent-sessions.spec.ts:192:1 › a user books the session it reported as their own hours, is told what it overlaps, and can book it again after deleting the hour (9.0s)
+  ✓   8 [repo] › week.spec.ts:5:1 › a user fills a cell of the week view, changes it, and opens a day whose cell is read only (10.7s)
+  ✓   9 [repo] › week.spec.ts:51:1 › a user fills a week with Tab without waiting, changes a cell straight away, and every edit is kept (6.6s)
+  ✓  10 [repo] › week.spec.ts:82:3 › in the Netherlands › a user opens the week view of their local today, Monday, while it is still Sunday in UTC (3.7s)
+
+== gh pr checks 353
+check	pass	12m48s
+docker	pass	1m11s
+e-invoices	pass	30s
+hosted	pass	49s

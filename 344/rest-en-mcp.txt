@@ -1,0 +1,195 @@
+C2 owner, before anyone chose a project (week view rows)
+[
+  "Project | Agent time",
+  "Ada Lovelace: Without a project | 0:06",
+  "Total | 0:06"
+]
+
+C1/C3 owner, Everyone
+[
+  "Project | Agent time",
+  "Ada Lovelace: App · Acme | 0:02",
+  "Ada Lovelace: Website · Acme | 0:03",
+  "Adam Admin: Website · Acme | 0:02",
+  "Grace Hopper: Website · Acme | 0:04",
+  "Ada Lovelace: Without a project | 0:01",
+  "Total | 0:12"
+]
+
+C5 hours grid of the week (owner, Everyone)
+[
+  "Project Mon 21 Tue 22 Wed 23 Thu 24 Fri 25 Sat 26 Sun 27 Total Ada Lovelace: Website · Acme 2:00 Total 0:00 0:00 2:00 0:00 0:00 0:00 0:00 2:00"
+]
+
+C1 previous week has no agent time block: ok
+
+C3 owner, filter Grace
+[
+  "Project | Agent time",
+  "Grace Hopper: Website · Acme | 0:04",
+  "Total | 0:04"
+]
+
+C3 owner week page source holds a place, branch or machine of Grace
+[]
+
+C1 owner, filter own name
+[
+  "Project | Agent time",
+  "Ada Lovelace: App · Acme | 0:02",
+  "Ada Lovelace: Website · Acme | 0:03",
+  "Ada Lovelace: Without a project | 0:01",
+  "Total | 0:06"
+]
+
+C3 admin, Everyone
+[
+  "Project | Agent time",
+  "Ada Lovelace: App · Acme | 0:02",
+  "Ada Lovelace: Website · Acme | 0:03",
+  "Adam Admin: Website · Acme | 0:02",
+  "Grace Hopper: Website · Acme | 0:04",
+  "Adam Admin: Without a project | 0:01",
+  "Total | 0:12"
+]
+
+C3 admin, filter Grace
+[
+  "Project | Agent time",
+  "Grace Hopper: Website · Acme | 0:04",
+  "Total | 0:04"
+]
+
+C4 member (never suggested folder of 3 minutes left out)
+[
+  "Project | Agent time",
+  "Website · Acme | 0:04",
+  "Without a project | 0:02",
+  "Total | 0:06"
+]
+
+C4 member with ?person=<owner> in the address still sees only
+[
+  "Project | Agent time",
+  "Website · Acme | 0:04",
+  "Without a project | 0:02",
+  "Total | 0:06"
+]
+
+C6 GET /v1/agent-time owner, full first row (keys)
+{
+  "keys": [
+    "person",
+    "project",
+    "minutes"
+  ],
+  "person": [
+    "id",
+    "name"
+  ],
+  "project": [
+    "id",
+    "name",
+    "client"
+  ]
+}
+
+C6 owner
+{
+  "status": 200,
+  "agentTime": [
+    "Ada Lovelace | App | 2",
+    "Ada Lovelace | Website | 3",
+    "Adam Admin | Website | 2",
+    "Grace Hopper | Website | 4",
+    "Ada Lovelace | null | 1"
+  ]
+}
+
+C6 owner, personId=grace
+{
+  "status": 200,
+  "agentTime": [
+    "Grace Hopper | Website | 4"
+  ]
+}
+
+C6 admin
+{
+  "status": 200,
+  "agentTime": [
+    "Ada Lovelace | App | 2",
+    "Ada Lovelace | Website | 3",
+    "Adam Admin | Website | 2",
+    "Grace Hopper | Website | 4",
+    "Adam Admin | null | 1"
+  ]
+}
+
+C6 member
+{
+  "status": 200,
+  "agentTime": [
+    "Grace Hopper | Website | 4",
+    "Grace Hopper | null | 2"
+  ]
+}
+
+C6 member, personId=owner
+{
+  "status": 403,
+  "error": "Only the owner and admins work with the time of others."
+}
+
+C6 without a session: 401
+
+C3 GET /v1/agent-sessions with personId=grace as owner: 200, mentions Grace's work: false
+
+C5 draft invoice, amounts
+[
+  "€191.00",
+  "€40.11",
+  "€231.11"
+]
+
+C2 same user in another workspace
+[
+  "Project | Agent time",
+  "Without a project | 0:06",
+  "Total | 0:06"
+]
+
+C2 other workspace after choosing a project there
+[
+  "Project | Agent time",
+  "Side job · Beta | 0:01",
+  "Without a project | 0:05",
+  "Total | 0:06"
+]
+
+C2 first workspace afterwards, unchanged
+[
+  "Project | Agent time",
+  "Ada Lovelace: App · Acme | 0:02",
+  "Ada Lovelace: Website · Acme | 0:03",
+  "Adam Admin: Website · Acme | 0:02",
+  "Grace Hopper: Website · Acme | 0:04",
+  "Ada Lovelace: Without a project | 0:01",
+  "Total | 0:12"
+]
+
+C5 MCP list_unbilled_time (1:00 of hours, 0:04 of agent time)
+[
+  {
+    "type": "text",
+    "text": "1 unbilled time entry, 1:00 h for €95.50:\n23 Dec 2026, Acme, Website: 1:00 h"
+  }
+]
+
+C5 MCP get_time_summary (1:00 of hours, 0:04 of agent time)
+[
+  {
+    "type": "text",
+    "text": "1:00 h from 23 Dec 2026 to 23 Dec 2026, of which 1:00 h billable for €95.50.\nAcme: 1:00 h, 1:00 h billable for €95.50\n  Website: 1:00 h, 1:00 h billable for €95.50"
+  }
+]
