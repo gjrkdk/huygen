@@ -1,6 +1,7 @@
 import { createDatabase, fakeBillingPort } from "@huygen/domain";
 import { afterAll, describe, expect, inject, it } from "vitest";
 import { createApi, stripeConfigurationFrom } from "../src/index";
+import { finishedSession, timeZone, today } from "./agent-reports";
 import { cookieFrom, email, password, sharedDatabaseOptions, tokenSentTo, uniqueEmail } from "./api";
 import { connect } from "./mcp-client";
 
@@ -38,14 +39,19 @@ async function readOnlyWorkspace(on = app) {
   const signedUp = await send(on, "POST", "/v1/sign-up", { name: "Ada Lovelace", email: uniqueEmail(), password }, "");
   const owner = cookieFrom(signedUp);
   const { workspaceId } = (await signedUp.json()) as { workspaceId: string };
-  expect((await send(on, "POST", "/v1/clients", acme, owner)).status).toBe(201);
+  const client = await send(on, "POST", "/v1/clients", acme, owner);
+  expect(client.status).toBe(201);
+  const { id: clientId } = (await client.json()) as { id: string };
+  const project = await send(on, "POST", "/v1/projects", { clientId, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } }, owner);
+  expect(project.status).toBe(201);
+  const { id: projectId } = (await project.json()) as { id: string };
   const address = uniqueEmail();
   expect((await send(on, "POST", "/v1/team/invitations", { email: address, role: "member" }, owner)).status).toBe(201);
   const joined = await send(on, "POST", `/v1/invitations/${tokenSentTo(address)}/sign-up`, { name: "Grace Hopper", email: address, password }, "");
   expect(joined.status).toBe(201);
   const member = (await joined.json()) as { user: { id: string } };
   await endFreeAccessOf(workspaceId);
-  return { owner, member: cookieFrom(joined), memberId: member.user.id };
+  return { owner, member: cookieFrom(joined), memberId: member.user.id, projectId };
 }
 
 describe("a read only workspace in the REST API", () => {
@@ -117,5 +123,17 @@ describe("a read only workspace in MCP", () => {
       content: [{ type: "text", text: readOnlyForTheOwner }],
     });
     expect(await client.callTool({ name: "list_clients", arguments: {} })).not.toHaveProperty("isError", true);
+  });
+
+  it("refuses to book an agent session as it refuses to log time", async () => {
+    const { owner, projectId } = await readOnlyWorkspace();
+    await finishedSession(owner, 1);
+    const { client } = await connect(owner, "full", app);
+    const listed = await client.callTool({ name: "list_agent_sessions", arguments: { date: today(), timeZone } });
+    const [{ date, sessions }] = (listed.structuredContent as { days: [{ date: string; sessions: [{ id: string }] }] }).days;
+    const refusal = { isError: true, content: [{ type: "text", text: readOnlyForTheOwner }] };
+
+    expect(await client.callTool({ name: "log_time", arguments: { projectId, date, duration: "1:00" } })).toEqual(refusal);
+    expect(await client.callTool({ name: "book_agent_session", arguments: { sessionId: sessions[0].id, date, timeZone, projectId } })).toEqual(refusal);
   });
 });

@@ -1,6 +1,7 @@
+import { addDays } from "@huygen/domain";
 import { describe, expect, it } from "vitest";
 import { readOnlyRefusal } from "../src/mcp";
-import { addProject, daysAgo, finishedSession, place, timeZone, today } from "./agent-reports";
+import { addProject, daysAgo, finishedSession, place, reportedSession, timeZone, today } from "./agent-reports";
 import { get, joined, send, signUp } from "./api";
 import { call, connect, type Access } from "./mcp-client";
 
@@ -49,6 +50,27 @@ describe("list_agent_sessions", () => {
     expect(days).toMatchObject([{ minutes: 4, sessions: [{ agent: "Claude Code", minutes: 4, prompts: 1, places: [{ ...place, projectId }] }] }]);
     expect(text).toMatch(/^1 agent session from .+ to .+\. Agent time is insight, not hours:\n.+, 0:04 h of agent time\n/);
     expect(text).toContain(`\n- ${session.start} to ${session.end}, Claude Code in acme/portal (project ${projectId}): 0:04 h, 1 prompt (session ${session.id})`);
+    await client.close();
+  });
+
+  it("covers the day asked and the 7 days before it", async () => {
+    const { client, booking } = await connectedWithSession();
+    const listedOn = async (date: string) => (await client.callTool({ name: "list_agent_sessions", arguments: { date, timeZone } })).structuredContent;
+
+    expect(await listedOn(addDays(booking.date, 7))).toMatchObject({ days: [{ date: booking.date }] });
+    expect(await listedOn(addDays(booking.date, 8))).toEqual({ days: [] });
+    await client.close();
+  });
+
+  it("marks a session without a stop", async () => {
+    const { cookie } = await signUp();
+    await reportedSession(cookie);
+    const { client } = await connect(cookie);
+
+    const { days, text } = await listed(client);
+
+    expect(days).toMatchObject([{ sessions: [{ endedWithoutStop: true }] }]);
+    expect(text).toMatch(/, ended without a stop or still at work$/);
     await client.close();
   });
 

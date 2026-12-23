@@ -3,7 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import { formatDate, formatHours } from "./format";
 import { toolResult } from "./mcp-result";
-import { listedDay, suggestionDay } from "./mcp-schemas";
+import { suggestionDay } from "./mcp-schemas";
 import { counted, suggestedPeriod } from "./mcp-texts";
 import { whatAndWhen } from "./mcp-writing";
 import { AgentDays, agentDays } from "./routes/agent-sessions";
@@ -23,9 +23,10 @@ function bookingText({ booking }: ListedSession) {
 }
 
 function sessionLine(session: ListedSession) {
-  const { id, agent, start, end, minutes, prompts, places } = session;
+  const { id, agent, start, end, minutes, prompts, places, endedWithoutStop } = session;
+  const withoutStop = endedWithoutStop ? ", ended without a stop or still at work" : "";
   const where = places.map(placeText).join(" and ");
-  return `- ${start} to ${end}, ${agent} in ${where}: ${formatHours(minutes)}, ${counted(prompts, "prompt")} (session ${id})${bookingText(session)}`;
+  return `- ${start} to ${end}, ${agent} in ${where}: ${formatHours(minutes)}, ${counted(prompts, "prompt")} (session ${id})${withoutStop}${bookingText(session)}`;
 }
 
 function dayLines({ date, minutes, sideBySide, sessions }: ListedDay) {
@@ -48,10 +49,10 @@ export function registerAgentSessionTools(server: McpServer, database: Database,
     {
       title: "List agent sessions",
       description:
-        "Lists the user's own agent sessions of a day and the 7 days before it, per day, newest day first: which coding agent worked, where, on which branch, from when to when, how many prompts it got and its agent time, the time from each prompt until the agent stopped. Sessions side by side each count in full, so the agent time of a day can be more than the clock. Each place carries the project and task the user chose for it in this workspace, or null; list_projects gives their names. A session with work on two days shows on both, with the same id. booking is set while the hour exists that the user booked the session's day as. Work at places the user never wants suggested in this workspace is left out. Nobody else in the workspace sees the sessions. Agent time is insight and never an hour by itself: only when the user says a session was their own work does book_agent_session add an hour.",
+        "Lists the user's own agent sessions of a day and the 7 days before it, per day, newest day first: which coding agent worked, where, on which branch, from when to when, how many prompts it got and its agent time, the time from each prompt until the agent stopped. endedWithoutStop marks a session whose agent crashed or may still be at work: its time counts until the last sign of life, so ask the user before booking it. Sessions side by side each count in full, so the agent time of a day can be more than the clock. Each place carries the project and task the user chose for it in this workspace, or null; list_projects gives their names. A session with work on two days shows on both, with the same id. booking is set while the hour exists that the user booked the session's day as; its timeEntry is null when they booked it in another workspace. Work at places the user never wants suggested in this workspace is left out. Nobody else in the workspace sees the sessions. Agent time is insight and never an hour by itself: only when the user says a session was their own work does book_agent_session add an hour.",
       inputSchema: z.object({
-        ...suggestionDay,
         date: z.string().describe("The day asked as YYYY-MM-DD; the sessions cover it and the 7 days before it"),
+        timeZone: suggestionDay.timeZone,
       }),
       outputSchema: AgentDays,
       annotations: { readOnlyHint: true },
@@ -64,11 +65,11 @@ export function registerAgentSessionTools(server: McpServer, database: Database,
     {
       title: "Book an agent session",
       description:
-        "Books one day of an agent session as an hour of the user, for a session the user sat through; ask them first. Agent time is insight and never an hour by itself, and it stays as it is after booking. Without changes the hour runs from the first prompt to the end of the agent's last work that day, rounded outward to 5 minutes, on the project and task chosen for the place. It is added as log_time adds any hour, with the project's rate of that date, and refused as log_time is. Its source is agent. An overlap with other hours of the user does not stop it. A session can be booked once per day, in one workspace, until that hour is deleted.",
+        "Books one day of an agent session as an hour of the user, for a session the user sat through; ask them first. Agent time is insight and never an hour by itself, and it stays as it is after booking. Without changes the hour runs from the first prompt to the end of the agent's last work that day, rounded outward to 5 minutes, on the project and task chosen for the place. It is added as log_time adds any hour, with the project's rate of that date, and refused as log_time is. Its source is agent. An overlap with other hours of the user does not stop it and is not reported. A session can be booked once per day, in one workspace, until that hour is deleted.",
       inputSchema: z.object({
         sessionId: z.string().describe("The id of the session, as list_agent_sessions gives it"),
         date: z.string().describe("The day of the session to book, as list_agent_sessions lists it, as YYYY-MM-DD"),
-        timeZone: listedDay.timeZone,
+        timeZone: suggestionDay.timeZone,
         projectId: z
           .string()
           .optional()

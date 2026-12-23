@@ -213,7 +213,7 @@ You make this choice for each machine, and can change it on your profile at any 
 
 Either way, what happens at GitHub in a repository while an agent works there belongs to the session: commits, pull requests, reviews, comments and issues, from a minute before a prompt until a minute after the agent stops. Huygen shows it under the session and does not suggest it as your own work, also when you wrote a comment there yourself in that time. What you do at GitHub while no agent works in that repository stays yours. This needs GitHub to be connected on your profile.
 
-How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself. An app you connected can list your sessions and book one for you, but cannot see or change your machines and their tokens.
+How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself. An app you connected can list your sessions, each with the name of the machine it ran on, and book one for you. It cannot add, change or revoke machines, and never sees a token.
 
 For a session you sat through, **Book as my hours** on the time page proposes one hour of your own: from the first prompt to the end of the agent's last work that day, rounded to 5 minutes, on the project of the repository or folder. You can change the project, task, times and note first, and Huygen says which of your hours it overlaps. A session can be booked once a day, until you delete that hour. The agent time stays as it is.
 
