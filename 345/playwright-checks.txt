@@ -1,6 +1,7 @@
 PASS c1 MCP structured content equals REST list
 PASS c1 has day asked and 7 days before, not 8 | days 2026-12-23,2026-12-22,2026-12-16
 PASS c1 no sessions of the member
+PASS c1 session without a stop is told
 PASS c2 books without changes, source agent, project of place | Booked the agent session: logged 0:10 on Website (Acme) on 23 Dec 2026.
 PASS c2 books with project, task, times, note | Booked the agent session: logged 1:30 on Website (Acme) on 16 Dec 2026.
 PASS c2 second booking refused | This session is already booked on this day. Delete its hour to book it again.
@@ -17,6 +18,12 @@ PASS c3 owner sees member on project, not member's unplaced
 PASS c3 member sees only own, incl. unplaced
 PASS c3 agent time not added to hours (owner: only booked hours) | owner minutes 10, member 0
 PASS c3 project/client filter
+PASS c3 period 0001-01-01 to 2026-12-27 keeps hours and agent time | minutes 100, agentTime rows 3
+PASS c3 period 2026-12-21 to 9999-12-31 keeps hours and agent time | minutes 10, agentTime rows 3
+PASS c3 period 0001-01-01 to 9999-12-31 keeps hours and agent time | minutes 100, agentTime rows 3
+PASS c3 project id in capitals gives the same agent time
+PASS c3 client id in capitals gives the same agent time
+PASS c3 without a time zone it answers as UTC
 PASS c4 read only lists
 PASS c4 read only cannot book | book_agent_session is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.
 PASS c5 no machine or token tools | list_clients, list_projects, list_team, get_time_summary, list_unbilled_time, list_invoices, get_invoice, log_time, update_time_entry, create_client, create_project, list_calendar_suggestions, approve_calendar_suggestion, ignore_calendar_suggestion, list_activity_suggestions, approve_activity_suggestion, ignore_activity_suggestion, list_agent_sessions, book_agent_session, create_invoice_draft, mark_invoice_paid, delete_time_entry, finalise_invoice, credit_invoice, send_invoice
