@@ -1,0 +1,321 @@
+import { readFileSync } from "node:fs";
+import { NotACalendar } from "@huygen/domain";
+import { describe, expect, it } from "vitest";
+import { readCalendarFeed } from "../src/calendar-feed";
+
+const icloudFeed = readFileSync(new URL("./icloud-calendar.ics", import.meta.url), "utf8");
+const week = { from: new Date("2026-12-19T23:00:00Z"), to: new Date("2026-12-27T23:00:00Z") };
+
+function listed(text: string, range = week) {
+  return readCalendarFeed(text, range)
+    .events.map(({ title, startsAt, endsAt, allDay }) => [startsAt.toISOString(), endsAt.toISOString(), title, ...(allDay ? ["all day"] : [])].join(" "))
+    .sort();
+}
+
+describe("the iCloud calendar of the worked example", () => {
+  it("gives the six events of the week and the all day event", () => {
+    expect(listed(icloudFeed)).toEqual([
+      "2026-12-23T00:00:00.000Z 2026-12-24T00:00:00.000Z Test hele dag all day",
+      "2026-12-23T14:00:00.000Z 2026-12-23T15:00:00.000Z Test dagelijks",
+      "2026-12-23T14:00:00.000Z 2026-12-23T15:00:00.000Z Test gewoon",
+      "2026-12-23T14:00:00.000Z 2026-12-23T15:00:00.000Z Test vers",
+      "2026-12-24T14:00:00.000Z 2026-12-24T15:00:00.000Z Test dagelijks aangepast",
+      "2026-12-26T14:00:00.000Z 2026-12-26T15:00:00.000Z Test dagelijks",
+      "2026-12-27T14:00:00.000Z 2026-12-27T15:00:00.000Z Test dagelijks",
+    ]);
+  });
+});
+
+function feed(events: string[][], calendarLines: string[] = []) {
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Example//Calendar//EN",
+    ...calendarLines,
+    ...events.flatMap((lines) => ["BEGIN:VEVENT", ...lines, "END:VEVENT"]),
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
+
+const standup = ["UID:standup@example", "SUMMARY:Standup", "DTSTART:20261221T090000Z", "DTEND:20261221T091500Z"];
+
+const newYorkUnderAnotherName = [
+  "BEGIN:VTIMEZONE",
+  "TZID:Office",
+  "BEGIN:STANDARD",
+  "DTSTART:20071104T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU",
+  "TZOFFSETFROM:-0400",
+  "TZOFFSETTO:-0500",
+  "END:STANDARD",
+  "BEGIN:DAYLIGHT",
+  "DTSTART:20070311T020000",
+  "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU",
+  "TZOFFSETFROM:-0500",
+  "TZOFFSETTO:-0400",
+  "END:DAYLIGHT",
+  "END:VTIMEZONE",
+];
+
+function startsOf(text: string, range = week) {
+  return readCalendarFeed(text, range)
+    .events.map(({ startsAt }) => startsAt.toISOString())
+    .sort();
+}
+
+function dayRange(from: string, to: string) {
+  return { from: new Date(`${from}T00:00:00Z`), to: new Date(`${to}T00:00:00Z`) };
+}
+
+describe("the ids of events", () => {
+  it("are the UID for a single event, without a series", () => {
+    expect(readCalendarFeed(feed([standup]), week).events).toEqual([
+      {
+        id: "standup@example",
+        seriesId: null,
+        title: "Standup",
+        allDay: false,
+        startsAt: new Date("2026-12-21T09:00:00Z"),
+        endsAt: new Date("2026-12-21T09:15:00Z"),
+        declined: false,
+        free: false,
+      },
+    ]);
+  });
+
+  it("differ per occurrence of one series, also for an occurrence changed by itself", () => {
+    const series = readCalendarFeed(icloudFeed, week).events.filter(({ seriesId }) => seriesId === "6c2df40c-4d34-480c-9dbf-4b3b4c400cce");
+    expect(series).toHaveLength(4);
+    expect(new Set(series.map(({ id }) => id)).size).toBe(4);
+    expect(series.every(({ id }) => id.startsWith("6c2df40c-4d34-480c-9dbf-4b3b4c400cce"))).toBe(true);
+  });
+
+  it("stay the same when an occurrence is moved", () => {
+    const moved = ["UID:standup@example", "SUMMARY:Standup", "RECURRENCE-ID:20261222T090000Z", "DTSTART:20261223T130000Z", "DTEND:20261223T131500Z"];
+    const tuesday = dayRange("2026-12-22", "2026-12-23");
+    const before = readCalendarFeed(feed([[...standup, "RRULE:FREQ=DAILY"]]), tuesday).events;
+    const after = readCalendarFeed(feed([[...standup, "RRULE:FREQ=DAILY"], moved]), week).events;
+    expect(after.find(({ startsAt }) => startsAt.toISOString() === "2026-12-23T13:00:00.000Z")!.id).toBe(before[0]!.id);
+  });
+});
+
+describe("a series", () => {
+  it("gives the occurrences inside the range only", () => {
+    expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY"]]), dayRange("2026-12-23", "2026-12-25"))).toEqual(["2026-12-23T09:00:00.000Z", "2026-12-24T09:00:00.000Z"]);
+  });
+
+  it("stops after its last date", () => {
+    expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY;UNTIL=20261222T090000Z"]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-22T09:00:00.000Z"]);
+    expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY;UNTIL=20261222"]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-22T09:00:00.000Z"]);
+  });
+
+  it("stops after its number of occurrences, counted from its start", () => {
+    const longRunning = ["UID:a", "DTSTART:20261201T090000Z", "DTEND:20261201T100000Z", "RRULE:FREQ=DAILY;COUNT=21"];
+    expect(startsOf(feed([longRunning]))).toEqual(["2026-12-20T09:00:00.000Z", "2026-12-21T09:00:00.000Z"]);
+  });
+
+  it("keeps its interval and its weekdays when it started long ago", () => {
+    const everyOtherWeek = ["UID:a", "DTSTART:20240101T090000Z", "DTEND:20240101T100000Z", "RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE"];
+    expect(startsOf(feed([everyOtherWeek]), dayRange("2026-12-01", "2027-01-01"))).toEqual([
+      "2026-12-02T09:00:00.000Z",
+      "2026-12-14T09:00:00.000Z",
+      "2026-12-16T09:00:00.000Z",
+      "2026-12-28T09:00:00.000Z",
+      "2026-12-30T09:00:00.000Z",
+    ]);
+  });
+
+  it("repeats every month on the same weekday", () => {
+    const lastFriday = ["UID:a", "DTSTART:20260130T090000Z", "DTEND:20260130T100000Z", "RRULE:FREQ=MONTHLY;BYDAY=-1FR"];
+    expect(startsOf(feed([lastFriday]))).toEqual(["2026-12-25T09:00:00.000Z"]);
+  });
+
+  it("gives each occurrence that started before the range and runs into it", () => {
+    const fiveDays = ["UID:a", "DTSTART:20200106T120000Z", "DTEND:20200111T120000Z", "RRULE:FREQ=DAILY"];
+    expect(startsOf(feed([fiveDays]), dayRange("2026-12-25", "2026-12-26"))).toEqual([
+      "2026-12-20T12:00:00.000Z",
+      "2026-12-21T12:00:00.000Z",
+      "2026-12-22T12:00:00.000Z",
+      "2026-12-23T12:00:00.000Z",
+      "2026-12-24T12:00:00.000Z",
+      "2026-12-25T12:00:00.000Z",
+    ]);
+  });
+
+  it("leaves out each removed occurrence, however the removals are written", () => {
+    const removed = ["EXDATE:20261222T090000Z,20261222T090000Z", "EXDATE:20261223T090000Z", "EXDATE;VALUE=DATE:20261224", "EXDATE;TZID=Europe/Amsterdam:20261225T100000"];
+    expect(startsOf(feed([[...standup, "RRULE:FREQ=DAILY", ...removed]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-26T09:00:00.000Z", "2026-12-27T09:00:00.000Z"]);
+  });
+
+  it("gives its extra dates as well, each once", () => {
+    expect(startsOf(feed([[...standup, "RDATE:20261221T090000Z,20261223T110000Z"]]))).toEqual(["2026-12-21T09:00:00.000Z", "2026-12-23T11:00:00.000Z"]);
+  });
+
+  const weekly = ["UID:weekly", "SUMMARY:Weekly", "DTSTART:20261201T090000Z", "DTEND:20261201T100000Z", "RRULE:FREQ=WEEKLY"];
+
+  it("gives an occurrence that was moved into the range", () => {
+    const moved = ["UID:weekly", "SUMMARY:Weekly, later", "RECURRENCE-ID:20261215T090000Z", "DTSTART:20261221T140000Z", "DTEND:20261221T143000Z"];
+    expect(listed(feed([weekly, moved]))).toEqual([
+      "2026-12-21T14:00:00.000Z 2026-12-21T14:30:00.000Z Weekly, later",
+      "2026-12-22T09:00:00.000Z 2026-12-22T10:00:00.000Z Weekly",
+    ]);
+  });
+
+  it("does not give an occurrence that was moved out of the range", () => {
+    const moved = ["UID:weekly", "SUMMARY:Weekly", "RECURRENCE-ID:20261222T090000Z", "DTSTART:20270104T090000Z", "DTEND:20270104T100000Z"];
+    expect(listed(feed([weekly, moved]))).toEqual([]);
+  });
+
+  it("does not give an occurrence that was cancelled by itself", () => {
+    const cancelled = ["UID:weekly", "RECURRENCE-ID:20261222T090000Z", "DTSTART:20261222T090000Z", "DTEND:20261222T100000Z", "STATUS:CANCELLED"];
+    expect(listed(feed([weekly, cancelled]))).toEqual([]);
+  });
+});
+
+describe("the time zone of an event", () => {
+  const at9 = (start: string) => ["UID:a", "SUMMARY:A", start, "DURATION:PT1H"];
+
+  it("follows daylight saving time through a series", () => {
+    const thursdays = ["UID:a", "DTSTART;TZID=Europe/Amsterdam:20270107T150000", "DTEND;TZID=Europe/Amsterdam:20270107T160000", "RRULE:FREQ=WEEKLY"];
+    const aroundTheChange = dayRange("2027-03-22", "2027-04-04");
+    const expected = ["2027-03-25T14:00:00.000Z", "2027-04-01T13:00:00.000Z"];
+    const definition = icloudFeed.slice(icloudFeed.indexOf("BEGIN:VTIMEZONE"), icloudFeed.indexOf("BEGIN:VEVENT")).trimEnd().split("\r\n");
+    expect(startsOf(feed([thursdays], definition), aroundTheChange)).toEqual(expected);
+    expect(startsOf(feed([thursdays]), aroundTheChange)).toEqual(expected);
+  });
+
+  it("is the definition in the feed", () => {
+    expect(startsOf(feed([at9("DTSTART;TZID=Office:20261221T090000")], newYorkUnderAnotherName))).toEqual(["2026-12-21T14:00:00.000Z"]);
+  });
+
+  it("is the zone with that name when the feed defines none", () => {
+    expect(startsOf(feed([at9("DTSTART;TZID=America/New_York:20261221T090000")]))).toEqual(["2026-12-21T14:00:00.000Z"]);
+  });
+
+  it("is the zone with that name when the definition in the feed is empty", () => {
+    const empty = ["BEGIN:VTIMEZONE", "TZID:America/New_York", "END:VTIMEZONE"];
+    expect(startsOf(feed([at9("DTSTART;TZID=America/New_York:20261221T090000")], empty))).toEqual(["2026-12-21T14:00:00.000Z"]);
+  });
+
+  it("is UTC for a time in UTC, also when the feed has a zone", () => {
+    expect(startsOf(feed([at9("DTSTART:20261221T090000Z")], ["X-WR-TIMEZONE:America/New_York"]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+
+  it("is the zone of the feed for a time without one, and otherwise UTC", () => {
+    expect(startsOf(feed([at9("DTSTART:20261221T090000")], ["X-WR-TIMEZONE:America/New_York"]))).toEqual(["2026-12-21T14:00:00.000Z"]);
+    expect(startsOf(feed([at9("DTSTART:20261221T090000")]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+
+  it("applies to the last date of a series without a zone", () => {
+    const series = [...at9("DTSTART:20261221T090000"), "RRULE:FREQ=DAILY;UNTIL=20261222T090000"];
+    expect(startsOf(feed([series], ["X-WR-TIMEZONE:America/New_York"]))).toEqual(["2026-12-21T14:00:00.000Z", "2026-12-22T14:00:00.000Z"]);
+  });
+});
+
+describe("what an event says about itself", () => {
+  it("makes an event with dates only an all day event, also without an end", () => {
+    expect(listed(feed([["UID:a", "SUMMARY:Holiday", "DTSTART;VALUE=DATE:20261225"]]))).toEqual(["2026-12-25T00:00:00.000Z 2026-12-26T00:00:00.000Z Holiday all day"]);
+  });
+
+  it("leaves out a cancelled event", () => {
+    expect(listed(feed([[...standup, "STATUS:CANCELLED"]]))).toEqual([]);
+  });
+
+  it("makes a transparent event free", () => {
+    expect(readCalendarFeed(feed([[...standup, "TRANSP:TRANSPARENT"]]), week).events.map(({ free }) => free)).toEqual([true]);
+  });
+
+  it("never makes an event declined", () => {
+    const declined = "ATTENDEE;PARTSTAT=DECLINED:mailto:ann@example.com";
+    expect(readCalendarFeed(feed([[...standup, declined]]), week).events.map((event) => event.declined)).toEqual([false]);
+  });
+
+  it("leaves out an event that takes no time", () => {
+    const reminder = ["UID:a", "DTSTART:20261221T090000Z"];
+    expect(listed(feed([reminder, [...reminder, "DTEND:20261221T090000Z"]]))).toEqual([]);
+  });
+});
+
+describe("an event Huygen cannot read", () => {
+  it.each([
+    ["without a start", ["UID:a", "SUMMARY:A"]],
+    ["with a start that is no time", ["UID:a", "DTSTART:TBD", "DURATION:PT1H"]],
+    ["with a duration that is none", ["UID:a", "DTSTART:20261221T090000Z", "DURATION:LONG"]],
+    ["without a UID", standup.slice(1)],
+  ])("is left out: %s", (_, unreadable) => {
+    expect(startsOf(feed([unreadable, standup]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+});
+
+describe("the name of the calendar", () => {
+  it("is the name in the feed", () => {
+    expect(readCalendarFeed(icloudFeed, week).name).toBe("Huygen test");
+  });
+
+  it("is none when the feed has none", () => {
+    expect(readCalendarFeed(feed([standup]), week).name).toBeNull();
+  });
+});
+
+describe("working out a series", () => {
+  const promptly = 3000;
+  const tenYears = ["DTSTART:20161221T090000Z", "DTEND:20161221T091500Z"];
+
+  function millisecondsFor(text: string) {
+    const start = performance.now();
+    const events = startsOf(text);
+    return { events, took: performance.now() - start };
+  }
+
+  it("is prompt for a daily series of ten years, with and without an end", () => {
+    for (const rule of ["RRULE:FREQ=DAILY", "RRULE:FREQ=DAILY;COUNT=5000", "RRULE:FREQ=DAILY;UNTIL=20301221T090000Z"]) {
+      const { events, took } = millisecondsFor(feed([["UID:a", ...tenYears, rule]]));
+      expect(events).toHaveLength(8);
+      expect(took).toBeLessThan(promptly);
+    }
+  });
+
+  it.each([
+    "FREQ=SECONDLY",
+    "FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30",
+    "FREQ=DAILY;INTERVAL=7;BYDAY=TU",
+    "FREQ=HOURLY;BYMONTH=2;BYMONTHDAY=30",
+    "FREQ=MONTHLY;BYMONTH=2;BYMONTHDAY=30",
+    "FREQ=MONTHLY;BYDAY=1MO;BYMONTHDAY=20",
+    "FREQ=MONTHLY;INTERVAL=12;BYDAY=5MO",
+    "FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=30",
+    "FREQ=YEARLY;BYMONTH=4;BYDAY=1MO;BYMONTHDAY=20",
+    "FREQ=DAILY;BYYEARDAY=1",
+  ])("ends for the rule %s and keeps the other events", (rule) => {
+    const { events, took } = millisecondsFor(feed([["UID:a", ...tenYears, `RRULE:${rule}`], standup]));
+    expect(events).toContain("2026-12-21T09:00:00.000Z");
+    expect(took).toBeLessThan(promptly);
+  });
+
+  it("is prompt for a large calendar in a zone the feed does not define", () => {
+    const meetings = Array.from({ length: 5000 }, (_, index) => [`UID:${index}`, "DTSTART;TZID=Europe/Amsterdam:20240108T100000", "DURATION:PT1H"]);
+    const { events, took } = millisecondsFor(feed([...meetings, standup]));
+    expect(events).toEqual(["2026-12-21T09:00:00.000Z"]);
+    expect(took).toBeLessThan(promptly);
+  });
+
+  it("is not held up by a time zone that changes every second", () => {
+    const restless = ["BEGIN:VTIMEZONE", "TZID:Europe/Amsterdam", "BEGIN:STANDARD", "DTSTART:19700101T000000", "RRULE:FREQ=SECONDLY", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0100", "END:STANDARD", "END:VTIMEZONE"];
+    const { events, took } = millisecondsFor(feed([["UID:a", "DTSTART;TZID=Europe/Amsterdam:20261221T100000", "DURATION:PT1H"]], restless));
+    expect(events).toEqual(["2026-12-21T09:00:00.000Z"]);
+    expect(took).toBeLessThan(promptly);
+  });
+});
+
+describe("a text that is not a calendar", () => {
+  it.each([
+    ["an empty text", ""],
+    ["a page", "<!DOCTYPE html><html><body>Sign in</body></html>"],
+    ["an answer in JSON", '{"error":"not found"}'],
+    ["a contact", "BEGIN:VCARD\r\nVERSION:4.0\r\nFN:Ann\r\nEND:VCARD\r\n"],
+    ["a calendar cut short", icloudFeed.slice(0, 1000)],
+  ])("is refused: %s", (_, text) => {
+    expect(() => readCalendarFeed(text, week)).toThrow(NotACalendar);
+  });
+});

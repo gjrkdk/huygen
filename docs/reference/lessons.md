@@ -169,3 +169,9 @@
 - Symptom: on the factory server, "are sent once when many tools finish at the same time" in `packages/claude-code-plugin` failed in about 1 of 20 runs with two reports instead of one.
 - Cause: the script took the hook whose `mkdir` succeeded as the only winner. The `mkdir` of uutils, which Ubuntu 26.04 ships, can succeed for more than one process at the same moment: in 18 of 400 rounds of six at once. The slow stand-in for `date` in the test had mostly hidden it.
 - Fix: the script claims with a file the shell creates under `set -C`, which had one winner in all 400 rounds. A script for machines of others does not use `mkdir` as a lock.
+
+## ical.js could hang on a rule and miss a removed occurrence
+
+- Symptom: found while building the calendar feed reader, before release. A rule that never matches, such as `FREQ=DAILY;BYMONTH=2;BYMONTHDAY=30`, never returns from ical.js 2.2.1. Its `RecurExpansion` also skips at most one `EXDATE` per occurrence, so after a repeated or unmatched `EXDATE` a removed occurrence can come back. And 15,000 events in a zone the feed does not define took over 12 seconds.
+- Cause: the loop in `RecurIterator.next()` stops by itself only for monthly and yearly rules. For a zone it does not know, a component with a parent goes through all parts of the calendar again for every time it reads.
+- Fix: `packages/api/src/calendar-feed.ts` uses ical.js to parse and to step through a rule only. `BoundedIterator` counts the steps, `EXDATE` and `RECURRENCE-ID` are matched in our own sets, series without a `COUNT` start near the asked range, and events are read apart from their calendar. Do not call `ICAL.Event.iterator()` or `RecurExpansion` on a calendar from outside.

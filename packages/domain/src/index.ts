@@ -295,6 +295,7 @@ export {
   CalendarAccessRefused,
   CalendarUnavailable,
   NoCalendarConnected,
+  NotACalendar,
   type Calendar,
   type CalendarEvent,
   combinedCalendar,
@@ -302,6 +303,7 @@ export {
   type ReadCalendar,
   type SourcedCalendarEvent,
 } from "./tracking/calendar/calendar";
+export { isTimeZone, momentAt } from "./tracking/calendar/local-time";
 export {
   approveAllCalendarSuggestions,
   approveCalendarSuggestion,

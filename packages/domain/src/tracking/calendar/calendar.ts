@@ -42,6 +42,12 @@ export class CalendarUnavailable extends Error {
   }
 }
 
+export class NotACalendar extends Error {
+  constructor() {
+    super("This is not a calendar in the iCalendar format.");
+  }
+}
+
 export function combinedCalendar(calendars: Calendar[]): Calendar {
   return {
     async eventsOf(userId, range) {
