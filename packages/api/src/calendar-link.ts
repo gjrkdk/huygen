@@ -3,8 +3,7 @@ import type { LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import type { IncomingMessage } from "node:http";
 import { get } from "node:https";
-import { PassThrough } from "node:stream";
-import { pipeline } from "node:stream/promises";
+import type { Readable } from "node:stream";
 import { createGunzip } from "node:zlib";
 import { isPublicAddress } from "./public-address";
 
@@ -65,29 +64,30 @@ function answerOf(url: URL, checkedAddresses: LookupAddress[], signal: AbortSign
   });
 }
 
-async function textWithinLimit(answer: IncomingMessage, signal: AbortSignal) {
+function contentsOf(answer: IncomingMessage) {
   const compressed = answer.headers["content-encoding"]?.toLowerCase() === "gzip";
-  const chunks: Buffer[] = [];
-  let bytes = 0;
-  await pipeline(
-    answer,
-    compressed ? createGunzip() : new PassThrough(),
-    async (decompressed: AsyncIterable<Buffer>) => {
-      for await (const chunk of decompressed) {
-        bytes += chunk.length;
-        if (bytes > mostBytes) return;
-        chunks.push(chunk);
-      }
-    },
-    { signal },
-  ).catch((problem: unknown) => {
-    if (bytes <= mostBytes) throw problem;
-  });
-  return bytes > mostBytes ? null : new TextDecoder().decode(Buffer.concat(chunks));
+  const contents: Readable = compressed ? answer.pipe(createGunzip()) : answer;
+  for (const stream of [answer, contents]) stream.on("error", (problem) => contents.destroy(problem));
+  return contents;
 }
 
-async function calendarIn(answer: IncomingMessage, signal: AbortSignal): Promise<CalendarLinkReading> {
-  const text = await textWithinLimit(answer, signal);
+async function textWithinLimit(answer: IncomingMessage) {
+  const chunks: Buffer[] = [];
+  let bytes = 0;
+  try {
+    for await (const chunk of contentsOf(answer) as AsyncIterable<Buffer>) {
+      bytes += chunk.length;
+      if (bytes > mostBytes) return null;
+      chunks.push(chunk);
+    }
+  } finally {
+    answer.destroy();
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
+async function calendarIn(answer: IncomingMessage): Promise<CalendarLinkReading> {
+  const text = await textWithinLimit(answer);
   if (text === null) return refused("too_large");
   return calendarStart.test(text) && calendarEnd.test(text) ? { outcome: "calendar", text } : refused("not_a_calendar");
 }
@@ -111,7 +111,7 @@ export function calendarLinkReader({
 
     const answer = await answerOf(url, addresses, signal);
     const status = answer.statusCode!;
-    if (status === 200) return calendarIn(answer, signal);
+    if (status === 200) return calendarIn(answer);
     answer.destroy();
     if (stoppedWorkingStatuses.has(status)) return { outcome: "stopped_working" };
     const { location } = answer.headers;

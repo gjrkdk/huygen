@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -116,11 +117,22 @@ describe("the answer to a calendar link", () => {
     expect(await read(linkTo("/work.ics"))).toEqual({ outcome: "unreachable", reason: "failed" });
   });
 
-  it("is a calendar that could not be reached when it breaks off", async () => {
+  it.each([
+    ["", feed, {}],
+    [" halfway its compression", gzipSync(feedOf(megabyte)).subarray(0, 500), { "content-encoding": "gzip" }],
+  ])("is a calendar that could not be reached when it breaks off%s", async (_where, start, headers) => {
     answers["/work.ics"] = (response) => {
-      response.writeHead(200, { "content-length": "1000" });
-      response.write(feed, () => response.destroy());
+      response.writeHead(200, { ...headers, "content-length": "1000000" });
+      response.write(start, () => response.destroy());
     };
+
+    expect(await read(linkTo("/work.ics"))).toEqual({ outcome: "unreachable", reason: "failed" });
+  });
+
+  it("is a calendar that could not be reached when its compression is broken", async () => {
+    const broken = gzipSync(randomBytes(megabyte));
+    broken.fill(0xff, 1000, 2000);
+    answers["/work.ics"] = serving(broken, { "content-type": "text/calendar", "content-encoding": "gzip" });
 
     expect(await read(linkTo("/work.ics"))).toEqual({ outcome: "unreachable", reason: "failed" });
   });
@@ -209,6 +221,12 @@ describe("the limits of reading a calendar link", () => {
     expect(await read(linkTo("/work.ics"))).toEqual({ outcome: "calendar", text: feed });
     expect(await read(linkTo("/more.ics"))).toEqual({ outcome: "refused", reason: "too_large" });
     expect(asked[0]!.headers["accept-encoding"]).toBe("gzip");
+  });
+
+  it("stop a small answer that decompresses to far more", async () => {
+    answers["/work.ics"] = serving(gzipSync(feedOf(100 * megabyte)), { "content-type": "text/calendar", "content-encoding": "gzip" });
+
+    expect(await read(linkTo("/work.ics"))).toEqual({ outcome: "refused", reason: "too_large" });
   });
 
   it("stop an answer that never ends", async () => {

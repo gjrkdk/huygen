@@ -172,6 +172,6 @@
 
 ## A calendar link that was too large was reported as unreachable
 
-- Symptom: while building the reader of calendar links, an answer that never ended came back as "could not be reached" instead of "too large", while an answer just over the limit was reported correctly.
-- Cause: the reader threw its own error once it had 5 MB, and `pipeline` then destroyed the connection. With the server still sending, that gave an `ECONNRESET`, and `pipeline` rejected with that error instead of the one thrown.
-- Fix: `textWithinLimit` in `packages/api/src/calendar-link.ts` decides by the number of bytes it read, not by which error `pipeline` rejects with. The test "stop an answer that never ends" serves an endless answer.
+- Symptom: while building the reader of calendar links, an answer that never ended came back as "failed" instead of "too large". After a first fix, verification found that a gzip answer of 100 KB that decompresses to 100 MB came back as "too slow" after 10 seconds, while one of 60 KB gave "too large" at once.
+- Cause: the reader waited for `pipeline` after it had stopped at 5 MB. `pipeline` can reject with the `ECONNRESET` of the connection it closes instead of the error thrown, and over TLS with input still unread it never settles at all, although every stream is closed. Over plain HTTP the same code settles, so an experiment without TLS did not show it.
+- Fix: `textWithinLimit` in `packages/api/src/calendar-link.ts` reads the answer itself, returns as soon as it passes the limit and closes the connection without waiting for it. The tests serve an endless answer and a small answer that decompresses to 100 MB, over TLS.
