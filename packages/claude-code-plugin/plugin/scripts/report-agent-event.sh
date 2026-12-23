@@ -41,10 +41,14 @@ to_json() {
   printf '"%s"' "$(printf '%s' "$1" | LC_ALL=C tr -d '\000-\037\177' | sed 's/["\\]/\\&/g')"
 }
 
+create_unless_it_exists() {
+  (set -C && : >"$1")
+}
+
 claim_sign_of_life() {
   last_sign_folder=$CLAUDE_PLUGIN_DATA/signs-of-life/$session
-  mkdir -p "$CLAUDE_PLUGIN_DATA/signs-of-life"
-  if mkdir "$last_sign_folder"; then
+  mkdir -p "$last_sign_folder"
+  if create_unless_it_exists "$last_sign_folder/.claimed"; then
     : >"$last_sign_folder/$seconds"
     return
   fi
