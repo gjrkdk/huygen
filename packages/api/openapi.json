@@ -14576,11 +14576,11 @@
           {
             "schema": {
               "type": "string",
-              "description": "The user's time zone, an IANA name",
+              "description": "The user's time zone, an IANA name, for the days of their own agent time. The days of other members are always in UTC, so that no time zone tells when they worked",
               "example": "Europe/Amsterdam"
             },
             "required": true,
-            "description": "The user's time zone, an IANA name",
+            "description": "The user's time zone, an IANA name, for the days of their own agent time. The days of other members are always in UTC, so that no time zone tells when they worked",
             "name": "timeZone",
             "in": "query"
           },

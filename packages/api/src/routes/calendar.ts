@@ -13,7 +13,7 @@ import {
   type Identity,
 } from "@huygen/domain";
 import { createRouter } from "../router";
-import { date, invalidInput, json, Problem, TimeEntry, unauthenticated } from "../schemas";
+import { date, invalidInput, json, Problem, TimeEntry, timeZone, unauthenticated } from "../schemas";
 import { ProviderRedirect, sendTo } from "./sign-in-providers";
 
 export interface CalendarSetUp {
@@ -36,8 +36,6 @@ const CalendarConnections = z
       .openapi({ description: "The calendars the user can connect on this server: Google and Microsoft, each only when its keys are set" }),
   })
   .openapi("CalendarConnections");
-
-export const timeZone = z.string().openapi({ description: "The user's time zone, an IANA name", example: "Europe/Amsterdam" });
 
 export const SuggestionDay = z
   .object({

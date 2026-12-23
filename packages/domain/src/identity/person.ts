@@ -11,8 +11,12 @@ export class MemberNotFound extends Error {
   }
 }
 
+export function activeMembershipsIn(workspaceId: string) {
+  return and(eq(members.workspaceId, workspaceId), isNull(members.endedAt));
+}
+
 export function activeMembership(workspaceId: string, userId: string) {
-  return and(eq(members.workspaceId, workspaceId), eq(members.userId, userId), isNull(members.endedAt));
+  return and(activeMembershipsIn(workspaceId), eq(members.userId, userId));
 }
 
 export const membershipOfEntry = and(eq(members.workspaceId, timeEntries.workspaceId), eq(members.userId, timeEntries.userId));

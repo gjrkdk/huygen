@@ -179,6 +179,21 @@ describe("who sees agent time", () => {
     ]);
   });
 
+  it("an owner and an admin: whole days in UTC of others, whatever time zone they ask, so that moving it does not tell when someone worked", async () => {
+    const { owner, admin, member, people } = shared;
+    const day = { from: "2026-12-22", to: "2026-12-22" };
+    const minutesOfMember = async (actor: Actor, timeZone: string, filter: Partial<AgentTimeFilter> = {}) =>
+      (await agentTimeOf(actor, { ...day, timeZone, ...filter })).filter(({ person }) => person.id === people.member.id).map(({ minutes }) => minutes);
+
+    for (const zone of ["UTC", "Pacific/Kiritimati", "+08:05"]) {
+      expect(await minutesOfMember(owner, zone)).toEqual([30]);
+      expect(await minutesOfMember(admin, zone, { personId: member.userId })).toEqual([30]);
+    }
+    expect(await minutesOfMember(member, "Pacific/Kiritimati")).toEqual([30, 5]);
+    expect(await minutesOfMember(member, "Pacific/Kiritimati", { from: "2026-12-23", to: "2026-12-23" })).toEqual([]);
+    expect((await agentTimeOf(owner, { from: "2026-12-23", to: "2026-12-23", timeZone: "Pacific/Kiritimati" }))).toEqual([]);
+  });
+
   it("a member: only their own", async () => {
     const { owner, member, website, people } = shared;
     const own = [

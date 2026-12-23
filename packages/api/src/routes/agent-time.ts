@@ -1,8 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { listAgentTime, type Database } from "@huygen/domain";
 import { createRouter } from "../router";
-import { date, forbidden, invalidInput, json, Person, personId, TimeEntry, unauthenticated } from "../schemas";
-import { timeZone } from "./calendar";
+import { date, forbidden, invalidInput, json, Person, personId, TimeEntry, timeZone, unauthenticated } from "../schemas";
 
 const AgentTime = z
   .object({
@@ -24,7 +23,7 @@ const list = createRoute({
     query: z.object({
       from: date.openapi({ description: "The first day of the period", example: "2026-12-21" }),
       to: date.openapi({ description: "The last day of the period", example: "2026-12-27" }),
-      timeZone,
+      timeZone: timeZone.openapi({ description: "The user's time zone, an IANA name, for the days of their own agent time. The days of other members are always in UTC, so that no time zone tells when they worked" }),
       personId: personId.openapi({ description: "Only the agent time of this member, by user id; the owner and admins see everyone's without it, a member sees their own" }),
     }),
   },

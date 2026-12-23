@@ -1,7 +1,7 @@
-import { and, clients, enterMemberUser, eq, inArray, inWorkspace, isNull, members, projects, users, type Database, type Transaction } from "@huygen/db";
+import { and, clients, enterMemberUser, eq, inArray, inWorkspace, members, projects, users, type Database, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { refuseUnlessAdmin } from "../../identity/admins-only";
-import { personColumns, shownNameOf, userOfMembership } from "../../identity/person";
+import { activeMembership, activeMembershipsIn, personColumns, shownNameOf, userOfMembership } from "../../identity/person";
 import { isAdmin } from "../../identity/roles";
 import { rejectInvalid } from "../../invalid-input";
 import { periodProblems } from "../../period";
@@ -24,6 +24,8 @@ export interface AgentTime {
   minutes: number;
 }
 
+const timeZoneForOthers = "UTC";
+
 interface MinutesOnProject {
   projectId: string | null;
   minutes: number;
@@ -35,12 +37,11 @@ async function peopleInReachOf(transaction: Transaction, actor: Actor, { personI
     .select({ id: members.userId, ...personColumns })
     .from(members)
     .innerJoin(users, userOfMembership)
-    .where(and(eq(members.workspaceId, actor.workspaceId), isNull(members.endedAt), only === undefined ? undefined : eq(members.userId, only)));
+    .where(only === undefined ? activeMembershipsIn(actor.workspaceId) : activeMembership(actor.workspaceId, only));
   return rows.map((row) => ({ id: row.id, name: shownNameOf(row) }));
 }
 
 async function minutesPerProjectOf(transaction: Transaction, { workspaceId }: Actor, person: Person, range: TimeRange): Promise<MinutesOnProject[]> {
-  await enterMemberUser(transaction, person.id);
   const sessions = await sessionsPromptedWithin(transaction, { userId: person.id }, range);
   const choices = await placeChoicesOf(transaction, { workspaceId, userId: person.id });
   const stretches = sessions.flatMap(({ events }) => workStretchesOf(events)).filter((stretch) => startsWithin(stretch, range) && isShownWith(choices, stretch));
@@ -71,13 +72,16 @@ function byProjectThenPerson(one: AgentTime, other: AgentTime) {
 export async function listAgentTime(database: Database, actor: Actor, { personId, from, to, timeZone }: AgentTimeFilter): Promise<AgentTime[]> {
   if (personId !== undefined && personId !== actor.userId) refuseUnlessAdmin(actor, "time");
   rejectInvalid<keyof AgentTimeFilter>({ ...periodProblems(from, to, { required: true }), timeZone: timeZoneProblem(timeZone) });
-  const range = rangeOfPeriod({ from, to }, timeZone);
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const found: (MinutesOnProject & { person: Person })[] = [];
     for (const person of await peopleInReachOf(transaction, actor, { personId })) {
+      const isActor = person.id === actor.userId;
+      const range = rangeOfPeriod({ from, to }, isActor ? timeZone : timeZoneForOthers);
+      await enterMemberUser(transaction, person.id);
       const ofPerson = await minutesPerProjectOf(transaction, actor, person, range);
-      found.push(...ofPerson.filter(({ projectId }) => projectId !== null || person.id === actor.userId).map((minutes) => ({ ...minutes, person })));
+      found.push(...ofPerson.filter(({ projectId }) => projectId !== null || isActor).map((minutes) => ({ ...minutes, person })));
     }
+    await enterMemberUser(transaction, actor.userId);
     const projectIds = found.flatMap(({ projectId }) => projectId ?? []);
     const named = await namedProjects(transaction, actor, projectIds);
     return found.map(({ person, projectId, minutes }) => ({ person, project: projectId === null ? null : named.get(projectId)!, minutes })).sort(byProjectThenPerson);

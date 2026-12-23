@@ -142,6 +142,8 @@ export const Task = z
 
 export const date = z.string().openapi({ description: "A calendar date as YYYY-MM-DD", example: "2026-12-04" });
 
+export const timeZone = z.string().openapi({ description: "The user's time zone, an IANA name", example: "Europe/Amsterdam" });
+
 export function todayQuery(use: string) {
   return z.object({
     today: date.optional().openapi({
