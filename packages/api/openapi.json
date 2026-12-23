@@ -2213,7 +2213,7 @@
           },
           "id": {
             "type": "string",
-            "description": "The id of the place at its provider",
+            "description": "The id of the place at its provider, or the name of the folder",
             "example": "acme/portal"
           },
           "name": {
@@ -2544,7 +2544,7 @@
                   },
                   "id": {
                     "type": "string",
-                    "description": "The id of the place at its provider",
+                    "description": "The id of the place at its provider, or the name of the folder",
                     "example": "acme/portal"
                   }
                 },
@@ -6192,7 +6192,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "The id that delete takes; a session with work on two days has the same id on both"
+            "description": "The id that delete and the choices for a place take; a session with work on two days has the same id on both"
           },
           "agent": {
             "type": "string",
@@ -6246,6 +6246,13 @@
             "type": "boolean",
             "description": "Whether one of the stretches ended without a stop"
           },
+          "places": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceOfAgentSession"
+            },
+            "description": "Where the session worked on this day, in the order it got there, each with the project of this workspace it goes to"
+          },
           "stretches": {
             "type": "array",
             "items": {
@@ -6265,7 +6272,40 @@
           "minutes",
           "prompts",
           "endedWithoutStop",
+          "places",
           "stretches"
+        ]
+      },
+      "PlaceOfAgentSession": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/AgentPlace"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "projectId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "The project last chosen in this workspace for the place, from a session or a suggestion; null without one"
+              },
+              "taskId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "The task chosen with that project, when it is still available on it"
+              }
+            },
+            "required": [
+              "projectId",
+              "taskId"
+            ]
+          }
         ]
       },
       "WorkStretch": {
@@ -6325,6 +6365,85 @@
           "branch",
           "prompts",
           "endedWithoutStop"
+        ]
+      },
+      "ProjectOfAgentSession": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "repository",
+                  "linear_project",
+                  "linear_team",
+                  "folder"
+                ],
+                "description": "What the place is"
+              },
+              "id": {
+                "type": "string",
+                "description": "The id of the place at its provider, or the name of the folder",
+                "example": "acme/portal"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "description": "One of the places of the session"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "taskId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "A task available on the project; leave it out or null for no task"
+          }
+        },
+        "required": [
+          "place",
+          "projectId"
+        ]
+      },
+      "PlaceNeverSuggested": {
+        "type": "object",
+        "properties": {
+          "place": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "repository",
+                  "linear_project",
+                  "linear_team",
+                  "folder"
+                ],
+                "description": "What the place is"
+              },
+              "id": {
+                "type": "string",
+                "description": "The id of the place at its provider, or the name of the folder",
+                "example": "acme/portal"
+              }
+            },
+            "required": [
+              "kind",
+              "id"
+            ],
+            "description": "One of the places of the session"
+          }
+        },
+        "required": [
+          "place"
         ]
       },
       "AccountDeletion": {
@@ -9589,7 +9708,7 @@
     "/v1/activity-suggestions/{id}/never-suggest": {
       "post": {
         "summary": "Never suggest activity from a place of this suggestion again in this workspace",
-        "description": "Replaces the project remembered for the place. DELETE /v1/profile/never-suggested-places/{kind}/{id} undoes it.",
+        "description": "Replaces the project remembered for the place, and leaves its agent sessions out in this workspace. DELETE /v1/profile/never-suggested-places/{kind}/{id} undoes it.",
         "parameters": [
           {
             "schema": {
@@ -9674,7 +9793,7 @@
     },
     "/v1/profile/never-suggested-places": {
       "get": {
-        "summary": "List the places the user's activity is never suggested from in this workspace",
+        "summary": "List the places the user's activity is never suggested from in this workspace, and whose agent sessions are not shown in it",
         "responses": {
           "200": {
             "description": "The places, by name",
@@ -9722,7 +9841,7 @@
     },
     "/v1/profile/never-suggested-places/{kind}/{id}": {
       "delete": {
-        "summary": "Suggest activity from a place again; it starts without a project",
+        "summary": "Suggest activity from a place again and show its agent sessions; it starts without a project",
         "parameters": [
           {
             "schema": {
@@ -9743,11 +9862,11 @@
           {
             "schema": {
               "type": "string",
-              "description": "The id of the place at its provider",
+              "description": "The id of the place at its provider, or the name of the folder",
               "example": "acme/portal"
             },
             "required": true,
-            "description": "The id of the place at its provider",
+            "description": "The id of the place at its provider, or the name of the folder",
             "name": "id",
             "in": "path"
           }
@@ -14112,7 +14231,7 @@
     "/v1/agent-sessions": {
       "get": {
         "summary": "List the user's agent sessions of a day and the 7 days before it",
-        "description": "What the user's machines reported, as work stretches and agent time per day. It is read from what Huygen stored and asks no other service. Sessions belong to the user: nobody else sees them, the owner and admins included. Agent time is insight and never an hour by itself.",
+        "description": "What the user's machines reported, as work stretches and agent time per day. It is read from what Huygen stored and asks no other service. Sessions belong to the user: nobody else sees them, the owner and admins included. Work at a place that is never suggested in this workspace is left out, of the agent time too. Agent time is insight and never an hour by itself.",
         "parameters": [
           {
             "schema": {
@@ -14171,6 +14290,138 @@
           },
           "403": {
             "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/agent-sessions/{id}/project": {
+      "put": {
+        "summary": "Choose the project and task of a place the session worked at",
+        "description": "The choice is remembered for the place in this workspace, as approving an activity suggestion does: every session there shows it, and the next suggestion from there has it. It replaces an earlier choice, also that the place is never suggested.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the session as listed"
+            },
+            "required": true,
+            "description": "The id of the session as listed",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectOfAgentSession"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Remembered for the place"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such agent session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/agent-sessions/{id}/never-suggest": {
+      "post": {
+        "summary": "Never suggest activity from a place of the session in this workspace, and leave its sessions out",
+        "description": "Replaces the project remembered for the place. What was reported stays. DELETE /v1/profile/never-suggested-places/{kind}/{id} undoes it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "The id of the session as listed"
+            },
+            "required": true,
+            "description": "The id of the session as listed",
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceNeverSuggested"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Never suggested from now on"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The user has no such agent session",
             "content": {
               "application/json": {
                 "schema": {

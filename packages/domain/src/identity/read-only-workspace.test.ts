@@ -10,6 +10,10 @@ import { finaliseInvoice } from "../billing/finalise-invoice";
 import { getInvoicePdf } from "../billing/get-invoice-pdf";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "../tracking/activity/activity-suggestions";
+import { machineOfToken, reportAgentEvent } from "../tracking/agent/agent-events";
+import { listAgentSessions } from "../tracking/agent/agent-sessions";
+import { addMachine } from "../tracking/agent/machines";
+import { chooseProjectFromAgentSession, neverSuggestPlaceOfAgentSession } from "../tracking/agent/session-project";
 import { suggestPlaceAgain } from "../tracking/activity/activity-choices";
 import { activityMoment, fakeActivitySource, repository } from "../tracking/activity/fake-activity-source";
 import { ignoreCalendarSuggestion } from "../tracking/calendar/calendar-suggestions";
@@ -258,6 +262,23 @@ describe("what else a read only workspace refuses and allows", () => {
     await expect(neverSuggestActivityFrom(database, owner, sources, { ...day, id: block!.id, place: repository("acme/portal") })).rejects.toThrow(WorkspaceReadOnly);
     await expect(suggestPlaceAgain(database, owner, repository("acme/portal"))).rejects.toThrow(WorkspaceReadOnly);
     expect((await listActivitySuggestions(database, owner, sources, day)).suggestions).toEqual([block]);
+  });
+
+  it("refuses choosing a project from an agent session and never suggesting its place", async () => {
+    const { owner, clientId } = await freeWorkspace();
+    const project = await addProject(database, owner, { clientId, name: "Portal", hourlyRate });
+    const { token } = await addMachine(database, owner, { name: "Laptop", typesPrompts: true });
+    const at = new Date("2026-12-18T08:00:00Z");
+    const place = { kind: "repository", id: "acme/portal", name: "acme/portal" } as const;
+    await reportAgentEvent(database, await machineOfToken(database, token), { agent: "Claude Code", sessionId: "one", kind: "prompt", at, place, branch: null }, at);
+    await withColleague(owner);
+    const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+    const before = await listAgentSessions(database, owner, day);
+    const { id } = before[0]!.sessions[0]!;
+
+    await expect(chooseProjectFromAgentSession(database, owner, { id, place, projectId: project.id })).rejects.toThrow(WorkspaceReadOnly);
+    await expect(neverSuggestPlaceOfAgentSession(database, owner, { id, place })).rejects.toThrow(WorkspaceReadOnly);
+    expect(await listAgentSessions(database, owner, day)).toEqual(before);
   });
 
   it("refuses approving and ignoring a gap question", async () => {

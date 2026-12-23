@@ -3,13 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatMinutes } from "@huygen/api/format";
-import type { ActivityTexts } from "@/lib/activity-texts";
 import type { AgentDay } from "@/lib/agent-days";
 import type { AgentSessionTexts } from "@/lib/agent-session-texts";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import type { SessionMoments } from "@/lib/suggestions";
 import { ActivityMoments } from "./activity-moments";
+import { AgentSessionPlace, type PlaceTexts } from "./agent-session-place";
+import type { ProjectOption } from "./project-option";
 
 type Session = AgentDay["sessions"][number];
 
@@ -69,7 +70,8 @@ function DeleteSession({ id, description, texts }: { id: string; description: st
   );
 }
 
-function SessionItem({ session, moments, texts, activityTexts }: { session: Session; moments: SessionMoments["moments"]; texts: AgentSessionTexts; activityTexts: ActivityTexts }) {
+function SessionItem({ session, moments, projects, placeTexts }: { session: Session; moments: SessionMoments["moments"]; projects: ProjectOption[]; placeTexts: PlaceTexts }) {
+  const texts = placeTexts.agent;
   const whereabouts = whereaboutsOf(session, texts);
   return (
     <li className="flex flex-col gap-2 px-4 py-3 text-sm">
@@ -90,10 +92,15 @@ function SessionItem({ session, moments, texts, activityTexts }: { session: Sess
         </span>
         <span className="font-medium tabular-nums">{formatMinutes(session.minutes)}</span>
       </div>
+      <ul aria-label={texts.places} className="flex flex-col gap-3">
+        {session.places.map((place) => (
+          <AgentSessionPlace key={`${place.kind}-${place.id}`} sessionId={session.id} place={place} projects={projects} texts={placeTexts} />
+        ))}
+      </ul>
       {moments.length > 0 && (
         <div className="flex flex-col gap-1 text-stone-600">
           <p>{texts.atGitHub}</p>
-          <ActivityMoments label={texts.atGitHub} moments={moments} texts={activityTexts} />
+          <ActivityMoments label={texts.atGitHub} moments={moments} texts={placeTexts.activity} />
         </div>
       )}
       <DeleteSession id={session.id} description={[...whereabouts, `${session.start} ${texts.to} ${session.end}`].join(", ")} texts={texts} />
@@ -104,14 +111,15 @@ function SessionItem({ session, moments, texts, activityTexts }: { session: Sess
 export function AgentSessions({
   day,
   sessionMoments,
-  texts,
-  activityTexts,
+  projects,
+  placeTexts,
 }: {
   day: AgentDay;
   sessionMoments: SessionMoments[];
-  texts: AgentSessionTexts;
-  activityTexts: ActivityTexts;
+  projects: ProjectOption[];
+  placeTexts: PlaceTexts;
 }) {
+  const texts = placeTexts.agent;
   const headingId = `agent-time-${day.date}`;
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-2">
@@ -130,8 +138,8 @@ export function AgentSessions({
             key={session.id}
             session={session}
             moments={sessionMoments.find(({ sessionId }) => sessionId === session.id)?.moments ?? []}
-            texts={texts}
-            activityTexts={activityTexts}
+            projects={projects}
+            placeTexts={placeTexts}
           />
         ))}
       </ul>

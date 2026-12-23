@@ -1,12 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { agentEvents, asMemberUser, closeDatabase, createDatabase } from "@huygen/db";
 import { afterAll, describe, expect, inject, it } from "vitest";
-import { testIdentityOptions } from "../../../test/identity";
+import { sessionHeaders, testIdentityOptions } from "../../../test/identity";
 import { invalidFieldsOf } from "../../../test/invalid-input";
+import { colleagueOf } from "../../../test/members";
 import { createIdentity, type Actor } from "../../identity/identity";
+import { listNeverSuggestedPlaces, suggestPlaceAgain } from "../activity/activity-choices";
+import { approveActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "../activity/activity-suggestions";
+import { activityMoment, fakeActivitySource } from "../activity/fake-activity-source";
+import { addClient } from "../add-client";
+import { addProject } from "../add-project";
+import { addTask } from "../add-task";
+import { archiveTask } from "../archive-task";
+import { changeProjectTasks } from "../change-project-tasks";
 import { machineOfToken, reportAgentEvent, type AgentEvent, type AgentPlace } from "./agent-events";
 import { AgentSessionNotFound, deleteAgentSession, listAgentSessions } from "./agent-sessions";
 import { addMachine, revokeMachine } from "./machines";
+import { chooseProjectFromAgentSession, neverSuggestPlaceOfAgentSession } from "./session-project";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -20,9 +30,9 @@ async function user(): Promise<Actor> {
   return (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 }
 
-async function userWithMachine(name = "Laptop", owner?: Actor) {
+async function userWithMachine(name = "Laptop", owner?: Actor, typesPrompts = false) {
   const ada = owner ?? (await user());
-  const { machine, token } = await addMachine(database, ada, { name, typesPrompts: true });
+  const { machine, token } = await addMachine(database, ada, { name, typesPrompts });
   async function report(kind: AgentEvent["kind"], localTime: string, event: Partial<AgentEvent> = {}) {
     const at = new Date(`${localTime.includes("T") ? localTime : `2026-12-22T${localTime}`}+01:00`);
     await reportAgentEvent(database, await machineOfToken(database, token), { agent: "Claude Code", sessionId: "one", kind, at, place: portal, branch: "main", ...event }, at);
@@ -231,6 +241,7 @@ describe("the agent sessions of a day", () => {
             minutes: 15,
             prompts: 3,
             endedWithoutStop: true,
+            places: [{ ...portal, projectId: null, taskId: null }],
             stretches: [
               expect.objectContaining({ start: "09:00", end: "09:10", place: portal, branch: "main", prompts: 1, endedWithoutStop: false }),
               expect.objectContaining({ start: "10:00", end: "10:05", place: portal, branch: "main", prompts: 2, endedWithoutStop: true }),
@@ -356,5 +367,238 @@ describe("deleting an agent session", () => {
 
   it.each(["", "nonsense", Buffer.from("[1,2,3]").toString("base64url"), Buffer.from('["laptop","Claude Code","one"]').toString("base64url")])("is refused for the id %j", async (id) => {
     await expect(deleteAgentSession(database, await user(), id)).rejects.toThrow(AgentSessionNotFound);
+  });
+});
+
+describe("the project of a session", () => {
+  const activity = fakeActivitySource();
+  const sources = { activity, calendar: null };
+
+  async function projectWithTask(actor: Actor) {
+    const client = await addClient(database, actor, { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" });
+    const project = await addProject(database, actor, { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
+    const task = await addTask(database, actor, { name: "Development", billable: true });
+    await changeProjectTasks(database, actor, project.id, [task.id]);
+    return { projectId: project.id, taskId: task.id };
+  }
+
+  async function userWithSessionAt(place: AgentPlace) {
+    const { ada, report } = await userWithMachine();
+    await report("prompt", "09:00:00", { place });
+    await report("stop", "09:10:00", { place });
+    return { ada, report, chosen: await projectWithTask(ada) };
+  }
+
+  async function firstSessionOf(actor: Actor) {
+    const [today] = await listAgentSessions(database, actor, day);
+    return today!.sessions[0]!;
+  }
+
+  async function placesShownTo(actor: Actor) {
+    const days = await listAgentSessions(database, actor, day);
+    return days.flatMap(({ sessions }) => sessions.flatMap(({ places }) => places));
+  }
+
+  function commitsInPortal(userId: string, ...localTimes: string[]) {
+    activity.connect(userId, localTimes.map((time) => activityMoment({ at: `${time}:00+01:00` })));
+  }
+
+  async function firstSuggestionOf(actor: Actor) {
+    return (await listActivitySuggestions(database, actor, sources, day)).suggestions[0]!;
+  }
+
+  it("is the project and task approved for its repository in a suggestion", async () => {
+    const { ada, chosen } = await userWithSessionAt(portal);
+    commitsInPortal(ada.userId, "2026-12-22T14:00", "2026-12-22T14:20");
+
+    await approveActivitySuggestion(database, ada, sources, { ...day, id: (await firstSuggestionOf(ada)).id, ...chosen });
+
+    expect(await placesShownTo(ada)).toEqual([{ ...portal, ...chosen }]);
+  });
+
+  it("chosen from the session goes to the next suggestion and the next session from that repository", async () => {
+    const { ada, report, chosen } = await userWithSessionAt(portal);
+    commitsInPortal(ada.userId, "2026-12-22T14:00", "2026-12-22T14:20");
+
+    await chooseProjectFromAgentSession(database, ada, { id: (await firstSessionOf(ada)).id, place: portal, ...chosen });
+    await report("prompt", "10:00:00", { sessionId: "next" });
+
+    expect(await firstSuggestionOf(ada)).toMatchObject(chosen);
+    expect(await placesShownTo(ada)).toEqual([{ ...portal, ...chosen }, { ...portal, ...chosen }]);
+  });
+
+  it("chosen for a folder goes to what the prompts typed there suggest, and never suggesting it leaves them out", async () => {
+    const { ada, report } = await userWithMachine("Laptop", undefined, true);
+    await report("prompt", "09:00:00", { place: notes });
+    await report("prompt", "09:20:00", { place: notes });
+    const chosen = await projectWithTask(ada);
+    const { id } = await firstSessionOf(ada);
+
+    await chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen });
+    expect(await firstSuggestionOf(ada)).toMatchObject(chosen);
+
+    await neverSuggestPlaceOfAgentSession(database, ada, { id, place: notes });
+    expect((await listActivitySuggestions(database, ada, sources, day)).suggestions).toEqual([]);
+  });
+
+  it("is the one of its repository when the clone writes the name in another case than GitHub", async () => {
+    const { ada, report, chosen } = await userWithSessionAt({ kind: "repository", id: "Acme/Portal", name: "Acme/Portal" });
+    await report("prompt", "09:20:00");
+    commitsInPortal(ada.userId, "2026-12-22T14:00", "2026-12-22T14:20");
+
+    await approveActivitySuggestion(database, ada, sources, { ...day, id: (await firstSuggestionOf(ada)).id, ...chosen });
+
+    expect(await placesShownTo(ada)).toEqual([{ kind: "repository", id: "Acme/Portal", name: "Acme/Portal", ...chosen }]);
+  });
+
+  it("can be chosen for a folder, changed and kept without its task once that is archived", async () => {
+    const { ada, chosen } = await userWithSessionAt(notes);
+    const { id } = await firstSessionOf(ada);
+
+    await chooseProjectFromAgentSession(database, ada, { id, place: notes, projectId: chosen.projectId });
+    expect(await placesShownTo(ada)).toEqual([{ ...notes, projectId: chosen.projectId, taskId: null }]);
+
+    await chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen });
+    expect(await placesShownTo(ada)).toEqual([{ ...notes, ...chosen }]);
+
+    await archiveTask(database, ada, chosen.taskId);
+    expect(await placesShownTo(ada)).toEqual([{ ...notes, projectId: chosen.projectId, taskId: null }]);
+    expect(await invalidFieldsOf(chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen }))).toHaveProperty("taskId");
+  });
+
+  it("replaces that the place is never suggested", async () => {
+    const { ada, chosen } = await userWithSessionAt(notes);
+    const { id } = await firstSessionOf(ada);
+    await neverSuggestPlaceOfAgentSession(database, ada, { id, place: notes });
+    expect(await placesShownTo(ada)).toEqual([]);
+
+    await chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen });
+
+    expect(await placesShownTo(ada)).toEqual([{ ...notes, ...chosen }]);
+    expect(await listNeverSuggestedPlaces(database, ada)).toEqual([]);
+  });
+
+  it("is kept for a repository as the session last wrote its name", async () => {
+    const { ada, report } = await userWithSessionAt(portal);
+    const lastWritten: AgentPlace = { kind: "repository", id: "Acme/Portal", name: "Acme/Portal" };
+    await report("prompt", "09:20:00", { place: lastWritten });
+
+    await neverSuggestPlaceOfAgentSession(database, ada, { id: (await firstSessionOf(ada)).id, place: portal });
+
+    expect(await listNeverSuggestedPlaces(database, ada)).toEqual([lastWritten]);
+  });
+
+  it("is one per place, also when a folder and a repository have the same name", async () => {
+    const { ada, report, chosen } = await userWithSessionAt(notes);
+    const sameName: AgentPlace = { kind: "repository", id: "notes", name: "notes" };
+    await report("prompt", "10:00:00", { place: sameName });
+    await report("prompt", "11:00:00", { place: notes });
+
+    await chooseProjectFromAgentSession(database, ada, { id: (await firstSessionOf(ada)).id, place: notes, ...chosen });
+
+    expect(await placesShownTo(ada)).toEqual([
+      { ...notes, ...chosen },
+      { ...sameName, projectId: null, taskId: null },
+    ]);
+  });
+
+  it("is each workspace's own choice, and each user's own", async () => {
+    const { actor, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const elsewhere = await identity.createWorkspace(sessionHeaders(sessionCookies), { name: "Side business" });
+    const colleague = await colleagueOf(database, identity, actor);
+    const { report } = await userWithMachine("Laptop", actor);
+    const { report: reportOfColleague } = await userWithMachine("Laptop", colleague);
+    await report("prompt", "09:00:00");
+    await reportOfColleague("prompt", "09:00:00");
+    const chosen = await projectWithTask(actor);
+    const { id } = await firstSessionOf(actor);
+
+    await chooseProjectFromAgentSession(database, actor, { id, place: portal, ...chosen });
+
+    const withoutChoice = [{ ...portal, projectId: null, taskId: null }];
+    expect(await placesShownTo(actor)).toEqual([{ ...portal, ...chosen }]);
+    expect(await placesShownTo(elsewhere)).toEqual(withoutChoice);
+    expect(await placesShownTo(colleague)).toEqual(withoutChoice);
+
+    const chosenElsewhere = await projectWithTask(elsewhere);
+    await chooseProjectFromAgentSession(database, elsewhere, { id, place: portal, ...chosenElsewhere });
+    expect(await placesShownTo(elsewhere)).toEqual([{ ...portal, ...chosenElsewhere }]);
+    expect(await placesShownTo(actor)).toEqual([{ ...portal, ...chosen }]);
+  });
+
+  it("has to be a project of the workspace with a task on it, for a place of a session of the user", async () => {
+    const { ada, chosen } = await userWithSessionAt(portal);
+    const { id } = await firstSessionOf(ada);
+    const stranger = await user();
+    const ofStranger = await projectWithTask(stranger);
+    const choose = (change: object) => chooseProjectFromAgentSession(database, ada, { id, place: portal, ...chosen, ...change });
+
+    for (const projectId of ["", "portal", randomUUID(), ofStranger.projectId]) {
+      expect(await invalidFieldsOf(choose({ projectId, taskId: null }))).toEqual({ projectId: "Choose a project." });
+    }
+    for (const taskId of ["development", randomUUID(), ofStranger.taskId]) {
+      expect(await invalidFieldsOf(choose({ taskId }))).toEqual({ taskId: "Choose a task that is available on this project." });
+    }
+    expect(await invalidFieldsOf(choose({ place: notes }))).toEqual({ place: "Choose a place of this session." });
+    await expect(choose({ id: "nonsense" })).rejects.toThrow(AgentSessionNotFound);
+    await expect(chooseProjectFromAgentSession(database, stranger, { id, place: portal, ...ofStranger })).rejects.toThrow(AgentSessionNotFound);
+    await expect(neverSuggestPlaceOfAgentSession(database, stranger, { id, place: portal })).rejects.toThrow(AgentSessionNotFound);
+    expect(await placesShownTo(ada)).toEqual([{ ...portal, projectId: null, taskId: null }]);
+  });
+
+  it("leaves the session out of the list and the total while its repository is never suggested, in this workspace alone", async () => {
+    const { actor, sessionCookies } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const elsewhere = await identity.createWorkspace(sessionHeaders(sessionCookies), { name: "Side business" });
+    const { report } = await userWithMachine("Laptop", actor);
+    await report("prompt", "09:00:00");
+    await report("stop", "09:10:00");
+    await report("prompt", "2026-12-21T09:00:00");
+    await report("stop", "2026-12-21T09:10:00");
+    await report("prompt", "09:05:00", { sessionId: "two", place: notes });
+    await report("stop", "09:10:00", { sessionId: "two", place: notes });
+    const shown = async (viewer: Actor) =>
+      (await listAgentSessions(database, viewer, day)).map(({ date, minutes, sideBySide, sessions }) => ({ date, minutes, sideBySide, sessions: sessions.length }));
+    const everything = [
+      { date: "2026-12-22", minutes: 15, sideBySide: true, sessions: 2 },
+      { date: "2026-12-21", minutes: 10, sideBySide: false, sessions: 1 },
+    ];
+    expect(await shown(actor)).toEqual(everything);
+    commitsInPortal(actor.userId, "2026-12-22T14:00", "2026-12-22T14:20");
+
+    await neverSuggestActivityFrom(database, actor, sources, { ...day, id: (await firstSuggestionOf(actor)).id, place: portal });
+
+    expect(await shown(actor)).toEqual([{ date: "2026-12-22", minutes: 5, sideBySide: false, sessions: 1 }]);
+    expect(await shown(elsewhere)).toEqual(everything);
+
+    await suggestPlaceAgain(database, actor, portal);
+    expect(await shown(actor)).toEqual(everything);
+  });
+
+  it("leaves out only the work at a place that is never suggested when the session also worked elsewhere", async () => {
+    const { ada, report } = await userWithSessionAt(portal);
+    await report("prompt", "09:30:00", { place: notes });
+    await report("stop", "09:35:00", { place: notes });
+
+    await neverSuggestPlaceOfAgentSession(database, ada, { id: (await firstSessionOf(ada)).id, place: portal });
+
+    expect((await listAgentSessions(database, ada, day))[0]).toMatchObject({ minutes: 5, sessions: [{ start: "09:30", end: "09:35", minutes: 5, prompts: 1 }] });
+    expect(await placesShownTo(ada)).toEqual([{ ...notes, projectId: null, taskId: null }]);
+  });
+
+  it("can be never for a folder, which is then listed like any other place and starts without a project when suggested again", async () => {
+    const { ada, chosen } = await userWithSessionAt(notes);
+    const { id } = await firstSessionOf(ada);
+    await chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen });
+
+    expect(await invalidFieldsOf(neverSuggestPlaceOfAgentSession(database, ada, { id, place: portal }))).toEqual({ place: "Choose a place of this session." });
+    await neverSuggestPlaceOfAgentSession(database, ada, { id, place: notes });
+
+    expect(await listAgentSessions(database, ada, day)).toEqual([]);
+    expect(await listNeverSuggestedPlaces(database, ada)).toEqual([notes]);
+
+    await suggestPlaceAgain(database, ada, notes);
+
+    expect(await listNeverSuggestedPlaces(database, ada)).toEqual([]);
+    expect(await placesShownTo(ada)).toEqual([{ ...notes, projectId: null, taskId: null }]);
   });
 });

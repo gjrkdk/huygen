@@ -3,9 +3,11 @@
 import { useState } from "react";
 import type { ActivityTexts } from "@/lib/activity-texts";
 import { useFormProblem } from "@/lib/form-problem";
-import type { SuggestionFromMoments } from "@/lib/suggestions";
 
-type Place = SuggestionFromMoments["places"][number];
+interface Place {
+  kind: keyof ActivityTexts["placeKinds"];
+  name: string;
+}
 
 const noFields: readonly never[] = [];
 

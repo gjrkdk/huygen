@@ -252,7 +252,13 @@ export function TimeDays({
                 </ul>
               )}
               {on(date, fromAgents.days).map((agentDay) => (
-                <AgentSessions key={date} day={agentDay} sessionMoments={on(date, fromActivity.sessionMoments)} texts={agentTexts} activityTexts={activityTexts} />
+                <AgentSessions
+                  key={date}
+                  day={agentDay}
+                  sessionMoments={on(date, fromActivity.sessionMoments)}
+                  projects={projects}
+                  placeTexts={{ agent: agentTexts, activity: activityTexts, hour: texts }}
+                />
               ))}
             </section>
           );

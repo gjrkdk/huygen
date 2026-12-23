@@ -43,9 +43,16 @@ export function decidingPlacesOf({ places }: ActivityMoment, choices: PlaceChoic
   return chosen === -1 ? places : places.slice(0, chosen + 1);
 }
 
-export function destinationFor(moment: ActivityMoment, choices: PlaceChoices): Destination | null {
-  const choice = choiceFor(moment, choices);
+function destinationOf(choice: PlaceChoice | null) {
   return choice === "never suggested" ? null : choice;
+}
+
+export function destinationFor(moment: ActivityMoment, choices: PlaceChoices): Destination | null {
+  return destinationOf(choiceFor(moment, choices));
+}
+
+export function destinationOfPlace(place: PlaceKey, choices: PlaceChoices): Destination | null {
+  return destinationOf(choices.get(placeKeyOf(place)) ?? null);
 }
 
 function choicesOf({ workspaceId, userId }: PersonInWorkspace) {
