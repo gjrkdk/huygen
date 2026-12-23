@@ -1,5 +1,21 @@
-import type { Calendar, CalendarRange } from "@huygen/domain";
+import type { Calendar, CalendarRange, ReadCalendarLink } from "@huygen/domain";
 import { lastMidnightOf } from "./fake-day";
+
+const fakeFeed = [
+  "BEGIN:VCALENDAR",
+  "VERSION:2.0",
+  "PRODID:-//Huygen//Fake calendar link//EN",
+  "X-WR-CALNAME:Work",
+  "BEGIN:VEVENT",
+  "UID:client-call",
+  "SUMMARY:Client call",
+  "DTSTART;TZID=Europe/Amsterdam:20260101T160000",
+  "DTEND;TZID=Europe/Amsterdam:20260101T170000",
+  "RRULE:FREQ=DAILY",
+  "END:VEVENT",
+  "END:VCALENDAR",
+  "",
+].join("\r\n");
 
 type Environment = Readonly<Record<string, string | undefined>>;
 
@@ -39,4 +55,13 @@ export function calendarFrom(environment: Environment): Calendar | null {
     throw new Error(`GOOGLE_CALENDAR is "${calendar}"; leave it out to use Google, or set it to "fake" for development and tests.`);
   }
   return { eventsOf: async (_userId, range) => fakeEventsOn(range) };
+}
+
+export function calendarLinksFrom(environment: Environment): ReadCalendarLink | null {
+  const links = environment.CALENDAR_LINKS?.trim();
+  if (!links) return null;
+  if (links !== "fake") {
+    throw new Error(`CALENDAR_LINKS is "${links}"; leave it out to read calendar links, or set it to "fake" for development and tests.`);
+  }
+  return async () => ({ outcome: "calendar", text: fakeFeed });
 }

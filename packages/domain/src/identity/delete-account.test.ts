@@ -5,6 +5,7 @@ import {
   agentEvents,
   agentSessionBookings,
   asMemberUser,
+  calendarLinks,
   closeDatabase,
   confirmations,
   createDatabase,
@@ -37,6 +38,7 @@ import { machineOfToken, reportAgentEvent, UnknownMachineToken } from "../tracki
 import { listAgentSessions } from "../tracking/agent/agent-sessions";
 import { bookAgentSession } from "../tracking/agent/book-agent-session";
 import { addMachine } from "../tracking/agent/machines";
+import { addCalendarLink } from "../tracking/calendar/calendar-links";
 import { listUnbilledTime } from "../tracking/time-overview";
 import { connectApp } from "./connected-apps";
 import { createIdentity, Forbidden, InvalidCredentials, Unauthenticated, type Actor } from "./identity";
@@ -344,5 +346,26 @@ describe("the machines of an account", () => {
     await expect(addMachine(database, ada.actor, { name: "Too late", typesPrompts: true })).rejects.toThrow(Unauthenticated);
     expect(await storedFor(grace.actor)).toEqual({ machines: 1, events: 1, bookings: 1 });
     expect(await machineOfToken(database, tokenOfGrace)).toMatchObject({ userId: grace.actor.userId });
+  });
+});
+
+describe("the calendar links of an account", () => {
+  const source = { read: async () => ({ outcome: "calendar", text: "" }) as const, nameIn: () => "Work" };
+  const address = "https://calendar.example/work.ics";
+
+  function linksOf({ userId }: Actor) {
+    return asMemberUser(database, userId, (transaction) => transaction.$count(calendarLinks));
+  }
+
+  it("go with the account, and stay for the others", async () => {
+    const [ada, grace] = [await signedUp("Ada"), await signedUp("Grace")];
+    await addCalendarLink(database, ada.actor, source, address);
+    await addCalendarLink(database, grace.actor, source, address);
+
+    await identity.deleteAccount(ada.headers, { email: ada.email });
+
+    expect(await linksOf(ada.actor)).toBe(0);
+    expect(await linksOf(grace.actor)).toBe(1);
+    await expect(addCalendarLink(database, ada.actor, source, address)).rejects.toThrow(Unauthenticated);
   });
 });

@@ -3,7 +3,7 @@ import { serverClient } from "@/lib/api";
 import { signInProviderTexts } from "@/lib/sign-in-providers";
 import { activityConnectionTexts, activityTexts } from "@/lib/activity";
 import { cameBackFromActivityConnection } from "@/lib/activity-connection-texts";
-import { calendarTexts } from "@/lib/calendar";
+import { calendarLinkTexts, calendarTexts } from "@/lib/calendar";
 import { cameBackFromCalendar } from "@/lib/calendar-texts";
 import { machineTexts } from "@/lib/machines";
 import { isHosted } from "@/lib/hosted";
@@ -13,7 +13,7 @@ import { ConnectedAppsPanel } from "../settings/connected-apps-panel";
 import { ActivityConnections } from "./activity-connections";
 import { DeleteAccount } from "./delete-account";
 import { LeaveWorkspace } from "./leave-workspace";
-import { CalendarConnections } from "./calendar-connection";
+import { CalendarSection } from "./calendar-connection";
 import { Machines } from "./machines";
 import { NeverSuggestedPlaces } from "./never-suggested-places";
 import { ProfileForm } from "./profile-form";
@@ -22,13 +22,14 @@ import { SignInMethods } from "./sign-in-methods";
 export default async function ProfilePage({ searchParams }: PageProps<"/profile">) {
   const { provider, error } = await searchParams;
   const client = await serverClient();
-  const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars, activity, neverSuggested, machines] = await Promise.all([
+  const [response, sessionResponse, connectedApps, deletion, signInMethods, calendars, calendarLinks, activity, neverSuggested, machines] = await Promise.all([
     client.v1.profile.$get(),
     client.v1.session.$get(),
     client.v1["connected-apps"].$get(),
     client.v1.account.deletion.$get(),
     client.v1.profile["sign-in-methods"].$get(),
     client.v1.profile.calendars.$get(),
+    client.v1.profile["calendar-links"].$get(),
     client.v1.profile["activity-connections"].$get(),
     client.v1.profile["never-suggested-places"].$get(),
     client.v1.profile.machines.$get(),
@@ -40,6 +41,7 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
     !deletion.ok ||
     !signInMethods.ok ||
     !calendars.ok ||
+    !calendarLinks.ok ||
     !activity.ok ||
     !neverSuggested.ok ||
     !machines.ok
@@ -48,7 +50,6 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
   }
   const { connections } = await activity.json();
   const cameBackFromAConnection = cameBackFromCalendar(provider) || cameBackFromActivityConnection(provider);
-  const calendarConnections = (await calendars.json()).calendars;
   const { places } = await neverSuggested.json();
   const { methods, providers } = await signInMethods.json();
   const profile = await response.json();
@@ -67,7 +68,12 @@ export default async function ProfilePage({ searchParams }: PageProps<"/profile"
         texts={await signInProviderTexts(cameBackFromAConnection ? {} : { provider, error })}
         passwordReset={await passwordResetIsAvailable()}
       />
-      {calendarConnections.length > 0 && <CalendarConnections calendars={calendarConnections} texts={await calendarTexts({ provider, error })} />}
+      <CalendarSection
+        {...await calendars.json()}
+        texts={await calendarTexts({ provider, error })}
+        {...await calendarLinks.json()}
+        linkTexts={await calendarLinkTexts()}
+      />
       {connections.length > 0 && <ActivityConnections connections={connections} texts={await activityConnectionTexts({ provider, error })} />}
       {places.length > 0 && <NeverSuggestedPlaces places={places} texts={await activityTexts()} />}
       <Machines {...await machines.json()} texts={await machineTexts()} />

@@ -100,7 +100,8 @@ export function DeleteAccount({ deletion, withInvoiceList }: { deletion: Account
       </h2>
       <p className="text-sm text-stone-600">
         Deletes your name, email address and password, and signs you out everywhere. You leave the workspaces of others; the time you logged
-        there stays, under Deleted user. Your machines are deleted too, with their tokens and everything they reported.
+        there stays, under Deleted user. Your machines are deleted too, with their tokens and everything they reported. Your
+        calendar links are deleted too.
       </p>
       {blocking ? (
         <Blocked workspace={blocking} />

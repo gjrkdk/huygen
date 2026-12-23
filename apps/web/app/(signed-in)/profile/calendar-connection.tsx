@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "@/lib/browser-api";
+import type { CalendarLinkTexts } from "@/lib/calendar-link-texts";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { useFormProblem } from "@/lib/form-problem";
+import { CalendarLinks, type CalendarLink } from "./calendar-links";
 
 type Status = keyof CalendarTexts["statuses"];
 
@@ -80,16 +82,24 @@ function ProviderConnection({ provider, status, texts }: { provider: Provider; s
   );
 }
 
-export function CalendarConnections({ calendars, texts }: { calendars: { provider: Provider; status: Status }[]; texts: CalendarTexts }) {
+interface CalendarSectionProps {
+  calendars: { provider: Provider; status: Status }[];
+  texts: CalendarTexts;
+  links: CalendarLink[];
+  linkTexts: CalendarLinkTexts;
+}
+
+export function CalendarSection({ calendars, texts, links, linkTexts }: CalendarSectionProps) {
   return (
     <section aria-labelledby="calendar" className="flex flex-col gap-3 border-t border-stone-200 pt-6">
       <h2 id="calendar" className="text-lg font-semibold tracking-tight">
         {texts.calendar}
       </h2>
-      <p className="text-sm text-stone-600">{texts.explanation}</p>
+      {calendars.length > 0 && <p className="text-sm text-stone-600">{texts.explanation}</p>}
       {calendars.map(({ provider, status }) => (
         <ProviderConnection key={provider} provider={provider} status={status} texts={texts} />
       ))}
+      <CalendarLinks links={links} texts={linkTexts} />
     </section>
   );
 }

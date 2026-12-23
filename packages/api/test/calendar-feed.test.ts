@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { CalendarUnavailable, NotACalendar } from "@huygen/domain";
 import { describe, expect, it, vi } from "vitest";
-import { readCalendarFeed } from "../src/calendar-feed";
+import { calendarNameIn, readCalendarFeed } from "../src/calendar-feed";
 
 const icloudFeed = readFileSync(new URL("./icloud-calendar.ics", import.meta.url), "utf8");
 const icloudZone = icloudFeed.slice(icloudFeed.indexOf("BEGIN:VTIMEZONE"), icloudFeed.indexOf("END:VCALENDAR")).trimEnd().split("\r\n");
@@ -455,5 +455,18 @@ describe("a text that is not a calendar", () => {
     ["a calendar cut short", icloudFeed.slice(0, 1000)],
   ])("is refused: %s", (_, text) => {
     expect(() => readCalendarFeed(text, week)).toThrow(NotACalendar);
+  });
+});
+
+describe("a line that goes on and on", () => {
+  it.each([
+    ["in one piece", ";A=b".repeat(256 * 1024)],
+    ["folded", ";A=b\r\n ".repeat(256 * 1024)],
+  ])("%s does not hold up the server and costs only itself", (_, parameters) => {
+    const text = ["BEGIN:VCALENDAR", `X-LONG${parameters}:v`, "X-WR-CALNAME:Wo", " rk", "END:VCALENDAR", ""].join("\r\n");
+    const startedAt = performance.now();
+
+    expect(calendarNameIn(text)).toBe("Work");
+    expect(performance.now() - startedAt).toBeLessThan(2000);
   });
 });

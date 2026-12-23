@@ -1,5 +1,6 @@
-import { and, asc, asMemberUser, eq, isNull, machines, users, type Database, type Transaction } from "@huygen/db";
-import { Unauthenticated, type Actor } from "../../identity/identity";
+import { and, asc, asMemberUser, eq, isNull, machines, type Database, type Transaction } from "@huygen/db";
+import { lockAccount } from "../../identity/account-lock";
+import type { Actor } from "../../identity/identity";
 import { hashOfToken, newToken } from "../../identity/token";
 import { rejectInvalid } from "../../invalid-input";
 import { isUuid } from "../project";
@@ -52,20 +53,11 @@ function ownMachine(owner: MachineOwner, id: string) {
   return and(eq(machines.userId, owner.userId), eq(machines.id, id));
 }
 
-async function refuseDeletedAccount(transaction: Transaction, { userId }: MachineOwner) {
-  const [account] = await transaction
-    .select({ id: users.id })
-    .from(users)
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
-    .for("key share");
-  if (!account) throw new Unauthenticated();
-}
-
 export async function addMachine(database: Database, owner: MachineOwner, details: MachineDetails): Promise<AddedMachine> {
   const valid = validated(details);
   const token = newToken();
   return asMemberUser(database, owner.userId, async (transaction) => {
-    await refuseDeletedAccount(transaction, owner);
+    await lockAccount(transaction, owner.userId);
     const [machine] = await transaction
       .insert(machines)
       .values({ userId: owner.userId, ...valid, tokenHash: hashOfToken(token) })

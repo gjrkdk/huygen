@@ -49,7 +49,7 @@ const fakeProviderKeys = {
 
 const providersLeftOut = {};
 
-const fakeSuggestions = { GOOGLE_CALENDAR: "fake", ACTIVITY_SOURCE: "fake" };
+const fakeSuggestions = { GOOGLE_CALENDAR: "fake", CALENDAR_LINKS: "fake", ACTIVITY_SOURCE: "fake" };
 
 const suggestionsLeftOut = {};
 

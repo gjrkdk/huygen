@@ -7,15 +7,25 @@ import { unlessUnreadable } from "./calendar-feed-unreadable";
 ICAL.design.icalendar.property["x-wr-calname"] = { defaultType: "text" };
 
 const longestReadingMilliseconds = 5000;
+const longestLine = 64 * 1024;
+const fold = /\r?\n[ \t]/g;
 
 export interface CalendarFeed {
   name: string | null;
   events: CalendarEvent[];
 }
 
+function withoutEndlessLines(text: string) {
+  return text
+    .replace(fold, "")
+    .split("\n")
+    .filter((line) => line.length <= longestLine)
+    .join("\n");
+}
+
 function calendarIn(text: string) {
   try {
-    const calendar = new ICAL.Component(ICAL.parse(text));
+    const calendar = new ICAL.Component(ICAL.parse(withoutEndlessLines(text)));
     if (calendar.name === "vcalendar") return calendar;
   } catch {
     throw new NotACalendar();
@@ -54,6 +64,14 @@ function occurrencesNamedBy(property: string, entries: ICAL.Component[], timesOf
     const known = keys.get(uid);
     return known !== undefined && (known.has(keyOf(time)) || known.has(dateOf(time)));
   };
+}
+
+function nameOf(calendar: ICAL.Component) {
+  return textOf(calendar, "x-wr-calname") || null;
+}
+
+export function calendarNameIn(text: string) {
+  return nameOf(calendarIn(text));
 }
 
 export function readCalendarFeed(text: string, range: CalendarRange): CalendarFeed {
@@ -120,5 +138,5 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
     return [...occurrences.values()];
   }
 
-  return { name: textOf(calendar, "x-wr-calname") || null, events: entries.flatMap((entry) => unlessUnreadable(() => eventsOf(entry), [])) };
+  return { name: nameOf(calendar), events: entries.flatMap((entry) => unlessUnreadable(() => eventsOf(entry), [])) };
 }

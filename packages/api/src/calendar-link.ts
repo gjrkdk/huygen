@@ -1,4 +1,4 @@
-import type { CalendarLinkFailure, CalendarLinkReading, CalendarLinkRefusal, ReadCalendarLink } from "@huygen/domain";
+import { urlOfCalendarLink, type CalendarLinkFailure, type CalendarLinkReading, type CalendarLinkRefusal, type ReadCalendarLink } from "@huygen/domain";
 import type { LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import type { IncomingMessage } from "node:http";
@@ -12,7 +12,6 @@ const mostBytes = 5 * 1024 * 1024;
 const defaultTimeoutMilliseconds = 10_000;
 const redirectStatuses = new Set([301, 302, 303, 307, 308]);
 const stoppedWorkingStatuses = new Set([401, 403, 404, 410]);
-const webcalScheme = /^webcal:\/\//i;
 const calendarStart = /^\s*BEGIN:VCALENDAR\s/i;
 const calendarEnd = /^END:VCALENDAR\s*$/im;
 
@@ -32,11 +31,6 @@ function unreachable(reason: CalendarLinkFailure): CalendarLinkReading {
 
 function resolveHost(host: string) {
   return lookup(host, { all: true });
-}
-
-function urlOf(address: string, base?: URL) {
-  const secured = address.trim().replace(webcalScheme, "https://");
-  return URL.canParse(secured, base?.href) ? new URL(secured, base) : null;
 }
 
 function hostOf(url: URL) {
@@ -117,12 +111,12 @@ export function calendarLinkReader({
     const { location } = answer.headers;
     if (!redirectStatuses.has(status) || !location) return unreachable("failed");
     if (redirectsLeft === 0) return unreachable("too_many_redirects");
-    return follow(urlOf(location, url), redirectsLeft - 1, signal);
+    return follow(urlOfCalendarLink(location, url), redirectsLeft - 1, signal);
   }
 
   return async (address) => {
     const signal = AbortSignal.timeout(timeoutMilliseconds);
-    return Promise.race([follow(urlOf(address), mostRedirects, signal), rejectionAt(signal)]).catch(() =>
+    return Promise.race([follow(urlOfCalendarLink(address), mostRedirects, signal), rejectionAt(signal)]).catch(() =>
       unreachable(signal.aborted ? "too_slow" : "failed"),
     );
   };

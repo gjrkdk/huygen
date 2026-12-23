@@ -29,6 +29,7 @@ import { forgetActivityChoicesOf } from "../tracking/activity/activity-choices";
 import { forgetHandledMomentsOf } from "../tracking/activity/activity-suggestions";
 import { forgetIgnoredGapsOf } from "../tracking/activity/ignored-gaps";
 import { forgetMachinesOf } from "../tracking/agent/machines";
+import { forgetCalendarLinksOf } from "../tracking/calendar/calendar-links";
 import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
 import { signInProviderOfProviderId } from "./social-sign-in";
 import { dropConfirmationsOf } from "../confirmation/confirmation";
@@ -174,6 +175,7 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
   await transaction.delete(sessions).where(eq(sessions.userId, userId));
   await transaction.delete(accounts).where(eq(accounts.userId, userId));
   await forgetCalendarDecisionsOf(transaction, userId);
+  await forgetCalendarLinksOf(transaction, userId);
   await forgetHandledMomentsOf(transaction, userId);
   await forgetIgnoredGapsOf(transaction, userId);
   await forgetMachinesOf(transaction, userId);
