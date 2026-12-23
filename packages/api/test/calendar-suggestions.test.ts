@@ -43,6 +43,7 @@ describe("/v1/calendar-suggestions", () => {
         {
           eventId: standup.id,
           calendar: "google",
+          calendarName: null,
           title: "Standup",
           date: "2026-12-18",
           start: "09:00",

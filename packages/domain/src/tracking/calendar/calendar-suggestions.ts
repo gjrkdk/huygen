@@ -11,8 +11,8 @@ import {
   tasks,
   type CalendarChoiceKind,
   type CalendarDecisionKind,
-  type CalendarProvider,
   type Database,
+  type EventCalendar,
   type Transaction,
 } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
@@ -45,7 +45,8 @@ import { localDateOf, localTimeOf } from "./local-time";
 
 export interface CalendarSuggestion {
   eventId: string;
-  calendar: CalendarProvider;
+  calendar: EventCalendar;
+  calendarName: string | null;
   title: string;
   date: string;
   start: string;
@@ -153,6 +154,7 @@ function suggestionOf(event: SourcedCalendarEvent, timeZone: string, destination
   return {
     eventId: event.id,
     calendar: event.calendar,
+    calendarName: event.calendarName,
     title: event.title,
     date: localDateOf(event.startsAt, timeZone),
     start: localTimeOf(event.startsAt, timeZone),
@@ -165,7 +167,7 @@ function suggestionOf(event: SourcedCalendarEvent, timeZone: string, destination
   };
 }
 
-function decisionKeyOf(calendar: CalendarProvider, eventId: string) {
+function decisionKeyOf(calendar: EventCalendar, eventId: string) {
   return `${calendar} ${eventId}`;
 }
 

@@ -94,7 +94,7 @@ describe.each(providerCases)("connecting the $provider calendar", ({ provider, f
   }
 
   function seeing(tokens: string[]) {
-    return identity.calendars(readersWith({ [provider]: async (accessToken: string) => (tokens.push(accessToken), []) }))!;
+    return identity.calendars(readersWith({ [provider]: async (accessToken: string) => (tokens.push(accessToken), []) }));
   }
 
   it("shows the calendar as connected, without making it a way to sign in", async () => {
@@ -221,7 +221,7 @@ describe.each(providerCases)("connecting the $provider calendar", ({ provider, f
           return [];
         },
       }),
-    )!;
+    );
 
     await expect(calendar.eventsOf(user.actor.userId, range)).resolves.toEqual([]);
 
@@ -238,7 +238,7 @@ describe.each(providerCases)("connecting the $provider calendar", ({ provider, f
           throw new CalendarAccessRefused();
         },
       }),
-    )!;
+    );
 
     await expect(calendar.eventsOf(user.actor.userId, range)).rejects.toThrow(NoCalendarConnected);
 
@@ -262,7 +262,7 @@ describe.each(providerCases)("connecting the $provider calendar", ({ provider, f
     await connectCalendar(user);
     const standup = event("Standup");
     const workshop = event("Workshop");
-    const calendar = identity.calendars(readersWith({ [provider]: async () => [standup, workshop] }))!;
+    const calendar = identity.calendars(readersWith({ [provider]: async () => [standup, workshop] }));
     const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
     await ignoreCalendarSuggestion(database, user.actor, calendar, { ...day, eventId: standup.id });
 
@@ -290,9 +290,9 @@ describe.each(providerCases)("connecting the $provider calendar", ({ provider, f
     await connectCalendar(user);
     const standup = event("Standup");
 
-    const events = await identity.calendars(readersWith({ [provider]: async () => [standup] }))!.eventsOf(user.actor.userId, range);
+    const events = await identity.calendars(readersWith({ [provider]: async () => [standup] })).eventsOf(user.actor.userId, range);
 
-    expect(events).toEqual([{ ...standup, calendar: provider }]);
+    expect(events).toEqual([{ ...standup, calendar: provider, calendarName: null }]);
   });
 });
 
@@ -400,7 +400,7 @@ describe("connecting the Microsoft calendar", () => {
     microsoft.requireInteraction();
     await expireAccessTokenOf(user.actor.userId, "microsoft");
 
-    await expect(identity.calendars(readersWith({}))!.eventsOf(user.actor.userId, range)).rejects.toThrow(NoCalendarConnected);
+    await expect(identity.calendars(readersWith({})).eventsOf(user.actor.userId, range)).rejects.toThrow(NoCalendarConnected);
 
     expect(statusesOf(await identity.calendarConnections(user.headers)).microsoft).toBe("disconnected");
   });
@@ -409,7 +409,7 @@ describe("connecting the Microsoft calendar", () => {
     const user = await signedIn();
     const redirect = await identity.startConnectingCalendar("microsoft", user.headers);
     await microsoft.approve(identity.handleProviderCallback, { ...redirect, sessionCookies: [...user.sessionCookies, ...redirect.sessionCookies] }, microsoftProfile(user.actor.email));
-    const calendar = identity.calendars(readersWith({}))!;
+    const calendar = identity.calendars(readersWith({}));
 
     await expireAccessTokenOf(user.actor.userId, "microsoft");
     await calendar.eventsOf(user.actor.userId, range);
@@ -438,11 +438,11 @@ describe("the calendars of a user", () => {
     const standup = event("Standup");
     const workshop = event("Workshop");
 
-    const events = await identity.calendars({ google: async () => [standup], microsoft: async () => [workshop] })!.eventsOf(user.actor.userId, range);
+    const events = await identity.calendars({ google: async () => [standup], microsoft: async () => [workshop] }).eventsOf(user.actor.userId, range);
 
     expect(events).toEqual([
-      { ...standup, calendar: "google" },
-      { ...workshop, calendar: "microsoft" },
+      { ...standup, calendar: "google", calendarName: null },
+      { ...workshop, calendar: "microsoft", calendarName: null },
     ]);
     expect(await identity.calendarConnections(user.headers)).toEqual([
       { provider: "google", status: "connected" },
@@ -455,15 +455,15 @@ describe("the calendars of a user", () => {
     await connect(user, "microsoft");
     const workshop = event("Workshop");
 
-    const events = await identity.calendars(readersWith({ microsoft: async () => [workshop] }))!.eventsOf(user.actor.userId, range);
+    const events = await identity.calendars(readersWith({ microsoft: async () => [workshop] })).eventsOf(user.actor.userId, range);
 
-    expect(events).toEqual([{ ...workshop, calendar: "microsoft" }]);
+    expect(events).toEqual([{ ...workshop, calendar: "microsoft", calendarName: null }]);
   });
 
   it("are none for a user who did not connect one", async () => {
     const { actor } = await signedIn();
 
-    await expect(identity.calendars(readersWith({}))!.eventsOf(actor.userId, range)).rejects.toThrow(NoCalendarConnected);
+    await expect(identity.calendars(readersWith({})).eventsOf(actor.userId, range)).rejects.toThrow(NoCalendarConnected);
   });
 
   it("offer only the providers whose keys are set", async () => {
@@ -475,11 +475,11 @@ describe("the calendars of a user", () => {
   });
 
   it("are not offered without keys", async () => {
-    const { sessionCookies } = await withoutProviders.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
+    const { sessionCookies, actor } = await withoutProviders.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" });
     const headers = sessionHeaders(sessionCookies);
 
     expect(await withoutProviders.calendarConnections(headers)).toEqual([]);
-    expect(withoutProviders.calendars(readersWith({}))).toBeNull();
+    await expect(withoutProviders.calendars(readersWith({})).eventsOf(actor.userId, range)).rejects.toThrow(NoCalendarConnected);
     await expect(withoutProviders.startConnectingCalendar("google", headers)).rejects.toThrow(ProviderNotSetUp);
   });
 });
@@ -518,7 +518,7 @@ describe("deleting the account", () => {
     const actor = await identity.authenticate(headers);
     await connectBoth({ actor, headers, sessionCookies }, profile);
     const standup = event("Standup");
-    const calendar = identity.calendars({ google: async () => [standup], microsoft: async () => [] })!;
+    const calendar = identity.calendars({ google: async () => [standup], microsoft: async () => [] });
     await ignoreCalendarSuggestion(database, actor, calendar, { date: "2026-12-18", timeZone: "Europe/Amsterdam", eventId: standup.id });
 
     await identity.deleteAccount(headers, { email: actor.email });

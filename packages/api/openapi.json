@@ -1824,9 +1824,18 @@
             "type": "string",
             "enum": [
               "google",
-              "microsoft"
+              "microsoft",
+              "link"
             ],
-            "description": "The calendar the event comes from"
+            "description": "The calendar the event comes from: google, microsoft, or link for a calendar link"
+          },
+          "calendarName": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name of the calendar behind the calendar link, or null for a Google or Microsoft calendar",
+            "example": "Work"
           },
           "title": {
             "type": "string",
@@ -1879,6 +1888,7 @@
         "required": [
           "eventId",
           "calendar",
+          "calendarName",
           "title",
           "date",
           "start",
@@ -9229,7 +9239,7 @@
     "/v1/calendar-suggestions": {
       "get": {
         "summary": "List the user's calendar suggestions of a day and the 7 days before it",
-        "description": "Fetches the events of the user's primary Google calendar and default Microsoft calendar now, of each one connected. Left out: all day events, events the user declined, events marked as free, events that overlap an hour of the user in this workspace that has a start and an end, and events the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
+        "description": "Fetches the events of the user's primary Google calendar and default Microsoft calendar now, of each one connected, and adds those of the user's calendar links, read at most 5 minutes ago. An event in two calendar links is listed once. A link that is no longer shared gives no events. Left out: all day events, events the user declined, events marked as free, events that overlap an hour of the user in this workspace that has a start and an end, and events the user approved or ignored in any workspace. Suggestions belong to the user: nobody else in the workspace sees them.",
         "parameters": [
           {
             "schema": {
@@ -9297,7 +9307,7 @@
             }
           },
           "409": {
-            "description": "No calendar is connected, or it needs connecting again",
+            "description": "The user has no calendar link and no connected calendar, or it needs connecting again",
             "content": {
               "application/json": {
                 "schema": {
@@ -9310,7 +9320,7 @@
             "$ref": "#/components/responses/InvalidInput"
           },
           "503": {
-            "description": "The calendar could not be reached",
+            "description": "A calendar could not be reached",
             "content": {
               "application/json": {
                 "schema": {
@@ -9390,7 +9400,7 @@
             }
           },
           "409": {
-            "description": "No calendar is connected, or it needs connecting again",
+            "description": "The user has no calendar link and no connected calendar, or it needs connecting again",
             "content": {
               "application/json": {
                 "schema": {
@@ -9403,7 +9413,7 @@
             "$ref": "#/components/responses/InvalidInput"
           },
           "503": {
-            "description": "The calendar could not be reached",
+            "description": "A calendar could not be reached",
             "content": {
               "application/json": {
                 "schema": {
@@ -9482,7 +9492,7 @@
             }
           },
           "409": {
-            "description": "No calendar is connected, or it needs connecting again",
+            "description": "The user has no calendar link and no connected calendar, or it needs connecting again",
             "content": {
               "application/json": {
                 "schema": {
@@ -9495,7 +9505,7 @@
             "$ref": "#/components/responses/InvalidInput"
           },
           "503": {
-            "description": "The calendar could not be reached",
+            "description": "A calendar could not be reached",
             "content": {
               "application/json": {
                 "schema": {
@@ -9567,7 +9577,7 @@
             }
           },
           "409": {
-            "description": "No calendar is connected, or it needs connecting again",
+            "description": "The user has no calendar link and no connected calendar, or it needs connecting again",
             "content": {
               "application/json": {
                 "schema": {
@@ -9580,7 +9590,7 @@
             "$ref": "#/components/responses/InvalidInput"
           },
           "503": {
-            "description": "The calendar could not be reached",
+            "description": "A calendar could not be reached",
             "content": {
               "application/json": {
                 "schema": {

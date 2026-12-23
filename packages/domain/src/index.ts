@@ -1,4 +1,4 @@
-export { accessLevels, activityPlaceKinds, agentEventKinds, agentPlaceKinds, billingIntervals, billingModes, calendarProviders, createDatabase, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
+export { accessLevels, activityPlaceKinds, agentEventKinds, agentPlaceKinds, billingIntervals, billingModes, calendarProviders, createDatabase, eventCalendars, importSources, invitableRoles, peppolSendStatuses, roles, subscriptionStatuses, timeEntrySources, type BillingMode, type Database, type Role, type TimeEntrySource } from "@huygen/db";
 export { addDraftInvoiceLine, type NewInvoiceLine } from "./billing/add-draft-invoice-line";
 export { changeDraftInvoice, type DraftInvoiceChange } from "./billing/change-draft-invoice";
 export { changeDraftInvoiceLine, type InvoiceLineChange } from "./billing/change-draft-invoice-line";
@@ -298,6 +298,7 @@ export {
   NotACalendar,
   type Calendar,
   type CalendarEvent,
+  type CalendarFeed,
   combinedCalendar,
   type CalendarRange,
   type ReadCalendar,
@@ -356,6 +357,8 @@ export {
   type NeverSuggesting,
   type SuggestedMoment,
 } from "./tracking/activity/activity-suggestions";
+export { keptCalendarLinks, type KeptCalendarLinks } from "./tracking/calendar/kept-calendar-links";
+export { linkedCalendar } from "./tracking/calendar/linked-calendar";
 export { keptActivity, type KeptActivity } from "./tracking/activity/kept-activity";
 export { machineOfToken, reportAgentEvent, UnknownMachineToken, type AgentEvent, type ReportingMachine } from "./tracking/agent/agent-events";
 export { deleteAgentSession, listAgentSessions, type AgentDay } from "./tracking/agent/agent-sessions";

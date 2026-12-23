@@ -319,6 +319,7 @@ describe("an event Huygen cannot read", () => {
     ["with a negative duration of ages", ["UID:a", "DTSTART:20261221T100000Z", "DURATION:-P9999999999999W"]],
     ["with an extra date that takes ages", ["UID:a", "DTSTART:20261221T100000Z", "DURATION:PT1H", "RDATE;VALUE=PERIOD:20261222T100000Z/P9999999999999W"]],
     ["without a UID", standup.slice(1)],
+    ["with a UID that is too long to remember", [`UID:${"a".repeat(501)}`, ...standup.slice(1)]],
   ])("is left out: %s", (_, unreadable) => {
     expect(startsOf(feed([unreadable, standup]))).toEqual(["2026-12-21T09:00:00.000Z"]);
   });

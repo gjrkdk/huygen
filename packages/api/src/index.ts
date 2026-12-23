@@ -1,4 +1,4 @@
-import { createDatabase, createIdentity, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadActivity, type ReadCalendar, type ReadCalendarLink, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type KeptActivity, type ListInstallations, type PeppolTransport } from "@huygen/domain";
+import { createDatabase, combinedCalendar, createIdentity, keptCalendarLinks as keepCalendarLinks, linkedCalendar, signInProviders, type ActivityConnection, type ActivitySource, type BillingPort, type Calendar, type CheckVat, type ProviderKeys, type ReadActivity, type ReadCalendar, type ReadCalendarLink, type SignUpPolicy, type EmailTransport, type FetchHarvest, type FetchReferenceRates, type KeptActivity, type KeptCalendarLinks, type ListInstallations, type PeppolTransport } from "@huygen/domain";
 import { ecbReferenceRates } from "./ecb";
 import { errorResponse } from "./errors";
 import { harvestAccount } from "./harvest";
@@ -11,7 +11,7 @@ import { activityRoutes } from "./routes/activity";
 import { activityConnectionRoutes } from "./routes/activity-connections";
 import { calendarRoutes } from "./routes/calendar";
 import { calendarLinkRoutes } from "./routes/calendar-links";
-import { calendarNameIn } from "./calendar-feed";
+import { calendarNameIn, readCalendarFeed } from "./calendar-feed";
 import { calendarLinkReader } from "./calendar-link";
 import { gitHubActivityReader } from "./github-activity";
 import { linearActivityReader } from "./linear-activity";
@@ -85,6 +85,7 @@ export interface ApiOptions {
   activity?: ActivitySource | null | undefined;
   activityConnections?: ActivityConnection[] | null | undefined;
   keptActivity?: KeptActivity | undefined;
+  keptCalendarLinks?: KeptCalendarLinks | undefined;
 }
 
 export function createApi({
@@ -120,21 +121,24 @@ export function createApi({
   activity = null,
   activityConnections = null,
   keptActivity,
+  keptCalendarLinks = keepCalendarLinks(),
 }: ApiOptions) {
   const billing = stripe !== null;
   const billingPort = stripe === null ? null : (givenBillingPort ?? stripeBilling(stripe));
   const database = createDatabase(databaseUrl);
-  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github, gitHubAppSlug, linear, keptActivity });
+  const identity = createIdentity(database, { secret: authSecret, baseUrl, signUp, emailTransport, hosted, freeAccessDays, billing: billingPort, google, microsoft, github, gitHubAppSlug, linear, keptActivity, keptCalendarLinks });
   const api = createRouter();
   api.onError(errorResponse);
   registerInvalidInput(api.openAPIRegistry);
   registerPaidPlanNeeded(api.openAPIRegistry);
-  const calendarSetUp = calendar
-    ? { calendar, connections: async () => [{ provider: "google" as const, status: "connected" as const }] }
-    : {
-        calendar: identity.calendars({ google: readGoogleCalendar, microsoft: readMicrosoftCalendar }),
-        connections: (headers: Headers) => identity.calendarConnections(headers),
-      };
+  const calendarLinkSource = { read: readCalendarLink, nameIn: calendarNameIn, feedIn: readCalendarFeed };
+  const calendarSetUp = {
+    calendar: combinedCalendar([
+      calendar ?? identity.calendars({ google: readGoogleCalendar, microsoft: readMicrosoftCalendar }),
+      linkedCalendar(database, calendarLinkSource, keptCalendarLinks),
+    ]),
+    connections: async (headers: Headers) => (calendar ? [{ provider: "google" as const, status: "connected" as const }] : identity.calendarConnections(headers)),
+  };
   const suggestionSources = {
     activity: activity ?? identity.activity({ github: readGitHubActivity, linear: readLinearActivity }),
     calendar: calendarSetUp.calendar,
@@ -164,7 +168,7 @@ export function createApi({
     .route("/", timeEntryRoutes(database))
     .route("/", timerRoutes(database))
     .route("/", calendarRoutes(database, identity, calendarSetUp))
-    .route("/", calendarLinkRoutes(database, { read: readCalendarLink, nameIn: calendarNameIn }))
+    .route("/", calendarLinkRoutes(database, calendarLinkSource, keptCalendarLinks))
     .route("/", activityConnectionRoutes(identity, connectionsOfUser))
     .route("/", activityRoutes(database, suggestionSources))
     .route("/", invoiceRoutes(database, fetchReferenceRates, emailTransport))
@@ -200,7 +204,7 @@ export { stripeBillingFrom } from "./stripe";
 export { freeAccessDaysFrom } from "./free-access-configuration";
 export { browserLanguageOf } from "./browser-language";
 export { linkedFromTheProfileOnly, providerNames, signInProviders, type ActivityConnection, type SignInProvider } from "@huygen/domain";
-export { keptActivity, type KeptActivity } from "@huygen/domain";
+export { keptActivity, keptCalendarLinks, type KeptActivity, type KeptCalendarLinks } from "@huygen/domain";
 export { emailTransportFrom, type EmailEnvironment } from "./email-configuration";
 export { calendarFrom, calendarLinksFrom } from "./calendar-configuration";
 export { activityConnectionsFrom, activityFrom } from "./activity-configuration";

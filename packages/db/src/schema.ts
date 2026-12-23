@@ -1277,6 +1277,10 @@ export const calendarProviders = ["google", "microsoft"] as const;
 
 export type CalendarProvider = (typeof calendarProviders)[number];
 
+export const eventCalendars = [...calendarProviders, "link"] as const;
+
+export type EventCalendar = (typeof eventCalendars)[number];
+
 export const calendarDecisionKinds = ["approved", "ignored"] as const;
 
 export type CalendarDecisionKind = (typeof calendarDecisionKinds)[number];
@@ -1287,14 +1291,14 @@ export const calendarDecisions = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    calendar: text("calendar", { enum: calendarProviders }).notNull(),
+    calendar: text("calendar", { enum: eventCalendars }).notNull(),
     eventId: text("event_id").notNull(),
     decision: text("decision", { enum: calendarDecisionKinds }).notNull(),
     createdAt: createdAt(),
   },
   (table) => [
     primaryKey({ columns: [table.userId, table.calendar, table.eventId] }),
-    check("calendar_decisions_calendar_check", sql`${table.calendar} in ('google', 'microsoft')`),
+    check("calendar_decisions_calendar_check", sql`${table.calendar} in ('google', 'microsoft', 'link')`),
     check("calendar_decisions_decision_check", sql`${table.decision} in ('approved', 'ignored')`),
   ],
 );

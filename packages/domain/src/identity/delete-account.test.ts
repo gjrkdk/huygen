@@ -350,7 +350,7 @@ describe("the machines of an account", () => {
 });
 
 describe("the calendar links of an account", () => {
-  const source = { read: async () => ({ outcome: "calendar", text: "" }) as const, nameIn: () => "Work" };
+  const source = { read: async () => ({ outcome: "calendar", text: "" }) as const, nameIn: () => "Work", feedIn: () => ({ name: "Work", events: [] }) };
   const address = "https://calendar.example/work.ics";
 
   function linksOf({ userId }: Actor) {

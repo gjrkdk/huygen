@@ -33,7 +33,7 @@ export function fakeCalendar(provider: CalendarProvider = "google"): FakeCalenda
     async eventsOf(userId, range) {
       const events = calendars.get(userId);
       if (!events) throw new NoCalendarConnected();
-      return events.filter((event) => overlaps(event, range)).map((event) => ({ ...event, calendar: provider }));
+      return events.filter((event) => overlaps(event, range)).map((event) => ({ ...event, calendar: provider, calendarName: null }));
     },
   };
 }

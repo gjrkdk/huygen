@@ -3,8 +3,9 @@ import { lockAccount } from "../../identity/account-lock";
 import type { Actor } from "../../identity/identity";
 import { InvalidInput } from "../../invalid-input";
 import { isUuid } from "../project";
-import { NotACalendar } from "./calendar";
+import { NotACalendar, type CalendarFeed, type CalendarRange } from "./calendar";
 import { calendarLinkFailures, calendarLinkRefusals, urlOfCalendarLink, type CalendarLinkReading, type ReadCalendarLink } from "./calendar-link";
+import type { KeptCalendarLinks } from "./kept-calendar-links";
 
 export interface CalendarLink {
   id: string;
@@ -17,9 +18,10 @@ export interface CalendarLink {
 export interface CalendarLinkSource {
   read: ReadCalendarLink;
   nameIn: (text: string) => string | null;
+  feedIn: (text: string, range: CalendarRange) => CalendarFeed;
 }
 
-type LinkOwner = Pick<Actor, "userId">;
+export type LinkOwner = Pick<Actor, "userId">;
 
 const mostLinks = 5;
 const longestAddress = 2048;
@@ -56,7 +58,7 @@ export class CalendarLinkNotFound extends Error {
   }
 }
 
-type StoredLink = typeof calendarLinks.$inferSelect;
+export type StoredLink = typeof calendarLinks.$inferSelect;
 
 function shown({ id, name, address, createdAt }: StoredLink): CalendarLink {
   return { id, name, host: new URL(address).host, lastCharacters: address.slice(-shownCharacters), addedAt: createdAt };
@@ -71,7 +73,7 @@ function urlToStore(address: string) {
   return url;
 }
 
-function linksOf(transaction: Transaction, { userId }: LinkOwner) {
+export function linksOf(transaction: Transaction, { userId }: LinkOwner) {
   return transaction.select().from(calendarLinks).where(eq(calendarLinks.userId, userId)).orderBy(asc(calendarLinks.createdAt), asc(calendarLinks.id));
 }
 
@@ -86,12 +88,17 @@ function textIn(reading: CalendarLinkReading) {
   throw new CalendarLinkRefused(reading.outcome === "stopped_working" ? "stopped_working" : reading.reason);
 }
 
-function nameOf(source: CalendarLinkSource, text: string) {
+export function nameToShow(name: string | null, address: string) {
+  const onOneLine = (name ?? "")
+    .replace(/[\p{Cc}\s]+/gu, " ")
+    .trim()
+    .slice(0, longestName);
+  return onOneLine || new URL(address).host;
+}
+
+function nameIn(source: CalendarLinkSource, text: string) {
   try {
-    return (source.nameIn(text) ?? "")
-      .replace(/[\p{Cc}\s]+/gu, " ")
-      .trim()
-      .slice(0, longestName);
+    return source.nameIn(text);
   } catch (error) {
     if (error instanceof NotACalendar) throw new CalendarLinkRefused("not_a_calendar");
     throw error;
@@ -110,10 +117,9 @@ async function insertLink(transaction: Transaction, link: typeof calendarLinks.$
 }
 
 export async function addCalendarLink(database: Database, owner: LinkOwner, source: CalendarLinkSource, given: string): Promise<CalendarLink> {
-  const url = urlToStore(given);
-  const address = url.href;
+  const address = urlToStore(given).href;
   await asMemberUser(database, owner.userId, (transaction) => refuseWithoutRoomFor(transaction, owner, address));
-  const name = nameOf(source, textIn(await source.read(address))) || url.host;
+  const name = nameToShow(nameIn(source, textIn(await source.read(address))), address);
   return asMemberUser(database, owner.userId, async (transaction) => {
     await lockAccount(transaction, owner.userId);
     await refuseWithoutRoomFor(transaction, owner, address);
@@ -125,7 +131,7 @@ export async function listCalendarLinks(database: Database, owner: LinkOwner): P
   return (await asMemberUser(database, owner.userId, (transaction) => linksOf(transaction, owner))).map(shown);
 }
 
-export async function removeCalendarLink(database: Database, owner: LinkOwner, id: string): Promise<void> {
+export async function removeCalendarLink(database: Database, owner: LinkOwner, kept: KeptCalendarLinks, id: string): Promise<void> {
   if (!isUuid(id)) throw new CalendarLinkNotFound();
   await asMemberUser(database, owner.userId, async (transaction) => {
     const removed = await transaction
@@ -134,6 +140,16 @@ export async function removeCalendarLink(database: Database, owner: LinkOwner, i
       .returning({ id: calendarLinks.id });
     if (removed.length === 0) throw new CalendarLinkNotFound();
   });
+  kept.forgetLink(id);
+}
+
+export async function renameCalendarLink(database: Database, owner: LinkOwner, id: string, name: string) {
+  await asMemberUser(database, owner.userId, (transaction) =>
+    transaction
+      .update(calendarLinks)
+      .set({ name })
+      .where(and(eq(calendarLinks.userId, owner.userId), eq(calendarLinks.id, id))),
+  );
 }
 
 export async function forgetCalendarLinksOf(transaction: Transaction, userId: string) {

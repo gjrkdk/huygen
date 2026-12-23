@@ -16,17 +16,19 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
   if (!viewer) return redirectToSignIn();
   const person = chosenPerson(viewer, (await searchParams).person);
   const api = await serverClient();
-  const [entriesResponse, projectsResponse, timerResponse, calendarsResponse] = await Promise.all([
+  const [entriesResponse, projectsResponse, timerResponse, calendarsResponse, calendarLinksResponse] = await Promise.all([
     api.v1["time-entries"].$get({ query: person ? { personId: person } : {} }),
     api.v1.projects.$get(),
     api.v1.timer.$get(),
     api.v1.profile.calendars.$get(),
+    api.v1.profile["calendar-links"].$get(),
   ]);
-  if (!entriesResponse.ok || !projectsResponse.ok || !timerResponse.ok || !calendarsResponse.ok) return redirectToSignIn();
+  if (!entriesResponse.ok || !projectsResponse.ok || !timerResponse.ok || !calendarsResponse.ok || !calendarLinksResponse.ok) return redirectToSignIn();
   const calendars = (await calendarsResponse.json()).calendars;
+  const { links } = await calendarLinksResponse.json();
   const ownView = !person || person === viewer.userId;
   const calendar: CalendarState = {
-    reads: ownView && calendars.some(({ status }) => status === "connected"),
+    reads: ownView && (links.length > 0 || calendars.some(({ status }) => status === "connected")),
     disconnected: ownView ? calendars.filter(({ status }) => status === "disconnected").map(({ provider }) => provider) : [],
   };
   const { days } = await entriesResponse.json();

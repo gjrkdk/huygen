@@ -87,7 +87,7 @@ export function TimeDays({
     return (
       <SuggestionItem
         key={`suggestion-${suggestion.eventId}-${suggestion.projectId}-${suggestion.taskId}`}
-        origin={texts.suggested}
+        origin={suggestion.calendarName === null ? texts.suggested : `${texts.suggested} ${suggestion.calendarName}`}
         suggestion={{ ...suggestion, title: suggestion.title || texts.noTitle, note: suggestion.title, times: suggestion }}
         projects={projects}
         texts={texts}

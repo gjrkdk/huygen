@@ -142,6 +142,6 @@ describe("the calendar links on a profile", () => {
     const { tools } = await client.listTools();
 
     expect(tools.length).toBeGreaterThan(0);
-    expect(tools.filter(({ name, description }) => /calendar.?link/i.test(`${name} ${description}`))).toEqual([]);
+    expect(tools.map(({ name }) => name).filter((name) => /link/i.test(name))).toEqual([]);
   });
 });

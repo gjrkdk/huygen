@@ -1,0 +1,2 @@
+ALTER TABLE "calendar_decisions" DROP CONSTRAINT "calendar_decisions_calendar_check";--> statement-breakpoint
+ALTER TABLE "calendar_decisions" ADD CONSTRAINT "calendar_decisions_calendar_check" CHECK ("calendar_decisions"."calendar" in ('google', 'microsoft', 'link'));

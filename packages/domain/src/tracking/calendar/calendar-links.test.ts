@@ -8,6 +8,7 @@ import { approveCalendarSuggestion, listCalendarSuggestions } from "./calendar-s
 import { calendarEvent, fakeCalendar } from "./fake-calendar";
 import type { CalendarLinkReading } from "./calendar-link";
 import { addCalendarLink, CalendarLinkNotFound, CalendarLinkRefused, listCalendarLinks, removeCalendarLink, type CalendarLinkSource } from "./calendar-links";
+import { keptCalendarLinks } from "./kept-calendar-links";
 
 const database = createDatabase(inject("databaseUrl"));
 const identity = createIdentity(database, testIdentityOptions);
@@ -27,6 +28,7 @@ function fakeSource({ reading = { outcome: "calendar", text: "" }, name = "Work"
       return reading;
     },
     nameIn: () => name,
+    feedIn: () => ({ name, events: [] }),
   };
   return { ...source, asked };
 }
@@ -131,7 +133,7 @@ describe("a calendar link", () => {
     });
     expect(source.asked).toEqual([]);
 
-    await removeCalendarLink(database, ada, (await listCalendarLinks(database, ada))[0]!.id);
+    await removeCalendarLink(database, ada, keptCalendarLinks(), (await listCalendarLinks(database, ada))[0]!.id);
     await addCalendarLink(database, ada, source, address);
     expect((await listCalendarLinks(database, ada)).map(({ lastCharacters }) => lastCharacters)).toEqual(["xQz2", "xQz3", "xQz4", "xQz5", "9xQz"]);
   });
@@ -155,7 +157,7 @@ describe("a calendar link", () => {
 
     for (const other of [grace, asOwnerOfTheSameWorkspace]) {
       expect(await listCalendarLinks(database, other)).toEqual([]);
-      await expect(removeCalendarLink(database, other, link.id)).rejects.toThrow(CalendarLinkNotFound);
+      await expect(removeCalendarLink(database, other, keptCalendarLinks(), link.id)).rejects.toThrow(CalendarLinkNotFound);
       expect(await storedAddressesOf(other)).toEqual([]);
     }
     expect(await database.select().from(calendarLinks)).toEqual([]);
@@ -166,11 +168,11 @@ describe("a calendar link", () => {
     const ada = await user();
     const { id } = await addCalendarLink(database, ada, fakeSource(), address);
 
-    await removeCalendarLink(database, ada, id);
+    await removeCalendarLink(database, ada, keptCalendarLinks(), id);
 
     expect(await storedAddressesOf(ada)).toEqual([]);
-    await expect(removeCalendarLink(database, ada, id)).rejects.toThrow(CalendarLinkNotFound);
-    await expect(removeCalendarLink(database, ada, "work")).rejects.toThrow(CalendarLinkNotFound);
+    await expect(removeCalendarLink(database, ada, keptCalendarLinks(), id)).rejects.toThrow(CalendarLinkNotFound);
+    await expect(removeCalendarLink(database, ada, keptCalendarLinks(), "work")).rejects.toThrow(CalendarLinkNotFound);
   });
 
   it("leaves the decisions about events and the remembered projects when it is removed", async () => {
@@ -185,7 +187,7 @@ describe("a calendar link", () => {
     const { id } = await addCalendarLink(database, ada, fakeSource(), address);
     await approveCalendarSuggestion(database, ada, calendar, { ...day, eventId: "first", ...destination });
 
-    await removeCalendarLink(database, ada, id);
+    await removeCalendarLink(database, ada, keptCalendarLinks(), id);
 
     expect(await listCalendarSuggestions(database, ada, calendar, day)).toEqual([expect.objectContaining({ eventId: "second", ...destination })]);
   });
