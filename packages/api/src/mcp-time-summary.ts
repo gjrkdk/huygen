@@ -6,15 +6,8 @@ import { TimeSummary } from "./mcp-schemas";
 import { timeSummaryText } from "./mcp-texts";
 
 async function summaryWithAgentTime(database: Database, actor: Actor, { timeZone, ...filter }: TimeSummaryFilter & { timeZone: string }) {
-  const { from, to, clientId, projectId } = filter;
   const summary = await summariseTime(database, actor, filter);
-  const agentTime = await listAgentTime(database, actor, { from, to, timeZone });
-  return {
-    ...summary,
-    agentTime: agentTime.filter(
-      ({ project }) => (projectId === undefined || project?.id === projectId) && (clientId === undefined || project?.client.id === clientId),
-    ),
-  };
+  return { ...summary, agentTime: await listAgentTime(database, actor, { ...filter, timeZone }) };
 }
 
 export function registerTimeSummaryTool(server: McpServer, database: Database, actor: Actor) {

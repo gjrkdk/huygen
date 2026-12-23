@@ -9,12 +9,12 @@ import { destinationOfPlace, placeChoicesOf } from "../activity/activity-choices
 import type { Project } from "../project";
 import { rangeOfPeriod, startsWithin, timeZoneProblem, type TimeRange } from "../suggestion";
 import type { Person, PersonFilter } from "../time-entry";
-import type { TimePeriod } from "../time-overview";
+import { chosenProblems, type TimeSummaryFilter } from "../time-overview";
 import { agentMinutesOf, isShownWith, sessionsPromptedWithin } from "./agent-sessions";
 import { groupedBy } from "./grouped-by";
 import { workStretchesOf } from "./work-stretches";
 
-export interface AgentTimeFilter extends TimePeriod, PersonFilter {
+export interface AgentTimeFilter extends TimeSummaryFilter, PersonFilter {
   timeZone: string;
 }
 
@@ -49,12 +49,19 @@ async function minutesPerProjectOf(transaction: Transaction, { workspaceId }: Ac
   return [...byProject].map(([projectId, onProject]) => ({ projectId, minutes: agentMinutesOf(onProject) }));
 }
 
-async function namedProjects(transaction: Transaction, { workspaceId }: Actor, ids: string[]) {
+async function namedProjects(transaction: Transaction, { workspaceId }: Actor, ids: string[], { clientId, projectId }: AgentTimeFilter) {
   const rows = await transaction
     .select({ id: projects.id, name: projects.name, client: { id: clients.id, name: clients.name } })
     .from(projects)
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
-    .where(and(eq(projects.workspaceId, workspaceId), inArray(projects.id, ids)));
+    .where(
+      and(
+        eq(projects.workspaceId, workspaceId),
+        inArray(projects.id, ids),
+        clientId === undefined ? undefined : eq(clients.id, clientId),
+        projectId === undefined ? undefined : eq(projects.id, projectId),
+      ),
+    );
   return new Map(rows.map((project) => [project.id, project]));
 }
 
@@ -69,9 +76,10 @@ function byProjectThenPerson(one: AgentTime, other: AgentTime) {
   );
 }
 
-export async function listAgentTime(database: Database, actor: Actor, { personId, from, to, timeZone }: AgentTimeFilter): Promise<AgentTime[]> {
+export async function listAgentTime(database: Database, actor: Actor, filter: AgentTimeFilter): Promise<AgentTime[]> {
+  const { personId, from, to, timeZone, clientId, projectId } = filter;
   if (personId !== undefined && personId !== actor.userId) refuseUnlessAdmin(actor, "time");
-  rejectInvalid<keyof AgentTimeFilter>({ ...periodProblems(from, to, { required: true }), timeZone: timeZoneProblem(timeZone) });
+  rejectInvalid<keyof AgentTimeFilter>({ ...periodProblems(from, to, { required: true }), ...chosenProblems(filter), timeZone: timeZoneProblem(timeZone) });
   return inWorkspace(database, actor.workspaceId, async (transaction) => {
     const found: (MinutesOnProject & { person: Person })[] = [];
     for (const person of await peopleInReachOf(transaction, actor, { personId })) {
@@ -83,7 +91,13 @@ export async function listAgentTime(database: Database, actor: Actor, { personId
     }
     await enterMemberUser(transaction, actor.userId);
     const projectIds = found.flatMap(({ projectId }) => projectId ?? []);
-    const named = await namedProjects(transaction, actor, projectIds);
-    return found.map(({ person, projectId, minutes }) => ({ person, project: projectId === null ? null : named.get(projectId)!, minutes })).sort(byProjectThenPerson);
+    const named = await namedProjects(transaction, actor, projectIds, filter);
+    const showsWithoutProject = clientId === undefined && projectId === undefined;
+    return found
+      .flatMap(({ person, projectId, minutes }) => {
+        const project = projectId === null ? null : named.get(projectId);
+        return project || (project === null && showsWithoutProject) ? [{ person, project, minutes }] : [];
+      })
+      .sort(byProjectThenPerson);
   });
 }

@@ -13,6 +13,11 @@ export function suggestedPeriod(date: string) {
   return `from ${formatDate(addDays(date, -suggestedDaysBefore))} to ${formatDate(date)}`;
 }
 
+export function destinationText({ projectId, taskId }: { projectId: string | null; taskId: string | null }) {
+  if (projectId === null) return null;
+  return taskId === null ? `project ${projectId}` : `project ${projectId}, task ${taskId}`;
+}
+
 export function counted(count: number, noun: string, plural = `${noun}s`) {
   return count === 1 ? `1 ${noun}` : `${count} ${plural}`;
 }

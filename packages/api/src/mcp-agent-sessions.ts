@@ -4,7 +4,7 @@ import { z } from "zod";
 import { formatDate, formatHours } from "./format";
 import { toolResult } from "./mcp-result";
 import { suggestionDay } from "./mcp-schemas";
-import { counted, suggestedPeriod } from "./mcp-texts";
+import { counted, destinationText, suggestedPeriod } from "./mcp-texts";
 import { whatAndWhen } from "./mcp-writing";
 import { AgentDays, agentDays } from "./routes/agent-sessions";
 import { TimeEntry } from "./schemas";
@@ -12,9 +12,9 @@ import { TimeEntry } from "./schemas";
 type ListedDay = z.infer<typeof AgentDays>["days"][number];
 type ListedSession = ListedDay["sessions"][number];
 
-function placeText({ name, projectId, taskId }: ListedSession["places"][number]) {
-  if (projectId === null) return name;
-  return taskId === null ? `${name} (project ${projectId})` : `${name} (project ${projectId}, task ${taskId})`;
+function placeText(place: ListedSession["places"][number]) {
+  const destination = destinationText(place);
+  return destination ? `${place.name} (${destination})` : place.name;
 }
 
 function bookingText({ booking }: ListedSession) {

@@ -3,15 +3,13 @@ import { describe, expect, it } from "vitest";
 import { activityFrom, createApi } from "../src/index";
 import { readOnlyRefusal } from "../src/mcp";
 import { post, send, sharedDatabaseOptions, signUp } from "./api";
-import { connect, type Access } from "./mcp-client";
+import { connect, textOf, type Access, type McpClient } from "./mcp-client";
 
 const calendar = fakeCalendar();
 const withActivity = createApi({ ...sharedDatabaseOptions, calendar, activity: activityFrom({ ACTIVITY_SOURCE: "fake" }) });
 
 const acme = { name: "Acme", street: "Keizersgracht 1", postalCode: "1015 CJ", city: "Amsterdam", country: "NL" };
 const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
-
-type McpClient = Awaited<ReturnType<typeof connect>>["client"];
 
 interface Listed {
   id: string;
@@ -43,10 +41,6 @@ async function listed(client: McpClient) {
 
 function timesOf({ kind, start, end }: Listed) {
   return start ? `${kind} ${start} to ${end}` : kind;
-}
-
-function textOf(result: { content?: unknown }) {
-  return (result.content as { text: string }[])[0]!.text;
 }
 
 describe("list_activity_suggestions", () => {

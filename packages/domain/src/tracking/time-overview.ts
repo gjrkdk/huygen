@@ -100,6 +100,10 @@ function idProblem(id: string | undefined, problem: string) {
   return id === undefined || isUuid(id) ? undefined : problem;
 }
 
+export function chosenProblems({ clientId, projectId }: Pick<TimeSummaryFilter, "clientId" | "projectId">) {
+  return { clientId: idProblem(clientId, noClient), projectId: idProblem(projectId, noProject) };
+}
+
 function sumOf(numbers: number[]) {
   return numbers.reduce((sum, number) => sum + number, 0);
 }
@@ -195,8 +199,7 @@ export async function summariseTime(database: Database, actor: Actor, filter: Ti
   const { from, to, clientId, projectId } = filter;
   rejectInvalid<keyof TimeSummaryFilter>({
     ...periodProblems(from, to, { required: true }),
-    clientId: idProblem(clientId, noClient),
-    projectId: idProblem(projectId, noProject),
+    ...chosenProblems({ clientId, projectId }),
   });
   const admin = isAdmin(actor);
   const onlyOwnTime = admin ? undefined : eq(timeEntries.userId, actor.userId);

@@ -12,7 +12,7 @@ import { z } from "zod";
 import { formatDate } from "./format";
 import { toolResult } from "./mcp-result";
 import { listedDay, projectId, suggestionDay } from "./mcp-schemas";
-import { counted, suggestedPeriod } from "./mcp-texts";
+import { counted, destinationText, suggestedPeriod } from "./mcp-texts";
 import { approvedText, ignoredText } from "./mcp-writing";
 import { ActivitySuggestions } from "./routes/activity";
 import { TimeEntry } from "./schemas";
@@ -42,14 +42,10 @@ function whatIsSuggested(suggestion: ListedSuggestion) {
   }
 }
 
-function destinationText({ projectId, taskId }: ListedSuggestion) {
-  if (projectId === null) return "";
-  return taskId === null ? `, project ${projectId}` : `, project ${projectId}, task ${taskId}`;
-}
-
 function suggestionLines(suggestion: ListedSuggestion) {
+  const destination = destinationText(suggestion);
   const moments = suggestion.kind === "gap_question" ? [] : suggestion.moments;
-  return [`${formatDate(suggestion.date)}, ${whatIsSuggested(suggestion)} (suggestion ${suggestion.id}${destinationText(suggestion)})`, ...moments.map(momentLine)];
+  return [`${formatDate(suggestion.date)}, ${whatIsSuggested(suggestion)} (suggestion ${suggestion.id}${destination ? `, ${destination}` : ""})`, ...moments.map(momentLine)];
 }
 
 function sessionLines({ sessionId, date, moments }: ListedSession) {
