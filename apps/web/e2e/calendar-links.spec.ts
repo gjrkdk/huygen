@@ -8,6 +8,7 @@ test("the profile has calendar links on a server without any provider set up", a
 
   await expect(calendar.getByLabel("Link of the calendar")).toBeVisible();
   await expect(calendar.getByRole("button", { name: "Add calendar link" })).toBeVisible();
+  await expect(calendar.getByRole("link", { name: "How to get the link of your calendar" })).toHaveAttribute("href", /\/docs\/connect-a-calendar\.md$/);
   await expect(calendar).not.toContainText("the calendars you connect");
   await expect(calendar.getByRole("button", { name: /^Connect/ })).toHaveCount(0);
 });

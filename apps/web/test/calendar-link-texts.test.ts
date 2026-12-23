@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { calendarLinkRefusalOf } from "../lib/calendar-link-refusal";
-import { calendarLinkTextsFor } from "../lib/calendar-link-texts";
+import { calendarGuide, calendarLinkTextsFor } from "../lib/calendar-link-texts";
 
 describe("the texts around calendar links", () => {
   it("are in Dutch for a Dutch browser and in English otherwise", () => {
@@ -13,5 +15,13 @@ describe("the texts around calendar links", () => {
     expect(calendarLinkRefusalOf({ reason: "already_added" }, calendarLinkTextsFor("nl"))).toBe("Je hebt deze link al eerder toegevoegd.");
     expect(calendarLinkRefusalOf({ reason: "not_public" }, calendarLinkTextsFor("en"))).toBe("Huygen does not read links to a private network.");
     for (const body of [null, "no", {}, { reason: "toString" }]) expect(calendarLinkRefusalOf(body, calendarLinkTextsFor("en"))).toBeNull();
+  });
+
+  it("point to a guide that is in the repository", () => {
+    const repository = "https://github.com/gjrkdk/huygen/blob/main/";
+    expect(calendarGuide.startsWith(repository)).toBe(true);
+
+    const guide = readFileSync(join(import.meta.dirname, "../../..", calendarGuide.slice(repository.length)), "utf8");
+    expect(guide).toMatch(/^# Connect a calendar\n/);
   });
 });

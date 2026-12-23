@@ -1,5 +1,7 @@
 import { browserLanguageOf, type CalendarLinkRefusalReason } from "@huygen/api";
 
+export const calendarGuide = "https://github.com/gjrkdk/huygen/blob/main/docs/connect-a-calendar.md";
+
 const english = {
   heading: "Calendar links",
   explanation:
@@ -7,6 +9,7 @@ const english = {
   secrecy: "Anyone who has the link can read that calendar. Huygen keeps it to itself and does not show it again after you add it.",
   ending:
     "To end a link, turn off the sharing at your calendar service. An iCloud link never changes, so if it leaked, turn off Public Calendar and make a new calendar. Removing a link here only stops Huygen from reading it.",
+  guide: "How to get the link of your calendar",
   address: "Link of the calendar",
   add: "Add calendar link",
   addFailed: "The calendar link could not be added. Try again.",
@@ -40,6 +43,7 @@ const dutch: CalendarLinkTexts = {
   secrecy: "Iedereen die de link heeft, kan die agenda lezen. Huygen houdt hem voor zich en toont hem niet meer nadat je hem hebt toegevoegd.",
   ending:
     "Je beëindigt een link door het delen uit te zetten bij je agendadienst. Een iCloud-link verandert nooit, dus is hij uitgelekt, zet dan Openbare agenda uit en maak een nieuwe agenda. Een link hier verwijderen zorgt er alleen voor dat Huygen hem niet meer leest.",
+  guide: "Zo krijg je de link van je agenda (in het Engels)",
   address: "Link van de agenda",
   add: "Agendalink toevoegen",
   addFailed: "De agendalink kon niet worden toegevoegd. Probeer het opnieuw.",
