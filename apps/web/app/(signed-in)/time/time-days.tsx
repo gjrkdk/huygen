@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { formatMinutes } from "@huygen/api/format";
 import { browserClient } from "@/lib/browser-api";
 import type { ActivityTexts } from "@/lib/activity-texts";
 import { useAgentDays } from "@/lib/agent-days";
 import type { AgentSessionTexts } from "@/lib/agent-session-texts";
+import type { CalendarLinkTexts } from "@/lib/calendar-link-texts";
+import { useStoppedCalendarLinks, type CalendarLink } from "@/lib/calendar-links";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { dayItems } from "@/lib/day-items";
 import { dayName } from "@/lib/day-name";
@@ -30,6 +32,7 @@ interface Day {
 
 export interface CalendarState {
   reads: boolean;
+  links: CalendarLink[];
   disconnected: (keyof CalendarTexts["providers"])[];
 }
 
@@ -50,6 +53,7 @@ export function TimeDays({
   calendar,
   ownView,
   texts,
+  linkTexts,
   activityTexts,
   agentTexts,
 }: {
@@ -59,11 +63,24 @@ export function TimeDays({
   calendar: CalendarState;
   ownView: boolean;
   texts: CalendarTexts;
+  linkTexts: CalendarLinkTexts;
   activityTexts: ActivityTexts;
   agentTexts: AgentSessionTexts;
 }) {
   const router = useRouter();
-  const fromCalendar = useSuggestions(calendar.reads, days, loadCalendarSuggestions);
+  const hasLinks = calendar.links.length > 0;
+  const { stopped: stoppedLinks, reload: reloadLinks } = useStoppedCalendarLinks(calendar.links);
+  const loadSuggestionsThenLinks = useCallback(
+    async (day: Parameters<typeof loadCalendarSuggestions>[0]) => {
+      try {
+        return await loadCalendarSuggestions(day);
+      } finally {
+        if (hasLinks) void reloadLinks();
+      }
+    },
+    [hasLinks, reloadLinks],
+  );
+  const fromCalendar = useSuggestions(calendar.reads, days, loadSuggestionsThenLinks);
   const fromActivity = useSuggestions(ownView, days, loadActivitySuggestions);
   const fromAgents = useAgentDays(ownView, days);
 
@@ -186,6 +203,14 @@ export function TimeDays({
       {reconnectNotices.map((notice) => (
         <p key={notice} role="status" className="text-sm text-stone-600">
           {notice} {reconnectLink}
+        </p>
+      ))}
+      {stoppedLinks.map(({ id, name }) => (
+        <p key={id} role="status" className="text-sm text-stone-600">
+          {linkTexts.stoppedWorking} {name}.{" "}
+          <Link href="/profile" className="font-medium text-stone-900 underline">
+            {linkTexts.seeProfile}
+          </Link>
         </p>
       ))}
       {fromCalendar.problem === "loadFailed" && (

@@ -53,7 +53,7 @@ describe("a calendar link", () => {
 
     const link = await addCalendarLink(database, ada, source, address);
 
-    expect(link).toEqual({ id: expect.any(String), name: "Work", host: "p01-caldav.icloud.com", lastCharacters: "9xQz", addedAt: expect.any(Date) });
+    expect(link).toEqual({ id: expect.any(String), name: "Work", host: "p01-caldav.icloud.com", lastCharacters: "9xQz", addedAt: expect.any(Date), stoppedWorkingAt: null });
     expect(source.asked).toEqual([address]);
     expect(await listCalendarLinks(database, ada)).toEqual([link]);
     expect(await storedAddressesOf(ada)).toEqual([address]);

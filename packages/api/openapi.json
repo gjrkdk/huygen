@@ -2002,6 +2002,14 @@
           "addedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "stoppedWorkingAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Since when the link gives no calendar, because the calendar is no longer shared at it; null while it works. Reading it for the suggestions finds this out, and a later read that gives the calendar makes it null again"
           }
         },
         "required": [
@@ -2009,7 +2017,8 @@
           "name",
           "host",
           "lastCharacters",
-          "addedAt"
+          "addedAt",
+          "stoppedWorkingAt"
         ]
       },
       "CalendarLinkAddress": {

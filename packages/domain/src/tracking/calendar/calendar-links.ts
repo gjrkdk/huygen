@@ -1,4 +1,4 @@
-import { and, asc, asMemberUser, calendarLinks, eq, type Database, type Transaction } from "@huygen/db";
+import { and, asc, asMemberUser, calendarLinks, eq, isNull, type Database, type Transaction } from "@huygen/db";
 import { lockAccount } from "../../identity/account-lock";
 import type { Actor } from "../../identity/identity";
 import { InvalidInput } from "../../invalid-input";
@@ -13,6 +13,7 @@ export interface CalendarLink {
   host: string;
   lastCharacters: string;
   addedAt: Date;
+  stoppedWorkingAt: Date | null;
 }
 
 export interface CalendarLinkSource {
@@ -60,8 +61,8 @@ export class CalendarLinkNotFound extends Error {
 
 export type StoredLink = typeof calendarLinks.$inferSelect;
 
-function shown({ id, name, address, createdAt }: StoredLink): CalendarLink {
-  return { id, name, host: new URL(address).host, lastCharacters: address.slice(-shownCharacters), addedAt: createdAt };
+function shown({ id, name, address, createdAt, stoppedWorkingAt }: StoredLink): CalendarLink {
+  return { id, name, host: new URL(address).host, lastCharacters: address.slice(-shownCharacters), addedAt: createdAt, stoppedWorkingAt };
 }
 
 function urlToStore(address: string) {
@@ -143,12 +144,21 @@ export async function removeCalendarLink(database: Database, owner: LinkOwner, k
   kept.forgetLink(id);
 }
 
-export async function renameCalendarLink(database: Database, owner: LinkOwner, id: string, name: string) {
-  await asMemberUser(database, owner.userId, (transaction) =>
+export async function recordWorkingCalendarLink(database: Database, { id, userId }: StoredLink, name: string) {
+  await asMemberUser(database, userId, (transaction) =>
     transaction
       .update(calendarLinks)
-      .set({ name })
-      .where(and(eq(calendarLinks.userId, owner.userId), eq(calendarLinks.id, id))),
+      .set({ name, stoppedWorkingAt: null })
+      .where(and(eq(calendarLinks.userId, userId), eq(calendarLinks.id, id))),
+  );
+}
+
+export async function recordStoppedCalendarLink(database: Database, { id, userId }: StoredLink) {
+  await asMemberUser(database, userId, (transaction) =>
+    transaction
+      .update(calendarLinks)
+      .set({ stoppedWorkingAt: new Date() })
+      .where(and(eq(calendarLinks.userId, userId), eq(calendarLinks.id, id), isNull(calendarLinks.stoppedWorkingAt))),
   );
 }
 

@@ -9,6 +9,13 @@ describe("the texts around calendar links", () => {
     expect(calendarLinkTextsFor(null).add).toBe("Add calendar link");
   });
 
+  it("say that a link stopped working and what the user can do", () => {
+    expect(calendarLinkTextsFor("en").stoppedWorkingSince).toBe("Stopped working since");
+    expect(calendarLinkTextsFor("en").whatToDo).toMatch(/Share the calendar again.*remove the link/);
+    expect(calendarLinkTextsFor("nl").stoppedWorkingSince).toBe("Werkt niet meer sinds");
+    expect(calendarLinkTextsFor("nl").whatToDo).toMatch(/Deel de agenda opnieuw.*verwijder de link/);
+  });
+
   it("say why a link is refused, and nothing for an answer without a known reason", () => {
     expect(calendarLinkRefusalOf({ reason: "already_added" }, calendarLinkTextsFor("nl"))).toBe("Je hebt deze link al eerder toegevoegd.");
     expect(calendarLinkRefusalOf({ reason: "not_public" }, calendarLinkTextsFor("en"))).toBe("Huygen does not read links to a private network.");

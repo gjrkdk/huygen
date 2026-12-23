@@ -15,6 +15,10 @@ const CalendarLink = z
     host: z.string().openapi({ description: "The host of the address", example: "p01-caldav.icloud.com" }),
     lastCharacters: z.string().openapi({ description: "The last 4 characters of the address. No answer gives the whole address", example: "9xQz" }),
     addedAt: z.iso.datetime(),
+    stoppedWorkingAt: z.iso.datetime().nullable().openapi({
+      description:
+        "Since when the link gives no calendar, because the calendar is no longer shared at it; null while it works. Reading it for the suggestions finds this out, and a later read that gives the calendar makes it null again",
+    }),
   })
   .openapi("CalendarLink");
 
@@ -69,8 +73,8 @@ const remove = createRoute({
   },
 });
 
-function representation({ addedAt, ...link }: StoredCalendarLink) {
-  return { ...link, addedAt: addedAt.toISOString() };
+function representation({ addedAt, stoppedWorkingAt, ...link }: StoredCalendarLink) {
+  return { ...link, addedAt: addedAt.toISOString(), stoppedWorkingAt: stoppedWorkingAt?.toISOString() ?? null };
 }
 
 export function calendarLinkRoutes(database: Database, source: CalendarLinkSource, kept: KeptCalendarLinks) {

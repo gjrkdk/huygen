@@ -218,7 +218,7 @@ The same keys let people connect their Google calendar from their profile. Add `
 
 For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected calendar with a standup at 09:00, a weekly meeting at 11:00 and a workshop at 14:00 on the day asked, and the same weekly meeting the day before, without Google.
 
-People can also add calendar links on their profile, the public address of one calendar at iCloud or another service. These need no keys. For development and tests, `CALENDAR_LINKS=fake` gives the same calendar for every link, named "Work", with a call from 16:00 to 17:00 in Amsterdam every day, without asking the address.
+People can also add calendar links on their profile, the public address of one calendar at iCloud or another service. These need no keys. For development and tests, `CALENDAR_LINKS=fake` gives the same calendar for every link, named "Work", with a call from 16:00 to 17:00 in Amsterdam every day, without asking the address. A link with `stops-working` in its address gives that calendar once, when it is added, and has stopped working after that.
 
 ## Connect GitHub for suggested hours
 

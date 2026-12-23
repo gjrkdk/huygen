@@ -68,6 +68,11 @@ async function user(readings: Record<string, CalendarLinkReading>) {
     return ((await response.json()) as { suggestions: Suggestion[] }).suggestions;
   }
 
+  async function stoppedWorkingAt() {
+    const { links } = (await (await send("GET", "/v1/profile/calendar-links")).json()) as { links: { stoppedWorkingAt: string | null }[] };
+    return links.map((link) => link.stoppedWorkingAt);
+  }
+
   async function project() {
     const client = (await (await send("POST", "/v1/clients", acme)).json()) as { id: string };
     const added = await send("POST", "/v1/projects", { clientId: client.id, name: "Website", hourlyRate: { amount: 9550, currency: "EUR" } });
@@ -78,7 +83,7 @@ async function user(readings: Record<string, CalendarLinkReading>) {
     return send("POST", `/v1/calendar-suggestions/${encodeURIComponent(eventId)}/${decision}`, body);
   }
 
-  return { api, kept, email, cookie, userId: session.user.id, readings, reads, send, add, suggestions, project, decide };
+  return { api, kept, email, cookie, userId: session.user.id, readings, reads, send, add, suggestions, stoppedWorkingAt, project, decide };
 }
 
 function linesOf(suggestions: Suggestion[]) {
@@ -279,6 +284,26 @@ describe("the suggestions from calendar links", () => {
 
     readings.work = feed("Work", call);
     expect((await suggestions()).map(({ title }) => title)).toEqual(["Dentist", "Client call"]);
+  });
+
+  it("are an empty list when the only calendar is a link that stopped working, and the links say since when until it works again", async () => {
+    const { add, suggestions, stoppedWorkingAt, readings } = await user({ work: feed("Work", call) });
+    await add("work");
+    const before = Date.now();
+    readings.work = { outcome: "stopped_working" };
+
+    expect(await suggestions()).toEqual([]);
+
+    const [since] = await stoppedWorkingAt();
+    expect(since).toBe(new Date(since!).toISOString());
+    expect(Date.parse(since!)).toBeGreaterThanOrEqual(before);
+    expect(Date.parse(since!)).toBeLessThanOrEqual(Date.now());
+    await suggestions();
+    expect(await stoppedWorkingAt()).toEqual([since]);
+
+    readings.work = feed("Work", call);
+    expect(await suggestions()).toHaveLength(1);
+    expect(await stoppedWorkingAt()).toEqual([null]);
   });
 
   it.each<[string, CalendarLinkReading]>([

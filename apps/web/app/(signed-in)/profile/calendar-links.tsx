@@ -5,14 +5,11 @@ import { useId, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { calendarLinkRefusalOf } from "@/lib/calendar-link-refusal";
 import type { CalendarLinkTexts } from "@/lib/calendar-link-texts";
+import type { CalendarLink } from "@/lib/calendar-links";
 import { useFormProblem } from "@/lib/form-problem";
 
-export interface CalendarLink {
-  id: string;
-  name: string;
-  host: string;
-  lastCharacters: string;
-  addedAt: string;
+function momentIn(locale: string, moment: string) {
+  return new Date(moment).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
 const fieldNames = ["address"] as const;
@@ -48,8 +45,16 @@ function CalendarLinkItem({ link, texts }: { link: CalendarLink; texts: Calendar
             {link.host}, {texts.endsIn} <code className="font-mono">{link.lastCharacters}</code>
           </span>
           <span suppressHydrationWarning className="text-stone-500">
-            {texts.added} {new Date(link.addedAt).toLocaleString(texts.dateLocale, { dateStyle: "medium", timeStyle: "short" })}
+            {texts.added} {momentIn(texts.dateLocale, link.addedAt)}
           </span>
+          {link.stoppedWorkingAt && (
+            <>
+              <span suppressHydrationWarning className="font-medium text-red-700">
+                {texts.stoppedWorkingSince} {momentIn(texts.dateLocale, link.stoppedWorkingAt)}
+              </span>
+              <span className="text-stone-600">{texts.whatToDo}</span>
+            </>
+          )}
         </div>
         <button type="button" onClick={remove} disabled={removing} aria-label={`${texts.remove}: ${link.name}`} className={buttonClass}>
           {texts.remove}

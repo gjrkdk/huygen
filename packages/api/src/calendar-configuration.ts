@@ -64,5 +64,10 @@ export function calendarLinksFrom(environment: Environment): ReadCalendarLink | 
   if (links !== "fake") {
     throw new Error(`CALENDAR_LINKS is "${links}"; leave it out to read calendar links, or set it to "fake" for development and tests.`);
   }
-  return async () => ({ outcome: "calendar", text: fakeFeed });
+  const stopped = new Set<string>();
+  return async (address) => {
+    if (stopped.has(address)) return { outcome: "stopped_working" };
+    if (address.includes("stops-working")) stopped.add(address);
+    return { outcome: "calendar", text: fakeFeed };
+  };
 }

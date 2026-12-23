@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { signUp } from "./steps";
 
@@ -24,4 +25,30 @@ test("a calendar link alone gives suggested hours on the time page, without a co
   await page.goto("/time");
 
   await expect(calls).toHaveCount(8);
+});
+
+test("a calendar link that stopped working is named on the time page and on the profile, with what the user can do", async ({ page }) => {
+  await signUp(page);
+  await page.goto("/profile");
+  const calendar = page.getByRole("region", { name: "Calendar" });
+  const work = calendar.getByRole("listitem", { name: "Work" });
+  await calendar.getByLabel("Link of the calendar").fill(`https://calendar.example/stops-working/${randomUUID()}`);
+  await calendar.getByRole("button", { name: "Add calendar link" }).click();
+  await expect(work).toBeVisible();
+  await expect(work).not.toContainText("Stopped working");
+
+  await page.goto("/time");
+  const notice = page.getByRole("status").filter({ hasText: "This calendar link stopped working, so Huygen suggests no hours from it: Work." });
+  await expect(notice).toBeVisible();
+  await expect(page.getByText("needs connecting again")).toHaveCount(0);
+  await expect(page.getByText("could not be read")).toHaveCount(0);
+
+  await notice.getByRole("link", { name: "See what you can do on your profile." }).click();
+  await expect(work).toContainText("Stopped working since");
+  await expect(work).toContainText("Share the calendar again at your calendar service");
+  await work.getByRole("button", { name: "Remove: Work" }).click();
+  await expect(work).toHaveCount(0);
+  await page.goto("/time");
+  await expect(page.getByText("No time entries yet.")).toBeVisible();
+  await expect(notice).toHaveCount(0);
 });

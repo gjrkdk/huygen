@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { activityTexts } from "@/lib/activity";
-import { calendarTexts } from "@/lib/calendar";
+import { calendarLinkTexts, calendarTexts } from "@/lib/calendar";
 import { agentSessionTexts } from "@/lib/agent-sessions";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
@@ -29,6 +29,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
   const ownView = !person || person === viewer.userId;
   const calendar: CalendarState = {
     reads: ownView && (links.length > 0 || calendars.some(({ status }) => status === "connected")),
+    links: ownView ? links : [],
     disconnected: ownView ? calendars.filter(({ status }) => status === "disconnected").map(({ provider }) => provider) : [],
   };
   const { days } = await entriesResponse.json();
@@ -60,6 +61,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
         calendar={calendar}
         ownView={ownView}
         texts={await calendarTexts()}
+        linkTexts={await calendarLinkTexts()}
         activityTexts={await activityTexts()}
         agentTexts={await agentSessionTexts()}
       />
