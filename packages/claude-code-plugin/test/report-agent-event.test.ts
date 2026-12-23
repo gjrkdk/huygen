@@ -119,7 +119,7 @@ describe("a hook of the plugin", () => {
 
     expect(await reported({ ...recorded.subagentStop, cwd })).toEqual([]);
     rmSync(signs);
-    machine.program("mkdir", '#!/bin/sh\n/bin/mkdir "$@" && { [ "$1" = -p ] || chmod 500 "$1"; }\n');
+    machine.program("mkdir", '#!/bin/sh\n/bin/mkdir "$@" && chmod 500 "$2"\n');
     expect(await reported({ ...recorded.subagentStop, cwd })).toEqual([]);
   });
 });

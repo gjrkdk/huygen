@@ -4,6 +4,7 @@ exec >/dev/null 2>&1
 unset GIT_DIR GIT_WORK_TREE
 
 seconds_between_signs_of_life=300
+seconds_for_an_answer=1.2
 
 hide_escaped_characters() {
   LC_ALL=C sed 's/\\\\/\\u005c/g; s/\\"/\\u0022/g'
@@ -40,10 +41,14 @@ to_json() {
   printf '"%s"' "$(printf '%s' "$1" | LC_ALL=C tr -d '\000-\037\177' | sed 's/["\\]/\\&/g')"
 }
 
+create_unless_it_exists() {
+  (set -C && : >"$1")
+}
+
 claim_sign_of_life() {
   last_sign_folder=$CLAUDE_PLUGIN_DATA/signs-of-life/$session
-  mkdir -p "$CLAUDE_PLUGIN_DATA/signs-of-life"
-  if mkdir "$last_sign_folder"; then
+  mkdir -p "$last_sign_folder"
+  if create_unless_it_exists "$last_sign_folder/.claimed"; then
     : >"$last_sign_folder/$seconds"
     return
   fi
@@ -122,16 +127,12 @@ EOF
   case $token in '' | *[!A-Za-z0-9._~+/=-]*) return ;; esac
   case $session in '' | .* | *[!A-Za-z0-9._-]*) return ;; esac
 
-  patience=1.5
   case $hook in
     SessionStart) kind=session_start ;;
     UserPromptSubmit) kind=prompt ;;
     Stop) kind=stop ;;
     SubagentStop | PostToolUse) kind=sign_of_life ;;
-    SessionEnd)
-      kind=session_end
-      patience=1.2
-      ;;
+    SessionEnd) kind=session_end ;;
     *) return ;;
   esac
 
@@ -152,7 +153,7 @@ EOF
   if [ -n "$branch" ]; then branch=$(to_json "$branch"); else branch=null; fi
 
   printf 'header = "Authorization: Bearer %s"\n' "$token" |
-    curl --disable --config - --silent --globoff --proto '=http,https' --proto-default https --max-time "$patience" \
+    curl --disable --config - --silent --globoff --proto '=http,https' --proto-default https --max-time "$seconds_for_an_answer" \
       --header 'Content-Type: application/json' \
       --data-binary "{\"agent\":\"Claude Code\",\"sessionId\":\"$session\",\"kind\":\"$kind\",\"at\":\"${now#* }\",\"place\":{\"kind\":\"$place_kind\",\"id\":$place,\"name\":$place},\"branch\":$branch}" \
       --url "${address%/}/v1/agent-events"

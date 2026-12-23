@@ -151,3 +151,15 @@
 - Symptom: in review of PR #349, a prompt with `$(touch file)` in Claude Code 2.1.138 created the file. Nothing was reported, and Claude Code showed `SessionEnd hook [sh] failed`.
 - Cause: the hooks had `"command": "sh"` with the script in `"args"`. Claude Code knows `args` since 2.1.139; an older version ignores it and starts a bare `sh`, which reads the hook's input, with the prompt and the output of tools in it, as a script. The tests started the command with its `args` themselves, so they never saw this.
 - Fix: the whole command is in `command`, with the path of the script in double quotes, and the tests run it through `sh -c` as Claude Code does. A hook never has a bare interpreter as its `command`: a field that an older version ignores must not change what is executed.
+
+## The 2 second limit of the plugin's script failed on a slow runner
+
+- Symptom: in CI on PR #354, which did not touch the plugin, "costs a prompt at most 2 seconds and no error when it does not answer" measured 2130 ms. With 12 busy processes on the factory server's 2 cores it failed the same way, at 2310 ms.
+- Cause: two things. `curl` got a fixed 1.5 seconds, but the limit covers the whole script, so starting programs and asking git had to fit in the 0.5 seconds left. And the test replaced `date` with a Node script in every run, also when no time was shifted, which alone added about 450 ms on the busy server that the real script never costs.
+- Fix: `curl` waits 1.2 seconds for every event, as it already did for a session end, and the test puts its own clock in the `PATH` only when it shifts the time. The limit stays 2000 ms for the whole run. On the same busy server the prompt test then took about 1600 ms. A limit on a whole script leaves room for everything before its longest wait, and a test that measures time runs the real programs, not slower stand-ins.
+
+## Two hooks at once both sent the first sign of life
+
+- Symptom: on the factory server, "are sent once when many tools finish at the same time" in `packages/claude-code-plugin` failed in about 1 of 20 runs with two reports instead of one.
+- Cause: the script took the hook whose `mkdir` succeeded as the only winner. The `mkdir` of uutils, which Ubuntu 26.04 ships, can succeed for more than one process at the same moment: in 18 of 400 rounds of six at once. The slow stand-in for `date` in the test had mostly hidden it.
+- Fix: the script claims with a file the shell creates under `set -C`, which had one winner in all 400 rounds. A script for machines of others does not use `mkdir` as a lock.

@@ -9,6 +9,7 @@ import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
 import type { SessionMoments } from "@/lib/suggestions";
 import { ActivityMoments } from "./activity-moments";
+import { AgentSessionBooking } from "./agent-session-booking";
 import { AgentSessionPlace, type PlaceTexts } from "./agent-session-place";
 import type { ProjectOption } from "./project-option";
 
@@ -70,9 +71,10 @@ function DeleteSession({ id, description, texts }: { id: string; description: st
   );
 }
 
-function SessionItem({ session, moments, projects, placeTexts }: { session: Session; moments: SessionMoments["moments"]; projects: ProjectOption[]; placeTexts: PlaceTexts }) {
+function SessionItem({ date, session, moments, projects, placeTexts }: { date: string; session: Session; moments: SessionMoments["moments"]; projects: ProjectOption[]; placeTexts: PlaceTexts }) {
   const texts = placeTexts.agent;
   const whereabouts = whereaboutsOf(session, texts);
+  const description = [...whereabouts, `${session.start} ${texts.to} ${session.end}`].join(", ");
   return (
     <li className="flex flex-col gap-2 px-4 py-3 text-sm">
       <div className="flex items-baseline justify-between gap-4">
@@ -103,7 +105,16 @@ function SessionItem({ session, moments, projects, placeTexts }: { session: Sess
           <ActivityMoments label={texts.atGitHub} moments={moments} texts={placeTexts.activity} />
         </div>
       )}
-      <DeleteSession id={session.id} description={[...whereabouts, `${session.start} ${texts.to} ${session.end}`].join(", ")} texts={texts} />
+      <AgentSessionBooking
+        sessionId={session.id}
+        date={date}
+        booking={session.booking}
+        description={description}
+        projects={projects}
+        texts={texts}
+        hourTexts={placeTexts.hour}
+      />
+      <DeleteSession id={session.id} description={description} texts={texts} />
     </li>
   );
 }
@@ -136,6 +147,7 @@ export function AgentSessions({
         {day.sessions.map((session) => (
           <SessionItem
             key={session.id}
+            date={day.date}
             session={session}
             moments={sessionMoments.find(({ sessionId }) => sessionId === session.id)?.moments ?? []}
             projects={projects}

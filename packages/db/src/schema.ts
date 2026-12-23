@@ -1094,7 +1094,7 @@ export const invoicePayments = pgTable(
   ],
 );
 
-export const timeEntrySources = ["web", "api", "mcp", "import", "calendar", "activity"] as const;
+export const timeEntrySources = ["web", "api", "mcp", "import", "calendar", "activity", "agent"] as const;
 
 export type TimeEntrySource = (typeof timeEntrySources)[number];
 
@@ -1169,7 +1169,7 @@ export const timeEntries = pgTable(
     ),
     check("time_entries_hourly_rate_amount_check", sql`${table.hourlyRateAmount} >= 0`),
     check("time_entries_hourly_rate_currency_check", sql`${table.hourlyRateCurrency} ~ '^[A-Z]{3}$'`),
-    check("time_entries_source_check", sql`${table.source} in ('web', 'api', 'mcp', 'import', 'calendar', 'activity')`),
+    check("time_entries_source_check", sql`${table.source} in ('web', 'api', 'mcp', 'import', 'calendar', 'activity', 'agent')`),
     check(
       "time_entries_source_app_only_for_mcp_and_import_check",
       sql`(${table.sourceApp} is not null) = (${table.source} in ('mcp', 'import'))`,
@@ -1450,6 +1450,36 @@ export const agentEvents = pgTable(
     index("agent_events_user_id_occurred_at_index").on(table.userId, table.occurredAt),
     check("agent_events_kind_check", sql`${table.kind} in ('session_start', 'prompt', 'stop', 'sign_of_life', 'session_end')`),
     check("agent_events_place_kind_check", sql`${table.placeKind} in ('repository', 'folder')`),
+  ],
+);
+
+export const agentSessionBookings = pgTable(
+  "agent_session_bookings",
+  {
+    userId: text("user_id").notNull(),
+    machineId: uuid("machine_id").notNull(),
+    agent: text("agent").notNull(),
+    sessionId: text("session_id").notNull(),
+    date: date("date", { mode: "string" }).notNull(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    timeEntryId: uuid("time_entry_id").notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ name: "agent_session_bookings_pk", columns: [table.userId, table.machineId, table.agent, table.sessionId, table.date] }),
+    foreignKey({
+      name: "agent_session_bookings_machine_fk",
+      columns: [table.userId, table.machineId],
+      foreignColumns: [machines.userId, machines.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "agent_session_bookings_time_entry_fk",
+      columns: [table.workspaceId, table.timeEntryId],
+      foreignColumns: [timeEntries.workspaceId, timeEntries.id],
+    }).onDelete("cascade"),
+    uniqueIndex("agent_session_bookings_time_entry_index").on(table.workspaceId, table.timeEntryId),
   ],
 );
 

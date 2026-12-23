@@ -3,6 +3,7 @@ import {
   accounts,
   activityChoices,
   agentEvents,
+  agentSessionBookings,
   asMemberUser,
   closeDatabase,
   confirmations,
@@ -30,8 +31,11 @@ import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
 import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions } from "../tracking/activity/activity-suggestions";
 import { activityMoment, fakeActivitySource } from "../tracking/activity/fake-activity-source";
+import { projectWithTask } from "../../test/agent-sessions";
 import { addTimeEntry } from "../tracking/add-time-entry";
 import { machineOfToken, reportAgentEvent, UnknownMachineToken } from "../tracking/agent/agent-events";
+import { listAgentSessions } from "../tracking/agent/agent-sessions";
+import { bookAgentSession } from "../tracking/agent/book-agent-session";
 import { addMachine } from "../tracking/agent/machines";
 import { listUnbilledTime } from "../tracking/time-overview";
 import { connectApp } from "./connected-apps";
@@ -316,20 +320,29 @@ describe("the machines of an account", () => {
     return asMemberUser(database, userId, async (transaction) => ({
       machines: await transaction.$count(machines),
       events: await transaction.$count(agentEvents),
+      bookings: await transaction.$count(agentSessionBookings),
     }));
   }
 
-  it("go with the account, with their tokens and events, and stay for the others", async () => {
+  async function bookTheSession(owner: Actor) {
+    const day = { date: new Date().toISOString().slice(0, 10), timeZone: "UTC" };
+    const [today] = await listAgentSessions(database, owner, day);
+    await bookAgentSession(database, owner, { ...day, id: today!.sessions[0]!.id, ...(await projectWithTask(database, owner)) });
+  }
+
+  it("go with the account, with their tokens, events and booked sessions, and stay for the others", async () => {
     const [ada, grace] = [await signedUp("Ada"), await signedUp("Grace")];
     const [tokenOfAda, tokenOfGrace] = [await reportingMachine(ada.actor), await reportingMachine(grace.actor)];
-    expect(await storedFor(ada.actor)).toEqual({ machines: 1, events: 1 });
+    await bookTheSession(ada.actor);
+    await bookTheSession(grace.actor);
+    expect(await storedFor(ada.actor)).toEqual({ machines: 1, events: 1, bookings: 1 });
 
     await identity.deleteAccount(ada.headers, { email: ada.email });
 
-    expect(await storedFor(ada.actor)).toEqual({ machines: 0, events: 0 });
+    expect(await storedFor(ada.actor)).toEqual({ machines: 0, events: 0, bookings: 0 });
     await expect(machineOfToken(database, tokenOfAda)).rejects.toThrow(UnknownMachineToken);
     await expect(addMachine(database, ada.actor, { name: "Too late", typesPrompts: true })).rejects.toThrow(Unauthenticated);
-    expect(await storedFor(grace.actor)).toEqual({ machines: 1, events: 1 });
+    expect(await storedFor(grace.actor)).toEqual({ machines: 1, events: 1, bookings: 1 });
     expect(await machineOfToken(database, tokenOfGrace)).toMatchObject({ userId: grace.actor.userId });
   });
 });

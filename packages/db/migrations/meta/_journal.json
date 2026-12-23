@@ -533,6 +533,13 @@
       "when": 1797967541458,
       "tag": "0075_prompts_as_moments",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1798001421409,
+      "tag": "0076_agent_session_bookings",
+      "breakpoints": true
     }
   ]
 }

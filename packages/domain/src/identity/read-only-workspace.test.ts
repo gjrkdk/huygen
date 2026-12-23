@@ -12,6 +12,7 @@ import { addTimeEntry } from "../tracking/add-time-entry";
 import { approveActivitySuggestion, ignoreActivitySuggestion, listActivitySuggestions, neverSuggestActivityFrom } from "../tracking/activity/activity-suggestions";
 import { machineOfToken, reportAgentEvent } from "../tracking/agent/agent-events";
 import { listAgentSessions } from "../tracking/agent/agent-sessions";
+import { bookAgentSession } from "../tracking/agent/book-agent-session";
 import { addMachine } from "../tracking/agent/machines";
 import { chooseProjectFromAgentSession, neverSuggestPlaceOfAgentSession } from "../tracking/agent/session-project";
 import { suggestPlaceAgain } from "../tracking/activity/activity-choices";
@@ -264,7 +265,7 @@ describe("what else a read only workspace refuses and allows", () => {
     expect((await listActivitySuggestions(database, owner, sources, day)).suggestions).toEqual([block]);
   });
 
-  it("refuses choosing a project from an agent session and never suggesting its place", async () => {
+  it("refuses choosing a project from an agent session, never suggesting its place and booking it", async () => {
     const { owner, clientId } = await freeWorkspace();
     const project = await addProject(database, owner, { clientId, name: "Portal", hourlyRate });
     const { token } = await addMachine(database, owner, { name: "Laptop", typesPrompts: true });
@@ -278,6 +279,7 @@ describe("what else a read only workspace refuses and allows", () => {
 
     await expect(chooseProjectFromAgentSession(database, owner, { id, place, projectId: project.id })).rejects.toThrow(WorkspaceReadOnly);
     await expect(neverSuggestPlaceOfAgentSession(database, owner, { id, place })).rejects.toThrow(WorkspaceReadOnly);
+    await expect(bookAgentSession(database, owner, { ...day, id, projectId: project.id })).rejects.toThrow(WorkspaceReadOnly);
     expect(await listAgentSessions(database, owner, day)).toEqual(before);
   });
 

@@ -212,6 +212,8 @@ Either way, what happens at GitHub in a repository while an agent works there be
 
 How long the agent worked is counted either way. Agent time never becomes an hour or an invoice line by itself.
 
+For a session you sat through, **Book as my hours** on the time page proposes one hour of your own: from the first prompt to the end of the agent's last work that day, rounded to 5 minutes, on the project of the repository or folder. You can change the project, task, times and note first, and Huygen says which of your hours it overlaps. A session can be booked once a day, until you delete that hour. The agent time stays as it is.
+
 On the time page you choose which project a repository or folder goes to, or that Huygen never suggests it, which also leaves its sessions out. You choose this per workspace, and suggestions from your activity use the same choice.
 
 ### Updating and stopping

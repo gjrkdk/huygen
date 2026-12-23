@@ -109,5 +109,6 @@ export function formatTimeEntrySource({ source, sourceApp }: { source: TimeEntry
   if (source === "import") return `Imported from ${sourceApp}`;
   if (source === "calendar") return "From the calendar";
   if (source === "activity") return "From activity";
+  if (source === "agent") return "From an agent session";
   return null;
 }

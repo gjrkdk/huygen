@@ -13,7 +13,7 @@ import {
 } from "./time-entry";
 
 export interface SuggestionOrigin {
-  source: "calendar" | "activity" | "channel";
+  source: "calendar" | "activity" | "agent" | "channel";
   startsAt: Date | null;
   endsAt: Date | null;
 }
