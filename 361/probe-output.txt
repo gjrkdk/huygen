@@ -1,0 +1,59 @@
+
+## Worked example: six events of the table and the all day event
+PASS five events copied from issue #358, 20 to 27 Dec (times in UTC; 14:00 UTC = 15:00 Amsterdam)
+PASS the feed file in the tests, same range, gives the same
+
+## A series: one event per occurrence in range; removed gives none; changed gives the changed event, also moved in or out
+PASS daily series with 22 Dec removed, range 21 to 23 Dec
+PASS occurrence of 10 Dec moved INTO the range
+PASS occurrence of 23 Dec moved OUT of the range
+
+## Ids: single = UID without series id; occurrence = UID + original start, series id = UID
+PASS single event
+PASS two occurrences of one series
+PASS moved occurrence keeps the id of its original start
+
+## Time zones
+PASS definition in the feed wins over the name (defined as +05:00)
+PASS no definition: the zone's name (Asia/Tokyo)
+PASS UTC time is taken as it is, despite X-WR-TIMEZONE
+PASS no zone, with X-WR-TIMEZONE:Asia/Tokyo
+PASS no zone, without X-WR-TIMEZONE: UTC
+PASS weekly Thursday 15:00 Amsterdam, with definition
+PASS the same, by name only
+
+## Dates only is an all day event
+PASS one day with end, two days with end, one without end
+
+## Cancelled left out; transparent is free; none declined; no-time event left out
+PASS STATUS:CANCELLED
+PASS TRANSP:TRANSPARENT
+PASS TRANSP:OPAQUE
+PASS attendee who declined
+PASS end equals start, no end, PT0S
+
+## Name of the calendar from X-WR-CALNAME, none without
+PASS with name
+PASS without name
+PASS name with escaped comma
+
+## Working out a series is bounded and prompt
+PASS daily since 2016, no end: answers within 6 s (5 ms, result 8)
+PASS daily since 2016, no end: number of events
+PASS every second since 2016, no end: answers within 6 s (491 ms, result 0)
+PASS rule that never matches: answers within 6 s (359 ms, result 0)
+PASS rule that never matches: number of events
+
+## A text that is not a calendar is refused
+PASS empty
+PASS HTML page
+PASS JSON
+PASS plain text
+PASS vCard
+PASS truncated calendar
+
+0 failed [
+  'daily since 2016, no end: 5 ms, 8',
+  'every second since 2016, no end: 491 ms, 0',
+  'rule that never matches: 359 ms, 0'
+]
