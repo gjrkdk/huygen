@@ -131,9 +131,9 @@ export interface HourOfSuggestion {
   origin: SuggestionOrigin;
 }
 
-export function changedTimesOf({ start, end }: Pick<SuggestionChange, "start" | "end">, date: string, timeZone: string): TimeSpan | null {
+export function changedTimesOf({ start, end }: Pick<SuggestionChange, "start" | "end">, date: string, timeZone: string, mayEndNextDay = false): TimeSpan | null {
   if (start === undefined && end === undefined) return null;
-  const times = readStartAndEnd(start, end);
+  const times = readStartAndEnd(start, end, mayEndNextDay);
   rejectInvalid<keyof SuggestionChange>(times.problems ?? {});
   return { startsAt: momentAt(date, times.from!, timeZone), endsAt: momentAt(date, times.to!, timeZone) };
 }

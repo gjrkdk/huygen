@@ -1,9 +1,8 @@
 import type { Database, Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
-import { grid } from "../activity/activity-blocks";
 import { addTimeEntryIn } from "../add-time-entry";
-import { localTimeOf } from "../calendar/local-time";
-import { elapsedMinutes } from "../duration";
+import { localDateOf, localTimeOf } from "../calendar/local-time";
+import { elapsedMinutes, roundedDownToFiveMinutes, roundedUpToFiveMinutes } from "../duration";
 import {
   asUser,
   changedTimesOf,
@@ -53,9 +52,9 @@ export interface ProposedHour extends TimeSpan {
 }
 
 function roundedOutward({ startsAt, endsAt }: TimeSpan): TimeSpan {
-  const start = Math.floor(startsAt.getTime() / grid) * grid;
-  const end = Math.ceil(endsAt.getTime() / grid) * grid;
-  return { startsAt: new Date(start), endsAt: new Date(Math.min(Math.max(end, start + grid), start + longestSuggestion)) };
+  const start = roundedDownToFiveMinutes(startsAt.getTime());
+  const end = Math.max(roundedUpToFiveMinutes(endsAt.getTime()), roundedUpToFiveMinutes(start + 1));
+  return { startsAt: new Date(start), endsAt: new Date(Math.min(end, start + longestSuggestion)) };
 }
 
 function chosenDestinationOf({ projectId, taskId }: PlaceOfSession): Destination | null {
@@ -65,6 +64,11 @@ function chosenDestinationOf({ projectId, taskId }: PlaceOfSession): Destination
 function proposalFor(session: AgentSessionOnDay) {
   const destination = sharedDestinationOf(session.places.map(chosenDestinationOf));
   return { ...roundedOutward(session), projectId: destination?.projectId ?? null, taskId: destination?.taskId ?? null, note: null };
+}
+
+function chosenTimesOf(times: TimesOfBooking, proposed: TimeSpan, { date, timeZone }: SuggestionDay): TimeSpan {
+  const worksPastMidnight = localDateOf(proposed.endsAt, timeZone) !== date;
+  return changedTimesOf(times, date, timeZone, worksPastMidnight) ?? proposed;
 }
 
 async function bookableSession(transaction: Transaction, actor: Actor, { id, ...day }: AgentSessionDay) {
@@ -85,10 +89,9 @@ async function overlapsOf(transaction: Transaction, actor: Actor, span: TimeSpan
 
 export async function proposeHourOfAgentSession(database: Database, actor: Actor, { id, start, end, ...asked }: AgentSessionDay & TimesOfBooking): Promise<ProposedHour> {
   const { date, timeZone } = validatedDay(asked);
-  const changed = changedTimesOf({ start, end }, date, timeZone);
   return asUser(database, actor, async (transaction) => {
     const proposal = proposalFor(await bookableSession(transaction, actor, { id, date, timeZone }));
-    const { startsAt, endsAt } = changed ?? proposal;
+    const { startsAt, endsAt } = chosenTimesOf({ start, end }, proposal, { date, timeZone });
     return {
       ...proposal,
       date,
@@ -102,12 +105,20 @@ export async function proposeHourOfAgentSession(database: Database, actor: Actor
   });
 }
 
+const noProject = "";
+
+function destinationOfBooking({ projectId, taskId }: Pick<AgentSessionBooking, "projectId" | "taskId">, proposed: Pick<ProposedHour, "projectId" | "taskId">) {
+  if (projectId !== undefined) return { projectId, taskId };
+  return { projectId: proposed.projectId ?? noProject, taskId: taskId === undefined ? proposed.taskId : taskId };
+}
+
 export async function bookAgentSession(database: Database, actor: Actor, { id, projectId, taskId, start, end, note, ...asked }: AgentSessionBooking): Promise<TimeEntry> {
   const { date, timeZone } = validatedDay(asked);
   return asUser(database, actor, async (transaction) => {
-    const { projectId: proposedProject, taskId: proposedTask, ...proposed } = proposalFor(await bookableSession(transaction, actor, { id, date, timeZone }));
-    const destination = projectId === undefined ? { projectId: proposedProject ?? "", taskId: taskId === undefined ? proposedTask : taskId } : { projectId, taskId };
-    const { hour, origin } = hourOf({ source: "agent", date, ...proposed }, { ...destination, start, end, note }, timeZone);
+    const proposal = proposalFor(await bookableSession(transaction, actor, { id, date, timeZone }));
+    const destination = destinationOfBooking({ projectId, taskId }, proposal);
+    const { startsAt, endsAt } = chosenTimesOf({ start, end }, proposal, { date, timeZone });
+    const { hour, origin } = hourOf({ source: "agent", date, startsAt, endsAt, note: proposal.note }, { ...destination, note }, timeZone);
     const entry = await addTimeEntryIn(transaction, actor, hour, origin);
     await rememberBooking(transaction, actor, { id, date }, entry.id);
     return entry;

@@ -80,7 +80,7 @@ const sessionDay = SuggestionDay.extend({ date: date.openapi({ description: "The
 
 const changedTimes = {
   start: z.string().optional().openapi({ description: "Another start than the proposed one, in the time zone given; needs an end", example: "09:00" }),
-  end: z.string().optional().openapi({ description: "Another end than the proposed one, on the same day; needs a start", example: "10:30" }),
+  end: z.string().optional().openapi({ description: "Another end than the proposed one; needs a start. It is on the same day, or on the next when the session worked past midnight and the end is not later than the start", example: "10:30" }),
 };
 
 const ProposedHour = z

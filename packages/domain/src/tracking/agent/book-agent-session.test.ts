@@ -168,6 +168,27 @@ describe("booking a session's day", () => {
     });
   });
 
+  it("takes other times past midnight when the session itself worked past midnight", async () => {
+    const { ada, chosen, id } = await userWithSession(["23:52:00", "2026-12-23T00:18:00"]);
+    const changed = { start: "23:45", end: "00:20" };
+
+    expect(await proposeHourOfAgentSession(database, ada, { ...day, id, ...changed })).toMatchObject({ ...changed, minutes: 35 });
+    expect(await bookAgentSession(database, ada, { ...day, id, ...chosen, ...changed })).toMatchObject({
+      date: day.date,
+      durationMinutes: 35,
+      startsAt: "2026-12-22T22:45:00.000Z",
+    });
+  });
+
+  it("keeps the times given when the session worked on after they were proposed", async () => {
+    const { ada, report, id } = await userWithBookableSession();
+    const { start, end } = await proposeHourOfAgentSession(database, ada, { ...day, id });
+    await report("prompt", "11:00:00");
+    await report("stop", "11:30:00");
+
+    expect(await bookAgentSession(database, ada, { ...day, id, start, end })).toMatchObject({ durationMinutes: 45 });
+  });
+
   it("keeps the proposed project when only the task is left out", async () => {
     const { ada, chosen, id } = await userWithBookableSession();
 

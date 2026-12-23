@@ -47,6 +47,16 @@ export function wholeMinuteOf(moment: Date) {
   return new Date(Math.floor(moment.getTime() / 60_000) * 60_000);
 }
 
+const fiveMinutes = 5 * 60_000;
+
+export function roundedDownToFiveMinutes(milliseconds: number) {
+  return Math.floor(milliseconds / fiveMinutes) * fiveMinutes;
+}
+
+export function roundedUpToFiveMinutes(milliseconds: number) {
+  return Math.ceil(milliseconds / fiveMinutes) * fiveMinutes;
+}
+
 const timeOfDay = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 function minutesSinceMidnight(text: string | undefined) {
@@ -59,17 +69,19 @@ const startAndEndExample = "Enter a start and an end such as 09:00 and 10:30.";
 export function readStartAndEnd(
   start: string | undefined,
   end: string | undefined,
+  mayEndNextDay = false,
 ): { minutes: number; from: number; to: number; problems?: undefined } | { minutes?: undefined; from?: undefined; to?: undefined; problems: { start?: string | undefined; end?: string | undefined } } {
   const from = minutesSinceMidnight(start);
-  const to = minutesSinceMidnight(end);
-  if (from === undefined || to === undefined) {
+  const endOnTheDay = minutesSinceMidnight(end);
+  if (from === undefined || endOnTheDay === undefined) {
     return {
       problems: {
         start: from === undefined ? startAndEndExample : undefined,
-        end: to === undefined ? startAndEndExample : undefined,
+        end: endOnTheDay === undefined ? startAndEndExample : undefined,
       },
     };
   }
+  const to = mayEndNextDay && endOnTheDay <= from ? endOnTheDay + minutesInADay : endOnTheDay;
   if (to <= from) return { problems: { end: "The end must be later than the start." } };
   return { minutes: to - from, from, to };
 }

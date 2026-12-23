@@ -11,7 +11,7 @@ import { useFormProblem } from "@/lib/form-problem";
 import { dayHere } from "@/lib/suggestions";
 import { destinationIn, DestinationFields } from "./destination-fields";
 import type { ProjectOption } from "./project-option";
-import { changedTimesAndNoteIn, TimesAndNoteFields } from "./times-and-note-fields";
+import { TimesAndNoteFields } from "./times-and-note-fields";
 
 type Booking = NonNullable<AgentDay["sessions"][number]["booking"]>;
 
@@ -21,8 +21,12 @@ const fieldNames = ["projectId", "taskId", "start", "end", "note"] as const;
 
 const buttonClass = "rounded-md border border-stone-300 px-2 py-1 font-medium hover:bg-stone-100 disabled:opacity-60";
 
-async function proposedHour(id: string, date: string, changedTimes: { start?: string; end?: string } = {}) {
-  const response = await browserClient().v1["agent-sessions"][":id"]["proposed-hour"].$get({ param: { id }, query: { ...dayHere(), date, ...changedTimes } });
+function shownTimesIn(data: FormData) {
+  return { start: String(data.get("start")), end: String(data.get("end")) };
+}
+
+async function proposedHour(id: string, date: string, times: { start?: string; end?: string } = {}) {
+  const response = await browserClient().v1["agent-sessions"][":id"]["proposed-hour"].$get({ param: { id }, query: { ...dayHere(), date, ...times } });
   return response.ok ? { proposal: await response.json() } : { refusal: response };
 }
 
@@ -40,9 +44,10 @@ function BookedHour({ booking: { timeEntry }, texts }: { booking: Booking; texts
   );
 }
 
-function Overlaps({ overlaps, texts }: { overlaps: Proposal["overlaps"]; texts: AgentSessionTexts }) {
+function Overlaps({ overlaps, checkFailed, texts }: { overlaps: Proposal["overlaps"]; checkFailed: boolean; texts: AgentSessionTexts }) {
   return (
     <div role="status" className="basis-full text-amber-800">
+      {checkFailed && <p>{texts.overlapCheckFailed}</p>}
       {overlaps.length > 0 && (
         <>
           <p>{texts.overlaps}</p>
@@ -78,17 +83,21 @@ function BookingForm({
   const problem = useFormProblem(fieldNames);
   const [submitting, setSubmitting] = useState(false);
   const [overlaps, setOverlaps] = useState(proposal.overlaps);
-  const shownTimes = useRef(`${proposal.start} ${proposal.end}`);
-  const suggested = { times: proposal, note: proposal.note ?? "" };
+  const [checking, setChecking] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
+  const checkedTimes = useRef(`${proposal.start} ${proposal.end}`);
 
   async function showOverlapsOfTimes(event: FormEvent<HTMLFormElement>) {
-    const data = new FormData(event.currentTarget);
-    const times = `${String(data.get("start"))} ${String(data.get("end"))}`;
-    if (times === shownTimes.current) return;
-    shownTimes.current = times;
-    const { start, end } = changedTimesAndNoteIn(data, suggested);
-    const answer = await proposedHour(sessionId, proposal.date, start === undefined ? {} : { start, end }).catch(() => null);
-    if (times === shownTimes.current) setOverlaps(answer?.proposal?.overlaps ?? []);
+    const times = shownTimesIn(new FormData(event.currentTarget));
+    const asked = `${times.start} ${times.end}`;
+    if (asked === checkedTimes.current) return;
+    checkedTimes.current = asked;
+    setChecking(true);
+    const answer = await proposedHour(sessionId, proposal.date, times).catch(() => null);
+    if (asked !== checkedTimes.current) return;
+    setOverlaps(answer?.proposal?.overlaps ?? []);
+    setCheckFailed(!answer?.proposal && answer?.refusal.status !== 422);
+    setChecking(false);
   }
 
   async function book(event: FormEvent<HTMLFormElement>) {
@@ -99,7 +108,7 @@ function BookingForm({
     try {
       const response = await browserClient().v1["agent-sessions"][":id"].book.$post({
         param: { id: sessionId },
-        json: { ...dayHere(), date: proposal.date, ...destinationIn(data), ...changedTimesAndNoteIn(data, suggested) },
+        json: { ...dayHere(), date: proposal.date, ...destinationIn(data), ...shownTimesIn(data), note: String(data.get("note")) },
       });
       if (response.ok) {
         onClose();
@@ -116,10 +125,10 @@ function BookingForm({
   return (
     <form aria-label={texts.book} onSubmit={book} onChange={showOverlapsOfTimes} className="flex flex-wrap items-end gap-2">
       <DestinationFields projects={projects} remembered={proposal} problem={problem} texts={hourTexts} />
-      <TimesAndNoteFields suggested={suggested} problem={problem} texts={hourTexts} />
-      <Overlaps overlaps={overlaps} texts={texts} />
+      <TimesAndNoteFields suggested={{ times: proposal, note: proposal.note ?? "" }} problem={problem} texts={hourTexts} />
+      <Overlaps overlaps={overlaps} checkFailed={checkFailed} texts={texts} />
       {problem.formError}
-      <button type="submit" disabled={submitting} className={buttonClass}>
+      <button type="submit" disabled={submitting || checking} className={buttonClass}>
         {texts.saveHour}
       </button>
       <button type="button" disabled={submitting} onClick={onClose} className={buttonClass}>

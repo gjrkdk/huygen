@@ -1,7 +1,7 @@
 import { agentSessionBookings, and, eq, gte, lte, type Transaction } from "@huygen/db";
 import type { Actor } from "../../identity/identity";
 import { selectTimeEntries, type TimeEntry } from "../time-entry";
-import { idOf, sessionKeyOf } from "./session-id";
+import { idOf, ofSession, sessionKeyOf } from "./session-id";
 
 export interface SessionBooking {
   timeEntry: TimeEntry | null;
@@ -49,15 +49,5 @@ export async function rememberBooking(transaction: Transaction, { userId, worksp
 }
 
 export async function forgetBookingsOfSession(transaction: Transaction, { userId }: Pick<Actor, "userId">, id: string) {
-  const { machineId, agent, sessionId } = sessionKeyOf(id);
-  await transaction
-    .delete(agentSessionBookings)
-    .where(
-      and(
-        eq(agentSessionBookings.userId, userId),
-        eq(agentSessionBookings.machineId, machineId),
-        eq(agentSessionBookings.agent, agent),
-        eq(agentSessionBookings.sessionId, sessionId),
-      ),
-    );
+  await transaction.delete(agentSessionBookings).where(ofSession(agentSessionBookings, userId, id));
 }

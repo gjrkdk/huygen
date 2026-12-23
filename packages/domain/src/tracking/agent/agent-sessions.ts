@@ -7,7 +7,7 @@ import { asUser, overlapsAny, rangeOf, startsWithin, suggestedDaysBefore, valida
 import type { AgentPlace } from "./agent-events";
 import { groupedBy } from "./grouped-by";
 import { bookingOn, forgetBookingsOfSession, sessionBookingsOf, type SessionBooking } from "./session-bookings";
-import { AgentSessionNotFound, idOf, sessionKeyOf } from "./session-id";
+import { AgentSessionNotFound, idOf, ofSession } from "./session-id";
 import { workStretchesOf, type SessionEvent, type WorkStretch } from "./work-stretches";
 
 interface ShownTimes {
@@ -58,8 +58,7 @@ export interface SessionStretches {
 }
 
 export function eventsOfSession({ userId }: SessionOwner, id: string) {
-  const { machineId, agent, sessionId } = sessionKeyOf(id);
-  return and(eq(agentEvents.userId, userId), eq(agentEvents.machineId, machineId), eq(agentEvents.agent, agent), eq(agentEvents.sessionId, sessionId))!;
+  return ofSession(agentEvents, userId, id);
 }
 
 async function sessionsWithEvent(transaction: Transaction, { userId }: SessionOwner, ...conditions: SQL[]): Promise<Session[]> {
@@ -171,9 +170,9 @@ export async function listAgentSessions(database: Database, actor: Actor, asked:
 }
 
 export async function deleteAgentSession(database: Database, owner: SessionOwner, id: string): Promise<void> {
-  const ofSession = eventsOfSession(owner, id);
+  const events = eventsOfSession(owner, id);
   await asMemberUser(database, owner.userId, async (transaction) => {
-    const deleted = await transaction.delete(agentEvents).where(ofSession).returning({ kind: agentEvents.kind });
+    const deleted = await transaction.delete(agentEvents).where(events).returning({ kind: agentEvents.kind });
     if (deleted.length === 0) throw new AgentSessionNotFound();
     await forgetBookingsOfSession(transaction, owner, id);
   });

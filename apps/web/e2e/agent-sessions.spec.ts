@@ -178,6 +178,11 @@ test("a user books the session it reported as their own hours, is told what it o
 
   await other.getByRole("button", { name: "Book as my hours" }).click();
   await expect(form).toContainText(/Overlaps with an hour you already have.*\d\d:\d\d to \d\d:\d\d, Website · Acme, Login screen/);
+  const hourOfProposal = Number((await form.getByLabel("Start").inputValue()).slice(0, 2));
+  const farAway = String((hourOfProposal + 12) % 24).padStart(2, "0");
+  await form.getByLabel("Start").fill(`${farAway}:10`);
+  await form.getByLabel("End").fill(`${farAway}:20`);
+  await expect(form).not.toContainText("Overlaps with");
   await form.getByRole("button", { name: "Cancel" }).click();
 
   await hour.getByRole("button", { name: "Delete" }).click();
