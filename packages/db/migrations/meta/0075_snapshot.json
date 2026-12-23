@@ -1,5 +1,5 @@
 {
-  "id": "c8d37ca8-b0aa-4d04-bca5-b805675edb89",
+  "id": "006abd45-52ec-4192-a792-ddb04e6f6609",
   "prevId": "e1f5d37e-a70d-4563-8033-433ca5750ec7",
   "version": "7",
   "dialect": "postgresql",
@@ -256,7 +256,7 @@
       "checkConstraints": {
         "activity_choices_place_kind_check": {
           "name": "activity_choices_place_kind_check",
-          "value": "\"activity_choices\".\"place_kind\" in ('repository', 'folder', 'linear_project', 'linear_team')"
+          "value": "\"activity_choices\".\"place_kind\" in ('repository', 'linear_project', 'linear_team', 'folder')"
         },
         "activity_choices_task_needs_project_check": {
           "name": "activity_choices_task_needs_project_check",
@@ -336,7 +336,29 @@
           "notNull": false
         }
       },
-      "indexes": {},
+      "indexes": {
+        "agent_events_user_id_occurred_at_index": {
+          "name": "agent_events_user_id_occurred_at_index",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
         "agent_events_machine_fk": {
           "name": "agent_events_machine_fk",

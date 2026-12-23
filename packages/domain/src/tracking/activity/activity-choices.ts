@@ -4,6 +4,7 @@ import {
   asc,
   eq,
   isNull,
+  ne,
   projectTasks,
   sql,
   tasks,
@@ -24,12 +25,8 @@ export type PlaceChoices = Map<string, PlaceChoice>;
 
 type PersonInWorkspace = Pick<Actor, "workspaceId" | "userId">;
 
-function idWithoutCase({ kind, id }: PlaceKey) {
-  return kind === "repository" ? id.toLowerCase() : id;
-}
-
-export function placeKeyOf(place: PlaceKey) {
-  return `${place.kind} ${idWithoutCase(place)}`;
+export function placeKeyOf({ kind, id }: PlaceKey) {
+  return `${kind} ${kind === "repository" ? id.toLowerCase() : id}`;
 }
 
 export function isSamePlace(one: PlaceKey, other: PlaceKey) {
@@ -62,23 +59,30 @@ function choicesOf({ workspaceId, userId }: PersonInWorkspace) {
   return and(eq(activityChoices.workspaceId, workspaceId), eq(activityChoices.userId, userId));
 }
 
+function choiceOfPlace(person: PersonInWorkspace, { kind, id }: PlaceKey) {
+  const { placeKind, placeId } = activityChoices;
+  return and(choicesOf(person), eq(placeKind, kind), kind === "repository" ? sql`lower(${placeId}) = lower(${id})` : eq(placeId, id));
+}
+
 export async function placeChoicesOf(transaction: Transaction, actor: Actor): Promise<PlaceChoices> {
   const rows = await transaction
     .select({ kind: activityChoices.placeKind, id: activityChoices.placeId, projectId: activityChoices.projectId, availableTaskId: tasks.id })
     .from(activityChoices)
     .leftJoin(projectTasks, isTaskOnProject(activityChoices))
     .leftJoin(tasks, isUnarchivedTask)
-    .where(choicesOf(actor));
+    .where(choicesOf(actor))
+    .orderBy(asc(activityChoices.chosenAt));
   return new Map(
     rows.map(({ projectId, availableTaskId, ...place }) => [placeKeyOf(place), projectId ? { projectId, taskId: availableTaskId } : "never suggested"]),
   );
 }
 
-export async function rememberPlace(transaction: Transaction, actor: Actor, place: ActivityPlace, choice: PlaceChoice) {
-  const chosen = { placeName: place.name, ...(choice === "never suggested" ? { projectId: null, taskId: null } : choice) };
+export async function rememberPlace(transaction: Transaction, actor: Actor, { kind, id, name }: ActivityPlace, choice: PlaceChoice) {
+  await transaction.delete(activityChoices).where(and(choiceOfPlace(actor, { kind, id }), ne(activityChoices.placeId, id)));
+  const chosen = { placeName: name, ...(choice === "never suggested" ? { projectId: null, taskId: null } : choice) };
   await transaction
     .insert(activityChoices)
-    .values({ workspaceId: actor.workspaceId, userId: actor.userId, placeKind: place.kind, placeId: idWithoutCase(place), ...chosen })
+    .values({ workspaceId: actor.workspaceId, userId: actor.userId, placeKind: kind, placeId: id, ...chosen })
     .onConflictDoUpdate({
       target: [activityChoices.workspaceId, activityChoices.userId, activityChoices.placeKind, activityChoices.placeId],
       set: { ...chosen, chosenAt: sql`now()` },
@@ -100,7 +104,7 @@ export async function suggestPlaceAgain(database: Database, actor: Actor, place:
     await refuseWhileReadOnly(transaction, actor);
     await transaction
       .delete(activityChoices)
-      .where(and(choicesOf(actor), eq(activityChoices.placeKind, place.kind), eq(activityChoices.placeId, idWithoutCase(place)), isNull(activityChoices.projectId)));
+      .where(and(choiceOfPlace(actor, place), isNull(activityChoices.projectId)));
   });
 }
 

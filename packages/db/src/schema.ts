@@ -1359,7 +1359,7 @@ export const ignoredGaps = pgTable(
   (table) => [primaryKey({ columns: [table.userId, table.startsAt, table.endsAt] })],
 );
 
-export const activityPlaceKinds = ["repository", "folder", "linear_project", "linear_team"] as const;
+export const activityPlaceKinds = ["repository", "linear_project", "linear_team", "folder"] as const;
 
 export type ActivityPlaceKind = (typeof activityPlaceKinds)[number];
 
@@ -1391,7 +1391,7 @@ export const activityChoices = pgTable(
       columns: [table.workspaceId, table.taskId],
       foreignColumns: [tasks.workspaceId, tasks.id],
     }),
-    check("activity_choices_place_kind_check", sql`${table.placeKind} in ('repository', 'folder', 'linear_project', 'linear_team')`),
+    check("activity_choices_place_kind_check", sql`${table.placeKind} in ('repository', 'linear_project', 'linear_team', 'folder')`),
     check("activity_choices_task_needs_project_check", sql`${table.taskId} is null or ${table.projectId} is not null`),
   ],
 );
@@ -1447,6 +1447,7 @@ export const agentEvents = pgTable(
       columns: [table.userId, table.machineId],
       foreignColumns: [machines.userId, machines.id],
     }).onDelete("cascade"),
+    index("agent_events_user_id_occurred_at_index").on(table.userId, table.occurredAt),
     check("agent_events_kind_check", sql`${table.kind} in ('session_start', 'prompt', 'stop', 'sign_of_life', 'session_end')`),
     check("agent_events_place_kind_check", sql`${table.placeKind} in ('repository', 'folder')`),
   ],

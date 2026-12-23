@@ -30,9 +30,9 @@ async function user(): Promise<Actor> {
   return (await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" })).actor;
 }
 
-async function userWithMachine(name = "Laptop", owner?: Actor) {
+async function userWithMachine(name = "Laptop", owner?: Actor, typesPrompts = false) {
   const ada = owner ?? (await user());
-  const { machine, token } = await addMachine(database, ada, { name, typesPrompts: true });
+  const { machine, token } = await addMachine(database, ada, { name, typesPrompts });
   async function report(kind: AgentEvent["kind"], localTime: string, event: Partial<AgentEvent> = {}) {
     const at = new Date(`${localTime.includes("T") ? localTime : `2026-12-22T${localTime}`}+01:00`);
     await reportAgentEvent(database, await machineOfToken(database, token), { agent: "Claude Code", sessionId: "one", kind, at, place: portal, branch: "main", ...event }, at);
@@ -425,6 +425,20 @@ describe("the project of a session", () => {
 
     expect(await firstSuggestionOf(ada)).toMatchObject(chosen);
     expect(await placesShownTo(ada)).toEqual([{ ...portal, ...chosen }, { ...portal, ...chosen }]);
+  });
+
+  it("chosen for a folder goes to what the prompts typed there suggest, and never suggesting it leaves them out", async () => {
+    const { ada, report } = await userWithMachine("Laptop", undefined, true);
+    await report("prompt", "09:00:00", { place: notes });
+    await report("prompt", "09:20:00", { place: notes });
+    const chosen = await projectWithTask(ada);
+    const { id } = await firstSessionOf(ada);
+
+    await chooseProjectFromAgentSession(database, ada, { id, place: notes, ...chosen });
+    expect(await firstSuggestionOf(ada)).toMatchObject(chosen);
+
+    await neverSuggestPlaceOfAgentSession(database, ada, { id, place: notes });
+    expect((await listActivitySuggestions(database, ada, sources, day)).suggestions).toEqual([]);
   });
 
   it("is the one of its repository when the clone writes the name in another case than GitHub", async () => {
