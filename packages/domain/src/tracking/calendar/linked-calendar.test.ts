@@ -99,6 +99,22 @@ describe("since when a calendar link stopped working", () => {
     expect(await link.stoppedWorkingAt()).toEqual([laterStop]);
   });
 
+  it("is known by the time the answer says that another link could not be reached", async () => {
+    const actor = await user();
+    const added = sourceThatReads(async () => calendar);
+    await addCalendarLink(database, actor, added, "https://calendar.example/unreachable");
+    await addCalendarLink(database, actor, added, "https://calendar.example/stopped");
+    const source = sourceThatReads(async (address) => {
+      if (address.endsWith("unreachable")) return { outcome: "unreachable", reason: "failed" };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      return stopped;
+    });
+
+    await expect(linkedCalendar(database, source, keptCalendarLinks()).eventsOf(actor.userId, day)).rejects.toThrow(CalendarUnavailable);
+
+    expect((await listCalendarLinks(database, actor)).map(({ stoppedWorkingAt }) => stoppedWorkingAt)).toEqual([null, firstStop]);
+  });
+
   it("does not change when the calendar cannot be reached", async () => {
     const link = await linkOf(await user());
     const unreachable: CalendarLinkReading = { outcome: "unreachable", reason: "failed" };

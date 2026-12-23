@@ -68,17 +68,16 @@ export function TimeDays({
   agentTexts: AgentSessionTexts;
 }) {
   const router = useRouter();
-  const hasLinks = calendar.links.length > 0;
   const { stopped: stoppedLinks, reload: reloadLinks } = useStoppedCalendarLinks(calendar.links);
   const loadSuggestionsThenLinks = useCallback(
     async (day: Parameters<typeof loadCalendarSuggestions>[0]) => {
       try {
         return await loadCalendarSuggestions(day);
       } finally {
-        if (hasLinks) void reloadLinks();
+        void reloadLinks();
       }
     },
-    [hasLinks, reloadLinks],
+    [reloadLinks],
   );
   const fromCalendar = useSuggestions(calendar.reads, days, loadSuggestionsThenLinks);
   const fromActivity = useSuggestions(ownView, days, loadActivitySuggestions);
