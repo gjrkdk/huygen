@@ -1,61 +1,60 @@
-c9 provider connect buttons on server without keys => 0
-c2 invalid_address => [422, "This is not a link. Paste the whole link of your calendar."]
-c2 not_https => [422, "Huygen only reads links that start with https:// or webcal://."]
-c2 not_public => [422, "Huygen does not read links to a private network."]
-c2 not_public_name => [422, "Huygen does not read links to a private network."]
-c2 failed => [422, "The calendar could not be reached. Check the link, or try again later."]
-c2 not_a_calendar => [422, "There is no calendar at this link. Copy the link of the calendar itself, in the iCalendar format."]
-c2 too_large => [422, "This calendar is too large. Huygen reads calendars of at most 5 MB."]
-c2 rows stored after refusals (B) => 0
-c9 real public feed status => 201
-c1 stored (B) => Holidays in Netherlands|t|t
-c3 nl duplicate => [422, "Je hebt deze link al eerder toegevoegd."]
-c1 add => 201
+c9 connect buttons on server without providers => 0
+c2 1-invalid_address => [422,"This is not a link. Paste the whole link of your calendar."]
+c2 2-not_https => [422,"Huygen only reads links that start with https:// or webcal://."]
+c2 3-not_public => [422,"Huygen does not read links to a private network."]
+c2 4-not_public_name => [422,"Huygen does not read links to a private network."]
+c2 5-failed => [422,"The calendar could not be reached. Check the link, or try again later."]
+c2 6-not_a_calendar => [422,"There is no calendar at this link. Copy the link of the calendar itself, in the iCalendar format."]
+c2 7-too_large => [422,"This calendar is too large. Huygen reads calendars of at most 5 MB."]
+c2 8-stopped_working => [422,"The calendar is not shared at this link. Check the link and the sharing at your calendar service."]
+c2 rows stored after refusals (server without fake) => 0
+c9/c1 real public feed => [201,"Holidays in Netherlands"]
+c1 stored (real reader) => Holidays in Netherlands|t|t
+c1 add => [201,"Work"]
 c3 item text => Work
 p01-caldav.icloud.com, ends in 9xQz
-Added 23 Dec 2026, 19:10
+Added 23 Dec 2026, 21:05
 Remove
-c1 row => Work|https://p01-caldav.icloud.com/published/2/secret-token-9xQz|2026-12-23 19:10:46.711633+00
+c1 row => Work|https://p01-caldav.icloud.com/published/2/secret-token-9xQz|2026-12-23 20:05:47.551717+00
 c1 columns => id, user_id, address, name, created_at
-c1 rls => t|t|(user_id = current_member_user_id())
-c4 duplicate => [422, "You added this link before."]
+c1 rls (enabled|forced|policy) => t|t|(user_id = current_member_user_id())
+c4 duplicate over https => [422,"You added this link before."]
 c4 alert contains secret => false
 c4 page source has secret => false
-c4 GET answer => {"links": [{"id": "af982fba-0698-440a-a2ca-d905a0f70e56", "name": "Work", "host": "p01-caldav.icloud.com", "lastCharacters": "9xQz", "addedAt": "2026-12-23T19:10:46.711Z"}]}
-c2 sixth => [422, "You have 5 calendar links, the most Huygen keeps. Remove one first."]
-c5 tables => calendar_choices: workspace_id NO , task_id YES , chosen_at NO now(), kind NO , key NO , user_id NO , project_id NO 
-calendar_decisions: created_at NO now(), decision NO , user_id NO , calendar NO , event_id NO
-c5 before => 0 decisions, 0 remembered choices
-c7 owner sees member link => [false, 5]
+c4 GET answer => {"links":[{"id":"4a14d144-6a7c-4048-be10-b39d2fd6f8f6","name":"Work","host":"p01-caldav.icloud.com","lastCharacters":"9xQz","addedAt":"2026-12-23T20:05:47.551Z"}]}
+c3 nl item => Work
+p01-caldav.icloud.com, eindigt op 9xQz
+Toegevoegd op 23 dec 2026, 20:05
+Verwijderen
+c3 nl duplicate => [422,"Je hebt deze link al eerder toegevoegd."]
+c2 sixth => [422,"You have 5 calendar links, the most Huygen keeps. Remove one first."]
+c7 owner sees member link (seen, own count) => [false,5]
 c7 owner DELETE member link => 404
-c7 admin sees member link => [false, 0]
+c7 admin sees member link (seen, own count) => [false,0]
 c7 admin DELETE member link => 404
 c7 member link still there => 1
-c5 deleted row => 0
-c5 after => 0 decisions, 0 remembered choices
-c6 anonymous GET/POST/DELETE => [401, 401, 401]
-c6 21 attempts => 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 429
-c6 422 body => {"error": "Some fields are not filled in correctly.", "fields": {"address": "This is not a link. Paste the whole link of your calendar."}, "reason": "invalid_address"}
-c6 429 => [429, "3600", {"error": "You tried to add a calendar link too often. Try again later."}]
-c6 429 in UI => [429, "You tried to add a calendar link too often. Try again later."]
-c6 201 => [201, {"id": "3c0547ec-cd4b-4ed0-97d7-afde098648f2", "name": "Work", "host": "calendar.example", "lastCharacters": ".ics", "addedAt": "2026-12-23T19:11:11.006Z"}]
-c6 204 then 404 => [204, 404]
+c5 before => 1 decisions, 1 remembered projects, 5 links
+c5 after => 1 decisions, 1 remembered projects, 4 links
+c5 removed row => 0
+c6 anonymous GET/POST/DELETE => [401,401,401]
+c6 201 => [201,{"id":"483d208a-fce2-4b6d-8ad5-7d7a2cbc725b","name":"Work","host":"calendar.example","lastCharacters":".ics","addedAt":"2026-12-23T20:06:11.017Z"}]
+c6 204 then 404 => [204,404]
+c6 attempts 2-20 => 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422 422
+c6 422 body => {"error":"Some fields are not filled in correctly.","fields":{"address":"This is not a link. Paste the whole link of your calendar."},"reason":"invalid_address"}
+c6 attempt 21 => [429,"3600",{"error":"You tried to add a calendar link too often. Try again later."}]
+c6 429 in UI => [429,"You tried to add a calendar link too often. Try again later."]
+c4 database tables holding the secret => ["public.calendar_links"]
+c4 audit tables => audit_records
 c8 links before => 1
 c8 links after => 0
-c4 audit_records rows with secret => 0
+c4 responses containing the address => 0 of 138
 c4 server log A lines with secret => 0
 c4 server log B lines with secret => 0
-c4 responses containing an address => 0 of 54
 
-Extra run (decisions and remembered projects, rows seeded by hand):
-c5 before 1 decisions, 1 remembered choices, 4 links
-c5 after  1 decisions, 1 remembered choices, 3 links
-
-Head commit dcc56eacab2e4726d6d8edbe4d144d1fd32e850f
+Head commit a2e4a6c86a962ad7d5bea73f260c2fec66ca2822
 db      17 files, 30 tests passed
 domain  100 files, 1841 tests passed
 api     91 files passed, 1 skipped; 1226 tests passed, 3 skipped
 web     20 files, 111 tests passed
-e2e     calendar-links.calendar.spec.ts 1 passed
-CI      check pass (7m55s), docker pass, e-invoices pass, hosted pass
-        https://github.com/gjrkdk/huygen/actions/runs/51415021013
+e2e     calendar-links.spec.ts and calendar-links.calendar.spec.ts: 2 passed
+CI      check pass (10m32s), docker pass, e-invoices pass, hosted pass
