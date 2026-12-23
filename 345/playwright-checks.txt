@@ -1,0 +1,28 @@
+PASS c1 MCP structured content equals REST list
+PASS c1 has day asked and 7 days before, not 8 | days 2026-12-23,2026-12-22,2026-12-16
+PASS c1 no sessions of the member
+PASS c2 books without changes, source agent, project of place | Booked the agent session: logged 0:10 on Website (Acme) on 23 Dec 2026.
+PASS c2 books with project, task, times, note | Booked the agent session: logged 1:30 on Website (Acme) on 16 Dec 2026.
+PASS c2 second booking refused | This session is already booked on this day. Delete its hour to book it again.
+PASS c2 refused as log_time: no project | A time entry needs a project. / A time entry needs a project.
+PASS c2 refused as log_time: unknown project | A time entry needs a project. / A time entry needs a project.
+PASS c2 refused as log_time: unknown task | Choose a task that is available on this project. / Choose a task that is available on this project.
+PASS c2 refused as log_time: task not on project | Choose a task that is available on this project. / Choose a task that is available on this project.
+PASS c2 refused as log_time: end before start | The end must be later than the start. / The end must be later than the start.
+PASS c2 refused calls booked nothing
+PASS c2 booked state listed
+PASS c3 owner: agentTime equals the week view's data | [["Ada Lovelace","Website",3],["Grace Hopper","Website",4],["Ada Lovelace",null,1]]
+PASS c3 member: agentTime equals the week view's data | [["Grace Hopper","Website",4],["Grace Hopper",null,2]]
+PASS c3 owner sees member on project, not member's unplaced
+PASS c3 member sees only own, incl. unplaced
+PASS c3 agent time not added to hours (owner: only booked hours) | owner minutes 10, member 0
+PASS c3 project/client filter
+PASS c4 read only lists
+PASS c4 read only cannot book | book_agent_session is refused: this app has read only access to the workspace, so it can only use the reading tools. To let it make changes, revoke it in the settings and connect it again with full access.
+PASS c5 no machine or token tools | list_clients, list_projects, list_team, get_time_summary, list_unbilled_time, list_invoices, get_invoice, log_time, update_time_entry, create_client, create_project, list_calendar_suggestions, approve_calendar_suggestion, ignore_calendar_suggestion, list_activity_suggestions, approve_activity_suggestion, ignore_activity_suggestion, list_agent_sessions, book_agent_session, create_invoice_draft, mark_invoice_paid, delete_time_entry, finalise_invoice, credit_invoice, send_invoice
+PASS c5 no machine token in any answer
+PASS c5 machine token cannot use /mcp | status 401
+PASS c6 description of list_agent_sessions says insight, never an hour by itself
+PASS c6 description of book_agent_session says insight, never an hour by itself
+PASS c6 description of get_time_summary says insight, never an hour by itself
+PASS c6 guide lists new tools
