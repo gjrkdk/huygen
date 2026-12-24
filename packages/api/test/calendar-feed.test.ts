@@ -327,9 +327,9 @@ describe("an event Huygen cannot read", () => {
 
 describe("an event with a line that cannot be read", () => {
   it.each([
-    ["Test gewoon", "with a rule that is none", "SUMMARY:Test gewoon", "SUMMARY:Test gewoon\r\nRRULE:FREQ=FOO"],
-    ["Test vers", "with a line without a colon", "SUMMARY:Test vers", "SUMMARY Test vers"],
-  ])("leaves only %s out of the iCloud calendar: %s", (title, _, line, damaged) => {
+    ["Test gewoon", "SUMMARY:Test gewoon", "SUMMARY:Test gewoon\r\nRRULE:FREQ=FOO"],
+    ["Test vers", "SUMMARY:Test vers", "SUMMARY Test vers"],
+  ])("leaves only %s out of the iCloud calendar when %j becomes %j", (title, line, damaged) => {
     expect(listed(icloudFeed.replace(line, damaged))).toEqual(
       [
         "2026-12-23T00:00:00.000Z 2026-12-24T00:00:00.000Z Test hele dag all day",
@@ -341,6 +341,11 @@ describe("an event with a line that cannot be read", () => {
         "2026-12-27T14:00:00.000Z 2026-12-27T15:00:00.000Z Test dagelijks",
       ].filter((event) => !event.endsWith(title)),
     );
+  });
+
+  it("leaves the changed occurrence of its series in place", () => {
+    const damaged = icloudFeed.replace("RRULE:FREQ=DAILY;INTERVAL=1", "RRULE:FREQ=FOO");
+    expect(listed(damaged).filter((event) => event.includes("dagelijks"))).toEqual(["2026-12-24T14:00:00.000Z 2026-12-24T15:00:00.000Z Test dagelijks aangepast"]);
   });
 
   it("does not bring back the occurrence it changed", () => {
@@ -355,6 +360,21 @@ describe("an event with a line that cannot be read", () => {
   it("stays when only its alarm has the line", () => {
     const alarm = ["BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER -PT15M", "END:VALARM"];
     expect(startsOf(feed([[...standup, ...alarm]]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+});
+
+describe("an indented line", () => {
+  it.each(["  b", "  ", " \t"])("belongs to the line before it, also after an empty line: %j", (indented) => {
+    expect(startsOf(feed([[...standup, "DESCRIPTION:a", "", indented]]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+
+  it.each(["END:VEVENT", "BEGIN:VALARM", "END:VALARM"])("does not keep %s from being read", (edge) => {
+    const text = feed([[...standup, "BEGIN:VALARM", "ACTION:DISPLAY", "END:VALARM"]]);
+    expect(startsOf(text.replace(edge, `${edge}\r\n  X:y`))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+
+  it.each([["", "  "], ["", "", "   "], ["  "]])("does not count at the end of the feed: %j, %j, %j", (...ending) => {
+    expect(startsOf(feed([standup]) + ending.join("\r\n"))).toEqual(["2026-12-21T09:00:00.000Z"]);
   });
 });
 

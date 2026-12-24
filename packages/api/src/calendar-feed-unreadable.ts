@@ -1,10 +1,10 @@
 import { CalendarUnavailable } from "@huygen/domain";
 import type ICAL from "ical.js";
 
-export const unreadableLine = "x-huygen-unreadable-line";
+export const unreadableLineMarker = "x-huygen-unreadable-line";
 
 export function hasUnreadableLine(component: ICAL.Component) {
-  return component.hasProperty(unreadableLine);
+  return component.hasProperty(unreadableLineMarker);
 }
 
 export function unlessUnreadable<Result, Otherwise>(read: () => Result, otherwise: Otherwise): Result | Otherwise {
