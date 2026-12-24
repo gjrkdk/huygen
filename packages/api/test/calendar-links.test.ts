@@ -87,6 +87,17 @@ describe("the calendar links on a profile", () => {
     expect(await (await add(cookie, address, broken)).json()).toMatchObject({ reason: "not_a_calendar" });
   });
 
+  it("take their name from a calendar with an event that cannot be read", async () => {
+    const { cookie } = await signUp();
+    const text = ["BEGIN:VCALENDAR", "X-WR-CALNAME:Projects", "BEGIN:VEVENT", "UID:a", "RRULE:FREQ=FOO", "END:VEVENT", "END:VCALENDAR"].join("\n");
+    const damaged = createApi({ ...sharedDatabaseOptions, readCalendarLink: async () => ({ outcome: "calendar", text }) });
+
+    const response = await add(cookie, address, damaged);
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ name: "Projects" });
+  });
+
   it("are refused when added twice, and without an address", async () => {
     const { cookie } = await signUp();
     await added(cookie);

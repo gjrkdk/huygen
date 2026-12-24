@@ -186,13 +186,20 @@
 
 - Symptom: found in review of #362, before release. A feed with one line of parameters, `X;A=b;A=b...:v`, took ical.js 2.2.1 4.6 seconds to parse at 1 MB and over 25 seconds at 2 MB, while Huygen reads feeds up to 5 MB. Parsing is synchronous, so nobody else got an answer meanwhile, and the 10 seconds of the reader had passed already.
 - Cause: the time ical.js takes for the parameters of one line grows with the square of its length. Long values, folds, many lines and nesting were measured too and grow in proportion.
-- Fix: `withoutEndlessLines` in `packages/api/src/calendar-feed.ts` unfolds the feed and leaves out lines above 64 KB before ical.js sees them. A limit on the size of an input does not limit the time to parse it: measure a parser on hostile input of the largest size allowed.
+- Fix: `linesWithinLimit` in `packages/api/src/calendar-feed.ts` unfolds the feed and leaves out lines above 64 KB before ical.js sees them. A limit on the size of an input does not limit the time to parse it: measure a parser on hostile input of the largest size allowed.
 
 ## One event in a calendar feed made every suggestion fail
 
 - Symptom: found while building #363, before release. With an event whose `UID` had 5,000 characters or whose title had a NUL character in the feed, the suggestions or approving one answered 500.
 - Cause: Postgres stores no NUL character in a text and refuses an index entry above about 2,700 bytes. The id of an event is part of the primary key of `calendar_decisions` and, for a series, of `calendar_choices`. Google and Microsoft bound their ids, a feed does not.
 - Fix: `packages/api/src/calendar-feed.ts` leaves NUL characters out of texts and leaves out an event with a `UID` above 500 characters. A text from outside gets its limits where it enters, before it becomes part of a key.
+
+## One damaged line in a calendar feed refused the whole calendar
+
+- Symptom: a feed with one line such as `RRULE:FREQ=FOO` or `SUMMARY Test` in one event was refused as "not a calendar", so the user got no suggestions at all.
+- Cause: `ICAL.parse` throws at the first line it cannot read and gives nothing of the rest, while a time that cannot be read only throws when that event is read.
+- Fix: when a feed as it is gives no calendar, `packages/api/src/calendar-feed.ts` tries each line by itself, replaces one that ical.js cannot read with a marker property and parses again. An event with the marker gives no events of its own, and a time zone with it is set aside. Do not drop the damaged event before the series are worked out: when it changes one occurrence of a series, the original occurrence would come back. A feed with over 10,000 such lines is refused, because every one costs a thrown error: a million took 13 seconds.
+- Found in review: checking the lines of every feed, also of one that ical.js reads, lost events of feeds that were read before. ical.js forgives more than a check of single lines does, such as an indented line after an empty line or text folded onto `END:VEVENT`. So parse first and look for damage only when that fails. Comparing the new reader with the one on `main` on random feeds showed this; the tests written by hand did not.
 
 ## A constant next to the texts broke the build of the profile
 
