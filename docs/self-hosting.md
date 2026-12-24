@@ -226,7 +226,7 @@ Your server reads the calendar itself, so it makes requests over https to the ho
 
 Addresses on a private network are refused, so that nobody can use a link to reach what is behind your firewall. Huygen checks every address the host resolves to, also after a redirect, and there is no setting to allow one. A calendar server that only your own network can reach, such as a Nextcloud at the office, therefore does not work as a calendar link.
 
-For development and tests, `CALENDAR_LINKS=fake` gives the same calendar for every link, named "Work", with a call from 16:00 to 17:00 in Amsterdam every day, without asking the address.
+For development and tests, `CALENDAR_LINKS=fake` gives the same calendar for every link, named "Work", with a call from 16:00 to 17:00 in Amsterdam every day, without asking the address. A link with `stops-working` in its address gives that calendar once, when it is added, and has stopped working after that.
 
 ## Connect GitHub for suggested hours
 

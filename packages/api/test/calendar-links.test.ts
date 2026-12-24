@@ -17,6 +17,7 @@ interface CalendarLink {
   host: string;
   lastCharacters: string;
   addedAt: string;
+  stoppedWorkingAt: string | null;
 }
 
 const address = "https://p01-caldav.icloud.com/published/2/secret-token-9xQz";
@@ -58,7 +59,7 @@ describe("the calendar links on a profile", () => {
 
     const link = await added(cookie, address.replace("https", "webcal"));
 
-    expect(link).toEqual({ id: expect.any(String), name: "Work", host: "p01-caldav.icloud.com", lastCharacters: "9xQz", addedAt: expect.any(String) });
+    expect(link).toEqual({ id: expect.any(String), name: "Work", host: "p01-caldav.icloud.com", lastCharacters: "9xQz", addedAt: expect.any(String), stoppedWorkingAt: null });
     expect(await listed(cookie)).toEqual([link]);
 
     expect((await remove(cookie, link.id)).status).toBe(204);

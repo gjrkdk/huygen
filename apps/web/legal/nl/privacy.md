@@ -1,6 +1,6 @@
 # Privacyverklaring
 
-Versie van 23 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
+Versie van 24 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
 
 ## Wie wij zijn
 
@@ -47,7 +47,7 @@ Je kunt je aanmelden en inloggen met een Google- of Microsoft-account, en je Goo
 
 Op je profiel kun je de link van een agenda toevoegen, bijvoorbeeld van een openbare iCloud-agenda, zodat Huygen er uren uit voorstelt. Dat is optioneel. Iedereen die zo'n link heeft, kan die agenda lezen, dus wij behandelen hem als een geheim.
 
-- Wat er bewaard wordt: Huygen bewaart de link, de naam van de agenda en wanneer je hem toevoegde. Nadat je een link hebt toegevoegd, toont Huygen alleen de naam, de host en de laatste 4 tekens. Niemand anders in je workspace ziet je links, ook de eigenaren en beheerders niet.
+- Wat er bewaard wordt: Huygen bewaart de link, de naam van de agenda, wanneer je hem toevoegde en, als hij de agenda niet meer geeft, sinds wanneer de link niet meer werkt. Nadat je een link hebt toegevoegd, toont Huygen alleen de naam, de host en de laatste 4 tekens. Niemand anders in je workspace ziet je links, ook de eigenaren en beheerders niet.
 - Wat er gelezen wordt: onze server leest de agenda één keer als je de link toevoegt, en daarna als je de urenpagina opent, of via de API of een agent om voorstellen vraagt. Een link geeft altijd de hele agenda, met alles wat je agendadienst erin zet, zoals beschrijvingen en de genodigden. Daarvan gebruikt Huygen alleen de afspraken van die dag en de 7 dagen ervoor: hun titel, begin en einde, of ze de hele dag duren, of ze terugkeren, en of ze zijn geannuleerd of als vrij gemarkeerd. Het gebruikt ze alleen om je voorgestelde uren te tonen. Niemand anders in je workspace ziet ze. De dienst achter de link ziet dat onze server om de agenda vraagt; Huygen stuurt je naam en je e-mailadres niet mee.
 - Wat er niet bewaard wordt: Huygen bewaart de afspraken uit de agenda niet. Wat het heeft gelezen blijft hooguit 5 minuten in het geheugen van onze server, alleen om jou te antwoorden. Het wordt niet naar de database of naar schijf geschreven, en het is weg zodra je de link of je account verwijdert.
 - Wat er over voorstellen bewaard wordt: de identificaties van de afspraken die je hebt goedgekeurd of genegeerd, zodat ze niet opnieuw worden voorgesteld. Per workspace bewaart Huygen ook welk project en welke taak je koos voor een terugkerende afspraak of voor een titel, om die opnieuw te kunnen voorstellen: de afspraak met haar identificatie, de titel alleen als hash. Een afspraak die je goedkeurt wordt een gewoon uur, met de titel van de afspraak als notitie, tenzij je die verandert.

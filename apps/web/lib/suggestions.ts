@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { browserClient } from "./browser-api";
 import { localDateOf, timeZoneHere } from "./local-date";
 
-interface SuggestionDay {
+export interface SuggestionDay {
   date: string;
   timeZone: string;
 }

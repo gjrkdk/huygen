@@ -45,6 +45,16 @@ describe("the configuration of calendar links", () => {
     expect(events.slice(-1)).toMatchObject([{ title: "Client call", startsAt: new Date("2026-12-18T15:00:00Z"), endsAt: new Date("2026-12-18T16:00:00Z") }]);
   });
 
+  it("gives a calendar once for an address with stops-working in it with the fake, and finds it stopped after that", async () => {
+    const read = calendarLinksFrom({ CALENDAR_LINKS: "fake" })!;
+    const address = "https://calendar.example/stops-working/1";
+
+    expect(await read(address)).toMatchObject({ outcome: "calendar" });
+    expect(await read(address)).toEqual({ outcome: "stopped_working" });
+    expect(await read(address)).toEqual({ outcome: "stopped_working" });
+    expect(await read("https://calendar.example/stops-working/2")).toMatchObject({ outcome: "calendar" });
+  });
+
   it("refuses another value", () => {
     expect(() => calendarLinksFrom({ CALENDAR_LINKS: "icloud" })).toThrow('CALENDAR_LINKS is "icloud"');
   });

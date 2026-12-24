@@ -1313,6 +1313,7 @@ export const calendarLinks = pgTable(
     address: text("address").notNull(),
     name: text("name").notNull(),
     createdAt: createdAt(),
+    stoppedWorkingAt: timestamp("stopped_working_at", { withTimezone: true }),
   },
   (table) => [unique("calendar_links_user_id_address_unique").on(table.userId, table.address)],
 );

@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { browserClient } from "@/lib/browser-api";
 import type { CalendarLinkTexts } from "@/lib/calendar-link-texts";
+import type { CalendarLink } from "@/lib/calendar-links";
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { useFormProblem } from "@/lib/form-problem";
-import { CalendarLinks, type CalendarLink } from "./calendar-links";
+import { CalendarLinks } from "./calendar-links";
 
 type Status = keyof CalendarTexts["statuses"];
 
