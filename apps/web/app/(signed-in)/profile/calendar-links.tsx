@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { browserClient } from "@/lib/browser-api";
+import { calendarGuide } from "@/lib/calendar-guide";
 import { calendarLinkRefusalOf } from "@/lib/calendar-link-refusal";
 import type { CalendarLinkTexts } from "@/lib/calendar-link-texts";
 import type { CalendarLink } from "@/lib/calendar-links";
@@ -130,6 +131,9 @@ export function CalendarLinks({ links, texts }: { links: CalendarLink[]; texts: 
       <p className="text-sm text-stone-600">{texts.explanation}</p>
       <p className="text-sm text-stone-900">{texts.secrecy}</p>
       <p className="text-sm text-stone-600">{texts.ending}</p>
+      <a href={calendarGuide} target="_blank" rel="noreferrer" className="self-start text-sm font-medium text-stone-900 underline">
+        {texts.guide}
+      </a>
       {links.length > 0 && (
         <ul aria-label={texts.heading} className="flex flex-col divide-y divide-stone-200">
           {links.map((link) => (

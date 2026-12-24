@@ -218,7 +218,15 @@ The same keys let people connect their Google calendar from their profile. Add `
 
 For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected calendar with a standup at 09:00, a weekly meeting at 11:00 and a workshop at 14:00 on the day asked, and the same weekly meeting the day before, without Google.
 
-People can also add calendar links on their profile, the public address of one calendar at iCloud or another service. These need no keys. For development and tests, `CALENDAR_LINKS=fake` gives the same calendar for every link, named "Work", with a call from 16:00 to 17:00 in Amsterdam every day, without asking the address. A link with `stops-working` in its address gives that calendar once, when it is added, and has stopped working after that.
+## Suggested hours from calendar links
+
+People can add calendar links on their profile: the address of one calendar at iCloud, Proton Calendar, Fastmail, Nextcloud or another service. [Connect a calendar](connect-a-calendar.md) tells them how to get one. Calendar links need no setup: no keys, no app at a provider and no variable in `.env`.
+
+Your server reads the calendar itself, so it makes requests over https to the host in the link, and to a host that one redirects to. When outgoing traffic is restricted, allow the hosts your users need. Huygen reads a link once when it is added and then when its user asks for suggestions, at most once every 5 minutes while the reads succeed, for at most 10 seconds and 5 MB.
+
+Addresses on a private network are refused, so that nobody can use a link to reach what is behind your firewall. Huygen checks every address the host resolves to, also after a redirect, and there is no setting to allow one. A calendar server that only your own network can reach, such as a Nextcloud at the office, therefore does not work as a calendar link.
+
+For development and tests, `CALENDAR_LINKS=fake` gives the same calendar for every link, named "Work", with a call from 16:00 to 17:00 in Amsterdam every day, without asking the address. A link with `stops-working` in its address gives that calendar once, when it is added, and has stopped working after that.
 
 ## Connect GitHub for suggested hours
 
