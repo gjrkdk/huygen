@@ -8,6 +8,8 @@ import { updateWorkspaceSettings } from "../../identity/workspace-settings";
 import { addClient } from "../add-client";
 import { addProject } from "../add-project";
 import { addTask } from "../add-task";
+import { deleteClient } from "../delete-client";
+import { deleteProject } from "../delete-project";
 import { deleteTask } from "../delete-task";
 import { listTimeEntries } from "../list-time-entries";
 import { listTasks } from "../list-tasks";
@@ -85,6 +87,14 @@ beforeEach(async () => {
   ({ actor } = await identity.signUp({ name: "Ada Lovelace", email: `${randomUUID()}@example.com`, password: "correct horse battery" }));
   await updateWorkspaceSettings(database, actor, { companyName: "Studio", country: "NL", defaultVatRate: "21", taxName: "VAT", paymentTermDays: 30 });
 });
+
+async function deleteProjectWithItsTime(name: string) {
+  const project = (await projectsWithRates(database, actor)).find((candidate) => candidate.name === name)!;
+  const entries = (await listTimeEntries(database, actor)).flatMap((day) => day.entries).filter((entry) => entry.project.id === project.id);
+  for (const { id } of entries) await deleteTimeEntry(database, actor, id);
+  await deleteProject(database, actor, project.id);
+  return project;
+}
 
 describe("stageHarvestImport", () => {
   it("fetches the account once with the token and shows what the import would create", async () => {
@@ -505,6 +515,42 @@ describe("confirmImport", () => {
     expect(entries.filter(({ date }) => date === "2026-11-05").map(({ task }) => task)).toEqual([null]);
   });
 
+  it("makes an imported project and its client again after the user deleted them, with only the new time", async () => {
+    const first = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, first.id);
+    await deleteProjectWithItsTime("Website");
+    await deleteClient(database, actor, (await clientsWithDetails(database, actor)).find(({ name }) => name === "Acme")!.id);
+    const account = harvestAccount();
+    const newHour = { ...account.timeEntries[0]!, sourceId: "404", date: "2026-11-09", note: "Contact page" };
+
+    const again = await stageHarvestImport(database, actor, credentials, fakeHarvest({ ...account, timeEntries: [...account.timeEntries, newHour] }).fetchHarvest);
+    const { counts } = await confirmImport(database, actor, again.id);
+
+    expect(counts).toEqual({
+      clients: { new: 1, matched: 0, importedBefore: 1 },
+      projects: { new: 1, matched: 0, importedBefore: 1 },
+      tasks: { new: 0, matched: 0, importedBefore: 2 },
+      timeEntries: { new: 1, importedBefore: 3 },
+    });
+    expect((await projectsWithRates(database, actor)).map(({ name, client }) => [name, client.name])).toEqual([["App", "Globex"], ["Website", "Acme"]]);
+    const notes = (await listTimeEntries(database, actor)).flatMap(({ entries }) => entries.map(({ note }) => note));
+    expect(notes).toEqual(["Contact page", "Screens"]);
+  });
+
+  it("matches a project by name after the user deleted the imported one and added it again", async () => {
+    const first = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, first.id);
+    const { client } = await deleteProjectWithItsTime("Website");
+    await addProject(database, actor, { clientId: client.id, name: "Website", hourlyRate: { amount: 5000, currency: "EUR" } });
+
+    const again = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+
+    expect(again.projects).toEqual([
+      { name: "Website", clientName: "Acme", outcome: "matched" },
+      { name: "App", clientName: "Globex", outcome: "imported_before" },
+    ]);
+  });
+
   it("confirms a staged import only once", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
     await confirmImport(database, actor, staged.id);
@@ -806,6 +852,17 @@ describe("changeImport with a person", () => {
 });
 
 describe("undoImport", () => {
+  it("undoes what is left of an import whose project and client the user deleted", async () => {
+    const { id } = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
+    await confirmImport(database, actor, id);
+    const { client } = await deleteProjectWithItsTime("Website");
+    await deleteClient(database, actor, client.id);
+
+    expect(await undoImport(database, actor, id)).toMatchObject({ removed: { clients: 1, projects: 1, tasks: 2, timeEntries: 1 } });
+
+    expect(await clientsWithDetails(database, actor)).toEqual([]);
+  });
+
   it("removes the clients, projects, tasks and time entries the import created", async () => {
     const staged = await stageHarvestImport(database, actor, credentials, fakeHarvest().fetchHarvest);
     await confirmImport(database, actor, staged.id);

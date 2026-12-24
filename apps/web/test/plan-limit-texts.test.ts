@@ -53,9 +53,12 @@ describe("the texts of a read only workspace", () => {
     expect(texts.readOnly(aboveBoth)).toBe(
       "This workspace is read only, because it is above the free plan: 3 members, where the free plan has one, and 4 clients, where the free plan has at most 2.",
     );
-    expect(texts.readOnlyRemedy(aboveBoth)).toBe("To make changes again, upgrade to the paid plan or remove members.");
+    expect(texts.readOnlyRemedy(aboveBoth)).toBe("To make changes again, upgrade to the paid plan or remove members and delete clients.");
     expect(texts.readOnlyRemedy({ excesses: [{ limit: "clients", count: 3 }], canUpgrade: false })).toBe(
-      "The owner of the workspace can make changes possible again by upgrading to the paid plan.",
+      "The owner of the workspace can make changes possible again by upgrading to the paid plan or deleting clients.",
+    );
+    expect(texts.readOnlyRemedy({ excesses: [{ limit: "clients", count: 3 }], canUpgrade: true })).toBe(
+      "To make changes again, upgrade to the paid plan or delete clients.",
     );
   });
 
@@ -67,6 +70,12 @@ describe("the texts of a read only workspace", () => {
     );
     expect(texts.readOnlyRemedy({ excesses: [{ limit: "members", count: 2 }], canUpgrade: false })).toBe(
       "De eigenaar van de workspace kan wijzigen weer mogelijk maken door over te stappen op het betaalde abonnement of leden te verwijderen.",
+    );
+    expect(texts.readOnlyRemedy({ excesses: [{ limit: "clients", count: 3 }], canUpgrade: true })).toBe(
+      "Stap over op het betaalde abonnement of verwijder klanten om weer te kunnen wijzigen.",
+    );
+    expect(texts.readOnlyRemedy({ ...aboveBoth, canUpgrade: false })).toBe(
+      "De eigenaar van de workspace kan wijzigen weer mogelijk maken door over te stappen op het betaalde abonnement of leden en klanten te verwijderen.",
     );
   });
 

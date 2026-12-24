@@ -2,6 +2,7 @@ import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { managesTheWorkspace } from "@/lib/role";
 import { formatDate, formatMoney } from "@huygen/api/format";
+import { DeleteUnused } from "../delete-unused";
 import { AddMemberRateForm } from "./add-member-rate-form";
 import { AddProjectForm } from "./add-project-form";
 import { AddRateForm } from "./add-rate-form";
@@ -77,6 +78,7 @@ export default async function ProjectsPage() {
                   tasks={tasksToChoose}
                 />
               )}
+              {manages && <DeleteUnused kind="project" id={project.id} />}
             </li>
           ))}
         </ul>

@@ -177,7 +177,7 @@ export async function lockProjectForNewRate(transaction: Transaction, workspaceI
     .innerJoin(clients, and(eq(clients.workspaceId, projects.workspaceId), eq(clients.id, projects.clientId)))
     .where(ofProject)
     .for("share", { of: clients });
-  if (!project) throw new ProjectNotFound();
-  await transaction.select({ id: projects.id }).from(projects).where(ofProject).for("update");
+  const [locked] = await transaction.select({ id: projects.id }).from(projects).where(ofProject).for("update");
+  if (!project || !locked) throw new ProjectNotFound();
   return project;
 }

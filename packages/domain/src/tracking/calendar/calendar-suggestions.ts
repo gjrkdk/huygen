@@ -19,6 +19,7 @@ import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { isTaskOnProject, isUnarchivedTask } from "../available-task";
 import { addTimeEntryIn } from "../add-time-entry";
+import { asUserRemembering } from "../choices-lock";
 import { elapsedMinutes } from "../duration";
 import {
   asUser,
@@ -246,7 +247,7 @@ export async function approveCalendarSuggestion(database: Database, actor: Actor
   const day = validatedDay(input);
   const suggested = await suggestedEvent(database, actor, source, day, input.eventId);
   const hour = hourOf(suggestedHourOf(suggested), input, day.timeZone);
-  return asUser(database, actor, (transaction) => approveIn(transaction, actor, suggested.event, hour));
+  return asUserRemembering(database, actor, (transaction) => approveIn(transaction, actor, suggested.event, hour));
 }
 
 export async function readyCalendarSuggestions(database: Database, actor: Actor, source: Calendar, day: SuggestionDay) {
@@ -267,7 +268,7 @@ export async function approveReadyCalendarSuggestions(transaction: Transaction, 
 export async function approveAllCalendarSuggestions(database: Database, actor: Actor, source: Calendar, input: SuggestionDay) {
   const day = validatedDay(input);
   const ready = await readyCalendarSuggestions(database, actor, source, day);
-  return asUser(database, actor, (transaction) => approveReadyCalendarSuggestions(transaction, actor, ready, day.timeZone));
+  return asUserRemembering(database, actor, (transaction) => approveReadyCalendarSuggestions(transaction, actor, ready, day.timeZone));
 }
 
 export async function ignoreCalendarSuggestion(database: Database, actor: Actor, source: Calendar, input: SuggestionIgnoring) {

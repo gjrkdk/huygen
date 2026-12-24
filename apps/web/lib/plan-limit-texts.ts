@@ -12,8 +12,8 @@ export interface ReadOnlyRefusal {
   canUpgrade: boolean;
 }
 
-function removingMembers({ excesses }: ReadOnlyRefusal) {
-  return excesses.some(({ limit }) => limit === "members");
+function joinedPerLimit({ excesses }: ReadOnlyRefusal, words: Record<CountedFreePlanLimit, string>, and: string) {
+  return excesses.map(({ limit }) => words[limit]).join(and);
 }
 
 const english = {
@@ -32,8 +32,8 @@ const english = {
       .join(", and ")}.`,
   readOnlyRemedy: (refusal: ReadOnlyRefusal) =>
     refusal.canUpgrade
-      ? `To make changes again, upgrade to the paid plan${removingMembers(refusal) ? " or remove members" : ""}.`
-      : `The owner of the workspace can make changes possible again by upgrading to the paid plan${removingMembers(refusal) ? " or removing members" : ""}.`,
+      ? `To make changes again, upgrade to the paid plan or ${joinedPerLimit(refusal, { members: "remove members", clients: "delete clients" }, " and ")}.`
+      : `The owner of the workspace can make changes possible again by upgrading to the paid plan or ${joinedPerLimit(refusal, { members: "removing members", clients: "deleting clients" }, " and ")}.`,
   readOnlyReading: "Everyone can still read and export everything.",
 };
 
@@ -57,8 +57,8 @@ const dutch: PlanLimitTexts = {
       .join(", en ")}.`,
   readOnlyRemedy: (refusal) =>
     refusal.canUpgrade
-      ? `Stap over op het betaalde abonnement${removingMembers(refusal) ? " of verwijder leden" : ""} om weer te kunnen wijzigen.`
-      : `De eigenaar van de workspace kan wijzigen weer mogelijk maken door over te stappen op het betaalde abonnement${removingMembers(refusal) ? " of leden te verwijderen" : ""}.`,
+      ? `Stap over op het betaalde abonnement of verwijder ${joinedPerLimit(refusal, { members: "leden", clients: "klanten" }, " en ")} om weer te kunnen wijzigen.`
+      : `De eigenaar van de workspace kan wijzigen weer mogelijk maken door over te stappen op het betaalde abonnement of ${joinedPerLimit(refusal, { members: "leden", clients: "klanten" }, " en ")} te verwijderen.`,
   readOnlyReading: "Iedereen kan alles nog bekijken en exporteren.",
 };
 

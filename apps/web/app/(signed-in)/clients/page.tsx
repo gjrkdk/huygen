@@ -2,6 +2,7 @@ import { formatLanguage, formatTaxTreatment } from "@huygen/api/format";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
 import { managesTheWorkspace } from "@/lib/role";
+import { DeleteUnused } from "../delete-unused";
 import { ClientForm } from "./client-form";
 import { taxTreatmentSentence } from "./client-notices";
 import { VatCheckPanel } from "./vat-check-panel";
@@ -33,6 +34,7 @@ export default async function ClientsPage() {
                     <p className="text-stone-600">{taxTreatmentSentence(client)}</p>
                     <ClientForm client={client} />
                     <VatCheckPanel clientId={client.id} vatNumber={client.vatNumber} vatCheck={client.vatCheck} viesChecksApply={viesChecksApply} />
+                    {manages && <DeleteUnused kind="client" id={client.id} />}
                   </div>
                 </details>
               )}
