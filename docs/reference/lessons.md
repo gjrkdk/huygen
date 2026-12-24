@@ -198,7 +198,7 @@
 
 - Symptom: a feed with one line such as `RRULE:FREQ=FOO` or `SUMMARY Test` in one event was refused as "not a calendar", so the user got no suggestions at all.
 - Cause: `ICAL.parse` throws at the first line it cannot read and gives nothing of the rest, while a time that cannot be read only throws when that event is read.
-- Fix: when parsing fails, `packages/api/src/calendar-feed.ts` replaces each line ical.js cannot read with a marker property and parses again. An event with the marker gives no events of its own, and a time zone with it is set aside. Do not drop the damaged event before the series are worked out: when it changes one occurrence of a series, the original occurrence would come back. A feed with over 10,000 such lines is refused, because every one costs a thrown error: a million took 13 seconds.
+- Fix: `packages/api/src/calendar-feed.ts` tries each line by itself and replaces one that ical.js cannot read with a marker property before it parses the feed. It does so for every feed, not only after a failed parse: a stray `END: of the talk` closes the event without an error. An event with the marker gives no events of its own, and a time zone with it is set aside. Do not drop the damaged event before the series are worked out: when it changes one occurrence of a series, the original occurrence would come back. A feed with over 10,000 such lines is refused, because every one costs a thrown error: a million took 13 seconds.
 
 ## A constant next to the texts broke the build of the profile
 

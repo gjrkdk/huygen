@@ -348,6 +348,10 @@ describe("an event with a line that cannot be read", () => {
     expect(startsOf(damaged, dayRange("2026-12-24", "2026-12-25"))).toEqual([]);
   });
 
+  it.each(["Begin: 10 am", "END: of the talk"])("is left out by itself when text that ran on reads %s", (text) => {
+    expect(startsOf(feed([["UID:a", "DTSTART:20261222T090000Z", "DURATION:PT1H", text], standup]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+
   it("stays when only its alarm has the line", () => {
     const alarm = ["BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER -PT15M", "END:VALARM"];
     expect(startsOf(feed([[...standup, ...alarm]]))).toEqual(["2026-12-21T09:00:00.000Z"]);

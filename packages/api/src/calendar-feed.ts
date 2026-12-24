@@ -10,11 +10,12 @@ const longestReadingMilliseconds = 5000;
 const longestLine = 64 * 1024;
 const mostUnreadableLines = 10_000;
 const longestUid = 500;
-const componentEdge = /^(begin|end):/i;
+const componentEdge = /^(begin|end):[\w-]+\s*$/i;
 const fold = /\r?\n[ \t]/g;
 
-function linesOf(text: string) {
+function withoutEndlessLines(text: string) {
   return text
+    .trimStart()
     .replace(fold, "")
     .split(/\r?\n/)
     .filter((line) => line.length <= longestLine);
@@ -33,17 +34,9 @@ function withUnreadableLinesMarked(lines: string[]) {
   });
 }
 
-function parsed(lines: string[]) {
-  try {
-    return ICAL.parse(lines.join("\n"));
-  } catch {
-    return ICAL.parse(withUnreadableLinesMarked(lines).join("\n"));
-  }
-}
-
 function calendarIn(text: string) {
   try {
-    const calendar = new ICAL.Component(parsed(linesOf(text)));
+    const calendar = new ICAL.Component(ICAL.parse(withUnreadableLinesMarked(withoutEndlessLines(text)).join("\n")));
     if (calendar.name === "vcalendar") return calendar;
   } catch {
     throw new NotACalendar();
