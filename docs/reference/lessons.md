@@ -206,3 +206,9 @@
 - Symptom: found while building #365. Unit tests, typecheck and lint passed, but `next build` failed on the profile with `the chunking context (unknown) does not support external modules (request: node:net)`.
 - Cause: the client component `calendar-links.tsx` imported only types from `calendar-link-texts.ts`, which imports `@huygen/api`. Importing a constant from it as well pulled the whole API into the browser bundle.
 - Fix: the constant has a module of its own, `apps/web/lib/calendar-guide.ts`. A client component imports only types from a module that imports `@huygen/api`; run `next build` after adding an import to one.
+
+## Times on the profile were in the server's time zone after a reload
+
+- Symptom: a calendar link added at `21:05` in Amsterdam showed `20:05` after a reload of the profile on the hosted version, whose server runs in UTC. The times of machines did the same.
+- Cause: a client component is rendered on the server too, in the server's time zone. `suppressHydrationWarning` on the element silences the difference but does not repair it: React keeps the text of the server until the element renders with another text.
+- Fix: `LocalMoment` in `apps/web/lib/local-moment.tsx` renders nothing on the server and the time in the browser, with `useSyncExternalStore`. `apps/web/e2e/profile-times.spec.ts` runs the browser in a time zone 14 hours from UTC and compares the times before and after a reload; without a time zone of its own the browser has that of the server and the test cannot fail.
