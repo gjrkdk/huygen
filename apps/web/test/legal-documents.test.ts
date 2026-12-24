@@ -82,8 +82,8 @@ describe("the legal documents", () => {
   });
 
   it.each([
-    ["en", ["Google and Microsoft accounts", "does not store your events", "Google API Services User Data Policy", "Limited Use", "revokes its access at Google", "deletes all its tokens, which events you approved or ignored and the projects and tasks remembered for them"]],
-    ["nl", ["Google- en Microsoft-accounts", "bewaart je afspraken", "Google API Services User Data Policy", "Limited Use", "trekt dan zijn toegang bij Google in", "verwijdert Huygen al zijn tokens, welke afspraken je hebt goedgekeurd of genegeerd en de projecten en taken die daarvoor zijn onthouden"]],
+    ["en", ["Google and Microsoft accounts", "does not store your events", "Google API Services User Data Policy", "Limited Use", "revokes its access at Google", "deletes all its tokens, which events you approved or ignored and the projects and tasks remembered for suggestions"]],
+    ["nl", ["Google- en Microsoft-accounts", "bewaart je afspraken", "Google API Services User Data Policy", "Limited Use", "trekt dan zijn toegang bij Google in", "verwijdert Huygen al zijn tokens, welke afspraken je hebt goedgekeurd of genegeerd en de projecten en taken die voor voorstellen zijn onthouden"]],
   ] as const)("in %s, the privacy statement says what Huygen reads of Google and Microsoft accounts", async (language, mentions) => {
     const privacy = JSON.stringify(await legalDocument(language, "privacy"));
 
@@ -118,8 +118,8 @@ describe("the legal documents", () => {
   });
 
   it.each([
-    ["en", ["Calendar links", "stores the link, the name of the calendar", "since when the link stopped working", "when you open the time page", "Approving or ignoring a suggestion also reads the calendar again when what was read is older than 5 minutes", "does not store the events", "deletes your links, which events you approved or ignored and the projects and tasks remembered for them", "a calendar link is read at the address you gave"]],
-    ["nl", ["Agendalinks", "bewaart de link, de naam van de agenda", "sinds wanneer de link niet meer werkt", "als je de urenpagina opent", "Een voorstel goedkeuren of negeren leest de agenda ook opnieuw als wat gelezen was ouder is dan 5 minuten", "bewaart de afspraken uit de agenda niet", "verwijdert je links, welke afspraken je hebt goedgekeurd of genegeerd en de projecten en taken die daarvoor zijn onthouden", "een agendalink wordt gelezen op het adres dat je opgaf"]],
+    ["en", ["Calendar links", "stores the link, the name of the calendar", "since when the link stopped working", "when you open the time page", "Approving or ignoring a suggestion also reads the calendar again when what was read is older than 5 minutes", "does not store the events", "deletes your links, which events you approved or ignored and the projects and tasks remembered for suggestions", "a calendar link is read at the address you gave"]],
+    ["nl", ["Agendalinks", "bewaart de link, de naam van de agenda", "sinds wanneer de link niet meer werkt", "als je de urenpagina opent", "Een voorstel goedkeuren of negeren leest de agenda ook opnieuw als wat gelezen was ouder is dan 5 minuten", "bewaart de afspraken uit de agenda niet", "verwijdert je links, welke afspraken je hebt goedgekeurd of genegeerd en de projecten en taken die voor voorstellen zijn onthouden", "een agendalink wordt gelezen op het adres dat je opgaf"]],
   ] as const)("in %s, the privacy statement says what Huygen stores and reads of a calendar link", async (language, mentions) => {
     const privacy = JSON.stringify(await legalDocument(language, "privacy"));
 
