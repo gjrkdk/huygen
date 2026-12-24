@@ -1,0 +1,45 @@
+Criterion 1: passed
+  'Keep project' cancels; the project stays
+  confirm step shown; project gone from the projects page and from the choices on the time page
+Criterion 2: passed
+  'Drafted' has 0 time entries and 1 invoice line on a draft
+  Timed: page and API 409 say "This project has time entries or a running timer, so it cannot be deleted."; still there
+  Running: page and API 409 say "This project has time entries or a running timer, so it cannot be deleted."; still there
+  Drafted: page and API 409 say "This project is on an invoice or a draft, so it cannot be deleted."; still there
+Criterion 3: passed
+  before: {"project_rates":2,"task_rates":1,"project_member_rates":1,"project_tasks":1,"calendar_choices":2,"activity_choices":1}
+  after: {"project_rates":0,"task_rates":0,"project_member_rates":0,"project_tasks":0,"calendar_choices":0,"activity_choices":0}
+  task 'Design' still on the tasks page
+Criterion 4: passed
+  confirm step shown; client gone, also after reload
+Criterion 5: passed
+  Has Project: page and API 409: "This client has projects, so it cannot be deleted."
+  Has Draft: page and API 409: "This client has invoices or drafts, so it cannot be deleted."
+  Has Both: page and API 409: "This client has projects and invoices or drafts, so it cannot be deleted."
+  projects of the refused clients still exist
+Criterion 6: passed
+  projects: other workspace 404, unknown id 404, invalid id 404: {"error":"There is no such project."}
+  clients: other workspace 404, unknown id 404, invalid id 404: {"error":"There is no such client."}
+  projects: member 403 {"error":"Only the owner and admins add or change projects and their rates."}
+  clients: member 403 {"error":"Only the owner and admins add or change clients."}
+  member sees no delete button on either page
+  owner: 204 for project and client
+Criterion 7: passed
+  project.deleted before: {"name":"Rich","rates":[{"startsOn":"2027-01-01","hourlyRate":{"amount":11000,"currency":"EUR"}},{"startsOn":"2026-12-24","hourlyRate":{"amount":9500,"currency":"EUR"}}],"taskIds":["8357cf67-1dab-47e7-8368-a903fdb44b50"],"clientId":"698a6e86-2864-464c-bf45-607c3e8c43a5","taskRates":[{"taskId":"8357cf67-1dab-47e7-8368-a903fdb44b50","startsOn":"2026-12-01","hourlyRate":{"amount":12000,"currency":"EUR"}}],"billingMode":"person","memberRates":[{"userId":"OIBZjT6Iwmc2pqfbq6zISz11es2Hd7iu","startsOn":"2026-12-01","hourlyRate":{"amount":13000,"currency":"EUR"}}]}
+  client.deleted before: {"city":"Amsterdam","name":"Race client 11","street":"Keizersgracht 1","country":"NL","currency":"EUR","language":"en","vatCheck":null,"vatNumber":null,"postalCode":"1015 CJ","attachEInvoice":false,"buyerReference":null,"paymentTermDays":null,"peppolIdentifier":null,"fixedTaxTreatment":null,"fixedPeppolIdentifier":null,"invoiceEmailAddresses":[],"derivedPeppolIdentifier":null}
+  with the audit insert forced to fail, deleting a project leaves project and rate in place
+  same for a client
+Criterion 8: passed
+  {"project vs entry: delete 204, add 422":3,"client vs project: delete 204, add 422":8,"project vs timer: delete 409, add 201":11,"client vs project: delete 409, add 201":32,"project vs rate: delete 204, add 201":9,"project vs entry: delete 409, add 201":11,"project vs rate: delete 204, add 404":4,"project vs timer: delete 204, add 422":2}
+Criterion 9: passed
+  to others (with 2 members): This workspace is read only, because it is above the free plan: 2 members, where the free plan has one, and 3 clients, where the free plan has at most 2. Everyone can still read and export everything. The owner of the workspace can make changes possible again by upgrading to the paid plan or removing members and deleting clients. See the plan
+  API to others: 402 This workspace is read only: it has 2 members, and the free plan has one, the owner; it has 3 clients, and the free plan has at most 2. The owner of the workspace can make it writable again by upgrading on the plan page in the settings or by removing members and deleting clients.
+  to the owner: This workspace is read only, because it is above the free plan: 3 clients, where the free plan has at most 2. Everyone can still read and export everything. To make changes again, upgrade to the paid plan or delete clients. See the plan This workspace is read only, because it is above the free plan: 3 clients, where the free plan has at most 2. Everyone can still read and export everything. To make changes again, upgrade to the paid plan or delete clients. See the plan
+  other change: 402 This workspace is read only: it has 3 clients, and the free plan has at most 2. To make changes again, upgrade on the plan page in the settings, or delete clients.
+  banner gone and adding a project answers 201
+Criterion 10: passed
+  first import: Imported. 1 time entry was added.
+  second import: Imported. 1 time entry was added.
+  client and project made again, hours on the project: New hour
+  2 imports, whose client and project were deleted before, undone without error
+Server responses >= 500 seen by the browser: 0

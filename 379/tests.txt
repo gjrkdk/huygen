@@ -1,0 +1,26 @@
+HEAD fdf950b959b185a9b0c60429a980693ff0e7ec08
+== @huygen/db
+ Test Files  17 passed (17)
+      Tests  30 passed (30)
+   Duration  69.46s (tests 78%, import 21%)
+== @huygen/domain
+ Test Files  105 passed (105)
+      Tests  1879 passed (1879)
+   Duration  816.16s (tests 79%, import 21%)
+== @huygen/api
+ Test Files  93 passed | 1 skipped (94)
+      Tests  1276 passed | 3 skipped (1279)
+   Duration  589.05s (tests 63%, import 37%)
+== @huygen/web
+ Test Files  21 passed (21)
+      Tests  117 passed (117)
+   Duration  96.42s (tests 71%, import 26%, transform 3%)
+== e2e delete-clients-and-projects
+  ✓  1 [chromium] › e2e/delete-clients-and-projects.spec.ts:17:1 › a user deletes a project and its client once the hour on the project is deleted (11.2s)
+  ✓  2 [chromium] › e2e/delete-clients-and-projects.spec.ts:52:1 › a member sees no button to delete a client or a project (6.7s)
+  2 passed (54.9s)
+== gh pr checks 380
+check	pass	10m37s
+docker	pass	1m6s
+e-invoices	pass	36s
+hosted	pass	1m35s
