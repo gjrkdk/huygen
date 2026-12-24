@@ -68,10 +68,8 @@ test("the three pages show in English and in Dutch", async ({ page }) => {
   expect((await page.goto("/legal/en/cookies"))?.status()).toBe(404);
 });
 
-test("the app says Huygen is in beta and free for now, and the settings link to the three pages", async ({ page }) => {
+test("the settings link to the three pages", async ({ page }) => {
   await signUp(page);
-
-  await expect(page.getByRole("note")).toHaveText("Huygen is in beta and free for now.");
 
   await page.getByRole("link", { name: "Settings" }).click();
   const legal = page.getByRole("region", { name: "Terms and privacy" });

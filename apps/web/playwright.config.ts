@@ -7,10 +7,12 @@ const firstAccountPort = port + 2;
 const signUpLimitPort = port + 3;
 const calendarPort = port + 4;
 const freePlanPort = port + 5;
+const noBillingPort = port + 6;
 const firstAccountOnly = /\.first\.spec\.ts$/;
 const signUpLimitOnly = /\.limit\.spec\.ts$/;
 const calendarOnly = /\.calendar\.spec\.ts$/;
 const freePlanOnly = /\.free-plan\.spec\.ts$/;
+const noBillingOnly = /\.no-billing\.spec\.ts$/;
 
 const signUpLeftOut = {};
 
@@ -23,8 +25,10 @@ const fakeEmail = {
 
 const emailLeftOut = {};
 
+const hostedWithoutBilling = { HOSTED: "true" };
+
 const hosted = {
-  HOSTED: "true",
+  ...hostedWithoutBilling,
   STRIPE_SECRET_KEY: "sk_test_end_to_end",
   STRIPE_WEBHOOK_SECRET: "whsec_end_to_end",
   STRIPE_PRICE_MONTHLY: "price_monthly",
@@ -57,7 +61,7 @@ function appServer(
   appPort: number,
   signUp: { SIGN_UP: "first" | "open" } | typeof signUpLeftOut,
   email: typeof fakeEmail | typeof emailLeftOut,
-  hosting: typeof hosted | typeof hostedOnTheFreePlan | typeof hostedLeftOut,
+  hosting: typeof hosted | typeof hostedOnTheFreePlan | typeof hostedWithoutBilling | typeof hostedLeftOut,
   attemptsPerHour = "100000",
   providers: typeof fakeProviderKeys | typeof providersLeftOut = providersLeftOut,
   suggestions: typeof fakeSuggestions | typeof suggestionsLeftOut = suggestionsLeftOut,
@@ -95,7 +99,7 @@ export default defineConfig({
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
   projects: [
-    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly, calendarOnly, freePlanOnly], use: { ...devices["Desktop Chrome"] } },
+    { name: "chromium", testIgnore: [firstAccountOnly, signUpLimitOnly, calendarOnly, freePlanOnly, noBillingOnly], use: { ...devices["Desktop Chrome"] } },
     {
       name: "first account",
       testMatch: firstAccountOnly,
@@ -116,6 +120,11 @@ export default defineConfig({
       testMatch: freePlanOnly,
       use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${freePlanPort}` },
     },
+    {
+      name: "hosted without billing",
+      testMatch: noBillingOnly,
+      use: { ...devices["Desktop Chrome"], baseURL: `http://localhost:${noBillingPort}` },
+    },
   ],
   webServer: [
     {
@@ -128,5 +137,6 @@ export default defineConfig({
     appServer(signUpLimitPort, { SIGN_UP: "open" }, fakeEmail, hostedLeftOut, "5"),
     appServer(calendarPort, { SIGN_UP: "open" }, fakeEmail, hosted, undefined, providersLeftOut, fakeSuggestions),
     appServer(freePlanPort, { SIGN_UP: "open" }, fakeEmail, hostedOnTheFreePlan),
+    appServer(noBillingPort, { SIGN_UP: "open" }, fakeEmail, hostedWithoutBilling),
   ],
 });

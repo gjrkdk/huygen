@@ -1,15 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { signUp } from "./steps";
-
-async function addClient(page: Page, name: string) {
-  const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Add client" }) });
-  await form.getByLabel("Name").fill(name);
-  await form.getByLabel("Street").fill("Keizersgracht 1");
-  await form.getByLabel("Postal code").fill("1015 CJ");
-  await form.getByLabel("City").fill("Amsterdam");
-  await form.getByLabel("Country (ISO code)").fill("nl");
-  await form.getByRole("button", { name: "Add client" }).click();
-}
+import { expect, test } from "@playwright/test";
+import { addClient, signUp } from "./steps";
 
 test("on the free plan, a third client is refused with a link to the plan page", async ({ page }) => {
   await signUp(page);
