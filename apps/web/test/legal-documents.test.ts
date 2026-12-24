@@ -118,8 +118,8 @@ describe("the legal documents", () => {
   });
 
   it.each([
-    ["en", ["Calendar links", "stores the link, the name of the calendar", "when you open the time page", "does not store the events", "a calendar link is read at the address you gave"]],
-    ["nl", ["Agendalinks", "bewaart de link, de naam van de agenda", "als je de urenpagina opent", "bewaart de afspraken", "een agendalink wordt gelezen op het adres dat je opgaf"]],
+    ["en", ["Calendar links", "stores the link, the name of the calendar", "since when the link stopped working", "when you open the time page", "does not store the events", "a calendar link is read at the address you gave"]],
+    ["nl", ["Agendalinks", "bewaart de link, de naam van de agenda", "sinds wanneer de link niet meer werkt", "als je de urenpagina opent", "bewaart de afspraken", "een agendalink wordt gelezen op het adres dat je opgaf"]],
   ] as const)("in %s, the privacy statement says what Huygen stores and reads of a calendar link", async (language, mentions) => {
     const privacy = JSON.stringify(await legalDocument(language, "privacy"));
 
