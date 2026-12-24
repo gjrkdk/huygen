@@ -5,6 +5,7 @@ import {
   agentEvents,
   agentSessionBookings,
   asMemberUser,
+  calendarChoices,
   calendarLinks,
   closeDatabase,
   confirmations,
@@ -39,6 +40,8 @@ import { listAgentSessions } from "../tracking/agent/agent-sessions";
 import { bookAgentSession } from "../tracking/agent/book-agent-session";
 import { addMachine } from "../tracking/agent/machines";
 import { addCalendarLink } from "../tracking/calendar/calendar-links";
+import { approveCalendarSuggestion } from "../tracking/calendar/calendar-suggestions";
+import { calendarEvent, fakeCalendar } from "../tracking/calendar/fake-calendar";
 import { listUnbilledTime } from "../tracking/time-overview";
 import { connectApp } from "./connected-apps";
 import { createIdentity, Forbidden, InvalidCredentials, Unauthenticated, type Actor } from "./identity";
@@ -275,6 +278,42 @@ describe("the choices of where activity goes", () => {
 
     expect([await choicesOf(atGrace), await choicesOf(atAlan)]).toEqual([[], []]);
     expect(await choicesOf(grace.actor)).toHaveLength(1);
+  });
+});
+
+describe("the choices of where calendar events go", () => {
+  const calendar = fakeCalendar();
+  const day = { date: "2026-12-18", timeZone: "Europe/Amsterdam" };
+
+  async function approveARepeatingEvent(member: Actor, hour: string) {
+    const client = await addClient(database, member, globex);
+    const project = await addProject(database, member, { clientId: client.id, name: "Portal", hourlyRate: { amount: 9550, currency: "EUR" }, startsOn: "2026-12-01" });
+    const event = calendarEvent({ title: "Weekly", seriesId: "weekly", startsAt: `2026-12-18T${hour}:00:00Z`, endsAt: `2026-12-18T${hour}:30:00Z` });
+    calendar.connect(member.userId, [event]);
+    await approveCalendarSuggestion(database, member, calendar, { ...day, eventId: event.id, projectId: project.id });
+  }
+
+  function choicesOf(member: Actor) {
+    return inWorkspace(database, member.workspaceId, async (transaction) => {
+      await enterMemberUser(transaction, member.userId);
+      const choices = await transaction.select({ kind: calendarChoices.kind }).from(calendarChoices);
+      return choices.map(({ kind }) => kind).sort();
+    });
+  }
+
+  it("go with the account, also in a workspace the person left before, and stay for the others", async () => {
+    const [ada, grace, alan] = [await signedUp("Ada"), await signedUp("Grace"), await signedUp("Alan")];
+    const [atGrace, atAlan] = [await joined(ada, grace.actor), await joined(ada, alan.actor)];
+    await approveARepeatingEvent(atGrace, "08");
+    await approveARepeatingEvent(atAlan, "10");
+    await approveARepeatingEvent(grace.actor, "08");
+    await leaveWorkspace(database, atAlan);
+    expect([await choicesOf(atGrace), await choicesOf(atAlan)]).toEqual([["series", "title"], ["series", "title"]]);
+
+    await identity.deleteAccount(ada.headers, { email: ada.email });
+
+    expect([await choicesOf(atGrace), await choicesOf(atAlan)]).toEqual([[], []]);
+    expect(await choicesOf(grace.actor)).toEqual(["series", "title"]);
   });
 });
 

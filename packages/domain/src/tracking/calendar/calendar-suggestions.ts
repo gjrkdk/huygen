@@ -279,3 +279,7 @@ export async function ignoreCalendarSuggestion(database: Database, actor: Actor,
 export async function forgetCalendarDecisionsOf(transaction: Transaction, userId: string) {
   await transaction.delete(calendarDecisions).where(eq(calendarDecisions.userId, userId));
 }
+
+export async function forgetCalendarChoicesOf(transaction: Transaction, { workspaceId, userId }: Pick<Actor, "workspaceId" | "userId">) {
+  await transaction.delete(calendarChoices).where(and(eq(calendarChoices.workspaceId, workspaceId), eq(calendarChoices.userId, userId)));
+}

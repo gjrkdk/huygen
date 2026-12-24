@@ -10,7 +10,7 @@ export function timeZoneHere() {
   return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-function neverChanges() {
+export function neverChanges() {
   return () => {};
 }
 
