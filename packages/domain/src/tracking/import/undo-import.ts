@@ -6,11 +6,8 @@ import {
   imports,
   inArray,
   invoiceLines,
-  invoices,
   inWorkspace,
   isNotNull,
-  projectMemberRates,
-  projectRates,
   projects,
   projectTasks,
   taskRates,
@@ -23,7 +20,9 @@ import {
 import { allowWhileReadOnly } from "../../identity/read-only-workspace";
 import { recordAudit } from "../../audit/record-audit";
 import type { Actor } from "../../identity/identity";
+import { clientsInUse, removeClients } from "../client-removal";
 import { isUuid } from "../project";
+import { projectsInUse, removeProjects } from "../project-removal";
 import { ImportNotUndoable, ImportOnInvoice } from "./import-errors";
 import { oneImportAtATime } from "./import-lock";
 import { refuseUnlessAdmin } from "../../identity/admins-only";
@@ -81,30 +80,8 @@ async function removeTimeEntries(transaction: Transaction, workspaceId: string, 
 }
 
 async function unusedProjects(transaction: Transaction, workspaceId: string, ids: string[]) {
-  return withoutReferenced(ids, [
-    ...(await transaction
-      .select({ id: timeEntries.projectId })
-      .from(timeEntries)
-      .where(and(eq(timeEntries.workspaceId, workspaceId), inArray(timeEntries.projectId, ids)))),
-    ...(await transaction
-      .select({ id: invoiceLines.projectId })
-      .from(invoiceLines)
-      .where(and(eq(invoiceLines.workspaceId, workspaceId), inArray(invoiceLines.projectId, ids)))),
-  ]);
-}
-
-async function removeProjects(transaction: Transaction, workspaceId: string, ids: string[]) {
-  await transaction.delete(taskRates).where(and(eq(taskRates.workspaceId, workspaceId), inArray(taskRates.projectId, ids)));
-  await transaction.delete(projectTasks).where(and(eq(projectTasks.workspaceId, workspaceId), inArray(projectTasks.projectId, ids)));
-  await transaction.delete(projectRates).where(and(eq(projectRates.workspaceId, workspaceId), inArray(projectRates.projectId, ids)));
-  await transaction
-    .delete(projectMemberRates)
-    .where(and(eq(projectMemberRates.workspaceId, workspaceId), inArray(projectMemberRates.projectId, ids)));
-  const deleted = await transaction
-    .delete(projects)
-    .where(and(eq(projects.workspaceId, workspaceId), inArray(projects.id, ids)))
-    .returning({ id: projects.id });
-  return deleted.length;
+  const { withTime, onInvoices } = await projectsInUse(transaction, workspaceId, ids);
+  return withoutReferenced(ids, [...withTime, ...onInvoices]);
 }
 
 async function unusedTasks(transaction: Transaction, workspaceId: string, ids: string[]) {
@@ -134,24 +111,8 @@ async function removeTasks(transaction: Transaction, workspaceId: string, ids: s
 }
 
 async function unusedClients(transaction: Transaction, workspaceId: string, ids: string[]) {
-  return withoutReferenced(ids, [
-    ...(await transaction
-      .select({ id: projects.clientId })
-      .from(projects)
-      .where(and(eq(projects.workspaceId, workspaceId), inArray(projects.clientId, ids)))),
-    ...(await transaction
-      .select({ id: invoices.clientId })
-      .from(invoices)
-      .where(and(eq(invoices.workspaceId, workspaceId), inArray(invoices.clientId, ids)))),
-  ]);
-}
-
-async function removeClients(transaction: Transaction, workspaceId: string, ids: string[]) {
-  const deleted = await transaction
-    .delete(clients)
-    .where(and(eq(clients.workspaceId, workspaceId), inArray(clients.id, ids)))
-    .returning({ id: clients.id });
-  return deleted.length;
+  const { withProjects, withInvoices } = await clientsInUse(transaction, workspaceId, ids);
+  return withoutReferenced(ids, [...withProjects, ...withInvoices]);
 }
 
 export function undoImport(database: Database, actor: Actor, importId: string) {

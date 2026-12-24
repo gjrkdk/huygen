@@ -23,10 +23,15 @@ const reasons: Record<CountedFreePlanLimit, (count: number) => string> = {
   clients: (count) => `it has ${count} clients, and the free plan has at most ${freeClientLimit}`,
 };
 
+const waysBack: Record<CountedFreePlanLimit, { todo: string; doing: string }> = {
+  members: { todo: "remove members", doing: "removing members" },
+  clients: { todo: "delete clients", doing: "deleting clients" },
+};
+
 function remedyOf(excesses: LimitExcess[], canUpgrade: boolean) {
-  const removing = excesses.some(({ limit }) => limit === "members");
-  if (canUpgrade) return `To make changes again, upgrade on the plan page in the settings${removing ? ", or remove members" : ""}.`;
-  return `The owner of the workspace can make it writable again by upgrading on the plan page in the settings${removing ? " or by removing members" : ""}.`;
+  const ways = excesses.map(({ limit }) => waysBack[limit]);
+  if (canUpgrade) return `To make changes again, upgrade on the plan page in the settings, or ${ways.map(({ todo }) => todo).join(" and ")}.`;
+  return `The owner of the workspace can make it writable again by upgrading on the plan page in the settings or by ${ways.map(({ doing }) => doing).join(" and ")}.`;
 }
 
 export class WorkspaceReadOnly extends Error {

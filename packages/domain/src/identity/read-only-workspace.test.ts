@@ -27,6 +27,8 @@ import { updateWorkspaceSettings } from "./workspace-settings";
 import { colleagueOf } from "../../test/members";
 import { addClient } from "../tracking/add-client";
 import { addProject } from "../tracking/add-project";
+import { deleteClient } from "../tracking/delete-client";
+import { deleteProject } from "../tracking/delete-project";
 import { listClients } from "../tracking/list-clients";
 import { dayInMilliseconds } from "../calendar-date";
 import { connectApp, listConnectedApps, revokeConnectedApp } from "./connected-apps";
@@ -95,8 +97,29 @@ describe("a workspace on the free plan above its limits", () => {
 
     await expect(addProject(database, owner, { clientId, name: "Portal", hourlyRate })).rejects.toMatchObject({
       excesses: [{ limit: "clients", count: 3 }],
-      message: "This workspace is read only: it has 3 clients, and the free plan has at most 2. To make changes again, upgrade on the plan page in the settings.",
+      message: "This workspace is read only: it has 3 clients, and the free plan has at most 2. To make changes again, upgrade on the plan page in the settings, or delete clients.",
     });
+    await expect(addProject(database, { ...owner, role: "admin" }, { clientId, name: "Portal", hourlyRate })).rejects.toMatchObject({
+      message:
+        "This workspace is read only: it has 3 clients, and the free plan has at most 2. The owner of the workspace can make it writable again by upgrading on the plan page in the settings or by deleting clients.",
+    });
+    await withColleague(owner);
+    await expect(addProject(database, owner, { clientId, name: "Portal", hourlyRate })).rejects.toMatchObject({
+      message: expect.stringMatching(/ upgrade on the plan page in the settings, or remove members and delete clients\.$/),
+    });
+  });
+
+  it("lets the owner delete a project and then its client, after which changes work again", async () => {
+    const { owner, clientId } = await freeWorkspace();
+    const project = await addProject(database, owner, { clientId, name: "Portal", hourlyRate });
+    const others = [];
+    for (const name of ["Globex", "Initech"]) others.push(await addClient(database, { ...owner, billing: false }, { ...acme, name }));
+
+    await deleteProject(database, owner, project.id);
+    await expect(addClient(database, owner, acme)).rejects.toThrow();
+    await deleteClient(database, owner, clientId);
+
+    await expect(addProject(database, owner, { clientId: others[0]!.id, name: "Portal", hourlyRate })).resolves.toMatchObject({ name: "Portal" });
   });
 
   it("lets the owner remove members, after which changes work again", async () => {

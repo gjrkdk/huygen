@@ -3,7 +3,7 @@
   "info": {
     "title": "Huygen API",
     "version": "1",
-    "description": "On a server with billing, a workspace on the free plan that is above a limit of it is read only: every change answers 402 with a WorkspaceReadOnlyProblem, the PaidPlanNeeded response, until the owner upgrades or brings it back within the limits. Reading and exporting keep working, and so do removing members, leaving, undoing an import, connecting and revoking an app and deleting the workspace. GET /v1/workspace/read-only tells whether it is."
+    "description": "On a server with billing, a workspace on the free plan that is above a limit of it is read only: every change answers 402 with a WorkspaceReadOnlyProblem, the PaidPlanNeeded response, until the owner upgrades or brings it back within the limits. Reading and exporting keep working, and so do removing members, deleting clients and projects that are not in use, leaving, undoing an import, connecting and revoking an app and deleting the workspace. GET /v1/workspace/read-only tells whether it is."
   },
   "components": {
     "responses": {
@@ -103,7 +103,7 @@
           },
           "canUpgrade": {
             "type": "boolean",
-            "description": "Whether the session is the owner, who can upgrade or remove members; others ask the owner"
+            "description": "Whether the session is the owner, who can upgrade; others ask the owner"
           }
         },
         "required": [
@@ -7549,6 +7549,66 @@
             "$ref": "#/components/responses/InvalidInput"
           }
         }
+      },
+      "delete": {
+        "summary": "Delete a client without projects and invoices",
+        "description": "A draft counts as an invoice. The projects of a client are never deleted along with it. A later import treats the client as one it has not seen. Keeps working while the workspace is read only.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The client was deleted"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such client",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The client has projects, invoices or drafts; the error says which",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/clients/{id}/currency-change": {
@@ -8133,6 +8193,68 @@
           },
           "422": {
             "$ref": "#/components/responses/InvalidInput"
+          }
+        }
+      }
+    },
+    "/v1/projects/{id}": {
+      "delete": {
+        "summary": "Delete a project without time entries and invoice lines",
+        "description": "A running timer counts as a time entry and a line of a draft as an invoice line. Its rates, task rates, member rates, choice of tasks and remembered choices for suggestions go with it; the tasks stay. A later import treats the project as one it has not seen. Keeps working while the workspace is read only.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The project was deleted"
+          },
+          "401": {
+            "description": "There is no valid session",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The role of the session does not allow this, or the user is no longer in any workspace",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The workspace has no such project",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A time entry, a running timer or an invoice line uses the project; the error says which",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
           }
         }
       }

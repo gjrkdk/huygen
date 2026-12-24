@@ -68,7 +68,7 @@ export const WorkspaceReadOnlyProblem = z
     }),
     readOnly: z.literal(true),
     excesses: z.array(LimitExcess),
-    canUpgrade: z.boolean().openapi({ description: "Whether the session is the owner, who can upgrade or remove members; others ask the owner" }),
+    canUpgrade: z.boolean().openapi({ description: "Whether the session is the owner, who can upgrade; others ask the owner" }),
   })
   .openapi("WorkspaceReadOnlyProblem");
 

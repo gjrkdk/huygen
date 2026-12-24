@@ -3,6 +3,7 @@ import {
   addClient,
   changeClient,
   checkClientVat,
+  deleteClient,
   getWorkspace,
   isEuCountry,
   listClients,
@@ -211,6 +212,21 @@ const previewCurrencyChange = createRoute({
   },
 });
 
+const remove = createRoute({
+  method: "delete",
+  path: "/v1/clients/{id}",
+  summary: "Delete a client without projects and invoices",
+  description: "A draft counts as an invoice. The projects of a client are never deleted along with it. A later import treats the client as one it has not seen. Keeps working while the workspace is read only.",
+  request: { params: z.object({ id: z.string().openapi({ format: "uuid" }) }) },
+  responses: {
+    204: { description: "The client was deleted" },
+    404: { description: "The workspace has no such client", content: json(Problem) },
+    409: { description: "The client has projects, invoices or drafts; the error says which", content: json(Problem) },
+    ...unauthenticated,
+    ...forbidden,
+  },
+});
+
 function listed(client: PresentedClient | ClientName) {
   return "street" in client ? representation(client) : client;
 }
@@ -301,5 +317,9 @@ export function clientRoutes(database: Database, checkVat: CheckVat, billing: bo
     .openapi(checkVatAgain, async (c) => {
       const client = await checkClientVat(database, c.get("actor"), c.req.valid("param").id, checkVat);
       return c.json(savedRepresentation(client), 200);
+    })
+    .openapi(remove, async (c) => {
+      await deleteClient(database, c.get("actor"), c.req.valid("param").id);
+      return c.body(null, 204);
     });
 }

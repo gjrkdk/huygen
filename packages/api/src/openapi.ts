@@ -12,7 +12,7 @@ export function openApiDocument() {
       title: "Huygen API",
       version: "1",
       description:
-        "On a server with billing, a workspace on the free plan that is above a limit of it is read only: every change answers 402 with a WorkspaceReadOnlyProblem, the PaidPlanNeeded response, until the owner upgrades or brings it back within the limits. Reading and exporting keep working, and so do removing members, leaving, undoing an import, connecting and revoking an app and deleting the workspace. GET /v1/workspace/read-only tells whether it is.",
+        "On a server with billing, a workspace on the free plan that is above a limit of it is read only: every change answers 402 with a WorkspaceReadOnlyProblem, the PaidPlanNeeded response, until the owner upgrades or brings it back within the limits. Reading and exporting keep working, and so do removing members, deleting clients and projects that are not in use, leaving, undoing an import, connecting and revoking an app and deleting the workspace. GET /v1/workspace/read-only tells whether it is.",
     },
   });
 }

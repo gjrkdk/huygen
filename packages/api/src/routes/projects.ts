@@ -7,6 +7,7 @@ import {
   billingModes,
   changeProjectBillingMode,
   changeProjectTasks,
+  deleteProject,
   listProjects,
   type Actor,
   type Database,
@@ -224,6 +225,22 @@ const changeBillingMode = createRoute({
   },
 });
 
+const remove = createRoute({
+  method: "delete",
+  path: "/v1/projects/{id}",
+  summary: "Delete a project without time entries and invoice lines",
+  description:
+    "A running timer counts as a time entry and a line of a draft as an invoice line. Its rates, task rates, member rates, choice of tasks and remembered choices for suggestions go with it; the tasks stay. A later import treats the project as one it has not seen. Keeps working while the workspace is read only.",
+  request: { params: projectId },
+  responses: {
+    204: { description: "The project was deleted" },
+    ...projectNotFound,
+    409: { description: "A time entry, a running timer or an invoice line uses the project; the error says which", content: json(Problem) },
+    ...unauthenticated,
+    ...forbidden,
+  },
+});
+
 export function projectRoutes(database: Database) {
   return createRouter()
     .openapi(list, async (c) => {
@@ -249,5 +266,9 @@ export function projectRoutes(database: Database) {
     .openapi(changeTasks, async (c) => {
       const { taskIds } = c.req.valid("json");
       return c.json(await changeProjectTasks(database, c.get("actor"), c.req.valid("param").id, taskIds), 200);
+    })
+    .openapi(remove, async (c) => {
+      await deleteProject(database, c.get("actor"), c.req.valid("param").id);
+      return c.body(null, 204);
     });
 }
