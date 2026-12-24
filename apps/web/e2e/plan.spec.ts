@@ -99,3 +99,24 @@ test("while a payment fails, the owner sees a notice with the portal on every pa
   await admin.goto("/time");
   await expect(admin.getByText("The last payment for the plan failed.", { exact: false })).toHaveCount(0);
 });
+
+test("with billing, no page tells the owner, an admin or a member that Huygen is in beta", async ({ page, browser }) => {
+  await signUp(page);
+  const admin = await joined(page, browser, "Grace Hopper", "admin");
+  const member = await joined(page, browser, "Alan Turing", "member");
+
+  const everyone = ["/time", "/clients", "/projects", "/tasks", "/profile"];
+  const forAdmins = [...everyone, "/invoices", "/settings", "/settings/plan", "/settings/team", "/settings/import"];
+  for (const { visitor, paths } of [
+    { visitor: page, paths: forAdmins },
+    { visitor: admin, paths: forAdmins },
+    { visitor: member, paths: everyone },
+  ]) {
+    for (const path of paths) {
+      await visitor.goto(path);
+      await expect(visitor.getByRole("heading", { level: 1 })).toBeVisible();
+      await expect(visitor.getByRole("link", { name: /^Signed in as / })).toBeVisible();
+      await expect(visitor.getByText("Huygen is in beta")).toHaveCount(0);
+    }
+  }
+});

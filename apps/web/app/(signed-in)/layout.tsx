@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { redirectToSignIn } from "@/lib/sign-in";
 import { serverClient } from "@/lib/api";
+import { hasBilling } from "@/lib/billing";
 import { isHosted } from "@/lib/hosted";
 import { BetaNotice } from "@/lib/beta-notice";
 import { PaymentFailedNotice } from "@/lib/payment-failed-notice";
@@ -71,7 +72,7 @@ export default async function SignedInLayout({ children }: { children: ReactNode
           <SignOutButton />
         </div>
       </header>
-      {isHosted() && <BetaNotice />}
+      {isHosted() && !hasBilling() && <BetaNotice />}
       {planTexts && <PaymentFailedNotice texts={planTexts} />}
       {readOnly?.readOnly && (
         <ReadOnlyNotice state={readOnly} browserLanguages={browserLanguagesOf((await headers()).get("accept-language"))} showsPlan={isAdmin} />
