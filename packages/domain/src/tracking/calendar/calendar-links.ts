@@ -144,7 +144,7 @@ export async function removeCalendarLink(database: Database, owner: LinkOwner, k
   kept.forgetLink(id);
 }
 
-export async function recordNameOfWorkingCalendarLink(database: Database, { id, userId }: StoredLink, name: string) {
+export async function recordWorkingCalendarLink(database: Database, { id, userId }: StoredLink, name: string) {
   await asMemberUser(database, userId, (transaction) =>
     transaction
       .update(calendarLinks)

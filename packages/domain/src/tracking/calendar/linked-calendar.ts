@@ -1,6 +1,6 @@
 import { asMemberUser, type Database } from "@huygen/db";
 import { CalendarUnavailable, NoCalendarConnected, NotACalendar, type Calendar, type CalendarRange, type SourcedCalendarEvent } from "./calendar";
-import { linksOf, nameToShow, recordStoppedCalendarLink, recordNameOfWorkingCalendarLink, type CalendarLinkSource, type StoredLink } from "./calendar-links";
+import { linksOf, nameToShow, recordStoppedCalendarLink, recordWorkingCalendarLink, type CalendarLinkSource, type StoredLink } from "./calendar-links";
 import type { KeptCalendarLinks } from "./kept-calendar-links";
 
 function eachOnceAndBusyWhenAnyCopyIs(events: SourcedCalendarEvent[]) {
@@ -10,6 +10,11 @@ function eachOnceAndBusyWhenAnyCopyIs(events: SourcedCalendarEvent[]) {
     if (!known || known.free) byId.set(event.id, event);
   }
   return [...byId.values()];
+}
+
+async function valuesOnceAllHaveSettled<Value>(promises: Promise<Value>[]) {
+  await Promise.allSettled(promises);
+  return Promise.all(promises);
 }
 
 export function linkedCalendar(database: Database, source: CalendarLinkSource, kept: KeptCalendarLinks): Calendar {
@@ -32,7 +37,7 @@ export function linkedCalendar(database: Database, source: CalendarLinkSource, k
     if (reading.outcome !== "calendar") throw new CalendarUnavailable();
     const feed = feedIn(link, reading.text, range);
     const calendarName = nameToShow(feed.name, link.address);
-    if (calendarName !== link.name || link.stoppedWorkingAt) await recordNameOfWorkingCalendarLink(database, link, calendarName);
+    if (calendarName !== link.name || link.stoppedWorkingAt) await recordWorkingCalendarLink(database, link, calendarName);
     return feed.events.map((event) => ({ ...event, calendar: "link", calendarName }));
   }
 
@@ -40,9 +45,8 @@ export function linkedCalendar(database: Database, source: CalendarLinkSource, k
     async eventsOf(userId, range) {
       const links = await asMemberUser(database, userId, (transaction) => linksOf(transaction, { userId }));
       if (links.length === 0) throw new NoCalendarConnected();
-      const reads = links.map((link) => readEventsAndRecordState(link, range));
-      await Promise.allSettled(reads);
-      return eachOnceAndBusyWhenAnyCopyIs((await Promise.all(reads)).flat());
+      const events = await valuesOnceAllHaveSettled(links.map((link) => readEventsAndRecordState(link, range)));
+      return eachOnceAndBusyWhenAnyCopyIs(events.flat());
     },
   };
 }

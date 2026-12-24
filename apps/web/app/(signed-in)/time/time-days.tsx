@@ -13,7 +13,7 @@ import { useStoppedCalendarLinks, type CalendarLink } from "@/lib/calendar-links
 import type { CalendarTexts } from "@/lib/calendar-texts";
 import { dayItems } from "@/lib/day-items";
 import { dayName } from "@/lib/day-name";
-import { loadActivitySuggestions, loadCalendarSuggestions, useSuggestions, type ActivitySuggestion, type CalendarSuggestion, type GapQuestion, type SuggestionFromMoments } from "@/lib/suggestions";
+import { loadActivitySuggestions, loadCalendarSuggestions, useSuggestions, type ActivitySuggestion, type CalendarSuggestion, type GapQuestion, type SuggestionDay, type SuggestionFromMoments } from "@/lib/suggestions";
 import { ActivityMoments } from "./activity-moments";
 import { AgentSessions } from "./agent-sessions";
 import { ApproveAllSuggestions } from "./approve-all-suggestions";
@@ -70,7 +70,7 @@ export function TimeDays({
   const router = useRouter();
   const { stopped: stoppedLinks, reload: reloadLinks } = useStoppedCalendarLinks(calendar.links);
   const loadSuggestionsThenLinks = useCallback(
-    async (day: Parameters<typeof loadCalendarSuggestions>[0]) => {
+    async (day: SuggestionDay) => {
       try {
         return await loadCalendarSuggestions(day);
       } finally {
