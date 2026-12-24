@@ -1,0 +1,4 @@
+/intact.ics 7 events: 12-23 Test dagelijks | 12-23 Test gewoon | 12-23 Test hele dag | 12-23 Test vers | 12-24 Test dagelijks aangepast | 12-26 Test dagelijks | 12-27 Test dagelijks
+/rrule.ics 6 events: 12-23 Test dagelijks | 12-23 Test hele dag | 12-23 Test vers | 12-24 Test dagelijks aangepast | 12-26 Test dagelijks | 12-27 Test dagelijks
+/colon.ics 6 events: 12-23 Test dagelijks | 12-23 Test gewoon | 12-23 Test hele dag | 12-24 Test dagelijks aangepast | 12-26 Test dagelijks | 12-27 Test dagelijks
+/page.ics refused: NotACalendar This is not a calendar in the iCalendar format.
