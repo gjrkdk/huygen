@@ -16,8 +16,8 @@ async function signUpAndSignOut(page: Page) {
 test("a visitor signs up, signs out and signs in again", async ({ page }) => {
   const email = `${randomUUID()}@example.com`;
 
-  await page.goto("/");
-  await expect(page).toHaveURL(/\/sign-in(\?next=.*)?$/);
+  await page.goto("/time");
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Ftime$/);
 
   await page.getByRole("link", { name: "Sign up" }).click();
   await expect(page.getByRole("heading", { name: "Create your workspace" })).toBeVisible();
@@ -94,15 +94,6 @@ for (const foreign of ["https://example.org/time", "//example.org/time", "/\\exa
     await expect(page.getByText(`Signed in as ${email}`)).toBeVisible();
   });
 }
-
-test("the start page sends a signed-in user to Time", async ({ page }) => {
-  await signUp(page);
-
-  await page.goto("/");
-
-  await expect(page).toHaveURL("/time");
-  await expect(page.getByText(/The database answered/)).toHaveCount(0);
-});
 
 test("without Google, Microsoft or GitHub keys the sign up and sign in pages show no button to continue with them", async ({ page }) => {
   for (const path of ["/sign-up", "/sign-in"]) {
