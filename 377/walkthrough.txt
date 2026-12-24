@@ -1,0 +1,42 @@
+[c1] PASS en-GB status: 200 http://localhost:3297/
+[c3] PASS en-GB lang: [["Sign up","/sign-up"],["Sign in","/sign-in"],["Privacy statement","/legal/en/privacy"],["Terms","/legal/en/terms"],["Source code","https://github.com/gjrkdk/huygen"]]
+[c2] PASS en-GB text: Huygen: time tracking and invoicing | Track your hours, turn them into invoices and get paid. Open source, hosted by Bold Innovations BV. | Hours suggested from your calendar | Connect Google Calendar and Huygen suggests hours from your own events. It only reads, stores no events, and nothing becomes an hour until you approve it. | Sign up | Sign in | Privacy statement | Terms | Source code || title=Huygen: time tracking and invoicing || dashes=false
+[c1] PASS nl-NL status: 200 http://localhost:3297/
+[c3] PASS nl-NL lang: [["Aanmelden","/sign-up"],["Inloggen","/sign-in"],["Privacyverklaring","/legal/nl/privacy"],["Voorwaarden","/legal/nl/terms"],["Broncode","https://github.com/gjrkdk/huygen"]]
+[c2] PASS nl-NL text: Huygen: tijdregistratie en facturatie | Registreer je uren, maak er facturen van en krijg betaald. Open source, gehost door Bold Innovations BV. | Uren voorgesteld uit je agenda | Koppel Google Agenda en Huygen stelt uren voor uit je eigen afspraken. Huygen leest alleen, bewaart geen afspraken, en niets wordt een uur totdat jij het goedkeurt. | Aanmelden | Inloggen | Privacyverklaring | Voorwaarden | Broncode || title=Huygen: tijdregistratie en facturatie || dashes=false
+[c1] PASS de-DE status: 200 http://localhost:3297/
+[c3] PASS de-DE lang: [["Sign up","/sign-up"],["Sign in","/sign-in"],["Privacy statement","/legal/en/privacy"],["Terms","/legal/en/terms"],["Source code","https://github.com/gjrkdk/huygen"]]
+[c2] PASS de-DE text: Huygen: time tracking and invoicing | Track your hours, turn them into invoices and get paid. Open source, hosted by Bold Innovations BV. | Hours suggested from your calendar | Connect Google Calendar and Huygen suggests hours from your own events. It only reads, stores no events, and nothing becomes an hour until you approve it. | Sign up | Sign in | Privacy statement | Terms | Source code || title=Huygen: time tracking and invoicing || dashes=false
+[c2] PASS link Sign up: 200 http://localhost:3297/sign-up "Create your workspace"
+[c2] PASS link Sign in: 200 http://localhost:3297/sign-in "Sign in to Huygen"
+[c2] PASS link Privacy statement: 200 http://localhost:3297/legal/en/privacy "Privacy statement"
+[c2] PASS link Terms: 200 http://localhost:3297/legal/en/terms "Terms"
+[c2] PASS link Source code: 200 https://github.com/gjrkdk/huygen "Huygen"
+[c3] PASS link Privacyverklaring: 200 http://localhost:3297/legal/nl/privacy "Privacyverklaring"
+[c3] PASS link Voorwaarden: 200 http://localhost:3297/legal/nl/terms "Voorwaarden"
+[c4] PASS signed in / -> /time: http://localhost:3297/time
+[c4] PASS header Huygen link -> /time: http://localhost:3297/time
+[c1] PASS after sign out / is home page: 200 http://localhost:3297/
+[c6] PASS /clients?archived=true visitor: http://localhost:3297/sign-in?next=%2Fclients%3Farchived%3Dtrue
+[c6] PASS /clients?archived=true brought back: http://localhost:3297/clients?archived=true
+[c6] PASS /projects visitor: http://localhost:3297/sign-in?next=%2Fprojects
+[c6] PASS /projects brought back: http://localhost:3297/projects
+[c6] PASS /time/week visitor: http://localhost:3297/sign-in?next=%2Ftime%2Fweek
+[c6] PASS /time/week brought back: http://localhost:3297/time/week?date=2026-12-24 (same page; the app adds today's date to the address itself)
+[c6] PASS /settings visitor: http://localhost:3297/sign-in?next=%2Fsettings
+[c6] PASS /settings brought back: http://localhost:3297/settings?today=2026-12-24 (same page; the app adds today's date to the address itself)
+[c6] PASS /profile visitor: http://localhost:3297/sign-in?next=%2Fprofile
+[c6] PASS /profile brought back: http://localhost:3297/profile
+[c1] PASS stale session cookie gets home page: 200 http://localhost:3297/
+[c5] PASS not hosted / -> sign-in: http://localhost:3298/sign-in?next=%2F
+[c5] PASS not hosted /legal/en/privacy: 404
+[c5] PASS not hosted /legal/en/terms: 404
+[c5] PASS not hosted /legal/nl/privacy: 404
+[c6] PASS not hosted /clients: http://localhost:3298/sign-in?next=%2Fclients
+[c7] PASS en 320px no sideways scroll: 320
+[c7] PASS en 390px no sideways scroll: 390
+[c7] PASS nl 320px no sideways scroll: 320
+[c7] PASS nl 390px no sideways scroll: 390
+[c7] PASS title + description: Huygen: time tracking and invoicing / Track your hours, turn them into invoices and get paid. Open source, hosted by Bold Innovations BV.
+[c7] PASS tab order: Sign up [outline auto 1px], Sign in [outline auto 1px], Privacy statement [outline auto 1px], Terms [outline auto 1px], Source code [outline auto 1px]
+[c7] PASS Enter on Sign in: http://localhost:3297/sign-in
