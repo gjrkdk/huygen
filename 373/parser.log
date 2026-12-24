@@ -1,4 +1,23 @@
-/intact.ics 7 events: 12-23 Test dagelijks | 12-23 Test gewoon | 12-23 Test hele dag | 12-23 Test vers | 12-24 Test dagelijks aangepast | 12-26 Test dagelijks | 12-27 Test dagelijks
-/rrule.ics 6 events: 12-23 Test dagelijks | 12-23 Test hele dag | 12-23 Test vers | 12-24 Test dagelijks aangepast | 12-26 Test dagelijks | 12-27 Test dagelijks
-/colon.ics 6 events: 12-23 Test dagelijks | 12-23 Test gewoon | 12-23 Test hele dag | 12-24 Test dagelijks aangepast | 12-26 Test dagelijks | 12-27 Test dagelijks
-/page.ics refused: NotACalendar This is not a calendar in the iCalendar format.
+whole.ics: name "Huygen test", 7 events
+  2026-12-23T00:00 Test hele dag (all day)
+  2026-12-23T14:00 Test dagelijks
+  2026-12-23T14:00 Test gewoon
+  2026-12-23T14:00 Test vers
+  2026-12-24T14:00 Test dagelijks aangepast
+  2026-12-26T14:00 Test dagelijks
+  2026-12-27T14:00 Test dagelijks
+rrule.ics: name "Huygen test", 6 events
+  2026-12-23T00:00 Test hele dag (all day)
+  2026-12-23T14:00 Test dagelijks
+  2026-12-23T14:00 Test vers
+  2026-12-24T14:00 Test dagelijks aangepast
+  2026-12-26T14:00 Test dagelijks
+  2026-12-27T14:00 Test dagelijks
+colon.ics: name "Huygen test", 6 events
+  2026-12-23T00:00 Test hele dag (all day)
+  2026-12-23T14:00 Test dagelijks
+  2026-12-23T14:00 Test gewoon
+  2026-12-24T14:00 Test dagelijks aangepast
+  2026-12-26T14:00 Test dagelijks
+  2026-12-27T14:00 Test dagelijks
+page.ics: refused, NotACalendar
