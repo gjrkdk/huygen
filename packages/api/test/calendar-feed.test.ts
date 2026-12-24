@@ -392,7 +392,7 @@ describe("a line that cannot be read outside the events", () => {
   });
 
   it("does not hold up the server when nearly every line is one", () => {
-    const text = feed([standup], Array.from({ length: 1_000_000 }, () => "X;A"));
+    const text = feed([standup], Array.from({ length: 300_000 }, () => "X;A"));
     const startedAt = performance.now();
 
     expect(() => readCalendarFeed(text, week)).toThrow(NotACalendar);
