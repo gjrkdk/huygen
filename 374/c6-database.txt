@@ -1,0 +1,11 @@
+calendar_choices before deleting Ada's account (Ada had left Alan's workspace):
+Ada | Alan workspace | series
+Ada | Alan workspace | title
+Ada | Grace workspace | series
+Ada | Grace workspace | title
+colleague | Grace workspace | series
+colleague | Grace workspace | title
+
+after:
+colleague | Grace workspace | series
+colleague | Grace workspace | title
