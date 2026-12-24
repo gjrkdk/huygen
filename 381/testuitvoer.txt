@@ -1,0 +1,146 @@
+Head: cdba97ec445875087ddc7d2af9cb804acac8715a
+
+## @huygen/web: build, typecheck, eslint apps/web, vitest
+ Test Files  21 passed (21)
+      Tests  117 passed (117)
+
+## Playwright e2e van de repo (geraakte specs)
+  ✓   1 [chromium] › e2e/hosted.spec.ts:7:1 › signing up on the hosted version is refused without agreeing to the terms, and works with it (4.5s)
+  ✓   2 [chromium] › e2e/hosted.spec.ts:28:1 › signing up through an invitation on the hosted version asks for the agreement too (5.0s)
+  ✓   3 [chromium] › e2e/hosted.spec.ts:36:1 › the sign up and sign in pages link to the terms, the privacy statement and the data processing agreement (1.1s)
+  ✓   4 [chromium] › e2e/hosted.spec.ts:48:1 › the three pages show in English and in Dutch (1.7s)
+  ✓   5 [chromium] › e2e/hosted.spec.ts:71:1 › the settings link to the three pages (2.7s)
+  ✓   6 [chromium] › e2e/plan.spec.ts:4:1 › with billing, the owner sees the paid plan and 29 days of free access left under the settings (2.5s)
+  ✓   7 [chromium] › e2e/plan.spec.ts:15:1 › the plan shows in Dutch to a browser that prefers Dutch (2.2s)
+  ✓   8 [chromium] › e2e/plan.spec.ts:26:1 › a member does not see the plan (4.4s)
+  ✓   9 [chromium] › e2e/plan.spec.ts:36:1 › the owner without a subscription can pay monthly or yearly (2.3s)
+  ✓  10 [chromium] › e2e/plan.spec.ts:45:1 › an admin sees the plan but cannot pay (4.7s)
+  ✓  11 [chromium] › e2e/plan.spec.ts:56:1 › back from Stripe Checkout, the owner is told the paid plan shows once Stripe confirms the payment (2.0s)
+  ✓  12 [chromium] › e2e/plan.spec.ts:67:1 › the owner of a paying workspace opens the Stripe customer portal from the plan page (2.5s)
+  ✓  13 [chromium] › e2e/plan.spec.ts:79:1 › a subscription set to cancel shows when the paid plan ends (2.3s)
+  ✓  14 [chromium] › e2e/plan.spec.ts:89:1 › while a payment fails, the owner sees a notice with the portal on every page and an admin does not (4.7s)
+  ✓  15 [chromium] › e2e/plan.spec.ts:103:1 › with billing, no page tells the owner, an admin or a member that Huygen is in beta (16.3s)
+  ✓  16 [first account] › e2e/closed-sign-up.first.spec.ts:6:1 › under SIGN_UP=first the first account signs up, after which sign up is closed (6.5s)
+  ✓  17 [first account] › e2e/not-hosted.first.spec.ts:3:1 › without HOSTED the legal pages answer 404, and the sign in page has no legal links (1.5s)
+  ✓  18 [first account] › e2e/not-hosted.first.spec.ts:14:1 › without HOSTED there is no home page, and a visitor is sent to sign in (471ms)
+  ✓  19 [free plan] › e2e/read-only.free-plan.spec.ts:4:1 › a workspace above the free plan after its subscription ended is told it is read only (6.1s)
+  ✓  20 [free plan] › e2e/third-client.free-plan.spec.ts:4:1 › on the free plan, a third client is refused with a link to the plan page (4.1s)
+  ✓  21 [free plan] › e2e/third-client.free-plan.spec.ts:23:1 › the refusal shows in Dutch to a browser that prefers Dutch (3.8s)
+  ✓  22 [hosted without billing] › e2e/beta-notice.no-billing.spec.ts:4:1 › hosted without billing, the app tells the owner, an admin and a member that Huygen is in beta and free for now (12.1s)
+  22 passed (2.2m)
+
+## gh pr checks 382
+check	pass	9m46s
+docker	pass	1m18s
+e-invoices	pass	42s
+hosted	pass	1m18s
+
+## Verificatie-walkthrough
+billing owner /time status=200 betaNotices=0
+billing owner /time/week status=200 betaNotices=0
+billing owner /clients status=200 betaNotices=0
+billing owner /projects status=200 betaNotices=0
+billing owner /tasks status=200 betaNotices=0
+billing owner /profile status=200 betaNotices=0
+billing owner /workspaces/new status=200 betaNotices=0
+billing owner /invoices status=200 betaNotices=0
+billing owner /settings status=200 betaNotices=0
+billing owner /settings/plan status=200 betaNotices=0
+billing owner /settings/team status=200 betaNotices=0
+billing owner /settings/import status=200 betaNotices=0
+billing owner /invoices/<id> status=200 betaNotices=0
+billing owner /settings/import/<id> status=200 betaNotices=0
+billing admin /time status=200 betaNotices=0
+billing admin /time/week status=200 betaNotices=0
+billing admin /clients status=200 betaNotices=0
+billing admin /projects status=200 betaNotices=0
+billing admin /tasks status=200 betaNotices=0
+billing admin /profile status=200 betaNotices=0
+billing admin /workspaces/new status=200 betaNotices=0
+billing admin /invoices status=200 betaNotices=0
+billing admin /settings status=200 betaNotices=0
+billing admin /settings/plan status=200 betaNotices=0
+billing admin /settings/team status=200 betaNotices=0
+billing admin /settings/import status=200 betaNotices=0
+billing admin /invoices/<id> status=200 betaNotices=0
+billing admin /settings/import/<id> status=200 betaNotices=0
+billing member /time status=200 betaNotices=0
+billing member /time/week status=200 betaNotices=0
+billing member /clients status=200 betaNotices=0
+billing member /projects status=200 betaNotices=0
+billing member /tasks status=200 betaNotices=0
+billing member /profile status=200 betaNotices=0
+billing member /workspaces/new status=200 betaNotices=0
+past_due owner /time paymentFailedNotice=visible betaNotices=0
+past_due owner /clients paymentFailedNotice=visible betaNotices=0
+past_due owner /settings paymentFailedNotice=visible betaNotices=0
+no-billing owner /time status=200 betaNotices=1
+no-billing owner /time/week status=200 betaNotices=1
+no-billing owner /clients status=200 betaNotices=1
+no-billing owner /projects status=200 betaNotices=1
+no-billing owner /tasks status=200 betaNotices=1
+no-billing owner /profile status=200 betaNotices=1
+no-billing owner /workspaces/new status=200 betaNotices=1
+no-billing owner /invoices status=200 betaNotices=1
+no-billing owner /settings status=200 betaNotices=1
+no-billing owner /settings/team status=200 betaNotices=1
+no-billing owner /settings/import status=200 betaNotices=1
+no-billing owner /invoices/<id> status=200 betaNotices=1
+no-billing owner /settings/import/<id> status=200 betaNotices=1
+no-billing admin /time status=200 betaNotices=1
+no-billing admin /time/week status=200 betaNotices=1
+no-billing admin /clients status=200 betaNotices=1
+no-billing admin /projects status=200 betaNotices=1
+no-billing admin /tasks status=200 betaNotices=1
+no-billing admin /profile status=200 betaNotices=1
+no-billing admin /workspaces/new status=200 betaNotices=1
+no-billing admin /invoices status=200 betaNotices=1
+no-billing admin /settings status=200 betaNotices=1
+no-billing admin /settings/team status=200 betaNotices=1
+no-billing admin /settings/import status=200 betaNotices=1
+no-billing admin /invoices/<id> status=200 betaNotices=1
+no-billing admin /settings/import/<id> status=200 betaNotices=1
+no-billing member /time status=200 betaNotices=1
+no-billing member /time/week status=200 betaNotices=1
+no-billing member /clients status=200 betaNotices=1
+no-billing member /projects status=200 betaNotices=1
+no-billing member /tasks status=200 betaNotices=1
+no-billing member /profile status=200 betaNotices=1
+no-billing member /workspaces/new status=200 betaNotices=1
+read-only owner /time notice="This workspace is read only, because it is above the free plan: 3 members, where the free plan has one. Everyone can still read and export everything. To make changes again, upgrade to the paid plan or remove members. See the plan" betaNotices=0
+read-only owner /clients notice="This workspace is read only, because it is above the free plan: 3 members, where the free plan has one. Everyone can still read and export everything. To make changes again, upgrade to the paid plan or remove members. See the plan" betaNotices=0
+read-only admin /time notice="This workspace is read only, because it is above the free plan: 3 members, where the free plan has one. Everyone can still read and export everything. The owner of the workspace can make changes possible again by upgrading to the paid plan or removing members. See the plan" betaNotices=0
+read-only admin /clients notice="This workspace is read only, because it is above the free plan: 3 members, where the free plan has one. Everyone can still read and export everything. The owner of the workspace can make changes possible again by upgrading to the paid plan or removing members. See the plan" betaNotices=0
+read-only member /time notice="This workspace is read only, because it is above the free plan: 3 members, where the free plan has one. Everyone can still read and export everything. The owner of the workspace can make changes possible again by upgrading to the paid plan or removing members." betaNotices=0
+read-only member /clients notice="This workspace is read only, because it is above the free plan: 3 members, where the free plan has one. Everyone can still read and export everything. The owner of the workspace can make changes possible again by upgrading to the paid plan or removing members." betaNotices=0
+
+Not hosted: het logbestand van die run is door een latere run overschreven; onderstaande regels zijn overgenomen uit de getoonde uitvoer (test '3: not hosted' geslaagd).
+not-hosted owner /time status=200 betaNotices=0
+not-hosted owner /time/week status=200 betaNotices=0
+not-hosted owner /clients status=200 betaNotices=0
+not-hosted owner /projects status=200 betaNotices=0
+not-hosted owner /tasks status=200 betaNotices=0
+not-hosted owner /profile status=200 betaNotices=0
+not-hosted owner /workspaces/new status=200 betaNotices=0
+not-hosted owner /invoices status=200 betaNotices=0
+not-hosted owner /settings status=200 betaNotices=0
+not-hosted owner /settings/team status=200 betaNotices=0
+not-hosted owner /settings/import status=200 betaNotices=0
+not-hosted admin /time status=200 betaNotices=0
+not-hosted admin /time/week status=200 betaNotices=0
+not-hosted admin /clients status=200 betaNotices=0
+not-hosted admin /projects status=200 betaNotices=0
+not-hosted admin /tasks status=200 betaNotices=0
+not-hosted admin /profile status=200 betaNotices=0
+not-hosted admin /workspaces/new status=200 betaNotices=0
+not-hosted admin /invoices status=200 betaNotices=0
+not-hosted admin /settings status=200 betaNotices=0
+not-hosted admin /settings/team status=200 betaNotices=0
+not-hosted admin /settings/import status=200 betaNotices=0
+not-hosted member /time status=200 betaNotices=0
+not-hosted member /time/week status=200 betaNotices=0
+not-hosted member /clients status=200 betaNotices=0
+not-hosted member /projects status=200 betaNotices=0
+not-hosted member /tasks status=200 betaNotices=0
+not-hosted member /profile status=200 betaNotices=0
+not-hosted member /workspaces/new status=200 betaNotices=0
