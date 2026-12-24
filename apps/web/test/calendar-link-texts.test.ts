@@ -14,9 +14,13 @@ describe("the texts around calendar links", () => {
 
   it("say that a link stopped working and what the user can do", () => {
     expect(calendarLinkTextsFor("en").stoppedWorkingSince).toBe("Stopped working since");
-    expect(calendarLinkTextsFor("en").whatToDo).toMatch(/Share the calendar again.*remove the link/);
+    expect(calendarLinkTextsFor("en").whatToDo).toBe(
+      "Share the calendar again at your calendar service. If the link stays the same, it works again by itself. If the service gives a new link, add that one and remove this one.",
+    );
     expect(calendarLinkTextsFor("nl").stoppedWorkingSince).toBe("Werkt niet meer sinds");
-    expect(calendarLinkTextsFor("nl").whatToDo).toMatch(/Deel de agenda opnieuw.*verwijder de link/);
+    expect(calendarLinkTextsFor("nl").whatToDo).toBe(
+      "Deel de agenda opnieuw bij je agendadienst. Blijft de link hetzelfde, dan werkt hij vanzelf weer. Geeft de dienst een nieuwe link, voeg die dan toe en verwijder deze.",
+    );
   });
 
   it("say on the time page that a link stopped working and where to see what to do", () => {

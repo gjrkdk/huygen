@@ -8,10 +8,7 @@ import { calendarLinkRefusalOf } from "@/lib/calendar-link-refusal";
 import type { CalendarLinkTexts } from "@/lib/calendar-link-texts";
 import type { CalendarLink } from "@/lib/calendar-links";
 import { useFormProblem } from "@/lib/form-problem";
-
-function momentIn(locale: string, moment: string) {
-  return new Date(moment).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
-}
+import { LocalMoment } from "@/lib/local-moment";
 
 const fieldNames = ["address"] as const;
 
@@ -45,13 +42,13 @@ function CalendarLinkItem({ link, texts }: { link: CalendarLink; texts: Calendar
           <span className="break-words text-stone-600">
             {link.host}, {texts.endsIn} <code className="font-mono">{link.lastCharacters}</code>
           </span>
-          <span suppressHydrationWarning className="text-stone-500">
-            {texts.added} {momentIn(texts.dateLocale, link.addedAt)}
+          <span className="text-stone-500">
+            {texts.added} <LocalMoment at={link.addedAt} locale={texts.dateLocale} />
           </span>
           {link.stoppedWorkingAt && (
             <>
-              <span suppressHydrationWarning className="font-medium text-red-700">
-                {texts.stoppedWorkingSince} {momentIn(texts.dateLocale, link.stoppedWorkingAt)}
+              <span className="font-medium text-red-700">
+                {texts.stoppedWorkingSince} <LocalMoment at={link.stoppedWorkingAt} locale={texts.dateLocale} />
               </span>
               <span className="text-stone-600">{texts.whatToDo}</span>
             </>

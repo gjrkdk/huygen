@@ -222,7 +222,7 @@ For development and tests, `GOOGLE_CALENDAR=fake` gives every user a connected c
 
 People can add calendar links on their profile: the address of one calendar at iCloud, Proton Calendar, Fastmail, Nextcloud or another service. [Connect a calendar](connect-a-calendar.md) tells them how to get one. Calendar links need no setup: no keys, no app at a provider and no variable in `.env`.
 
-Your server reads the calendar itself, so it makes requests over https to the host in the link, and to a host that one redirects to. When outgoing traffic is restricted, allow the hosts your users need. Huygen reads a link once when it is added and then when its user asks for suggestions, at most once every 5 minutes while the reads succeed, for at most 10 seconds and 5 MB.
+Your server reads the calendar itself, so it makes requests over https to the host in the link, and to a host that one redirects to. When outgoing traffic is restricted, allow the hosts your users need. Huygen reads a link once when it is added and then when its user asks for suggestions, or approves or ignores one while what was read is older than 5 minutes: at most once every 5 minutes while the reads succeed, for at most 10 seconds and 5 MB.
 
 Addresses on a private network are refused, so that nobody can use a link to reach what is behind your firewall. Huygen checks every address the host resolves to, also after a redirect, and there is no setting to allow one. A calendar server that only your own network can reach, such as a Nextcloud at the office, therefore does not work as a calendar link.
 

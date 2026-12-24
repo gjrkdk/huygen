@@ -30,7 +30,7 @@ import { forgetHandledMomentsOf } from "../tracking/activity/activity-suggestion
 import { forgetIgnoredGapsOf } from "../tracking/activity/ignored-gaps";
 import { forgetMachinesOf } from "../tracking/agent/machines";
 import { forgetCalendarLinksOf } from "../tracking/calendar/calendar-links";
-import { forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
+import { forgetCalendarChoicesOf, forgetCalendarDecisionsOf } from "../tracking/calendar/calendar-suggestions";
 import { signInProviderOfProviderId } from "./social-sign-in";
 import { dropConfirmationsOf } from "../confirmation/confirmation";
 import { rejectInvalid } from "../invalid-input";
@@ -159,11 +159,12 @@ async function grantsOf(transaction: Transaction, userId: string): Promise<Grant
   });
 }
 
-async function forgetActivityChoicesEverywhere(transaction: Transaction, userId: string) {
+async function forgetChoicesEverywhere(transaction: Transaction, userId: string) {
   const everJoined = await transaction.select({ workspaceId: members.workspaceId }).from(members).where(eq(members.userId, userId));
   for (const { workspaceId } of everJoined) {
     await enterWorkspace(transaction, workspaceId);
     await forgetActivityChoicesOf(transaction, { workspaceId, userId });
+    await forgetCalendarChoicesOf(transaction, { workspaceId, userId });
   }
 }
 
@@ -179,7 +180,7 @@ async function anonymise(transaction: Transaction, userId: string, placeholder: 
   await forgetHandledMomentsOf(transaction, userId);
   await forgetIgnoredGapsOf(transaction, userId);
   await forgetMachinesOf(transaction, userId);
-  await forgetActivityChoicesEverywhere(transaction, userId);
+  await forgetChoicesEverywhere(transaction, userId);
   await transaction.delete(verifications).where(eq(verifications.value, userId));
   await transaction
     .update(users)

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { browserClient } from "@/lib/browser-api";
 import { useFormProblem } from "@/lib/form-problem";
+import { LocalMoment } from "@/lib/local-moment";
 import type { MachineTexts } from "@/lib/machine-texts";
 
 interface Machine {
@@ -156,7 +157,6 @@ function RevokeMachine({ machine, texts, onClose }: { machine: Machine; texts: M
 function MachineItem({ machine, texts }: { machine: Machine; texts: MachineTexts }) {
   const router = useRouter();
   const [open, setOpen] = useState<"change" | "revoke" | null>(null);
-  const moment = (at: string) => new Date(at).toLocaleString(texts.dateLocale, { dateStyle: "medium", timeStyle: "short" });
   const close = () => setOpen(null);
 
   return (
@@ -165,15 +165,21 @@ function MachineItem({ machine, texts }: { machine: Machine; texts: MachineTexts
         <div className="flex min-w-0 flex-col gap-0.5 text-sm">
           <span className="font-medium break-words text-stone-900">{machine.name}</span>
           <span className="text-stone-600">{machine.typesPrompts ? texts.typesPrompts : texts.doesNotTypePrompts}</span>
-          <span suppressHydrationWarning className="text-stone-500">
-            {texts.added} {moment(machine.addedAt)}
+          <span className="text-stone-500">
+            {texts.added} <LocalMoment at={machine.addedAt} locale={texts.dateLocale} />
           </span>
-          <span suppressHydrationWarning className="text-stone-500">
-            {machine.lastReportedAt ? `${texts.lastReported} ${moment(machine.lastReportedAt)}` : texts.neverReported}
+          <span className="text-stone-500">
+            {machine.lastReportedAt ? (
+              <>
+                {texts.lastReported} <LocalMoment at={machine.lastReportedAt} locale={texts.dateLocale} />
+              </>
+            ) : (
+              texts.neverReported
+            )}
           </span>
           {machine.revokedAt && (
-            <span suppressHydrationWarning className="font-medium text-stone-900">
-              {texts.revoked} {moment(machine.revokedAt)}
+            <span className="font-medium text-stone-900">
+              {texts.revoked} <LocalMoment at={machine.revokedAt} locale={texts.dateLocale} />
             </span>
           )}
         </div>
