@@ -1,6 +1,6 @@
 # Privacy statement
 
-Version of 23 December 2026. This statement is written in English and in Dutch. If the two differ, the Dutch text prevails.
+Version of 24 December 2026. This statement is written in English and in Dutch. If the two differ, the Dutch text prevails.
 
 ## Who we are
 

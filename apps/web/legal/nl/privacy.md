@@ -1,6 +1,6 @@
 # Privacyverklaring
 
-Versie van 23 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
+Versie van 24 december 2026. Deze verklaring is opgesteld in het Engels en in het Nederlands. Bij verschil tussen beide gaat de Nederlandse tekst voor.
 
 ## Wie wij zijn
 
