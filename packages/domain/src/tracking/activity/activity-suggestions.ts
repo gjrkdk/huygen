@@ -6,6 +6,7 @@ import { rejectInvalid } from "../../invalid-input";
 import { sessionStretchesEndingFrom } from "../agent/agent-sessions";
 import { typedPromptsOf } from "../agent/prompts";
 import { addTimeEntryIn } from "../add-time-entry";
+import { asUserRemembering } from "../choices-lock";
 import { NoCalendarConnected, type Calendar, type SourcedCalendarEvent } from "../calendar/calendar";
 import { suggestedEventsWithDestinations } from "../calendar/calendar-suggestions";
 import { localDateOf, localTimeOf } from "../calendar/local-time";
@@ -431,7 +432,7 @@ export async function approveActivitySuggestion(database: Database, actor: Actor
     return asUser(database, actor, (transaction) => approveGapIn(transaction, actor, suggested, hour));
   }
   const hour = hourOfGroup(suggested, input, day.timeZone);
-  return asUser(database, actor, (transaction) => approveIn(transaction, actor, suggested, hour));
+  return asUserRemembering(database, actor, (transaction) => approveIn(transaction, actor, suggested, hour));
 }
 
 export async function readyActivitySuggestions(database: Database, actor: Actor, sources: ActivitySources, day: SuggestionDay) {
@@ -455,7 +456,7 @@ export async function neverSuggestActivityFrom(database: Database, actor: Actor,
   const places = isGap(suggested) ? [] : suggested.suggestion.places;
   const place = places.find((candidate) => isSamePlace(candidate, input.place));
   rejectInvalid<keyof NeverSuggesting>({ place: place ? undefined : "Choose a place of this suggestion." });
-  await asUser(database, actor, async (transaction) => {
+  await asUserRemembering(database, actor, async (transaction) => {
     await refuseWhileReadOnly(transaction, actor);
     await rememberPlace(transaction, actor, place!, "never suggested");
   });

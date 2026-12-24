@@ -12,7 +12,7 @@ export interface ReadOnlyRefusal {
   canUpgrade: boolean;
 }
 
-function forEachLimit({ excesses }: ReadOnlyRefusal, words: Record<CountedFreePlanLimit, string>, and: string) {
+function joinedPerLimit({ excesses }: ReadOnlyRefusal, words: Record<CountedFreePlanLimit, string>, and: string) {
   return excesses.map(({ limit }) => words[limit]).join(and);
 }
 
@@ -32,8 +32,8 @@ const english = {
       .join(", and ")}.`,
   readOnlyRemedy: (refusal: ReadOnlyRefusal) =>
     refusal.canUpgrade
-      ? `To make changes again, upgrade to the paid plan or ${forEachLimit(refusal, { members: "remove members", clients: "delete clients" }, " and ")}.`
-      : `The owner of the workspace can make changes possible again by upgrading to the paid plan or ${forEachLimit(refusal, { members: "removing members", clients: "deleting clients" }, " and ")}.`,
+      ? `To make changes again, upgrade to the paid plan or ${joinedPerLimit(refusal, { members: "remove members", clients: "delete clients" }, " and ")}.`
+      : `The owner of the workspace can make changes possible again by upgrading to the paid plan or ${joinedPerLimit(refusal, { members: "removing members", clients: "deleting clients" }, " and ")}.`,
   readOnlyReading: "Everyone can still read and export everything.",
 };
 
@@ -57,8 +57,8 @@ const dutch: PlanLimitTexts = {
       .join(", en ")}.`,
   readOnlyRemedy: (refusal) =>
     refusal.canUpgrade
-      ? `Stap over op het betaalde abonnement of verwijder ${forEachLimit(refusal, { members: "leden", clients: "klanten" }, " en ")} om weer te kunnen wijzigen.`
-      : `De eigenaar van de workspace kan wijzigen weer mogelijk maken door over te stappen op het betaalde abonnement of ${forEachLimit(refusal, { members: "leden", clients: "klanten" }, " en ")} te verwijderen.`,
+      ? `Stap over op het betaalde abonnement of verwijder ${joinedPerLimit(refusal, { members: "leden", clients: "klanten" }, " en ")} om weer te kunnen wijzigen.`
+      : `De eigenaar van de workspace kan wijzigen weer mogelijk maken door over te stappen op het betaalde abonnement of ${joinedPerLimit(refusal, { members: "leden", clients: "klanten" }, " en ")} te verwijderen.`,
   readOnlyReading: "Iedereen kan alles nog bekijken en exporteren.",
 };
 

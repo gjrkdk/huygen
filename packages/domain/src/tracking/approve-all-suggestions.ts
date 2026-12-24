@@ -4,7 +4,8 @@ import { NoActivitySourceConnected, type ActivitySource } from "./activity/activ
 import { approveReadyActivitySuggestions, readyActivitySuggestions } from "./activity/activity-suggestions";
 import { NoCalendarConnected, type Calendar } from "./calendar/calendar";
 import { approveReadyCalendarSuggestions, readyCalendarSuggestions } from "./calendar/calendar-suggestions";
-import { asUser, validatedDay, type SuggestionDay } from "./suggestion";
+import { asUserRemembering } from "./choices-lock";
+import { validatedDay, type SuggestionDay } from "./suggestion";
 
 export interface SuggestionSources {
   activity: ActivitySource | null;
@@ -23,7 +24,7 @@ export async function approveAllSuggestions(database: Database, actor: Actor, { 
     readyActivitySuggestions(database, actor, { activity, calendar }, day).catch(nullWhenNotConnected),
   ]);
   if (!events && !blocks) throw new NoActivitySourceConnected();
-  return asUser(database, actor, async (transaction) => {
+  return asUserRemembering(database, actor, async (transaction) => {
     const entries = [
       ...(await approveReadyCalendarSuggestions(transaction, actor, events ?? [], day.timeZone)),
       ...(await approveReadyActivitySuggestions(transaction, actor, blocks ?? [], day.timeZone)),

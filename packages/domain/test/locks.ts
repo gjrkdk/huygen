@@ -1,4 +1,4 @@
-import { inWorkspace, sql, type Database, type SQL, type Transaction } from "@huygen/db";
+import { inWorkspace, sql, type Database, type Transaction } from "@huygen/db";
 import type { Actor } from "../src/identity/identity";
 
 async function processWaitingFor(database: Database, holder: number): Promise<number> {
@@ -17,19 +17,21 @@ async function ownProcess(transaction: Transaction) {
 export async function whileFirstIsHalfway<First, Second>(
   database: Database,
   actor: Actor,
-  rowsFirstNeeds: SQL,
+  takeWhatFirstNeeds: (transaction: Transaction) => Promise<unknown>,
   first: () => Promise<First>,
   second: () => Promise<Second>,
 ) {
-  const started = await inWorkspace(database, actor.workspaceId, async (transaction) => {
-    await transaction.execute(rowsFirstNeeds);
-    const firstOutcome = Promise.allSettled([first()]);
+  const outcomes: { first?: Promise<PromiseSettledResult<First>[]>; second?: Promise<PromiseSettledResult<Second>[]> } = {};
+  const bothWaiting = new Error("Both are waiting.");
+  await inWorkspace(database, actor.workspaceId, async (transaction) => {
+    await takeWhatFirstNeeds(transaction);
+    outcomes.first = Promise.allSettled([first()]);
     const firstProcess = await processWaitingFor(database, await ownProcess(transaction));
-    const secondOutcome = Promise.allSettled([second()]);
+    outcomes.second = Promise.allSettled([second()]);
     await processWaitingFor(database, firstProcess);
-    return { firstOutcome, secondOutcome };
+    throw bothWaiting;
+  }).catch((error: unknown) => {
+    if (error !== bothWaiting) throw error;
   });
-  const [firstOutcome] = await started.firstOutcome;
-  const [secondOutcome] = await started.secondOutcome;
-  return { first: firstOutcome, second: secondOutcome };
+  return { first: (await outcomes.first!)[0]!, second: (await outcomes.second!)[0]! };
 }

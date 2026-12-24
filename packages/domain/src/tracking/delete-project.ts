@@ -3,7 +3,9 @@ import { recordAudit } from "../audit/record-audit";
 import { refuseUnlessAdmin } from "../identity/admins-only";
 import type { Actor } from "../identity/identity";
 import { allowWhileReadOnly } from "../identity/read-only-workspace";
+import { lockChoicesAgainstRemembering } from "./choices-lock";
 import { forgetImportedRecord } from "./import/forget-imported-record";
+import { oneImportAtATime } from "./import/import-lock";
 import { isUuid, selectProjects, type Project } from "./project";
 import { ProjectInUse } from "./project-in-use";
 import { ProjectNotFound } from "./project-not-found";
@@ -44,9 +46,11 @@ export async function deleteProject(database: Database, actor: Actor, projectId:
   const { workspaceId } = actor;
   await inWorkspace(database, workspaceId, async (transaction) => {
     allowWhileReadOnly(transaction);
-    await forgetImportedRecord(transaction, workspaceId, "project", projectId);
+    await oneImportAtATime(transaction, workspaceId);
+    await lockChoicesAgainstRemembering(transaction, workspaceId);
     const before = await lockedProject(transaction, workspaceId, projectId);
     await refuseWhileInUse(transaction, workspaceId, projectId);
+    await forgetImportedRecord(transaction, workspaceId, "project", projectId);
     await removeProjects(transaction, workspaceId, [projectId]);
     await recordAudit(transaction, actor, {
       action: "project.deleted",

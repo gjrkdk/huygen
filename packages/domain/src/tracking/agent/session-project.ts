@@ -3,8 +3,9 @@ import type { Actor } from "../../identity/identity";
 import { refuseWhileReadOnly } from "../../identity/read-only-workspace";
 import { rejectInvalid } from "../../invalid-input";
 import { isSamePlace, rememberPlace, type PlaceChoice, type PlaceKey } from "../activity/activity-choices";
+import { asUserRemembering } from "../choices-lock";
 import { isUuid } from "../project";
-import { asUser, type Destination } from "../suggestion";
+import type { Destination } from "../suggestion";
 import { lockProjectAgainstRateChanges, rejectUnavailableTask, unavailableTask } from "../time-entry";
 import type { AgentPlace } from "./agent-events";
 import { eventsOfSession } from "./agent-sessions";
@@ -45,7 +46,7 @@ async function availableDestination(transaction: Transaction, { workspaceId }: A
 }
 
 function rememberPlaceOfSession(database: Database, actor: Actor, chosen: AgentSessionPlaceKey, choiceIn: (transaction: Transaction) => Promise<PlaceChoice>) {
-  return asUser(database, actor, async (transaction) => {
+  return asUserRemembering(database, actor, async (transaction) => {
     await refuseWhileReadOnly(transaction, actor);
     const place = await placeOfSession(transaction, actor, chosen);
     await rememberPlace(transaction, actor, place, await choiceIn(transaction));

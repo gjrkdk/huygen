@@ -9,6 +9,7 @@ import { ClientInUse } from "./client-in-use";
 import { ClientNotFound } from "./client-not-found";
 import { clientsInUse, removeClients } from "./client-removal";
 import { forgetImportedRecord } from "./import/forget-imported-record";
+import { oneImportAtATime } from "./import/import-lock";
 import { isUuid } from "./project";
 
 async function lockedClient(transaction: Transaction, workspaceId: string, clientId: string) {
@@ -33,9 +34,10 @@ export async function deleteClient(database: Database, actor: Actor, clientId: s
   const { workspaceId } = actor;
   await inWorkspace(database, workspaceId, async (transaction) => {
     allowWhileReadOnly(transaction);
-    await forgetImportedRecord(transaction, workspaceId, "client", clientId);
+    await oneImportAtATime(transaction, workspaceId);
     const before = await lockedClient(transaction, workspaceId, clientId);
     await refuseWhileInUse(transaction, workspaceId, clientId);
+    await forgetImportedRecord(transaction, workspaceId, "client", clientId);
     await removeClients(transaction, workspaceId, [clientId]);
     await recordAudit(transaction, actor, {
       action: "client.deleted",

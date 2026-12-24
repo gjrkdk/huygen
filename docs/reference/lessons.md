@@ -212,3 +212,9 @@
 - Symptom: a calendar link added at `21:05` in Amsterdam showed `20:05` after a reload of the profile on the hosted version, whose server runs in UTC. The times of machines did the same.
 - Cause: a client component is rendered on the server too, in the server's time zone. `suppressHydrationWarning` on the element silences the difference but does not repair it: React keeps the text of the server until the element renders with another text.
 - Fix: `LocalMoment` in `apps/web/lib/local-moment.tsx` renders nothing on the server and the time in the browser, with `useSyncExternalStore`. `apps/web/e2e/profile-times.spec.ts` runs the browser in a time zone 14 hours from UTC and compares the times before and after a reload; without a time zone of its own the browser has that of the server and the test cannot fail.
+
+## Deleting a project could deadlock with approving suggestions
+
+- Symptom: deleting a project while all suggestions of a day were approved failed with Postgres error 40P01, a 500, although both lock the project row before they change anything.
+- Cause: the foreign key of `calendar_choices` and `activity_choices` deletes the choices of a project in the same statement as the project. An approval can hold such a choice, because it just moved it to another project, while its next hour still needs the lock on the deleted project.
+- Fix: everything that remembers a choice goes through `asUserRemembering`, which takes a shared advisory lock first, and deleting a project takes the same lock alone. `delete-while-in-use.test.ts` puts two use cases halfway each other with `whileFirstIsHalfway`. A cascade takes locks too: count its rows when checking the order of locks.
