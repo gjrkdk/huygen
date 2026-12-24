@@ -1,6 +1,6 @@
 import { isTimeZone, momentAt, type CalendarRange } from "@huygen/domain";
 import ICAL from "ical.js";
-import { unlessUnreadable } from "./calendar-feed-unreadable";
+import { hasUnreadableLine, unlessUnreadable } from "./calendar-feed-unreadable";
 
 type ZonedClock = (wall: ICAL.Time) => Date;
 
@@ -67,8 +67,12 @@ function changesAtMostAFewTimesAYear(definition: ICAL.Component) {
   );
 }
 
+function isWhole(definition: ICAL.Component) {
+  return ![definition, ...definition.getAllSubcomponents()].some(hasUnreadableLine);
+}
+
 function clocksOf(calendar: ICAL.Component) {
-  const definitions = new Map(calendar.getAllSubcomponents("vtimezone").map((zone) => [String(zone.getFirstPropertyValue("tzid")), zone]));
+  const definitions = new Map(calendar.getAllSubcomponents("vtimezone").filter(isWhole).map((zone) => [String(zone.getFirstPropertyValue("tzid")), zone]));
   const clocks = new Map<string, ZonedClock | null>();
 
   function clockFor(name: string): ZonedClock | null {

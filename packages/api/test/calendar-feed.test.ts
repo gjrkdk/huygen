@@ -325,6 +325,57 @@ describe("an event Huygen cannot read", () => {
   });
 });
 
+describe("an event with a line that cannot be read", () => {
+  it.each([
+    ["Test gewoon", "with a rule that is none", "SUMMARY:Test gewoon", "SUMMARY:Test gewoon\r\nRRULE:FREQ=FOO"],
+    ["Test vers", "with a line without a colon", "SUMMARY:Test vers", "SUMMARY Test vers"],
+  ])("leaves only %s out of the iCloud calendar: %s", (title, _, line, damaged) => {
+    expect(listed(icloudFeed.replace(line, damaged))).toEqual(
+      [
+        "2026-12-23T00:00:00.000Z 2026-12-24T00:00:00.000Z Test hele dag all day",
+        "2026-12-23T14:00:00.000Z 2026-12-23T15:00:00.000Z Test dagelijks",
+        "2026-12-23T14:00:00.000Z 2026-12-23T15:00:00.000Z Test gewoon",
+        "2026-12-23T14:00:00.000Z 2026-12-23T15:00:00.000Z Test vers",
+        "2026-12-24T14:00:00.000Z 2026-12-24T15:00:00.000Z Test dagelijks aangepast",
+        "2026-12-26T14:00:00.000Z 2026-12-26T15:00:00.000Z Test dagelijks",
+        "2026-12-27T14:00:00.000Z 2026-12-27T15:00:00.000Z Test dagelijks",
+      ].filter((event) => !event.endsWith(title)),
+    );
+  });
+
+  it("does not bring back the occurrence it changed", () => {
+    const damaged = icloudFeed.replace("SUMMARY:Test dagelijks aangepast", "SUMMARY Test dagelijks aangepast");
+    expect(startsOf(damaged, dayRange("2026-12-24", "2026-12-25"))).toEqual([]);
+  });
+
+  it("stays when only its alarm has the line", () => {
+    const alarm = ["BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER -PT15M", "END:VALARM"];
+    expect(startsOf(feed([[...standup, ...alarm]]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+});
+
+describe("a line that cannot be read outside the events", () => {
+  it("costs only itself in the calendar", () => {
+    expect(startsOf(feed([standup], ["X-WR-CALDESC Work"]))).toEqual(["2026-12-21T09:00:00.000Z"]);
+  });
+
+  it.each([
+    ["TZID:Office", "2026-12-21T09:00:00.000Z"],
+    ["TZID:America/New_York", "2026-12-21T14:00:00.000Z"],
+  ])("sets aside the time zone %s it is in", (name, start) => {
+    const damaged = newYorkUnderAnotherName.map((line) => (line.startsWith("RRULE") ? "RRULE:FREQ=FOO" : line.replace("TZID:Office", name)));
+    expect(startsOf(feed([["UID:a", `DTSTART;${name.replace(":", "=")}:20261221T090000`, "DURATION:PT1H"]], damaged))).toEqual([start]);
+  });
+
+  it("does not hold up the server when nearly every line is one", () => {
+    const text = feed([standup], Array.from({ length: 1_000_000 }, () => "X;A"));
+    const startedAt = performance.now();
+
+    expect(() => readCalendarFeed(text, week)).toThrow(NotACalendar);
+    expect(performance.now() - startedAt).toBeLessThan(2000);
+  });
+});
+
 describe("the name of the calendar", () => {
   it("is the name in the feed", () => {
     expect(readCalendarFeed(icloudFeed, week).name).toBe("Huygen test");

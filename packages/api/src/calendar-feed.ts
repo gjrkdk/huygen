@@ -2,26 +2,48 @@ import { CalendarUnavailable, NotACalendar, type CalendarEvent, type CalendarFee
 import ICAL from "ical.js";
 import { occurrencesOfRule } from "./calendar-feed-series";
 import { dateOf, feedTimes, isFarOutside, keyOf, later, momentOf, secondsPerDay, type FeedTime } from "./calendar-feed-times";
-import { unlessUnreadable } from "./calendar-feed-unreadable";
+import { hasUnreadableLine, unlessUnreadable, unreadableLine } from "./calendar-feed-unreadable";
 
 ICAL.design.icalendar.property["x-wr-calname"] = { defaultType: "text" };
 
 const longestReadingMilliseconds = 5000;
 const longestLine = 64 * 1024;
+const mostUnreadableLines = 10_000;
 const longestUid = 500;
+const componentEdge = /^(begin|end):/i;
 const fold = /\r?\n[ \t]/g;
 
-function withoutEndlessLines(text: string) {
+function linesOf(text: string) {
   return text
     .replace(fold, "")
-    .split("\n")
-    .filter((line) => line.length <= longestLine)
-    .join("\n");
+    .split(/\r?\n/)
+    .filter((line) => line.length <= longestLine);
+}
+
+function isReadable(line: string) {
+  return line === "" || componentEdge.test(line) || unlessUnreadable(() => ICAL.parse.property(line) !== undefined, false);
+}
+
+function withUnreadableLinesMarked(lines: string[]) {
+  let marked = 0;
+  return lines.map((line) => {
+    if (isReadable(line)) return line;
+    if (++marked > mostUnreadableLines) throw new NotACalendar();
+    return `${unreadableLine}:`;
+  });
+}
+
+function parsed(lines: string[]) {
+  try {
+    return ICAL.parse(lines.join("\n"));
+  } catch {
+    return ICAL.parse(withUnreadableLinesMarked(lines).join("\n"));
+  }
 }
 
 function calendarIn(text: string) {
   try {
-    const calendar = new ICAL.Component(ICAL.parse(withoutEndlessLines(text)));
+    const calendar = new ICAL.Component(parsed(linesOf(text)));
     if (calendar.name === "vcalendar") return calendar;
   } catch {
     throw new NotACalendar();
@@ -108,6 +130,7 @@ export function readCalendarFeed(text: string, range: CalendarRange): CalendarFe
 
   function eventsOf(entry: ICAL.Component): CalendarEvent[] {
     keepGoing();
+    if (hasUnreadableLine(entry)) return [];
     const uid = textOf(entry, "uid");
     const [start] = timesOf(entry, "dtstart");
     if (!start) return [];

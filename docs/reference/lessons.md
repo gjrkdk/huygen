@@ -194,6 +194,12 @@
 - Cause: Postgres stores no NUL character in a text and refuses an index entry above about 2,700 bytes. The id of an event is part of the primary key of `calendar_decisions` and, for a series, of `calendar_choices`. Google and Microsoft bound their ids, a feed does not.
 - Fix: `packages/api/src/calendar-feed.ts` leaves NUL characters out of texts and leaves out an event with a `UID` above 500 characters. A text from outside gets its limits where it enters, before it becomes part of a key.
 
+## One damaged line in a calendar feed refused the whole calendar
+
+- Symptom: a feed with one line such as `RRULE:FREQ=FOO` or `SUMMARY Test` in one event was refused as "not a calendar", so the user got no suggestions at all.
+- Cause: `ICAL.parse` throws at the first line it cannot read and gives nothing of the rest, while a time that cannot be read only throws when that event is read.
+- Fix: when parsing fails, `packages/api/src/calendar-feed.ts` replaces each line ical.js cannot read with a marker property and parses again. An event with the marker gives no events of its own, and a time zone with it is set aside. Do not drop the damaged event before the series are worked out: when it changes one occurrence of a series, the original occurrence would come back. A feed with over 10,000 such lines is refused, because every one costs a thrown error: a million took 13 seconds.
+
 ## A constant next to the texts broke the build of the profile
 
 - Symptom: found while building #365. Unit tests, typecheck and lint passed, but `next build` failed on the profile with `the chunking context (unknown) does not support external modules (request: node:net)`.
